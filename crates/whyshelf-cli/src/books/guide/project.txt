@@ -1,0 +1,32 @@
+A SECTION FOR YOUR PROJECT'S GUIDE
+
+Paste this into the guide your project gives its contributors and coding
+agents (CONTRIBUTING.md, AGENTS.md), and change it to fit:
+
+----
+## The books
+
+This project keeps its requirements, decisions and verifications as
+documents in whyshelf, declared in `.whyshelf/books.toml`. A change goes
+through them:
+
+- Before a change, see what it reaches:
+
+    {{reach}}
+
+- After a change, list what no longer holds; each origin's `next` gives the
+  commands that can settle it, and `steps` what each does:
+
+    {{stale}}
+    {{guide-after-change}}
+
+- A change is ready when nothing is wrong and nothing is stale:
+
+    {{check}}
+    {{stale-exit-code}}
+
+- Approve a document only once it was read, with a reason that says why it
+  holds:
+
+    {{approve}}
+----

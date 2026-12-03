@@ -1,0 +1,52 @@
+NAMING TESTS
+
+A verification names the tests that show it holds, two ways. The templates
+`sample`, `qa-first` and `experiment` of `init` declare both, as the book
+`verification` ends with them (`minimal` shows them in comments):
+
+{{verification-tests}}
+- Under `cases` it names a test function: a Rust test is
+  `<file>::<module>::<function>`, such as `tests/notes.rs::saves_whole`, and
+  only an edit of that test, or of what it uses, makes the verification
+  stale. For JavaScript or TypeScript, set the preset of `cases` to `js-test`.
+- Under `tests` it names a file whole, compared by its lines, with
+  indentation, blank lines and `//` comments left out: use it for what cannot
+  be named by function, such as a script or a fixture. A file named whole
+  makes stale every verification that names it on any edit of its code.
+
+A shelf that already names test files whole under `tests` moves to `cases`
+this way:
+
+1. Give `cases` a cover in the declaration:
+
+     cover = { strength = "warn", include = ["<a glob of the files with tests>"], parts = { whole = "tests" } }
+
+2. `check` lists, one by one, each test function of those files that no
+   verification names under `cases`, as a warning:
+
+     {{check}}
+
+   Name each under `cases` of the verification it belongs to, take the file
+   out of its `tests`, and approve the verification again:
+
+     {{approve}}
+
+3. A file that cannot be listed whole is listed as a part instead: one with a
+   test attribute by a path, such as `#[tokio::test]`, an item macro, an
+   attribute that is not inert, or a derive of the crate. `cover` tells each
+   part's reason and what was read of it:
+
+     {{cover}}
+
+   Name its tests under `cases` by hand (a test named is read even where the
+   file cannot be listed), or keep the file whole under `tests`, which the
+   cover counts through `parts.whole`.
+
+4. When nothing is left, set the strength to `error`, or take the cover out.
+
+What stays:
+
+- An edit of a `use` of a test module makes the tests of that module stale,
+  since a test's text holds what it uses.
+- The tests of a file kept whole under `tests` as a part are compared with
+  the file whole, as before.

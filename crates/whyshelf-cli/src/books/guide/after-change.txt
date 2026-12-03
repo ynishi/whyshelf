@@ -1,0 +1,66 @@
+AFTER A CHANGE
+
+1. List the approvals that no longer hold, and where each starts (an origin:
+   a document, an artifact, a cycle or the declaration):
+
+     {{stale}}
+
+   Each origin has `next`, the commands that can settle it, in the order to
+   try them: read, then declare, then approve. `steps` gives the same
+   commands, each with what it does (`effect`): what it acts on (`scope`),
+   what it writes (`writes`) and what becomes of an expiry (`expiry`).
+   whyshelf does not guess what an edit means: it lists what can be said, and
+   says none of it.
+
+2. Read what changed, as the approval saw it and as it is now. It writes
+   nothing:
+
+     {{diff}}
+
+3. Declare what is true of the edit, if anything is:
+
+   - The edit keeps the meaning (a typo, formatting). The approvals that
+     pinned the content before it hold again, with a notice. It declares that
+     one edit, from the earlier content to now, and writes no approval: the
+     next edit is stale again.
+
+       {{same}}
+       {{same-artifact}}
+
+   - A file is gone. Look for where it went, then declare that it moved: a
+     pin of the old name is read as a pin of the new one. No approval is
+     written.
+
+       {{moves}}
+       {{moved}}
+
+4. Approve again what still holds, with a reason. Each approval is a decision
+   of its own in the ledger.
+
+   - One document, by naming it; an approval that lapsed is approved with a
+     new expiry. An approval with no `--until` has none, so one by another
+     name takes away an expiry the approval that stood had:
+
+       {{approve}}
+       {{approve-until}}
+
+   - Every approval of the shelf that is stale or expired and would hold, in
+     one run, upstream first: not only those of this origin. It approves with
+     no expiry unless `--until` is given, so an approval that had one loses
+     it. What would not hold is left out, each with a warning.
+
+       {{approve-stale}}
+
+What each costs later, as the ledger and `stats` read it:
+
+- An approval made after an edit is counted by `stats` as an approval made
+  again, and each pin that changed under it (the document or the file that
+  was edited) as one of its origins.
+- `judge same` and `judge moved` write no approval, so they make none again.
+  `judge same` holds for that one edit: the next edit is stale again.
+
+    {{stats}}
+
+When a change makes many approvals stale:
+
+  {{guide-wide}}

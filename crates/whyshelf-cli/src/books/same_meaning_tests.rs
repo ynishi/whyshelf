@@ -12,7 +12,7 @@ const HASH: &str = "sha256:00000000000000000000000000000000000000000000000000000
 fn verb(args: &[&str]) -> Result<Verb, clap::Error> {
     let cli = Cli::try_parse_from([&["whyshelf", "judge", "same"], args].concat())?;
     match cli.command {
-        BooksCommand::Judge(verb) => Ok(verb),
+        BooksCommand::Judge(JudgeCommand::Judge(verb)) => Ok(verb),
         other => panic!("a judge command: {other:?}"),
     }
 }

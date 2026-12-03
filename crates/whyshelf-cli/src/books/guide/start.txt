@@ -1,0 +1,46 @@
+START A PROJECT
+
+whyshelf keeps documents of kinds a project declares (books), linked to one
+another and to the files they stand on, and tells whether each decision about
+them still holds. Every command answers in JSON; this guide is the `text` of
+the answer of `guide`, and `commands` lists the commands it gives.
+
+1. Write a declaration and one pending document of each of its books, linked
+   in one chain (`init` writes over no file and approves nothing):
+
+     {{init-sample}}
+
+2. See that nothing is wrong, and what was declared:
+
+     {{check}}
+     {{map}}
+
+3. Read the documents, then approve the ones the `next` of `init` names: the
+   last of the chain takes the pending documents it stands on, upstream first,
+   and a document another one only grounds on (an informs link, which an
+   approval does not stand on) is named as well:
+
+     {{trace}}
+     {{approve-pending}}
+     {{status}}
+
+A word in <...> is for you to write: a document's key, a file's path, a
+reason. whyshelf runs none of these commands for you.
+
+The topics, in the order of the work:
+
+  {{guide-start}}
+      this one
+  {{guide-write}}
+      write a document, link it, check it and approve it
+  {{guide-before-change}}
+      what a change will reach, before it is made
+  {{guide-after-change}}
+      what a change made stale, what each command that settles it does,
+      and what it costs later
+  {{guide-wide}}
+      a change that makes many approvals stale
+  {{guide-tests}}
+      naming tests: test functions under `cases`, files under `tests`
+  {{guide-project}}
+      a section for your project's own guide for contributors

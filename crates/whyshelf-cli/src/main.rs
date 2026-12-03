@@ -7,7 +7,7 @@
 //!
 //! | module | job |
 //! |---|---|
-//! | [`args`] | the commands as clap types |
+//! | [`args`] | the commands as clap types, the help in their groups, and the parse of the arguments |
 //! | [`books`] | the commands: run one, print its JSON, give its exit status |
 
 mod args;
@@ -15,13 +15,9 @@ mod books;
 
 use std::process::ExitCode;
 
-use clap::Parser;
-
-use args::Cli;
-
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
-    let cli = match Cli::try_parse() {
+    let cli = match args::parse(std::env::args_os()) {
         Ok(cli) => cli,
         Err(error) => return books::refuse_arguments(&error),
     };

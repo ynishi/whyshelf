@@ -1065,6 +1065,23 @@
 //! An origin that is the declaration (a link to artifacts that now declares another
 //! comparison) is no one document or artifact, so nothing is declared of it.
 //!
+//! Each origin also has `steps`: the commands of `next`, in the same order, each as
+//! `{"command", "effect"}`, where `effect` says what carrying it out does, in three
+//! words: `scope`, what it acts on (`one_doc`, `one_artifact`, `every_stale`: every
+//! approval of the shelf that is stale or expired, or `every_missing_name`: every
+//! name of the shelf pinned with nothing behind it, which `moves` reads); `writes`,
+//! what it writes (`nothing`, `same_meaning`: a declaration of one edit and no
+//! approval, `moved`: a declaration of a move and no approval, or `approvals`); and
+//! `expiry` (`untouched`, `given`: a new one, or `dropped`: the approval made has
+//! none unless `--until` is given, as for an approval by another name or of every
+//! stale approval, so an expiry the approval that stood had is gone). The rule is the table
+//! "What carrying one out does" on the page of [`domain::shelf::settle`]. `next` and
+//! `steps` are made together, so they are empty together. The answer's `guide` is the
+//! command that opens the topic `after-change` of the guide, which says what each
+//! costs later: an approval made after an edit is counted by `stats` as made again,
+//! with what changed under it as an origin; `judge same` and `judge moved` write no
+//! approval, and `judge same` holds for one edit.
+//!
 //! ## What an approval saw
 //!
 //! `get <ref> --approved` lists what the approval that stands saw (the
@@ -1314,10 +1331,12 @@
 //!   stale [--exit-code]       the approvals that no longer hold, strongest first, with their roots,
 //!                             and their origins: each document, artifact, cycle or the declaration where
 //!                             they start, with the approvals it degrades and the commands that can
-//!                             settle it (`next`, see "What settles an origin"), the approvals
+//!                             settle it (`next`, see "What settles an origin") and the same
+//!                             commands each with what it does (`steps`), the approvals
 //!                             the frame refuses, with why (`withheld`, each also a line on
-//!                             stderr), and the names approvals stand on that cannot be told
-//!                             now (`unknown`)
+//!                             stderr), the names approvals stand on that cannot be told
+//!                             now (`unknown`), and the command that opens the topic
+//!                             `after-change` of the guide (`guide`)
 //!                             (exit 1 with --exit-code when there is any, or when an
 //!                             approval stands on a name that cannot be told now)
 //!   units [--pending]         the approvals that no longer hold (with --pending, the pending
@@ -1402,7 +1421,22 @@
 //!                             neither is refused with every such one listed (nothing is
 //!                             written); --dry-run writes nothing
 //!   schema                    the JSON Schema of the answer of every command
+//!   guide [<topic>]           one topic of the guide, the commands in the order of the work:
+//!                             `start` (the default, with the list of topics), `write`,
+//!                             `before-change`, `after-change` (what each command that can
+//!                             settle an origin does, and what it costs later), `wide`,
+//!                             `tests` (test functions under `cases`, files under `tests`, and
+//!                             how a shelf moves from the second to the first) and `project`
+//!                             (a section for a project's own guide for contributors); it
+//!                             reads nothing of the project and writes nothing
 //! ```
+//!
+//! `--help` lists the commands in five groups, in the order of the work: start
+//! (`init`, `new`, `check`, `map`, `schema`), read (`status`, `get`, `trace`,
+//! `reach`, `cover`, `unlinked`, `stats`, `guide`), after a change (`impact`,
+//! `contrast`, `stale`, `units`, `diff`, `moves`), judge (`judge`) and repair
+//! (`fmt`, `rekey`), each with one short line; `<command> --help` says the rest. The
+//! commands are verbs at the top level all the same.
 //!
 //! - A `<ref>` is a key (`REQ-1`), a key in a book (`requirement:REQ-1`), an identity, or the
 //!   end of one. It is read once, into one type, before anything runs: a reference
@@ -1576,7 +1610,9 @@
 //!   removes a file it made and could not write
 //!   too. The answer is `{"declaration": <file>, "files": [<file>], "documents":
 //!   [{"key", "path"}], "next": [...]}`, `files` the other files written (none but
-//!   for `experiment`), `next` the commands to run after it, as they are typed, each
+//!   for `experiment`), `next` the commands to run after it, as they are typed
+//!   (`check`, `map`, the approval of what it made or a first document, and last
+//!   `guide project`, the section a project puts in its own guide), each
 //!   with `--root=<dir>` when it ran with one (in single quotes when a shell would
 //!   read anything in it); for a root that is no UTF-8 text, `next` is empty and a
 //!   line on stderr says why.
@@ -1692,7 +1728,13 @@
 //! words); `schema` prints the JSON Schema of each, made from the same types.
 //! Arguments that are no command (an unknown command, a missing value, none at all)
 //! are answered too, with the error of a request and exit 2, and their text on
-//! stderr; only `--help` and `--version` answer in text. A
+//! stderr; only `--help` and `--version` answer in text. A value the parser of an
+//! argument refuses (a `--from` or `--link` that is no `<book>.<link>`, a template or
+//! a topic that is none) is such an argument, with its text on stderr. `guide`
+//! answers `{"topic", "topics", "text", "commands"}`: the text is for a person
+//! (`jq -r .text`), `topics` each `{"name", "about"}`, and `commands` the commands
+//! the text gives, each once, made from the command line with the `--root` the run
+//! had and a word in `<...>` for what a person names. A
 //! document is
 //! `{"id": ..., "key": ...}`; its `standing` is `pending`, `denied`, `deprecated`,
 //! `retired`, or for an approval `fresh`, `awaiting`, `expired`, `stale` or `broken`; its

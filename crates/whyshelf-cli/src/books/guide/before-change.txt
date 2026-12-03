@@ -1,0 +1,21 @@
+BEFORE A CHANGE
+
+Before a change, see what it will reach.
+
+1. What depends on the documents you mean to change, transitively, the files
+   each stands on, and the files all of it is in:
+
+     {{reach}}
+
+2. Once the change is made (committed, or staged with `--index`), whether it
+   makes approvals not hold, and whether it stays inside the documents it was
+   meant for, as the project stood before it:
+
+     {{impact-within}}
+
+   It writes nothing. With `--exit-code` it exits 1 when the change reaches
+   outside them, for a script or CI to stop on.
+
+After the change:
+
+  {{guide-after-change}}

@@ -1,0 +1,57 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::init::VERIFICATION_TESTS",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796327005718,
+  "expires": null,
+  "frame": [
+    {
+      "address": "676b8b843713deb9450ec26c48c804c3f5d3daa5",
+      "hash": "sha256:078906ea081b3d18518cff383be7355711dde12559591737e0c89726bb03fbd6",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "49"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a24b20-2321-7232-8a02-5c1d2e3f4a02"
+    }
+  ],
+  "id": "01a23d6f-3716-74e0-b30f-d491775524c2",
+  "kind": "decision",
+  "reason": "For #232, after the independent design review, the code review and its fixes, and the architecture checks: whyshelf guide gives a topic's steps with the commands written for the shelf, the commands are listed in groups by what they do, and next and the settlements name what each step writes and to what scope; F-97 says what was found, REQ-49 why, DEC-121 to DEC-123 how, and V-155 to V-158 name the tests that hold it; the tests the other verifications name pass, changed only to the shared builders of the commands and the grouped listing, so what they verify holds as before",
+  "revision": "0b8a0a6858bb5731fc138586fecea5caa5c2a52e",
+  "seen": "sha256:58aade9621414c11162156d3cb67ba00e9c380cb673d741d879a8c7cee1a7ab5",
+  "seen_address": "106d2bd1312b2f097b7534f1632b1ca89ccf6da1",
+  "subject": "01a24b20-2322-7232-8a03-5c1d2e3f4a03",
+  "v": 1,
+  "verb": "approve"
+}

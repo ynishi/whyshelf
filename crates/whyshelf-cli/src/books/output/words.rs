@@ -4,7 +4,7 @@
 //! change and what the change made of it, whether the content of a document is the same
 //! at two revisions, how a change reaches a document and how one
 //! is inside the reach, why an upstream holds an approval back, which approval by name
-//! an origin is told of, why
+//! an origin is told of, what carrying out a settlement does, why
 //! a link cannot be followed to what it names, how many names read an approval, and
 //! who ran the command that made a record.
 
@@ -21,7 +21,7 @@ use whyshelf_core::domain::shelf::impact::{Made, Sides};
 use whyshelf_core::domain::shelf::ledger::ReaderCount;
 use whyshelf_core::domain::shelf::order::Hold;
 use whyshelf_core::domain::shelf::schema::SchemaProblem;
-use whyshelf_core::domain::shelf::settle::Approval;
+use whyshelf_core::domain::shelf::settle::{Approval, EffectExpiry, EffectScope, EffectWrites};
 use whyshelf_core::domain::shelf::within::{InsideBy, Witness};
 
 /// Who ran the command that made a record, as every answer that shows the record's
@@ -327,6 +327,38 @@ pub(super) fn approve_phrase(approval: &Approval) -> &'static str {
         Approval::Pending(_) => "as pending",
         Approval::AsAnother(_) => "by another name",
         Approval::Until(_) => "with a new expiry",
+    }
+}
+
+/// The word of what carrying out a settlement acts on, as `steps` of `stale` writes
+/// it: the one place the words are written. The match is exhaustive, so a new scope
+/// does not build until it has a word.
+pub(super) fn scope_word(scope: EffectScope) -> &'static str {
+    match scope {
+        EffectScope::OneDoc => "one_doc",
+        EffectScope::OneArtifact => "one_artifact",
+        EffectScope::EveryStale => "every_stale",
+        EffectScope::EveryMissingName => "every_missing_name",
+    }
+}
+
+/// The word of what carrying out a settlement writes, beside [`scope_word`].
+pub(super) fn writes_word(writes: EffectWrites) -> &'static str {
+    match writes {
+        EffectWrites::Nothing => "nothing",
+        EffectWrites::SameMeaning => "same_meaning",
+        EffectWrites::Moved => "moved",
+        EffectWrites::Approvals => "approvals",
+    }
+}
+
+/// The word of what carrying out a settlement does to an expiry, beside
+/// [`scope_word`].
+pub(super) fn expiry_word(expiry: EffectExpiry) -> &'static str {
+    match expiry {
+        EffectExpiry::Untouched => "untouched",
+        EffectExpiry::Given => "given",
+        EffectExpiry::Dropped => "dropped",
     }
 }
 

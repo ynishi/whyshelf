@@ -1,0 +1,114 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:b7264be489c8eca6b104487bbb497d059a0bb9978fc757312ea4b62a1c4dead7",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/guide.rs::a_value_its_parser_refuses_is_the_error_json_of_a_request_with_its_text_on_stderr",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:271c4958da2f41c77ef4db91933738122a64353d871fe451f736dac330398243",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/guide.rs::stale_gives_each_command_with_what_it_does_and_the_guide",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:da17ba290be0357ab25384ccd8c3e7b6a889e77562048e136bf0baaefc5a01bb",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/guide.rs::the_guide_answers_each_topic_as_text_in_its_json",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5ce0d9c4b2133b37c6e6fe0a4fb8ef1cdf99a17b2b2c35661fefcca2ced045ae",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/guide.rs::the_help_lists_the_commands_in_their_groups_on_one_screen",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796327005718,
+  "expires": null,
+  "frame": [
+    {
+      "address": "a0fd6d7c9569173efcc54a424e59fc4fb1320f63",
+      "hash": "sha256:cf9125b01846eca0cd37787576126b89184375347877f62c68a93b275816df30",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "31"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-d99a-72ad-86a3-e75931d0b50a"
+    },
+    {
+      "address": "106d2bd1312b2f097b7534f1632b1ca89ccf6da1",
+      "hash": "sha256:58aade9621414c11162156d3cb67ba00e9c380cb673d741d879a8c7cee1a7ab5",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "121"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2322-7232-8a03-5c1d2e3f4a03"
+    },
+    {
+      "address": "cb435864d377071afaacf841e60b2501a0e63534",
+      "hash": "sha256:95f4a8df875368b5e902fb13c67bc6b442e258cda479c860562bf8bdcb7273d1",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "122"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2323-7232-8a04-5c1d2e3f4a04"
+    },
+    {
+      "address": "3319135520ec8aba85edf290b4a63415fd1cd710",
+      "hash": "sha256:16ae5d5a1d933e2e249fef75b3e88b198ade0bfd2b7cf8361b2a8c959178ae4c",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "123"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2324-7232-8a05-5c1d2e3f4a05"
+    }
+  ],
+  "id": "01a23d6f-495d-70b1-8d1e-5cdf36e0bcee",
+  "kind": "decision",
+  "reason": "For #232, after the independent design review, the code review and its fixes, and the architecture checks: whyshelf guide gives a topic's steps with the commands written for the shelf, the commands are listed in groups by what they do, and next and the settlements name what each step writes and to what scope; F-97 says what was found, REQ-49 why, DEC-121 to DEC-123 how, and V-155 to V-158 name the tests that hold it; the tests the other verifications name pass, changed only to the shared builders of the commands and the grouped listing, so what they verify holds as before",
+  "revision": "0b8a0a6858bb5731fc138586fecea5caa5c2a52e",
+  "seen": "sha256:635781b03f8f15b372c168c06165387c17b9ce0315c03d56f0462d5c709656d5",
+  "seen_address": "cdc3d3e4429d28a0f16f6280f6c210ce977a87c4",
+  "subject": "01a24b20-2327-7232-8a08-5c1d2e3f4a08",
+  "v": 1,
+  "verb": "approve"
+}

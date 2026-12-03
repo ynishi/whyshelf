@@ -1,0 +1,84 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:32a06217e53b291e23a3f87d57e21ff57c26cb62f8e45f84f0afc2c2d95aea75",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::each_settlement_is_one_command_with_what_a_person_writes_in_angle_brackets",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:427e280bb17745009e0e154d8af146a658ce83fdbd09c3f798b4b2aef4569a65",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::each_step_is_its_command_with_the_words_of_its_effect",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1c9837ff42cbf32cfb1c1cacc6349ed403bf36e666bc6101677c822b497e4953",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::stale_gives_each_origin_its_commands_and_none_when_the_root_is_no_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:98aa0160d016be65bc26e76954e594dc9fe5f96fd85aef479ce94722fcb05606",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/readers_tests.rs::another_actor_asking_another_expiry_than_the_approval_that_stands_renews_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:18182d9fb8378548117bba83d71f795e213ff427cd3fe2b1a21187a9634b1529",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::each_settlement_has_the_effect_of_the_table",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "7fbb52d12ab54eb945919d1d6ebf60b801a84681",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f3237729a2fdd4834a6b72171add6549f19b896bc5eee4c2c894475cc0ace7c1",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/output/step.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796327005718,
+  "expires": null,
+  "frame": [
+    {
+      "address": "3319135520ec8aba85edf290b4a63415fd1cd710",
+      "hash": "sha256:16ae5d5a1d933e2e249fef75b3e88b198ade0bfd2b7cf8361b2a8c959178ae4c",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "123"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2324-7232-8a05-5c1d2e3f4a05"
+    }
+  ],
+  "id": "01a23d6f-4d0b-722e-9283-185ad83981dd",
+  "kind": "decision",
+  "reason": "For #232, after the independent design review, the code review and its fixes, and the architecture checks: whyshelf guide gives a topic's steps with the commands written for the shelf, the commands are listed in groups by what they do, and next and the settlements name what each step writes and to what scope; F-97 says what was found, REQ-49 why, DEC-121 to DEC-123 how, and V-155 to V-158 name the tests that hold it; the tests the other verifications name pass, changed only to the shared builders of the commands and the grouped listing, so what they verify holds as before",
+  "revision": "0b8a0a6858bb5731fc138586fecea5caa5c2a52e",
+  "seen": "sha256:2707964adebc5235f3bf8e5925f75e5381e2551e5572836051cc387c05f08f0e",
+  "seen_address": "271daadff2826cb490051abba7af808701636aa6",
+  "subject": "01a24b20-2328-7232-8a09-5c1d2e3f4a09",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,32 @@
+//! A step of `stale`: one command that can settle an origin, with what carrying it
+//! out does. Made in one place, by `next`
+//! ([`steps`](super::next::steps)), and carried by the answer of `stale`.
+
+use schemars::JsonSchema;
+use serde::Serialize;
+
+/// One command that can settle an origin, with what carrying it out does.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct StepOut {
+    /// The command, as it is typed: an item of `next`.
+    pub command: String,
+    /// What it does.
+    pub effect: EffectOut,
+}
+
+/// What carrying out a command of `next` does, in three words; the rule is the
+/// table "What carrying one out does" on the page of the library's
+/// `domain::shelf::settle`.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct EffectOut {
+    /// What it acts on: `one_doc`, `one_artifact`, `every_stale` (every approval of
+    /// the shelf that is stale or expired, not only those of this origin) or
+    /// `every_missing_name` (every name of the shelf pinned with nothing behind it).
+    pub scope: &'static str,
+    /// What it writes: `nothing`, `same_meaning` (a declaration of one edit, no
+    /// approval), `moved` (a declaration of a move, no approval) or `approvals`.
+    pub writes: &'static str,
+    /// What becomes of an expiry: `untouched`, `given` (a new one) or `dropped` (the
+    /// approval made has none unless `--until` is given).
+    pub expiry: &'static str,
+}

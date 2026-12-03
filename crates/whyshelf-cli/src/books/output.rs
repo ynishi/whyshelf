@@ -182,6 +182,7 @@ pub fn schemas() -> SchemasOut {
     put("init", schema_for!(InitOut));
     put("fmt", schema_for!(FmtOut));
     put("rekey", schema_for!(RekeyOut));
+    put("guide", schema_for!(GuideOut));
     put("error", schema_for!(ErrorOut));
     let mut inputs = serde_json::Map::new();
     inputs.insert("new --from".to_owned(), schema_for!(NewLineIn).to_value());
@@ -249,6 +250,7 @@ mod doc;
 mod error;
 mod fmt;
 mod get;
+mod guide;
 mod impact;
 mod init;
 mod judge;
@@ -263,7 +265,9 @@ mod snapshot;
 mod stale;
 mod stats;
 mod status;
+mod step;
 mod summary;
+mod topic;
 mod trace;
 mod units;
 mod unlinked;
@@ -280,6 +284,7 @@ pub use doc::{HealthOut, LinkOut, LinkTargetOut, RootOut, RowOut};
 pub use error::{ErrorOut, error, failure, lines_refused, usage};
 pub use fmt::{FmtOut, fmt, fmt_warnings};
 pub use get::{GetOut, get};
+pub use guide::{GuideOut, guide};
 pub use impact::{ImpactOut, impact};
 pub use init::{InitOut, initialized};
 pub use judge::{
@@ -297,6 +302,7 @@ pub use snapshot::{ApprovedOut, DiffOut, approved, diff};
 pub use stale::{StaleOut, stale, stale_warnings};
 pub use stats::stats;
 pub use status::{StatusOut, status};
+pub use topic::GuideTopic;
 pub use trace::{TraceOut, trace};
 pub use units::{UnitsOut, units, units_warnings};
 pub use unlinked::{UnlinkedOut, unlinked};
@@ -367,6 +373,7 @@ mod tests {
             "new",
             "init",
             "fmt",
+            "guide",
             "error",
         ] {
             assert!(outputs.contains_key(command), "{command}");
@@ -470,6 +477,14 @@ mod tests {
         }
         for field in ["units", "waits_on"] {
             assert!(!stale.contains(&format!("\"{field}\"")), "{field}");
+        }
+        // Each origin's commands with what each does, and the topic of the guide.
+        for field in ["steps", "effect", "scope", "writes", "expiry", "guide"] {
+            assert!(stale.contains(&format!("\"{field}\"")), "{field}");
+        }
+        let guide = serde_json::to_string(&outputs["guide"]).unwrap();
+        for field in ["topic", "topics", "text", "commands"] {
+            assert!(guide.contains(&format!("\"{field}\"")), "{field}");
         }
     }
 

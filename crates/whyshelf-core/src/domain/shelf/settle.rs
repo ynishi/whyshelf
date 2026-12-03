@@ -70,6 +70,30 @@
 //! module: a settlement is a fact of the model, and the command that carries it out
 //! is its surface's.
 //!
+//! # What carrying one out does
+//!
+//! [`Settlement::effect`] says, for each settlement, what carrying it out acts on
+//! ([`EffectScope`]), what it writes ([`EffectWrites`]) and what becomes of an
+//! expiry ([`EffectExpiry`]). The rule is this table and the one match beside it:
+//!
+//! | settlement | acts on | writes | expiry |
+//! |---|---|---|---|
+//! | `ReadDiff(h)` | one document, the approval of `h` | nothing | untouched |
+//! | `DeclareSame` of `d` | one document | a declaration of one edit, from the earlier hash to now; no approval | untouched |
+//! | `DeclareSame` of `k` | one artifact | a declaration of one edit, as above | untouched |
+//! | `FindMoves` | every name of the shelf pinned with nothing behind it | nothing | untouched |
+//! | `DeclareMoved(k)` | one artifact | a declaration that it moved | untouched |
+//! | [`Approval::Pending`] | one document | an approval | untouched |
+//! | [`Approval::AsAnother`] | one document | an approval | dropped: the approval made has no expiry unless `--until` is given, and one with another expiry than the approval that stands renews it |
+//! | [`Approval::Until`] | one document | an approval | given: a new expiry |
+//! | `ApproveStale` | every stale or expired approval of the shelf | approvals | dropped: no expiry unless `--until` is given |
+//!
+//! What a settlement costs later is not part of its effect: it is what the ledger
+//! and [`stats`](super::stats) read of what it wrote. An approval is counted by
+//! `stats` as made again, with the pins that changed under it as its origins; a
+//! declaration of the same meaning or of a move writes no approval, so it makes none
+//! again, and it declares one edit only: the next edit is stale again.
+//!
 //! [`stale_taken`]: super::order::stale_taken
 //! [`order::stale`]: super::order::stale
 
@@ -148,6 +172,119 @@ pub struct Settled {
     /// The approvals by name that would settle it and the frame refuses, in the order
     /// of `next`, each with the refusal. Not commands: nothing is offered to be typed.
     pub withheld: Vec<Withheld>,
+}
+
+/// What carrying out a [`Settlement`] does: what it acts on, what it writes and what
+/// becomes of an expiry. Made by [`Settlement::effect`] alone; the words that say it
+/// are the surface's.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Effect {
+    /// What it acts on.
+    pub scope: EffectScope,
+    /// What it writes.
+    pub writes: EffectWrites,
+    /// What becomes of an expiry.
+    pub expiry: EffectExpiry,
+}
+
+/// What carrying out a settlement acts on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EffectScope {
+    /// One document, by naming it.
+    OneDoc,
+    /// One artifact, by its name.
+    OneArtifact,
+    /// The whole shelf: every approval that is stale or expired, not only those of
+    /// the origin.
+    EveryStale,
+    /// The whole shelf: every name pinned with nothing behind it, not only those of
+    /// the origin.
+    EveryMissingName,
+}
+
+/// What carrying out a settlement writes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EffectWrites {
+    /// Nothing: it reads.
+    Nothing,
+    /// A declaration that one edit keeps the meaning, from the earlier hash to now;
+    /// no approval.
+    SameMeaning,
+    /// A declaration that an artifact moved; no approval.
+    Moved,
+    /// Approvals, each with a reason.
+    Approvals,
+}
+
+/// What carrying out a settlement does to an expiry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EffectExpiry {
+    /// Nothing: an expiry stays as it was.
+    Untouched,
+    /// The approval is given a new expiry.
+    Given,
+    /// The approval made has no expiry unless `--until` is given, so a document
+    /// whose approval had an expiry loses it.
+    Dropped,
+}
+
+impl Settlement {
+    /// What carrying it out does: the table of the module page, and the one place it
+    /// is decided.
+    pub fn effect(&self) -> Effect {
+        let (scope, writes, expiry) = match self {
+            Self::ReadDiff(_) => (
+                EffectScope::OneDoc,
+                EffectWrites::Nothing,
+                EffectExpiry::Untouched,
+            ),
+            Self::DeclareSame(SameSubject::Doc(_)) => (
+                EffectScope::OneDoc,
+                EffectWrites::SameMeaning,
+                EffectExpiry::Untouched,
+            ),
+            Self::DeclareSame(SameSubject::Artifact(_)) => (
+                EffectScope::OneArtifact,
+                EffectWrites::SameMeaning,
+                EffectExpiry::Untouched,
+            ),
+            Self::FindMoves => (
+                EffectScope::EveryMissingName,
+                EffectWrites::Nothing,
+                EffectExpiry::Untouched,
+            ),
+            Self::DeclareMoved(_) => (
+                EffectScope::OneArtifact,
+                EffectWrites::Moved,
+                EffectExpiry::Untouched,
+            ),
+            Self::Approve(Approval::Pending(_)) => (
+                EffectScope::OneDoc,
+                EffectWrites::Approvals,
+                EffectExpiry::Untouched,
+            ),
+            Self::Approve(Approval::AsAnother(_)) => (
+                EffectScope::OneDoc,
+                EffectWrites::Approvals,
+                EffectExpiry::Dropped,
+            ),
+            Self::Approve(Approval::Until(_)) => (
+                EffectScope::OneDoc,
+                EffectWrites::Approvals,
+                EffectExpiry::Given,
+            ),
+            Self::ApproveStale => (
+                EffectScope::EveryStale,
+                EffectWrites::Approvals,
+                EffectExpiry::Dropped,
+            ),
+        };
+        Effect {
+            scope,
+            writes,
+            expiry,
+        }
+    }
 }
 
 /// What a declaration that an edit keeps the meaning is about.
@@ -872,6 +1009,59 @@ mod tests {
             Settlement::ApproveStale,
         ] {
             assert_eq!(by_name(&other), None, "{other:?}");
+        }
+    }
+
+    #[test]
+    fn each_settlement_has_the_effect_of_the_table() {
+        use EffectExpiry::{Dropped, Given, Untouched};
+        use EffectScope::{EveryMissingName, EveryStale, OneArtifact, OneDoc};
+        use EffectWrites::{Approvals, Moved, Nothing, SameMeaning};
+        let effect = |scope, writes, expiry| Effect {
+            scope,
+            writes,
+            expiry,
+        };
+        let artifact = file_artifact("tests/a.rs");
+        for (settlement, expected) in [
+            (
+                Settlement::ReadDiff(docid(1)),
+                effect(OneDoc, Nothing, Untouched),
+            ),
+            (
+                Settlement::DeclareSame(SameSubject::Doc(docid(1))),
+                effect(OneDoc, SameMeaning, Untouched),
+            ),
+            (
+                Settlement::DeclareSame(SameSubject::Artifact(artifact.clone())),
+                effect(OneArtifact, SameMeaning, Untouched),
+            ),
+            (
+                Settlement::FindMoves,
+                effect(EveryMissingName, Nothing, Untouched),
+            ),
+            (
+                Settlement::DeclareMoved(artifact),
+                effect(OneArtifact, Moved, Untouched),
+            ),
+            (
+                Settlement::Approve(Approval::Pending(docid(1))),
+                effect(OneDoc, Approvals, Untouched),
+            ),
+            (
+                Settlement::Approve(Approval::AsAnother(docid(1))),
+                effect(OneDoc, Approvals, Dropped),
+            ),
+            (
+                Settlement::Approve(Approval::Until(docid(1))),
+                effect(OneDoc, Approvals, Given),
+            ),
+            (
+                Settlement::ApproveStale,
+                effect(EveryStale, Approvals, Dropped),
+            ),
+        ] {
+            assert_eq!(settlement.effect(), expected, "{settlement:?}");
         }
     }
 

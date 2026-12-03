@@ -167,14 +167,14 @@ fn the_arguments_of_status_are_repeatable() {
         "v",
     ])
     .unwrap();
-    let BooksCommand::Status {
+    let BooksCommand::Read(ReadCommand::Status {
         books,
         standings,
         readers,
         wheres,
         withouts,
         withs,
-    } = cli.command
+    }) = cli.command
     else {
         panic!("not a status command");
     };
@@ -237,7 +237,7 @@ fn each_drop_is_a_name_that_says_something() {
 fn the_arguments_of_fmt_are_repeatable() {
     let cli =
         Cli::try_parse_from(["whyshelf", "fmt", "--check", "--drop", "a", "--drop", "b"]).unwrap();
-    let BooksCommand::Fmt { check, drops } = cli.command else {
+    let BooksCommand::Repair(RepairCommand::Fmt { check, drops }) = cli.command else {
         panic!("not an fmt command");
     };
     assert!(check);

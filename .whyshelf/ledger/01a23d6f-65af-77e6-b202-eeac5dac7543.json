@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796327035053,
+  "id": "01a23d6f-65af-77e6-b202-eeac5dac7543",
+  "kind": "revocation",
+  "reason": "For #232: V-156 now reaches crates/whyshelf-cli/src/args.rs through its tests link, so the exemption of it is no longer needed",
+  "targets": [
+    "01a212a4-064d-709d-bce1-5f213d274e6f"
+  ],
+  "v": 1
+}

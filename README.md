@@ -29,20 +29,13 @@ whyshelf judge approve --pending F-1 V-1 --reason "read, and it holds"
 whyshelf status                   # each document, approved and fresh
 ```
 
-Every command answers in JSON; `map` also carries a text drawing in `diagram`.
+Every command answers in JSON; `map` also carries a text drawing in `diagram`. `whyshelf --help` lists the commands in the order of the work, and `whyshelf guide | jq -r .text` says each step with the commands to type.
 
 `--pending F-1 V-1` takes V-1 and the pending documents it depends on, DEC-1 and REQ-1. F-1 is named as well, because REQ-1 only *grounds* on it, an informs link, which an approval does not stand on.
 
 Edit `books/requirement/REQ-1.md` and run `whyshelf stale`. REQ-1 no longer holds, nor do the decision and the verification that depend on it, and `stale` says it starts at REQ-1. F-1 still holds: a change makes stale what depends on it, never what it stands on.
 
-A verification of the sample names its tests two ways. Under `cases` it names a test function: a Rust test is `<file>::<module>::<function>`, such as `tests/notes.rs::saves_whole`, and only an edit of that test, or of what it uses, makes the verification stale. For JavaScript or TypeScript, set the preset of `cases` to `js-test`. Under `tests` it names a file whole, compared by its lines with indentation, blank lines and `//` comments left out: use it for what cannot be named by function, such as a script or a fixture. A file named whole makes stale every verification that names it on any edit of its code.
-
-A shelf that already names test files whole under `tests` moves to `cases` this way:
-
-1. Give `cases` a cover: `cover = { strength = "warn", include = ["<a glob of the files with tests>"], parts = { whole = "tests" } }`.
-2. `whyshelf check` lists, one by one, each test function of those files that no verification names under `cases`. Name each under `cases` of the verification it belongs to, take the file out of its `tests`, and approve the verification again.
-3. A file that cannot be listed whole is listed as a part instead: one with a test attribute by a path, such as `#[tokio::test]`, an item macro, an attribute that is not inert, or a derive of the crate. Name its tests under `cases` by hand (a test named is read even where the file cannot be listed), or keep the file whole under `tests`, which the cover counts through `parts.whole`.
-4. When nothing is left, set the strength to `error`, or take the cover out.
+How a verification names its tests, and how a shelf that names test files whole moves to test functions: `whyshelf guide tests | jq -r .text`.
 
 `init --template <name>` chooses one of four templates, listed by `init --help`:
 
@@ -86,7 +79,7 @@ A shelf that already names test files whole under `tests` moves to `cases` this 
 |---|---|
 | `check` | the declaration, the documents and the ledger; exit 1 if anything is wrong |
 | `status`, `get <ref>` | where each document stands, or one with why |
-| `stale [--exit-code]` | the approvals that no longer hold, with where that starts |
+| `stale [--exit-code]` | the approvals that no longer hold, with where that starts, and the commands that can settle each origin with what each does |
 | `units [--pending]` | the approvals that no longer hold (with `--pending`, the pending documents too), divided into units of work that share nothing |
 | `trace <ref>`, `map` | the chain through a document, and the books and their links |
 | `reach <ref>...` | what depends on documents, what all of it stands on, and the files that hold it |
@@ -97,6 +90,7 @@ A shelf that already names test files whole under `tests` moves to `cases` this 
 | `stats`, `moves` | how the work went, from the ledger; and where pinned files may have moved |
 | `get <ref> --approved`, `diff <ref>` | what an approval saw; and that against now |
 | `schema` | the JSON Schema of every answer |
+| `guide [<topic>]` | the guide, in the order of the work, as text in the JSON (`jq -r .text`) |
 
 | writing | |
 |---|---|
