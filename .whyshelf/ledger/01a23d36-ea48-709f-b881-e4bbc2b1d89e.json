@@ -1,0 +1,46 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::rust_test",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796323332483,
+  "expires": null,
+  "frame": [
+    {
+      "address": "537ad92c67cad3f36024aa45964f6604c6a23a47",
+      "hash": "sha256:da4400e50c4645fbb1ed3c9028302053e58da039407d2a8e91d092ebc33f2f00",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "27"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1cad2-34df-74f6-b9c7-64f09ffc1dd4"
+    }
+  ],
+  "id": "01a23d36-ea48-709f-b881-e4bbc2b1d89e",
+  "kind": "decision",
+  "reason": "For #235, after the independent design review (pass at its third version), the code review and the architecture checks: what a part of a module names is resolved once per tree and every test refers to it; the rules of what a test holds, their order and key are unchanged, so every answer is the same byte for byte (1688 tests of this repository and 37 of the fixtures compared with the holding before, none differ), and check and status are 13.5% and 14.9% faster on a debug build",
+  "revision": "12f443b1439153bbb3261654b9e49aee15f0da4b",
+  "seen": "sha256:deb2153afc78f0cc45aa257db5aa6dfbab7cfabad068d99158588ef6b9c38bd8",
+  "seen_address": "e52baa13123ace33cf82a0480b987d4a4df09b63",
+  "subject": "01a23d1b-9e24-7293-b594-aa09c580925f",
+  "v": 1,
+  "verb": "approve"
+}

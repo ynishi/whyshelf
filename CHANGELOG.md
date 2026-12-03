@@ -95,6 +95,10 @@ and this project adheres to
   comments of `minimal` show both. A project made before keeps its
   declaration; the README says how to move a shelf that names test files
   whole to `cases`, through a cover of `cases` (#230).
+- rust-test: what a part of a module a test holds names is resolved once for
+  each module of each target and referred to by every test that holds it, so a
+  command that reads the shelf of a Rust project spends less time on what each
+  test holds; what each test holds and its text are unchanged (#235).
 - `BookSchemaSource::declarations` returns no declaration as `None`, told apart
   from one that cannot be read; `BooksError::Missing` is gone. A command of one
   side with no declaration fails as before (exit 3), now with
