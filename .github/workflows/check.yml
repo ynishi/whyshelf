@@ -1,36 +1,21 @@
 
 # Runs `just check`, the definition of green. The gates live in the Justfile;
 # this file only provides a machine to run them on.
+#
+# `changes` and `check` are both required checks of main, which must be up to
+# date before a merge (CONTRIBUTING.md, "Pull requests"). A change of only the
+# files `changes` lists skips `check`, and a job skipped by its condition counts
+# as passed; a workflow skipped by a path filter would leave the required
+# checks pending, so there is none. `changes` is required too: if it failed,
+# `check` would be skipped and count as passed.
 
 name: check
 
 on:
   pull_request:
-    paths-ignore:
-      - '.claude/**'
-      - 'AGENTS.md'
-      - 'CHANGELOG.md'
-      - 'CONTRIBUTING.md'
-      - 'LICENSE-APACHE'
-      - 'LICENSE-MIT'
-      - 'PUBLIC_DEVELOPMENT.md'
-      - 'README.md'
-      - 'SECURITY.md'
-      - 'docs/**'
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore:
-      - '.claude/**'
-      - 'AGENTS.md'
-      - 'CHANGELOG.md'
-      - 'CONTRIBUTING.md'
-      - 'LICENSE-APACHE'
-      - 'LICENSE-MIT'
-      - 'PUBLIC_DEVELOPMENT.md'
-      - 'README.md'
-      - 'SECURITY.md'
-      - 'docs/**'
 
 concurrency:
   group: check-${{ github.ref }}
@@ -40,7 +25,51 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      # The one list of the files whose change alone needs no `check`. Any
+      # other file changed, an empty change, or a base that cannot be read
+      # runs `check`.
+      - id: files
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          skip='^(\.claude/|docs/|AGENTS\.md$|CHANGELOG\.md$|CONTRIBUTING\.md$|LICENSE-APACHE$|LICENSE-MIT$|PUBLIC_DEVELOPMENT\.md$|README\.md$|SECURITY\.md$)'
+          base=''
+          case "$EVENT" in
+            # The pull request's merge commit; its first parent is the base it was merged with.
+            pull_request) base='HEAD^1' ;;
+            push)
+              if [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] \
+                && git fetch --no-tags --depth=1 origin "$BEFORE"; then
+                base="$BEFORE"
+              fi
+              ;;
+          esac
+          code=true
+          if [ -n "$base" ]; then
+            # Both sides of a rename are named; no pipe, so an early exit of
+            # grep cannot be read as "every file is in the list".
+            changed="$(git diff --no-renames --name-only "$base" HEAD)"
+            if [ -n "$changed" ] && ! grep -qvE "$skip" <<<"$changed"; then
+              code=false
+            fi
+          fi
+          printf 'changed:\n%s\ncode=%s\n' "${changed:-}" "$code"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   check:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
