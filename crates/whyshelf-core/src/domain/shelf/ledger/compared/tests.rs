@@ -39,13 +39,16 @@ fn not_compared(named: Option<&str>, why: NotComparedWhy) -> SameMeaningRefusal 
 
 /// The edits of `tests/a.rs` from "a": the same, kept in its meaning, and edited.
 struct Edits {
-    same: Edit<ArtifactHash, NonEmptyVec<JudgementId>>,
-    kept: Edit<ArtifactHash, NonEmptyVec<JudgementId>>,
+    same: ArtifactEdit,
+    kept: ArtifactEdit,
 }
 
 fn edits() -> Edits {
     Edits {
-        same: Edit::Same { then: h("a") },
+        same: Edit::Same {
+            then: h("a"),
+            interpretation: InterpretationCheck::Current,
+        },
         kept: Edit::KeptMeaning {
             then: h("a"),
             now: h("b"),
@@ -211,7 +214,10 @@ fn the_refusal_of_a_document_reads_its_pins_as_an_artifact_s_are_read() {
         panic!("FR-2 pins FR-1");
     };
     let hash = *upstream.hash();
-    let same = Edit::Same { then: hash };
+    let same = Edit::Same {
+        then: hash,
+        interpretation: InterpretationCheck::Current,
+    };
     let named = Some(PinnedHash::Doc(hash));
     let own = Compared::Content(Content::Doc {
         id: docid(1),

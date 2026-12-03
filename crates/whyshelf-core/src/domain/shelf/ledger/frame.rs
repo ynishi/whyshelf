@@ -12,7 +12,8 @@ use crate::domain::id::DocId;
 use crate::domain::location::RelPath;
 
 use super::super::artifact::{
-    ArtifactKey, ArtifactReading, ArtifactReadings, ArtifactSeen, ContentAddress, Revision, Untold,
+    ArtifactInterpretation, ArtifactKey, ArtifactReading, ArtifactReadings, ArtifactSeen,
+    ContentAddress, InterpretationVersion, Revision, Untold,
 };
 use super::super::build::{Detail, DocFailure, Shelf};
 use super::super::doc::{DocHash, DocKey, LinkState, UnresolvedLink};
@@ -53,6 +54,9 @@ impl Ledger {
 pub struct ApproveFrame {
     pub(super) subject: DocId,
     pub(super) seen: DocHash,
+    /// The version of a document's interpretation its hash and its upstreams' were
+    /// made under: this build's.
+    pub(super) interpretation: InterpretationVersion,
     pub(super) frame: BTreeSet<FramePin>,
     pub(super) artifacts: BTreeSet<ArtifactPin>,
     pub(super) seen_address: Option<ContentAddress>,
@@ -294,11 +298,21 @@ fn frame_on_shelf(shelf: &Shelf, ledger: &Ledger, id: DocId) -> Result<ApproveFr
                     });
                 }
             };
+            // The versions its hash was made under: this build's, of its space (one
+            // with no adapter is never told, so never pinned) and of its comparison.
+            let interpretation = ArtifactInterpretation {
+                space: shelf
+                    .interpretations()
+                    .space(artifact.key().space())
+                    .unwrap_or(InterpretationVersion::FIRST),
+                comparison: comparison.interpretation(),
+            };
             artifacts.insert(ArtifactPin {
                 link: name.clone(),
                 artifact: artifact.key().clone(),
                 seen,
                 comparison: comparison.clone(),
+                interpretation,
                 form: NameForm::Spaced,
             });
         }
@@ -310,6 +324,7 @@ fn frame_on_shelf(shelf: &Shelf, ledger: &Ledger, id: DocId) -> Result<ApproveFr
     Ok(ApproveFrame {
         subject: id,
         seen: *doc.hash(),
+        interpretation: shelf.interpretations().doc(),
         frame: pins,
         artifacts,
         seen_address: None,

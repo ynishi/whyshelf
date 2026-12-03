@@ -238,7 +238,9 @@ pub struct UncoveredOut {
 /// link of strength `warn` does not reach, one per such link whose listing is not the
 /// whole or whose selection takes no name, then one per exemption of an artifact no
 /// longer needed (with the `judge withdraw` that withdraws it) and one per artifact
-/// exempt from one link more than once. A gap of strength `error` has none: it fails
+/// exempt from one link more than once; last, one line that counts the pins made
+/// under an older version of whyshelf's interpretation (`judge reinterpret` raises
+/// them), when there are any. A gap of strength `error` has none: it fails
 /// the check, and the answer is shown. None of them changes the exit.
 pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
     let BooksCheck::Checked {
@@ -251,6 +253,7 @@ pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
         names,
         cover,
         artifacts,
+        reinterpretable,
         ..
     } = check
     else {
@@ -313,6 +316,13 @@ pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
     });
     let artifact_gaps = warn_lines(artifacts, cover.links());
     let artifact_exemptions = exemption_lines(artifacts, &namer);
+    let reinterpret = (*reinterpretable > 0).then(|| {
+        format!(
+            "warning: {reinterpretable} pin{} {} made under an older version of whyshelf's interpretation; `judge reinterpret` raises them",
+            plural(*reinterpretable),
+            if *reinterpretable == 1 { "was" } else { "were" }
+        )
+    });
     gaps.chain(untold)
         .chain(nothing)
         .chain(moved_away)
@@ -320,6 +330,7 @@ pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
         .chain(twice)
         .chain(artifact_gaps)
         .chain(artifact_exemptions)
+        .chain(reinterpret)
         .collect()
 }
 
@@ -470,6 +481,8 @@ pub fn books_check(check: &BooksCheck) -> BooksCheckOut {
             cover,
             artifacts,
             names,
+            // Said on stderr only (`check_warnings`); the answer does not list it.
+            reinterpretable: _,
         } => {
             let namer = Namer(names);
             let of_artifacts = artifact_lists(artifacts, &namer);

@@ -7,9 +7,10 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use whyshelf_core::domain::id::DocId;
 use whyshelf_core::domain::nonempty::TwoOrMore;
-use whyshelf_core::domain::shelf::artifact::{ArtifactKey, Comparison};
+use whyshelf_core::domain::shelf::artifact::{ArtifactKey, Comparison, InterpretationVersion};
 use whyshelf_core::domain::shelf::build::{Detail, FailureTag};
 use whyshelf_core::domain::shelf::doc::DocLabel;
+use whyshelf_core::domain::shelf::drift::{ArtifactReinterpretation, VersionChange};
 use whyshelf_core::domain::shelf::exemption::{CoverMiss, Unneeded};
 use whyshelf_core::domain::shelf::freshness::{
     Cause, Notice, Refused, Severity, Unapproved, UpstreamStatus,
@@ -342,6 +343,33 @@ impl Namer<'_> {
                     pin.read_as(),
                     comparison(now),
                     comparison(pin.pin().comparison())
+                ),
+            ),
+            Cause::SelfReinterpreted { pinned, now } => out(
+                "self_reinterpreted",
+                None,
+                reinterpreted("the document", *pinned, *now),
+            ),
+            Cause::UpstreamReinterpreted {
+                upstream,
+                pinned,
+                now,
+            } => out(
+                "upstream_reinterpreted",
+                Some(upstream),
+                format!(
+                    "{}: {}",
+                    self.pin_said(upstream),
+                    reinterpreted("the document", *pinned, *now)
+                ),
+            ),
+            Cause::ArtifactReinterpreted { pin, changed } => artifact(
+                "artifact_reinterpreted",
+                pin,
+                format!(
+                    "{}: {}",
+                    pin.read_as(),
+                    artifact_reinterpreted(pin.pin(), changed)
                 ),
             ),
             // The name the link writes is the cause's `artifact`; the name it is to
@@ -798,6 +826,37 @@ fn pinned_hash(pin: &ArtifactPin) -> String {
         .state()
         .hash()
         .map_or_else(|| "absent".to_owned(), ToString::to_string)
+}
+
+/// That whyshelf's interpretation of `of` changed from one version to another, so a
+/// hash that differs cannot tell an edit.
+fn reinterpreted(of: &str, pinned: InterpretationVersion, now: InterpretationVersion) -> String {
+    format!(
+        "whyshelf's interpretation of {of} changed from version {pinned} to {now}; whether the content changed too cannot be told"
+    )
+}
+
+/// [`reinterpreted`] for each owner of an artifact pin's interpretation that changed.
+fn artifact_reinterpreted(pin: &ArtifactPin, changed: &ArtifactReinterpretation) -> String {
+    let space =
+        |c: &VersionChange| reinterpreted(&format!("space {}", pin.space()), c.pinned, c.now);
+    let compared = |c: &VersionChange| {
+        reinterpreted(
+            &format!("comparison {}", comparison(pin.comparison())),
+            c.pinned,
+            c.now,
+        )
+    };
+    match changed {
+        ArtifactReinterpretation::Space(c) => space(c),
+        ArtifactReinterpretation::Comparison(c) => compared(c),
+        ArtifactReinterpretation::Both {
+            space: s,
+            comparison: c,
+        } => {
+            format!("{}; {}", space(s), compared(c))
+        }
+    }
 }
 
 /// A comparison as a person reads it: `bytes`, or `lines` with the prefixes it

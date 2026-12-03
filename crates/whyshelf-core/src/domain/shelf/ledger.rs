@@ -163,6 +163,7 @@ pub struct ApprovalView<'l> {
     ledger: &'l Ledger,
     decision: &'l Decision,
     seen: &'l DocHash,
+    interpretation: InterpretationVersion,
     seen_address: Option<&'l ContentAddress>,
     frame: &'l BTreeSet<FramePin>,
     artifacts: &'l BTreeSet<ArtifactPin>,
@@ -187,6 +188,7 @@ impl<'l> ApprovalView<'l> {
         match decision.verb() {
             DecisionVerb::Approve {
                 seen,
+                interpretation,
                 frame,
                 artifacts,
                 expires,
@@ -196,6 +198,7 @@ impl<'l> ApprovalView<'l> {
                 ledger,
                 decision,
                 seen,
+                interpretation: *interpretation,
                 seen_address: seen_address.as_ref(),
                 frame,
                 artifacts,
@@ -242,6 +245,13 @@ impl<'l> ApprovalView<'l> {
     /// The hash that was approved.
     pub fn seen(&self) -> &'l DocHash {
         self.seen
+    }
+
+    /// The version of a document's interpretation its record wrote for the hash it saw
+    /// and for its upstreams. The version each is read as made under is
+    /// [`ApprovalView::effective_interpretation`]'s.
+    pub fn interpretation(&self) -> InterpretationVersion {
+        self.interpretation
     }
 
     /// Where the content of the approved document's file, as it was approved, can be
@@ -445,6 +455,18 @@ pub enum LedgerProblem {
     /// revocation, of one record it names, which it does not withdraw.
     #[error("{0}")]
     NotAdmitted(NotAdmitted),
+    /// A declaration of a reinterpretation that raises a pin from a version it is not
+    /// read as made under (or names a pin, or an approval, that is not there): that
+    /// pin is not raised by it ([`Reinterpreted`]'s page has the rule).
+    #[error(
+        "{record} raises a pin of {approval} from a version it is not read as made under: that pin is not raised by it"
+    )]
+    NotReinterpreted {
+        /// The declaration.
+        record: JudgementId,
+        /// The approval it names.
+        approval: JudgementId,
+    },
 }
 
 /// The records grouped by identity: those that stand alone, and the identities whose
@@ -455,6 +477,7 @@ struct Grouped {
     same_meanings: BTreeMap<JudgementId, SameMeaning>,
     moveds: BTreeMap<JudgementId, Moved>,
     exempts: BTreeMap<JudgementId, Exempt>,
+    reinterpreteds: BTreeMap<JudgementId, Reinterpreted>,
     conflicted: BTreeSet<JudgementId>,
     /// The book each record but a revocation is read with by who may decide.
     books: BTreeMap<JudgementId, RecordBook>,
@@ -483,6 +506,7 @@ impl Grouped {
             same_meanings: BTreeMap::new(),
             moveds: BTreeMap::new(),
             exempts: BTreeMap::new(),
+            reinterpreteds: BTreeMap::new(),
             conflicted: BTreeSet::new(),
             books: BTreeMap::new(),
             not_admitted: BTreeMap::new(),
@@ -517,6 +541,9 @@ impl Grouped {
                 }
                 Count::One(Record::Exempt(e)) => {
                     grouped.exempts.insert(id, e);
+                }
+                Count::One(Record::Reinterpreted(r)) => {
+                    grouped.reinterpreteds.insert(id, r);
                 }
                 Count::Many(records) => {
                     grouped.conflicted.insert(id);
@@ -630,6 +657,7 @@ fn revoked_by(
         same_meanings,
         moveds,
         exempts,
+        reinterpreteds,
         conflicted,
         books,
         ..
@@ -652,6 +680,7 @@ fn revoked_by(
                 || same_meanings.contains_key(&target)
                 || moveds.contains_key(&target)
                 || exempts.contains_key(&target)
+                || reinterpreteds.contains_key(&target)
             {
                 match admit.revocation(revocation, target, &target_book(books, target)) {
                     Ok(()) => {
@@ -686,6 +715,12 @@ pub struct Ledger {
     moveds: BTreeMap<JudgementId, Moved>,
     /// The exemptions that are not revoked.
     exempts: BTreeMap<JudgementId, Exempt>,
+    /// The declarations of reinterpretations that are not revoked.
+    reinterpreteds: BTreeMap<JudgementId, Reinterpreted>,
+    /// The identities of those declarations, by the approval each names, in the order
+    /// of the records: what `Ledger::reinterpretations_of` reads, made once so that
+    /// reading a pin's version does not walk every declaration.
+    reinterpreted_by_approval: BTreeMap<JudgementId, Vec<JudgementId>>,
     revoked: BTreeSet<JudgementId>,
     subjects: BTreeSet<DocId>,
     problems: Vec<LedgerProblem>,
@@ -719,6 +754,7 @@ impl Ledger {
             mut same_meanings,
             mut moveds,
             mut exempts,
+            mut reinterpreteds,
             books,
             not_admitted,
             ..
@@ -734,19 +770,106 @@ impl Ledger {
         same_meanings.retain(|id, _| !revoked.contains(id) && !set_aside.contains(id));
         moveds.retain(|id, _| !revoked.contains(id) && !set_aside.contains(id));
         exempts.retain(|id, _| !revoked.contains(id) && !set_aside.contains(id));
+        reinterpreteds.retain(|id, _| !revoked.contains(id) && !set_aside.contains(id));
         let subjects = decisions.values().map(|d| d.subject()).collect();
-        Self {
+        let mut reinterpreted_by_approval: BTreeMap<JudgementId, Vec<JudgementId>> =
+            BTreeMap::new();
+        for declared in reinterpreteds.values() {
+            reinterpreted_by_approval
+                .entry(declared.approval)
+                .or_default()
+                .push(declared.id);
+        }
+        for ids in reinterpreted_by_approval.values_mut() {
+            ids.sort_by_key(|id| reinterpreteds[id].order());
+        }
+        let mut ledger = Self {
             decisions,
             same_meanings,
             moveds,
             exempts,
+            reinterpreteds,
+            reinterpreted_by_approval,
             revoked,
             subjects,
             problems,
             admit: admit.clone(),
             books,
             set_aside,
+        };
+        let not_applied = ledger.reinterpretations_not_applied();
+        ledger.problems.extend(not_applied);
+        ledger
+    }
+
+    /// The declarations of reinterpretations that raise some pin they name from a
+    /// version it is not read as made under, or name a pin, or an approval, that is
+    /// not there: each once, by identity.
+    fn reinterpretations_not_applied(&self) -> Vec<LedgerProblem> {
+        if self.reinterpreteds.is_empty() {
+            return Vec::new();
         }
+        let mut applied: BTreeSet<reinterpreted::DeclaredPin> = BTreeSet::new();
+        for view in self.approvals().filter(|view| {
+            self.reinterpreted_by_approval
+                .contains_key(&view.judgement())
+        }) {
+            applied.extend(view.walk(OwnPin).1);
+            for pin in view.frame() {
+                applied.extend(view.walk(pin).1);
+            }
+            for pin in view.artifacts() {
+                applied.extend(view.walk(pin).1);
+            }
+        }
+        self.reinterpreteds
+            .values()
+            .filter(|declared| {
+                (0..declared.pins.len()).any(|at| !applied.contains(&(declared.id, at)))
+            })
+            .map(|declared| LedgerProblem::NotReinterpreted {
+                record: declared.id,
+                approval: declared.approval,
+            })
+            .collect()
+    }
+
+    /// The declarations of reinterpretations of the approval `approval`, not revoked,
+    /// in the order of the records: what [`ApprovalView::effective_interpretation`]
+    /// reads.
+    fn reinterpretations_of(&self, approval: JudgementId) -> impl Iterator<Item = &Reinterpreted> {
+        self.reinterpreted_by_approval
+            .get(&approval)
+            .into_iter()
+            .flatten()
+            .filter_map(|id| self.reinterpreteds.get(id))
+    }
+
+    /// The version every pin of every approval of the ledger, revoked or not, is read as
+    /// made under ([`ApprovalView::effective_interpretation`]), with what it is a version
+    /// of: what the load holds against the versions this build knows.
+    pub fn pinned_interpretations(&self) -> Vec<PinnedInterpretation> {
+        let mut out = Vec::new();
+        for view in self.approvals() {
+            out.push(PinnedInterpretation::Doc(
+                view.effective_interpretation(OwnPin),
+            ));
+            out.extend(
+                view.frame()
+                    .iter()
+                    .map(|pin| PinnedInterpretation::Doc(view.effective_interpretation(pin))),
+            );
+            out.extend(
+                view.artifacts()
+                    .iter()
+                    .map(|pin| PinnedInterpretation::Artifact {
+                        space: pin.space().clone(),
+                        comparison: pin.comparison().clone(),
+                        version: view.effective_interpretation(pin),
+                    }),
+            );
+        }
+        out
     }
 
     /// The declarations, not revoked, that make the hashes `a` and `b` of the
@@ -980,6 +1103,7 @@ impl Ledger {
             || self.same_meanings.contains_key(&id)
             || self.moveds.contains_key(&id)
             || self.exempts.contains_key(&id)
+            || self.reinterpreteds.contains_key(&id)
             || self.set_aside.contains(&id)
         {
             Ok(())
@@ -1180,9 +1304,32 @@ mod pin;
 mod readers;
 mod record;
 mod refusal;
+mod reinterpreted;
 mod same_meaning;
 
+pub use compared::Reinterpretable;
 use compared::{ComparedNow, PinsNow, Then};
+pub use reinterpreted::{
+    OwnPin, PinReinterpretation, ReinterpretablePin, Reinterpreted, ReinterpretedProblem,
+};
+
+/// The version one pin of an approval is read as made under
+/// ([`ApprovalView::effective_interpretation`]), with what it is a version of.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PinnedInterpretation {
+    /// A document's hash (the approved document's own or an upstream's).
+    Doc(InterpretationVersion),
+    /// An artifact's hash, by the space it was read in and the comparison it was made
+    /// with.
+    Artifact {
+        /// The space.
+        space: Space,
+        /// The comparison.
+        comparison: Comparison,
+        /// The versions.
+        version: ArtifactInterpretation,
+    },
+}
 pub use exempt::{Exempt, ExemptOf, ExemptSubject};
 use moved::moved_way;
 pub use moved::{
@@ -1199,7 +1346,7 @@ pub use same_meaning::{
 };
 
 pub use admit::{Admit, AdmittedRecord, NotAdmitted, RecordBook};
-pub use canon::RecordProblem;
+pub use canon::{RecordForm, RecordProblem};
 pub(in crate::domain::shelf) use compared::{ApprovalPins, PinNow, SubjectPins};
 pub use decision::{Decision, DecisionProblem, DecisionVerb, RecordOrder};
 pub use frame::{
@@ -1214,8 +1361,9 @@ pub use readers::{
 };
 pub use record::{Record, RecordAbout, RecordHash, Revocation};
 
+use super::artifact::{ArtifactInterpretation, Comparison, InterpretationVersion, Space};
 #[cfg(test)]
-use super::artifact::{ArtifactReadings, Comparison, ComparisonProblem, Space, Untold};
+use super::artifact::{ArtifactReadings, ComparisonProblem, Untold};
 #[cfg(test)]
 use super::build::{DocFailure, FailureTag};
 #[cfg(test)]
@@ -1253,6 +1401,8 @@ mod order_tests;
 mod quorum_tests;
 #[cfg(test)]
 mod readers_tests;
+#[cfg(test)]
+mod reinterpreted_tests;
 #[cfg(test)]
 mod revocation_tests;
 #[cfg(test)]

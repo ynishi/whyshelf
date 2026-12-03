@@ -30,17 +30,30 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::domain::actor::Attribution;
+use crate::domain::error::ValueError;
 use crate::domain::id::DocId;
-use crate::domain::nonempty::NonEmptyVec;
+use crate::domain::nonempty::{NonBlank, NonEmptyVec};
 
-use super::super::artifact::{ArtifactHash, ArtifactKey, Comparison, Untold};
+use super::super::artifact::{
+    ArtifactHash, ArtifactInterpretation, ArtifactKey, Comparison, InterpretationVersion, Untold,
+};
 use super::super::build::{DocFailure, Shelf};
 use super::super::doc::{DependsNow, Doc, DocHash, PinnedNow};
-use super::super::drift::{ArtifactChange, ArtifactDrift, DocDrift, Edit, doc_drift, edit_of};
+use super::super::drift::{
+    ArtifactChange, ArtifactDrift, ArtifactReinterpretation, DocDrift, Edit, Interpretation,
+    InterpretationCheck, Versions, doc_drift, edit_of,
+};
 use super::refusal::{NotComparedWhy, SameMeaningRefusal};
 use super::{
-    ApprovalView, FramePin, JudgementId, Ledger, PinnedArtifact, ReadPin, StandingApproval,
+    ApprovalView, FramePin, JudgedAt, JudgementId, Ledger, OwnPin, PinReinterpretation,
+    PinnedArtifact, ReadPin, Reinterpreted, StandingApproval,
 };
+
+/// The edit of a document's hash, read with the versions of a document.
+type DocEdit = Edit<DocHash, NonEmptyVec<JudgementId>, InterpretationVersion>;
+/// The edit of an artifact's hash, read with the versions of an artifact.
+type ArtifactEdit = Edit<ArtifactHash, NonEmptyVec<JudgementId>, ArtifactInterpretation>;
 
 /// What the pins of the approval that stands come to now: nothing compared when its
 /// document is no valid document now (why it is not), else each pin.
@@ -58,7 +71,7 @@ pub(in crate::domain::shelf) struct SubjectPins<'l> {
     /// What its `Depends` links to artifacts write now.
     pub(in crate::domain::shelf) depends: DependsNow<'l>,
     /// Its own hash, then and now.
-    pub(in crate::domain::shelf) seen: Edit<DocHash, NonEmptyVec<JudgementId>>,
+    pub(in crate::domain::shelf) seen: DocEdit,
     /// Each upstream, in the order of the record.
     pub(in crate::domain::shelf) frame:
         Vec<(&'l FramePin, DocDrift<NonEmptyVec<JudgementId>, DocFailure>)>,
@@ -91,9 +104,15 @@ impl<'l> StandingApproval<'l> {
 fn subject_pins<'l>(approval: ApprovalView<'l>, shelf: &'l Shelf, doc: &'l Doc) -> SubjectPins<'l> {
     let ledger = approval.ledger;
     let id = approval.subject();
-    let seen = edit_of(*approval.seen(), *doc.hash(), |a, b| {
-        ledger.doc_same_meaning(id, a, b)
-    });
+    let seen = edit_of(
+        *approval.seen(),
+        *doc.hash(),
+        Versions {
+            pinned: approval.effective_interpretation(OwnPin),
+            now: Some(shelf.interpretations().doc()),
+        },
+        |a, b| ledger.doc_same_meaning(id, a, b),
+    );
     let frame = approval
         .frame()
         .iter()
@@ -106,6 +125,7 @@ fn subject_pins<'l>(approval: ApprovalView<'l>, shelf: &'l Shelf, doc: &'l Doc) 
         .map(|read| {
             let now = pin_now(
                 approval,
+                shelf,
                 &read,
                 depends.get(read.pin().link(), read.read_as()),
             );
@@ -138,19 +158,35 @@ fn upstream_now(
             .state_of(target)
             .valid_or_failure()
             .map(|upstream| *upstream.hash()),
+        Versions {
+            pinned: approval.effective_interpretation(pin),
+            now: Some(shelf.interpretations().doc()),
+        },
         |a, b| approval.ledger.doc_same_meaning(target, a, b),
     )
 }
 
 /// What the artifact pin `read` comes to, given what its link writing the name it is
-/// read as comes to now (`written`), if it does.
-fn pin_now(approval: ApprovalView<'_>, read: &ReadPin, written: Option<PinnedNow<'_>>) -> PinNow {
+/// read as comes to now (`written`), if it does: its versions are those of the space it
+/// is read in now, by the comparison it was pinned with.
+fn pin_now(
+    approval: ApprovalView<'_>,
+    shelf: &Shelf,
+    read: &ReadPin,
+    written: Option<PinnedNow<'_>>,
+) -> PinNow {
     match written {
         Some(now) => PinNow::Written(ArtifactDrift::of(
             read.pin().seen().state(),
             read.pin().comparison(),
             now.state().told(),
             now.comparison(),
+            Versions {
+                pinned: approval.effective_interpretation(read.pin()),
+                now: shelf
+                    .interpretations()
+                    .artifact(read.read_as().space(), read.pin().comparison()),
+            },
             |a, b| approval.ledger.pin_same_meaning(read, a, b),
         )),
         None => PinNow::NotWritten,
@@ -259,7 +295,7 @@ pub(super) enum Content<'a> {
         /// Its role in the approval.
         role: DocPinRole,
         /// Its hash then and now.
-        edit: &'a Edit<DocHash, NonEmptyVec<JudgementId>>,
+        edit: &'a DocEdit,
     },
     /// An artifact there then and now, its hashes made by the comparison it was pinned
     /// with.
@@ -267,7 +303,7 @@ pub(super) enum Content<'a> {
         /// The pin, as it is read now.
         read: &'a ReadPin,
         /// Its hash then and now.
-        edit: &'a Edit<ArtifactHash, NonEmptyVec<JudgementId>>,
+        edit: &'a ArtifactEdit,
     },
 }
 
@@ -506,12 +542,24 @@ impl Compared<'_> {
     /// an artifact that arrived or is still absent pinned no hash.
     fn read_now(&self) -> ReadNow<'_> {
         match self {
-            Compared::Content(Content::Doc { id, edit, .. }) => {
-                ReadNow::Read(Then::Doc(*id, edit.then()))
-            }
-            Compared::Content(Content::Artifact { read, edit }) => {
-                ReadNow::Read(Then::Artifact(read, edit.then()))
-            }
+            Compared::Content(Content::Doc { id, edit, .. }) => match edit {
+                Edit::Reinterpreted { then, .. } => ReadNow::NotCompared {
+                    why: NotComparedWhy::Reinterpreted,
+                    then: Some(Then::Doc(*id, *then)),
+                },
+                Edit::Same { .. } | Edit::Edited { .. } | Edit::KeptMeaning { .. } => {
+                    ReadNow::Read(Then::Doc(*id, edit.then()))
+                }
+            },
+            Compared::Content(Content::Artifact { read, edit }) => match edit {
+                Edit::Reinterpreted { then, .. } => ReadNow::NotCompared {
+                    why: NotComparedWhy::Reinterpreted,
+                    then: Some(Then::Artifact(read, *then)),
+                },
+                Edit::Same { .. } | Edit::Edited { .. } | Edit::KeptMeaning { .. } => {
+                    ReadNow::Read(Then::Artifact(read, edit.then()))
+                }
+            },
             Compared::Rest {
                 read,
                 rest: Rest::Gone { then },
@@ -580,11 +628,12 @@ impl Compared<'_> {
     }
 }
 
-/// Whether `edit` holds: no edit, or one kept in its meaning.
-fn kept<H, D>(edit: &Edit<H, D>) -> bool {
+/// Whether `edit` holds: no edit, or one kept in its meaning. A hash made under an older
+/// version that differs does not: whether its content changed cannot be told.
+fn kept<H, D, I: Interpretation>(edit: &Edit<H, D, I>) -> bool {
     match edit {
         Edit::Same { .. } | Edit::KeptMeaning { .. } => true,
-        Edit::Edited { .. } => false,
+        Edit::Edited { .. } | Edit::Reinterpreted { .. } => false,
     }
 }
 
@@ -624,7 +673,7 @@ impl<'g, 'p> DocGroup<'g, 'p> {
                 ..
             }) => match edit {
                 Edit::Edited { then, .. } => Some(*then),
-                Edit::Same { .. } | Edit::KeptMeaning { .. } => None,
+                Edit::Same { .. } | Edit::KeptMeaning { .. } | Edit::Reinterpreted { .. } => None,
             },
             Compared::Content(
                 Content::Doc {
@@ -652,7 +701,7 @@ impl<'g, 'p> DocGroup<'g, 'p> {
                         .from
                         .insert(*then);
                     }
-                    Edit::Same { .. } | Edit::KeptMeaning { .. } => {}
+                    Edit::Same { .. } | Edit::KeptMeaning { .. } | Edit::Reinterpreted { .. } => {}
                 },
                 Compared::Content(Content::Artifact { .. })
                 | Compared::Rest { .. }
@@ -698,7 +747,9 @@ impl<'g, 'p> ArtifactGroup<'g, 'p> {
                         let read: &'p ReadPin = read;
                         Some(read.pin().comparison())
                     }
-                    Edit::Same { .. } | Edit::KeptMeaning { .. } => None,
+                    Edit::Same { .. } | Edit::KeptMeaning { .. } | Edit::Reinterpreted { .. } => {
+                        None
+                    }
                 },
                 Compared::Content(Content::Doc { .. })
                 | Compared::Rest { .. }
@@ -727,7 +778,7 @@ impl<'g, 'p> ArtifactGroup<'g, 'p> {
                             .or_insert_with(|| NonEmptyVec::new(read, Vec::new()));
                         }
                     }
-                    Edit::Same { .. } | Edit::KeptMeaning { .. } => {}
+                    Edit::Same { .. } | Edit::KeptMeaning { .. } | Edit::Reinterpreted { .. } => {}
                 },
                 Compared::Content(Content::Doc { .. })
                 | Compared::Rest { .. }
@@ -805,6 +856,158 @@ fn refusal(pins: &[&Compared<'_>], named: Option<PinnedHash>) -> SameMeaningRefu
                 })
         })
         .unwrap_or_else(|| last_step(named))
+}
+
+/// The pins of one approval that stands whose hash is the one pinned, made under an
+/// older version of the interpretation than this build's ([`Edit::Same`], older):
+/// what `judge reinterpret` raises, in one declaration.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Reinterpretable {
+    approval: JudgementId,
+    subject: DocId,
+    pins: NonEmptyVec<PinReinterpretation>,
+}
+
+impl Reinterpretable {
+    /// The approval.
+    pub fn approval(&self) -> JudgementId {
+        self.approval
+    }
+
+    /// The approved document.
+    pub fn subject(&self) -> DocId {
+        self.subject
+    }
+
+    /// Its pins to raise, each from the version it is read as made under to this
+    /// build's, in the order of the pins.
+    pub fn pins(&self) -> &NonEmptyVec<PinReinterpretation> {
+        &self.pins
+    }
+
+    /// The declaration that raises them, `id`, by `by` at `at`, with the one reason
+    /// whyshelf gives: it found each hash the same. Each pin is raised (drift told it
+    /// as older) and named once, so the declaration's own invariants hold.
+    pub fn declare(
+        self,
+        id: JudgementId,
+        by: Attribution,
+        at: JudgedAt,
+    ) -> Result<Reinterpreted, ValueError> {
+        Ok(Reinterpreted {
+            id,
+            approval: self.approval,
+            pins: self.pins,
+            by,
+            at,
+            reason: NonBlank::new(REINTERPRETED_REASON)?,
+        })
+    }
+}
+
+/// The reason of every declaration `judge reinterpret` makes.
+const REINTERPRETED_REASON: &str =
+    "whyshelf found each hash the same under this version of its interpretation";
+
+impl ApprovalPins<'_> {
+    /// Its pins that [`Edit::Same`] tells as of an older version, each raised to the
+    /// version of this build: read from what drift answered, never compared again.
+    fn reinterpretable(&self) -> Option<Reinterpretable> {
+        let Ok(subject) = &self.subject else {
+            return None;
+        };
+        let mut pins = Vec::new();
+        if let Some((from, to)) = doc_raise(&subject.seen) {
+            pins.push(PinReinterpretation::Own { from, to });
+        }
+        for (pin, drift) in &subject.frame {
+            if let Ok(edit) = drift
+                && let Some((from, to)) = doc_raise(edit)
+            {
+                pins.push(PinReinterpretation::Upstream {
+                    link: pin.link().clone(),
+                    target: pin.target(),
+                    from,
+                    to,
+                });
+            }
+        }
+        for (read, now) in &subject.artifacts {
+            if let PinNow::Written(ArtifactDrift::Change(ArtifactChange::Content(Edit::Same {
+                interpretation: InterpretationCheck::Older(change),
+                ..
+            }))) = now
+            {
+                let pin = read.pin();
+                let from = self.approval.effective_interpretation(pin);
+                pins.push(PinReinterpretation::Artifact {
+                    link: pin.link.clone(),
+                    artifact: pin.artifact.clone(),
+                    form: pin.form,
+                    from,
+                    to: raised(from, *change),
+                });
+            }
+        }
+        NonEmptyVec::from_vec(pins)
+            .ok()
+            .map(|pins| Reinterpretable {
+                approval: self.approval.judgement(),
+                subject: self.approval.subject(),
+                pins,
+            })
+    }
+}
+
+/// The versions a document's pin is raised from and to, when drift tells its hash as
+/// the same under an older version.
+fn doc_raise(edit: &DocEdit) -> Option<(InterpretationVersion, InterpretationVersion)> {
+    match edit {
+        Edit::Same {
+            interpretation: InterpretationCheck::Older(change),
+            ..
+        } => Some((change.pinned, change.now)),
+        Edit::Same { .. }
+        | Edit::Reinterpreted { .. }
+        | Edit::Edited { .. }
+        | Edit::KeptMeaning { .. } => None,
+    }
+}
+
+/// The versions of an artifact pin read as made under `from`, with what `change` says
+/// is older raised to this build's.
+fn raised(
+    from: ArtifactInterpretation,
+    change: ArtifactReinterpretation,
+) -> ArtifactInterpretation {
+    match change {
+        ArtifactReinterpretation::Space(space) => ArtifactInterpretation {
+            space: space.now,
+            ..from
+        },
+        ArtifactReinterpretation::Comparison(comparison) => ArtifactInterpretation {
+            comparison: comparison.now,
+            ..from
+        },
+        ArtifactReinterpretation::Both { space, comparison } => ArtifactInterpretation {
+            space: space.now,
+            comparison: comparison.now,
+        },
+    }
+}
+
+impl Ledger {
+    /// The pins of every approval that stands whose hash is the one pinned in `shelf`
+    /// now, made under an older version of the interpretation than this build's, by
+    /// approval, by the identity of their documents: what `judge reinterpret` raises,
+    /// and what `check` counts.
+    pub fn reinterpretable(&self, shelf: &Shelf) -> Vec<Reinterpretable> {
+        PinsNow::of(self, shelf)
+            .approvals
+            .iter()
+            .filter_map(ApprovalPins::reinterpretable)
+            .collect()
+    }
 }
 
 /// The last step of [`refusal`]: not pinned as changed when a hash was named, else

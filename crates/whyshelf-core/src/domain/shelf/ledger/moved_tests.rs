@@ -53,7 +53,7 @@ fn map_mut(canon: &mut Canon) -> &mut BTreeMap<String, Canon> {
 fn changed(change: impl FnOnce(&mut BTreeMap<String, Canon>)) -> Result<Record, RecordProblem> {
     let mut canon = moved(2001, "tests/a.rs", "tests/b.rs", 50).to_canon();
     change(map_mut(&mut canon));
-    Record::from_canon(&canon)
+    Record::from_canon(&canon).map_err(|form| form.problem().clone())
 }
 
 fn ids(to: Option<MovedTo>) -> Option<(ArtifactKey, Vec<JudgementId>)> {
@@ -132,7 +132,7 @@ fn a_declaration_of_a_move_that_is_not_one_is_refused() {
         changed(|m| {
             m.insert("path".to_owned(), Canon::str("tests/a.rs"));
         }),
-        Err(RecordProblem::ExtraKey { .. })
+        Err(RecordProblem::UnknownKey { .. })
     ));
     assert!(matches!(
         changed(|m| {

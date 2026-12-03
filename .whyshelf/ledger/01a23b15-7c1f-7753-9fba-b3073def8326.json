@@ -1,0 +1,123 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::SpaceAdapter::interpretation",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::artifact::ArtifactInterpretation",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::artifact::InterpretationVersion",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::doc::DOC_INTERPRETATION",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::drift::Interpretations",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::drift::interpretation_of",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::ledger::RecordForm",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::ledger::Reinterpreted",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796287530693,
+  "expires": null,
+  "frame": [
+    {
+      "address": "98d95d91748d83e13be72c9f01e467576eb25379",
+      "hash": "sha256:44e4ccd5c91aaaa1fff7e7fc9a60e929c82789360b562fa92d36bff14b900bee",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "46"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a221c7-6b1b-7014-bd12-a2c01b6d2e48"
+    }
+  ],
+  "id": "01a23b15-7c1f-7753-9fba-b3073def8326",
+  "kind": "decision",
+  "reason": "For #231, after the independent design review and the code review: whyshelf keeps a version of each interpretation by which it makes a hash (the document, each comparison, each space), F-95, REQ-46 and DEC-117 say why and how, DEC-10, DEC-53, DEC-87, DEC-88 and DEC-98 are amended to it, and V-147 and V-148 name the tests that hold it; the tests the other verifications name pass, changed only to the new shapes of pins and drift, so what they verify holds as before",
+  "revision": "7dedaa49c63b45c3bbf9af19d348e6457c8c68b4",
+  "seen": "sha256:a39f1f621b5e15107769f0a6978f51f34e8a79652fe9fefa74cf1d9ef4cd4756",
+  "seen_address": "1da49e11e9aaacaee56c3f98245330f8291fbb9b",
+  "subject": "01a221c7-6b1b-7014-bd12-a2c1a4f7093b",
+  "v": 1,
+  "verb": "approve"
+}

@@ -7,12 +7,15 @@
 //! for each reason, none a message string, so a surface can decide its exit on the
 //! reason ([`ShelfError::class`]).
 
+use std::fmt;
+
 use thiserror::Error;
 
 use crate::domain::error::ValueError;
 use crate::domain::id::DocId;
 use crate::domain::location::RelPath;
 use crate::domain::nonempty::{NonEmptyVec, TwoOrMore};
+use crate::domain::shelf::artifact::{Comparison, InterpretationVersion, Space};
 use crate::domain::shelf::build::{
     ClaimKeyProblem, DropProblem, NewDocProblem, NextKeyProblem, NoFreeKey, PlanProblem,
 };
@@ -30,7 +33,53 @@ use crate::domain::shelf::schema::{BookName, EntryName, KeyProblem, SchemaProble
 use crate::domain::words::{Join, Mark, listed};
 
 use super::fmt::LeftAloneWhy;
-use super::ports::ShelfPort;
+use super::ports::{ShelfPort, UnreadableRecord};
+
+/// Whose interpretation a version is of: the one of a document, of a space (what its
+/// adapter extracts) or of a comparison.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Interpreter {
+    /// A document's.
+    Doc,
+    /// A space's.
+    Space(Space),
+    /// A comparison's.
+    Comparison(Comparison),
+}
+
+impl fmt::Display for Interpreter {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Doc => f.write_str("a document"),
+            Self::Space(space) => write!(f, "the space `{space}`"),
+            Self::Comparison(comparison) => {
+                write!(f, "the comparison `{}`", comparison.kind_word())
+            }
+        }
+    }
+}
+
+/// A version of an interpretation a pin was made under that is newer than the one
+/// this whyshelf knows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewerInterpretation {
+    /// Whose interpretation.
+    pub of: Interpreter,
+    /// The version the pin is read as made under.
+    pub pinned: InterpretationVersion,
+    /// The version this whyshelf knows.
+    pub known: InterpretationVersion,
+}
+
+impl fmt::Display for NewerInterpretation {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "version {} of the interpretation of {} (this whyshelf knows version {})",
+            self.pinned, self.of, self.known
+        )
+    }
+}
 
 /// Why a use case gave no answer.
 #[derive(Debug, Error)]
@@ -192,6 +241,23 @@ pub enum ShelfError {
     /// was written.
     #[error("the record is not admitted by who may decide")]
     NotAdmitted(#[from] NotAdmitted),
+    /// The ledger has a pin whose hash was made under a version of an interpretation
+    /// newer than this whyshelf knows: a newer whyshelf made it, and this one cannot
+    /// tell what the hash says. Nothing is answered.
+    #[error(
+        "the ledger has pins made under {}, newer than this whyshelf knows: install a newer whyshelf (do not edit the records by hand)",
+        listed(.0.iter(), Mark::Plain, Join::And)
+    )]
+    NewerInterpretation(NonEmptyVec<NewerInterpretation>),
+    /// The ledger has records of a form newer than this whyshelf reads: a newer
+    /// whyshelf wrote them, and a record written beside them might contradict what they
+    /// say. Nothing is written.
+    #[error(
+        "the ledger has {} record(s) of a form newer than this whyshelf reads ({}): install a newer whyshelf to write to it (do not edit the records by hand)",
+        .0.len(),
+        listed(.0.iter().map(|record| &record.file), Mark::Plain, Join::And)
+    )]
+    NewerRecords(NonEmptyVec<UnreadableRecord>),
     /// A document named to `judge approve --pending` is not pending: it is approved
     /// or decided against, or no valid document has it now.
     #[error("`{reference}` is not pending: it is {why}")]
@@ -557,7 +623,9 @@ impl ShelfError {
             | Self::NoFreeKey(_)
             | Self::InTheWay { .. }
             | Self::Overlapping { .. }
-            | Self::NotACoverLink { .. } => ErrorClass::Request,
+            | Self::NotACoverLink { .. }
+            | Self::NewerInterpretation(_)
+            | Self::NewerRecords(_) => ErrorClass::Request,
             // As a reference that names nothing and a revocation of nothing: a name of
             // an artifact no document links or that is linked in two spaces, a hash
             // that names nothing pinned, a pin whose comparison changed since it was
@@ -569,7 +637,7 @@ impl ShelfError {
                 | SameMeaningRefusal::NotPinned { .. }
                 | SameMeaningRefusal::SeveralEarlier { .. }
                 | SameMeaningRefusal::NotComparedNow {
-                    why: NotComparedWhy::ComparisonChanged,
+                    why: NotComparedWhy::ComparisonChanged | NotComparedWhy::Reinterpreted,
                     ..
                 }
                 | SameMeaningRefusal::NothingToDeclare

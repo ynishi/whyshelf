@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:5a8f52dfa044c47903e79ffac135f4a15180472fabccecbf24c25467b354c2b4",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/decide.rs::a_project_that_declares_no_rule_takes_any_name",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8155aa56349004ae75c96a0afa21447ca12d2e499b50b498101f2e77862e2a41",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/decide.rs::a_record_written_by_hand_under_that_name_fails_check_until_an_admitted_name_withdraws_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5664cc1376fe8e6593b875f7a87726c09238ce50e64388a2e6bd0027b748bffa",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/decide.rs::an_approval_by_a_name_the_rule_does_not_admit_is_refused_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ae6cc7ef79dea8fabffe6a3d2c21d9979f70bcd0b9e8c0ad5fb55fb6fb7ca8f4",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/decide.rs::approve_stale_leaves_out_what_the_actor_may_not_approve",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796287530693,
+  "expires": null,
+  "frame": [
+    {
+      "address": "2ecd5519aafc24cb64cc36da2576826f7f14d0ad",
+      "hash": "sha256:6984b3104b610902deaaed11d9e86064696bd59ba75529278fd4491f9b98a637",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "88"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f6a0-2c41-7b18-8d07-3f9a5e2b6c40"
+    }
+  ],
+  "id": "01a23b15-363b-738d-90df-b48ab312bd10",
+  "kind": "decision",
+  "reason": "For #231, after the independent design review and the code review: whyshelf keeps a version of each interpretation by which it makes a hash (the document, each comparison, each space), F-95, REQ-46 and DEC-117 say why and how, DEC-10, DEC-53, DEC-87, DEC-88 and DEC-98 are amended to it, and V-147 and V-148 name the tests that hold it; the tests the other verifications name pass, changed only to the new shapes of pins and drift, so what they verify holds as before",
+  "revision": "7dedaa49c63b45c3bbf9af19d348e6457c8c68b4",
+  "seen": "sha256:f7cde4ba49a9a7995d8a45e467492d50641e4f5a5590d19be124117404f83678",
+  "seen_address": "43b2a68e6152bb2e2561664bc6c75bbbf98d4ad5",
+  "subject": "01a1f6a0-2c41-7c62-a4e9-1b7d8c3f0e52",
+  "v": 1,
+  "verb": "approve"
+}

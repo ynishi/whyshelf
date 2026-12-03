@@ -47,7 +47,7 @@ fn map_mut(canon: &mut Canon) -> &mut BTreeMap<String, Canon> {
 fn changed(change: impl FnOnce(&mut BTreeMap<String, Canon>)) -> Result<Record, RecordProblem> {
     let mut canon = exempt(2001, 1, 50).to_canon();
     change(map_mut(&mut canon));
-    Record::from_canon(&canon)
+    Record::from_canon(&canon).map_err(|form| form.problem().clone())
 }
 
 // The canonical form.
@@ -101,7 +101,7 @@ fn a_canonical_form_of_an_exemption_with_a_key_too_many_or_too_few_is_refused() 
         changed(|m| {
             m.insert("extra".to_owned(), Canon::Null);
         }),
-        Err(RecordProblem::ExtraKey { key }) if key == "extra"
+        Err(RecordProblem::UnknownKey { key }) if key == "extra"
     ));
     for key in ["subject", "book", "link", "reason"] {
         assert!(
@@ -244,7 +244,7 @@ fn a_subject_that_is_neither_a_document_nor_an_artifact_in_a_space_is_refused() 
     let with_subject = |subject: Canon| {
         let mut canon = artifact_exempt(2002).to_canon();
         map_mut(&mut canon).insert("subject".to_owned(), subject);
-        Record::from_canon(&canon)
+        Record::from_canon(&canon).map_err(|form| form.problem().clone())
     };
     // The form of an artifact written before spaces existed is none here.
     assert!(matches!(
@@ -261,7 +261,7 @@ fn a_subject_that_is_neither_a_document_nor_an_artifact_in_a_space_is_refused() 
             ("name", Canon::str("a")),
             ("extra", Canon::Null),
         ])),
-        Err(RecordProblem::ExtraKey { key }) if key == "extra"
+        Err(RecordProblem::UnknownKey { key }) if key == "extra"
     ));
     assert!(matches!(
         with_subject(Canon::Int(1)),

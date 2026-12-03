@@ -39,12 +39,15 @@ use crate::domain::id::DocId;
 use crate::domain::location::RelPath;
 
 use super::artifact::{
-    ArtifactHash, ArtifactKey, ArtifactReadings, Comparison, ContentAddress, Revision,
+    ArtifactHash, ArtifactInterpretation, ArtifactKey, ArtifactReadings, Comparison,
+    ContentAddress, InterpretationVersion, Revision,
 };
 use super::build::{FailureTag, Shelf};
 use super::doc::DocHash;
-use super::drift::{ArtifactChange, DocDrift, Edit, doc_drift};
-use super::ledger::{DeclaredNow, FramePin, JudgedAt, JudgementId, Ledger, ReadPin};
+use super::drift::{
+    ArtifactChange, DocDrift, Edit, Interpretation, Interpretations, Versions, doc_drift,
+};
+use super::ledger::{DeclaredNow, FramePin, JudgedAt, JudgementId, Ledger, OwnPin, ReadPin};
 
 /// Which document of an approval an item is, with what the approval saw of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -104,6 +107,46 @@ pub enum ItemKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SnapshotItem {
     kind: ItemKind,
+    pinned: PinnedVersion,
+}
+
+/// The version of the interpretation an item's hash is read as made under, as the
+/// ledger reads it ([`ApprovalView::effective_interpretation`](super::ledger::ApprovalView::effective_interpretation)):
+/// a declaration of a reinterpretation is a fact of how the hash was made, not of its
+/// meaning, so a diff reads it too.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PinnedVersion {
+    Doc(InterpretationVersion),
+    Artifact(ArtifactInterpretation),
+}
+
+impl PinnedVersion {
+    /// The versions a document item is read with. An item is made with the version of
+    /// its own kind ([`Snapshot::of`]); were it not, no version is compared.
+    fn doc(self, now: &Interpretations) -> Versions<InterpretationVersion> {
+        match self {
+            Self::Doc(pinned) => Versions {
+                pinned,
+                now: Some(now.doc()),
+            },
+            Self::Artifact(_) => Versions {
+                pinned: InterpretationVersion::FIRST,
+                now: None,
+            },
+        }
+    }
+
+    /// The versions an artifact item is read with, given this build's for its space
+    /// and comparison (`now`), as [`PinnedVersion::doc`].
+    fn artifact(self, now: Option<ArtifactInterpretation>) -> Versions<ArtifactInterpretation> {
+        match self {
+            Self::Artifact(pinned) => Versions { pinned, now },
+            Self::Doc(_) => Versions {
+                pinned: ArtifactInterpretation::FIRST,
+                now: None,
+            },
+        }
+    }
 }
 
 /// Whether the content of an item, as it was approved, could be read back (rule
@@ -172,23 +215,35 @@ impl SnapshotItem {
 
     /// The item beside what it is now: a document in `shelf`, an artifact in what its
     /// adapter read (`readings`) by the name it is read as, its hash made by the
-    /// comparison it was pinned with. The content as it was approved, compared the way
-    /// it was pinned, whether or not stale compares it now: no declaration is asked,
-    /// so an edit declared to keep the meaning is an edit here, which is what a diff
-    /// shows (stale tells it as a notice).
+    /// comparison it was pinned with, read with the version it is made under and this
+    /// build's (`shelf`'s). The content as it was approved, compared the way it was
+    /// pinned, whether or not stale compares it now: no declaration of the same meaning
+    /// is asked, so an edit declared to keep the meaning is an edit here, which is what
+    /// a diff shows (stale tells it as a notice).
     pub fn compared(&self, shelf: &Shelf, readings: &ArtifactReadings) -> ItemCompared {
+        let interpretations = shelf.interpretations();
         let now = match &self.kind {
             ItemKind::Doc(role) => {
                 let DocNow { now, file } = doc_now(shelf, role.id());
+                let versions = self.pinned.doc(interpretations);
                 Now::Doc {
                     file,
-                    drift: doc_drift(*role.seen(), now, |_, _| None),
+                    drift: doc_drift(*role.seen(), now, versions, |_, _| None),
                 }
             }
             ItemKind::Artifact(read) => {
-                let state = readings.state_of(read.read_as(), read.pin().comparison());
+                let comparison = read.pin().comparison();
+                let state = readings.state_of(read.read_as(), comparison);
+                let versions = self
+                    .pinned
+                    .artifact(interpretations.artifact(read.read_as().space(), comparison));
                 Now::Artifact {
-                    drift: ArtifactChange::of(read.pin().seen().state(), state.told(), |_, _| None),
+                    drift: ArtifactChange::of(
+                        read.pin().seen().state(),
+                        state.told(),
+                        versions,
+                        |_, _| None,
+                    ),
                 }
             }
         };
@@ -355,11 +410,12 @@ impl ItemCompared {
     }
 }
 
-/// Whether an edit asked of no declaration is one.
-fn edited<H>(edit: &Edit<H, Infallible>) -> bool {
+/// Whether an edit asked of no declaration is one: a hash that differs, made under the
+/// same version of the interpretation or an older one.
+fn edited<H, I: Interpretation>(edit: &Edit<H, Infallible, I>) -> bool {
     match edit {
         Edit::Same { .. } => false,
-        Edit::Edited { .. } => true,
+        Edit::Edited { .. } | Edit::Reinterpreted { .. } => true,
         Edit::KeptMeaning { declared, .. } => match *declared {},
     }
 }
@@ -392,13 +448,16 @@ impl Snapshot {
                 seen: *view.seen(),
                 address: view.seen_address().cloned(),
             }),
+            pinned: PinnedVersion::Doc(view.effective_interpretation(OwnPin)),
         }];
         items.extend(view.frame().iter().map(|pin| SnapshotItem {
             kind: ItemKind::Doc(DocRole::Upstream(pin.clone())),
+            pinned: PinnedVersion::Doc(view.effective_interpretation(pin)),
         }));
         // The pins as the ledger reads them: each as it was made, with the move it is
         // read through, if any.
         items.extend(view.read_pins().into_iter().map(|read| SnapshotItem {
+            pinned: PinnedVersion::Artifact(view.effective_interpretation(read.pin())),
             kind: ItemKind::Artifact(read),
         }));
         Some(Self {
@@ -635,6 +694,7 @@ mod tests {
                 seen: *role.seen(),
                 address: Some(address("abc")),
             }),
+            pinned: PinnedVersion::Doc(InterpretationVersion::FIRST),
         };
         assert_eq!(
             item.retrieval(&BTreeMap::new()),

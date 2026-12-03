@@ -40,9 +40,34 @@ and this project adheres to
   naming it, `settle::Withheld`, one the frame refuses with its
   `ledger::FrameRefusal`, and `settle::Settled`, what can be said of an origin
   (`next` and `withheld`).
+- A pin keeps the versions of whyshelf's interpretations its hash was made
+  under: of the document, of the comparison and of the space. A record writes
+  them in an optional key `interpretation` only when one is not 1. A pin whose
+  hash differs and whose version is older than the binary's is stale with a
+  cause of its own, `self_reinterpreted`, `upstream_reinterpreted` or
+  `artifact_reinterpreted`, which says whose interpretation changed and that
+  the content is to be reviewed and approved again, where it was told as an
+  edit (`self_changed`, `artifact_changed`) (#231).
+- `judge reinterpret [<keys>]` raises the pins of an older version whose hash
+  still holds, writing one record `Reinterpreted` per approval and leaving the
+  approval as it was, and writes nothing when there is none; `check` warns of
+  such pins. A rule of who may decide takes the kind `reinterpret`, which, not
+  named, takes the groups of `approve` as `same` does (#231).
+- A binary refuses, with exit 2, every command on a ledger holding a pin of an
+  interpretation version newer than its own (`NewerInterpretation`), and
+  `judge` on a ledger holding a record of a newer form (`NewerRecords`), each
+  saying to install a newer whyshelf; `check` and `stale` still answer over a
+  record of a newer form (#231).
+- In the library (#231): `InterpretationVersion`, `ArtifactInterpretation`,
+  `DOC_INTERPRETATION`, `Comparison::interpretation`, `interpretation_of`,
+  `Interpretations`, the record `Reinterpreted` and `RecordForm`.
 
 ### Changed
 
+- In the library (#231): `SpaceAdapter` has a required method,
+  `interpretation`, the version of what the adapter extracts. An adapter
+  written outside this repository no longer builds until it writes one; this is
+  why the release is a minor one.
 - In the library (#184): `settle::settle_all` returns a `settle::Settled` for
   each origin, and `app::shelf::SettledOrigin` has a new field, `withheld`. The
   variants `Settlement::ApprovePending`, `ApproveAsAnother` and `ApproveUntil`
@@ -137,6 +162,16 @@ and this project adheres to
   A file named whole pins only its own bytes and follows no helper, so its
   helpers are named with it; 0.2.0 had dropped the name, and an edit of that
   helper made none of them stale (#205).
+
+### Interpretations
+
+- No interpretation version was raised in this release: the document, every
+  comparison and every space are at version 1, so no record writes the key
+  `interpretation` (#231).
+- whyshelf 0.2.0 and earlier read a record holding the key `interpretation` as
+  unreadable. That is why the key is written only when a version is not 1, and
+  why the first raise of a version waits for a release after this one
+  (CONTRIBUTING) (#231).
 
 ## [0.2.0] - 2026-11-27
 

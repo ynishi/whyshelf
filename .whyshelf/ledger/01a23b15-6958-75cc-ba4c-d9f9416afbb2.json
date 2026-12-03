@@ -1,0 +1,91 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:c4fa772021e4fecb71ec06ae8e70fcfdb8da2de159f65672c05b937dfab6659c",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/book_links_tests.rs::a_declared_book_with_no_document_is_empty_and_a_book_not_declared_is_an_error",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:44d5789ce1682781f97772598a67674b1e358f03ebbfae04d86360daaffc46ee",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/book_links_tests.rs::a_file_of_the_book_that_is_no_valid_document_is_named_apart_with_no_id_among_them",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1c4659697aa232be4f219ed3b7810acd8a882d51b0ad10a2b9023164c0d270ad",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/book_links_tests.rs::a_null_an_empty_list_and_a_blank_text_name_nothing_and_are_valid",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5d0eb6a6eb565e37b195b4b12d0d54c5bb1d9904dc1f329fae939a49ad9c42ee",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/book_links_tests.rs::each_document_of_the_book_names_its_artifacts_in_the_order_written_and_no_document",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:070643ee36de9923bc0de939d9c058e311a4f6f34d4656051b8f079796a1f123",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::tally_by_book_counts_an_unreadable_file_as_invalid_in_its_book",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:517de72cb7c701d102cf6a65393b6ff83bb31df2668ff35db277b1c61facfdec",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::tally_by_book_counts_valid_docs_and_invalid_files_per_book",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:003788e534e0aae542694862bff9af8fd652194006a1e4ba219749212ec3c588",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::tally_by_book_lists_an_empty_declared_book_with_zeros",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:af1899ee0c5ef5133f76a3993da7034f2d5884e3ba202024f6413f9ccef691aa",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::the_files_that_are_no_valid_document_are_the_invalid_the_unreadable_and_the_anonymous_in_that_order",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796287530693,
+  "expires": null,
+  "frame": [
+    {
+      "address": "8dbfd04081b47210fdcda36617a845eb29e51251",
+      "hash": "sha256:d1fa6f90794b254132ee1d41aa477e97415c94acd431939a88bb97efd575cafe",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "112"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2102b-3567-73b5-a69f-5a6bc7544b7c"
+    }
+  ],
+  "id": "01a23b15-6958-75cc-ba4c-d9f9416afbb2",
+  "kind": "decision",
+  "reason": "For #231, after the independent design review and the code review: whyshelf keeps a version of each interpretation by which it makes a hash (the document, each comparison, each space), F-95, REQ-46 and DEC-117 say why and how, DEC-10, DEC-53, DEC-87, DEC-88 and DEC-98 are amended to it, and V-147 and V-148 name the tests that hold it; the tests the other verifications name pass, changed only to the new shapes of pins and drift, so what they verify holds as before",
+  "revision": "7dedaa49c63b45c3bbf9af19d348e6457c8c68b4",
+  "seen": "sha256:f9d5bb073e90d876c698929b41f26951d232abab6ddc424194a8679793b0816f",
+  "seen_address": "1dac71f07ede651d28c29194be758ea0f21ee3e4",
+  "subject": "01a2102b-3567-73b5-a69f-5a6cf95957a8",
+  "v": 1,
+  "verb": "approve"
+}

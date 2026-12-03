@@ -106,6 +106,9 @@ pub enum NotComparedWhy {
     LinkDropped,
     /// The document of the approval that pinned it is not valid now.
     DocumentNotValid,
+    /// Its hash was made under an older version of whyshelf's interpretation and
+    /// differs now: whether the content changed cannot be told, so no edit is offered.
+    Reinterpreted,
 }
 
 impl std::fmt::Display for NotComparedWhy {
@@ -114,6 +117,9 @@ impl std::fmt::Display for NotComparedWhy {
             Self::ComparisonChanged => "the comparison its link declares changed",
             Self::LinkDropped => "its link no longer writes the name",
             Self::DocumentNotValid => "the document that pinned it is not valid",
+            Self::Reinterpreted => {
+                "whyshelf's interpretation changed since its hash was made, so an edit cannot be told"
+            }
         })
     }
 }

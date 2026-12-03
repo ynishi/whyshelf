@@ -1,0 +1,101 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::build::Shelf::book_of",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::ledger::Admit",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::ledger::AdmittedRecord",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::ledger::Ledger::accept",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::schema::Authority",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::schema::Authority::permission",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796287530693,
+  "expires": null,
+  "frame": [
+    {
+      "address": "b818706c621f264b47782ffb194b7775e4389c1b",
+      "hash": "sha256:6957de2aed4f7b23d0dbc76493c4e263c8502942aaf57c658345ceaaa4dc57e8",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "37"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1f6a0-2c41-7a3e-9b52-6e0d4f1c8a21"
+    }
+  ],
+  "id": "01a23b15-338f-7302-a850-58873f9ddb75",
+  "kind": "decision",
+  "reason": "For #231, after the independent design review and the code review: whyshelf keeps a version of each interpretation by which it makes a hash (the document, each comparison, each space), F-95, REQ-46 and DEC-117 say why and how, DEC-10, DEC-53, DEC-87, DEC-88 and DEC-98 are amended to it, and V-147 and V-148 name the tests that hold it; the tests the other verifications name pass, changed only to the new shapes of pins and drift, so what they verify holds as before",
+  "revision": "7dedaa49c63b45c3bbf9af19d348e6457c8c68b4",
+  "seen": "sha256:6984b3104b610902deaaed11d9e86064696bd59ba75529278fd4491f9b98a637",
+  "seen_address": "2ecd5519aafc24cb64cc36da2576826f7f14d0ad",
+  "subject": "01a1f6a0-2c41-7b18-8d07-3f9a5e2b6c40",
+  "v": 1,
+  "verb": "approve"
+}

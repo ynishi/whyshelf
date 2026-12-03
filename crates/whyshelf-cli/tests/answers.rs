@@ -88,3 +88,114 @@ fn check_exits_1_when_it_finds_something_wrong() {
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(json(&output)["clean"], false);
 }
+
+/// The one record of the ledger, its file and its JSON.
+fn only_record(project: &Project) -> (std::path::PathBuf, serde_json::Value) {
+    let files: Vec<_> = fs::read_dir(project.0.join(".whyshelf/ledger"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect();
+    assert_eq!(files.len(), 1, "{files:?}");
+    let file = files[0].clone();
+    let record = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+    (file, record)
+}
+
+fn record_count(project: &Project) -> usize {
+    fs::read_dir(project.0.join(".whyshelf/ledger"))
+        .map(|dir| dir.count())
+        .unwrap_or(0)
+}
+
+/// The project with N-1 approved, and its record written again with `key` set to
+/// `value`, as a newer whyshelf could write it.
+fn approved_then_rewritten(name: &str, key: &str, value: serde_json::Value) -> Project {
+    let project = Project::new(name);
+    assert_eq!(
+        project.run(&["judge", "approve", "N-1"]).status.code(),
+        Some(0)
+    );
+    let (file, mut record) = only_record(&project);
+    record[key] = value;
+    fs::write(&file, serde_json::to_vec(&record).unwrap()).unwrap();
+    project
+}
+
+#[test]
+fn a_pin_of_a_newer_interpretation_is_refused_by_check_stale_and_judge_with_exit_2() {
+    let project = approved_then_rewritten("newer-interpretation", "interpretation", 99.into());
+    for args in [
+        &["check"][..],
+        &["stale"],
+        &["judge", "approve", "N-1", "--again"],
+    ] {
+        let output = project.run(args);
+        assert_eq!(output.status.code(), Some(2), "{args:?}");
+        let answer = json(&output);
+        assert_eq!(answer["error"], "request", "{args:?}");
+        let message = answer["messages"][0].as_str().unwrap();
+        assert!(message.contains("install a newer whyshelf"), "{message}");
+        assert!(message.contains("99"), "{message}");
+    }
+    assert_eq!(record_count(&project), 1, "nothing written");
+}
+
+#[test]
+fn a_record_of_a_newer_form_stops_judge_with_exit_2_and_stale_still_answers() {
+    let project = approved_then_rewritten("newer-form", "mood", "calm".into());
+    let stale = project.run(&["stale"]);
+    assert_eq!(stale.status.code(), Some(0));
+    let check = json(&project.run(&["check"]));
+    let why = check["health"]["unreadable_records"][0]["why"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(why.contains("newer form"), "{why}");
+
+    let output = project.run(&["judge", "approve", "N-1"]);
+    assert_eq!(output.status.code(), Some(2));
+    let answer = json(&output);
+    assert_eq!(answer["error"], "request");
+    let message = answer["messages"][0].as_str().unwrap();
+    assert!(message.contains("install a newer whyshelf"), "{message}");
+    assert_eq!(answer["problems"].as_array().unwrap().len(), 1);
+    assert_eq!(record_count(&project), 1, "nothing written");
+}
+
+#[test]
+fn an_approval_of_the_first_interpretation_writes_no_interpretation_key() {
+    let project = Project::new("first-interpretation");
+    assert_eq!(
+        project.run(&["judge", "approve", "N-1"]).status.code(),
+        Some(0)
+    );
+    let (_, record) = only_record(&project);
+    assert!(record.get("interpretation").is_none(), "{record}");
+    for list in ["frame", "artifacts"] {
+        for pin in record[list].as_array().into_iter().flatten() {
+            assert!(pin.get("interpretation").is_none(), "{pin}");
+        }
+    }
+}
+
+#[test]
+fn judge_reinterpret_with_nothing_to_raise_writes_nothing() {
+    let project = Project::new("reinterpret-nothing");
+    assert_eq!(
+        project.run(&["judge", "approve", "N-1"]).status.code(),
+        Some(0)
+    );
+    for args in [
+        &["judge", "reinterpret"][..],
+        &["judge", "reinterpret", "N-1"],
+    ] {
+        let output = project.run(args);
+        assert_eq!(output.status.code(), Some(0), "{args:?}");
+        assert_eq!(
+            json(&output)["reinterpreted"],
+            serde_json::json!([]),
+            "{args:?}"
+        );
+    }
+    assert_eq!(record_count(&project), 1, "nothing written");
+}

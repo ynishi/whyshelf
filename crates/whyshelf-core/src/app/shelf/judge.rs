@@ -16,16 +16,19 @@
 //!             ---- Decision::approve / deny /
 //!                  deprecate / retire,
 //!                  Revocation::new ---------------> a Record, or a DecisionProblem
-//!   record    ---- Ledger::accept ----------------> an AdmittedRecord, or NotAdmitted
-//!                                                   (who may decide), on the ledger
-//!                                                   the run has left
-//!   admitted  ---- RunWrites::record --------------> the ledger (create-only), every
+//!   record    ---- Loaded::take (Ledger::accept) -> a TakenRecord, or NewerRecords (a
+//!                                                   record of a newer form is in the
+//!                                                   ledger) or NotAdmitted (who may
+//!                                                   decide), on the ledger the run has
+//!                                                   left
+//!   taken     ---- RunWrites::record --------------> the ledger (create-only), every
 //!                                                   record put on disk once, at the end
 //! ```
 //!
 //! A record whose name the rules of who may decide do not admit for its kind and its
 //! book is refused ([`ShelfError::NotAdmitted`]), and the run writes nothing
-//! ([`Ledger::accept`]).
+//! ([`Ledger::accept`]). So is every record while the ledger holds one of a form newer
+//! than this whyshelf reads ([`ShelfError::NewerRecords`]).
 //!
 //! An approval is given, between the frame and the record, the address of each thing
 //! it stands on and the revision now ([`ApproveFrame::addressed`], rule A5): the
@@ -74,16 +77,16 @@ use crate::domain::actor::Attribution;
 use crate::domain::nonempty::{NonBlank, NonEmptySet};
 use crate::domain::shelf::freshness::Successors;
 use crate::domain::shelf::ledger::{
-    AdmittedRecord, ApproveFrame, Asked, Before, Decision, DecisionProblem, DeclaredStatus,
-    JudgedAt, JudgementId, PresentFrame, Record, RetireFrame, Revocation, Taking, frame_approve,
-    frame_present, frame_retire,
+    ApproveFrame, Asked, Before, Decision, DecisionProblem, DeclaredStatus, JudgedAt, JudgementId,
+    PresentFrame, Record, RetireFrame, Revocation, Taking, frame_approve, frame_present,
+    frame_retire,
 };
 use crate::domain::shelf::lookup::Reference;
 
 use super::ShelfApp;
 use super::attribution::{AttributionAsk, PortNames};
 use super::error::ShelfError;
-use super::load::{Loaded, load};
+use super::load::{Loaded, TakenRecord, load};
 use super::ports::{DocSource, IdSource, RevisionSource, ShelfPort, ShelfWrite, port};
 use super::read::identity;
 use super::report::{Judged, JudgedAll, LeftOut, LeftOutWhy};
@@ -262,7 +265,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
     /// case that writes records to the ledger.
     pub(super) async fn write<'a>(
         &mut self,
-        admitted: impl IntoIterator<Item = &'a AdmittedRecord>,
+        admitted: impl IntoIterator<Item = &'a TakenRecord>,
     ) -> Result<(), ShelfError> {
         let records = admitted.into_iter().collect::<Vec<_>>();
         RunWrites::run(&self.ports, |writes| {

@@ -8,7 +8,9 @@ use crate::domain::nonempty::{NonBlank, NonEmptySet};
 
 use crate::domain::id::DocId;
 
-use super::{Decision, Exempt, JudgedAt, JudgementId, Moved, SameMeaning, SameMeaningOf};
+use super::{
+    Decision, Exempt, JudgedAt, JudgementId, Moved, Reinterpreted, SameMeaning, SameMeaningOf,
+};
 
 /// The withdrawal of earlier decisions and declarations of the same meaning,
 /// whoever made them and whatever they are about. It has no subject and no frame.
@@ -54,6 +56,9 @@ pub enum Record {
     /// A declaration that a document is not expected to be reached by one covering
     /// link.
     Exempt(Exempt),
+    /// A declaration that the hashes of an approval's pins hold under later versions
+    /// of the interpretation.
+    Reinterpreted(Reinterpreted),
 }
 
 /// The hash of a record's canonical form, which tells two records of one id apart.
@@ -80,6 +85,9 @@ pub enum RecordAbout<'a> {
     /// An artifact alone: a move, a declaration of the same meaning or an exemption of
     /// an artifact.
     Artifact,
+    /// The approval whose pins it raises (a declaration of a reinterpretation): it is
+    /// about what that approval is about.
+    Approval(JudgementId),
 }
 
 impl Record {
@@ -91,6 +99,7 @@ impl Record {
             Self::SameMeaning(s) => s.id,
             Self::Moved(m) => m.id,
             Self::Exempt(e) => e.id,
+            Self::Reinterpreted(r) => r.id,
         }
     }
 
@@ -105,6 +114,7 @@ impl Record {
             },
             Self::Moved(_) => RecordAbout::Artifact,
             Self::Exempt(e) => e.of().doc().map_or(RecordAbout::Artifact, RecordAbout::Doc),
+            Self::Reinterpreted(r) => RecordAbout::Approval(r.approval),
         }
     }
 }

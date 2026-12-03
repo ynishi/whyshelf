@@ -359,6 +359,12 @@ impl<P: ShelfRead> ShelfApp<P> {
             repeated,
             awaiting,
             same_meaning_short: loaded.ledger.same_meaning_short(&loaded.shelf),
+            reinterpretable: loaded
+                .ledger
+                .reinterpretable(&loaded.shelf)
+                .iter()
+                .map(|one| one.pins().len())
+                .sum(),
             collisions: loaded.shelf.collisions(),
             artifacts: artifact_lists(&loaded.ledger, assessment.cover(), None),
             cover: assessment.cover().clone(),

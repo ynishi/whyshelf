@@ -12,11 +12,12 @@ use crate::domain::canon::Canon;
 use crate::domain::error::ValueError;
 use crate::domain::hash::{ContentHash, HashKind};
 use crate::domain::id::{DocId, EntityId};
-use crate::domain::nonempty::{NonBlank, NonEmptySet};
+use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 
 use super::super::artifact::{
-    ArtifactHash, ArtifactKey, ArtifactName, ArtifactNameProblem, Comparison, ComparisonProblem,
-    ContentAddress, OpaqueProblem, Revision, Space, SpaceProblem,
+    ArtifactHash, ArtifactInterpretation, ArtifactKey, ArtifactName, ArtifactNameProblem,
+    Comparison, ComparisonProblem, ContentAddress, InterpretationVersion, OpaqueProblem, Revision,
+    Space, SpaceProblem,
 };
 use super::super::build::FailureTag;
 use super::super::doc::{DocHash, DocKey};
@@ -26,8 +27,8 @@ use super::super::schema::{
 use super::{
     ArtifactPin, Decision, DecisionProblem, DecisionVerb, Exempt, ExemptOf, ExemptSubject,
     FramePin, JudgedAt, JudgementId, Moved, MovedOf, MovedProblem, NameForm, PATH_ONLY_SPACE,
-    PinnedArtifact, Record, RecordHash, Revocation, SameMeaning, SameMeaningOf, SameMeaningProblem,
-    Seen,
+    PinReinterpretation, PinnedArtifact, Record, RecordHash, Reinterpreted, ReinterpretedProblem,
+    Revocation, SameMeaning, SameMeaningOf, SameMeaningProblem, Seen,
 };
 
 /// The version of the canonical form of a record.
@@ -45,11 +46,22 @@ pub enum RecordProblem {
         /// The key.
         key: String,
     },
-    /// A key no record of its kind has.
-    #[error("the record has `{key}`, which no record of its kind has")]
-    ExtraKey {
+    /// A key the map it is in does not have in this kind of record as this reader
+    /// knows it, a key known in other kinds included: a record of a newer form, as the
+    /// form grows by keys and a newer one may allow a known key in another place (see
+    /// [`RecordForm`]).
+    #[error("the record has `{key}`, which this whyshelf does not know where it is")]
+    UnknownKey {
         /// The key.
         key: String,
+    },
+    /// A key this reader knows, where it cannot be: no form this program writes.
+    #[error("the record has `{key}` where it cannot be: {why}")]
+    KeyNotAllowed {
+        /// The key.
+        key: String,
+        /// Why it cannot be there.
+        why: &'static str,
     },
     /// A value of the wrong shape.
     #[error("`{key}` is not {expected}")]
@@ -158,6 +170,100 @@ pub enum RecordProblem {
         /// The name.
         name: String,
     },
+    /// The `kind` of a pin a declaration of a reinterpretation raises that is none of
+    /// `own`, `upstream` and `artifact`.
+    #[error("`{found}` is not a kind of pin a declaration of a reinterpretation raises")]
+    UnknownPinKind {
+        /// What was found.
+        found: String,
+    },
+    /// A version of the interpretation that is no version: 0, below it, or too large.
+    #[error("`{key}` is not a version of the interpretation: versions are 1 and above")]
+    BadInterpretation {
+        /// The key.
+        key: String,
+    },
+    /// The record is well formed but breaks an invariant of a declaration of a
+    /// reinterpretation.
+    #[error("the record breaks an invariant of a declaration of a reinterpretation")]
+    Reinterpreted(#[source] ReinterpretedProblem),
+}
+
+/// Why a canonical form is not a record this reader reads, as told by
+/// [`Record::from_canon`]: written by a newer whyshelf, or broken. The one place it is
+/// decided, by the variant of the [`RecordProblem`] alone (no key name is looked up).
+///
+/// The form grows only by new keys, new kinds and words, and new prefixes of a hash;
+/// the type of a known key is never changed. So what this reader does not know is
+/// newer, and what it knows but cannot read is broken.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+pub enum RecordForm {
+    /// Written by a newer whyshelf: a version, a kind, a word, a key or a prefix of a
+    /// hash this reader does not know.
+    #[error("the record is of a form newer than this whyshelf")]
+    Newer(#[source] RecordProblem),
+    /// Not a record of any form: a known key of the wrong type or where it cannot be, a
+    /// value that is not valid, a record that breaks an invariant.
+    #[error("the record is no record")]
+    Broken(#[source] RecordProblem),
+}
+
+impl RecordForm {
+    /// Tells a problem as newer or broken: by its variant alone, with no wildcard.
+    fn of(problem: RecordProblem) -> Self {
+        let newer = match &problem {
+            RecordProblem::UnknownVersion { .. }
+            | RecordProblem::UnknownKind { .. }
+            | RecordProblem::UnknownKeyKind { .. }
+            | RecordProblem::UnknownVerb { .. }
+            | RecordProblem::UnknownSeen { .. }
+            | RecordProblem::UnknownArtifactState { .. }
+            | RecordProblem::UnknownSubjectKind { .. }
+            | RecordProblem::UnknownPinKind { .. }
+            | RecordProblem::UnknownKey { .. }
+            | RecordProblem::BadComparison(ComparisonProblem::UnknownKind { .. })
+            | RecordProblem::BadValue {
+                source: ValueError::HashPrefix,
+                ..
+            } => true,
+            RecordProblem::NotAMap
+            | RecordProblem::MissingKey { .. }
+            | RecordProblem::KeyNotAllowed { .. }
+            | RecordProblem::WrongType { .. }
+            | RecordProblem::BadValue { .. }
+            | RecordProblem::BadOpaque { .. }
+            | RecordProblem::BadKey(_)
+            | RecordProblem::BadName(_)
+            | RecordProblem::EmptyTargets
+            | RecordProblem::Invariant(_)
+            | RecordProblem::EmptyFrom
+            | RecordProblem::SameMeaning(_)
+            | RecordProblem::BadComparison(_)
+            | RecordProblem::BadSpace(_)
+            | RecordProblem::BadArtifactName(_)
+            | RecordProblem::Moved(_)
+            | RecordProblem::RanByIsActor { .. }
+            | RecordProblem::BadInterpretation { .. }
+            | RecordProblem::Reinterpreted(_) => false,
+        };
+        if newer {
+            Self::Newer(problem)
+        } else {
+            Self::Broken(problem)
+        }
+    }
+
+    /// The problem, newer or broken.
+    pub fn problem(&self) -> &RecordProblem {
+        match self {
+            Self::Newer(problem) | Self::Broken(problem) => problem,
+        }
+    }
+
+    /// Whether a newer whyshelf wrote it.
+    pub fn is_newer(&self) -> bool {
+        matches!(self, Self::Newer(_))
+    }
 }
 
 type CanonMap = BTreeMap<String, Canon>;
@@ -230,9 +336,82 @@ fn exact_with(map: &CanonMap, required: &[&str], optional: &[&str]) -> Result<()
         .keys()
         .find(|k| !required.contains(&k.as_str()) && !optional.contains(&k.as_str()))
     {
-        return Err(RecordProblem::ExtraKey { key: key.clone() });
+        return Err(RecordProblem::UnknownKey { key: key.clone() });
     }
     Ok(())
+}
+
+/// The key of an approval, and of an artifact pin, that holds the version of the
+/// interpretation its hashes were made under (left out when every version is the
+/// first, so a record made before versions existed has the form, and the hash, it had).
+const INTERPRETATION: &str = "interpretation";
+
+/// A version of the interpretation, as written under `key`: a whole number, 1 and
+/// above.
+fn version_of(canon: &Canon, key: &str) -> Result<InterpretationVersion, RecordProblem> {
+    let Canon::Int(n) = canon else {
+        return Err(wrong(key, "a whole number"));
+    };
+    u32::try_from(*n)
+        .ok()
+        .and_then(InterpretationVersion::new)
+        .ok_or_else(|| RecordProblem::BadInterpretation {
+            key: key.to_owned(),
+        })
+}
+
+fn version_canon(version: InterpretationVersion) -> Canon {
+    Canon::Int(i64::from(version.get()))
+}
+
+/// The two versions of an artifact pin, as a map of `space` and `comparison`.
+fn artifact_versions_canon(versions: ArtifactInterpretation) -> Canon {
+    Canon::map([
+        ("space", version_canon(versions.space)),
+        ("comparison", version_canon(versions.comparison)),
+    ])
+}
+
+fn artifact_versions_of(canon: &Canon, key: &str) -> Result<ArtifactInterpretation, RecordProblem> {
+    let Canon::Map(map) = canon else {
+        return Err(wrong(key, "a map of a space and a comparison"));
+    };
+    exact(map, &["space", "comparison"])?;
+    Ok(ArtifactInterpretation {
+        space: version_of(entry(map, "space")?, "space")?,
+        comparison: version_of(entry(map, "comparison")?, "comparison")?,
+    })
+}
+
+/// The version of the interpretation an approval's document hashes were made under:
+/// the first when the key is not there. The first is never written, so a record that
+/// writes it was not made here.
+fn doc_interpretation_of(map: &CanonMap) -> Result<InterpretationVersion, RecordProblem> {
+    match map.get(INTERPRETATION) {
+        None => Ok(InterpretationVersion::FIRST),
+        Some(canon) => match version_of(canon, INTERPRETATION)? {
+            version if version.is_first() => Err(wrong(
+                INTERPRETATION,
+                "a version after the first (the first is written as no key)",
+            )),
+            version => Ok(version),
+        },
+    }
+}
+
+/// The versions of the interpretation an artifact pin's hash was made under: the
+/// first of both when the key is not there, which is never written.
+fn artifact_interpretation_of(map: &CanonMap) -> Result<ArtifactInterpretation, RecordProblem> {
+    match map.get(INTERPRETATION) {
+        None => Ok(ArtifactInterpretation::FIRST),
+        Some(canon) => match artifact_versions_of(canon, INTERPRETATION)? {
+            versions if versions.is_first() => Err(wrong(
+                INTERPRETATION,
+                "versions not all the first (the first is written as no key)",
+            )),
+            versions => Ok(versions),
+        },
+    }
 }
 
 /// An optional opaque value: absent when the key is not there.
@@ -316,6 +495,16 @@ tags!(
         SameMeaning => "same_meaning",
         Moved => "moved",
         Exempt => "exempt",
+        Reinterpreted => "reinterpreted",
+    }
+);
+
+tags!(
+    /// The `kind` of a pin a declaration of a reinterpretation raises.
+    PinKind {
+        Own => "own",
+        Upstream => "upstream",
+        Artifact => "artifact",
     }
 );
 
@@ -573,6 +762,9 @@ fn artifact_pin_canon(pin: &ArtifactPin) -> Canon {
             ]),
         ));
     }
+    if !pin.interpretation.is_first() {
+        entries.push((INTERPRETATION, artifact_versions_canon(pin.interpretation)));
+    }
     Canon::map(entries)
 }
 
@@ -657,8 +849,13 @@ fn artifact_pin_from(canon: &Canon) -> Result<ArtifactPin, RecordProblem> {
     let Canon::Map(map) = canon else {
         return Err(wrong(ARTIFACTS, "a list of maps"));
     };
-    let (artifact, form) = artifact_of(map, &["link", "state", "hash"], &[ADDRESS, COMPARE])?;
+    let (artifact, form) = artifact_of(
+        map,
+        &["link", "state", "hash"],
+        &[ADDRESS, COMPARE, INTERPRETATION],
+    )?;
     let comparison = comparison_from(map)?;
+    let interpretation = artifact_interpretation_of(map)?;
     let link = EntryName::new(text(map, "link")?).map_err(RecordProblem::BadName)?;
     let state = text(map, "state")?;
     let address = opaque_of(map, ADDRESS, ContentAddress::from_validated)?;
@@ -674,8 +871,9 @@ fn artifact_pin_from(canon: &Canon) -> Result<ArtifactPin, RecordProblem> {
             PinnedArtifact::Absent
         }
         (Some(ArtifactSeenState::Absent), Canon::Null) => {
-            return Err(RecordProblem::ExtraKey {
+            return Err(RecordProblem::KeyNotAllowed {
                 key: ADDRESS.to_owned(),
+                why: "an absent artifact has no address",
             });
         }
         (Some(ArtifactSeenState::Absent), _) => return Err(wrong("hash", "null")),
@@ -691,6 +889,7 @@ fn artifact_pin_from(canon: &Canon) -> Result<ArtifactPin, RecordProblem> {
         seen,
         comparison,
         form,
+        interpretation,
     })
 }
 
@@ -742,6 +941,11 @@ const EXEMPT_KEYS: [&str; 9] = [
     "v", "kind", "id", "subject", "book", "link", "actor", "at", "reason",
 ];
 
+/// The keys a declaration of a reinterpretation has, and no more.
+const REINTERPRETED_KEYS: [&str; 8] = [
+    "v", "kind", "id", "approval", "pins", "actor", "at", "reason",
+];
+
 impl Record {
     /// The canonical form of the record: the one thing an adapter turns into a wire
     /// format.
@@ -752,6 +956,7 @@ impl Record {
             Self::SameMeaning(s) => same_meaning_canon(s),
             Self::Moved(m) => moved_canon(m),
             Self::Exempt(e) => exempt_canon(e),
+            Self::Reinterpreted(r) => reinterpreted_canon(r),
         }
     }
 
@@ -760,9 +965,14 @@ impl Record {
     /// Refuses a form that is not a map, a version it does not know, a key too many
     /// or too few for the kind (and the verb) of the record, a verb it does not
     /// know, an identifier that is not a UUID v7, and a decision that
-    /// `Decision::assemble` refuses. The hashes it reads are restored with
-    /// `DocHash::restore`, the one place a hash is made from a record.
-    pub fn from_canon(canon: &Canon) -> Result<Self, RecordProblem> {
+    /// `Decision::assemble` refuses, and tells whether what it refuses was written by
+    /// a newer whyshelf or is broken ([`RecordForm`]). The hashes it reads are
+    /// restored with `DocHash::restore`, the one place a hash is made from a record.
+    pub fn from_canon(canon: &Canon) -> Result<Self, RecordForm> {
+        Self::read(canon).map_err(RecordForm::of)
+    }
+
+    fn read(canon: &Canon) -> Result<Self, RecordProblem> {
         let Canon::Map(map) = canon else {
             return Err(RecordProblem::NotAMap);
         };
@@ -777,6 +987,7 @@ impl Record {
             Some(RecordKind::SameMeaning) => same_meaning_from(map).map(Self::SameMeaning),
             Some(RecordKind::Moved) => moved_from(map).map(Self::Moved),
             Some(RecordKind::Exempt) => exempt_from(map).map(Self::Exempt),
+            Some(RecordKind::Reinterpreted) => reinterpreted_from(map).map(Self::Reinterpreted),
             None => Err(RecordProblem::UnknownKind {
                 found: kind.to_owned(),
             }),
@@ -822,6 +1033,7 @@ fn decision_canon(d: &Decision) -> Canon {
     match d.verb() {
         DecisionVerb::Approve {
             seen,
+            interpretation,
             frame,
             artifacts,
             expires,
@@ -829,6 +1041,9 @@ fn decision_canon(d: &Decision) -> Canon {
             revision,
         } => {
             entries.push(("seen", Canon::str(seen.to_string())));
+            if !interpretation.is_first() {
+                entries.push((INTERPRETATION, version_canon(*interpretation)));
+            }
             entries.push(("frame", Canon::list(frame.iter().map(pin_canon))));
             entries.push((
                 "expires",
@@ -924,7 +1139,7 @@ fn decision_from(map: &CanonMap) -> Result<Decision, RecordProblem> {
     let (extra, own): (&[&str], &[&str]) = match verb {
         Verb::Approve => (
             &["seen", "frame", "expires"],
-            &[ARTIFACTS, SEEN_ADDRESS, REVISION, BOOK],
+            &[ARTIFACTS, SEEN_ADDRESS, REVISION, BOOK, INTERPRETATION],
         ),
         Verb::Deny | Verb::Deprecate | Verb::Retire => (&["seen"], &[BOOK]),
     };
@@ -953,6 +1168,7 @@ fn decision_from(map: &CanonMap) -> Result<Decision, RecordProblem> {
             };
             DecisionVerb::Approve {
                 seen: doc_hash(map, "seen")?,
+                interpretation: doc_interpretation_of(map)?,
                 frame,
                 artifacts,
                 expires,
@@ -1067,8 +1283,9 @@ fn same_meaning_from(map: &CanonMap) -> Result<SameMeaning, RecordProblem> {
         Some(SubjectKind::Artifact) => {
             // An artifact is of no book, so a declaration about one names none.
             if book.is_some() {
-                return Err(RecordProblem::ExtraKey {
+                return Err(RecordProblem::KeyNotAllowed {
                     key: BOOK.to_owned(),
+                    why: "an artifact is of no book",
                 });
             }
             let (artifact, form) = artifact_of(subject, &["kind"], &[])?;
@@ -1170,4 +1387,112 @@ fn exempt_from(map: &CanonMap) -> Result<Exempt, RecordProblem> {
         ExemptSubject::Artifact(artifact) => ExemptOf::of_artifact(artifact, book, link),
     };
     Ok(Exempt::new(id, of, by, at, reason))
+}
+
+/// One pin a declaration of a reinterpretation raises: its `kind`, what names it (as
+/// the approval's record wrote it), and the versions `from` and `to`, each written in
+/// full.
+fn pin_reinterpretation_canon(pin: &PinReinterpretation) -> Canon {
+    let mut entries: Vec<(&str, Canon)> = Vec::new();
+    match pin {
+        PinReinterpretation::Own { from, to } => {
+            entries.push(("kind", Canon::str(PinKind::Own.as_str())));
+            entries.push(("from", version_canon(*from)));
+            entries.push(("to", version_canon(*to)));
+        }
+        PinReinterpretation::Upstream {
+            link,
+            target,
+            from,
+            to,
+        } => {
+            entries.push(("kind", Canon::str(PinKind::Upstream.as_str())));
+            entries.push(("link", Canon::str(link.as_str())));
+            entries.push(("target", Canon::str(target.to_string())));
+            entries.push(("from", version_canon(*from)));
+            entries.push(("to", version_canon(*to)));
+        }
+        PinReinterpretation::Artifact {
+            link,
+            artifact,
+            form,
+            from,
+            to,
+        } => {
+            entries.push(("kind", Canon::str(PinKind::Artifact.as_str())));
+            entries.push(("link", Canon::str(link.as_str())));
+            push_artifact(&mut entries, artifact, *form);
+            entries.push(("from", artifact_versions_canon(*from)));
+            entries.push(("to", artifact_versions_canon(*to)));
+        }
+    }
+    Canon::map(entries)
+}
+
+fn pin_reinterpretation_from(canon: &Canon) -> Result<PinReinterpretation, RecordProblem> {
+    let Canon::Map(map) = canon else {
+        return Err(wrong("pins", "a list of maps"));
+    };
+    let kind = text(map, "kind")?;
+    match PinKind::parse(kind) {
+        Some(PinKind::Own) => {
+            exact(map, &["kind", "from", "to"])?;
+            Ok(PinReinterpretation::Own {
+                from: version_of(entry(map, "from")?, "from")?,
+                to: version_of(entry(map, "to")?, "to")?,
+            })
+        }
+        Some(PinKind::Upstream) => {
+            exact(map, &["kind", "link", "target", "from", "to"])?;
+            Ok(PinReinterpretation::Upstream {
+                link: EntryName::new(text(map, "link")?).map_err(RecordProblem::BadName)?,
+                target: doc_id(map, "target")?,
+                from: version_of(entry(map, "from")?, "from")?,
+                to: version_of(entry(map, "to")?, "to")?,
+            })
+        }
+        Some(PinKind::Artifact) => {
+            let (artifact, form) = artifact_of(map, &["kind", "link", "from", "to"], &[])?;
+            Ok(PinReinterpretation::Artifact {
+                link: EntryName::new(text(map, "link")?).map_err(RecordProblem::BadName)?,
+                artifact,
+                form,
+                from: artifact_versions_of(entry(map, "from")?, "from")?,
+                to: artifact_versions_of(entry(map, "to")?, "to")?,
+            })
+        }
+        None => Err(RecordProblem::UnknownPinKind {
+            found: kind.to_owned(),
+        }),
+    }
+}
+
+fn reinterpreted_canon(r: &Reinterpreted) -> Canon {
+    let mut entries = vec![
+        ("v", Canon::Int(VERSION)),
+        ("kind", Canon::str(RecordKind::Reinterpreted.as_str())),
+        ("id", Canon::str(r.id.to_string())),
+        ("approval", Canon::str(r.approval.to_string())),
+        (
+            "pins",
+            Canon::list(r.pins.iter().map(pin_reinterpretation_canon)),
+        ),
+        ("at", Canon::Int(r.at.millis())),
+        ("reason", Canon::str(r.reason.as_str())),
+    ];
+    push_attribution(&mut entries, &r.by);
+    Canon::map(entries)
+}
+
+fn reinterpreted_from(map: &CanonMap) -> Result<Reinterpreted, RecordProblem> {
+    exact_with(map, &REINTERPRETED_KEYS, &ATTRIBUTION_OPTIONAL)?;
+    let Common { id, by, at, reason } = read_common(map, required_reason)?;
+    let approval = judgement_id_of(text(map, "approval")?, "approval")?;
+    let pins = items(map, "pins")?
+        .iter()
+        .map(pin_reinterpretation_from)
+        .collect::<Result<Vec<_>, _>>()?;
+    let pins =
+        NonEmptyVec::from_vec(pins).map_err(|_| wrong("pins", "a list of one pin or more"))?;
+    Reinterpreted::new(id, approval, pins, by, at, reason).map_err(RecordProblem::Reinterpreted)
 }

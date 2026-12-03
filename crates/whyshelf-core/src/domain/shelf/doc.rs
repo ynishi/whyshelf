@@ -29,7 +29,9 @@ use crate::domain::location::RelPath;
 use crate::domain::nonempty::{NonBlank, NonEmptyVec, OneLine, TwoOrMore};
 use crate::domain::words::{Join, Mark, listed};
 
-use super::artifact::{Artifact, ArtifactKey, ArtifactSeen, ArtifactState, Comparison, Untold};
+use super::artifact::{
+    Artifact, ArtifactKey, ArtifactSeen, ArtifactState, Comparison, InterpretationVersion, Untold,
+};
 use super::schema::{
     ArtifactLinkKind, ArtifactPropagation, BookName, EntryName, FieldType, FieldWord, KeyForm,
     KeyProblem, LinkKind, Propagation, ScalarType,
@@ -705,7 +707,16 @@ pub fn normalize(text: &str) -> String {
     out
 }
 
-/// The hash of a document: its book, fields and body.
+/// The version of the interpretation of a document: of the whole of `hash_doc`, the
+/// one rule by which a [`DocHash`] is made (the book, how each value of the front
+/// matter is read as a [`FieldValue`], and [`normalize`]). It is raised when that rule
+/// changes, never otherwise, and a release that raises it is minor (CONTRIBUTING.md);
+/// the expectation table of its golden test says which hash each version makes. An
+/// approval keeps it for the hash it saw and for each upstream it pinned.
+pub const DOC_INTERPRETATION: InterpretationVersion = InterpretationVersion::FIRST;
+
+/// The hash of a document: its book, fields and body, under
+/// [`DOC_INTERPRETATION`].
 ///
 /// The one place the scope of a [`DocHash`] is decided and computed.
 fn hash_doc(book: &BookName, fields: &BTreeMap<EntryName, FieldValue>, body: &str) -> DocHash {

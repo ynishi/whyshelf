@@ -1,0 +1,70 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:d857b4956e8c0fd9889e765ef39bf02e71ac7306543085e0b3a4c1bec966a6d4",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/merge_tests.rs::of_two_decisions_at_one_time_the_larger_id_stands",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:428db8a8c93b7268d76764d30eab86713dc31922ce5eedebd031f0db51db2130",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/merge_tests.rs::the_same_record_written_on_both_branches_is_one_record_not_a_conflict",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6769e314e06cf5e93b87b2d15d88a612ac211f89aec68849727ab6b579665c6f",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/merge_tests.rs::two_branches_that_judged_separately_merge_with_every_record_and_no_problem",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "c3374c4c052b95e401bcc77d7047368bfade587d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6df34cd088c3dd3ce9aab66e51e015138d53701aa1712b2abcb75c6b7f390721",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/ledger.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796287530693,
+  "expires": null,
+  "frame": [
+    {
+      "address": "94cca80b8f3d3641d2919034ae935d7ef1ca846d",
+      "hash": "sha256:eee898b1ea79b00ed9be51fbef4d0e0f32cb1f8bde2177db71374eb0a5bf484a",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "1"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c332-3ad8-7753-b9e1-a7cd0b06ed77"
+    }
+  ],
+  "id": "01a23b14-9d59-7499-a402-910227d1ba6c",
+  "kind": "decision",
+  "reason": "For #231, after the independent design review and the code review: whyshelf keeps a version of each interpretation by which it makes a hash (the document, each comparison, each space), F-95, REQ-46 and DEC-117 say why and how, DEC-10, DEC-53, DEC-87, DEC-88 and DEC-98 are amended to it, and V-147 and V-148 name the tests that hold it; the tests the other verifications name pass, changed only to the new shapes of pins and drift, so what they verify holds as before",
+  "revision": "7dedaa49c63b45c3bbf9af19d348e6457c8c68b4",
+  "seen": "sha256:ab008e8850607393c0ffcfca446c479e88ade7c077c62a5eb3e4a93dcc918add",
+  "seen_address": "5290a398d6d9760d3ea952cdbf60484ec2da64d8",
+  "subject": "01a1c332-3e2b-7840-9c1e-c6aebdf917a0",
+  "v": 1,
+  "verb": "approve"
+}

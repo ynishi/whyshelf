@@ -102,10 +102,10 @@ use std::pin::Pin;
 use crate::domain::location::RelPath;
 use crate::domain::nonempty::NonEmptyVec;
 use crate::domain::shelf::build::{FormEntries, NewDoc};
-use crate::domain::shelf::ledger::AdmittedRecord;
 use crate::domain::shelf::rekey::Confirmed;
 
 use super::error::{PersistProblem, ShelfError};
+use super::load::TakenRecord;
 use super::new_doc::Created;
 use super::ports::{
     Creation, DeclarationText, DeclarationWrite, DocRemove, DocReplace, DocWrite, FileSync,
@@ -504,11 +504,14 @@ impl<'p, P: ShelfWrite> RunWrites<'p, P> {
     /// Write a record of the ledger, create-only, at the path the ledger gives: a
     /// record already there is the ledger's error, not a [`Wrote::AlreadyThere`], and
     /// stops the run like any other failure of the write, at the file it was for
-    /// ([`LedgerAppend::path_of`]). Only a record the rules of who may decide admit
-    /// is written: the one way to one is [`Ledger::accept`].
+    /// ([`LedgerAppend::path_of`]). Only a record taken into the reading is written:
+    /// the one way to one is [`Loaded::take`](super::load::Loaded::take), which asks
+    /// [`Ledger::accept`] whether the rules of who may decide admit it and refuses a
+    /// ledger with a record of a newer form than this whyshelf reads.
     ///
     /// [`Ledger::accept`]: crate::domain::shelf::ledger::Ledger::accept
-    pub(super) async fn record(&mut self, record: &AdmittedRecord) -> Result<(), Stop> {
+    pub(super) async fn record(&mut self, record: &TakenRecord) -> Result<(), Stop> {
+        let record = record.admitted();
         let ledger = self.ports.append();
         match ledger.append(record).await {
             Ok(file) => {

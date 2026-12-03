@@ -175,6 +175,7 @@ pub fn schemas() -> SchemasOut {
     put("judge moved --prefix", schema_for!(MovedPrefixOut));
     put("judge exempt", schema_for!(ExemptedAllOut));
     put("judge withdraw", schema_for!(WithdrawnOut));
+    put("judge reinterpret", schema_for!(ReinterpretedAllOut));
     put("new", schema_for!(CreatedOut));
     put("new --from", schema_for!(NewManyOut));
     put("init", schema_for!(InitOut));
@@ -280,8 +281,8 @@ pub use impact::{ImpactOut, impact};
 pub use init::{InitOut, initialized};
 pub use judge::{
     ChosenApprovedOut, DeclaredAllOut, ExemptedAllOut, JudgedAllOut, MovedAllOut, MovedPrefixOut,
-    WithdrawnOut, chosen_approved, chosen_approved_warnings, exempted, judged, judged_warnings,
-    moved, moved_prefix, same_meaning, withdrawn,
+    ReinterpretedAllOut, WithdrawnOut, chosen_approved, chosen_approved_warnings, exempted, judged,
+    judged_warnings, moved, moved_prefix, reinterpreted, same_meaning, withdrawn,
 };
 pub use map::{MapOut, map};
 pub use moves::{MovesOut, moves};

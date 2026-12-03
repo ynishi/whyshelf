@@ -14,14 +14,14 @@
 //!
 //! One row per [`OriginEvent`]; the rule is stated here and nowhere else. `h` is the
 //! smallest identity among the approvals that hold a cause of an `Edited`,
-//! `Arrived` or `Relinked` event of the origin themselves ([`OriginGroup::held`]),
+//! `Arrived`, `Relinked` or `Reinterpreted` event of the origin themselves ([`OriginGroup::held`]),
 //! whose `diff` shows what happened; `d` the document the origin is, and `k` the
 //! artifact it is.
 //!
 //! | what happened | what can settle it | can approving again settle it (`ApproveStale`) |
 //! |---|---|---|
 //! | `Edited` | `ReadDiff(h)`, and `DeclareSame` of `d` (an origin that is a document) or of `k` (an artifact) | yes |
-//! | `Arrived`, `Relinked` | `ReadDiff(h)` | yes |
+//! | `Arrived`, `Relinked`, `Reinterpreted` | `ReadDiff(h)` | yes |
 //! | `Gone` | `FindMoves`, `DeclareMoved(k)` | no: it is broken, and `--stale` leaves a broken approval out |
 //! | `Expired` | [`Approval::Until`] of `d` | no: `--stale` approves with no expiry unless told one, so a lapsed approval is approved again with [`Approval::Until`] |
 //! | `UpstreamPending` | [`Approval::Pending`] of `d`, the upstream | no: until the upstream is decided, approving again changes nothing and is left out as repeated |
@@ -259,7 +259,10 @@ fn by_name(settlement: &Settlement) -> Option<Approval> {
 /// events whose settlements start with `ReadDiff`.
 fn shown_by_diff(event: OriginEvent) -> bool {
     match event {
-        OriginEvent::Edited | OriginEvent::Arrived | OriginEvent::Relinked => true,
+        OriginEvent::Edited
+        | OriginEvent::Arrived
+        | OriginEvent::Relinked
+        | OriginEvent::Reinterpreted => true,
         OriginEvent::Gone
         | OriginEvent::Expired
         | OriginEvent::UpstreamPending
@@ -289,7 +292,7 @@ fn of_event(event: OriginEvent, origin: &Origin, read: Option<DocId>) -> Vec<Set
             );
             out
         }
-        OriginEvent::Arrived | OriginEvent::Relinked => {
+        OriginEvent::Arrived | OriginEvent::Relinked | OriginEvent::Reinterpreted => {
             read.map(Settlement::ReadDiff).into_iter().collect()
         }
         OriginEvent::Gone => match origin {
@@ -328,7 +331,10 @@ fn of_event(event: OriginEvent, origin: &Origin, read: Option<DocId>) -> Vec<Set
 /// `--stale` without its expiry, which is not what settles it.
 fn approving_again_settles(event: OriginEvent) -> bool {
     match event {
-        OriginEvent::Edited | OriginEvent::Arrived | OriginEvent::Relinked => true,
+        OriginEvent::Edited
+        | OriginEvent::Arrived
+        | OriginEvent::Relinked
+        | OriginEvent::Reinterpreted => true,
         OriginEvent::Gone
         | OriginEvent::Expired
         | OriginEvent::UpstreamPending
@@ -373,8 +379,9 @@ mod tests {
 
     /// Every event, written out so that a new one fails to compile here until the
     /// tests say what they expect of it.
-    fn every_event() -> [OriginEvent; 12] {
+    fn every_event() -> [OriginEvent; 13] {
         let all = [
+            OriginEvent::Reinterpreted,
             OriginEvent::Edited,
             OriginEvent::Arrived,
             OriginEvent::Gone,
@@ -401,7 +408,8 @@ mod tests {
                 | OriginEvent::UpstreamSuperseded
                 | OriginEvent::UpstreamRefused
                 | OriginEvent::NotValid
-                | OriginEvent::Cycle => {}
+                | OriginEvent::Cycle
+                | OriginEvent::Reinterpreted => {}
             }
         }
         all
@@ -530,7 +538,11 @@ mod tests {
 
     #[test]
     fn an_artifact_that_arrived_or_a_link_that_changed_is_read_and_approved_again() {
-        for event in [OriginEvent::Arrived, OriginEvent::Relinked] {
+        for event in [
+            OriginEvent::Arrived,
+            OriginEvent::Relinked,
+            OriginEvent::Reinterpreted,
+        ] {
             assert_eq!(
                 of_file(&[event]),
                 vec![Settlement::ReadDiff(docid(2)), Settlement::ApproveStale],
@@ -604,7 +616,10 @@ mod tests {
                 listed,
                 matches!(
                     event,
-                    OriginEvent::Edited | OriginEvent::Arrived | OriginEvent::Relinked
+                    OriginEvent::Edited
+                        | OriginEvent::Arrived
+                        | OriginEvent::Relinked
+                        | OriginEvent::Reinterpreted
                 ),
                 "{event:?}"
             );

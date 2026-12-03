@@ -1,0 +1,14 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796286713027,
+  "book": "verification",
+  "id": "01a23b08-2334-766c-a1da-9c464c2f1aa2",
+  "kind": "exempt",
+  "link": "cases",
+  "reason": "These source files of the core domain hold no test: rust-test cannot list them whole only for the derive of thiserror's Error, and no verification names them as evidence of their own; the exemption stands only while no test is found in them (DEC-112)",
+  "subject": {
+    "name": "crates/whyshelf-core/src/domain/shelf/ledger/reinterpreted.rs",
+    "space": "file"
+  },
+  "v": 1
+}

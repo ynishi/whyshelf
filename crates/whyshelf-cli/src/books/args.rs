@@ -598,6 +598,23 @@ whyshelf judge approve <REFERENCES>... [--again] [--reason <REASON>] [--actor <A
         #[arg(long = "ran-by", value_name = "NAME")]
         ran_by: Option<String>,
     },
+    /// Raise the pins whose hash is the same under this whyshelf's interpretation and
+    /// was made under an older version of it: one declaration for each approval, which
+    /// is not written again (who approved, why, the expiry and the readers stay). With
+    /// nothing to raise, nothing is written. `check` says how many pins there are.
+    Reinterpret {
+        /// The documents whose approvals' pins to raise; every approval that stands
+        /// when none is named.
+        #[arg(num_args = 0..)]
+        references: Vec<Reference>,
+        /// Who declares it (default: `WHYSHELF_ACTOR`, else Git's `user.name`).
+        #[arg(long)]
+        actor: Option<String>,
+        /// Who ran the command, when not the one who answers for it (default:
+        /// `WHYSHELF_RAN_BY`, else no one).
+        #[arg(long = "ran-by", value_name = "NAME")]
+        ran_by: Option<String>,
+    },
 }
 
 #[cfg(test)]

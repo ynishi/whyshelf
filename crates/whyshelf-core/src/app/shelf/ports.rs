@@ -68,8 +68,8 @@ use crate::domain::id::DocId;
 use crate::domain::location::RelPath;
 use crate::domain::nonempty::NonEmptyVec;
 use crate::domain::shelf::artifact::{
-    ArtifactAsks, ArtifactKey, ArtifactReadings, ContentAddress, NameListing, PrefixAnswers,
-    PrefixAsks, PrefixMove, Revision, Selection, SelectionCheck, Space,
+    ArtifactAsks, ArtifactKey, ArtifactReadings, ContentAddress, InterpretationVersion,
+    NameListing, PrefixAnswers, PrefixAsks, PrefixMove, Revision, Selection, SelectionCheck, Space,
 };
 #[cfg(doc)]
 use crate::domain::shelf::build::Shelf;
@@ -77,7 +77,8 @@ use crate::domain::shelf::build::{DocReading, FormEntries};
 #[cfg(doc)]
 use crate::domain::shelf::ledger::GoneNames;
 use crate::domain::shelf::ledger::{
-    AdmittedRecord, GoneName, JudgedAt, JudgementId, Record, RecordProblem, SpaceSuggestions,
+    AdmittedRecord, GoneName, JudgedAt, JudgementId, Record, RecordForm, RecordProblem,
+    SpaceSuggestions,
 };
 use crate::domain::shelf::placement::Placement;
 use crate::domain::shelf::schema::{BookRange, BuiltinPresets, ShelfDecl};
@@ -323,9 +324,24 @@ pub enum UnreadableWhy {
         /// The number as written.
         number: String,
     },
-    /// The form is well made and is not a record.
+    /// The form is well made and is a record of a form newer than this whyshelf
+    /// ([`RecordForm::Newer`]): a newer whyshelf wrote it. Nothing is written while one
+    /// is in the ledger (`Loaded::take` of the load refuses it).
+    #[error("the file is a record of a newer form than this whyshelf reads")]
+    NewerForm(#[source] RecordProblem),
+    /// The form is well made and is not a record ([`RecordForm::Broken`]).
     #[error("the file is not a record")]
     NotARecord(#[source] RecordProblem),
+}
+
+impl From<RecordForm> for UnreadableWhy {
+    /// What [`Record::from_canon`] told, carried as it is.
+    fn from(form: RecordForm) -> Self {
+        match form {
+            RecordForm::Newer(problem) => Self::NewerForm(problem),
+            RecordForm::Broken(problem) => Self::NotARecord(problem),
+        }
+    }
 }
 
 /// A file of the ledger that could not be read as a record.
@@ -679,6 +695,11 @@ pub trait ArtifactSource: Send + Sync {
     /// [`expand`](crate::domain::shelf::schema::expand) takes as the built-in ones.
     /// The domain knows no preset of its own.
     fn presets(&self) -> BuiltinPresets;
+
+    /// The version of the interpretation of each space it offers, each as the adapter
+    /// of the space says its own ([`SpaceAdapter::interpretation`](super::SpaceAdapter::interpretation)):
+    /// what a pin of an artifact of the space is compared against.
+    fn interpretations(&self) -> BTreeMap<Space, InterpretationVersion>;
 
     /// For each name asked, in its space, one answer of the four of an
     /// [`ArtifactReading`](crate::domain::shelf::artifact::ArtifactReading): there

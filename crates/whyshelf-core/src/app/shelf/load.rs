@@ -28,6 +28,13 @@
 //!   (no name written in a link to artifacts: the ArtifactSource is not asked to resolve)
 //! ```
 //!
+//! The shelf is built with the versions of the interpretation this build has
+//! ([`Interpretations`]: the document's, and each space's as its adapter says it), and
+//! a ledger with a pin made under a newer one than that is refused
+//! ([`ShelfError::NewerInterpretation`]): no answer is given from hashes this build
+//! cannot read. A ledger with a record of a newer form is read, and written to by no
+//! one ([`Loaded::take`]).
+//!
 //! Every port is read at one [`Side`] of a change, and the time is read once, by the
 //! use case, before it ([`now`]): [`load_at`] is the one reading of a side, with that
 //! time, and [`load`] is the reading of [`Side::After`] with a time read for it. A use
@@ -41,14 +48,20 @@ use crate::domain::shelf::artifact::{
     ArtifactReadings, Listings, Selection, SelectionChecks, Space,
 };
 use crate::domain::shelf::build::Shelf;
+use crate::domain::shelf::drift::{
+    ArtifactReinterpretation, InterpretationCheck, Interpretations, VersionChange,
+    interpretation_of,
+};
 use crate::domain::shelf::freshness::{Assessment, assess};
-use crate::domain::shelf::ledger::{Admit, AdmittedRecord, JudgedAt, Ledger, Record};
+use crate::domain::shelf::ledger::{
+    Admit, AdmittedRecord, JudgedAt, Ledger, PinnedInterpretation, Record,
+};
 use crate::domain::shelf::schema::{Schema, SchemaProblem, ShelfDecl};
 
-use super::error::ShelfError;
+use super::error::{Interpreter, NewerInterpretation, ShelfError};
 use super::ports::{
     ArtifactSource, BookSchemaSource, Clock, DocSource, LedgerRead, ShelfPort, ShelfRead,
-    UnreadableRecord, port,
+    UnreadableRecord, UnreadableWhy, port,
 };
 use super::report::{Health, Names, Row};
 use super::state::Side;
@@ -185,7 +198,8 @@ pub(super) async fn load_with<P: ShelfRead>(
             .await
             .map_err(port(ShelfPort::Artifacts))?
     };
-    let shelf = Shelf::build(schema, readings, &artifacts);
+    let interpretations = Interpretations::new(ports.artifacts().interpretations());
+    let shelf = Shelf::build(schema, readings, &artifacts).interpreted_by(interpretations);
     let contents = ports
         .ledger()
         .read(side)
@@ -193,6 +207,9 @@ pub(super) async fn load_with<P: ShelfRead>(
         .map_err(port(ShelfPort::LedgerRead))?;
     let admit = Admit::of(&shelf);
     let ledger = Ledger::build(contents.records.clone(), &admit);
+    if let Ok(newer) = NonEmptyVec::from_vec(newer_interpretations(&ledger, &shelf)) {
+        return Err(ShelfError::NewerInterpretation(newer));
+    }
     Ok(Loaded {
         shelf,
         ledger,
@@ -204,19 +221,96 @@ pub(super) async fn load_with<P: ShelfRead>(
     })
 }
 
+/// Every version of an interpretation a pin of the ledger is read as made under
+/// ([`Ledger::pinned_interpretations`], which a declaration of a reinterpretation
+/// raises) that is newer than this build's, each once: what [`load_with`] refuses. A
+/// pin of a space no adapter offers is not compared (what is there cannot be told).
+fn newer_interpretations(ledger: &Ledger, shelf: &Shelf) -> Vec<NewerInterpretation> {
+    let now = shelf.interpretations();
+    let mut newer: Vec<NewerInterpretation> = Vec::new();
+    let mut add = |of: Interpreter, change: VersionChange| {
+        let found = NewerInterpretation {
+            of,
+            pinned: change.pinned,
+            known: change.now,
+        };
+        if !newer.contains(&found) {
+            newer.push(found);
+        }
+    };
+    for pinned in ledger.pinned_interpretations() {
+        match pinned {
+            PinnedInterpretation::Doc(version) => match interpretation_of(version, now.doc()) {
+                InterpretationCheck::Newer(change) => add(Interpreter::Doc, change),
+                InterpretationCheck::Current | InterpretationCheck::Older(_) => {}
+            },
+            PinnedInterpretation::Artifact {
+                space,
+                comparison,
+                version,
+            } => {
+                let Some(known) = now.artifact(&space, &comparison) else {
+                    continue;
+                };
+                match interpretation_of(version, known) {
+                    InterpretationCheck::Newer(ArtifactReinterpretation::Space(change)) => {
+                        add(Interpreter::Space(space), change);
+                    }
+                    InterpretationCheck::Newer(ArtifactReinterpretation::Comparison(change)) => {
+                        add(Interpreter::Comparison(comparison), change);
+                    }
+                    InterpretationCheck::Newer(ArtifactReinterpretation::Both {
+                        space: of_space,
+                        comparison: of_comparison,
+                    }) => {
+                        add(Interpreter::Space(space), of_space);
+                        add(Interpreter::Comparison(comparison), of_comparison);
+                    }
+                    InterpretationCheck::Current | InterpretationCheck::Older(_) => {}
+                }
+            }
+        }
+    }
+    newer
+}
+
+/// A record accepted on the ledger and taken into the reading ([`Loaded::take`], its
+/// only maker): what a run of writes writes ([`RunWrites::record`](super::run_writes::RunWrites::record)).
+/// A record the rules admit is not enough to be written: the ledger it is written to
+/// must hold no record of a newer form, which might say what this one contradicts.
+#[derive(Debug)]
+pub(super) struct TakenRecord(AdmittedRecord);
+
+impl TakenRecord {
+    /// The record, as the rules admitted it.
+    pub(super) fn admitted(&self) -> &AdmittedRecord {
+        &self.0
+    }
+}
+
 impl Loaded {
     /// `record`, accepted on the ledger as the run has left it ([`Ledger::accept`]),
     /// and taken into the reading, so that the next record of the run is decided and
     /// accepted on the ledger this one leaves: the one way a use case adds a record it
-    /// writes. A record the rules of who may decide refuse is
-    /// [`ShelfError::NotAdmitted`], and is not taken.
+    /// writes. A ledger with records of a newer form than this whyshelf reads is
+    /// [`ShelfError::NewerRecords`], and a record the rules of who may decide refuse is
+    /// [`ShelfError::NotAdmitted`]; neither is taken.
     // The error is read once and ends the use case; it is not a hot path.
     #[allow(clippy::result_large_err)]
-    pub(super) fn take(&mut self, record: Record) -> Result<AdmittedRecord, ShelfError> {
+    pub(super) fn take(&mut self, record: Record) -> Result<TakenRecord, ShelfError> {
+        let newer: Vec<UnreadableRecord> = self
+            .unreadable
+            .iter()
+            .filter(|unreadable| matches!(unreadable.why, UnreadableWhy::NewerForm(_)))
+            .cloned()
+            .collect();
+        if let Ok(newer) = NonEmptyVec::from_vec(newer) {
+            return Err(ShelfError::NewerRecords(newer));
+        }
         let admitted = self.ledger.accept(record)?;
         self.records.push(admitted.record().clone());
         self.ledger = Ledger::build(self.records.clone(), &self.admit);
-        Ok(admitted)
+        Ok(TakenRecord(admitted))
     }
 
     /// The freshness of everything, at the time of the load, with the assessment of

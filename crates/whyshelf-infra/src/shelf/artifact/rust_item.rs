@@ -491,8 +491,8 @@ use whyshelf_core::domain::error::ValueError;
 use whyshelf_core::domain::location::{PathLiteral, RelPath};
 use whyshelf_core::domain::nonempty::{NonBlank, TextLiteral};
 use whyshelf_core::domain::shelf::artifact::{
-    ArtifactName, ArtifactReading, Comparison, NotOfSources, PrefixMove, SpaceAsks, SpacePrefixes,
-    SpaceReadings, SpaceRenamed,
+    ArtifactName, ArtifactReading, Comparison, InterpretationVersion, NotOfSources, PrefixMove,
+    SpaceAsks, SpacePrefixes, SpaceReadings, SpaceRenamed,
 };
 use whyshelf_core::domain::shelf::ledger::{GoneName, NameSuggestions};
 use whyshelf_core::domain::shelf::placement::Placement;
@@ -522,6 +522,11 @@ pub const RUSTDOC_PRESET: &str = "rustdoc";
 /// The name of the preset of a link that stands on what an item promises (its
 /// declaration and its docs).
 pub const RUSTDOC_PROMISE_PRESET: &str = "rustdoc-promise";
+
+/// The version of what this space extracts of a name, the text of what an item
+/// promises read from its page, before a comparison makes a hash of it: raised when
+/// that changes (the golden test of this module fixes it).
+const INTERPRETATION: InterpretationVersion = InterpretationVersion::FIRST;
 
 /// The name of the build directory cargo uses beside a `Cargo.toml` when nothing
 /// names another.
@@ -598,6 +603,10 @@ impl SpaceAdapter for RustItemSpace {
 
     fn presets(&self) -> BuiltinPresets {
         presets()
+    }
+
+    fn interpretation(&self) -> InterpretationVersion {
+        INTERPRETATION
     }
 
     async fn resolve(&self, side: Side, asks: &SpaceAsks) -> Result<SpaceReadings, RustItemError> {
@@ -1091,6 +1100,7 @@ mod tests {
 
     use std::path::Path;
 
+    use sha2::{Digest, Sha256};
     use whyshelf_core::domain::nonempty::NonEmptySet;
     use whyshelf_core::domain::shelf::artifact::{ArtifactState, Comparison, NamePrefix, Untold};
 
@@ -1309,6 +1319,185 @@ mod tests {
         );
         assert_eq!(RUSTDOC_PRESET, "rustdoc");
         assert_eq!(RUSTDOC_PROMISE_PRESET, "rustdoc-promise");
+    }
+
+    /// The built-in presets of the space as released, `(name, space, compare,
+    /// ignore, means)`: a row is never changed, and a preset of a new name adds one.
+    type PresetRow = (
+        &'static str,
+        &'static str,
+        &'static str,
+        Option<&'static [&'static str]>,
+        Propagation,
+    );
+    const PRESETS: &[PresetRow] = &[
+        (
+            "rustdoc",
+            "rust-item",
+            "presence",
+            None,
+            Propagation::Depends,
+        ),
+        (
+            "rustdoc-promise",
+            "rust-item",
+            "lines",
+            None,
+            Propagation::Depends,
+        ),
+    ];
+
+    #[test]
+    fn the_built_in_presets_of_rust_item_keep_their_values() {
+        let fixed: BuiltinPresets = PRESETS
+            .iter()
+            .map(|(name, space, compare, ignore, means)| {
+                let values = PresetValues {
+                    space: Some((*space).to_owned()),
+                    compare: Some((*compare).to_owned()),
+                    ignore: ignore.map(|i| i.iter().map(|p| (*p).to_owned()).collect()),
+                    means: Some(*means),
+                };
+                (PresetName::new(name).unwrap(), values)
+            })
+            .collect();
+        assert_eq!(fixed.len(), PRESETS.len(), "a name of two rows");
+        assert_eq!(
+            presets(),
+            fixed,
+            "a built-in preset's values are fixed once released: add a preset of a new name instead"
+        );
+    }
+
+    /// The SHA-256 of `bytes` in hex, of no kind and no version: what a golden row
+    /// holds.
+    fn sha256_hex(bytes: &[u8]) -> String {
+        Sha256::digest(bytes)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect()
+    }
+
+    /// What the space extracted of each fixture, by the version of
+    /// [`INTERPRETATION`] it was fixed at, `(version, fixture, sha256)`. Append only:
+    /// a row of a past version is kept, and a change adds the rows of a new version.
+    const EXTRACTED: &[(u32, &str, &str)] = &[
+        (
+            1,
+            "docs demo",
+            "959e1f00bec07eb4aa680b098f75a9b3bfd7c45659178c87d192bd6d33381b53",
+        ),
+        (
+            1,
+            "docs demo::Shelf",
+            "66738ae405a3b076685a29df652d919497948a8214cd97d374f6378c3ef80f10",
+        ),
+        (
+            1,
+            "docs demo::Shelf::put",
+            "1fc845e0b071409c81fb27971b43b6adcdc1236c3c87e2eef44a2d7dfc3b39b3",
+        ),
+        (
+            1,
+            "docs demo::Shelf::bare",
+            "8dcbc66b0aabd94e8bdb6938e78c74b24d5683fdb92c4f74088dd9c2a5496708",
+        ),
+        (
+            1,
+            "docs demo::free",
+            "a31481f64d77b32dfed42ec957f330860148b37d510399d67133d51b9ddab44b",
+        ),
+        (
+            1,
+            // The hash of no bytes: what is extracted of this item is empty.
+            "docs demo::inner",
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        ),
+        (
+            1,
+            "no docs demo::Shelf",
+            "6f72f8ca3387185ee8550fda28bca5e3441ff285fa23ebc9776d34032801d30a",
+        ),
+    ];
+
+    /// What each fixture is extracted as now, against the rows of [`EXTRACTED`]:
+    /// every mismatch, a row of each version up to the current one, and a row of
+    /// the current one for each fixture. A fixture of which nothing is extracted is
+    /// no fixture of what is extracted.
+    fn golden_wrongs(extracted: &[(String, Option<Vec<u8>>)]) -> Vec<String> {
+        let current = INTERPRETATION.get();
+        let mut wrong = Vec::new();
+        let mut now = Vec::new();
+        for (fixture, bytes) in extracted {
+            match bytes {
+                Some(bytes) => now.push((fixture.as_str(), sha256_hex(bytes))),
+                None => wrong.push(format!("{fixture:?}: nothing is extracted of it")),
+            }
+        }
+        for version in 1..=current {
+            if !EXTRACTED.iter().any(|(v, _, _)| *v == version) {
+                wrong.push(format!("no row of version {version}: keep the old rows"));
+            }
+        }
+        for (version, fixture, _) in EXTRACTED {
+            if *version > current {
+                wrong.push(format!(
+                    "a row of {fixture:?} of version {version}, past {current}"
+                ));
+            } else if *version == current && !now.iter().any(|(f, _)| f == fixture) {
+                wrong.push(format!(
+                    "a row of version {current} of {fixture:?}, no fixture"
+                ));
+            }
+        }
+        for (fixture, hex) in &now {
+            let row = EXTRACTED
+                .iter()
+                .find(|(v, f, _)| *v == current && f == fixture);
+            match row {
+                Some((_, _, expected)) if *expected == hex.as_str() => {}
+                Some((_, _, expected)) => wrong.push(format!(
+                    "{fixture:?} was {expected}, now: ({current}, {fixture:?}, {hex:?}),"
+                )),
+                None => wrong.push(format!(
+                    "{fixture:?} has no row, now: ({current}, {fixture:?}, {hex:?}),"
+                )),
+            }
+        }
+        wrong
+    }
+
+    /// The fixtures walk the module page, "What an item promises": a crate and a
+    /// module (their top doc only, none for `inner`), a struct (its declaration and
+    /// a top doc of two paragraphs), a method with docs and one without (its code
+    /// header, then its docblock), and a function; the trait impl after the methods
+    /// is in none of them. Then a struct with no docs, which promises that.
+    #[tokio::test]
+    async fn what_the_rust_item_space_extracts_is_fixed_for_its_interpretation() {
+        let documented = shelf_page(
+            Some("A shelf of books.</p>\n<p>It has a root."),
+            &shelf_methods(PUT, "Puts a book.", 20),
+            TRAIT_IMPL,
+        );
+        let trees = [
+            ("docs", documented, &PROMISED[..]),
+            ("no docs", shelf_page(None, "", ""), &["demo::Shelf"][..]),
+        ];
+        let mut extracted = Vec::new();
+        for (tree, page, names) in trees {
+            let target = promising(&page).await;
+            let source = at_target(target.path());
+            for name in names {
+                let bytes = source.current(&n(name)).await.unwrap();
+                extracted.push((format!("{tree} {name}"), bytes));
+            }
+        }
+        let wrong = golden_wrongs(&extracted);
+        assert!(
+            wrong.is_empty(),
+            "what the rust-item space extracts changed: raise INTERPRETATION and add rows for the new version (keep the old rows)\n{}",
+            wrong.join("\n")
+        );
     }
 
     #[tokio::test]

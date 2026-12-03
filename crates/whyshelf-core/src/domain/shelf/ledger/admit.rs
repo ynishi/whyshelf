@@ -15,7 +15,7 @@
 //! | the same, naming a book not declared now | `[decide]` |
 //! | the same, naming none (made before records named one, or of a document whose book could not be told) | the book the shelf tells its document is in now, else `[decide]` |
 //! | an exemption | the book of its link, else (not declared now) `[decide]` |
-//! | a declaration of a move, of the same meaning of an artifact | `[decide]` |
+//! | a declaration of a move, of the same meaning of an artifact, of a reinterpretation | `[decide]` |
 //! | a revocation | for each record it names, that record's book, with the kind `revoke` |
 //!
 //! A record the rules do not admit is not used: it makes no decision stand, reads no
@@ -115,7 +115,9 @@ impl Admit {
                 SameMeaningOf::Artifact { .. } => RecordBook::Shelf,
             },
             Record::Exempt(e) => self.named(Some(e.of().book()), None),
-            Record::Moved(_) | Record::Revocation(_) => RecordBook::Shelf,
+            Record::Moved(_) | Record::Revocation(_) | Record::Reinterpreted(_) => {
+                RecordBook::Shelf
+            }
         }
     }
 
@@ -156,6 +158,7 @@ impl Admit {
             Record::SameMeaning(s) => (DecideKind::Same, s.actor(), s.at()),
             Record::Moved(m) => (DecideKind::Moved, m.actor(), m.at),
             Record::Exempt(e) => (DecideKind::Exempt, e.actor(), e.at()),
+            Record::Reinterpreted(r) => (DecideKind::Reinterpret, r.actor(), r.at()),
         };
         self.judged(record.id(), kind, actor, at, target, book)
     }
@@ -323,7 +326,11 @@ impl Ledger {
                         .revocation(revocation, target, &target_book(&self.books, target))?;
                 }
             }
-            Record::Decision(_) | Record::SameMeaning(_) | Record::Moved(_) | Record::Exempt(_) => {
+            Record::Decision(_)
+            | Record::SameMeaning(_)
+            | Record::Moved(_)
+            | Record::Exempt(_)
+            | Record::Reinterpreted(_) => {
                 self.admit
                     .admission(&record, None, &self.admit.book_of(&record))?;
             }

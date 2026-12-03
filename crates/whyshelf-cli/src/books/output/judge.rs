@@ -6,7 +6,7 @@ use serde::Serialize;
 use serde_json::Value;
 use whyshelf_core::app::shelf::{
     ChosenApproved, Declared, DeclaredAbout, Exempted, Judged, JudgedAll, LeftOut, LeftOutWhy,
-    MovedPrefix, Names,
+    MovedPrefix, Names, ReinterpretedOne,
 };
 use whyshelf_core::domain::shelf::ledger::{Moved, Record};
 use whyshelf_core::domain::shelf::order::{Hold, Rule};
@@ -201,6 +201,29 @@ pub struct ExemptedOut {
 pub struct WithdrawnOut {
     /// The record written, as it is in the ledger (its `targets` are the records
     /// withdrawn).
+    pub record: Value,
+}
+
+/// The answer of `judge reinterpret`: one declaration for each approval whose pins it
+/// raised; empty when there was nothing to raise (nothing was written).
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct ReinterpretedAllOut {
+    /// The declarations, by the identity of the approved documents.
+    pub reinterpreted: Vec<ReinterpretedOut>,
+}
+
+/// One declaration that the hashes of an approval's pins hold under this whyshelf's
+/// interpretation.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct ReinterpretedOut {
+    /// The approved document.
+    pub doc: DocRef,
+    /// The approval whose pins it raises (the `id` of its record).
+    pub approval: String,
+    /// How many pins it raises.
+    pub pins: usize,
+    /// The record written, as it is in the ledger (its `pins` say each pin with the
+    /// version it was read as made under, `from`, and this whyshelf's, `to`).
     pub record: Value,
 }
 
@@ -567,5 +590,23 @@ pub fn exempted(all: &[Exempted]) -> ExemptedAllOut {
 pub fn withdrawn(record: &Record) -> WithdrawnOut {
     WithdrawnOut {
         record: to_json(&record.to_canon()),
+    }
+}
+
+/// The answer of `judge reinterpret`.
+pub fn reinterpreted(all: &[ReinterpretedOne]) -> ReinterpretedAllOut {
+    ReinterpretedAllOut {
+        reinterpreted: all
+            .iter()
+            .map(|one| ReinterpretedOut {
+                doc: DocRef {
+                    id: one.subject.to_string(),
+                    key: one.key.as_ref().map(ToString::to_string),
+                },
+                approval: one.record.approval().to_string(),
+                pins: one.record.pins().len(),
+                record: to_json(&Record::Reinterpreted(one.record.clone()).to_canon()),
+            })
+            .collect(),
     }
 }

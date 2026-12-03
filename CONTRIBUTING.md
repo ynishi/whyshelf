@@ -180,6 +180,28 @@ instead, or name the mechanism.
 Releases and publishes (crates, the repository's own settings) are performed by
 a human hand.
 
+## Interpretations and the form of records
+
+An interpretation is a rule by which whyshelf makes a hash from a content; each
+has an owner with a version, and a pin keeps the versions its hash was made
+under (DEC-117). On 0.x the minor is the compatibility unit:
+
+- A release that raises any interpretation version is a minor release, and its
+  CHANGELOG section has a subsection `Interpretations` naming each owner raised
+  and why.
+- The first raise of an interpretation version is made only in a release after
+  the first release that knows the record key `interpretation`. Releases before
+  it read a record with that key as unreadable; the key is written only when a
+  version is not 1, so until the first raise every record keeps their form.
+- To raise one: when an owner's golden test fails, raise that owner's version
+  constant and append rows for the new version to its table of expectations.
+  Never edit or delete a row of an earlier version. The values of a built-in
+  preset and the default comparison are never changed (DEC-53): add a preset
+  under a new name instead.
+- The form of a record changes only by a new key, a new kind or a new hash
+  prefix, never by changing the type of a known key, so an older binary tells
+  it a newer form and stops before writing.
+
 ## Documentation
 
 Requirements, decisions and verifications are whyshelf books: the documents

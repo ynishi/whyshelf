@@ -51,6 +51,7 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
+use std::num::NonZeroU32;
 
 use thiserror::Error;
 
@@ -341,6 +342,88 @@ impl Comparison {
                 found: other.to_owned(),
             }),
         }
+    }
+}
+
+impl Comparison {
+    /// The version of the interpretation of this kind of comparison: of the rule by
+    /// which [`Comparison::fingerprint`] makes a hash of the bytes. One per kind
+    /// (`bytes`, `lines`, `presence`), the same for every `ignore`; it is raised when
+    /// that rule changes, never otherwise, and a release that raises it is minor
+    /// (CONTRIBUTING.md). The expectation tables of its golden test say which hash
+    /// each version makes.
+    pub fn interpretation(&self) -> InterpretationVersion {
+        match self {
+            Self::Bytes | Self::Lines { .. } | Self::Presence => InterpretationVersion::FIRST,
+        }
+    }
+}
+
+/// The version of an interpretation: of the rule by which whyshelf makes a hash from a
+/// content. Each owner of such a rule has its own, from 1, raised by one each time its
+/// rule changes: a document's ([`DOC_INTERPRETATION`](super::doc::DOC_INTERPRETATION)),
+/// a comparison's ([`Comparison::interpretation`]) and a space's (what its adapter
+/// takes out of what it reads, `SpaceAdapter::interpretation` of the application).
+///
+/// A pin keeps the version its hash was made under, so that a hash that differs only
+/// because the rule changed is told as that ([`drift`](super::drift)), and an approval
+/// made under a version this build does not know is refused rather than read.
+///
+/// A record that names none is of version 1, as every record was before versions were
+/// kept; 0 is no version.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct InterpretationVersion(NonZeroU32);
+
+impl InterpretationVersion {
+    /// The first version, of every owner: what a pin that names none was made under.
+    pub const FIRST: Self = Self(NonZeroU32::MIN);
+
+    /// The version `n`; none for 0.
+    pub const fn new(n: u32) -> Option<Self> {
+        match NonZeroU32::new(n) {
+            Some(n) => Some(Self(n)),
+            None => None,
+        }
+    }
+
+    /// The number.
+    pub fn get(self) -> u32 {
+        self.0.get()
+    }
+
+    /// Whether it is the first version.
+    pub fn is_first(self) -> bool {
+        self == Self::FIRST
+    }
+}
+
+impl fmt::Display for InterpretationVersion {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(&self.0, f)
+    }
+}
+
+/// The versions the hash of an artifact pin was made under: the hash is what the
+/// adapter of its space takes out of what it reads, counted by the pin's comparison,
+/// so it has two owners, each with its version.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ArtifactInterpretation {
+    /// What the adapter of the space takes out of what it reads.
+    pub space: InterpretationVersion,
+    /// How the comparison counts it.
+    pub comparison: InterpretationVersion,
+}
+
+impl ArtifactInterpretation {
+    /// The first versions of both: what a pin that names none was made under.
+    pub const FIRST: Self = Self {
+        space: InterpretationVersion::FIRST,
+        comparison: InterpretationVersion::FIRST,
+    };
+
+    /// Whether both are the first versions.
+    pub fn is_first(self) -> bool {
+        self == Self::FIRST
     }
 }
 

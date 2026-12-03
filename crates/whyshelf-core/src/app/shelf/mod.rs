@@ -100,6 +100,7 @@ mod new_doc;
 pub mod ports;
 mod prefix_trial;
 mod read;
+mod reinterpret;
 mod rekey;
 mod report;
 mod run_writes;
@@ -134,6 +135,8 @@ mod fake_tests;
 mod fmt_tests;
 #[cfg(test)]
 mod init_tests;
+#[cfg(test)]
+mod interpretation_tests;
 #[cfg(test)]
 mod ledger_run_tests;
 #[cfg(test)]
@@ -191,7 +194,9 @@ pub use approve_chosen::{
 pub use attribution::AttributionAsk;
 pub use cover::CoverLinkAsk;
 pub use dispatch::{DispatchError, SpaceRegistry, Spaces};
-pub use error::{ErrorClass, Obstacle, PersistProblem, ShelfError};
+pub use error::{
+    ErrorClass, Interpreter, NewerInterpretation, Obstacle, PersistProblem, ShelfError,
+};
 pub use exempt::{ExemptAsk, ExemptRequest, Exempted};
 pub use fmt::{Dropped, FmtReport, LeftAlone, LeftAloneWhy};
 pub use init::{InitFile, InitRequest, Initialized};
@@ -205,6 +210,7 @@ pub use ports::{
     Rendered, Replaceable, Replacement, RevisionSource, ShelfPort, ShelfRead, ShelfWrite,
     UnreadableRecord, UnreadableWhy,
 };
+pub use reinterpret::{ReinterpretRequest, ReinterpretedOne};
 pub use rekey::{RekeyReport, RekeyRequest, Rekeyed};
 pub use report::{
     Absent, ApprovedItem, ApprovedReport, ArtifactCoverLists, Awaiting, BookCount, BookLinks,

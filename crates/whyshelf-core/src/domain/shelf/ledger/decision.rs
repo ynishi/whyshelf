@@ -10,7 +10,7 @@ use crate::domain::actor::{Actor, Attribution};
 use crate::domain::id::DocId;
 use crate::domain::nonempty::NonBlank;
 
-use super::super::artifact::{ArtifactKey, ContentAddress, Revision};
+use super::super::artifact::{ArtifactKey, ContentAddress, InterpretationVersion, Revision};
 use super::super::doc::DocHash;
 use super::super::schema::{BookName, EntryName};
 use super::{
@@ -28,6 +28,10 @@ pub enum DecisionVerb {
     Approve {
         /// The hash that was read and approved.
         seen: DocHash,
+        /// The version of a document's interpretation `seen` and the hash of each pin
+        /// of `frame` were made under (its key `interpretation`, written only when it
+        /// is not the first).
+        interpretation: InterpretationVersion,
         /// The upstreams the approval stands on.
         frame: BTreeSet<FramePin>,
         /// The artifacts the approval stands on (rule A2).
@@ -135,6 +139,7 @@ impl Decision {
     ) -> Result<Self, DecisionProblem> {
         let verb = DecisionVerb::Approve {
             seen: frame.seen,
+            interpretation: frame.interpretation,
             frame: frame.frame,
             artifacts: frame.artifacts,
             expires,

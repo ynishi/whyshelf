@@ -16,6 +16,8 @@
 # repository are not Conventional Commits (CONTRIBUTING § Commits), so release-plz bumps
 # the patch. On 0.x the minor is the compatibility unit: when a release changes a public
 # API or a reading of the books, set the minor in the release PR before merging it.
+# A release that raises an interpretation version is such a change (CONTRIBUTING §
+# Interpretations and the form of records).
 
 [workspace]
 semver_check = false
