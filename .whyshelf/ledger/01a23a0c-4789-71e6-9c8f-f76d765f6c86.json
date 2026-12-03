@@ -1,0 +1,56 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:ad00b85cc0f313c6afb7e4cfd6a59d147bf4a1d128dff1dacb425a6832de309d",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/admit_tests.rs::a_record_naming_no_book_is_read_with_decide_when_only_a_file_without_an_identity_may_hold_its_document",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "894bc58c44eda4bc0b91cf2b27d0c1400da7ae4f",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:9d7e6d6730f6efcd2248dba57fbf003814259bcd7f48fdabcc37ba7847f1200c",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/docs.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796270207017,
+  "expires": null,
+  "frame": [
+    {
+      "address": "b336620fd21ff43fa07c3b8b635317435d15b544",
+      "hash": "sha256:2a9a1ac000a44bbe4ba7a0015ac684a8dbf9a497109d610d9798d7074a458855",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "113"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a21d1c-14f4-76a5-8d36-a9a72bc6c6a8"
+    }
+  ],
+  "id": "01a23a0c-4789-71e6-9c8f-f76d765f6c86",
+  "kind": "decision",
+  "reason": "After the independent design review and code review of #226, DEC-113 says that a front matter opened by the delimiter after a byte order mark or blank lines is open to the reading of a conflict, and V-139 names the tests that hold it; the tests of docs.rs pass",
+  "revision": "85b31555b71c80a4b21b1b90cf38d4490e387c34",
+  "seen": "sha256:ca5629db0744bdaef7eb39ce4c3332b4fffadf96d2618e92c46e1086f0cd6fdd",
+  "seen_address": "c2db4e46723b904e72cf7124b41e48985f654d02",
+  "subject": "01a21d1c-291c-77b7-8e67-8824d74f1d69",
+  "v": 1,
+  "verb": "approve"
+}

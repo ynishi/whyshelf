@@ -222,13 +222,19 @@ fn not_text(origin: RelPath) -> DocReading {
 ///    ([`FrontMatterStart::None`]): a Markdown file that begins with a heading or
 ///    a paragraph, with `---` only later (a thematic break), is one.
 /// 3. Otherwise that line begins with `---` and is not the exact opening at the
-///    first byte (a mark or blank lines come before it, or it is `----`, `---x`,
-///    `--- x`): the text tried to open a front matter, and did not
-///    ([`FrontMatterStart::BadOpening`], [`RawProblem::BadOpening`]). It is
+///    first byte: the text tried to open a front matter, and did not. It is
 ///    invalid, and a book that skips files with no front matter never skips it, so
 ///    a mistyped delimiter is not passed over. In a book that does not skip, the
 ///    shelf tells it as [`RawProblem::NoFrontMatter`], as before a book could skip
-///    (`Shelf::told`).
+///    (`Shelf::told`). Two ways it did not:
+///    - The line is exactly `---`, in the wrong place (a mark or blank lines come
+///      before it): a front matter in the wrong place
+///      ([`FrontMatterStart::Displaced`]). What follows it is read as that of a
+///      front matter that opened, so a conflict that touches it is
+///      [`RawProblem::ConflictMarkers`] (`conflict`); when none does, it is
+///      [`RawProblem::BadOpening`].
+///    - The line is `----`, `---x` or `--- x`: the delimiter is misspelt
+///      ([`FrontMatterStart::BadOpening`], [`RawProblem::BadOpening`]).
 /// 4. Otherwise that line is the start of a merge conflict (`<<<<<<<`,
 ///    [`Marker::Start`]): the text may be a file whose two sides each open a front
 ///    matter ([`FrontMatterStart::MarkerOpens`]). Only the shape of the line is
@@ -241,8 +247,14 @@ enum FrontMatterStart<'a> {
         /// What follows the opening line.
         rest: &'a str,
     },
-    /// The first line with anything on it begins with `---`, but is not the exact
-    /// opening at the first byte.
+    /// The first line with anything on it is exactly `---`, but a mark or blank
+    /// lines come before it; `rest` is the text after that line.
+    Displaced {
+        /// What follows the misplaced opening line.
+        rest: &'a str,
+    },
+    /// The first line with anything on it begins with `---` and is not exactly it:
+    /// the delimiter is misspelt.
     BadOpening,
     /// The first line with anything on it starts a merge conflict.
     MarkerOpens,
@@ -315,13 +327,18 @@ fn front_matter_start(normalized: &str) -> FrontMatterStart<'_> {
     {
         return FrontMatterStart::Opens { rest };
     }
-    let first_with_content = without_mark(normalized)
-        .lines()
-        .find(|line| !line.is_empty());
-    match first_with_content {
-        Some(line) if tries_to_open(line) => FrontMatterStart::BadOpening,
-        Some(line) if marker(line) == Some(Marker::Start) => FrontMatterStart::MarkerOpens,
-        _ => FrontMatterStart::None,
+    let from_content = without_mark(normalized).trim_start_matches('\n');
+    let (line, rest) = from_content.split_once('\n').unwrap_or((from_content, ""));
+    if line.is_empty() {
+        FrontMatterStart::None
+    } else if is_delimiter(line) {
+        FrontMatterStart::Displaced { rest }
+    } else if tries_to_open(line) {
+        FrontMatterStart::BadOpening
+    } else if marker(line) == Some(Marker::Start) {
+        FrontMatterStart::MarkerOpens
+    } else {
+        FrontMatterStart::None
     }
 }
 
@@ -337,28 +354,40 @@ pub fn read(origin: RelPath, text: &str) -> DocReading {
         id,
         why,
     };
-    // The reading of a file whose front matter opens with a line both sides share
-    // and could not be read: a conflict if it is one, else for `why`, with the id
-    // `lines` show.
-    let unread = |why, lines| match conflict(&text, Opened::Common) {
-        Some(id) => unparsed(RawProblem::ConflictMarkers, id),
-        None => unparsed(why, seen_id(lines)),
+    // The reading of a file that could not be read, read as `opened` says: a
+    // conflict if it is one, else for `why`, with `id`. The one place a conflict is
+    // put before another problem.
+    let or_conflict = |opened: Opened<'_>, why: RawProblem, id: ReadId| match conflict(opened) {
+        Some(conflict_id) => unparsed(RawProblem::ConflictMarkers, conflict_id),
+        None => unparsed(why, id),
     };
     let rest = match front_matter_start(&text) {
         FrontMatterStart::Opens { rest } => rest,
+        FrontMatterStart::Displaced { rest } => {
+            return or_conflict(
+                Opened::Common { rest },
+                RawProblem::BadOpening,
+                ReadId::Unreadable,
+            );
+        }
         FrontMatterStart::BadOpening => {
             return unparsed(RawProblem::BadOpening, ReadId::Unreadable);
         }
         FrontMatterStart::MarkerOpens => {
-            return match conflict(&text, Opened::None) {
-                Some(id) => unparsed(RawProblem::ConflictMarkers, id),
-                None => unparsed(RawProblem::NoFrontMatter, ReadId::Unreadable),
-            };
+            return or_conflict(
+                Opened::None { text: &text },
+                RawProblem::NoFrontMatter,
+                ReadId::Unreadable,
+            );
         }
         FrontMatterStart::None => return unparsed(RawProblem::NoFrontMatter, ReadId::Unreadable),
     };
     let Some((yaml, body)) = split_closing(rest) else {
-        return unread(RawProblem::Unclosed, rest.lines());
+        return or_conflict(
+            Opened::Common { rest },
+            RawProblem::Unclosed,
+            seen_id(rest.lines()),
+        );
     };
     match entries(yaml) {
         Ok(entries) => DocReading::Parsed {
@@ -366,7 +395,7 @@ pub fn read(origin: RelPath, text: &str) -> DocReading {
             entries,
             body: body.to_owned(),
         },
-        Err(Unread::Whole(why)) => unread(why, yaml.lines()),
+        Err(Unread::Whole(why)) => or_conflict(Opened::Common { rest }, why, seen_id(yaml.lines())),
         Err(Unread::Values(values)) => DocReading::Unheld {
             origin,
             id: seen_id(yaml.lines()),
@@ -951,16 +980,24 @@ fn seen_id<'a>(lines: impl Iterator<Item = &'a str>) -> ReadId {
     the_one(lines.filter_map(id_of).collect()).map_or(ReadId::Unreadable, ReadId::Read)
 }
 
-/// How the front matter of a file that holds merge conflict markers was opened.
+/// How the front matter of a file that holds merge conflict markers was opened, and
+/// the text of it `conflict` reads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Opened {
-    /// By the line `---` the sides share, outside every conflict: the first line of
-    /// the text ([`FrontMatterStart::Opens`]).
-    Common,
-    /// By nothing outside the conflict: the first line of the text starts it
+enum Opened<'a> {
+    /// By the line `---` the sides share, outside every conflict: it is already
+    /// read, and `rest` is the text after it ([`FrontMatterStart::Opens`], and
+    /// [`FrontMatterStart::Displaced`], where the line is not the first of the text).
+    Common {
+        /// What follows the shared opening line.
+        rest: &'a str,
+    },
+    /// By nothing outside the conflict: the first line of `text` starts it
     /// ([`FrontMatterStart::MarkerOpens`]), so a side opens its own front matter
     /// or has none.
-    None,
+    None {
+        /// The whole text, with the byte order mark it may begin with.
+        text: &'a str,
+    },
 }
 
 /// Where a line is in a merge conflict.
@@ -1002,10 +1039,12 @@ struct ConflictSide {
 /// The file holds two documents, ours and theirs, one on each side of a conflict,
 /// and each side has the front matter its own lines give: what the sides share is
 /// both's, a line between `<<<<<<<` and `=======` ours only, between `=======` and
-/// `>>>>>>>` theirs only, and the common ancestor (`|||||||`) is neither's. A side
-/// opens a front matter as a text does (`opened` says how): by the line `---`
-/// shared, or, for a text that starts with the conflict, by `---` as the first line
-/// of its part of the conflict the text starts with. A side whose part begins with
+/// `>>>>>>>` theirs only, and the common ancestor (`|||||||`) is neither's. The text
+/// is read as `opened` gives it, line by line from its first. A side opens a front
+/// matter as a text does: by the line `---` shared, which is before the text
+/// ([`Opened::Common`]), or, for a text that starts with the conflict, by `---` as
+/// the first line of its part of the conflict the text starts with
+/// ([`Opened::None`]). A side whose part begins with
 /// a line that begins with `---` and is not exactly that (`----`, `--- x`) tried to
 /// open one and did not, as [`FrontMatterStart::BadOpening`]: it touches the front
 /// matter and shows no identity, so a mistyped delimiter is not passed over as a
@@ -1022,10 +1061,15 @@ struct ConflictSide {
 /// the same, [`ReadId::OneOf`] when they differ: the file holds one of them, and
 /// which is not said); [`ReadId::Unreadable`] when one shows none or several, or
 /// opened its front matter with a mistyped delimiter.
-fn conflict(text: &str, opened: Opened) -> Option<ReadId> {
-    let start = match opened {
-        Opened::Common => Matter::Open,
-        Opened::None => Matter::NotOpened,
+fn conflict(opened: Opened<'_>) -> Option<ReadId> {
+    // The text `opened` holds is read from its first line: after the shared opening
+    // there is nothing to set aside, and a byte order mark before a marker that
+    // starts the text is set aside, as where the first line is read, so that line is
+    // the marker here too. `opening`: the conflict is the one the text starts with,
+    // and only there does a side open a front matter of its own.
+    let (start, mut opening, lines) = match opened {
+        Opened::Common { rest } => (Matter::Open, false, rest.lines()),
+        Opened::None { text } => (Matter::NotOpened, true, without_mark(text).lines()),
     };
     let mut sides = [
         ConflictSide {
@@ -1040,17 +1084,8 @@ fn conflict(text: &str, opened: Opened) -> Option<ReadId> {
     let mut span = Span::Common;
     // The line is the first of the part of a side, which opens its front matter.
     let mut first = false;
-    // The conflict is the one the text starts with: only there does a side open a
-    // front matter of its own.
-    let mut opening = opened == Opened::None;
     let mut hunk_touches = false;
     let mut touched = false;
-    // The line that opens a front matter is the first of the text. A byte order mark
-    // before a marker that starts the text is set aside, as where the first line is
-    // read, so that line is the marker here too.
-    let lines = without_mark(text)
-        .lines()
-        .skip(usize::from(opened == Opened::Common));
     for line in lines {
         let first_here = std::mem::take(&mut first);
         match (marker(line), span) {
@@ -2122,6 +2157,12 @@ mod tests {
                 FrontMatterStart::BadOpening
             )
         };
+        let displaced = |text: &str| {
+            matches!(
+                front_matter_start(&normalize(text)),
+                FrontMatterStart::Displaced { .. }
+            )
+        };
         // An empty file, blank lines and white space only: none.
         assert!(none(""));
         assert!(none("\n\n"));
@@ -2147,11 +2188,13 @@ mod tests {
         assert!(opens("---  \t\nid: x\n---\n"));
         assert!(opens("---"));
         // A byte order mark or blank lines before the line `---`: the file tried to
-        // have a front matter, so it is not "none".
-        assert!(bad_opening("\u{feff}---\nid: x\n---\n"));
-        assert!(bad_opening("\n---\nid: x\n---\n"));
-        assert!(bad_opening("\n\n  \n---\nid: x\n---\n"));
-        assert!(bad_opening("\u{feff}\n---\nid: x\n---\n"));
+        // have a front matter, so it is not "none"; the line is the delimiter, in the
+        // wrong place.
+        assert!(displaced("\u{feff}---\nid: x\n---\n"));
+        assert!(displaced("\n---\nid: x\n---\n"));
+        assert!(displaced("\n\n  \n---\nid: x\n---\n"));
+        assert!(displaced("\u{feff}\n---\nid: x\n---\n"));
+        // A mistyped delimiter stays one after a mark.
         assert!(bad_opening("\u{feff}----\n"));
         // A byte order mark before anything else is not a front matter either.
         assert!(none("\u{feff}Just text.\n"));
@@ -2515,18 +2558,58 @@ mod tests {
     }
 
     #[test]
-    fn a_mistyped_opening_is_said_so_whatever_markers_follow() {
-        for text in [
-            format!("----\nid: {ID}\n<<<<<<< ours\nx\n=======\ny\n>>>>>>> theirs\n----\n"),
-            format!(
-                "\n---\n<<<<<<< ours\nid: {ID}\n---\n=======\nid: {ID_B}\n---\n>>>>>>> theirs\n"
-            ),
-        ] {
+    fn a_misspelt_opening_is_said_so_whatever_markers_follow() {
+        let text = format!("----\nid: {ID}\n<<<<<<< ours\nx\n=======\ny\n>>>>>>> theirs\n----\n");
+        assert_eq!(
+            unread(&text),
+            (RawProblem::BadOpening, ReadId::Unreadable),
+            "{text:?}"
+        );
+    }
+
+    #[test]
+    fn a_shared_opening_after_a_mark_or_blank_lines_still_shows_a_conflict_of_both_sides() {
+        for before in ["\u{feff}", "\n", "\u{feff}\n"] {
             assert_eq!(
-                unread(&text),
-                (RawProblem::BadOpening, ReadId::Unreadable),
-                "{text:?}"
+                unread(&format!("{before}{}", both_sides(ID, ID_B))),
+                (RawProblem::ConflictMarkers, one_of(&[ID, ID_B])),
+                "{before:?}"
+            );
+            assert_eq!(
+                unread(&format!("{before}{}", both_sides(ID, ID))),
+                (RawProblem::ConflictMarkers, identity(ID)),
+                "{before:?}"
             );
         }
+        let text = format!(
+            "\n---\n<<<<<<< ours\nid: {ID}\n---\n=======\nid: {ID_B}\n---\n>>>>>>> theirs\n"
+        );
+        assert_eq!(
+            unread(&text),
+            (RawProblem::ConflictMarkers, one_of(&[ID, ID_B])),
+            "{text:?}"
+        );
+    }
+
+    #[test]
+    fn a_conflict_inside_the_front_matter_after_a_mark_keeps_its_identity() {
+        let text = format!(
+            "\u{feff}---\nid: {ID}\n<<<<<<< ours\ntitle: x\n=======\ntitle: y\n>>>>>>> theirs\n---\nBody.\n"
+        );
+        assert_eq!(unread(&text), (RawProblem::ConflictMarkers, identity(ID)));
+    }
+
+    #[test]
+    fn a_misplaced_opening_never_closed_with_a_conflict_in_it_shows_the_conflict() {
+        let text =
+            format!("\n---\nid: {ID}\n<<<<<<< ours\ntitle: x\n=======\ntitle: y\n>>>>>>> theirs\n");
+        assert_eq!(unread(&text), (RawProblem::ConflictMarkers, identity(ID)));
+    }
+
+    #[test]
+    fn a_misplaced_opening_with_a_conflict_only_in_its_body_is_said_so() {
+        let text =
+            format!("\n---\nid: {ID}\n---\nBody.\n<<<<<<< ours\nx\n=======\ny\n>>>>>>> theirs\n");
+        assert_eq!(unread(&text), (RawProblem::BadOpening, ReadId::Unreadable));
     }
 }

@@ -104,6 +104,11 @@ and this project adheres to
   marker after a byte order mark is told as holding merge conflict markers too;
   it was told as having no front matter, which a book that skips such files
   passes over (#221).
+- A file left with both sides of a merge conflict whose front matter opens with
+  the line `---` after a byte order mark or blank lines is told as holding merge
+  conflict markers, with the identities its sides show, when the conflict
+  touches that front matter; it was told as a front matter that does not open
+  at the start of the file, with no identity (#226).
 - A file that a merge left both sides of a conflict in, where the conflict
   touches a front matter, is told by `check` as holding merge conflict markers,
   not as YAML that cannot be read, and is never skipped. When its sides show

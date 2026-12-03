@@ -180,7 +180,9 @@ pub enum RawProblem {
     /// open with the exact line `---` at its first byte: a byte order mark or blank
     /// lines come before it, or the line is `----`, `---x` or `--- x`. The file
     /// tried to have a front matter, so it is not "no front matter", and a book that
-    /// skips files with none does not skip it.
+    /// skips files with none does not skip it. When the line is exactly `---` after
+    /// a mark or blank lines and a merge conflict touches what follows it, the file
+    /// is told as [`ConflictMarkers`](Self::ConflictMarkers) instead.
     ///
     /// Only such a book tells it so: for any other the file is told as
     /// [`NoFrontMatter`](Self::NoFrontMatter), as it was before a book could skip
