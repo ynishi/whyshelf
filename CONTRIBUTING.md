@@ -154,6 +154,24 @@ The PR body records what changed, what was verified (or that it was not), and
 what it deliberately does not cover, under the same disclosure policy as
 everything else.
 
+### How a pull request lands
+
+`main` is protected by a ruleset: a pull request merges only when the checks
+`changes` and `check` of the workflow `check` passed on its merge with the
+latest `main`. When `main` moves, update the branch (merge `main` into it) and
+wait for the checks to run again; two pull requests that each passed against
+an older `main` can break it together, as two documents given one key would.
+
+- A pull request that changes only the files the job `changes` lists (the
+  guides, the changelog, the licences, `docs/`) skips `check`, and a skipped
+  `check` counts as passed. The list lives in that job alone.
+- The ruleset has no bypass. If the workflow itself is broken so that no pull
+  request can pass, a maintainer lifts the ruleset, merges the fix, and puts it
+  back.
+- A pull request opened with the workflow's own token starts no workflow, so
+  its required checks stay pending; open release pull requests with a person's
+  token.
+
 A PR title reaches `main`'s merge commit, and GitHub reads a CI skip keyword
 there as it reads one in a message: the run is skipped, its checks stay
 _pending_ rather than failing, and nothing looks wrong. Write "the skip keyword"
