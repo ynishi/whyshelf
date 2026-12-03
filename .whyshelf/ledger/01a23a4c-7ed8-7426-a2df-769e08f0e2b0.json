@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:191e4f13573c7137498efc1e1ad36a88e72db7f64daf05aabfebdb948240591b",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/unlinked.rs::unlinked_isolates_a_lone_document_and_lists_a_linked_pair_as_each_fits_and_agrees_with_trace",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:68cdc6b65802c189c70cd67e6f65cc8770a0278161edcd05b43c7b73426b7786",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/unlinked.rs::unlinked_leaves_out_a_book_its_declaration_cuts_off",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:722284fb598c12579d4ecd517c53b1acb77953f30f3e142fc0011578fce61264",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/unlinked.rs::unlinked_of_a_declaration_that_cannot_be_used_is_its_problems_with_the_lists_asked_for",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:daecd6d2e133acfd703c7e407cad06136f4695125f748f3f3fd5dcd5a01c1123",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/unlinked.rs::unlinked_on_this_repository_agrees_with_trace_on_an_isolated_document_and_lists_each_document_once",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796274416790,
+  "expires": null,
+  "frame": [
+    {
+      "address": "573dc5ef3fcd0ec4d1b9d4ef061d37ecf56d23b0",
+      "hash": "sha256:85f4c818721f36f774e93d3e9edf25469f44c19ccc46b4d76040798211c9c323",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "49"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c671-1d95-725c-bd74-8b605650d16c"
+    }
+  ],
+  "id": "01a23a4c-7ed8-7426-a2df-769e08f0e2b0",
+  "kind": "decision",
+  "reason": "After the independent design review and code review of #180 and #212, V-30 says that the project of files holds the agreement of unlinked and trace for an isolated document and a linked one, and that on this repository one isolated document, if there is any, is traced; the tests of unlinked.rs pass",
+  "revision": "91e562e74bf08bd739634715426d2e4de5f0489c",
+  "seen": "sha256:7073ec2d2536826b7f14a591442c1f6965e94e7634a0d36e9340cd17b7395978",
+  "seen_address": "5b62fdee99ef4fc725c66acc005dbc3d397e8bf4",
+  "subject": "01a1c671-1f9d-76d6-aacd-ed84f9eac803",
+  "v": 1,
+  "verb": "approve"
+}

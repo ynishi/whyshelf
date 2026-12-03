@@ -1,9 +1,12 @@
 //! `unlinked`, on the binary and a small project of files: it lists the documents no
 //! link reaches and those that hold none, each in one list as it fits, leaves out a
 //! book its declaration cuts off, and answers the problems of a declaration that
-//! cannot be used.
+//! cannot be used. On the project of files, `trace` agrees with it: a document it
+//! isolates has no upstream and no downstream, and one a link reaches has the
+//! document that holds the link downstream.
 //!
-//! One test reads this repository's own books, with a reading command only.
+//! One test reads this repository's own books, with a reading command only: no key is
+//! in two lists, and one isolated document, if there is any, agrees with `trace`.
 
 mod common;
 
@@ -24,7 +27,7 @@ fn unlinked_keys(list: &serde_json::Value) -> Option<Vec<String>> {
 }
 
 #[test]
-fn unlinked_isolates_a_lone_document_and_lists_a_linked_pair_as_each_fits() {
+fn unlinked_isolates_a_lone_document_and_lists_a_linked_pair_as_each_fits_and_agrees_with_trace() {
     // A note may answer a topic, and a topic is about notes.
     let books = format!(
         "{BOOKS}[[book.link]]\nname = \"answers\"\ntarget = \"topic\"\nmeans = \"informs\"\n\
@@ -50,6 +53,10 @@ fn unlinked_isolates_a_lone_document_and_lists_a_linked_pair_as_each_fits() {
     assert_eq!(unlinked_keys(&answer["no_outgoing"]), none);
     assert_eq!(unlinked_keys(&answer["decided_against"]["isolated"]), none);
     assert_eq!(answer["health"]["clean"], true);
+    // What is isolated is no link's end in `trace` either.
+    let traced = json(&project.run(&["trace", "note:N-1"]));
+    assert_eq!(traced["upstream"], serde_json::json!([]));
+    assert_eq!(traced["downstream"], serde_json::json!([]));
 
     fs::write(
         project.0.join("topics/T-1.md"),
@@ -66,6 +73,17 @@ fn unlinked_isolates_a_lone_document_and_lists_a_linked_pair_as_each_fits() {
         unlinked_keys(&answer["no_outgoing"]),
         Some(vec!["note:N-1".to_owned()])
     );
+    // Once a link reaches it, it is no longer isolated in `trace` either: the topic is
+    // downstream of it.
+    let traced = json(&project.run(&["trace", "note:N-1"]));
+    assert_eq!(traced["upstream"], serde_json::json!([]));
+    let downstream: Vec<&str> = traced["downstream"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|edge| edge["from"]["key"].as_str().unwrap())
+        .collect();
+    assert_eq!(downstream, ["topic:T-1"]);
 
     let answer = json(&project.run(&["unlinked", "--no-outgoing"]));
     assert_eq!(answer["no_incoming"], serde_json::Value::Null);
@@ -148,7 +166,8 @@ fn on_this_repository(args: &[&str]) -> serde_json::Value {
 }
 
 #[test]
-fn unlinked_on_this_repository_agrees_with_trace_and_lists_each_document_once() {
+fn unlinked_on_this_repository_agrees_with_trace_on_an_isolated_document_and_lists_each_document_once()
+ {
     let answer = on_this_repository(&["unlinked"]);
     let lists = [
         &answer["isolated"],
@@ -164,11 +183,15 @@ fn unlinked_on_this_repository_agrees_with_trace_and_lists_each_document_once() 
             assert!(seen.insert(key.clone()), "{key} is in two lists");
         }
     }
+    // One isolated document is traced, for a run of the binary takes seconds: the first
+    // of those listed, or of those decided against when none is. The project of files
+    // in the first test has the case of a lone document and of a linked one.
     let isolated = unlinked_keys(&answer["isolated"])
         .into_iter()
         .chain(unlinked_keys(&answer["decided_against"]["isolated"]))
-        .flatten();
-    for key in isolated {
+        .flatten()
+        .next();
+    if let Some(key) = isolated {
         let traced = on_this_repository(&["trace", &key]);
         assert_eq!(traced["upstream"], serde_json::json!([]), "{key}");
         assert_eq!(traced["downstream"], serde_json::json!([]), "{key}");
