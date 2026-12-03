@@ -4,7 +4,7 @@
 //!
 //! | # | rule |
 //! |---|---|
-//! | I1 | a row for every document the standings of either end list, each end's [`Holding`] by [`Assessment::holding`] |
+//! | I1 | a row for every document the standings of either end list (the identities are taken in one place, shared with [`contrast`](super::contrast)), each end's [`Holding`] by [`Assessment::holding`] |
 //! | I2 | a cause is compared by the document that holds it (the last of its root's way) and the cause itself, so another way to the same cause is no new one: what the change adds is the causes after that were not before (before, only when it did not hold) |
 //! | I3 | of those, a cause that starts at an artifact ([`Cause::located`]) the document holding it stood on, before, by a name that could not be told is `uncertain`: it may have been there before the change; every other is `certain` (a cause that starts nowhere of its own, or not at an artifact, stands on no such name). The name is matched through the moves declared of the pin ([`Cause::pin_names`]): a move the change declares leaves the name before at the old one |
 //! | I4 | [`Made`]: after, not holding with a certain cause, [`Made::Yes`]; else an uncertain cause, [`Made::CannotTell`] from the side before (both, when the side after has names that cannot be told too); else, after, not holding or not told, with names that cannot be told, [`Made::CannotTell`] from the side after (such a name may hide a cause), or from both when the side before could not tell the same name; each name listed once; else [`Made::No`] |
@@ -17,12 +17,11 @@
 //! What cannot be told is what the adapters and the assessment said cannot be
 //! ([`UntoldPin`], [`Holding::CannotTell`]), carried as it is: no new kind is made.
 
-use std::collections::BTreeSet;
-
 use crate::domain::id::DocId;
 use crate::domain::nonempty::NonEmptyVec;
 
 use super::build::Shelf;
+use super::ends::rows_of;
 use super::freshness::{Assessment, Cause, Holding, Origin, RootCause, UntoldPin};
 
 /// Whether the change adds a cause that makes the approval not hold.
@@ -137,7 +136,7 @@ impl ImpactEntry {
 /// Every document either end lists, by identity, with its holding at each end and
 /// what the change made of it (the rules on the page of the module).
 pub fn impact(before: (&Shelf, &Assessment), after: (&Shelf, &Assessment)) -> Vec<ImpactEntry> {
-    rows_of(before, after)
+    rows_of([before.1, after.1])
         .into_iter()
         .map(|id| row(id, before, after))
         .collect()
@@ -150,20 +149,9 @@ pub(crate) fn both_ways(
     before: (&Shelf, &Assessment),
     after: (&Shelf, &Assessment),
 ) -> Vec<(ImpactEntry, ImpactEntry)> {
-    rows_of(before, after)
+    rows_of([before.1, after.1])
         .into_iter()
         .map(|id| (row(id, before, after), row(id, after, before)))
-        .collect()
-}
-
-/// The identities of the rows (I1): every one either end's standings list.
-fn rows_of(before: (&Shelf, &Assessment), after: (&Shelf, &Assessment)) -> BTreeSet<DocId> {
-    before
-        .1
-        .standings()
-        .keys()
-        .chain(after.1.standings().keys())
-        .copied()
         .collect()
 }
 

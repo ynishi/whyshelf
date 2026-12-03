@@ -165,7 +165,8 @@ async fn t1_the_declaration_is_read_through_a_link_inside_the_root() {
     let decl = declaration(&t.root)
         .declarations(Side::After)
         .await
-        .unwrap();
+        .unwrap()
+        .expect("a declaration");
     assert_eq!(decl.books.len(), 1);
 }
 
@@ -179,21 +180,19 @@ async fn t2_the_declaration_is_read_through_a_link_out_of_the_root() {
     let decl = declaration(&t.root)
         .declarations(Side::After)
         .await
-        .unwrap();
+        .unwrap()
+        .expect("a declaration");
     assert_eq!(decl.books.len(), 1);
 }
 
-/// T3: a broken link is no declaration (`Missing`).
+/// T3: a broken link is no declaration (`None`).
 #[cfg(unix)]
 #[tokio::test]
 async fn t3_a_broken_link_is_a_missing_declaration() {
     let t = tree().await;
     link("nowhere.toml", &t.root, ".whyshelf/books.toml").await;
-    let error = declaration(&t.root)
-        .declarations(Side::After)
-        .await
-        .unwrap_err();
-    assert!(matches!(error, BooksError::Missing { .. }), "{error:?}");
+    let read = declaration(&t.root).declarations(Side::After).await;
+    assert!(matches!(read, Ok(None)), "{read:?}");
 }
 
 /// T3: a directory in the place of the declaration cannot be read (`Io`).

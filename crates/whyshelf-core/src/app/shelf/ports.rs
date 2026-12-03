@@ -156,13 +156,16 @@ pub trait BookSchemaSource: Send + Sync {
 
     /// Every book, preset and default as the project declares them at `side`: text
     /// and lists, nothing checked (that is
-    /// [`Schema::declared`](crate::domain::shelf::schema::Schema::declared)'s work).
-    /// A project with no declaration is an error, not an empty one: it is far more
-    /// likely a wrong place than a shelf with no book.
+    /// [`Schema::declared`](crate::domain::shelf::schema::Schema::declared)'s work);
+    /// none when nothing is where the declaration is read at `side`, told apart from a
+    /// declaration that cannot be read (an error). No declaration is not an empty
+    /// one: a command of one side stops on it, as it is far more likely a wrong place
+    /// than a shelf with no book, and an answer about two sides tells it as the
+    /// answer of that side (a revision before the books were declared).
     fn declarations(
         &self,
         side: Side,
-    ) -> impl Future<Output = Result<ShelfDecl, Self::Error>> + Send;
+    ) -> impl Future<Output = Result<Option<ShelfDecl>, Self::Error>> + Send;
 
     /// The declaration `text` holds, read by the reader
     /// [`declarations`](Self::declarations) reads the project's file with, and

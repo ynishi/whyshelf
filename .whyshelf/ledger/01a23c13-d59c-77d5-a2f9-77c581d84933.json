@@ -1,0 +1,70 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:c6acc2e59e27e0b458f90350bf3365b7bb57a1845e332c0b451469a44e46f8b7",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::a_denial_and_a_retirement_are_recorded_with_their_reasons",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:33d020128f1d0f023777d21e901d80a34e3d51bec3d8f7dec5871901f29a13bf",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::a_failing_port_is_an_error_of_the_run_not_an_answer",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:aee774b0c2b2381f90acb357c40e47f60ca643999fc40fe0d9094024ee245e6d",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::a_row_carries_the_decision_that_stands_with_who_when_and_why",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3b9b1b53ce8c0c3313b80af5458ebc3c52670d46a212c3330b89f6016b962718",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::revoke_withdraws_the_standing_decision_and_needs_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:55809cab360729d7bb60c1561121baef3fc86c390e392891996b7ea6d9979525",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::status_lists_every_document_pending_before_any_decision",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796304245184,
+  "expires": null,
+  "frame": [
+    {
+      "address": "46c4939df8a0de5c96e7b1d2f3e23c9408a05946",
+      "hash": "sha256:8a7484e072bdb063dd1c2cfc2af5c5ac0d055149aa9ee10f83fc58495f330902",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "40"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c577-33e1-735e-b992-19f40a27438a"
+    }
+  ],
+  "id": "01a23c13-d59c-77d5-a2f9-77c581d84933",
+  "kind": "decision",
+  "reason": "For #115, after the independent design review, the code review and the architecture checks: whyshelf contrast reads the shelf at two revisions by the same ways as impact and answers, document by document and per book and covering link, what stands at each side; REQ-47 says why, DEC-118 says how, DEC-106 notes the reading of both ends it now shares, and V-149 and V-150 name the tests that hold it; the tests the other verifications name pass, changed only to the port that says a missing declaration as a value and to the shared reading of both ends, so what they verify holds as before",
+  "revision": "71b111d04901ba0b764239f90a436f2269e0f7ca",
+  "seen": "sha256:74cbd62c2efb61fd253a32b3fa34e0d90acc8f898a188cada7cee6a3196f94d8",
+  "seen_address": "2a3e8f2a91ca356e390c87b795c795f96676177a",
+  "subject": "01a1c577-367b-725d-b911-25170a16cfd6",
+  "v": 1,
+  "verb": "approve"
+}

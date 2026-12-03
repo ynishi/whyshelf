@@ -1,0 +1,84 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:883acaeed36f01918e5679ee5908043b690e238cddf9f3573fe2bc74b6dfc951",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/artifact/comparison_tests.rs::a_thing_there_with_no_content_read_has_the_presence_hash_only",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "c71690bc64937067b4d3a4e465d894e215d44507",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f742e014b6975fe209d3c3513386d1d4d050fc60ef7ab44bb3b4cf27e74b5539",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "373888e74fef724b7771b696e86b043fdd7b0f09",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:3163620b44c2a10d50a946bd2c5dfb63616650853e282f25c727bce5793ac157",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/readers_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "aea99f69b14b05ce7f02d5f9742e28186182a94d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:a87cca64c098f0d3d592b806caa6fcb561ce75b7c249f9b0c7b4eb86c93aa1c7",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/tree_fixtures_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796304245184,
+  "expires": null,
+  "frame": [
+    {
+      "address": "da6b7f80d19decb4aaa221ee08a900089ae2b27e",
+      "hash": "sha256:8ba365062086afa6bb84e836ddee30c711abcbc12caa06d085e4d524b0029c54",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "54"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c811-cfe5-739d-9535-559effdfed85"
+    }
+  ],
+  "id": "01a23c13-ef74-718a-ad25-f4a77ea359be",
+  "kind": "decision",
+  "reason": "For #115, after the independent design review, the code review and the architecture checks: whyshelf contrast reads the shelf at two revisions by the same ways as impact and answers, document by document and per book and covering link, what stands at each side; REQ-47 says why, DEC-118 says how, DEC-106 notes the reading of both ends it now shares, and V-149 and V-150 name the tests that hold it; the tests the other verifications name pass, changed only to the port that says a missing declaration as a value and to the shared reading of both ends, so what they verify holds as before",
+  "revision": "71b111d04901ba0b764239f90a436f2269e0f7ca",
+  "seen": "sha256:5edc3a43fb4cf2a6cc90015168cb3dadfeae87c8150209ff76f2ec152aafa821",
+  "seen_address": "314a00b073099e2cc8320848329f86660f0817af",
+  "subject": "01a1c811-d70c-739c-8751-d1f0cc5e7347",
+  "v": 1,
+  "verb": "approve"
+}

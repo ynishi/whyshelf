@@ -149,13 +149,6 @@ use whyshelf_core::domain::shelf::schema::{
 /// Why the declaration of the books could not be read.
 #[derive(Debug, thiserror::Error)]
 pub enum BooksError {
-    /// There is no declaration. A project with no `books.toml` is far more likely a
-    /// wrong directory than a shelf with no book.
-    #[error("{} is not there: declare the books of the project in it", .path.display())]
-    Missing {
-        /// The file looked for.
-        path: PathBuf,
-    },
     /// The file could not be read.
     #[error("cannot read {}", .path.display())]
     Io {
@@ -1375,13 +1368,10 @@ means = "informs"
     }
 
     #[tokio::test]
-    async fn a_missing_file_is_an_error_and_not_an_empty_shelf() {
+    async fn a_missing_file_is_no_declaration_and_not_an_empty_one() {
         let dir = tempfile::tempdir().unwrap();
         let source = BooksToml::new(dir.path(), "books.toml".parse().unwrap());
-        assert!(matches!(
-            source.declarations(Side::After).await,
-            Err(BooksError::Missing { .. })
-        ));
+        assert!(matches!(source.declarations(Side::After).await, Ok(None)));
     }
 
     #[tokio::test]
@@ -1396,7 +1386,13 @@ means = "informs"
         let written = tokio::fs::read_to_string(books.path()).await.unwrap();
         assert_eq!(written, text.as_str());
         assert_eq!(
-            books.declarations(Side::After).await.unwrap().books[0].name,
+            books
+                .declarations(Side::After)
+                .await
+                .unwrap()
+                .expect("a declaration")
+                .books[0]
+                .name,
             "a"
         );
 

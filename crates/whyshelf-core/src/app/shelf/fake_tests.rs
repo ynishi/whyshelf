@@ -699,14 +699,16 @@ impl FakeShelf {
 impl BookSchemaSource for FakeShelf {
     type Error = FakeError;
 
-    async fn declarations(&self, side: Side) -> Result<ShelfDecl, FakeError> {
+    async fn declarations(&self, side: Side) -> Result<Option<ShelfDecl>, FakeError> {
         if let Some(before) = self.before_at(side)? {
-            return Ok(before.decl.unwrap_or_else(|| ShelfDecl::of_books(decls())));
+            return Ok(Some(
+                before.decl.unwrap_or_else(|| ShelfDecl::of_books(decls())),
+            ));
         }
-        Ok(match lock(&self.written).clone() {
+        Ok(Some(match lock(&self.written).clone() {
             Some(written) => written,
             None => ShelfDecl::of_books(lock(&self.decls).clone()),
-        })
+        }))
     }
 
     fn declarations_in(&self, text: &DeclarationText) -> Result<ShelfDecl, FakeError> {

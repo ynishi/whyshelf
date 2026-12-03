@@ -861,6 +861,19 @@ pub struct Schema {
     authority: Authority,
 }
 
+/// Why a side of the project has no [`Schema`]: its declaration has problems, or it
+/// has none (a revision before the books were declared, or a root that is not the
+/// project's). Which of the two a side is, the application decides once, from what
+/// the port of the declaration answered; an answer about two sides tells it as that
+/// side's answer, and a command about one side stops on it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Undeclared {
+    /// The declaration is there and is not sound: every problem.
+    Unsound(NonEmptyVec<SchemaProblem>),
+    /// No declaration is there.
+    Missing,
+}
+
 /// The spaces offered, as a problem says them: `` `a`, `b` ``, or `none`.
 fn offered(spaces: &BTreeSet<Space>) -> String {
     if spaces.is_empty() {

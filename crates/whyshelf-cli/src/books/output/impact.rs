@@ -296,7 +296,7 @@ pub struct MayHoldOut {
 
 /// A document of the answer: by the key it has after the change, or before it when it
 /// has none after. The one place the key is picked.
-fn doc_of(before: &Namer<'_>, after: &Namer<'_>, id: DocId) -> DocRef {
+pub(super) fn doc_of(before: &Namer<'_>, after: &Namer<'_>, id: DocId) -> DocRef {
     let named = after.doc(id);
     if named.key.is_some() {
         named
@@ -412,7 +412,7 @@ fn within_out(before: &Namer<'_>, after: &Namer<'_>, within: &Within) -> WithinO
     }
 }
 
-fn untold_out(pin: &UntoldPin) -> UntoldPinOut {
+pub(super) fn untold_out(pin: &UntoldPin) -> UntoldPinOut {
     UntoldPinOut {
         link: pin.link.to_string(),
         space: pin.artifact.space().to_string(),

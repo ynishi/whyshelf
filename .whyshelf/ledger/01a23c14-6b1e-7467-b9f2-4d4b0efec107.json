@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796304245184,
+  "expires": null,
+  "frame": [],
+  "id": "01a23c14-6b1e-7467-b9f2-4d4b0efec107",
+  "kind": "decision",
+  "reason": "For #115, after the independent design review, the code review and the architecture checks: whyshelf contrast reads the shelf at two revisions by the same ways as impact and answers, document by document and per book and covering link, what stands at each side; REQ-47 says why, DEC-118 says how, DEC-106 notes the reading of both ends it now shares, and V-149 and V-150 name the tests that hold it; the tests the other verifications name pass, changed only to the port that says a missing declaration as a value and to the shared reading of both ends, so what they verify holds as before",
+  "revision": "71b111d04901ba0b764239f90a436f2269e0f7ca",
+  "seen": "sha256:89f2dd3a4b0d0457b6830dfb26c7e862e35ecc62682ef8f84ff185b43add9c83",
+  "seen_address": "3a3b79007c650070695131f86917e43a26a04e3a",
+  "subject": "01a23b00-5c11-7115-8a47-3d0c2e9f6a11",
+  "v": 1,
+  "verb": "approve"
+}

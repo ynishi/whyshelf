@@ -188,7 +188,7 @@ pub(super) struct ArtifactListsOut {
 }
 
 /// The word of how complete a listing is: the one place the words are written.
-fn completeness_word(completeness: &Completeness) -> &'static str {
+pub(super) fn completeness_word(completeness: &Completeness) -> &'static str {
     match completeness {
         Completeness::All => "all",
         Completeness::Partial(_) => "partial",
@@ -198,7 +198,7 @@ fn completeness_word(completeness: &Completeness) -> &'static str {
 }
 
 /// Why a listing is not the whole, when it says.
-fn completeness_why(completeness: &Completeness) -> Option<String> {
+pub(super) fn completeness_why(completeness: &Completeness) -> Option<String> {
     match completeness {
         Completeness::Partial(why) | Completeness::CannotList(why) => Some(why.to_string()),
         Completeness::All | Completeness::NotAsked => None,

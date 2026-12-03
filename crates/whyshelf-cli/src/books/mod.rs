@@ -22,7 +22,7 @@
 //! | 0 | the answer was given |
 //! | 1 | `check` found something wrong (or `map`, `cover` or `unlinked` a declaration that cannot be used), `stale --exit-code` found an approval that does not hold, `fmt --check` found a file not in the form (one it would write, or one it would leave alone), or a rule of the model refused the judgement (nothing was written; for `judge same`, a document that is not valid, an edit pinned under a link that no longer writes the name or by a document that is not valid, or a pinned hash with nothing behind it now or that cannot be told now; for `judge moved`, something still at the old name, nothing at the new one, or a name that cannot be told now (with `--prefix`, any name under the prefix of that kind, each listed in `refused`, and a name an adapter gave no answer for); for `judge exempt`, a document whose file is invalid, or an artifact when the names its link's selection takes cannot all be listed; one no file carries is a reference that names no document, exit 2; for `rekey`, files that could not be read and may write the key or link to it, a file `fmt` would leave alone, or files that would not read as planned, each listed in `problems`) |
 //! | 2 | the request is wrong (for every command that reads the ledger, a pin made under a version of whyshelf's interpretation newer than this whyshelf knows, and for every `judge`, a record of the ledger of a newer form than it reads: install a newer whyshelf; a reference that names nothing or several documents, a declaration that cannot be used, a `--book` of `unlinked` that is not declared, a filter of `status` that is not a request (a `--book` that is no name or not declared, a `--standing` that is no standing, a `--readers` that is no count of readers, a `--where` with no `=`, a field no book declares, or a value no book that declares the field reads), `get --approved` or `diff` of a document no approval stands about; for `new`, an unknown book, a key that is taken or malformed, a book of slugs with no `--key`, entries the book refuses, each listed in `problems`, or a file already at the path; for `new --from`, the same for every line of the file at once (each problem says its line), a line that is no JSON object of the shape of `schema`'s `inputs."new --from"`, a name that stands for no line, or a file with no line to write, with nothing written; for `init`, anything at the declaration's path or a document's, or a file that already writes a key the template gives, each listed in `problems`, a declaration template that is not sound, or a file that came to be at a path between the look and the write (the files written before are listed); for `judge same`, a path no valid document links (one only a document not valid links, or whose link dropped it, among them), a `--from` hash nothing pinned, several earlier hashes and none named, a pin whose comparison changed or whose hash was made under an older version of whyshelf's interpretation, nothing to declare (no pin of the name holds a hash, whatever is there now), or an edit the actor already declared, which awaits another name; for `judge moved`, two names that are one, an old name no pin of an approval that stands is read as now (one only a link writes, or one already moved away), or pins read as it in two spaces (with `--prefix`, two prefixes that are one, a prefix no pinned name of any space is under, or only names no space can write under the new prefix, each listed in `refused`); for `judge exempt`, a `--from` that is no covering link into the document's book (not declared, declared with no cover, or into another book), a document the link reaches now or one decided against (an exemption unneeded at once), or a document an exemption already exempts from it (with `--artifact`, a `--from` that is no link to artifacts with a cover, a name its selection does not take now, or one a document reaches); for `cover`, a `--link` that is no covering link to artifacts; for `judge withdraw`, an id that is no decision or declaration, or one already withdrawn; for `rekey`, a document no file carries or that is not one file with an identity and a key that read, a new key that is taken or that the book refuses, a word for a document that writes no key in a link or two words for one, a document that writes the old key in a link and that no approval and no word decides, or whose word is against its approval (every one listed in `problems`), a file already at the new file, or a file no longer what was read) |
-//! | 3 | the run failed (a file could not be read or written, the file of `new --from` among them (missing, unreadable, not UTF-8) with nothing written; for `init` and `rekey`, part way too, with the files written (for `rekey`, those not put back) listed in `problems`; or a template `init` ships cannot be read) |
+//! | 3 | the run failed (no declaration of the books where a command reads one, at either end of a change for `impact` (for `contrast`, that side's answer); a file could not be read or written, the file of `new --from` among them (missing, unreadable, not UTF-8) with nothing written; for `init` and `rekey`, part way too, with the files written (for `rekey`, those not put back) listed in `problems`; or a template `init` ships cannot be read) |
 //!
 //! `init` writes the declaration and the documents of a template of
 //! `whyshelf_infra::shelf::init`, each where nothing is, or nothing at all.
@@ -267,37 +267,23 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
                 }
             }
         }
-        // The one command that reads two ends of a change opens them as asked, in place
-        // of the project as it is.
+        // The commands that read two ends of a change open them as asked, in place of
+        // the project as it is.
         BooksCommand::Impact {
-            since,
-            until,
-            index,
-            before,
-            after,
+            way,
             within,
             exit_code,
         } => {
-            let ask = match (since, before) {
-                (Some(since), _) => ChangeAsk::Git {
-                    since,
-                    until: match (index, until) {
-                        (true, _) => GitAfter::Index,
-                        (false, until) => {
-                            GitAfter::Commit(until.unwrap_or_else(|| "HEAD".to_owned()))
-                        }
-                    },
-                },
-                (None, Some(before)) => ChangeAsk::Files { before, after },
-                // The flags' group asks for one of them; clap refuses neither first.
-                (None, None) => {
-                    let message = "name the change: --since or --before".to_owned();
-                    eprintln!("error: {message}");
-                    print(&output::usage(message));
-                    return ExitCode::from(Exit::Request as u8);
-                }
+            return match change_ask(way) {
+                Ok(ask) => impact(typed_root, ask, within, exit_code).await,
+                Err(refused) => refused,
             };
-            return impact(typed_root, ask, within, exit_code).await;
+        }
+        BooksCommand::Contrast { way, all } => {
+            return match change_ask(way) {
+                Ok(ask) => contrast(typed_root, ask, all).await,
+                Err(refused) => refused,
+            };
         }
         BooksCommand::Unlinked {
             book,
@@ -1041,19 +1027,40 @@ fn failed_run(error: &dyn std::error::Error) -> ExitCode {
     ExitCode::from(Exit::Failed as u8)
 }
 
-/// `impact` on the project at `root`, its two ends opened as `ask` asks, with the gate
-/// on the documents `within` names when it names any: an end that cannot be opened so
-/// is an error of the request (exit 2), adapters of the spaces that cannot be
-/// dispatched to and a Git that could not be asked a failed run, and an error met
-/// while reading a port's. Once the answer is printed, the exit is
-/// [`impact_exit`]'s.
-async fn impact(
-    root: Option<PathBuf>,
-    ask: ChangeAsk,
-    within: Vec<Reference>,
-    exit_code: bool,
-) -> ExitCode {
-    let project = match Project::for_change(
+/// The way the flags name to read the two ends of a change, or the end of a request
+/// that names none.
+fn change_ask(way: args::ChangeWay) -> Result<ChangeAsk, ExitCode> {
+    let args::ChangeWay {
+        since,
+        until,
+        index,
+        before,
+        after,
+    } = way;
+    match (since, before) {
+        (Some(since), _) => Ok(ChangeAsk::Git {
+            since,
+            until: match (index, until) {
+                (true, _) => GitAfter::Index,
+                (false, until) => GitAfter::Commit(until.unwrap_or_else(|| "HEAD".to_owned())),
+            },
+        }),
+        (None, Some(before)) => Ok(ChangeAsk::Files { before, after }),
+        // The flags' group asks for one of them; clap refuses neither first.
+        (None, None) => {
+            let message = "name the change: --since or --before".to_owned();
+            eprintln!("error: {message}");
+            print(&output::usage(message));
+            Err(ExitCode::from(Exit::Request as u8))
+        }
+    }
+}
+
+/// The project at `root` with its two ends opened as `ask` asks: an end that cannot be
+/// opened so is an error of the request (exit 2), and adapters of the spaces that
+/// cannot be dispatched to and a Git that could not be asked a failed run (exit 3).
+async fn open_change(root: Option<PathBuf>, ask: ChangeAsk) -> Result<Project, ExitCode> {
+    match Project::for_change(
         root.unwrap_or_else(|| PathBuf::from(".")),
         ask,
         std::env::var(ACTOR_VAR).ok(),
@@ -1062,20 +1069,49 @@ async fn impact(
     )
     .await
     {
-        Ok(project) => project,
-        Err(OpenError::Dispatch(error)) => return failed_run(&error),
+        Ok(project) => Ok(project),
+        Err(OpenError::Dispatch(error)) => Err(failed_run(&error)),
         // Git that could not be found, started or asked (it failed or ran past its
         // time) is no error of the request: the run failed.
-        Err(error @ (OpenError::NoGit | OpenError::Unreadable { .. })) => {
-            return failed_run(&error);
-        }
-        Err(OpenError::Git(error)) => return failed_run(&error),
+        Err(error @ (OpenError::NoGit | OpenError::Unreadable { .. })) => Err(failed_run(&error)),
+        Err(OpenError::Git(error)) => Err(failed_run(&error)),
         Err(error) => {
             let message = error.to_string();
             eprintln!("error: {message}");
             print(&output::usage(message));
-            return ExitCode::from(Exit::Request as u8);
+            Err(ExitCode::from(Exit::Request as u8))
         }
+    }
+}
+
+/// `contrast` on the project at `root`, its two sides opened as `ask` asks
+/// ([`open_change`]): every document listed with `all`, else those that differ. An
+/// error met while reading is a port's, and the answer exits 0 whatever it holds.
+async fn contrast(root: Option<PathBuf>, ask: ChangeAsk, all: bool) -> ExitCode {
+    let project = match open_change(root, ask).await {
+        Ok(project) => project,
+        Err(refused) => return refused,
+    };
+    let exit = match ShelfApp::new(project).contrast().await {
+        Ok(answer) => print(&output::contrast(&answer, all)),
+        Err(error) => report(&error),
+    };
+    ExitCode::from(exit as u8)
+}
+
+/// `impact` on the project at `root`, its two ends opened as `ask` asks
+/// ([`open_change`]), with the gate on the documents `within` names when it names
+/// any; an error met while reading is a port's. Once the answer is printed, the exit
+/// is [`impact_exit`]'s.
+async fn impact(
+    root: Option<PathBuf>,
+    ask: ChangeAsk,
+    within: Vec<Reference>,
+    exit_code: bool,
+) -> ExitCode {
+    let project = match open_change(root, ask).await {
+        Ok(project) => project,
+        Err(refused) => return refused,
     };
     let app = ShelfApp::new(project);
     // No reference is no gate: `impact` alone.

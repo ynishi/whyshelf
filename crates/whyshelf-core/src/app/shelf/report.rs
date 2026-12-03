@@ -17,6 +17,7 @@ use crate::domain::location::RelPath;
 use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec, TwoOrMore};
 use crate::domain::shelf::artifact::{Artifact, ArtifactKey, Untold};
 use crate::domain::shelf::build::{BookTally, DocPresence, InvalidDoc, NowNamed, SkippedFile};
+use crate::domain::shelf::contrast::{BookContrast, ContrastRow, LinkContrast};
 use crate::domain::shelf::coverage::{Assessed, CoverAssessment, LinkCover};
 use crate::domain::shelf::doc::{Doc, DocKey, KeyCollision, UnresolvedLink};
 use crate::domain::shelf::exemption::Unneeded;
@@ -36,7 +37,7 @@ use crate::domain::shelf::order::HeldBack;
 use crate::domain::shelf::placement::Placement;
 use crate::domain::shelf::reach::Unwalked;
 use crate::domain::shelf::schema::{
-    Approvals, BookDir, BookName, CoverSeverity, EntryName, Propagation, SchemaProblem,
+    Approvals, BookDir, BookName, CoverSeverity, EntryName, Propagation, SchemaProblem, Undeclared,
 };
 use crate::domain::shelf::settle::{Settlement, Withheld};
 use crate::domain::shelf::snapshot::{ItemCompared, Retrieval, Snapshot, SnapshotItem};
@@ -773,6 +774,33 @@ pub struct UnitsReport {
     pub names: Names,
     /// What is wrong around them.
     pub health: Health,
+}
+
+/// The result of `contrast`: two revisions of the project, read the one way the run
+/// names, each by its own declaration and ledger, side by side. The rules are on the
+/// page of [`contrast`](crate::domain::shelf::contrast).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ContrastReport {
+    /// How the two sides were read, as the composition root names it.
+    pub way: ReadWay,
+    /// Every document either side has, on the sides it is on.
+    pub rows: Vec<ContrastRow>,
+    /// Every book either side declares.
+    pub books: Vec<BookContrast>,
+    /// Every covering link either side declares.
+    pub links: Vec<LinkContrast>,
+    /// Why the declaration of the side before cannot be used; none when it can.
+    pub declared_before: Option<Undeclared>,
+    /// Why the declaration of the side after cannot be used; none when it can.
+    pub declared_after: Option<Undeclared>,
+    /// The keys of the valid documents before (none when the side was not read).
+    pub names_before: Names,
+    /// The keys of the valid documents after (none when the side was not read).
+    pub names_after: Names,
+    /// What is wrong around the documents before; none when the side was not read.
+    pub health_before: Option<Health>,
+    /// What is wrong around the documents after; none when the side was not read.
+    pub health_after: Option<Health>,
 }
 
 /// The result of `impact`: the two ends of a change, read the one way the run names,
