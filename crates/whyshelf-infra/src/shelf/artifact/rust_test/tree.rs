@@ -9,6 +9,7 @@
 //! | `ModuleTree::of` | the modules of one target, from its root file, by the rules of the reference for the file of a module; and what each item compiles under (`Compiled`) |
 //! | `ModuleTrees::membership` | the targets a file is in, over the trees of all targets (`Membership`) |
 //! | `resolve`, `NamedIndex::reaches` | what a path in a text names in a tree (`Named`), and whether a path taken in (`NamedIndex::take`) names a module |
+//! | `ModuleTree::taken` | what a part of a module names, resolved once for the life of the tree |
 //! | `ModuleTree::reach` | how a module compiled only under test reaches tests (`Reach`) |
 //! | `ModuleTrees::held_by` | what a test holds (`Held`), or why it cannot be told |
 //!
@@ -21,7 +22,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use proc_macro2::{Delimiter, Group, Literal, Spacing, TokenStream, TokenTree};
 use sha2::{Digest, Sha256};
@@ -710,6 +711,15 @@ impl ModulePath {
     }
 }
 
+/// A path is looked up by its segments, borrowed. Its order is that of its segments,
+/// as the order of `[String]` is, which `Borrow` asks of an ordered set; it has no
+/// hash, so it is looked up so only in ordered sets.
+impl std::borrow::Borrow<[String]> for ModulePath {
+    fn borrow(&self) -> &[String] {
+        &self.0
+    }
+}
+
 impl fmt::Display for ModulePath {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("crate")?;
@@ -1036,10 +1046,15 @@ enum Via {
 }
 
 impl Via {
-    /// Whether the identifiers `names` and the member names `members` held reach it.
-    fn reached(&self, names: &BTreeSet<String>, members: &BTreeSet<String>) -> bool {
-        let any = |wanted: &BTreeSet<String>, set: &BTreeSet<String>| {
-            wanted.iter().any(|name| set.contains(name))
+    /// Whether the identifiers and the member names of the texts `held` reach it: one
+    /// of its names is among those of any of them.
+    fn reached(&self, held: &[HeldRefs<'_>]) -> bool {
+        let names: fn(&Refs) -> &BTreeSet<String> = |refs| &refs.names;
+        let members: fn(&Refs) -> &BTreeSet<String> = |refs| &refs.members;
+        let any = |wanted: &BTreeSet<String>, set: fn(&Refs) -> &BTreeSet<String>| {
+            wanted
+                .iter()
+                .any(|name| held.iter().any(|one| set(one.refs).contains(name)))
         };
         match self {
             Self::Names(wanted) => any(wanted, names),
@@ -1047,6 +1062,25 @@ impl Via {
             Self::NameOrMembers { name, members: m } => any(name, names) || any(m, members),
         }
     }
+}
+
+/// Whether the includes of a source of names count (R4): those of the test's text and
+/// of what it holds do; the items of the modules only under test of the test's file
+/// outside its parts are a source of names that holds nothing, no text of the test and
+/// none it holds, so theirs do not.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Includes {
+    Count,
+    Skip,
+}
+
+/// A text a test holds, by reference: the file it is in, what it names, and whether its
+/// includes count.
+#[derive(Clone, Copy)]
+struct HeldRefs<'h> {
+    file: &'h RelPath,
+    refs: &'h Refs,
+    includes: Includes,
 }
 
 /// One item of a test residue: how it is reached, what reaches it by name, its line,
@@ -1500,19 +1534,70 @@ impl Reads {
     }
 }
 
-/// A module of a tree: its path in the target, its file, and the list of items it is
-/// in that file.
+/// A module of a tree: its path in the target, its file, the list of items it is in
+/// that file, and what each part of it names in the tree, once asked
+/// ([`ModuleTree::taken`]).
 pub(super) struct Module {
     path: ModulePath,
     file: RelPath,
     scan: Arc<FileScan>,
     list: usize,
     macro_use: MacroUse,
+    taken: Taken,
 }
 
 impl Module {
     fn list(&self) -> Option<&List> {
         self.scan.lists.get(self.list)
+    }
+
+    /// What the part `part` of it names; none when it has no such part.
+    fn refs(&self, part: Part) -> Option<&Refs> {
+        let list = self.list()?;
+        match part {
+            Part::Unit => list.unit.as_ref().map(|unit| &unit.refs),
+            Part::TestRefs => Some(&list.test_refs),
+            Part::Item(position) => list.residue.get(position).map(|item| &item.refs),
+        }
+    }
+}
+
+/// A part of a module whose paths a test takes in: its unit (`List::unit`), its items
+/// compiled only under test (`List::test_refs`), or one item of its test residue, by
+/// its place among them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Part {
+    Unit,
+    TestRefs,
+    Item(usize),
+}
+
+/// What each part of a module names in its tree, each made the first time a test
+/// takes it in; one not made yet is empty.
+#[derive(Debug, Default)]
+struct Taken {
+    unit: OnceLock<NamedIndex>,
+    test_refs: OnceLock<NamedIndex>,
+    /// One for each item of the test residue of the module's list, in its order.
+    items: Box<[OnceLock<NamedIndex>]>,
+}
+
+impl Taken {
+    /// None made yet, for a module whose list has `residue` items of test residue.
+    fn of(residue: usize) -> Self {
+        Self {
+            items: (0..residue).map(|_| OnceLock::new()).collect(),
+            ..Self::default()
+        }
+    }
+
+    /// The place of what the part `part` names; none for an item past the residue.
+    fn cell(&self, part: Part) -> Option<&OnceLock<NamedIndex>> {
+        match part {
+            Part::Unit => Some(&self.unit),
+            Part::TestRefs => Some(&self.test_refs),
+            Part::Item(position) => self.items.get(position),
+        }
     }
 }
 
@@ -1551,25 +1636,51 @@ pub(super) enum Named<'a> {
     Outside,
 }
 
-/// What the paths taken in so far name in one tree, kept to answer whether any of them
+/// What the paths of one text name in one tree, kept to answer whether any of them
 /// names a module without going over them again.
 #[derive(Debug, Default)]
 struct NamedIndex {
-    /// The modules the paths got to (`Named::At`); a prefix of one is not kept, it is
-    /// found by order.
-    ats: BTreeSet<ModulePath>,
+    /// The modules the paths got to (`Named::At`), and every module each is inside,
+    /// the root too.
+    within: BTreeSet<ModulePath>,
     /// The segments the paths name after the module they got to.
     heads: BTreeSet<String>,
     /// The modules that cannot be read that the paths got to.
     unread: BTreeSet<ModulePath>,
 }
 
+/// The index that took in nothing.
+static NOTHING: NamedIndex = NamedIndex {
+    within: BTreeSet::new(),
+    heads: BTreeSet::new(),
+    unread: BTreeSet::new(),
+};
+
 impl NamedIndex {
+    /// What each path of `refs`, written in the module at `base`, names in `tree`.
+    fn of(tree: &ModuleTree, base: &ModulePath, refs: &Refs) -> Self {
+        let mut index = Self::default();
+        for path in &refs.paths {
+            index.take(&resolve(tree, base, path));
+        }
+        index
+    }
+
     /// Takes in what a path names.
     fn take(&mut self, named: &Named) {
         match named {
             Named::At { at, heads } => {
-                self.ats.extend(at.iter().cloned());
+                if let Some(at) = at {
+                    // Each module kept has every module it is inside kept too, so the
+                    // first one, from the deepest, that is kept ends the walk.
+                    for keep in (0..=at.0.len()).rev() {
+                        let prefix = &at.0[..keep];
+                        if self.within.contains(prefix) {
+                            break;
+                        }
+                        self.within.insert(ModulePath(prefix.to_vec()));
+                    }
+                }
                 self.heads.extend(heads.iter().cloned());
             }
             Named::Unread(unread) => {
@@ -1579,18 +1690,18 @@ impl NamedIndex {
         }
     }
 
+    /// Whether it took in nothing that reaches a module.
+    fn is_empty(&self) -> bool {
+        self.within.is_empty() && self.heads.is_empty() && self.unread.is_empty()
+    }
+
     /// Whether a path taken in names the module at `path` named `name`: it got to that
     /// module or one inside it, or one of its heads is `name`; a module that cannot be
     /// read, it is the one the path got to.
     fn reaches(&self, path: &ModulePath, name: &str) -> bool {
-        // The modules that start with `path` follow it in order, so the first one at or
-        // after it says whether there is any.
-        self.ats
-            .range(path.clone()..)
-            .next()
-            .is_some_and(|at| at.0.starts_with(&path.0))
+        self.within.contains(path.0.as_slice())
             || self.heads.contains(name)
-            || self.unread.contains(path)
+            || self.unread.contains(path.0.as_slice())
     }
 }
 
@@ -1835,10 +1946,27 @@ impl ModuleTree {
                     scan: scan.clone(),
                     list: index,
                     macro_use,
+                    taken: Taken::of(list.residue.len()),
                 });
             }
         }
         tree
+    }
+
+    /// What the paths of the part `part` of the module at `at` name in this tree,
+    /// written in that module: made the first time it is asked, and the same for the
+    /// life of the tree. Nothing for a part the module does not have.
+    ///
+    /// `at` is the place of the module among the modules of this tree, as
+    /// `self.modules.iter().enumerate()` gives it; any other is a bug.
+    fn taken(&self, at: usize, part: Part) -> &NamedIndex {
+        let module = &self.modules[at];
+        match (module.taken.cell(part), module.refs(part)) {
+            (Some(cell), Some(refs)) => {
+                cell.get_or_init(|| NamedIndex::of(self, &module.path, refs))
+            }
+            _ => &NOTHING,
+        }
     }
 
     /// How the module `module` of this tree, compiled only under test, reaches tests:
@@ -2152,37 +2280,44 @@ impl ModuleTrees {
             .flatten()
             .map(|module| module.joined(&reached.module))
             .collect();
+        // What the test's own text and each of its parts name in each tree, from each
+        // module its file is: the test's own, so made for it alone.
+        let seeds: Vec<Vec<NamedIndex>> = trees
+            .iter()
+            .zip(&file_modules)
+            .map(|(tree, modules)| {
+                modules
+                    .iter()
+                    .flat_map(|module| {
+                        std::iter::once(NamedIndex::of(
+                            tree,
+                            &module.joined(&reached.module),
+                            &reached.own,
+                        ))
+                        .chain(reached.parts.iter().map(
+                            |(inline, refs)| NamedIndex::of(tree, &module.joined(inline), refs),
+                        ))
+                    })
+                    .collect()
+            })
+            .collect();
         let mut holding = Holding {
             trees: trees.clone(),
-            index: trees.iter().map(|_| NamedIndex::default()).collect(),
-            names: reached.own.names.clone(),
-            members: reached.own.members.clone(),
-            includes: reached
-                .own
-                .includes
+            indexes: seeds
                 .iter()
-                .map(|call| (file.clone(), call.clone()))
+                .map(|seeds| seeds.iter().filter(|seed| !seed.is_empty()).collect())
+                .collect(),
+            refs: std::iter::once(&reached.own)
+                .chain(reached.parts.iter().map(|(_, refs)| &**refs))
+                .map(|refs| HeldRefs {
+                    file,
+                    refs,
+                    includes: Includes::Count,
+                })
                 .collect(),
             held: BTreeMap::new(),
             items: BTreeMap::new(),
         };
-        for (index, modules) in file_modules.iter().enumerate() {
-            for module in modules {
-                holding.resolve_in(index, &module.joined(&reached.module), &reached.own);
-                for (inline, refs) in &reached.parts {
-                    holding.resolve_in(index, &module.joined(inline), refs);
-                }
-            }
-        }
-        for (_, refs) in &reached.parts {
-            holding.names.extend(refs.names.iter().cloned());
-            holding.members.extend(refs.members.iter().cloned());
-            holding.includes.extend(
-                refs.includes
-                    .iter()
-                    .map(|call| (file.clone(), call.clone())),
-            );
-        }
         let mut by_name: Vec<Wait<'_>> = Vec::new();
         // The modules of its file a test may hold, besides those it is in or that are
         // in its parts: their items are names of it only once they are held.
@@ -2196,7 +2331,7 @@ impl ModuleTrees {
             .filter(|inline| !within(inline) && !around(inline))
             .collect();
         for (index, tree) in trees.iter().enumerate() {
-            for module in &tree.modules {
+            for (at, module) in tree.modules.iter().enumerate() {
                 let Some(list) = module.list() else {
                     continue;
                 };
@@ -2210,11 +2345,7 @@ impl ModuleTrees {
                     && !within(&list.inline)
                     && !others.iter().any(|other| list.inline.starts_with(other))
                 {
-                    holding.names.extend(list.test_refs.names.iter().cloned());
-                    holding
-                        .members
-                        .extend(list.test_refs.members.iter().cloned());
-                    holding.resolve_in(index, &module.path, &list.test_refs);
+                    holding.take_in(index, at, Part::TestRefs, Includes::Skip);
                 }
                 if list.compiled == Compiled::Always && !(own && within(&list.inline)) {
                     for (position, item) in list.residue.iter().enumerate() {
@@ -2224,17 +2355,14 @@ impl ModuleTrees {
                                 .any(|path| path.0.starts_with(&module.path.0))
                         };
                         match item.kind {
-                            ResidueKind::Everywhere => {
-                                holding.hold_item(index, module, position, item)
-                            }
+                            ResidueKind::Everywhere => holding.hold_item(index, at, position),
                             ResidueKind::Use if in_subtree() => {
-                                holding.hold_item(index, module, position, item)
+                                holding.hold_item(index, at, position)
                             }
                             ResidueKind::Use | ResidueKind::ByName => by_name.push(Wait::Item {
                                 tree: index,
-                                module,
+                                at,
                                 position,
-                                item,
                             }),
                         }
                     }
@@ -2244,12 +2372,11 @@ impl ModuleTrees {
                     && !(own && (within(&list.inline) || around(&list.inline)))
                 {
                     match tree.reach(module) {
-                        Reach::Everywhere(_) => holding.hold(index, module, unit_text, &unit.refs),
+                        Reach::Everywhere(_) => holding.hold(index, at, unit_text),
                         Reach::ByName(name) => by_name.push(Wait::Module {
                             tree: index,
+                            at,
                             name,
-                            module,
-                            unit,
                             text: unit_text,
                         }),
                     }
@@ -2265,17 +2392,15 @@ impl ModuleTrees {
                     match by_name.swap_remove(at) {
                         Wait::Module {
                             tree,
-                            module,
-                            unit,
+                            at: module,
                             text,
                             ..
-                        } => holding.hold(tree, module, text, &unit.refs),
+                        } => holding.hold(tree, module, text),
                         Wait::Item {
                             tree,
-                            module,
+                            at: module,
                             position,
-                            item,
-                        } => holding.hold_item(tree, module, position, item),
+                        } => holding.hold_item(tree, module, position),
                     }
                 } else {
                     at += 1;
@@ -2290,7 +2415,7 @@ impl ModuleTrees {
         for (index, tree) in trees.iter().enumerate() {
             for missing in &tree.unresolved {
                 if missing.under == MacroUse::Under
-                    || holding.index[index].reaches(&missing.path, missing.module())
+                    || holding.reaches(index, &missing.path, missing.module())
                 {
                     return Err(Untellable::Helper {
                         at: missing.at.clone(),
@@ -2304,8 +2429,19 @@ impl ModuleTrees {
                 }
             }
         }
+        // The includes of the texts held whose includes count, each with the file of
+        // its text, sorted by file then call, as before.
+        let calls: BTreeSet<(&RelPath, &IncludeCall)> = holding
+            .refs
+            .iter()
+            .filter(|held| held.includes == Includes::Count)
+            .flat_map(|held| {
+                let HeldRefs { file, refs, .. } = *held;
+                refs.includes.iter().map(move |call| (file, call))
+            })
+            .collect();
         let mut includes: BTreeMap<RelPath, [u8; 32]> = BTreeMap::new();
-        for (from, call) in &holding.includes {
+        for (from, call) in calls {
             let cannot = |why: String| Untellable::Helper {
                 at: from.clone(),
                 why,
@@ -2385,21 +2521,20 @@ impl ModuleTrees {
     }
 }
 
-/// A module or an item of a residue a test may still hold, of the tree at `tree` among
-/// those of the test's targets.
+/// A module or an item of a residue a test may still hold: the module at `at` of the
+/// tree at `tree` among those of the test's targets.
 enum Wait<'a> {
     Module {
         tree: usize,
+        at: usize,
         name: String,
-        module: &'a Module,
-        unit: &'a Unit,
         text: &'a Arc<str>,
     },
+    /// The item at `position` of the test residue of the module.
     Item {
         tree: usize,
-        module: &'a Module,
+        at: usize,
         position: usize,
-        item: &'a ResidueItem,
     },
 }
 
@@ -2409,44 +2544,79 @@ impl Wait<'_> {
     /// identifier).
     fn reached(&self, holding: &Holding<'_>) -> bool {
         match self {
-            Self::Module {
-                tree, name, module, ..
-            } => holding.index[*tree].reaches(&module.path, name),
-            Self::Item { item, .. } => item.via.reached(&holding.names, &holding.members),
+            Self::Module { tree, at, name, .. } => {
+                holding.reaches(*tree, &holding.module(*tree, *at).path, name)
+            }
+            Self::Item { tree, at, position } => holding
+                .module(*tree, *at)
+                .list()
+                .and_then(|list| list.residue.get(*position))
+                .is_some_and(|item| item.via.reached(&holding.refs)),
         }
     }
 }
 
-/// What one test holds, as it is gathered: the identifiers its text and what it holds
-/// so far stand in (for the residue items, R2b), what each path of them names in each
-/// tree of the test's targets, kept as a `NamedIndex` of the tree (for the modules and
-/// for R5), the includes of them with the file of each, the modules held by
-/// `(file, module)`, and the residue items held, by the same key and their place in the
-/// file.
-struct Holding<'a> {
-    trees: Vec<&'a ModuleTree>,
-    index: Vec<NamedIndex>,
-    names: BTreeSet<String>,
-    /// The member names of the same texts (R2b's `impl` and `trait` items).
-    members: BTreeSet<String>,
-    includes: BTreeSet<(RelPath, IncludeCall)>,
+/// What one test holds, as it is gathered, by reference to what its text and the parts
+/// it holds name: for each tree of the test's targets, what the paths of its text and
+/// of each part held name there (the test's own, and the `NamedIndex` the tree keeps
+/// of a part, [`ModuleTree::taken`]), for the modules and for R5; the texts it holds,
+/// each with its file, for their identifiers (the residue items, R2b) and their
+/// includes; the modules held by `(file, module)`, and the residue items held, by the
+/// same key and their place in the file.
+///
+/// A tree is named by its place among `trees` and a module by its place among the
+/// modules of its tree, as `enumerate` over them gives them; any other is a bug.
+struct Holding<'h> {
+    trees: Vec<&'h ModuleTree>,
+    indexes: Vec<Vec<&'h NamedIndex>>,
+    refs: Vec<HeldRefs<'h>>,
     held: BTreeMap<(RelPath, ModulePath), Arc<str>>,
     items: BTreeMap<(RelPath, ModulePath), BTreeMap<usize, Arc<str>>>,
 }
 
-impl<'a> Holding<'a> {
-    /// What each path of `refs`, written in the module at `base`, names in the tree at
-    /// `tree`.
-    fn resolve_in(&mut self, tree: usize, base: &ModulePath, refs: &Refs) {
-        let of: &'a ModuleTree = self.trees[tree];
-        for path in &refs.paths {
-            self.index[tree].take(&resolve(of, base, path));
-        }
+impl<'h> Holding<'h> {
+    /// The module at `at` of the tree at `tree`.
+    fn module(&self, tree: usize, at: usize) -> &'h Module {
+        let of: &'h ModuleTree = self.trees[tree];
+        &of.modules[at]
     }
 
-    /// Holds the residue item `item`, the `position`th of `module` of the tree at
-    /// `tree`, once, and what it names.
-    fn hold_item(&mut self, tree: usize, module: &Module, position: usize, item: &ResidueItem) {
+    /// Whether a path taken in names, in the tree at `tree`, the module at `path` named
+    /// `name`: one of what the test's text and the parts it holds name there does
+    /// ([`NamedIndex::reaches`]).
+    fn reaches(&self, tree: usize, path: &ModulePath, name: &str) -> bool {
+        self.indexes[tree]
+            .iter()
+            .any(|index| index.reaches(path, name))
+    }
+
+    /// Takes in the part `part` of the module at `at` of the tree at `tree`: what its
+    /// paths name there, and what it names, with the module's file, its includes
+    /// counting as `includes` says; nothing for a part the module does not have.
+    fn take_in(&mut self, tree: usize, at: usize, part: Part, includes: Includes) {
+        let of: &'h ModuleTree = self.trees[tree];
+        let module = &of.modules[at];
+        let Some(refs) = module.refs(part) else {
+            return;
+        };
+        let index = of.taken(at, part);
+        if !index.is_empty() {
+            self.indexes[tree].push(index);
+        }
+        self.refs.push(HeldRefs {
+            file: &module.file,
+            refs,
+            includes,
+        });
+    }
+
+    /// Holds the residue item at `position` of the module at `at` of the tree at
+    /// `tree`, once, and what it names; nothing when the module has no such item.
+    fn hold_item(&mut self, tree: usize, at: usize, position: usize) {
+        let module = self.module(tree, at);
+        let Some(item) = module.list().and_then(|list| list.residue.get(position)) else {
+            return;
+        };
         let held = self
             .items
             .entry((module.file.clone(), module.path.clone()))
@@ -2455,31 +2625,19 @@ impl<'a> Holding<'a> {
             return;
         }
         held.insert(position, item.text.clone());
-        self.take_in(tree, module, &item.refs);
+        self.take_in(tree, at, Part::Item(position), Includes::Count);
     }
 
-    /// Takes in what `refs`, held from `module` of the tree at `tree`, name: the
-    /// identifiers, the member names, what each path names there, and the includes.
-    fn take_in(&mut self, tree: usize, module: &Module, refs: &Refs) {
-        self.names.extend(refs.names.iter().cloned());
-        self.members.extend(refs.members.iter().cloned());
-        self.resolve_in(tree, &module.path, refs);
-        self.includes.extend(
-            refs.includes
-                .iter()
-                .map(|call| (module.file.clone(), call.clone())),
-        );
-    }
-
-    /// Holds the part `text` of `module` of the tree at `tree`, once, and what `refs` of
-    /// it name.
-    fn hold(&mut self, tree: usize, module: &Module, text: &Arc<str>, refs: &Refs) {
+    /// Holds the part `text` of the module at `at` of the tree at `tree`, once, and
+    /// what its unit names.
+    fn hold(&mut self, tree: usize, at: usize, text: &Arc<str>) {
+        let module = self.module(tree, at);
         let key = (module.file.clone(), module.path.clone());
         if self.held.contains_key(&key) {
             return;
         }
         self.held.insert(key, text.clone());
-        self.take_in(tree, module, refs);
+        self.take_in(tree, at, Part::Unit, Includes::Count);
     }
 
     /// The files told: the test's own, `file`, and those of the parts held so far.
@@ -3847,5 +4005,795 @@ mod tests {
         assert!(index.reaches(&module_path(&["b"]), "x"));
         // Neither matches.
         assert!(!index.reaches(&module_path(&["b"]), "y"));
+    }
+
+    #[test]
+    fn an_index_of_a_deep_path_reaches_it_each_module_it_is_inside_and_the_root_only() {
+        // Taken in deepest last, and a shorter one after it, which adds nothing.
+        let index = index_of(&[
+            at_named(Some(&["a", "b"]), &[]),
+            at_named(Some(&["a", "b", "c", "d"]), &[]),
+            at_named(Some(&["a"]), &[]),
+        ]);
+        for path in [
+            &[][..],
+            &["a"],
+            &["a", "b"],
+            &["a", "b", "c"],
+            &["a", "b", "c", "d"],
+        ] {
+            assert!(index.reaches(&module_path(path), "none"), "{path:?}");
+        }
+        for path in [
+            &["a", "b", "c", "d", "e"][..],
+            &["a", "b", "c", "e"],
+            &["a", "c"],
+            &["b"],
+            &["a", "b", "d"],
+        ] {
+            assert!(!index.reaches(&module_path(path), "none"), "{path:?}");
+        }
+    }
+
+    /// `held_by` as it was before what a part of a module names was resolved once for
+    /// each tree (DEC-125), kept to compare the two: every part resolved again each
+    /// time it is held, and the names copied. Removed with the first change of what
+    /// `held_by` holds or prints.
+    mod before {
+        use super::super::*;
+
+        #[derive(Default)]
+        struct Index {
+            ats: BTreeSet<ModulePath>,
+            heads: BTreeSet<String>,
+            unread: BTreeSet<ModulePath>,
+        }
+
+        impl Index {
+            fn take(&mut self, named: &Named) {
+                match named {
+                    Named::At { at, heads } => {
+                        self.ats.extend(at.iter().cloned());
+                        self.heads.extend(heads.iter().cloned());
+                    }
+                    Named::Unread(unread) => {
+                        self.unread.insert(unread.path.clone());
+                    }
+                    Named::Outside => {}
+                }
+            }
+
+            fn reaches(&self, path: &ModulePath, name: &str) -> bool {
+                self.ats
+                    .range(path.clone()..)
+                    .next()
+                    .is_some_and(|at| at.0.starts_with(&path.0))
+                    || self.heads.contains(name)
+                    || self.unread.contains(path)
+            }
+        }
+
+        fn via_reached(via: &Via, names: &BTreeSet<String>, members: &BTreeSet<String>) -> bool {
+            let any = |wanted: &BTreeSet<String>, set: &BTreeSet<String>| {
+                wanted.iter().any(|name| set.contains(name))
+            };
+            match via {
+                Via::Names(wanted) => any(wanted, names),
+                Via::Members(wanted) => any(wanted, members),
+                Via::NameOrMembers { name, members: m } => any(name, names) || any(m, members),
+            }
+        }
+
+        enum Wait<'a> {
+            Module {
+                tree: usize,
+                name: String,
+                module: &'a Module,
+                unit: &'a Unit,
+                text: &'a Arc<str>,
+            },
+            Item {
+                tree: usize,
+                module: &'a Module,
+                position: usize,
+                item: &'a ResidueItem,
+            },
+        }
+
+        impl Wait<'_> {
+            fn reached(&self, holding: &Holding<'_>) -> bool {
+                match self {
+                    Self::Module {
+                        tree, name, module, ..
+                    } => holding.index[*tree].reaches(&module.path, name),
+                    Self::Item { item, .. } => {
+                        via_reached(&item.via, &holding.names, &holding.members)
+                    }
+                }
+            }
+        }
+
+        struct Holding<'a> {
+            trees: Vec<&'a ModuleTree>,
+            index: Vec<Index>,
+            names: BTreeSet<String>,
+            members: BTreeSet<String>,
+            includes: BTreeSet<(RelPath, IncludeCall)>,
+            held: BTreeMap<(RelPath, ModulePath), Arc<str>>,
+            items: BTreeMap<(RelPath, ModulePath), BTreeMap<usize, Arc<str>>>,
+        }
+
+        impl<'a> Holding<'a> {
+            fn resolve_in(&mut self, tree: usize, base: &ModulePath, refs: &Refs) {
+                let of: &'a ModuleTree = self.trees[tree];
+                for path in &refs.paths {
+                    self.index[tree].take(&resolve(of, base, path));
+                }
+            }
+
+            fn hold_item(
+                &mut self,
+                tree: usize,
+                module: &Module,
+                position: usize,
+                item: &ResidueItem,
+            ) {
+                let held = self
+                    .items
+                    .entry((module.file.clone(), module.path.clone()))
+                    .or_default();
+                if held.contains_key(&position) {
+                    return;
+                }
+                held.insert(position, item.text.clone());
+                self.take_in(tree, module, &item.refs);
+            }
+
+            fn take_in(&mut self, tree: usize, module: &Module, refs: &Refs) {
+                self.names.extend(refs.names.iter().cloned());
+                self.members.extend(refs.members.iter().cloned());
+                self.resolve_in(tree, &module.path, refs);
+                self.includes.extend(
+                    refs.includes
+                        .iter()
+                        .map(|call| (module.file.clone(), call.clone())),
+                );
+            }
+
+            fn hold(&mut self, tree: usize, module: &Module, text: &Arc<str>, refs: &Refs) {
+                let key = (module.file.clone(), module.path.clone());
+                if self.held.contains_key(&key) {
+                    return;
+                }
+                self.held.insert(key, text.clone());
+                self.take_in(tree, module, refs);
+            }
+
+            fn told(&self, file: &RelPath) -> Vec<RelPath> {
+                std::iter::once(file.clone())
+                    .chain(self.held.keys().map(|(file, _)| file.clone()))
+                    .chain(self.items.keys().map(|(file, _)| file.clone()))
+                    .collect::<BTreeSet<_>>()
+                    .into_iter()
+                    .collect()
+            }
+        }
+
+        pub(super) async fn held_by(
+            trees_of: &ModuleTrees,
+            space: &RustTestSpace,
+            side: Side,
+            text: &Text,
+            file: &RelPath,
+        ) -> Result<Held, Untellable> {
+            let ats = match trees_of.membership(file) {
+                Membership::One(at) => vec![at],
+                Membership::Many(ats) => ats.into_vec(),
+                Membership::Unreached(Unreached::NoTarget) => return Ok(Held::default()),
+                Membership::Unreached(Unreached::ProjectUnread(unread)) => {
+                    return Err(Untellable::Helper {
+                        at: file.clone(),
+                        why: format!(
+                            "it is in no crate read, and some of the project could not be read, so it may be in one not read: {}",
+                            unread
+                                .iter()
+                                .map(ToString::to_string)
+                                .collect::<Vec<_>>()
+                                .join("; ")
+                        ),
+                        told: vec![file.clone()],
+                    });
+                }
+                Membership::Unreached(Unreached::TreeUnread(why)) => {
+                    return Err(Untellable::Helper {
+                        at: why.at,
+                        why: why.why,
+                        told: vec![file.clone()],
+                    });
+                }
+                Membership::Unreached(Unreached::ModuleUnread(missing)) => {
+                    return Err(Untellable::Helper {
+                        at: file.clone(),
+                        why: format!(
+                            "it is in no crate read, and the module `{}` declared at {} cannot be read, so it may be under it: {}",
+                            missing.module(),
+                            missing.at,
+                            missing.why
+                        ),
+                        told: vec![file.clone()],
+                    });
+                }
+            };
+            let reached = &text.reached;
+            let parts: Vec<&Vec<String>> = reached.parts.iter().map(|(inline, _)| inline).collect();
+            let within = |inline: &[String]| parts.iter().any(|part| inline.starts_with(part));
+            let around = |inline: &[String]| parts.iter().any(|part| part.starts_with(inline));
+            let trees: Vec<&ModuleTree> = ats
+                .iter()
+                .filter_map(|At(at)| trees_of.trees.get(*at))
+                .collect();
+            let file_modules: Vec<Vec<ModulePath>> = trees
+                .iter()
+                .map(|tree| {
+                    tree.modules
+                        .iter()
+                        .filter(|module| module.file == *file)
+                        .filter(|module| module.list().is_some_and(|list| list.inline.is_empty()))
+                        .map(|module| module.path.clone())
+                        .collect()
+                })
+                .collect();
+            let at_paths: Vec<ModulePath> = file_modules
+                .iter()
+                .flatten()
+                .map(|module| module.joined(&reached.module))
+                .collect();
+            let mut holding = Holding {
+                trees: trees.clone(),
+                index: trees.iter().map(|_| Index::default()).collect(),
+                names: reached.own.names.clone(),
+                members: reached.own.members.clone(),
+                includes: reached
+                    .own
+                    .includes
+                    .iter()
+                    .map(|call| (file.clone(), call.clone()))
+                    .collect(),
+                held: BTreeMap::new(),
+                items: BTreeMap::new(),
+            };
+            for (index, modules) in file_modules.iter().enumerate() {
+                for module in modules {
+                    holding.resolve_in(index, &module.joined(&reached.module), &reached.own);
+                    for (inline, refs) in &reached.parts {
+                        holding.resolve_in(index, &module.joined(inline), refs);
+                    }
+                }
+            }
+            for (_, refs) in &reached.parts {
+                holding.names.extend(refs.names.iter().cloned());
+                holding.members.extend(refs.members.iter().cloned());
+                holding.includes.extend(
+                    refs.includes
+                        .iter()
+                        .map(|call| (file.clone(), call.clone())),
+                );
+            }
+            let mut by_name: Vec<Wait<'_>> = Vec::new();
+            let others: Vec<&[String]> = trees
+                .iter()
+                .flat_map(|tree| &tree.modules)
+                .filter(|module| module.file == *file)
+                .filter_map(|module| module.list())
+                .filter(|list| list.unit.is_some())
+                .map(|list| list.inline.as_slice())
+                .filter(|inline| !within(inline) && !around(inline))
+                .collect();
+            for (index, tree) in trees.iter().enumerate() {
+                for module in &tree.modules {
+                    let Some(list) = module.list() else {
+                        continue;
+                    };
+                    let own = module.file == *file;
+                    if own
+                        && list.compiled == Compiled::OnlyUnderTest
+                        && !within(&list.inline)
+                        && !others.iter().any(|other| list.inline.starts_with(other))
+                    {
+                        holding.names.extend(list.test_refs.names.iter().cloned());
+                        holding
+                            .members
+                            .extend(list.test_refs.members.iter().cloned());
+                        holding.resolve_in(index, &module.path, &list.test_refs);
+                    }
+                    if list.compiled == Compiled::Always && !(own && within(&list.inline)) {
+                        for (position, item) in list.residue.iter().enumerate() {
+                            let in_subtree = || {
+                                at_paths
+                                    .iter()
+                                    .any(|path| path.0.starts_with(&module.path.0))
+                            };
+                            match item.kind {
+                                ResidueKind::Everywhere => {
+                                    holding.hold_item(index, module, position, item)
+                                }
+                                ResidueKind::Use if in_subtree() => {
+                                    holding.hold_item(index, module, position, item)
+                                }
+                                ResidueKind::Use | ResidueKind::ByName => {
+                                    by_name.push(Wait::Item {
+                                        tree: index,
+                                        module,
+                                        position,
+                                        item,
+                                    })
+                                }
+                            }
+                        }
+                    }
+                    if let Some(unit) = &list.unit
+                        && let Some(unit_text) = &unit.text
+                        && !(own && (within(&list.inline) || around(&list.inline)))
+                    {
+                        match tree.reach(module) {
+                            Reach::Everywhere(_) => {
+                                holding.hold(index, module, unit_text, &unit.refs)
+                            }
+                            Reach::ByName(name) => by_name.push(Wait::Module {
+                                tree: index,
+                                name,
+                                module,
+                                unit,
+                                text: unit_text,
+                            }),
+                        }
+                    }
+                }
+            }
+            loop {
+                let before = by_name.len();
+                let mut at = 0;
+                while at < by_name.len() {
+                    if by_name[at].reached(&holding) {
+                        match by_name.swap_remove(at) {
+                            Wait::Module {
+                                tree,
+                                module,
+                                unit,
+                                text,
+                                ..
+                            } => holding.hold(tree, module, text, &unit.refs),
+                            Wait::Item {
+                                tree,
+                                module,
+                                position,
+                                item,
+                            } => holding.hold_item(tree, module, position, item),
+                        }
+                    } else {
+                        at += 1;
+                    }
+                }
+                if by_name.len() == before {
+                    break;
+                }
+            }
+            for (index, tree) in trees.iter().enumerate() {
+                for missing in &tree.unresolved {
+                    if missing.under == MacroUse::Under
+                        || holding.index[index].reaches(&missing.path, missing.module())
+                    {
+                        return Err(Untellable::Helper {
+                            at: missing.at.clone(),
+                            why: format!(
+                                "the module `{}` declared there cannot be read: {}",
+                                missing.module(),
+                                missing.why
+                            ),
+                            told: holding.told(file),
+                        });
+                    }
+                }
+            }
+            let mut includes: BTreeMap<RelPath, [u8; 32]> = BTreeMap::new();
+            for (from, call) in &holding.includes {
+                let cannot = |why: String| Untellable::Helper {
+                    at: from.clone(),
+                    why,
+                    told: holding.told(file),
+                };
+                let path = match call {
+                    IncludeCall::Unread(why) => return Err(cannot(why.clone())),
+                    IncludeCall::Literal(text) => {
+                        let mut dir: Vec<String> =
+                            from.as_str().split('/').map(str::to_owned).collect();
+                        dir.pop();
+                        match joined(&dir, text) {
+                            Ok(path) => path,
+                            Err(why) => {
+                                return Err(cannot(format!(
+                                    "the path `{text}` of an include {why}"
+                                )));
+                            }
+                        }
+                    }
+                };
+                if includes.contains_key(&path) {
+                    continue;
+                }
+                let digest = trees_of.digest(space, side, &path).await.map_err(&cannot)?;
+                includes.insert(path, digest);
+            }
+            let mut parts = holding.held;
+            for (key, items) in holding.items {
+                let lines: Vec<&str> = items.values().map(|text| &**text).collect();
+                parts
+                    .entry(key)
+                    .or_insert_with(|| Arc::from(lines.join("\n")));
+            }
+            Ok(Held {
+                modules: parts
+                    .into_iter()
+                    .map(|((file, module), text)| HeldModule { module, file, text })
+                    .collect(),
+                includes: includes
+                    .into_iter()
+                    .map(|(path, sha256)| Include { path, sha256 })
+                    .collect(),
+            })
+        }
+    }
+
+    /// What the test `name` of `space` holds now and as `held_by` held it before
+    /// (DEC-125), as the project is; none when it is no test found.
+    async fn both_ways(
+        space: &RustTestSpace,
+        name: &str,
+    ) -> Option<(Result<Held, Untellable>, Result<Held, Untellable>)> {
+        let test = super::super::TestName::parse(name).ok()?;
+        let found = space
+            .find_in(Side::After, &test.file, vec![test.wanted()])
+            .await;
+        let Some(super::super::Found::Text(text)) = found.into_iter().next() else {
+            return None;
+        };
+        let trees = space.trees.at(space, Side::After).await;
+        let now = trees.held_by(space, Side::After, &text, &test.file).await;
+        let then = before::held_by(trees, space, Side::After, &text, &test.file).await;
+        Some((now, then))
+    }
+
+    #[tokio::test]
+    async fn a_part_held_by_two_tests_is_resolved_once_and_both_refer_to_it() {
+        let dir = project(&[
+            ("Cargo.toml", PACKAGE),
+            (
+                "src/lib.rs",
+                "pub fn code() -> u8 { 1 }\n#[cfg(test)]\nmod fixtures_tests;\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn one() { crate::fixtures_tests::seed(); }\n    #[test]\n    fn two() { crate::fixtures_tests::seed(); }\n}\n",
+            ),
+            ("src/fixtures_tests.rs", "pub fn seed() -> u8 { crate::code() }\n"),
+        ])
+        .await;
+        let space = RustTestSpace::new(dir.path().to_path_buf());
+        let trees = space.trees.at(&space, Side::After).await;
+        let [tree] = trees.trees.as_slice() else {
+            panic!("one target");
+        };
+        let at = tree
+            .modules
+            .iter()
+            .position(|module| module.path == module_path(&["fixtures_tests"]))
+            .unwrap();
+        assert!(tree.modules[at].taken.unit.get().is_none());
+        let helper = "src/fixtures_tests.rs crate::fixtures_tests";
+        let held_of = |held: &Held| -> Vec<String> {
+            held.modules
+                .iter()
+                .map(|m| format!("{} {}", m.file, m.module))
+                .collect()
+        };
+        let (one, _) = both_ways(&space, "src/lib.rs::tests::one").await.unwrap();
+        assert_eq!(held_of(&one.unwrap()), [helper]);
+        // The first test that holds it made what its unit names, in the tree.
+        let made: &NamedIndex = tree.modules[at].taken.unit.get().unwrap();
+        assert!(!made.is_empty());
+        let (two, _) = both_ways(&space, "src/lib.rs::tests::two").await.unwrap();
+        assert_eq!(held_of(&two.unwrap()), [helper]);
+        // The second refers to the same, made once.
+        assert!(std::ptr::eq(tree.taken(at, Part::Unit), made));
+        assert!(std::ptr::eq(
+            tree.modules[at].taken.unit.get().unwrap(),
+            made
+        ));
+    }
+
+    /// What the comparison of every test of a project found: the tests compared, those
+    /// that hold something, and those that cannot be told; the names that differ.
+    #[derive(Debug, Default)]
+    struct Alike {
+        compared: usize,
+        holding: usize,
+        untold: usize,
+        differ: Vec<String>,
+    }
+
+    /// Compares what each test the space lists under `**/*.rs` holds both ways.
+    async fn alike_over(space: &RustTestSpace, alike: &mut Alike) {
+        use whyshelf_core::domain::shelf::artifact::{NameListing, Selection};
+        let every = Selection::new(vec!["**/*.rs".to_owned()], vec![]).unwrap();
+        let names = match space.list_at(Side::After, &every).await.unwrap() {
+            NameListing::All(found)
+            | NameListing::Some { found, .. }
+            | NameListing::Parted { found, .. } => found,
+            NameListing::CannotList(why) => panic!("{why:?}"),
+        };
+        for name in names {
+            let Some((now, then)) = both_ways(space, name.as_str()).await else {
+                continue;
+            };
+            alike.compared += 1;
+            match &now {
+                Ok(held) if !held.is_empty() => alike.holding += 1,
+                Ok(_) => {}
+                Err(_) => alike.untold += 1,
+            }
+            if now != then {
+                alike.differ.push(name.as_str().to_owned());
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn old_and_new_hold_alike_over_the_fixtures() {
+        let pkg = ("Cargo.toml", PACKAGE);
+        let fixtures: Vec<Vec<(&str, &str)>> = vec![
+            // A helper named and not.
+            vec![
+                pkg,
+                ("src/lib.rs", LIB),
+                ("src/fixtures_tests.rs", FIXTURES),
+            ],
+            // Two helpers that name each other, and a test in one of them.
+            vec![
+                pkg,
+                (
+                    "src/lib.rs",
+                    "#[cfg(test)]\nmod fixtures_tests;\n#[cfg(test)]\nmod more_tests;\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn t() { crate::fixtures_tests::seed(); }\n}\n",
+                ),
+                (
+                    "src/fixtures_tests.rs",
+                    "pub fn seed() -> u8 { crate::more_tests::one() }\n#[test]\nfn inside() { seed(); }\n",
+                ),
+                (
+                    "src/more_tests.rs",
+                    "pub fn one() -> u8 { 1 }\npub fn back() -> u8 { crate::fixtures_tests::seed() }\n",
+                ),
+            ],
+            // The files of modules, `#[path]`, a module inside an inline one, and a
+            // glob and an alias.
+            vec![
+                pkg,
+                (
+                    "src/lib.rs",
+                    "#[cfg(test)]\nmod a_tests;\n#[cfg(test)]\n#[path = \"elsewhere/b.rs\"]\nmod b_tests;\n#[cfg(test)]\nmod c_tests;\nmod code;\n#[cfg(test)]\nmod tests {\n    use crate::a_tests::*;\n    use crate::b_tests as bt;\n    #[test]\n    fn t() { a(); bt::b(); c_tests::deep_helpers::x(); code::inline::d_tests::d(); }\n    #[test]\n    fn none() {}\n}\n",
+                ),
+                ("src/a_tests.rs", "pub fn a() {}\n"),
+                ("src/elsewhere/b.rs", "pub fn b() {}\n"),
+                (
+                    "src/c_tests/mod.rs",
+                    "pub fn c() {}\npub mod deep_helpers;\n",
+                ),
+                ("src/c_tests/deep_helpers.rs", "pub fn x() {}\n"),
+                (
+                    "src/code.rs",
+                    "pub fn f() {}\n#[cfg(test)]\npub mod inline {\n    #[path = \"d.rs\"]\n    pub mod d_tests;\n}\n",
+                ),
+                ("src/code/inline/d.rs", "pub fn d() {}\n"),
+            ],
+            // Held by every test: a macro exported, `#[macro_use]`, an impl of a type
+            // declared elsewhere; and an impl of its own type, by name.
+            vec![
+                pkg,
+                (
+                    "src/lib.rs",
+                    "pub struct Thing;\n#[cfg(test)]\nmod macros_tests;\n#[cfg(test)]\n#[macro_use]\nmod used_tests;\n#[cfg(test)]\nmod impls_tests;\n#[cfg(test)]\nmod own_tests;\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn t() {}\n    #[test]\n    fn names() { crate::own_tests::Fixture::new(); }\n}\n",
+                ),
+                (
+                    "src/macros_tests.rs",
+                    "#[macro_export]\nmacro_rules! make { () => { 1 } }\n",
+                ),
+                (
+                    "src/used_tests.rs",
+                    "macro_rules! m { () => {} }\npub fn x() {}\n",
+                ),
+                (
+                    "src/impls_tests.rs",
+                    "impl crate::Thing {\n    pub fn seeded() -> Self { crate::Thing }\n}\n",
+                ),
+                (
+                    "src/own_tests.rs",
+                    "pub struct Fixture;\nimpl Fixture { pub fn new() -> Self { Fixture } }\n",
+                ),
+            ],
+            // Items of the test residue by name, by member, by every test, and a trait.
+            vec![
+                pkg,
+                (
+                    "src/lib.rs",
+                    "pub struct Shelf;\n#[cfg(test)]\nimpl Shelf {\n    pub fn seeded() -> Self { Shelf }\n}\n#[cfg(test)]\nimpl Clone for Shelf {\n    fn clone(&self) -> Self { Shelf }\n}\n#[cfg(test)]\nfn helper() -> u8 { crate::fixtures_tests::seed() }\n#[cfg(test)]\npub trait Probe {\n    fn probe(&self) -> u8 { 1 }\n}\n#[cfg(test)]\nmod fixtures_tests;\n#[cfg(test)]\n#[path = \"fx.rs\"]\nmod other_tests;\nmod other;\n",
+                ),
+                ("src/fixtures_tests.rs", FIXTURES),
+                ("src/fx.rs", "pub fn other() {}\n"),
+                (
+                    "src/other.rs",
+                    "#[cfg(test)]\nmod tests {\n    #[test]\n    fn calls() { crate::helper(); }\n    #[test]\n    fn seeds() { let _ = crate::Shelf::seeded(); }\n    #[test]\n    fn probes() { let x = (); let _ = x.probe(); }\n    #[test]\n    fn local() { let probe = 1; assert_eq!(probe, 1); }\n    #[test]\n    fn none() {}\n}\n",
+                ),
+            ],
+            // A member name in what is held reaches an impl.
+            vec![
+                pkg,
+                (
+                    "src/lib.rs",
+                    "pub struct X;\npub struct Z;\n#[cfg(test)]\nimpl X {\n    pub fn m() {}\n}\n#[cfg(test)]\nimpl Z {\n    pub fn z() { Self::m() }\n}\nmod other;\n",
+                ),
+                (
+                    "src/other.rs",
+                    "#[cfg(test)]\nmod tests {\n    #[test]\n    fn t() { crate::Z::z(); }\n    #[test]\n    fn u() { check!(x, m); }\n}\n",
+                ),
+            ],
+            // Two modules of one file, and a module of tests only.
+            vec![
+                pkg,
+                (
+                    "src/lib.rs",
+                    "mod helpers;\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn t() { crate::helpers::beta::b(); crate::helpers::alpha::a(); }\n}\n",
+                ),
+                (
+                    "src/helpers.rs",
+                    "pub fn code() {}\n#[cfg(test)]\npub mod alpha { pub fn a() {} }\n#[cfg(test)]\npub mod beta { pub fn b() { super::alpha::a() } }\n#[cfg(test)]\npub mod only_tests { #[test] fn x() { super::beta::b(); } }\n",
+                ),
+            ],
+            // A file of two targets, a helper of three integration tests, and the items
+            // of a file only under test outside its part, one with an include.
+            vec![
+                pkg,
+                ("src/lib.rs", "mod shared;\n#[cfg(test)]\nmod lib_tests;\n"),
+                (
+                    "src/main.rs",
+                    "mod shared;\n#[cfg(test)]\nmod bin_tests;\nfn main() {}\n",
+                ),
+                ("src/lib_tests.rs", "pub fn x() {}\n"),
+                ("src/bin_tests.rs", "pub fn y() {}\n"),
+                (
+                    "src/shared.rs",
+                    "#[cfg(test)]\nmod tests {\n    #[test]\n    fn t() { crate::lib_tests::x(); crate::bin_tests::y(); }\n}\n",
+                ),
+                (
+                    "tests/a.rs",
+                    "mod common;\n#[test]\nfn a() { common::help(); }\n",
+                ),
+                ("tests/b.rs", "mod common;\n#[test]\nfn b() {}\n"),
+                (
+                    "tests/c.rs",
+                    "mod common;\nfn helper() { common::help(); let _ = include_str!(\"not_there.txt\"); }\n#[cfg(test)]\nmod inner {\n    #[test]\n    fn c() { super::helper(); }\n}\n",
+                ),
+                (
+                    "tests/common/mod.rs",
+                    "pub fn help() {}\n#[test]\nfn in_common() {}\n",
+                ),
+            ],
+            // Twins: two inline modules of one path, under cfgs that differ.
+            vec![
+                pkg,
+                (
+                    "src/lib.rs",
+                    "#[cfg(test)]\nmod fx_tests;\n#[cfg(all(test, unix))]\nmod twin_tests { pub fn a() {} }\n#[cfg(all(test, not(unix)))]\nmod twin_tests { pub fn a() { crate::fx_tests::seed(); } }\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn t() { crate::twin_tests::a(); }\n}\n",
+                ),
+                ("src/fx_tests.rs", SEED),
+            ],
+            // The use of a residue: its subtree, and a public one by its names and a
+            // public glob by every test.
+            vec![
+                pkg,
+                (
+                    "src/lib.rs",
+                    "#[cfg(test)]\nmod fixtures_tests;\nmod a;\nmod b;\nmod c;\n",
+                ),
+                ("src/fixtures_tests.rs", FIXTURES),
+                (
+                    "src/a.rs",
+                    "pub fn code() {}\n#[cfg(test)]\nuse crate::fixtures_tests::*;\n#[cfg(test)]\n#[path = \"a_tests.rs\"]\nmod tests;\n",
+                ),
+                ("src/a_tests.rs", "use super::*;\n#[test]\nfn t() {}\n"),
+                (
+                    "src/b.rs",
+                    "#[cfg(test)]\npub(crate) use crate::fixtures_tests::seed;\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn u() {}\n    #[test]\n    fn names() { crate::b::seed(); }\n}\n",
+                ),
+                (
+                    "src/c.rs",
+                    "#[cfg(test)]\npub use crate::fixtures_tests::*;\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn v() {}\n}\n",
+                ),
+            ],
+            // Includes: a literal, one not literal, one not there.
+            vec![
+                pkg,
+                (
+                    "src/lib.rs",
+                    "#[cfg(test)]\nmod data_tests;\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn reads() { let _ = include_str!(\"data/x.txt\"); crate::data_tests::y(); }\n}\n#[cfg(test)]\nmod other {\n    #[test]\n    fn concat() { let _ = include_str!(concat!(\"data/\", \"x.txt\")); }\n}\n#[cfg(test)]\nmod gone {\n    #[test]\n    fn gone() { let _ = include_bytes!(\"data/none.txt\"); }\n}\n",
+                ),
+                (
+                    "src/data_tests.rs",
+                    "pub fn y() -> &'static str { include_str!(\"data/y.txt\") }\n",
+                ),
+                ("src/data/x.txt", "one\n"),
+                ("src/data/y.txt", "two\n"),
+            ],
+            // Modules that cannot be read.
+            vec![
+                pkg,
+                (
+                    "src/lib.rs",
+                    "mod a;\n#[cfg(test)]\nmod fixtures_tests;\n#[cfg(test)]\nmod gone_tests;\n#[cfg(test)]\n#[cfg_attr(unix, path = \"p.rs\")]\nmod pathed_tests;\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn gone() { crate::fixtures_tests::seed(); crate::gone_tests::x(); }\n    #[test]\n    fn deep() { crate::a::missing_tests::f(); }\n}\n#[cfg(test)]\nmod pathed {\n    #[test]\n    fn pathed() { crate::pathed_tests::x(); }\n}\n#[cfg(test)]\nmod fine {\n    #[test]\n    fn fine() {}\n}\n",
+                ),
+                ("src/a.rs", "#[cfg(test)]\nmod missing_tests;\n"),
+                ("src/fixtures_tests.rs", FIXTURES),
+            ],
+            // Names that name no module: a local, a parameter, another crate, above
+            // the root; and paths by `super`, `self`, a child, an alias, a macro.
+            vec![
+                pkg,
+                (
+                    "src/lib.rs",
+                    "mod a;\nmod b;\n#[cfg(test)]\nmod tests;\n#[cfg(test)]\nmod fx_tests;\n#[cfg(test)]\nmod checks {\n    fn approved(tests: &[u8]) -> usize { tests.len() }\n    #[test]\n    fn t() { let tests = [1u8]; approved(&tests); ::fx_tests::seed(); }\n    #[test]\n    fn up() { super::super::fx_tests::seed(); }\n    macro_rules! seeded { () => { super::fx_tests::seed() } }\n    #[test]\n    fn by_macro() { seeded!(); }\n    #[test]\n    fn lone() { suite!(fx_tests); }\n}\n",
+                ),
+                ("src/tests.rs", SEED),
+                ("src/fx_tests.rs", SEED),
+                (
+                    "src/a.rs",
+                    "use super::super as shelf;\n#[cfg(test)]\nmod fake_tests;\n#[cfg(test)]\nmod tests_in {\n    mod x;\n    #[test]\n    fn t() { super::fake_tests::x(); }\n    #[test]\n    fn via_self() { self::x::y(); }\n    #[test]\n    fn via_alias() { super::shelf::fx_tests::seed(); }\n}\n",
+                ),
+                ("src/a/fake_tests.rs", SEED),
+                ("src/a/tests_in/x.rs", "pub fn y() {}\n"),
+                ("src/b.rs", "#[cfg(test)]\nmod fake_tests;\n"),
+                ("src/b/fake_tests.rs", SEED),
+            ],
+        ];
+        // The tests are listed through Git: without it, there is nothing to list.
+        if !super::super::super::conformance::git_runs().await {
+            return;
+        }
+        let mut alike = Alike::default();
+        for files in &fixtures {
+            let dir = project(files).await;
+            super::super::super::conformance::isolated_git(dir.path(), &["init", "-q"]).await;
+            alike_over(&RustTestSpace::new(dir.path().to_path_buf()), &mut alike).await;
+        }
+        assert!(alike.differ.is_empty(), "{alike:?}");
+        // The table reaches tests that hold something and tests that cannot be told.
+        assert!(
+            alike.compared >= 30 && alike.holding >= 20 && alike.untold >= 3,
+            "{alike:?}"
+        );
+    }
+
+    #[tokio::test]
+    #[ignore = "reads every test of this repository"]
+    async fn old_and_new_hold_alike_over_this_repository() {
+        // The crate is at `crates/<name>` of the repository.
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .and_then(Path::parent)
+            .unwrap();
+        let mut alike = Alike::default();
+        alike_over(&RustTestSpace::new(root.to_path_buf()), &mut alike).await;
+        eprintln!(
+            "compared {}, holding {}, cannot be told {}, differ {}",
+            alike.compared,
+            alike.holding,
+            alike.untold,
+            alike.differ.len()
+        );
+        assert!(alike.differ.is_empty(), "{:?}", alike.differ);
+        assert!(alike.compared > 0);
     }
 }
