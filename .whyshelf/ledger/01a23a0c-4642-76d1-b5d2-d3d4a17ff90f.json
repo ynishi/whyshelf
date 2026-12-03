@@ -1,0 +1,68 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::build::RawProblem",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::docs::read",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796270207017,
+  "expires": null,
+  "frame": [
+    {
+      "address": "a42ab3ee9a80f9704177298865ae2aefec7f409f",
+      "hash": "sha256:8e0fccfd105966422f6b6742e250c2d94d40fa555f9f7b1566f6a13851b5882e",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "8"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1c4ba-1073-7374-81ec-909d2fd379d1"
+    }
+  ],
+  "id": "01a23a0c-4642-76d1-b5d2-d3d4a17ff90f",
+  "kind": "decision",
+  "reason": "After the independent design review and code review of #226, DEC-113 says that a front matter opened by the delimiter after a byte order mark or blank lines is open to the reading of a conflict, and V-139 names the tests that hold it; the tests of docs.rs pass",
+  "revision": "85b31555b71c80a4b21b1b90cf38d4490e387c34",
+  "seen": "sha256:2a9a1ac000a44bbe4ba7a0015ac684a8dbf9a497109d610d9798d7074a458855",
+  "seen_address": "b336620fd21ff43fa07c3b8b635317435d15b544",
+  "subject": "01a21d1c-14f4-76a5-8d36-a9a72bc6c6a8",
+  "v": 1,
+  "verb": "approve"
+}

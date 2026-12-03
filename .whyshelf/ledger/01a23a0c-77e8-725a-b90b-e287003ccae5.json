@@ -1,0 +1,56 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:5fe4a6ce8b7de7cffe06a3e9a1ad81893556dd2d9ceb5d1e0f0f8d2769ff286e",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/conflict_markers.rs::check_names_the_file_as_one_that_holds_conflict_markers_and_gives_it_no_identity",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9065e41c50df32ed66f1d39b56043368e96caaf327f6ec2ad0d383d9aa8a0889",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/conflict_markers.rs::the_documents_of_both_sides_of_a_file_are_neither_gone_nor_invalid_but_unknown",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ba1d359ba28193b897c7ea3216b9dc165dcf5ba42d6899959946bde62e9c1de0",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/conflict_markers.rs::two_sides_of_one_identity_are_that_documents_file_and_invalid_for_its_conflict",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796270214105,
+  "expires": null,
+  "frame": [
+    {
+      "address": "b336620fd21ff43fa07c3b8b635317435d15b544",
+      "hash": "sha256:2a9a1ac000a44bbe4ba7a0015ac684a8dbf9a497109d610d9798d7074a458855",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "113"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a21d1c-14f4-76a5-8d36-a9a72bc6c6a8"
+    }
+  ],
+  "id": "01a23a0c-77e8-725a-b90b-e287003ccae5",
+  "kind": "decision",
+  "reason": "The reader of docs.rs now reads a conflict after a front matter opened in the wrong place (#226); the tests these verifications name hold what they held (no expected answer of them changed beyond the cases of #226 that V-139 says), so what they verify holds as before",
+  "revision": "85b31555b71c80a4b21b1b90cf38d4490e387c34",
+  "seen": "sha256:fca4e7fc668f0edb2802e35fdf62b6e9aae8965eb6ddb45a58b2f7e720d4097a",
+  "seen_address": "98165322d41a06ea70957c345b3373e3c0512d83",
+  "subject": "01a21d1c-3dcc-7424-8d7c-f4754d3d404c",
+  "v": 1,
+  "verb": "approve"
+}
