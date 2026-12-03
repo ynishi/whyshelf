@@ -1,0 +1,49 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "599e3b148cf053e99ca3cdeb9b3ef507f09801ab",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f5223f15e94698570eedf9f97027ef7686038ab3bca5b87719d8067149a8f861",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init/tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796314746636,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ea7e30bbcaf50649554c683c3db697dde11fa469",
+      "hash": "sha256:931ff81615e13c74975c5c62073c3aa2688bf107cb3a557b4d4890d039806b59",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "66"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1cb06-d455-710f-8a4e-5bd7fa7cd3c8"
+    }
+  ],
+  "id": "01a23cb3-e631-761d-b45c-63cdabf8562d",
+  "kind": "decision",
+  "reason": "For #230, after the independent design review, the code review and the architecture check: DEC-66 notes that the templates join the shared links to tests at build time, and V-68 says its test checks that every template chooses a language only in cases; what they say holds",
+  "revision": "a9b4d2e3428a43a33263008be16068a48f0a549e",
+  "seen": "sha256:3ad3ff6fc692c644b038eeed4016e8ca8150ff1e7cd627fafe8357231c765ed1",
+  "seen_address": "ed2ee8c976bb2762ba253e03db6e8bbcc13323eb",
+  "subject": "01a1cb06-d737-7530-9290-115fa03aad66",
+  "v": 1,
+  "verb": "approve"
+}

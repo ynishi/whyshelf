@@ -119,13 +119,12 @@ target = "decision"
 count = "at-least-one"
 means = "depends"
 cover = true                # every decision is expected to have a verification that checks it
-[[book.link]]
-name = "tests"              # the files that show it holds, by path; editing one makes the check stale
-target = "artifact"
 # experiment: a plan's table of what is expected, by path, written before the
 # run. The preset `file` pins every byte of it (compare = "bytes", means =
 # "depends"), so an edit of the table after the plan is approved makes the plan
 # stale: the table cannot change after the plan's approval without it showing.
+# It is not compared by lines as `tests` below is: any byte of a table may change
+# what it says, so its white space and a line that starts `//` count too.
 # By convention only a plan names one (not enforced: see the head); the count
 # lets a verification name none.
 [[book.link]]
@@ -153,3 +152,4 @@ name = "plans"
 target = "verification"
 count = "optional"
 means = "depends"
+# Below, the links of a verification to tests: test functions by name, then files whole.

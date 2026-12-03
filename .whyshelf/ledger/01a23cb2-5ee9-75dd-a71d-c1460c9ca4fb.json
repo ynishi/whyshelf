@@ -1,0 +1,91 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:9273ef623bf76a6f448b2c4f47b3f7053dd70883ea3f064cdc514a872ab7dc4d",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::another_file_in_the_way_is_named_after_the_declaration_and_nothing_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0cd551f13cdbe5ab374e83ac8753de5fa8206f4f2fea4f8509637f1c0b259f22",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::another_file_that_appears_before_its_write_stops_the_run_before_the_documents",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5451596e7ff947b38f2dc925651f3eafff0bc4831638d86d0278b27504812372",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::init_writes_the_other_files_as_they_are_after_the_declaration",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9dfdf4c4ad594c3e5b661cf4064bc6fb7e4b9ca2ef1dd3e63a7fb86235c5db2d",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::two_writes_at_one_path_or_one_under_another_are_refused_before_anything_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "4d09ae979bceca41ef9d3930287e28208e280688",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:00d17217aa5c50ace026c0ecae8026c1bd8de6f3ffb346c739b55f39f8e4a2d9",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/file.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "599e3b148cf053e99ca3cdeb9b3ef507f09801ab",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f5223f15e94698570eedf9f97027ef7686038ab3bca5b87719d8067149a8f861",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init/tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796314640052,
+  "expires": null,
+  "frame": [
+    {
+      "address": "8b706870cbac06039fa6de0e42af08f4ba530dcb",
+      "hash": "sha256:a6fb5160c904b99530d18041760c34aafc39a0c6d75b4ca92f70e630f1c5f0bf",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "67"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1cb50-fd1f-753b-a0ac-ff5f43dbf053"
+    }
+  ],
+  "id": "01a23cb2-5ee9-75dd-a71d-c1460c9ca4fb",
+  "kind": "decision",
+  "reason": "For #230, after the independent design review, the code review and the architecture check: the templates that declare a verification book now name tests two ways, test functions by name under cases and files whole by lines under tests, from one shared fragment joined at build time; F-96 says why, DEC-120 says how, DEC-66 notes the join, V-153 and V-154 name the tests that hold it, and V-7, V-58, V-68 and V-70 now say what their tests check; the tests the other verifications name pass, changed only in the sample text they read, so what they verify holds as before",
+  "revision": "a9b4d2e3428a43a33263008be16068a48f0a549e",
+  "seen": "sha256:b92973c24a3972ece42c11de088d0c0505ad3557a13e623d1ad4d182df1fe2d6",
+  "seen_address": "78abc90f736ce012203e002b0f6d6d6a65290abd",
+  "subject": "01a1cb50-ffb0-76e1-92c3-a31d7baca809",
+  "v": 1,
+  "verb": "approve"
+}

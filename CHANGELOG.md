@@ -10,6 +10,9 @@ and this project adheres to
 
 ### Added
 
+- In the library (#230): `shelf::init::VERIFICATION_TESTS`, the one text of the
+  links of a verification to tests, which `SAMPLE`, `QA_FIRST` and `EXPERIMENT`
+  end with.
 - `whyshelf contrast`: two revisions of the project side by side, read the way
   `impact` reads a change (`--since` with `--until` or `--index`, or `--before`
   with `--after`), each by its own declaration and ledger. Every document is on
@@ -81,6 +84,17 @@ and this project adheres to
 
 ### Changed
 
+- The templates `sample`, `qa-first` and `experiment` declare two links of a
+  verification to tests: `cases`, test functions by name (the preset `test`),
+  so an edit of one test makes stale only what names it, and `tests`, files
+  whole compared by their lines with `//` comments left out, for what cannot be
+  named by function. Before, `tests` named files by every byte, so any edit of
+  a test file made stale every verification that named it. The language is
+  chosen in `cases` alone (`js-test` for JavaScript or TypeScript); the
+  sample's and qa-first's `V-1` say to name a test under `cases`, and the
+  comments of `minimal` show both. A project made before keeps its
+  declaration; the README says how to move a shelf that names test files
+  whole to `cases`, through a cover of `cases` (#230).
 - `BookSchemaSource::declarations` returns no declaration as `None`, told apart
   from one that cannot be read; `BooksError::Missing` is gone. A command of one
   side with no declaration fails as before (exit 3), now with

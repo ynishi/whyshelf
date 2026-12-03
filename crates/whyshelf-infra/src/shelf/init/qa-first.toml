@@ -97,6 +97,4 @@ target = "decision"
 count = "many"
 means = "depends"
 cover = true                # every decision is expected to have a verification that checks it
-[[book.link]]
-name = "tests"              # the files that show it holds, by path; editing one makes the check stale
-target = "artifact"
+# Below, the links of a verification to tests: test functions by name, then files whole.

@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796314640052,
+  "expires": null,
+  "frame": [],
+  "id": "01a23cb2-73f1-7150-949e-8d00743e56c5",
+  "kind": "decision",
+  "reason": "For #230, after the independent design review, the code review and the architecture check: the templates that declare a verification book now name tests two ways, test functions by name under cases and files whole by lines under tests, from one shared fragment joined at build time; F-96 says why, DEC-120 says how, DEC-66 notes the join, V-153 and V-154 name the tests that hold it, and V-7, V-58, V-68 and V-70 now say what their tests check; the tests the other verifications name pass, changed only in the sample text they read, so what they verify holds as before",
+  "revision": "a9b4d2e3428a43a33263008be16068a48f0a549e",
+  "seen": "sha256:2ac104b7707c946a7033a580d8d01d6a0666d7a4de1b270858610354a876479e",
+  "seen_address": "a4e9a04a77aaed4be8a1b45c0e3889daa0e0c510",
+  "subject": "01a24a10-2300-7230-8f96-0c1a5e7d2301",
+  "v": 1,
+  "verb": "approve"
+}

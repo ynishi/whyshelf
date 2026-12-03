@@ -409,12 +409,15 @@
 //! is no space a link has when it names none, and a space no adapter offers is
 //! refused, as a declaration that cannot be used. The spaces offered, and what the
 //! names of each are, are listed on the page of `whyshelf_infra::shelf::artifact`.
-//! The sample's `verification` book has one such
-//! link, `tests` in the space `file` (the files of the project, by their path), so a
-//! verification names the tests that show it holds:
+//! The sample's `verification` book has two such
+//! links, so a verification names the tests that show it holds: `cases`, test
+//! functions by the preset `test` (the space `rust-test`, below), and `tests`, in the
+//! space `file` (the files of the project, by their path, compared by their lines),
+//! for what cannot be named by function:
 //!
 //! ```text
-//!   tests: [crates/cache/tests/expiry.rs]      paths under the root, with `/`
+//!   cases: [crates/cache/tests/expiry.rs::expires_after_ttl]   a file, then the test in it
+//!   tests: [scripts/load.sh]                                   paths under the root, with `/`
 //! ```
 //!
 //! The space `rust-item` holds the items of the project's Rust crates, by their

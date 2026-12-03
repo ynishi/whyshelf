@@ -1347,7 +1347,8 @@ means = "informs"
     #[test]
     fn the_sample_of_init_reads_and_is_a_sound_declaration() {
         // `init::SAMPLE` is the public sample, the one `whyshelf init --template sample`
-        // writes; this module has a small one of its own.
+        // writes; this module has a small one of its own. What its links to tests
+        // are is held by the test of the templates, in one place.
         let decls = parse(crate::shelf::init::SAMPLE).unwrap();
         let names: Vec<&str> = decls.books.iter().map(|d| d.name.as_str()).collect();
         assert_eq!(
@@ -1355,16 +1356,14 @@ means = "informs"
             ["finding", "requirement", "decision", "verification"]
         );
         assert_eq!(decls.defaults.artifact.as_deref(), Some("file"));
-        let schema = validate(decls).unwrap();
+        // Its `cases` names tests by the preset `test`, so the space of tests is
+        // offered beside that of files.
+        let mut builtins = crate::shelf::artifact::file::presets();
+        builtins.extend(crate::shelf::artifact::rust_test::presets());
+        let mut offered = spaces();
+        offered.insert(Space::new(crate::shelf::artifact::rust_test::RUST_TEST_SPACE).unwrap());
+        let schema = Schema::declared(decls, &builtins, &offered, &Default::default()).unwrap();
         assert_eq!(schema.books().len(), 4);
-        let verification = schema.book("verification").unwrap();
-        let tests = verification.artifact_links().get("tests").unwrap();
-        assert_eq!(tests.space.as_str(), "file");
-        assert!(
-            verification
-                .preset_of("tests")
-                .is_some_and(|p| p.is_default())
-        );
     }
 
     #[tokio::test]
