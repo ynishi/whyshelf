@@ -9,6 +9,8 @@ use whyshelf_core::domain::shelf::freshness::Origin;
 use whyshelf_core::domain::shelf::graph::CycleSource;
 use whyshelf_core::domain::shelf::untold::untold_causes;
 
+use super::step::StepOut;
+use super::topic::GuideTopic;
 use super::untold::{STALE_UNTOLD, untold_line};
 use super::words::{approve_phrase, approve_word, untold_out};
 use super::{
@@ -39,6 +41,10 @@ pub struct StaleOut {
     pub unknown: Vec<UnknownOut>,
     /// What is wrong around the documents.
     pub health: HealthOut,
+    /// The command that opens the topic `after-change` of the guide, which says what
+    /// each command of `next` does and what it costs later, with the `--root` the
+    /// run had; empty when that root is no UTF-8 text.
+    pub guide: Vec<String>,
 }
 
 /// Where the degradations of approvals start, with what they degrade and what can
@@ -56,8 +62,12 @@ pub struct OriginOut {
     /// what an edit means, so none of them is said for you. Each carries the `--root`
     /// the run had; empty for an origin nothing can be typed for, and when that root
     /// is no UTF-8 text. What settles what is in the manual, under "What settles an
-    /// origin". An approval the frame refuses is not here: it is in `withheld`.
+    /// origin". An approval the frame refuses is not here: it is in `withheld`. They
+    /// are the commands of `steps`, in the same order.
     pub next: Vec<String>,
+    /// The same commands, each with what carrying it out does (`effect`); empty
+    /// whenever `next` is.
+    pub steps: Vec<StepOut>,
     /// The approvals that would settle it and are not offered in `next`, because the
     /// frame refuses them now, each with why; in the order of the list `next` has.
     /// Empty when the frame refuses none, and whatever the `--root`.
@@ -138,8 +148,13 @@ pub fn stale(report: &StaleReport, root: NextRoot<'_>) -> StaleOut {
         origins: report
             .origins
             .iter()
-            .map(|settled| OriginOut {
-                next: super::next::commands(&settled.next, &report.names, root),
+            .map(|settled| {
+                let steps = super::next::steps(&settled.next, &report.names, root);
+                (settled, steps)
+            })
+            .map(|(settled, steps)| OriginOut {
+                next: steps.iter().map(|step| step.command.clone()).collect(),
+                steps,
                 withheld: settled
                     .withheld
                     .iter()
@@ -187,5 +202,6 @@ pub fn stale(report: &StaleReport, root: NextRoot<'_>) -> StaleOut {
             })
             .collect(),
         health: namer.health(&report.health),
+        guide: super::next::guide_of(GuideTopic::AfterChange, root),
     }
 }

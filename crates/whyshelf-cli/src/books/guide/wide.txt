@@ -1,0 +1,31 @@
+A CHANGE THAT REACHES WIDE
+
+When one change makes many approvals stale, divide them before mending them.
+
+1. Divide the approvals that no longer hold into units of work that share
+   nothing: no unit stands on a file another stands on, on a document of
+   another, or on an upstream outside them that holds another back. Each unit
+   lists its documents upstream first, the files its artifacts live in, and
+   the upstreams it waits on. It writes nothing:
+
+     {{units}}
+
+2. Mend and approve each unit apart, reading what changed in each:
+
+     {{diff}}
+     {{approve}}
+
+3. Or, once every one of them was read, approve again in one run every
+   approval of the shelf that is stale or expired and would hold, upstream
+   first. It approves with no expiry unless `--until` is given:
+
+     {{approve-stale}}
+
+4. See how the work went: the approvals made again, and the documents and
+   files that changed under them most often:
+
+     {{stats}}
+
+What each command that settles an origin does and costs later:
+
+  {{guide-after-change}}

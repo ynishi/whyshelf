@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:0df016b3a7c826889dcedad06e091e63512e5bb6595b6f528bcd0d66bc5b0625",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/stale_tests.rs::stale_parses_with_and_without_the_flag",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:69f3a58532aa0f4f9fd86840e529432db31793aae8ad84e96f4fc4ce65e53407",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/stale_exit_code.rs::stale_exit_code_follows_whether_an_approval_holds",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "a3eaa346955699b4572b36311126d458d51b1770",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:91cd1a4a17ceb4d1c6421688661f87ba6291f239283ab43297e4167d518c884b",
+      "link": "tests",
+      "name": "Justfile",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796327005718,
+  "expires": null,
+  "frame": [
+    {
+      "address": "a5fafec30328bb4853ae5f52b12cd7e3d8b6da26",
+      "hash": "sha256:7c69ef722d8d07713a4b4d0b6df27c59b8b57bfe59f2e71fa16dabd58a76fd4f",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "26"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c532-68dc-71dd-a7c8-35e9618f81f6"
+    }
+  ],
+  "id": "01a23d6f-041f-779e-956c-8e7534de05af",
+  "kind": "decision",
+  "reason": "For #232, after the independent design review, the code review and its fixes, and the architecture checks: whyshelf guide gives a topic's steps with the commands written for the shelf, the commands are listed in groups by what they do, and next and the settlements name what each step writes and to what scope; F-97 says what was found, REQ-49 why, DEC-121 to DEC-123 how, and V-155 to V-158 name the tests that hold it; the tests the other verifications name pass, changed only to the shared builders of the commands and the grouped listing, so what they verify holds as before",
+  "revision": "0b8a0a6858bb5731fc138586fecea5caa5c2a52e",
+  "seen": "sha256:5d0f49dba1e651690071940da09bdb924563c9811e32c585b54fb8370cebbef3",
+  "seen_address": "29dd2ea36e61d102b0c6f3138d6b906ab4d067f4",
+  "subject": "01a1c532-6b46-7549-a494-9b3bfa21561d",
+  "v": 1,
+  "verb": "approve"
+}

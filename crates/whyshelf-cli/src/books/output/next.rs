@@ -1,11 +1,14 @@
-//! The commands an answer gives as `next`, as they are typed: those that can settle
-//! an origin of `stale` ([`commands`]), and those to run after `init` ([`after_init`]).
+//! The commands an answer gives, as they are typed: those that can settle an origin
+//! of `stale`, each with what it does ([`steps`]), those to run after `init`
+//! ([`after_init`]), and those of the guide ([`guide_command`]).
 //!
 //! What can settle an origin is decided once, by the model
-//! ([`settle_all`](whyshelf_core::domain::shelf::settle::settle_all)); this module
-//! only says each [`Settlement`] in the words of the command line, and decides
-//! nothing about whether it applies. An approval the frame refuses is not among
-//! them: the model tells it apart
+//! ([`settle_all`](whyshelf_core::domain::shelf::settle::settle_all)), and so is what
+//! carrying each out does
+//! ([`Settlement::effect`](whyshelf_core::domain::shelf::settle::Settlement::effect));
+//! this module only says each [`Settlement`] in the words of the command line, and
+//! decides nothing about whether it applies. An approval the frame refuses is not
+//! among them: the model tells it apart
 //! ([`Settled::withheld`](whyshelf_core::domain::shelf::settle::Settled::withheld)),
 //! and no command is written for it.
 //!
@@ -14,6 +17,12 @@
 //! is renamed here, and a test parses every command written here with the same
 //! definition. Nothing else in this module writes the name of a command or of an
 //! argument.
+//!
+//! Each command is put together in one place, a builder of its verb, which takes
+//! the words of what it is about: `stale` gives a document as it is written in a
+//! command ([`document`]), and the guide a word in `<...>` for a person to replace
+//! (`<doc>`, `<file>`). A builder is the same for both, so a command of the guide is
+//! the command `stale` gives, with the word left for a person.
 
 use std::sync::LazyLock;
 
@@ -22,7 +31,11 @@ use whyshelf_core::app::shelf::Names;
 use whyshelf_core::domain::id::DocId;
 use whyshelf_core::domain::shelf::doc::DocKey;
 use whyshelf_core::domain::shelf::settle::{Approval, SameSubject, Settlement};
+use whyshelf_infra::shelf::init::Template;
 
+use super::step::{EffectOut, StepOut};
+use super::topic::{GuideCommand, GuideTopic};
+use super::words::{expiry_word, scope_word, writes_word};
 use super::{NextRoot, shell_word};
 use crate::args::Cli;
 
@@ -40,6 +53,16 @@ const WHY_THEY_HOLD: &str = "<why they hold>";
 const UNTIL: &str = "<time>";
 /// What a person writes in place of a name that has not approved the document.
 const ANOTHER: &str = "<another name>";
+/// What a person writes in place of a document, in the guide.
+const DOC: &str = "<doc>";
+/// What a person writes in place of a file, in the guide.
+const FILE: &str = "<file>";
+/// What a person writes in place of a book, in the guide.
+const BOOK: &str = "<book>";
+/// What a person writes in place of a title, in the guide.
+const TITLE: &str = "<title>";
+/// What a person writes in place of the revision before a change, in the guide.
+const REV: &str = "<rev>";
 
 /// The words of a command or of one of its arguments, from the command line's own
 /// definition: the names of the subcommands along `path` joined by a space (the
@@ -87,9 +110,9 @@ fn document(id: DocId, key: Option<&DocKey>) -> String {
 
 /// The program as the commands start, with the `--root` the run had; none when that
 /// root is no text, since no command can be written with it. The one place a `next`
-/// command's start is written, for `init` as for `stale`.
+/// command's start is written, for `init` as for `stale` and the guide.
 pub(super) fn invocation(root: NextRoot<'_>) -> Option<String> {
-    let program = word(&[], None);
+    let program = program();
     match root {
         NextRoot::Current => Some(program),
         NextRoot::Given(dir) => Some(format!(
@@ -101,71 +124,251 @@ pub(super) fn invocation(root: NextRoot<'_>) -> Option<String> {
     }
 }
 
+/// The program's name alone, as a command starts with no `--root`.
+pub(super) fn program() -> String {
+    word(&[], None)
+}
+
+/// The path of `judge same`.
+const SAME: [&str; 2] = ["judge", "same"];
+/// The path of `judge approve`.
+const APPROVE: [&str; 2] = ["judge", "approve"];
+/// The path of `judge moved`.
+const MOVED: [&str; 2] = ["judge", "moved"];
+
+/// `diff` of the document `doc` (a word of a command).
+fn diff_command(program: &str, doc: &str) -> String {
+    format!("{program} {} {doc}", word(&["diff"], None))
+}
+
+/// `judge same` of the document `doc`.
+fn same_command(program: &str, doc: &str) -> String {
+    format!(
+        "{program} {} {doc} {} {}",
+        word(&SAME, None),
+        word(&SAME, Some("reason")),
+        shell_word(WHY_SAME)
+    )
+}
+
+/// `judge same --artifact` of the artifact named `name` (a word of a command).
+fn same_artifact_command(program: &str, name: &str) -> String {
+    format!(
+        "{program} {} {} {name} {} {}",
+        word(&SAME, None),
+        word(&SAME, Some("artifacts")),
+        word(&SAME, Some("reason")),
+        shell_word(WHY_SAME)
+    )
+}
+
+/// `moves`.
+fn moves_command(program: &str) -> String {
+    format!("{program} {}", word(&["moves"], None))
+}
+
+/// `judge moved` of the artifact named `old`, to a name a person gives.
+fn moved_command(program: &str, old: &str) -> String {
+    format!(
+        "{program} {} {old} {} {} {}",
+        word(&MOVED, None),
+        shell_word(NEW_NAME),
+        word(&MOVED, Some("reason")),
+        shell_word(WHY_SAME_THING)
+    )
+}
+
+/// `judge approve` of the document `doc`, in a run of one.
+fn approve_command(program: &str, doc: &str) -> String {
+    format!(
+        "{program} {} {doc} {} {}",
+        word(&APPROVE, None),
+        word(&APPROVE, Some("reason")),
+        shell_word(WHY_HOLDS)
+    )
+}
+
+/// `judge approve` of the document `doc` by a name that has not approved it.
+fn approve_as_another_command(program: &str, doc: &str) -> String {
+    format!(
+        "{program} {} {doc} {} {} {} {}",
+        word(&APPROVE, None),
+        word(&APPROVE, Some("actor")),
+        shell_word(ANOTHER),
+        word(&APPROVE, Some("reason")),
+        shell_word(WHY_HOLDS)
+    )
+}
+
+/// `judge approve` of the document `doc` with a new expiry.
+fn approve_until_command(program: &str, doc: &str) -> String {
+    format!(
+        "{program} {} {doc} {} {} {} {}",
+        word(&APPROVE, None),
+        word(&APPROVE, Some("until")),
+        shell_word(UNTIL),
+        word(&APPROVE, Some("reason")),
+        shell_word(WHY_HOLDS)
+    )
+}
+
+/// `judge approve --stale`.
+fn approve_stale_command(program: &str) -> String {
+    format!(
+        "{program} {} {} {} {}",
+        word(&APPROVE, None),
+        word(&APPROVE, Some("stale")),
+        word(&APPROVE, Some("reason")),
+        shell_word(WHY_THEY_HOLD)
+    )
+}
+
+/// `judge approve --pending` of the documents `docs` (words of a command, joined),
+/// with `reason` (a word of a command).
+fn approve_pending_command(program: &str, docs: &str, reason: &str) -> String {
+    format!(
+        "{program} {} {} {docs} {} {reason}",
+        word(&APPROVE, None),
+        word(&APPROVE, Some("pending")),
+        word(&APPROVE, Some("reason"))
+    )
+}
+
+/// `new` of a document of `book` titled `title` (words of a command).
+fn new_title_command(program: &str, book: &str, title: &str) -> String {
+    format!(
+        "{program} {} {book} {} {title}",
+        word(&["new"], None),
+        word(&["new"], Some("title"))
+    )
+}
+
+/// `stale --exit-code`.
+fn stale_exit_code_command(program: &str) -> String {
+    format!(
+        "{program} {} {}",
+        word(&["stale"], None),
+        word(&["stale"], Some("exit_code"))
+    )
+}
+
+/// A command with no argument, by its path.
+fn bare_command(program: &str, path: &[&str]) -> String {
+    format!("{program} {}", word(path, None))
+}
+
+/// A command of one document, by its path, about `doc`.
+fn doc_command(program: &str, path: &[&str], doc: &str) -> String {
+    format!("{program} {} {doc}", word(path, None))
+}
+
+/// `guide` of a topic.
+fn guide_topic_command(program: &str, topic: GuideTopic) -> String {
+    format!("{program} {} {}", word(&["guide"], None), topic.name())
+}
+
 /// One settlement as a command, after `whyshelf` (with its `--root`) as `program`.
 fn command(settlement: &Settlement, names: &Names, program: &str) -> String {
     let doc = |id: &DocId| document(*id, names.key_of(*id));
-    let same = ["judge", "same"];
-    let approve = ["judge", "approve"];
-    let reason = |path: &[&str]| word(path, Some("reason"));
     match settlement {
-        Settlement::ReadDiff(id) => format!("{program} {} {}", word(&["diff"], None), doc(id)),
-        Settlement::DeclareSame(SameSubject::Doc(id)) => format!(
-            "{program} {} {} {} {}",
-            word(&same, None),
-            doc(id),
-            reason(&same),
-            shell_word(WHY_SAME)
-        ),
-        Settlement::DeclareSame(SameSubject::Artifact(artifact)) => format!(
-            "{program} {} {} {} {} {}",
-            word(&same, None),
-            word(&same, Some("artifacts")),
-            shell_word(artifact.name().as_str()),
-            reason(&same),
-            shell_word(WHY_SAME)
-        ),
-        Settlement::FindMoves => format!("{program} {}", word(&["moves"], None)),
-        Settlement::DeclareMoved(artifact) => format!(
-            "{program} {} {} {} {} {}",
-            word(&["judge", "moved"], None),
-            shell_word(artifact.name().as_str()),
-            shell_word(NEW_NAME),
-            reason(&["judge", "moved"]),
-            shell_word(WHY_SAME_THING)
-        ),
-        Settlement::Approve(Approval::Pending(id)) => format!(
-            "{program} {} {} {} {}",
-            word(&approve, None),
-            doc(id),
-            reason(&approve),
-            shell_word(WHY_HOLDS)
-        ),
-        Settlement::Approve(Approval::AsAnother(id)) => format!(
-            "{program} {} {} {} {} {} {}",
-            word(&approve, None),
-            doc(id),
-            word(&approve, Some("actor")),
-            shell_word(ANOTHER),
-            reason(&approve),
-            shell_word(WHY_HOLDS)
-        ),
-        Settlement::Approve(Approval::Until(id)) => format!(
-            "{program} {} {} {} {} {} {}",
-            word(&approve, None),
-            doc(id),
-            word(&approve, Some("until")),
-            shell_word(UNTIL),
-            reason(&approve),
-            shell_word(WHY_HOLDS)
-        ),
-        Settlement::ApproveStale => format!(
-            "{program} {} {} {} {}",
-            word(&approve, None),
-            word(&approve, Some("stale")),
-            reason(&approve),
-            shell_word(WHY_THEY_HOLD)
-        ),
+        Settlement::ReadDiff(id) => diff_command(program, &doc(id)),
+        Settlement::DeclareSame(SameSubject::Doc(id)) => same_command(program, &doc(id)),
+        Settlement::DeclareSame(SameSubject::Artifact(artifact)) => {
+            same_artifact_command(program, &shell_word(artifact.name().as_str()))
+        }
+        Settlement::FindMoves => moves_command(program),
+        Settlement::DeclareMoved(artifact) => {
+            moved_command(program, &shell_word(artifact.name().as_str()))
+        }
+        Settlement::Approve(Approval::Pending(id)) => approve_command(program, &doc(id)),
+        Settlement::Approve(Approval::AsAnother(id)) => {
+            approve_as_another_command(program, &doc(id))
+        }
+        Settlement::Approve(Approval::Until(id)) => approve_until_command(program, &doc(id)),
+        Settlement::ApproveStale => approve_stale_command(program),
     }
+}
+
+/// One settlement as a step: its command and what carrying it out does, in the
+/// words of an answer. The one place the two are made, so `next` and `steps` of an
+/// origin cannot differ.
+fn step(settlement: &Settlement, names: &Names, program: &str) -> StepOut {
+    let effect = settlement.effect();
+    StepOut {
+        command: command(settlement, names, program),
+        effect: EffectOut {
+            scope: scope_word(effect.scope),
+            writes: writes_word(effect.writes),
+            expiry: expiry_word(effect.expiry),
+        },
+    }
+}
+
+/// The steps that can settle an origin, in the order the model gives them. None when
+/// the run's `--root` is no text: no command can be written with it.
+pub(super) fn steps(settlements: &[Settlement], names: &Names, root: NextRoot<'_>) -> Vec<StepOut> {
+    let Some(program) = invocation(root) else {
+        return Vec::new();
+    };
+    settlements
+        .iter()
+        .map(|settlement| step(settlement, names, &program))
+        .collect()
+}
+
+/// One command of the guide, after `whyshelf` (with its `--root`) as `program`, with
+/// a word in `<...>` where a person writes what it is about.
+pub(super) fn guide_command(command: &GuideCommand, program: &str) -> String {
+    let doc = shell_word(DOC);
+    let file = shell_word(FILE);
+    match command {
+        GuideCommand::InitSample => format!(
+            "{program} {} {} {}",
+            word(&["init"], None),
+            word(&["init"], Some("template")),
+            Template::Sample.name()
+        ),
+        GuideCommand::Check => bare_command(program, &["check"]),
+        GuideCommand::Map => bare_command(program, &["map"]),
+        GuideCommand::Status => bare_command(program, &["status"]),
+        GuideCommand::Trace => doc_command(program, &["trace"], &doc),
+        GuideCommand::Get => doc_command(program, &["get"], &doc),
+        GuideCommand::NewTitle => new_title_command(program, &shell_word(BOOK), &shell_word(TITLE)),
+        GuideCommand::Approve => approve_command(program, &doc),
+        GuideCommand::ApprovePending => {
+            approve_pending_command(program, &doc, &shell_word(WHY_THEY_HOLD))
+        }
+        GuideCommand::Reach => doc_command(program, &["reach"], &doc),
+        GuideCommand::ImpactWithin => format!(
+            "{program} {} {} {} {} {doc}",
+            word(&["impact"], None),
+            word(&["impact"], Some("since")),
+            shell_word(REV),
+            word(&["impact"], Some("within"))
+        ),
+        GuideCommand::Stale => bare_command(program, &["stale"]),
+        GuideCommand::StaleExitCode => stale_exit_code_command(program),
+        GuideCommand::Diff => diff_command(program, &doc),
+        GuideCommand::Same => same_command(program, &doc),
+        GuideCommand::SameArtifact => same_artifact_command(program, &file),
+        GuideCommand::Moves => moves_command(program),
+        GuideCommand::Moved => moved_command(program, &file),
+        GuideCommand::ApproveUntil => approve_until_command(program, &doc),
+        GuideCommand::ApproveStale => approve_stale_command(program),
+        GuideCommand::Units => bare_command(program, &["units"]),
+        GuideCommand::Stats => bare_command(program, &["stats"]),
+        GuideCommand::Cover => bare_command(program, &["cover"]),
+        GuideCommand::Guide(topic) => guide_topic_command(program, *topic),
+    }
+}
+
+/// The command that opens a topic of the guide, as an answer gives it: one, with the
+/// `--root` the run had, or none when that root is no text.
+pub(super) fn guide_of(topic: GuideTopic, root: NextRoot<'_>) -> Vec<String> {
+    invocation(root)
+        .map(|program| guide_topic_command(&program, topic))
+        .into_iter()
+        .collect()
 }
 
 /// The reason the `next` of `init` gives to the approval of the documents it made,
@@ -175,64 +378,42 @@ const INIT_REASON: &str = "read, and it holds";
 /// The commands to run after `init`, as they are typed: `check` and `map`, then a
 /// first document of `book` when `init` made none, or else the approval of `heads`,
 /// the documents it made that no other of them stands on (so the run takes those and
-/// the pending ones they stand on, upstream first, and nothing else). None when the
-/// run's `--root` is no text.
+/// the pending ones they stand on, upstream first, and nothing else); last, the
+/// topic of the guide a project gives its contributors. None when the run's `--root`
+/// is no text.
 pub(super) fn after_init(book: Option<&str>, heads: &[String], root: NextRoot<'_>) -> Vec<String> {
     let Some(program) = invocation(root) else {
         return Vec::new();
     };
-    let approve = ["judge", "approve"];
     let mut next = vec![
-        format!("{program} {}", word(&["check"], None)),
-        format!("{program} {}", word(&["map"], None)),
+        bare_command(&program, &["check"]),
+        bare_command(&program, &["map"]),
     ];
     if heads.is_empty() {
-        next.extend(book.map(|book| {
-            format!(
-                "{program} {} {book} {} \"A first {book}\"",
-                word(&["new"], None),
-                word(&["new"], Some("title"))
-            )
-        }));
+        next.extend(
+            book.map(|book| new_title_command(&program, book, &format!("\"A first {book}\""))),
+        );
     } else {
-        next.push(format!(
-            "{program} {} {} {} {} \"{INIT_REASON}\"",
-            word(&approve, None),
-            word(&approve, Some("pending")),
-            heads.join(" "),
-            word(&approve, Some("reason"))
+        next.push(approve_pending_command(
+            &program,
+            &heads.join(" "),
+            &format!("\"{INIT_REASON}\""),
         ));
     }
+    next.push(guide_topic_command(&program, GuideTopic::Project));
     next
-}
-
-/// The commands that can settle an origin, as they are typed, in the order the model
-/// gives them. None when the run's `--root` is no text: no command can be written
-/// with it.
-pub(super) fn commands(
-    settlements: &[Settlement],
-    names: &Names,
-    root: NextRoot<'_>,
-) -> Vec<String> {
-    let Some(program) = invocation(root) else {
-        return Vec::new();
-    };
-    settlements
-        .iter()
-        .map(|settlement| command(settlement, names, &program))
-        .collect()
 }
 
 #[cfg(test)]
 mod tests {
-    use clap::Parser;
+    use clap::{Parser, ValueEnum};
     use whyshelf_core::domain::id::EntityId;
     use whyshelf_core::domain::shelf::artifact::{ArtifactKey, ArtifactName, Space};
     use whyshelf_core::domain::shelf::schema::{BookName, KeyPattern};
 
     use super::*;
     use crate::books::BooksCommand;
-    use crate::books::args::Verb;
+    use crate::books::args::{AfterChangeCommand, JudgeCommand, ReadCommand, Verb};
 
     fn docid(n: u8) -> DocId {
         DocId::new(
@@ -273,6 +454,14 @@ mod tests {
 
     fn names() -> Names {
         Names::default()
+    }
+
+    /// The commands of the steps, as `next` gives them.
+    fn commands(settlements: &[Settlement], names: &Names, root: NextRoot<'_>) -> Vec<String> {
+        steps(settlements, names, root)
+            .into_iter()
+            .map(|step| step.command)
+            .collect()
     }
 
     /// The words a POSIX shell reads from a line of single-quoted and plain words.
@@ -330,6 +519,30 @@ mod tests {
     }
 
     #[test]
+    fn each_step_is_its_command_with_the_words_of_its_effect() {
+        let got = steps(&every_settlement(), &names(), NextRoot::Current);
+        let effects: Vec<(&str, &str, &str)> = got
+            .iter()
+            .map(|step| (step.effect.scope, step.effect.writes, step.effect.expiry))
+            .collect();
+        assert_eq!(
+            effects,
+            [
+                ("one_doc", "nothing", "untouched"),
+                ("one_doc", "same_meaning", "untouched"),
+                ("one_artifact", "same_meaning", "untouched"),
+                ("every_missing_name", "nothing", "untouched"),
+                ("one_artifact", "moved", "untouched"),
+                ("one_doc", "approvals", "untouched"),
+                ("one_doc", "approvals", "dropped"),
+                ("one_doc", "approvals", "given"),
+                ("every_stale", "approvals", "dropped"),
+            ]
+        );
+        assert!(steps(&every_settlement(), &names(), NextRoot::NotText).is_empty());
+    }
+
+    #[test]
     fn the_root_the_run_had_is_carried_as_one_word_and_none_gives_no_command() {
         let settlements = [Settlement::FindMoves, Settlement::ApproveStale];
         assert_eq!(
@@ -374,6 +587,9 @@ mod tests {
         // The id of the field of `--artifact`, which is not its long name.
         assert_eq!(word(&["judge", "same"], Some("artifacts")), "--artifact");
         assert_eq!(word(&[], Some("root")), "--root");
+        // A command of a group is at the top level, as before.
+        assert_eq!(word(&["guide"], None), "guide");
+        assert_eq!(word(&["impact"], Some("within")), "--within");
     }
 
     #[test]
@@ -386,17 +602,20 @@ mod tests {
                 Cli::try_parse_from(shell_words(line))
                     .unwrap_or_else(|error| panic!("{line} does not parse: {error}"));
             }
-            assert_eq!(first.len(), 3, "{first:?}");
+            assert_eq!(first.len(), 4, "{first:?}");
             assert!(
                 first[2].contains(" new note --title \"A first note\""),
                 "{first:?}"
             );
-            assert_eq!(made.len(), 3, "{made:?}");
+            assert_eq!(made.len(), 4, "{made:?}");
             assert!(
                 made[2]
                     .ends_with(" judge approve --pending F-1 V-1 --reason \"read, and it holds\""),
                 "{made:?}"
             );
+            for next in [&first, &made] {
+                assert!(next[3].ends_with(" guide project"), "{next:?}");
+            }
         }
         assert!(after_init(Some("note"), &heads, NextRoot::NotText).is_empty());
     }
@@ -421,19 +640,75 @@ mod tests {
                     .map(String::as_str);
                 let meant = matches!(
                     (&cli.command, first),
-                    (BooksCommand::Diff { .. }, Some("diff"))
-                        | (BooksCommand::Moves, Some("moves"))
-                        | (
-                            BooksCommand::Judge(
-                                Verb::Same { .. } | Verb::Moved { .. } | Verb::Approve { .. }
-                            ),
-                            Some("judge")
-                        )
+                    (
+                        BooksCommand::AfterChange(AfterChangeCommand::Diff { .. }),
+                        Some("diff")
+                    ) | (
+                        BooksCommand::AfterChange(AfterChangeCommand::Moves),
+                        Some("moves")
+                    ) | (
+                        BooksCommand::Judge(JudgeCommand::Judge(
+                            Verb::Same { .. } | Verb::Moved { .. } | Verb::Approve { .. }
+                        )),
+                        Some("judge")
+                    )
                 );
                 assert!(meant, "{line} parsed as {:?}", cli.command);
                 assert_eq!(cli.root.is_some(), matches!(root, NextRoot::Given(_)));
             }
         }
+    }
+
+    #[test]
+    fn every_command_of_the_guide_parses_with_its_words_left_as_they_are() {
+        for root in [NextRoot::Current, NextRoot::Given("my dir")] {
+            let program = invocation(root).unwrap();
+            for command in GuideCommand::all() {
+                let line = guide_command(&command, &program);
+                let words = shell_words(&line);
+                Cli::try_parse_from(&words)
+                    .unwrap_or_else(|error| panic!("{line} does not parse: {error}"));
+            }
+        }
+        // A topic of the guide is the topic it names.
+        for topic in GuideTopic::value_variants() {
+            let line = guide_topic_command("whyshelf", *topic);
+            let cli = Cli::try_parse_from(shell_words(&line)).unwrap();
+            assert!(
+                matches!(
+                    cli.command,
+                    BooksCommand::Read(ReadCommand::Guide { topic: Some(t) }) if t == *topic
+                ),
+                "{line}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_guide_and_stale_write_one_verb_by_one_builder() {
+        // The command of the guide is the command `stale` gives, with the word for
+        // the document left for a person.
+        let id = docid(1);
+        let written = document(id, None);
+        for (settlement, of_guide) in [
+            (Settlement::ReadDiff(id), GuideCommand::Diff),
+            (
+                Settlement::DeclareSame(SameSubject::Doc(id)),
+                GuideCommand::Same,
+            ),
+            (
+                Settlement::Approve(Approval::Until(id)),
+                GuideCommand::ApproveUntil,
+            ),
+        ] {
+            let of_stale = command(&settlement, &names(), "whyshelf");
+            let guide = guide_command(&of_guide, "whyshelf");
+            assert_eq!(of_stale.replace(&written, "'<doc>'"), guide);
+        }
+        assert_eq!(
+            command(&Settlement::ApproveStale, &names(), "whyshelf"),
+            guide_command(&GuideCommand::ApproveStale, "whyshelf")
+        );
     }
 
     #[test]
@@ -451,7 +726,7 @@ mod tests {
                         degraded: [docid(1)].into(),
                         held: NonEmptySet::new((OriginEvent::Edited, docid(1)), []),
                     },
-                    next: vec![Settlement::FindMoves],
+                    next: vec![Settlement::ReadDiff(docid(1)), Settlement::FindMoves],
                     withheld: Vec::new(),
                 },
                 SettledOrigin {
@@ -469,18 +744,29 @@ mod tests {
             names: Names::default(),
             health: Health::default(),
         };
-        let nexts = |root| {
-            super::super::stale(&report, root)
-                .origins
-                .into_iter()
-                .map(|origin| origin.next)
-                .collect::<Vec<_>>()
-        };
+        let given = super::super::stale(&report, NextRoot::Given("books"));
+        let nexts: Vec<Vec<String>> = given.origins.iter().map(|o| o.next.clone()).collect();
         assert_eq!(
-            nexts(NextRoot::Given("books")),
-            [vec!["whyshelf --root=books moves".to_owned()], Vec::new()]
+            nexts,
+            [
+                vec![
+                    format!("whyshelf --root=books diff {}", docid(1)),
+                    "whyshelf --root=books moves".to_owned()
+                ],
+                Vec::new()
+            ]
         );
-        assert_eq!(nexts(NextRoot::NotText), [Vec::<String>::new(), Vec::new()]);
+        // `next` is the commands of `steps`, in their order.
+        for origin in &given.origins {
+            let of_steps: Vec<&str> = origin.steps.iter().map(|s| s.command.as_str()).collect();
+            assert_eq!(origin.next, of_steps);
+        }
+        assert_eq!(given.guide, ["whyshelf --root=books guide after-change"]);
+        let not_text = super::super::stale(&report, NextRoot::NotText);
+        for origin in &not_text.origins {
+            assert!(origin.next.is_empty() && origin.steps.is_empty());
+        }
+        assert!(not_text.guide.is_empty());
     }
 
     #[test]
@@ -489,12 +775,12 @@ mod tests {
         let cli = Cli::try_parse_from(shell_words(line)).unwrap();
         assert!(matches!(
             cli.command,
-            BooksCommand::Judge(Verb::Approve {
+            BooksCommand::Judge(JudgeCommand::Judge(Verb::Approve {
                 stale: true,
                 ref references,
                 until: None,
                 ..
-            }) if references.is_empty()
+            })) if references.is_empty()
         ));
         let line = &commands(
             &[Settlement::Approve(Approval::Until(docid(1)))],
@@ -504,12 +790,12 @@ mod tests {
         let cli = Cli::try_parse_from(shell_words(line)).unwrap();
         assert!(matches!(
             cli.command,
-            BooksCommand::Judge(Verb::Approve {
+            BooksCommand::Judge(JudgeCommand::Judge(Verb::Approve {
                 stale: false,
                 ref references,
                 until: Some(ref until),
                 ..
-            }) if references.len() == 1 && until == UNTIL
+            })) if references.len() == 1 && until == UNTIL
         ));
     }
 }

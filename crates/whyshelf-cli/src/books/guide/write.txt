@@ -1,0 +1,33 @@
+WRITE A DOCUMENT
+
+1. Write one new document, valid for its book, at <book dir>/<key>.md; give
+   its links and fields as `<entry>=<value>` (a link takes keys):
+
+     {{new}}
+
+   `new` never writes over a file. A document edited by hand is put back in
+   the one form by `fmt`.
+
+2. Check the declaration, the documents and the ledger. It exits 1 when
+   something is wrong, a link that names nothing among them:
+
+     {{check}}
+
+3. See what it links to and what links to it:
+
+     {{trace}}
+     {{get}}
+
+4. Approve it once it was read. An approval pins what the document stands on
+   now: its own content, its upstreams and the files it links to.
+
+     {{approve}}
+
+   A document that stands on pending ones is approved with them, upstream
+   first:
+
+     {{approve-pending}}
+
+After an edit of anything an approval pinned, the approval no longer holds:
+
+  {{guide-after-change}}

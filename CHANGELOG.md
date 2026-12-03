@@ -13,6 +13,18 @@ and this project adheres to
 - In the library (#230): `shelf::init::VERIFICATION_TESTS`, the one text of the
   links of a verification to tests, which `SAMPLE`, `QA_FIRST` and `EXPERIMENT`
   end with.
+- `whyshelf guide [<topic>]`: the guide in the binary, the commands in the order
+  of the work, as `text` in its JSON (`jq -r .text`) with the `commands` it gives,
+  each made from the command line. Topics: `start`, `write`, `before-change`,
+  `after-change`, `wide`, `tests` (how a verification names its tests, and how a
+  shelf moves from files named whole to test functions, moved here from the
+  README) and `project` (#232).
+- Each origin of `stale` carries `steps`, the commands of `next` each with what it
+  does (`effect`: `scope`, `writes`, `expiry`), and the answer carries `guide`, the
+  command that opens the topic `after-change`. `init`'s `next` ends with the topic
+  `project` (#232).
+- In the library (#232): `Settlement::effect` with `Effect`, `EffectScope`,
+  `EffectWrites` and `EffectExpiry`.
 - `whyshelf contrast`: two revisions of the project side by side, read the way
   `impact` reads a change (`--since` with `--until` or `--index`, or `--before`
   with `--after`), each by its own declaration and ledger. Every document is on
@@ -93,12 +105,15 @@ and this project adheres to
   chosen in `cases` alone (`js-test` for JavaScript or TypeScript); the
   sample's and qa-first's `V-1` say to name a test under `cases`, and the
   comments of `minimal` show both. A project made before keeps its
-  declaration; the README says how to move a shelf that names test files
-  whole to `cases`, through a cover of `cases` (#230).
+  declaration; `whyshelf guide tests` says how to move a shelf that names test
+  files whole to `cases`, through a cover of `cases` (#230).
 - rust-test: what a part of a module a test holds names is resolved once for
   each module of each target and referred to by every test that holds it, so a
   command that reads the shelf of a Rust project spends less time on what each
   test holds; what each test holds and its text are unchanged (#235).
+- `whyshelf --help` lists the commands in five groups (start, read, after a change,
+  judge, repair), one short line each; `<command> --help` keeps the rest. No
+  command line changes, and a wrong argument is answered as before (#232).
 - `BookSchemaSource::declarations` returns no declaration as `None`, told apart
   from one that cannot be read; `BooksError::Missing` is gone. A command of one
   side with no declaration fails as before (exit 3), now with

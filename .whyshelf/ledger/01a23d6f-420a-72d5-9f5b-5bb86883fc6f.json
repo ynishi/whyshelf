@@ -1,0 +1,189 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:c8f8df7f007fb48e4500840d5b3deeeba34eb2b0b67f1ec2cd9934c8b079811c",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::every_command_of_the_guide_parses_with_its_words_left_as_they_are",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4767192f5d127b2fa216f27f3b3ebb15eae110f5a4db5a408b59255cd8376ddc",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::the_guide_and_stale_write_one_verb_by_one_builder",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:dee83dbb026318971429b28f88e7dfc266a254fb1efdf685e24ebb568e405f81",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/later_cost_tests.rs::a_declaration_of_the_same_meaning_makes_no_approval_again_and_the_next_edit_is_stale_again",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6e460c6294c9fcc95b47db5a230ebf8fe796a56a0c7b4e64e0c5c0e9aad76c55",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/later_cost_tests.rs::approving_again_after_an_edit_counts_one_made_again_with_the_edit_as_its_origin",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "1cafb6bbac5720730f052318fdb2630b276ab979",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:58a9150821c14376ad27a72f4a26277613809e5e27d4d541454b28f8151f60ef",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/after-change.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "9651ebfef59404ff3c111148627ac8d780f0d9cc",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:39f11f6688baba53a88edceaa260c27212f34e94914b78b1efcf346c4585d300",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/before-change.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "e007a97dc3626894a0c32c13be5dbbfeb275f5bb",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:15d904a77598ee4cc6e61f8a0b3784d5b0b5706578a163602d3104c2b79e6ec1",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/project.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "8a87a83941280853474852c5271611c6cca070b3",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:c2eeaa0e18731d261bdab8f42e1a863336bb252f523c4d256382af950e281d03",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/start.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "9861aab308ed3c03ed638b4de244f6094f8a0602",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:75a5bc960d5146fc3d7a95c129ace484046280ccac1e5acf3aae8ff468c4973a",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/tests.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "5b25d89a2c90569ba25ec7b95503a13262f7042f",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f9da5ba10ce3fe230ae3852ba8c69bb18530cc826adf4a59693a16df848403ac",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/wide.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "fe9cc28cdd68f686e47ef5bca1a90ee57612de3b",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7be9cbf8d1ad7e825b26616b8718f5f69ca4093ca4a67f5ca2764def8b5bfee7",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/write.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "d6509afeabaf421ef055b9c36708cef1ed55cbaf",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:cfdbb60928a664eb92d3f089b5b66a399ed779ffd4840714c64dd4d509401ec9",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/output/guide.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "d4e9f26e239c3ca8649b3e04e17ec2ced8e2879a",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f74d1698f4d425339c47208f31e8859783787894059b2002e282288744ba1a2b",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/output/topic.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796327005718,
+  "expires": null,
+  "frame": [
+    {
+      "address": "106d2bd1312b2f097b7534f1632b1ca89ccf6da1",
+      "hash": "sha256:58aade9621414c11162156d3cb67ba00e9c380cb673d741d879a8c7cee1a7ab5",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "121"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2322-7232-8a03-5c1d2e3f4a03"
+    }
+  ],
+  "id": "01a23d6f-420a-72d5-9f5b-5bb86883fc6f",
+  "kind": "decision",
+  "reason": "For #232, after the independent design review, the code review and its fixes, and the architecture checks: whyshelf guide gives a topic's steps with the commands written for the shelf, the commands are listed in groups by what they do, and next and the settlements name what each step writes and to what scope; F-97 says what was found, REQ-49 why, DEC-121 to DEC-123 how, and V-155 to V-158 name the tests that hold it; the tests the other verifications name pass, changed only to the shared builders of the commands and the grouped listing, so what they verify holds as before",
+  "revision": "0b8a0a6858bb5731fc138586fecea5caa5c2a52e",
+  "seen": "sha256:b19b314499dd43d4b2a8ea199bccf6cf049c4305f15e2ce8a6fd457104893084",
+  "seen_address": "e10a3ac2c4c0bc5817193a186fe35f22b892a6d8",
+  "subject": "01a24b20-2325-7232-8a06-5c1d2e3f4a06",
+  "v": 1,
+  "verb": "approve"
+}

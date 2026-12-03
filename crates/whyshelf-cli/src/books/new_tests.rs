@@ -170,7 +170,7 @@ fn a_line_has_no_field_the_shape_does_not_name() {
 #[test]
 fn new_parses_from_alone_and_refuses_it_with_a_book() {
     let cli = Cli::try_parse_from(["whyshelf", "new", "--from", "-"]).unwrap();
-    let BooksCommand::New { book, from, .. } = cli.command else {
+    let BooksCommand::Start(StartCommand::New { book, from, .. }) = cli.command else {
         panic!("new");
     };
     assert_eq!(book, None);
@@ -182,7 +182,7 @@ fn new_parses_from_alone_and_refuses_it_with_a_book() {
 #[test]
 fn new_parses_without_title() {
     let cli = Cli::try_parse_from(["whyshelf", "new", "measure", "count=3"]).unwrap();
-    let BooksCommand::New { title, entries, .. } = cli.command else {
+    let BooksCommand::Start(StartCommand::New { title, entries, .. }) = cli.command else {
         panic!("new");
     };
     assert_eq!(title, None);

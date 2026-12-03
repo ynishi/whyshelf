@@ -141,6 +141,8 @@ mod init_tests;
 #[cfg(test)]
 mod interpretation_tests;
 #[cfg(test)]
+mod later_cost_tests;
+#[cfg(test)]
 mod ledger_run_tests;
 #[cfg(test)]
 mod moved_prefix_tests;

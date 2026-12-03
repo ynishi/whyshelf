@@ -19,9 +19,11 @@ pub struct InitOut {
     /// The documents made beside it, in the order they were written; none for
     /// the template `minimal`.
     pub documents: Vec<InitDocOut>,
-    /// The commands to run next, in order, as they are typed, each with
-    /// `--root=<dir>` when `init` ran with one; none when that root is no UTF-8
-    /// text.
+    /// The commands to run next, in order, as they are typed: `check`, `map`, the
+    /// approval of the documents it made (or a first document of its book), and
+    /// last `guide project`, the section a project puts in its own guide; each
+    /// with `--root=<dir>` when `init` ran with one; none when that root is no
+    /// UTF-8 text.
     pub next: Vec<String>,
 }
 

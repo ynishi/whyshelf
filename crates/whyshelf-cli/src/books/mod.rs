@@ -84,7 +84,9 @@ use whyshelf_infra::shelf::system::parse_time;
 use whyshelf_infra::shelf::{OpenError, Project};
 
 pub use args::BooksCommand;
-use args::{Common, Verb};
+use args::{
+    AfterChangeCommand, Common, JudgeCommand, ReadCommand, RepairCommand, StartCommand, Verb,
+};
 
 /// The environment variable that names who judges.
 const ACTOR_VAR: &str = "WHYSHELF_ACTOR";
@@ -162,7 +164,7 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
         Err(error) => return failed_run(&error),
     };
     let result = match command {
-        BooksCommand::Init { template, sample } => {
+        BooksCommand::Start(StartCommand::Init { template, sample }) => {
             let template = if sample {
                 init::Template::Sample
             } else {
@@ -180,22 +182,37 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
                 exit
             })
         }
-        BooksCommand::Schema => Ok(print(&output::schemas())),
-        BooksCommand::Check => ShelfApp::new(project).books_check().await.map(|check| {
-            print(&output::books_check(&check));
-            for warning in output::check_warnings(&check) {
-                eprintln!("{warning}");
-            }
-            for note in output::check_notes(&check) {
-                eprintln!("{note}");
-            }
-            if check.is_clean() {
-                Exit::Ok
-            } else {
-                Exit::Stopped
-            }
-        }),
-        BooksCommand::Map => {
+        BooksCommand::Start(StartCommand::Schema) => Ok(print(&output::schemas())),
+        // The guide reads nothing of the project; a text of it that cannot be made is
+        // a text this whyshelf ships, as a template of `init` is.
+        BooksCommand::Read(ReadCommand::Guide { topic }) => {
+            let root = next_root(typed_root.as_deref());
+            return match output::guide(topic.unwrap_or_default(), root) {
+                Ok(answer) => {
+                    let exit = print(&answer);
+                    warn_guide_without_root(root, typed_root.as_deref());
+                    ExitCode::from(exit as u8)
+                }
+                Err(error) => failed_run(&error),
+            };
+        }
+        BooksCommand::Start(StartCommand::Check) => {
+            ShelfApp::new(project).books_check().await.map(|check| {
+                print(&output::books_check(&check));
+                for warning in output::check_warnings(&check) {
+                    eprintln!("{warning}");
+                }
+                for note in output::check_notes(&check) {
+                    eprintln!("{note}");
+                }
+                if check.is_clean() {
+                    Exit::Ok
+                } else {
+                    Exit::Stopped
+                }
+            })
+        }
+        BooksCommand::Start(StartCommand::Map) => {
             ShelfApp::new(project)
                 .map()
                 .await
@@ -204,7 +221,7 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
                     failed => failed,
                 })
         }
-        BooksCommand::Cover { link } => {
+        BooksCommand::Read(ReadCommand::Cover { link }) => {
             let ask = link.map(|args::BookLink { book, link }| CoverLinkAsk { book, link });
             ShelfApp::new(project)
                 .cover(ask)
@@ -214,14 +231,14 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
                     failed => failed,
                 })
         }
-        BooksCommand::Status {
+        BooksCommand::Read(ReadCommand::Status {
             books,
             standings,
             readers,
             wheres,
             withouts,
             withs,
-        } => match status_ask(&books, &standings, &readers, &wheres, &withouts, &withs) {
+        }) => match status_ask(&books, &standings, &readers, &wheres, &withouts, &withs) {
             Ok(ask) => ShelfApp::new(project)
                 .status_filtered(&ask)
                 .await
@@ -232,26 +249,26 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
                 return ExitCode::from(Exit::Request as u8);
             }
         },
-        BooksCommand::Get {
+        BooksCommand::Read(ReadCommand::Get {
             reference,
             approved: false,
-        } => ShelfApp::new(project)
+        }) => ShelfApp::new(project)
             .get(&reference)
             .await
             .map(|r| print(&output::get(&r))),
-        BooksCommand::Get {
+        BooksCommand::Read(ReadCommand::Get {
             reference,
             approved: true,
-        } => ShelfApp::new(project)
+        }) => ShelfApp::new(project)
             .show_approved(&reference)
             .await
             .map(|r| print(&output::approved(&r))),
-        BooksCommand::Trace { reference } => ShelfApp::new(project)
+        BooksCommand::Read(ReadCommand::Trace { reference }) => ShelfApp::new(project)
             .trace(&reference)
             .await
             .map(|r| print(&output::trace(&r))),
         // clap requires one reference or more; a list with none is the domain's refusal.
-        BooksCommand::Reach { references } => {
+        BooksCommand::Read(ReadCommand::Reach { references }) => {
             match NonEmptyVec::from_vec(references).map_err(|e| e.to_string()) {
                 Ok(references) => ShelfApp::new(project).reach(&references).await.map(|r| {
                     let exit = print(&output::reach(&r));
@@ -269,27 +286,27 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
         }
         // The commands that read two ends of a change open them as asked, in place of
         // the project as it is.
-        BooksCommand::Impact {
+        BooksCommand::AfterChange(AfterChangeCommand::Impact {
             way,
             within,
             exit_code,
-        } => {
+        }) => {
             return match change_ask(way) {
                 Ok(ask) => impact(typed_root, ask, within, exit_code).await,
                 Err(refused) => refused,
             };
         }
-        BooksCommand::Contrast { way, all } => {
+        BooksCommand::AfterChange(AfterChangeCommand::Contrast { way, all }) => {
             return match change_ask(way) {
                 Ok(ask) => contrast(typed_root, ask, all).await,
                 Err(refused) => refused,
             };
         }
-        BooksCommand::Unlinked {
+        BooksCommand::Read(ReadCommand::Unlinked {
             book,
             no_incoming,
             no_outgoing,
-        } => match unlinked_filter(book.as_deref(), no_incoming, no_outgoing) {
+        }) => match unlinked_filter(book.as_deref(), no_incoming, no_outgoing) {
             Ok(filter) => ShelfApp::new(project).unlinked(&filter).await.map(|r| {
                 match print(&output::unlinked(&r)) {
                     Exit::Ok => unlinked_exit(&r),
@@ -302,19 +319,21 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
                 return ExitCode::from(Exit::Request as u8);
             }
         },
-        BooksCommand::Stale { exit_code } => ShelfApp::new(project).stale().await.map(|r| {
-            let root = next_root(typed_root.as_deref());
-            let exit = print(&output::stale(&r, root));
-            warn_no_next(root, typed_root.as_deref());
-            for warning in output::stale_warnings(&r) {
-                eprintln!("{warning}");
-            }
-            match exit {
-                Exit::Ok => stale_exit(&r, exit_code),
-                failed => failed,
-            }
-        }),
-        BooksCommand::Units { pending } => {
+        BooksCommand::AfterChange(AfterChangeCommand::Stale { exit_code }) => {
+            ShelfApp::new(project).stale().await.map(|r| {
+                let root = next_root(typed_root.as_deref());
+                let exit = print(&output::stale(&r, root));
+                warn_no_next(root, typed_root.as_deref());
+                for warning in output::stale_warnings(&r) {
+                    eprintln!("{warning}");
+                }
+                match exit {
+                    Exit::Ok => stale_exit(&r, exit_code),
+                    failed => failed,
+                }
+            })
+        }
+        BooksCommand::AfterChange(AfterChangeCommand::Units { pending }) => {
             let of = match pending {
                 true => UnitsOf::DegradedAndPending,
                 false => UnitsOf::Degraded,
@@ -327,7 +346,7 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
                 exit
             })
         }
-        BooksCommand::Stats { since } => {
+        BooksCommand::Read(ReadCommand::Stats { since }) => {
             match since
                 .as_deref()
                 .map(|t| parse_time(t).map_err(|e| format!("--since `{t}`: {e}")))
@@ -344,15 +363,15 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
                 }
             }
         }
-        BooksCommand::Moves => ShelfApp::new(project)
+        BooksCommand::AfterChange(AfterChangeCommand::Moves) => ShelfApp::new(project)
             .moves()
             .await
             .map(|r| print(&output::moves(&r))),
-        BooksCommand::Diff { reference } => ShelfApp::new(project)
+        BooksCommand::AfterChange(AfterChangeCommand::Diff { reference }) => ShelfApp::new(project)
             .diff(&reference)
             .await
             .map(|r| print(&output::diff(&r))),
-        BooksCommand::Fmt { check, drops } => {
+        BooksCommand::Repair(RepairCommand::Fmt { check, drops }) => {
             let ask = match drop_ask(&drops) {
                 Ok(ask) => ask,
                 Err(message) => {
@@ -378,14 +397,14 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
                 }
             })
         }
-        BooksCommand::Rekey {
+        BooksCommand::Repair(RepairCommand::Rekey {
             reference,
             key,
             follow,
             stay,
             both,
             dry_run,
-        } => ShelfApp::new(project)
+        }) => ShelfApp::new(project)
             .rekey(RekeyRequest {
                 target: reference,
                 key,
@@ -396,9 +415,9 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
             })
             .await
             .map(|r| print(&output::rekey(&r))),
-        BooksCommand::New {
+        BooksCommand::Start(StartCommand::New {
             from: Some(path), ..
-        } => match new_lines::requests_from(&path).await {
+        }) => match new_lines::requests_from(&path).await {
             Ok(requests) if requests.is_empty() => {
                 let message = format!("--from {path}: no line to write");
                 eprintln!("error: {message}");
@@ -419,14 +438,14 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
                 return ExitCode::from(Exit::Request as u8);
             }
         },
-        BooksCommand::New {
+        BooksCommand::Start(StartCommand::New {
             book,
             title,
             key,
             entries,
             body,
             from: None,
-        } => match new_request(
+        }) => match new_request(
             book.as_deref().unwrap_or_default(),
             title,
             key,
@@ -443,7 +462,7 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
                 return ExitCode::from(Exit::Request as u8);
             }
         },
-        BooksCommand::Judge(verb) => match judge_run(verb) {
+        BooksCommand::Judge(JudgeCommand::Judge(verb)) => match judge_run(verb) {
             Ok(JudgeRun::Decide(requests)) => {
                 ShelfApp::new(project).judge_all(requests).await.map(|r| {
                     let exit = print(&output::judged(&r));
@@ -946,6 +965,19 @@ fn warn_no_next(root: output::NextRoot<'_>, typed: Option<&Path>) {
     if let (output::NextRoot::NotText, Some(typed)) = (root, typed) {
         eprintln!(
             "warning: no next command is given: the root {} is no UTF-8 text, so a command cannot be written with it",
+            typed.display()
+        );
+    }
+}
+
+/// Say on stderr that the commands of the guide carry no `--root`, when `root` is one
+/// none can be written with ([`next_root`]); nothing otherwise. The guide is the same
+/// for every project, so it still gives its commands, as [`warn_no_next`] says for
+/// the commands an answer about the project leaves out. `typed` is the root as typed.
+fn warn_guide_without_root(root: output::NextRoot<'_>, typed: Option<&Path>) {
+    if let (output::NextRoot::NotText, Some(typed)) = (root, typed) {
+        eprintln!(
+            "warning: the commands of the guide carry no --root: the root {} is no UTF-8 text, so a command cannot be written with it",
             typed.display()
         );
     }

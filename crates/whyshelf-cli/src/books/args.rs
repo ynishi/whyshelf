@@ -12,6 +12,8 @@ use whyshelf_core::domain::shelf::lookup::Reference;
 use whyshelf_core::domain::shelf::schema::{BookName, EntryName};
 use whyshelf_infra::shelf::init::Template;
 
+use super::output::GuideTopic;
+
 /// A link of a book as written in `--from`: `<book>.<link>`, read once by clap.
 ///
 /// Neither grammar lets a name hold a `.` (a name is `a-z 0-9 - _`, at most 64
@@ -85,14 +87,73 @@ impl TypedValueParser for TemplateName {
     }
 }
 
-/// The commands on the documents whose kinds the project declares in
-/// `.whyshelf/books.toml`.
+/// Declares the enum of the commands, one variant for each group of them, and
+/// [`GROUPS`], the groups in the order the help shows them, from one list: each
+/// variant with the enum of its group's commands and its heading. A group is added by
+/// one line here, which makes the variant and its row of [`GROUPS`] together; the
+/// enum of a group that is not written does not build, and neither does a dispatch
+/// that does not handle the variant.
+///
+/// It writes nothing else: the names of the commands and what each is are clap's,
+/// derived from the enums of the groups, and the help reads them from there. The
+/// attributes of the enum and of each variant are passed through as written.
+macro_rules! command_groups {
+    (
+        $(#[$meta:meta])*
+        pub enum $name:ident {
+            $(
+                $(#[$variant_meta:meta])*
+                $variant:ident($group:ty) => $heading:literal,
+            )+
+        }
+    ) => {
+        $(#[$meta])*
+        #[derive(Debug, Subcommand)]
+        pub enum $name {
+            $(
+                $(#[$variant_meta])*
+                #[command(flatten)]
+                $variant($group),
+            )+
+        }
+
+        /// The groups of the commands, in the order the help shows them: each with
+        /// its heading, and the function that adds its commands to a command (clap's,
+        /// derived from the enum of the group).
+        pub const GROUPS: &[(&str, fn(clap::Command) -> clap::Command)] = &[
+            $(($heading, <$group as Subcommand>::augment_subcommands),)+
+        ];
+    };
+}
+
+command_groups! {
+    /// The commands on the documents whose kinds the project declares in
+    /// `.whyshelf/books.toml`, by the group the help shows each in. Each group is
+    /// flattened: its commands are verbs at the top level, named from the variants
+    /// of its enum as before.
+    pub enum BooksCommand {
+        /// Start a project, write documents and check them.
+        Start(StartCommand) => "Start",
+        /// Read the documents and what was decided about them.
+        Read(ReadCommand) => "Read",
+        /// After a change: what it makes stale, and what settles it.
+        AfterChange(AfterChangeCommand) => "After a change",
+        /// Record a judgement or a declaration.
+        Judge(JudgeCommand) => "Judge",
+        /// Put files back in the form, or give a document a new key.
+        Repair(RepairCommand) => "Repair",
+    }
+}
+
+/// The commands that start a project, write documents into it and check them.
 #[derive(Debug, Subcommand)]
-pub enum BooksCommand {
-    /// Start a project: write `.whyshelf/books.toml` and the documents of a template
-    /// beside it, with the files they name (by default `minimal`, one book of notes with comments that show how
-    /// to extend it), where no declaration is; it never writes over a file, and
-    /// writes no approval.
+pub enum StartCommand {
+    /// Start a project: the declaration and the documents of a template.
+    ///
+    /// Write `.whyshelf/books.toml` and the documents of a template beside it, with
+    /// the files they name (by default `minimal`, one book of notes with comments that
+    /// show how to extend it), where no declaration is; it never writes over a file,
+    /// and writes no approval.
     Init {
         /// The template to write.
         #[arg(long, value_name = "NAME", value_parser = TemplateName)]
@@ -101,26 +162,64 @@ pub enum BooksCommand {
         #[arg(long, conflicts_with = "template")]
         sample: bool,
     },
+    /// Create one new document, or every document of a file of JSON lines.
+    ///
+    /// Create one new document, valid for its book, at `<book dir>/<key>.md` (never
+    /// in place of a file that is there), or with `--from` every document of a file
+    /// of JSON lines, all or none.
+    New {
+        /// The book.
+        #[arg(required_unless_present = "from")]
+        book: Option<String>,
+        /// A shorthand for the entry `title=<text>`, for a book that declares a
+        /// `title` field; a book declares whether a title is required.
+        #[arg(long)]
+        title: Option<String>,
+        /// The key; its help, as `--help` shows it, is `key_help`.
+        #[arg(long, help = key_help())]
+        key: Option<String>,
+        /// More entries, `<entry>=<value>`. A list field or a link takes `a,b`, or one
+        /// item at a time with `<entry>+=<item>`, commas kept; a truth value `true` or
+        /// `false`; a whole number its digits. Links are keys.
+        entries: Vec<String>,
+        /// The body.
+        #[arg(long)]
+        body: Option<String>,
+        /// Write the documents of this file, one JSON object per line (`-` is the
+        /// standard input): each line has `book`, `key`, `as`, `entries` and `body`,
+        /// and an item of a link may be `{"as": "<name>"}`, the document of the line
+        /// of that name. The shape of a line is `inputs."new --from"` of `schema`.
+        /// Every line is judged before any file is written, and any line refused
+        /// writes nothing; the shelf is read once. Not given with a book, `--title`,
+        /// `--key`, entries or `--body`.
+        #[arg(
+            long,
+            value_name = "PATH",
+            conflicts_with_all = ["book", "title", "key", "entries", "body"]
+        )]
+        from: Option<String>,
+    },
+    /// Check the declaration, the documents and the ledger.
+    ///
     /// Check the declaration, the documents and the ledger; exit 1 if anything is
     /// wrong.
     Check,
+    /// What the declaration says: every book and every link.
+    ///
     /// What the declaration says: every book and every link, with a drawing of
     /// them; it reads nothing else, and exits 1 as `check` does when the
     /// declaration cannot be used.
     Map,
-    /// What the covering links to artifacts expect, and how each stands: for each
-    /// link that declares a `cover`, the selection of names it takes, whether every
-    /// name it takes is listed, and which names are reached by a document, exempt or
-    /// a gap. A gap, a listing that is not the whole and a selection that takes
-    /// nothing are told, not failed (`check` fails them); exit 1 only when the
-    /// declaration cannot be used, as for `map`.
-    Cover {
-        /// Only this link, as `<book>.<link>`: the book that declares it, and its
-        /// name. One that is no link to artifacts with a `cover` is a request error
-        /// (exit 2).
-        #[arg(long, value_name = "BOOK.LINK", value_parser = BookLink::from_str)]
-        link: Option<BookLink>,
-    },
+    /// The JSON Schema of the answer of every command.
+    Schema,
+}
+
+/// The commands that read the documents and what was decided about them, and the
+/// guide.
+#[derive(Debug, Subcommand)]
+pub enum ReadCommand {
+    /// The documents, what was decided about each and whether it holds.
+    ///
     /// The documents, what was decided about each and whether it still holds; every
     /// document unless filtered. A document must pass every kind of filter given, and
     /// any one of the values of a kind repeated. `health` is of the whole project,
@@ -183,6 +282,8 @@ pub enum BooksCommand {
         /// A key, an identifier or a short identifier.
         reference: Reference,
     },
+    /// What depends on the documents named, and what they stand on.
+    ///
     /// What depends on the documents named and what all of them stand on: every
     /// document whose `Depends` links reach one named, transitively, the artifacts each
     /// stands on (its links now and the pins of its approval) with where each lives, and
@@ -194,6 +295,70 @@ pub enum BooksCommand {
         #[arg(required = true, value_name = "REFERENCE")]
         references: Vec<Reference>,
     },
+    /// What the covering links to artifacts expect, and how each stands.
+    ///
+    /// What the covering links to artifacts expect, and how each stands: for each
+    /// link that declares a `cover`, the selection of names it takes, whether every
+    /// name it takes is listed, and which names are reached by a document, exempt or
+    /// a gap. A gap, a listing that is not the whole and a selection that takes
+    /// nothing are told, not failed (`check` fails them); exit 1 only when the
+    /// declaration cannot be used, as for `map`.
+    Cover {
+        /// Only this link, as `<book>.<link>`: the book that declares it, and its
+        /// name. One that is no link to artifacts with a `cover` is a request error
+        /// (exit 2).
+        #[arg(long, value_name = "BOOK.LINK", value_parser = BookLink::from_str)]
+        link: Option<BookLink>,
+    },
+    /// The documents linked neither way.
+    ///
+    /// The documents linked neither way, those no link reaches and those that hold
+    /// none, those decided against apart; exit 0 whenever the declaration can be
+    /// used, whatever it lists.
+    Unlinked {
+        /// Only the documents of this book.
+        #[arg(long)]
+        book: Option<String>,
+        /// Of the two one-way lists, only `no_incoming`.
+        #[arg(long, conflicts_with = "no_outgoing")]
+        no_incoming: bool,
+        /// Of the two one-way lists, only `no_outgoing`.
+        #[arg(long)]
+        no_outgoing: bool,
+    },
+    /// How the work went, from the ledger and the documents.
+    ///
+    /// How the work went, from the ledger and the documents: approvals made again,
+    /// the time documents stayed pending, the runs of `judge` (one that writes no
+    /// decision, as `revoke`, `same` and `withdraw`, is no run here), and the
+    /// documents and artifacts that changed under approvals made again; it writes
+    /// nothing.
+    Stats {
+        /// Only the records at or after this time: an RFC 3339 time with an offset or
+        /// `Z` (`2026-11-11T00:00:00+09:00`, `2026-11-11T00:00:00Z`), or a date
+        /// `YYYY-MM-DD`, the start of that day in UTC. A time with no offset is
+        /// refused.
+        #[arg(long)]
+        since: Option<String>,
+    },
+    /// The guide: how the commands are used, in the order of the work.
+    ///
+    /// One topic of the guide, as text in the JSON (`text`; `jq -r .text` prints it),
+    /// with the commands it gives (`commands`), each made from this command line and
+    /// carrying the `--root` the run had. Without a topic, `start`. It reads nothing
+    /// of the project and writes nothing.
+    Guide {
+        /// The topic.
+        #[arg(value_enum)]
+        topic: Option<GuideTopic>,
+    },
+}
+
+/// The commands for after a change: what it makes stale, and what can settle it.
+#[derive(Debug, Subcommand)]
+pub enum AfterChangeCommand {
+    /// Whether a change makes approvals not hold.
+    ///
     /// Whether a change makes approvals not hold: the project before and after it,
     /// read the same one way, and for every document whether its approval held, holds,
     /// and whether the change adds a cause that makes it not hold, by the rule `stale`
@@ -225,6 +390,8 @@ pub enum BooksCommand {
         #[arg(long, requires = "within")]
         exit_code: bool,
     },
+    /// Two revisions of the project side by side.
+    ///
     /// Two revisions of the project side by side: each read by its own declaration and
     /// ledger, the same one way (the flags of `impact`: through Git with `--since`
     /// and `--until` or `--index`, or through two directories with `--before` and
@@ -245,21 +412,11 @@ pub enum BooksCommand {
         #[arg(long)]
         all: bool,
     },
-    /// The documents linked neither way, those no link reaches and those that hold
-    /// none, those decided against apart; exit 0 whenever the declaration can be
-    /// used, whatever it lists.
-    Unlinked {
-        /// Only the documents of this book.
-        #[arg(long)]
-        book: Option<String>,
-        /// Of the two one-way lists, only `no_incoming`.
-        #[arg(long, conflicts_with = "no_outgoing")]
-        no_incoming: bool,
-        /// Of the two one-way lists, only `no_outgoing`.
-        #[arg(long)]
-        no_outgoing: bool,
-    },
     /// The approvals that no longer hold, with where each starts to fail.
+    ///
+    /// The approvals that no longer hold, with where each starts to fail, and for
+    /// each origin the commands that can settle it with what each does (`steps`);
+    /// `guide` opens the topic `after-change`.
     Stale {
         /// Exit 1 when any approval does not hold (as `git diff --exit-code`), or
         /// stands on a name that cannot be told now, so a script or CI can fail on
@@ -267,6 +424,8 @@ pub enum BooksCommand {
         #[arg(long)]
         exit_code: bool,
     },
+    /// The approvals that no longer hold, in units of work that share nothing.
+    ///
     /// The approvals that no longer hold, divided into units of work that share
     /// nothing: no unit stands on an artifact that lives in a file another stands on,
     /// on a document of another, or on an upstream outside them that holds another
@@ -277,69 +436,39 @@ pub enum BooksCommand {
         #[arg(long)]
         pending: bool,
     },
-    /// How the work went, from the ledger and the documents: approvals made again,
-    /// the time documents stayed pending, the runs of `judge` (one that writes no
-    /// decision, as `revoke`, `same` and `withdraw`, is no run here), and the
-    /// documents and artifacts that changed under approvals made again; it writes
-    /// nothing.
-    Stats {
-        /// Only the records at or after this time: an RFC 3339 time with an offset or
-        /// `Z` (`2026-11-11T00:00:00+09:00`, `2026-11-11T00:00:00Z`), or a date
-        /// `YYYY-MM-DD`, the start of that day in UTC. A time with no offset is
-        /// refused.
-        #[arg(long)]
-        since: Option<String>,
-    },
-    /// The names approvals pinned something at that have nothing behind them now
-    /// (read through the moves declared), each with the documents that pin it and
-    /// where its space's adapter suggests it moved (for files: the same content, then
-    /// Git's renames since the approval); it declares nothing and writes nothing.
-    Moves,
+    /// Each item of an approval, as approved and as it is now.
+    ///
     /// Each item of the approval that stands about a document, as it was approved and
     /// as it is now, with a line diff where both are text.
     Diff {
         /// A key, an identifier or a short identifier.
         reference: Reference,
     },
+    /// The pinned names with nothing behind them now, and where they may be.
+    ///
+    /// The names approvals pinned something at that have nothing behind them now
+    /// (read through the moves declared), each with the documents that pin it and
+    /// where its space's adapter suggests it moved (for files: the same content, then
+    /// Git's renames since the approval); it declares nothing and writes nothing.
+    Moves,
+}
+
+/// The command that records judgements and declarations.
+#[derive(Debug, Subcommand)]
+pub enum JudgeCommand {
+    /// Record a judgement or a declaration about a document.
+    ///
     /// Record a judgement about a document (it, `new`, `init`, `fmt` and `rekey` are
     /// the only ones of these that write).
     #[command(subcommand)]
     Judge(Verb),
-    /// Create one new document, valid for its book, at `<book dir>/<key>.md` (never
-    /// in place of a file that is there), or with `--from` every document of a file
-    /// of JSON lines, all or none.
-    New {
-        /// The book.
-        #[arg(required_unless_present = "from")]
-        book: Option<String>,
-        /// A shorthand for the entry `title=<text>`, for a book that declares a
-        /// `title` field; a book declares whether a title is required.
-        #[arg(long)]
-        title: Option<String>,
-        /// The key; its help, as `--help` shows it, is `key_help`.
-        #[arg(long, help = key_help())]
-        key: Option<String>,
-        /// More entries, `<entry>=<value>`. A list field or a link takes `a,b`, or one
-        /// item at a time with `<entry>+=<item>`, commas kept; a truth value `true` or
-        /// `false`; a whole number its digits. Links are keys.
-        entries: Vec<String>,
-        /// The body.
-        #[arg(long)]
-        body: Option<String>,
-        /// Write the documents of this file, one JSON object per line (`-` is the
-        /// standard input): each line has `book`, `key`, `as`, `entries` and `body`,
-        /// and an item of a link may be `{"as": "<name>"}`, the document of the line
-        /// of that name. The shape of a line is `inputs."new --from"` of `schema`.
-        /// Every line is judged before any file is written, and any line refused
-        /// writes nothing; the shelf is read once. Not given with a book, `--title`,
-        /// `--key`, entries or `--body`.
-        #[arg(
-            long,
-            value_name = "PATH",
-            conflicts_with_all = ["book", "title", "key", "entries", "body"]
-        )]
-        from: Option<String>,
-    },
+}
+
+/// The commands that put files back in the one form, or give a document a new key.
+#[derive(Debug, Subcommand)]
+pub enum RepairCommand {
+    /// Write every document's file in the one form `new` writes.
+    ///
     /// Write every document's file in the one form `new` writes (`id` and `key`
     /// first, every text in double quotes, the whole text normalized as it is read:
     /// `\n` line endings, no trailing white space), when that changes no
@@ -362,6 +491,8 @@ pub enum BooksCommand {
         #[arg(long = "drop", value_name = "NAME")]
         drops: Vec<String>,
     },
+    /// Give one document a new key, and rewrite the links that mean it.
+    ///
     /// Give one document a new key, and rewrite the links that mean it: for two
     /// documents of one key after a merge, the one to renumber. The new key is the
     /// book's next (or `--key`), the file is `<book dir>/<key>.md` and the identity
@@ -393,8 +524,6 @@ pub enum BooksCommand {
         #[arg(long)]
         dry_run: bool,
     },
-    /// The JSON Schema of the answer of every command.
-    Schema,
 }
 
 /// How the two ends of a change are read, for every command that reads two: through
