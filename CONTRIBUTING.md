@@ -198,6 +198,14 @@ under (DEC-117). On 0.x the minor is the compatibility unit:
   Never edit or delete a row of an earlier version. The values of a built-in
   preset and the default comparison are never changed (DEC-53): add a preset
   under a new name instead.
+- Upgrading alone makes no approval stale. A raise ships with its migration:
+  the binary keeps the earlier interpretation of that owner, only so that
+  `judge reinterpret` raises a pin whose hash under the earlier version, made
+  now, still equals the pin (its content did not change since the approval).
+  The earlier interpretation is kept for one minor release after the raise and
+  removed in the next; the CHANGELOG's `Interpretations` subsection says when.
+  The first raise is planned for 0.4.0 (#242), so 0.3.0 is the release that
+  only reads the key.
 - The form of a record changes only by a new key, a new kind or a new hash
   prefix, never by changing the type of a known key, so an older binary tells
   it a newer form and stops before writing.
