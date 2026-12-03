@@ -37,11 +37,12 @@ impl<P: ShelfWrite> ShelfApp<P> {
     /// Refused (nothing written): a record that is no decision or declaration of the
     /// ledger, or one already withdrawn, and a name the rules of who may decide do not
     /// admit to revoke a record named in that record's book
-    /// ([`ShelfError::NotAdmitted`]). A record those rules do not admit can be
+    /// ([`ShelfError::NotAdmitted`]), and a ledger with a record of a newer form than
+    /// this whyshelf reads ([`ShelfError::NewerRecords`]). A record those rules do not admit can be
     /// withdrawn, by a name they admit to revoke. An empty list is
     /// [`ShelfError::NothingRequested`].
     pub async fn withdraw(&mut self, request: WithdrawRequest) -> Result<Record, ShelfError> {
-        let loaded = load(&self.ports).await?;
+        let mut loaded = load(&self.ports).await?;
         for id in &request.records {
             loaded.ledger.check_withdraw(*id)?;
         }
@@ -56,8 +57,8 @@ impl<P: ShelfWrite> ShelfApp<P> {
             .map_err(port(ShelfPort::Ids))?;
         let record =
             Record::Revocation(Revocation::new(id, targets, by, loaded.now, request.reason));
-        let admitted = loaded.ledger.accept(record)?;
-        self.write([&admitted]).await?;
-        Ok(admitted.record().clone())
+        let taken = loaded.take(record)?;
+        self.write([&taken]).await?;
+        Ok(taken.admitted().record().clone())
     }
 }

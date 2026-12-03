@@ -209,6 +209,11 @@ pub enum BooksCheck {
         /// ([`Ledger::same_meaning_short`](crate::domain::shelf::ledger::Ledger::same_meaning_short)).
         /// They leave the check clean too.
         same_meaning_short: Vec<ShortSameMeaning>,
+        /// How many pins of approvals that stand have the hash pinned under this
+        /// build's interpretation and were made under an older version of it
+        /// ([`Ledger::reinterpretable`](crate::domain::shelf::ledger::Ledger::reinterpretable)):
+        /// `judge reinterpret` raises them. They leave the check clean.
+        reinterpretable: usize,
         /// The keys that two or more files write ([`Shelf::collisions`]), one for each
         /// key, with every file and the identity of each that could be read. Each of
         /// the files is invalid (it is in `health`), so they leave the check as it

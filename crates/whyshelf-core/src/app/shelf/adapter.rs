@@ -47,8 +47,8 @@ use std::future::Future;
 
 use crate::domain::nonempty::{NonBlank, TextLiteral};
 use crate::domain::shelf::artifact::{
-    ArtifactName, ContentAddress, NameListing, NotASelection, PrefixMove, Selection,
-    SelectionCheck, SpaceAsks, SpacePrefixes, SpaceReadings, SpaceRenamed,
+    ArtifactName, ContentAddress, InterpretationVersion, NameListing, NotASelection, PrefixMove,
+    Selection, SelectionCheck, SpaceAsks, SpacePrefixes, SpaceReadings, SpaceRenamed,
 };
 use crate::domain::shelf::ledger::{GoneName, NameSuggestions, SpaceSuggestions};
 use crate::domain::shelf::placement::Placement;
@@ -117,6 +117,14 @@ pub trait SpaceAdapter: Send + Sync {
     /// another space, or of a name another adapter offers too, is an error of the
     /// dispatch.
     fn presets(&self) -> BuiltinPresets;
+
+    /// The version of what it extracts from the content of a name, before a comparison
+    /// makes a hash of it: 1 at first, raised whenever what it extracts of a name
+    /// changes, the same each time. A pin of its space keeps the version its hash was
+    /// made under, so a change of it is told as whyshelf's interpretation changing, not
+    /// as the content changing. It has no default, so an adapter cannot be written
+    /// without saying it.
+    fn interpretation(&self) -> InterpretationVersion;
 
     /// For each name asked, one answer of the four of an
     /// [`ArtifactReading`](crate::domain::shelf::artifact::ArtifactReading): there

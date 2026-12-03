@@ -26,7 +26,9 @@ pub struct ErrorOut {
     /// the files written before a failure part way and the one that was not; for
     /// `rekey`, each document that is not decided or whose word is against its
     /// approval, each place that could not be read, or each difference of the files
-    /// that would be written from the plan.
+    /// that would be written from the plan; for a ledger a newer whyshelf wrote to,
+    /// each interpretation newer than this whyshelf knows, or each record of a newer
+    /// form.
     pub problems: Vec<String>,
     /// For `judge moved --prefix`, each name under the prefix that cannot be moved,
     /// with why (every one is listed, and none is moved); empty for any other error.
@@ -104,6 +106,13 @@ pub fn error(error: &ShelfError, messages: Vec<String>) -> ErrorOut {
                     "putting what was written on disk failed: {}",
                     cause.reason()
                 )))
+                .collect(),
+            ShelfError::NewerInterpretation(newer) => {
+                newer.iter().map(ToString::to_string).collect()
+            }
+            ShelfError::NewerRecords(records) => records
+                .iter()
+                .map(|record| format!("{}: {}", record.file, record.why))
                 .collect(),
             _ => Vec::new(),
         },

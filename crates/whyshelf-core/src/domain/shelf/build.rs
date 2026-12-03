@@ -76,6 +76,7 @@ use super::doc::{
     ArtifactLink, Doc, DocDraft, DocHash, DocKey, FieldValue, Link, LinkState, ResolvedLink,
     UnresolvedLink, UnresolvedWhy,
 };
+use super::drift::Interpretations;
 use super::graph::{Cycle, CycleSource, cycles_of};
 use super::schema::{
     ArtifactLinkKind, BookName, BookSchema, Cardinality, EntryName, FieldDecl, FieldPresence,
@@ -2074,6 +2075,8 @@ pub struct Shelf {
     /// that could not be read ([`Shelf::link_writers`]).
     links: LinkSites,
     cycles: Vec<Cycle>,
+    /// The versions of the interpretation of the build that reads it.
+    interpretations: Interpretations,
 }
 
 impl Shelf {
@@ -2208,7 +2211,25 @@ impl Shelf {
             index,
             links,
             cycles,
+            interpretations: Interpretations::default(),
         }
+    }
+
+    /// The shelf, read by a build whose versions of the interpretation are
+    /// `interpretations` (what its adapters say, with the document's): what a pin is
+    /// compared with, and what a new approval keeps. A shelf built without them has
+    /// the document's version and no space's.
+    #[must_use]
+    pub fn interpreted_by(self, interpretations: Interpretations) -> Self {
+        Self {
+            interpretations,
+            ..self
+        }
+    }
+
+    /// The versions of the interpretation of the build that reads it.
+    pub fn interpretations(&self) -> &Interpretations {
+        &self.interpretations
     }
 
     /// Whether a file, as the adapter read it, is not a document of its book: the

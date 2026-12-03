@@ -197,6 +197,7 @@ fn attribution_of(record: &Record) -> &Attribution {
         Record::SameMeaning(s) => s.attribution(),
         Record::Moved(m) => m.attribution(),
         Record::Exempt(e) => e.attribution(),
+        Record::Reinterpreted(r) => r.attribution(),
     }
 }
 
@@ -277,9 +278,9 @@ fn a_ran_by_that_is_the_actor_is_no_record_of_any_kind() {
             let canon = with_ran_by_value(&one.canon, Canon::str(same));
             assert_eq!(
                 Record::from_canon(&canon),
-                Err(RecordProblem::RanByIsActor {
+                Err(RecordForm::Broken(RecordProblem::RanByIsActor {
                     name: "Alice".to_owned()
-                }),
+                })),
                 "{}: {same:?}",
                 one.name
             );
@@ -298,7 +299,7 @@ fn a_ran_by_that_is_no_name_or_no_text_is_no_record() {
         ] {
             let canon = with_ran_by_value(&one.canon, Canon::str(value));
             match Record::from_canon(&canon) {
-                Err(RecordProblem::BadValue { key, source }) => {
+                Err(RecordForm::Broken(RecordProblem::BadValue { key, source })) => {
                     assert_eq!(key, "ran_by", "{}", one.name);
                     assert_eq!(source, why, "{}: {value:?}", one.name);
                 }
@@ -309,10 +310,10 @@ fn a_ran_by_that_is_no_name_or_no_text_is_no_record() {
             let canon = with_ran_by_value(&one.canon, value.clone());
             assert_eq!(
                 Record::from_canon(&canon),
-                Err(RecordProblem::WrongType {
+                Err(RecordForm::Broken(RecordProblem::WrongType {
                     key: "ran_by".to_owned(),
                     expected: "a text"
-                }),
+                })),
                 "{}: {value:?}",
                 one.name
             );

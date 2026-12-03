@@ -33,8 +33,8 @@ use crate::domain::error::ValueError;
 use crate::domain::nonempty::{NonBlank, TextLiteral};
 use crate::domain::shelf::artifact::{
     ArtifactAsks, ArtifactKey, ArtifactName, ArtifactReading, ArtifactReadings, ContentAddress,
-    NameListing, PrefixAnswers, PrefixAsks, PrefixMove, Selection, SelectionCheck, Space,
-    SpaceAsks, SpacePrefixes, SpaceProblem, SpaceReadings, SpaceRenamed,
+    InterpretationVersion, NameListing, PrefixAnswers, PrefixAsks, PrefixMove, Selection,
+    SelectionCheck, Space, SpaceAsks, SpacePrefixes, SpaceProblem, SpaceReadings, SpaceRenamed,
 };
 use crate::domain::shelf::ledger::{GoneName, SpaceSuggestions};
 use crate::domain::shelf::placement::Placement;
@@ -117,23 +117,27 @@ pub struct Spaces<R> {
     at: BTreeMap<Space, usize>,
     /// The built-in presets of every adapter, each for its own space.
     presets: BuiltinPresets,
+    /// The version of the interpretation of each space, as its adapter says it.
+    interpretations: BTreeMap<Space, InterpretationVersion>,
 }
 
 impl<R: SpaceRegistry> Spaces<R> {
     /// The dispatch over `adapters`: each adapter keyed by the space it names, with
-    /// the presets it offers. A text that is no space, a space two adapters name, a
-    /// preset of one name two adapters offer, and a preset an adapter offers for
-    /// another space than its own are each an error.
+    /// the presets it offers and the version of its interpretation. A text that is no
+    /// space, a space two adapters name, a preset of one name two adapters offer, and a
+    /// preset an adapter offers for another space than its own are each an error.
     pub fn new(adapters: R) -> Result<Self, DispatchError> {
         let mut at = BTreeMap::new();
         let mut presets = BuiltinPresets::new();
+        let mut interpretations = BTreeMap::new();
         let mut owner: BTreeMap<PresetName, Space> = BTreeMap::new();
         let mut number = 0;
-        while let Some((text, offered)) = adapters.visit(number, Named) {
+        while let Some((text, offered, interpretation)) = adapters.visit(number, Named) {
             let space = Space::new(&text).map_err(DispatchError::NotASpace)?;
             if at.insert(space.clone(), number).is_some() {
                 return Err(DispatchError::SpaceTwice(space));
             }
+            interpretations.insert(space.clone(), interpretation);
             for (preset, values) in offered {
                 if values.space.as_deref() != Some(space.as_str()) {
                     return Err(DispatchError::PresetOfAnotherSpace {
@@ -162,6 +166,7 @@ impl<R: SpaceRegistry> Spaces<R> {
             adapters,
             at,
             presets,
+            interpretations,
         })
     }
 
@@ -208,6 +213,10 @@ impl<R: SpaceRegistry> ArtifactSource for Spaces<R> {
 
     fn presets(&self) -> BuiltinPresets {
         self.presets.clone()
+    }
+
+    fn interpretations(&self) -> BTreeMap<Space, InterpretationVersion> {
+        self.interpretations.clone()
     }
 
     async fn resolve(&self, side: Side, asks: &ArtifactAsks) -> Result<ArtifactReadings, R::Error> {
@@ -336,17 +345,22 @@ impl<R: SpaceRegistry> MoveSource for Spaces<R> {
     }
 }
 
-/// The space an adapter names, as written, and the presets it offers.
+/// The space an adapter names, as written, the presets it offers, and the version of
+/// its interpretation.
 struct Named;
 
 impl<E> Visit<E> for Named {
-    type Output = (String, BuiltinPresets);
+    type Output = (String, BuiltinPresets, InterpretationVersion);
 
     fn visit<A: SpaceAdapter>(self, adapter: &A) -> Self::Output
     where
         E: From<A::Error>,
     {
-        (adapter.space().to_owned(), adapter.presets())
+        (
+            adapter.space().to_owned(),
+            adapter.presets(),
+            adapter.interpretation(),
+        )
     }
 }
 
@@ -587,6 +601,10 @@ mod tests {
             presets_of(&self.presets)
         }
 
+        fn interpretation(&self) -> InterpretationVersion {
+            InterpretationVersion::FIRST
+        }
+
         async fn resolve(&self, _: Side, asks: &SpaceAsks) -> Result<SpaceReadings, FakeError> {
             Ok(there(asks))
         }
@@ -666,6 +684,13 @@ mod tests {
         Placement::Only(NonEmptySet::new(file, []))
     }
 
+    /// The version of the interpretation [`Silent`] says: not the first, so the
+    /// dispatch is seen to keep each adapter's own.
+    const SILENT_INTERPRETATION: InterpretationVersion = match InterpretationVersion::new(2) {
+        Some(version) => version,
+        None => panic!("2 is a version"),
+    };
+
     /// An adapter that names the not-answering type of each ask it may answer, and
     /// still has a way to answer each, which must never be called.
     struct Silent;
@@ -680,6 +705,10 @@ mod tests {
 
         fn space(&self) -> &str {
             "quiet"
+        }
+
+        fn interpretation(&self) -> InterpretationVersion {
+            SILENT_INTERPRETATION
         }
 
         fn presets(&self) -> BuiltinPresets {
@@ -815,6 +844,14 @@ mod tests {
                 ("code", Some("file")),
                 ("file", Some("file")),
                 ("test", Some("rust-test"))
+            ])
+        );
+        assert_eq!(
+            spaces.interpretations(),
+            BTreeMap::from([
+                (space("file"), InterpretationVersion::FIRST),
+                (space("quiet"), SILENT_INTERPRETATION),
+                (space("rust-test"), InterpretationVersion::FIRST),
             ])
         );
     }

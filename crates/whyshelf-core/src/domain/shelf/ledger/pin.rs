@@ -8,7 +8,8 @@ use std::fmt;
 use crate::domain::id::DocId;
 
 use super::super::artifact::{
-    ArtifactHash, ArtifactKey, ArtifactName, ArtifactSeen, Comparison, ContentAddress, Space,
+    ArtifactHash, ArtifactInterpretation, ArtifactKey, ArtifactName, ArtifactSeen, Comparison,
+    ContentAddress, Space,
 };
 use super::super::build::{FailureTag, NowNamed};
 use super::super::doc::{DocHash, DocKey};
@@ -216,8 +217,11 @@ impl PinnedArtifact {
 
 /// How a record wrote the artifact of a pin or of a declaration, kept so that a
 /// record read back is written as it was stored, with the same record hash.
+///
+/// Only the ledger makes one; a declaration of a reinterpretation carries the one of
+/// the pin it names ([`PinReinterpretation::Artifact`](super::PinReinterpretation::Artifact)).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(super) enum NameForm {
+pub enum NameForm {
     /// `space` and `name`: how a record is written.
     Spaced,
     /// `path` and no `space`: a record written before spaces existed. Its path is a
@@ -248,6 +252,10 @@ pub struct ArtifactPin {
     /// How the hash in `seen` was made. A record written before comparisons existed
     /// has none, and is [`Comparison::Bytes`], as it was made.
     pub(super) comparison: Comparison,
+    /// The versions of the interpretation the hash in `seen` was made under (its key
+    /// `interpretation`, written only when they are not the first). A record written
+    /// before versions were kept has none, and is of the first, as it was made.
+    pub(super) interpretation: ArtifactInterpretation,
     pub(super) form: NameForm,
 }
 
@@ -255,6 +263,13 @@ impl ArtifactPin {
     /// How the hash of what was there was made.
     pub fn comparison(&self) -> &Comparison {
         &self.comparison
+    }
+
+    /// The versions of the interpretation its hash was made under, as the record
+    /// wrote them. The versions it is read as made under, after a declaration raised
+    /// them, are [`ApprovalView::effective_interpretation`](super::ApprovalView::effective_interpretation)'s.
+    pub fn interpretation(&self) -> ArtifactInterpretation {
+        self.interpretation
     }
 
     /// The link of the approved document the pin was taken for.

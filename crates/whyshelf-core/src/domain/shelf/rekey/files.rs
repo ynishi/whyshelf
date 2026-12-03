@@ -291,7 +291,12 @@ impl RekeyPlan {
         artifacts: &ArtifactReadings,
     ) -> Result<Confirmed, PlanDiffers> {
         let schema = shelf.schema();
-        if Shelf::build(schema, readings.clone(), artifacts) != *shelf {
+        // Built under the versions the shelf was read with, so that only the files
+        // can differ.
+        let interpreted = shelf.interpretations().clone();
+        if Shelf::build(schema, readings.clone(), artifacts).interpreted_by(interpreted.clone())
+            != *shelf
+        {
             return Err(PlanDiffers {
                 differences: NonEmptyVec::new(Difference::Read, Vec::new()),
             });
@@ -309,7 +314,8 @@ impl RekeyPlan {
                 .chain(planned)
                 .collect(),
             artifacts,
-        );
+        )
+        .interpreted_by(interpreted);
         let mut differences = Vec::new();
 
         let old = &self.target.key;

@@ -240,9 +240,9 @@ use whyshelf_core::domain::error::ValueError;
 use whyshelf_core::domain::location::{PathGlob, RelPath};
 use whyshelf_core::domain::nonempty::{NonBlank, TextLiteral};
 use whyshelf_core::domain::shelf::artifact::{
-    ArtifactKey, ArtifactName, ContentAddress, NameListing, NamePrefix, NotASelection, PrefixMove,
-    Renamed, Selection, SelectionList, Space, SpaceAsks, SpacePrefixes, SpaceReadings,
-    SpaceRenamed,
+    ArtifactKey, ArtifactName, ContentAddress, InterpretationVersion, NameListing, NamePrefix,
+    NotASelection, PrefixMove, Renamed, Selection, SelectionList, Space, SpaceAsks, SpacePrefixes,
+    SpaceReadings, SpaceRenamed,
 };
 use whyshelf_core::domain::shelf::ledger::{GoneName, NameSuggestions, PATH_ONLY_SPACE};
 use whyshelf_core::domain::shelf::placement::Placement;
@@ -266,6 +266,11 @@ pub const FILE_SPACE: &str = PATH_ONLY_SPACE;
 /// The most bytes of a file a reading reads: the largest file the search for moves
 /// reads ([`ScanLimits::file_bytes`]); a larger one cannot be told.
 pub const MAX_FILE_BYTES: u64 = 16 * 1024 * 1024;
+
+/// The version of what this space extracts of a name, the bytes of the file it
+/// names, before a comparison makes a hash of them: raised when that changes (the
+/// golden test of this module fixes it).
+const INTERPRETATION: InterpretationVersion = InterpretationVersion::FIRST;
 
 /// The name of the preset of a link to files that stands on each byte of them.
 pub const FILE_PRESET: &str = "file";
@@ -346,6 +351,10 @@ impl SpaceAdapter for FileSpace {
 
     fn presets(&self) -> BuiltinPresets {
         presets()
+    }
+
+    fn interpretation(&self) -> InterpretationVersion {
+        INTERPRETATION
     }
 
     async fn resolve(&self, side: Side, asks: &SpaceAsks) -> Result<SpaceReadings, ArtifactError> {
@@ -721,6 +730,7 @@ impl FileSpace {
 mod tests {
     use std::collections::BTreeSet;
 
+    use sha2::{Digest, Sha256};
     use tokio::process::Command;
     use whyshelf_core::app::shelf::{Creation, FileWrite, RevisionSource};
     use whyshelf_core::domain::shelf::artifact::{
@@ -993,6 +1003,151 @@ mod tests {
                 (PresetName::new(FILE_PRESET).unwrap(), values("bytes")),
                 (PresetName::new(CODE_PRESET).unwrap(), values("presence")),
             ])
+        );
+    }
+
+    /// The built-in presets of the space as released, `(name, space, compare,
+    /// ignore, means)`: a row is never changed, and a preset of a new name adds one.
+    type PresetRow = (
+        &'static str,
+        &'static str,
+        &'static str,
+        Option<&'static [&'static str]>,
+        Propagation,
+    );
+    const PRESETS: &[PresetRow] = &[
+        ("file", "file", "bytes", None, Propagation::Depends),
+        ("code", "file", "presence", None, Propagation::Depends),
+    ];
+
+    #[test]
+    fn the_built_in_presets_of_file_keep_their_values() {
+        let fixed: BuiltinPresets = PRESETS
+            .iter()
+            .map(|(name, space, compare, ignore, means)| {
+                let values = PresetValues {
+                    space: Some((*space).to_owned()),
+                    compare: Some((*compare).to_owned()),
+                    ignore: ignore.map(|i| i.iter().map(|p| (*p).to_owned()).collect()),
+                    means: Some(*means),
+                };
+                (PresetName::new(name).unwrap(), values)
+            })
+            .collect();
+        assert_eq!(fixed.len(), PRESETS.len(), "a name of two rows");
+        assert_eq!(
+            presets(),
+            fixed,
+            "a built-in preset's values are fixed once released: add a preset of a new name instead"
+        );
+    }
+
+    /// The SHA-256 of `bytes` in hex, of no kind and no version: what a golden row
+    /// holds.
+    fn sha256_hex(bytes: &[u8]) -> String {
+        Sha256::digest(bytes)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect()
+    }
+
+    /// What the space extracted of each fixture, by the version of
+    /// [`INTERPRETATION`] it was fixed at, `(version, fixture, sha256)`. Append only:
+    /// a row of a past version is kept, and a change adds the rows of a new version.
+    const EXTRACTED: &[(u32, &str, &str)] = &[
+        (
+            1,
+            "tests/a.rs",
+            "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806",
+        ),
+        (
+            1,
+            "src/a.rs",
+            "99e9fa35de0b6687b5cdeaada35e76052b120043c4bc091fd774bc46b2977ea0",
+        ),
+        (
+            1,
+            "Justfile",
+            "9ea70afe3a659f1803d8d9e5a9d9508bc09eca6b02ac7b28a13f3e28bf0b210a",
+        ),
+        (
+            1,
+            "lines/crlf.txt",
+            "6f4792b265fe72790b344fd3ef5294701d9d087bed9fce815c0f4bbad6d2ed87",
+        ),
+    ];
+
+    /// What each fixture is extracted as now, against the rows of [`EXTRACTED`]:
+    /// every mismatch, a row of each version up to the current one, and a row of
+    /// the current one for each fixture. A fixture of which nothing is extracted is
+    /// no fixture of what is extracted.
+    fn golden_wrongs(extracted: &[(&str, Option<Vec<u8>>)]) -> Vec<String> {
+        let current = INTERPRETATION.get();
+        let mut wrong = Vec::new();
+        let mut now = Vec::new();
+        for (fixture, bytes) in extracted {
+            match bytes {
+                Some(bytes) => now.push((*fixture, sha256_hex(bytes))),
+                None => wrong.push(format!("{fixture:?}: nothing is extracted of it")),
+            }
+        }
+        for version in 1..=current {
+            if !EXTRACTED.iter().any(|(v, _, _)| *v == version) {
+                wrong.push(format!("no row of version {version}: keep the old rows"));
+            }
+        }
+        for (version, fixture, _) in EXTRACTED {
+            if *version > current {
+                wrong.push(format!(
+                    "a row of {fixture:?} of version {version}, past {current}"
+                ));
+            } else if *version == current && !now.iter().any(|(f, _)| f == fixture) {
+                wrong.push(format!(
+                    "a row of version {current} of {fixture:?}, no fixture"
+                ));
+            }
+        }
+        for (fixture, hex) in &now {
+            let row = EXTRACTED
+                .iter()
+                .find(|(v, f, _)| *v == current && f == fixture);
+            match row {
+                Some((_, _, expected)) if *expected == hex.as_str() => {}
+                Some((_, _, expected)) => wrong.push(format!(
+                    "{fixture:?} was {expected}, now: ({current}, {fixture:?}, {hex:?}),"
+                )),
+                None => wrong.push(format!(
+                    "{fixture:?} has no row, now: ({current}, {fixture:?}, {hex:?}),"
+                )),
+            }
+        }
+        wrong
+    }
+
+    /// The fixtures walk the module page, "What is compared": every byte of the
+    /// file, comments, white space and line ends included, whatever its name.
+    #[tokio::test]
+    async fn what_the_file_space_extracts_is_fixed_for_its_interpretation() {
+        let dir = tempfile::tempdir().unwrap();
+        let fixtures = [
+            ("tests/a.rs", "one\n"),
+            ("src/a.rs", "// a comment\nfn  main() {}\n"),
+            ("Justfile", "check:\n"),
+            ("lines/crlf.txt", "one\r\ntwo\r\n"),
+        ];
+        for (at, text) in fixtures {
+            write(dir.path(), at, text).await;
+        }
+        let source = FileSpace::new(dir.path().to_path_buf());
+        let mut extracted = Vec::new();
+        for (at, _) in fixtures {
+            extracted.push((at, source.current(&p(at)).await.unwrap()));
+        }
+        let wrong = golden_wrongs(&extracted);
+        assert!(
+            wrong.is_empty(),
+            "what the file space extracts changed: raise INTERPRETATION and add rows for the new version (keep the old rows)\n{}",
+            wrong.join("\n")
         );
     }
 

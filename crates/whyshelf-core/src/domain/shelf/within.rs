@@ -190,6 +190,7 @@ impl Recorded {
                         docs.insert(doc);
                     }
                     RecordAbout::Records(targets) => next.extend(targets.iter().copied()),
+                    RecordAbout::Approval(approval) => next.push(approval),
                     RecordAbout::Artifact => {}
                 }
             }

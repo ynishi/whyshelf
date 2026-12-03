@@ -35,8 +35,8 @@ use super::state::{ReadWay, Side};
 use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 use crate::domain::shelf::artifact::{
     ArtifactAsks, ArtifactHash, ArtifactKey, ArtifactName, ArtifactReading, ArtifactReadings,
-    Comparison, ContentAddress, NameListing, PrefixAnswers, PrefixAsks, PrefixMove, Renamed,
-    Revision, Selection, SelectionCheck, Space, SpacePrefixes,
+    Comparison, ContentAddress, InterpretationVersion, NameListing, PrefixAnswers, PrefixAsks,
+    PrefixMove, Renamed, Revision, Selection, SelectionCheck, Space, SpacePrefixes,
 };
 use crate::domain::shelf::ledger::{GoneName, SpaceSuggestions};
 use crate::domain::shelf::placement::Placement;
@@ -327,6 +327,9 @@ pub(super) struct FakeShelf {
     /// that reads a side reads at [`Side::Before`]. Every other field is the side
     /// after. With none, the fake reads no state before, and says so.
     pub(super) before: Mutex<Option<FakeBefore>>,
+    /// The version of the interpretation each space says, where a test sets one;
+    /// every other space it offers says the first.
+    pub(super) interpretations: Mutex<BTreeMap<Space, InterpretationVersion>>,
 }
 
 /// The world a [`FakeShelf`] shows at the side before a change.
@@ -438,6 +441,7 @@ impl FakeShelf {
             listings: Mutex::new(BTreeMap::new()),
             listed: Mutex::new(Vec::new()),
             before: Mutex::new(None),
+            interpretations: Mutex::new(BTreeMap::new()),
         }
     }
 
@@ -1274,6 +1278,20 @@ impl ArtifactSource for FakeShelf {
                 means: Some(Propagation::Depends),
             },
         )])
+    }
+
+    fn interpretations(&self) -> BTreeMap<Space, InterpretationVersion> {
+        let set = lock(&self.interpretations).clone();
+        lock(&self.spaces)
+            .iter()
+            .map(|space| {
+                let version = set
+                    .get(space)
+                    .copied()
+                    .unwrap_or(InterpretationVersion::FIRST);
+                (space.clone(), version)
+            })
+            .collect()
     }
 
     async fn resolve(

@@ -1333,6 +1333,12 @@
 //!   judge same <ref>... [--artifact <name>]... [--from <hash>] --reason <text>
 //!                             the edits named keep the meaning: the approvals that pinned the
 //!                             hashes before them hold again, each with a notice
+//!   judge reinterpret [<ref>...] [--actor <name>] [--ran-by <name>]
+//!                             the pins, of the approvals that stand about the documents named
+//!                             (or of every one), whose hash is the same under this version of
+//!                             whyshelf's interpretation as under the older one it was made
+//!                             under, are read as made under this one: one record for each
+//!                             approval, none when nothing is to raise (see "Compatibility")
 //!   judge moved [--prefix] <old> <new> --reason <text>
 //!                             the artifact at the old name is now at the new one: a pin of the
 //!                             old name made before is read as a pin of the new one (with
@@ -1630,8 +1636,8 @@
 //!   say `null`. A record has the key only when there is one, so every other record
 //!   keeps the form, and the hash, it has always had; a whyshelf that does not know
 //!   the key refuses such a record, and its `check` lists it under
-//!   `unreadable_records`; its other commands act as if the record were not there,
-//!   so its `judge` can write over that decision with no warning. A stored record whose `ran_by` is its `actor` is refused
+//!   `unreadable_records` (one of 0.2.0 or before also writes beside it with no
+//!   warning; a later one refuses to, see "Compatibility"). A stored record whose `ran_by` is its `actor` is refused
 //!   in the same way, never read as one name. It is told and nothing more: who may decide, who has read a
 //!   document, what an approval would repeat, what an actor declared and the runs
 //!   `stats` counts are all read from the actor alone. Like the actor, it is as
@@ -1671,7 +1677,7 @@
 //! |---|---|
 //! | 0 | the answer was given |
 //! | 1 | `check` found something wrong, `map`, `cover` or `unlinked` was given a declaration that cannot be used, `stale --exit-code` found an approval that does not hold or one that stands on a name that cannot be told now, the gate of `impact --within --exit-code` did not pass (its rule is on the page of `whyshelf_core::domain::shelf::within`), `fmt --check` found a file not in the form (one it would write, or one it would leave alone), or a rule of the model refused the judgement (nothing was written; for `judge same`, a document that is not valid, an edit pinned under a link that no longer writes the name or by a document that is not valid, or a pinned hash with nothing behind it now or that cannot be told now; for `judge moved`, something still at the old name, nothing at the new one, or a name that cannot be told now (with `--prefix`, any name under the prefix of that kind, each listed in `refused`, and a name an adapter gave no answer for); for `judge exempt`, a document whose file is invalid, or an artifact when the names its link's selection takes cannot all be listed; a document no file carries is a reference that names no document, exit 2, even when an exemption of it stands; for `rekey`, files that could not be read and may write the key or link to it, a file whose identity cannot be told, a file `fmt` would leave alone, or files that would not read as planned, a file changed since the first reading among them, each listed in `problems`) |
-//! | 2 | the request is wrong: bad arguments, a reference that names nothing, more than one document, an unknown book (in a reference, `unlinked --book` or `status --book`) or a key its grammar refuses, a `status` filter that is no request (a `--standing` that is no standing, a `--readers` that is no count of readers, a `--where` with no `=` or with an empty value, a field no book declares, a value no book that declares the field reads, a field asked with `--where` or `--with` and with `--without`, or a `--without` of a field that every book declaring it requires, of the books asked when any are and one of them declares it), an `fmt --drop` with an empty name, with `id` or `key`, or with a name every book declares, a declaration that cannot be used, `get --approved` / `diff` of a document no approval stands about, a `--successor` that does not take the place of the document deprecated, for `new` a key that is taken, a book of slugs with no `--key`, entries the book refuses, a file already at the path, or a path the range of the book does not take (`include`, `exclude`), for `init` anything at the declaration's path, another file's of the template or a document's, a file that already writes a key the template gives, a declaration template that is not sound, or a file that came to be at a path between the look and the write, for `judge same` a name no valid document links (one only a document not valid links, or whose link dropped it, among them) or one linked in two spaces, a `--from` hash nothing pinned, several earlier hashes and none named, a pin whose comparison changed, nothing to declare (no pin of the name holds a hash, whatever is there now), or an edit the actor already declared, which awaits another name, for `judge moved` two names that are one, an old name no pin of an approval that stands is read as now (one only a link writes, or one already moved away), or pins read as it in two spaces (with `--prefix`, two prefixes that are one, a prefix no pinned name of any space is under, or only names no space can write under the new prefix, each listed in `refused`), for `judge exempt` a `--from` that is no `<book>.<link>` or no covering link into the document's book (not declared, declared with no cover, or into another book), a document the link reaches now or one decided against (an exemption unneeded at once), or a document an exemption already exempts from it (with `--artifact`: a `--from` that is no link to artifacts with a `cover`, a name its selection does not take now, or one a document reaches or already exempt, and, with `--artifact` together with document references, bad arguments), for `cover` a `--link` that is no covering link to artifacts, for `judge withdraw` an id that is no decision or declaration, or one already withdrawn, and for `rekey` a document no file carries or that is not one file with an identity and a key that read, a new key that is taken or that the book refuses, a book with no next key, a new file the range of the book does not take, a word for a document that writes no key in a link or two words for one, a document that writes the old key in a link and that no approval and no word decides, or whose word is against its approval (every one is listed in `problems`), a file already at the new file, or a file that is no longer what was read when it is written over (one changed before, between the two readings, is exit 1) |
+//! | 2 | the request is wrong: for every command that reads the ledger, a pin made under a version of whyshelf's interpretation newer than this whyshelf knows, and for every `judge`, a record of the ledger of a newer form than it reads (install a newer whyshelf; see "Compatibility"); bad arguments, a reference that names nothing, more than one document, an unknown book (in a reference, `unlinked --book` or `status --book`) or a key its grammar refuses, a `status` filter that is no request (a `--standing` that is no standing, a `--readers` that is no count of readers, a `--where` with no `=` or with an empty value, a field no book declares, a value no book that declares the field reads, a field asked with `--where` or `--with` and with `--without`, or a `--without` of a field that every book declaring it requires, of the books asked when any are and one of them declares it), an `fmt --drop` with an empty name, with `id` or `key`, or with a name every book declares, a declaration that cannot be used, `get --approved` / `diff` of a document no approval stands about, a `--successor` that does not take the place of the document deprecated, for `new` a key that is taken, a book of slugs with no `--key`, entries the book refuses, a file already at the path, or a path the range of the book does not take (`include`, `exclude`), for `init` anything at the declaration's path, another file's of the template or a document's, a file that already writes a key the template gives, a declaration template that is not sound, or a file that came to be at a path between the look and the write, for `judge same` a name no valid document links (one only a document not valid links, or whose link dropped it, among them) or one linked in two spaces, a `--from` hash nothing pinned, several earlier hashes and none named, a pin whose comparison changed or whose hash was made under an older version of whyshelf's interpretation, nothing to declare (no pin of the name holds a hash, whatever is there now), or an edit the actor already declared, which awaits another name, for `judge moved` two names that are one, an old name no pin of an approval that stands is read as now (one only a link writes, or one already moved away), or pins read as it in two spaces (with `--prefix`, two prefixes that are one, a prefix no pinned name of any space is under, or only names no space can write under the new prefix, each listed in `refused`), for `judge exempt` a `--from` that is no `<book>.<link>` or no covering link into the document's book (not declared, declared with no cover, or into another book), a document the link reaches now or one decided against (an exemption unneeded at once), or a document an exemption already exempts from it (with `--artifact`: a `--from` that is no link to artifacts with a `cover`, a name its selection does not take now, or one a document reaches or already exempt, and, with `--artifact` together with document references, bad arguments), for `cover` a `--link` that is no covering link to artifacts, for `judge withdraw` an id that is no decision or declaration, or one already withdrawn, and for `rekey` a document no file carries or that is not one file with an identity and a key that read, a new key that is taken or that the book refuses, a book with no next key, a new file the range of the book does not take, a word for a document that writes no key in a link or two words for one, a document that writes the old key in a link and that no approval and no word decides, or whose word is against its approval (every one is listed in `problems`), a file already at the new file, or a file that is no longer what was read when it is written over (one changed before, between the two readings, is exit 1) |
 //! | 3 | the run failed: a file could not be read, written or put on disk (for `new`, `init` and `rekey`, part way too: the files written, or for `rekey` those not put back, are listed), or a template `init` ships cannot be read |
 //!
 //! `status` answers `{"docs", "filters", "health"}`: the documents that pass the
@@ -1946,6 +1952,35 @@
 //! word against an approval, each file that could not be read, and each difference
 //! between the files and the plan; a refusal that lists none says all in `messages`.
 //!
+//! ## Compatibility
+//!
+//! A whyshelf reads all that an earlier release wrote: the declaration, the
+//! documents and the ledger. Its own answer about content changes only when a version
+//! of its interpretation goes up: what it takes a document's hash to be (the
+//! document's), what the adapter of a space takes out of an artifact (each space's),
+//! and how a comparison counts it (each comparison's). Each pin keeps the versions its
+//! hash was made under, in the key `interpretation`, written only when one is not the
+//! first (`1`), so a record of the first versions keeps the form it has always had.
+//! A pin whose hash differs and was made under an older version is a cause of its own,
+//! `self_reinterpreted`, `upstream_reinterpreted` or `artifact_reinterpreted` (stale):
+//! whether the content changed too cannot be told, so it is read (`diff`) and
+//! approved again. A pin whose hash is the same under the newer version still holds,
+//! and `check` counts such pins in a warning; `judge reinterpret` raises them, one
+//! record for each approval, which `judge withdraw` takes back like any other. The
+//! content another program makes (the HTML of rustdoc, say) is outside these versions:
+//! its changes are told as edits, as before.
+//!
+//! A whyshelf refuses what is newer than it: a pin made under a version of its
+//! interpretation it does not know stops every command that reads the ledger, and a
+//! record of a form it does not read (a key, a kind or a hash prefix it does not
+//! know) stops every `judge`, both exit 2, naming them, while the reading commands
+//! list such a record under `unreadable_records` and answer. The remedy is a newer
+//! whyshelf, never an edit of the records by hand. A whyshelf of 0.2.0 or before
+//! takes a record with the key `interpretation` as a record it cannot read, and its
+//! `judge` writes beside it with no warning; so the first version that goes up does
+//! so in a release after one that knows the key. A release that raises any version is
+//! a minor one, and the changelog says which, under "Interpretations".
+//!
 //! ## For implementers of the ports
 //!
 //! `ShelfRead` has a port more, `type Moves: MoveSource` with `fn moves()`, which
@@ -1962,6 +1997,13 @@
 //! byte: `rekey` removes the file it made again, when it stops, by comparing it with the
 //! text it took before. A type of your own that implements these traits does not build
 //! until it implements them: a breaking change of the library, before 1.0.
+//!
+//! The versions of interpretation (see "Compatibility") need two methods more:
+//! `SpaceAdapter` has `interpretation` (the version of what the adapter takes out of
+//! what it reads; raise it whenever that changes), and `ArtifactSource` has
+//! `interpretations` (the version of each space it reads, as its adapters say). A
+//! type of your own that implements these traits does not build until it implements
+//! them: a breaking change of the library, before 1.0.
 //!
 //! ## Not yet in books
 //!

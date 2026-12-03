@@ -109,6 +109,7 @@ fn a_pin_that_writes_bytes_or_no_comparison_is_refused() {
         Record::from_canon(&with_pin(&record, |pin| {
             pin.insert("compare".to_owned(), compare);
         }))
+        .map_err(|form| form.problem().clone())
     };
     let bytes = set(Canon::map([
         ("kind", Canon::str("bytes")),
@@ -150,7 +151,7 @@ fn a_pin_that_writes_bytes_or_no_comparison_is_refused() {
         ("case", Canon::str("fold")),
     ]));
     assert!(
-        matches!(&extra, Err(RecordProblem::ExtraKey { key }) if key == "case"),
+        matches!(&extra, Err(RecordProblem::UnknownKey { key }) if key == "case"),
         "{extra:?}"
     );
     assert!(set(Canon::str("lines")).is_err());

@@ -1,0 +1,84 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:dbb247b71d8fb4365a43a32e7cb46345922dfa7d140fe49268e223394014d2c9",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/new_tests.rs::an_entry_with_plus_equals_is_one_item_as_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a1c98c6a25f3f39b349f256cdfd7b6c2592e416319a700a1ebeea17276668f57",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/new_tests.rs::plus_equals_with_no_name_is_refused_and_a_value_may_hold_equals",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2c35134a86c8d6ff305cdb1510ce43f5e01561126b237155d441b7a353029577",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::an_item_for_a_field_that_is_no_list_is_a_request_error_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:697c9b66ee9f77331d15e99a8907a8cac9ce727019f425ebddaf4ef49c822dbc",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::an_item_for_a_link_is_a_key_trimmed_and_an_empty_item_is_an_item_blank",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fe6d96a9f55c5a28c4600030255fb62c4838f4ae8af4839198e769458310ab1a",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::an_item_keeps_its_commas_and_follows_the_split_items_in_order",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7364cbc717ee5e7def57703ef6f4ce608fb87061d5770cece840f3da1baf7167",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::an_item_of_nothing_for_a_list_field_is_an_item_blank_after_the_items_before_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5e5cc6bd6685bb8b401975308a6f8cca4f56142f9bcd06aacad8fd9a1b565dc2",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::items_alone_make_the_list",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796287530693,
+  "expires": null,
+  "frame": [
+    {
+      "address": "0d523c0e6b5d7eb05e55bfea2ce892ebc4a70ea1",
+      "hash": "sha256:db53c5c3cfd6a4800cfb2a2b2c50b05e6e86ff1a553329fdcbdd5ee96a09a95b",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "24"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c4e9-62d4-72e8-bf6a-0b974af9ea91"
+    }
+  ],
+  "id": "01a23b14-c47e-73a2-9c23-44e4db53e50e",
+  "kind": "decision",
+  "reason": "For #231, after the independent design review and the code review: whyshelf keeps a version of each interpretation by which it makes a hash (the document, each comparison, each space), F-95, REQ-46 and DEC-117 say why and how, DEC-10, DEC-53, DEC-87, DEC-88 and DEC-98 are amended to it, and V-147 and V-148 name the tests that hold it; the tests the other verifications name pass, changed only to the new shapes of pins and drift, so what they verify holds as before",
+  "revision": "7dedaa49c63b45c3bbf9af19d348e6457c8c68b4",
+  "seen": "sha256:f8593e8c1813914e08c3dafc6c23e280a95b37dd0fec3f2d7c4f548a27c059c3",
+  "seen_address": "e639c69b4d0347d4d7e37a2ed91817146a12faf2",
+  "subject": "01a1c4e9-6379-7470-911e-6db69d926799",
+  "v": 1,
+  "verb": "approve"
+}

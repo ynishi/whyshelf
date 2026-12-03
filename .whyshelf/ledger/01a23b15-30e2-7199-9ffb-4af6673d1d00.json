@@ -1,0 +1,33 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796287530693,
+  "expires": null,
+  "frame": [
+    {
+      "address": "2936753c71c7892099d5e2fa4797aeebb2238495",
+      "hash": "sha256:3234429107847dbdfbaaf7d83b0e3fe21fbaebc36d66666351e9330cb00868e6",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "87"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f4bf-5189-737a-a97c-8476d0a93246"
+    }
+  ],
+  "id": "01a23b15-30e2-7199-9ffb-4af6673d1d00",
+  "kind": "decision",
+  "reason": "For #231, after the independent design review and the code review: whyshelf keeps a version of each interpretation by which it makes a hash (the document, each comparison, each space), F-95, REQ-46 and DEC-117 say why and how, DEC-10, DEC-53, DEC-87, DEC-88 and DEC-98 are amended to it, and V-147 and V-148 name the tests that hold it; the tests the other verifications name pass, changed only to the new shapes of pins and drift, so what they verify holds as before",
+  "revision": "7dedaa49c63b45c3bbf9af19d348e6457c8c68b4",
+  "seen": "sha256:85cdfe9cce37b05215d43816227d750ea70e71053de061bda46e085d375c355e",
+  "seen_address": "89a79208b6840963bdf4e6a2e2b447ba6e11ed68",
+  "subject": "01a1f4c1-6506-7136-8b23-45b071dd81c5",
+  "v": 1,
+  "verb": "approve"
+}

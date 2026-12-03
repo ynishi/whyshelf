@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:395b3628914fc6e9bf47d2c1db45503d5a3d91ab0d9d0f93d6c66fce354ced5a",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/answers.rs::a_pin_of_a_newer_interpretation_is_refused_by_check_stale_and_judge_with_exit_2",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:82e301095d1b846a7c396ad5563d7ebefd986f63a2a4e740caf8fdd2463dd1a9",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/answers.rs::a_record_of_a_newer_form_stops_judge_with_exit_2_and_stale_still_answers",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9c3dc456ac522e86fa12870e7863c6af8950642c55277e4d015f3e0cd13afce2",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/answers.rs::an_approval_of_the_first_interpretation_writes_no_interpretation_key",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e36039bb7e64b89e5927683ef1d1043bd992b52c025b250caf5441403ac76bbc",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/answers.rs::judge_reinterpret_with_nothing_to_raise_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796287530693,
+  "expires": null,
+  "frame": [
+    {
+      "address": "1da49e11e9aaacaee56c3f98245330f8291fbb9b",
+      "hash": "sha256:a39f1f621b5e15107769f0a6978f51f34e8a79652fe9fefa74cf1d9ef4cd4756",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "117"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a221c7-6b1b-7014-bd12-a2c1a4f7093b"
+    }
+  ],
+  "id": "01a23b15-7ed3-72e9-b424-aaad052c2bfa",
+  "kind": "decision",
+  "reason": "For #231, after the independent design review and the code review: whyshelf keeps a version of each interpretation by which it makes a hash (the document, each comparison, each space), F-95, REQ-46 and DEC-117 say why and how, DEC-10, DEC-53, DEC-87, DEC-88 and DEC-98 are amended to it, and V-147 and V-148 name the tests that hold it; the tests the other verifications name pass, changed only to the new shapes of pins and drift, so what they verify holds as before",
+  "revision": "7dedaa49c63b45c3bbf9af19d348e6457c8c68b4",
+  "seen": "sha256:c26f6736cc00c6d0170a56d4a48382735c00c3aa2a4f70bdaff710a0a98fc471",
+  "seen_address": "ac5e5ae00340216f4488c2555f971dbc07211d53",
+  "subject": "01a221c7-6b1b-7014-bd12-a2c25d8e1f06",
+  "v": 1,
+  "verb": "approve"
+}

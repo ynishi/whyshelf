@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796287530693,
+  "expires": null,
+  "frame": [],
+  "id": "01a23b15-76c3-72c0-a61e-d3b188d147aa",
+  "kind": "decision",
+  "reason": "For #231, after the independent design review and the code review: whyshelf keeps a version of each interpretation by which it makes a hash (the document, each comparison, each space), F-95, REQ-46 and DEC-117 say why and how, DEC-10, DEC-53, DEC-87, DEC-88 and DEC-98 are amended to it, and V-147 and V-148 name the tests that hold it; the tests the other verifications name pass, changed only to the new shapes of pins and drift, so what they verify holds as before",
+  "revision": "7dedaa49c63b45c3bbf9af19d348e6457c8c68b4",
+  "seen": "sha256:811e8489df160845b4106896cc8194ddc3762da03a17a3872a91717089e4cfa0",
+  "seen_address": "25f8010f8531e7373c7fe3f466aa87a301c6e64c",
+  "subject": "01a221c7-6b1b-7014-bd12-a2bf0e3a5c71",
+  "v": 1,
+  "verb": "approve"
+}

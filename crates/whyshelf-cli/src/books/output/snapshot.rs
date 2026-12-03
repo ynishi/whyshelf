@@ -185,7 +185,9 @@ impl Namer<'_> {
 /// `unknown`.
 fn now_word(drift: &ArtifactChange<std::convert::Infallible>) -> &'static str {
     match drift {
-        ArtifactChange::Content(Edit::Same { .. } | Edit::Edited { .. })
+        ArtifactChange::Content(
+            Edit::Same { .. } | Edit::Reinterpreted { .. } | Edit::Edited { .. },
+        )
         | ArtifactChange::Arrived { .. } => "present",
         ArtifactChange::Content(Edit::KeptMeaning { declared, .. }) => match *declared {},
         ArtifactChange::Gone { .. } | ArtifactChange::StillAbsent => "absent",

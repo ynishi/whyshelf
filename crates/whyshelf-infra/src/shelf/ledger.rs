@@ -161,7 +161,7 @@ pub fn decode(bytes: &[u8]) -> Result<Record, UnreadableWhy> {
     let canon = from_json(value).map_err(|NotCanon::Float { number }| UnreadableWhy::NotWhole {
         number: number.to_string(),
     })?;
-    Record::from_canon(&canon).map_err(UnreadableWhy::NotARecord)
+    Record::from_canon(&canon).map_err(UnreadableWhy::from)
 }
 
 /// The JSON form of a canonical value.
@@ -449,6 +449,306 @@ mod tests {
                 .unwrap()
                 .hash()
         );
+    }
+
+    /// Files of this repository's own ledger as they were at the tags v0.1.0 and
+    /// v0.2.0, byte for byte but for the actor, one of each kind and form there, the
+    /// smallest; each named by its tag and its file under `.whyshelf/ledger`. The same
+    /// records, as canonical values, are read by the tests of the ledger of the core.
+    const RELEASED_FILES: &[(&str, &str)] = &[
+        // v0.1.0, an approval of no frame.
+        (
+            "v0.1.0 01a1c3ab-b4ed-73a3-b256-57a0410ebfa4.json",
+            r##"{
+  "actor": "A Maintainer",
+  "at": 1794284172507,
+  "expires": null,
+  "frame": [],
+  "id": "01a1c3ab-b4ed-73a3-b256-57a0410ebfa4",
+  "kind": "decision",
+  "reason": "First decisions of whyshelf's own requirements, kept in the repo.",
+  "seen": "sha256:923dcd6d7517e77750bd2d9a4bec0e40b52029d52b169932ec2d9fd5709cf308",
+  "subject": "01a1c332-342c-7260-9bfe-75a7d05fe5aa",
+  "v": 1,
+  "verb": "approve"
+}
+"##,
+        ),
+        // v0.1.0, a deprecation.
+        (
+            "v0.1.0 01a1c568-14a7-7387-b161-181cf26f796d.json",
+            r##"{
+  "actor": "A Maintainer",
+  "at": 1794313294995,
+  "id": "01a1c568-14a7-7387-b161-181cf26f796d",
+  "kind": "decision",
+  "reason": "Split into DEC-34 and DEC-35, one rule each (#30)",
+  "seen": "sha256:641f5c05a7e145247080920deb93e9144c6d7f9513cf9f17ba699fd8e3f2ba36",
+  "subject": "01a1c4ba-1504-776c-973e-60e3911490da",
+  "v": 1,
+  "verb": "deprecate"
+}
+"##,
+        ),
+        // v0.1.0, the same meaning of a file, named by `path`.
+        (
+            "v0.1.0 01a1c43e-b621-71b5-a88d-d335a045307b.json",
+            r##"{
+  "actor": "A Maintainer",
+  "at": 1794293806607,
+  "from": [
+    "sha256:4df59e31254091f5f8586bc0d926dc284a681cf204e473edf08c7547cef56e97"
+  ],
+  "id": "01a1c43e-b621-71b5-a88d-d335a045307b",
+  "kind": "same_meaning",
+  "reason": "A match arm of a test helper also names the new kind of record; what the tests check is unchanged",
+  "subject": {
+    "kind": "artifact",
+    "path": "crates/whyshelf-core/src/app/shelf/artifact_tests.rs"
+  },
+  "to": "sha256:fd77bd033d5b7b6650f844ac08d7207dfed5d7e4eb6f7b0a79d232c5579897cc",
+  "v": 1
+}
+"##,
+        ),
+        // v0.1.0, an approval that pins a file by `path`.
+        (
+            "v0.1.0 01a1c4cb-ce2b-7120-99e6-86600c40b747.json",
+            r##"{
+  "actor": "A Maintainer",
+  "artifacts": [
+    {
+      "address": "fb5d348ec63da10c858dfc33c6613ab174bf2972",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:8933bae4f557ee88e3bebc58cf33cd0256916b048e0f40a67056055e3cb59b96",
+      "link": "tests",
+      "path": "crates/whyshelf-core/tests/architecture.rs",
+      "state": "present"
+    }
+  ],
+  "at": 1794303051580,
+  "expires": null,
+  "frame": [
+    {
+      "address": "5edc41db98e0c4cc578c9cedb438a41761e27bf3",
+      "hash": "sha256:d45c66e275347ed5324362e6c7c3dc4fb996d7eff1f733e376cba2412b0d3968",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "22"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c4ba-155d-70fa-a267-9044c79b42b7"
+    }
+  ],
+  "id": "01a1c4cb-ce2b-7120-99e6-86600c40b747",
+  "kind": "decision",
+  "reason": "Corrected to what the code does after an independent review of the books; the tests the verifications link were added or extended; just check green",
+  "revision": "18e7dd8a358adf08304029589fea61bafcf667d4",
+  "seen": "sha256:5500a43d22b6d47a5b328e9a6738b1cbae00244d74520ea548c452b666dc21a0",
+  "seen_address": "3a8e55a1f5de7df17e480ead442500bcdfde6e52",
+  "subject": "01a1c4ba-1c7a-7445-809d-046cf7ef0267",
+  "v": 1,
+  "verb": "approve"
+}
+"##,
+        ),
+        // v0.1.0, an approval that pins a file by `space` and `name`.
+        (
+            "v0.1.0 01a1c69a-2680-743e-a25b-1c550c7f2b22.json",
+            r##"{
+  "actor": "A Maintainer",
+  "artifacts": [
+    {
+      "address": "7c6852bdc83da8ae463d8f1c1ae1c9872182beb0",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7592ec6ce2c729c0508a4355a5a396159c848b21baed990911634a7fa34937b2",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/tests/command_line.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1794333352480,
+  "expires": null,
+  "frame": [
+    {
+      "address": "bac0999d408e1c279c43992dc2812b698e24ee5e",
+      "hash": "sha256:44384a821945e1074a5299e54915512c9d2efa8056b2084c043799d3730012e8",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "47"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c64b-b4b9-723c-b0d7-3a6afd9617d3"
+    }
+  ],
+  "id": "01a1c69a-2680-743e-a25b-1c550c7f2b22",
+  "kind": "decision",
+  "reason": "Restated for the strength of cover and shared tests changed for #49; checked by a blind review",
+  "revision": "18b77b51c1ecaccbefc3eddb6e377e0f88b6862d",
+  "seen": "sha256:369627b5475f54d9bd6245ab57dd846c31e7c93140b274895ccd16a21b36e69d",
+  "seen_address": "87a623d701aae83ef2376f453517d3817fc402aa",
+  "subject": "01a1c64b-b9cd-7146-b41d-df0d32fecbb3",
+  "v": 1,
+  "verb": "approve"
+}
+"##,
+        ),
+        // v0.2.0, an approval of no frame, with a revision and the address of what
+        // was seen.
+        (
+            "v0.2.0 01a210e5-29be-766d-9cc7-60d9c02205c7.json",
+            r##"{
+  "actor": "A Maintainer",
+  "at": 1795579780085,
+  "expires": null,
+  "frame": [],
+  "id": "01a210e5-29be-766d-9cc7-60d9c02205c7",
+  "kind": "decision",
+  "reason": "#120 stage R, batch over the core domain: the findings of the batch, measured on its branch",
+  "revision": "ee3f8544e23d045665d55f4caa525897016356d5",
+  "seen": "sha256:c7af556be38585b1d6f750ed5e7f03f1ec7f87da78bb40c7ec8a864fb25f0845",
+  "seen_address": "3421f3de0b0c3a0d7a4d602f92b7c68ce4bcd37e",
+  "subject": "01a210e4-99ef-744d-8c70-4aa0f9c604e3",
+  "v": 1,
+  "verb": "approve"
+}
+"##,
+        ),
+        // v0.2.0, the same meaning of a file, named by `space` and `name`.
+        (
+            "v0.2.0 01a1f672-3b74-71c1-a9e4-0b07444af6ba.json",
+            r##"{
+  "actor": "A Maintainer",
+  "at": 1795136043828,
+  "from": [
+    "sha256:2076f40100fafda92b60cfe104fd9eb545ea8e7c85b92a2d24e183b3545e465d"
+  ],
+  "id": "01a1f672-3b74-71c1-a9e4-0b07444af6ba",
+  "kind": "same_meaning",
+  "reason": "The split of #107 moved the answer types of output.rs into child modules unchanged (their fields, order and docs); schemas, versioned, FORMAT_VERSION and the inline test stay in output.rs, byte for byte the same",
+  "subject": {
+    "kind": "artifact",
+    "name": "crates/whyshelf-cli/src/books/output.rs",
+    "space": "file"
+  },
+  "to": "sha256:5d2105fb35ac9ee9a940a6cde1eb7585735ed9111b069c5b650ff2f10e30ce41",
+  "v": 1
+}
+"##,
+        ),
+        // v0.2.0, an exemption.
+        (
+            "v0.2.0 01a210e4-3128-734d-8b26-14319701cb75.json",
+            r##"{
+  "actor": "A Maintainer",
+  "at": 1795579714346,
+  "book": "verification",
+  "id": "01a210e4-3128-734d-8b26-14319701cb75",
+  "kind": "exempt",
+  "link": "cases",
+  "reason": "These source files of the core domain hold no test: rust-test cannot list them whole only for the derive of thiserror's Error, and no verification names them as evidence of their own; the exemption stands only while no test is found in them (DEC-112)",
+  "subject": {
+    "name": "crates/whyshelf-core/src/domain/error.rs",
+    "space": "file"
+  },
+  "v": 1
+}
+"##,
+        ),
+        // v0.2.0, an approval that pins a test of the space `rust-test`, with no
+        // comparison and no address.
+        (
+            "v0.2.0 01a2108b-9867-73b8-8f53-2041101ada8f.json",
+            r##"{
+  "actor": "A Maintainer",
+  "artifacts": [
+    {
+      "hash": "sha256:cadb2a8f483f35def74de63b56f01fcd88b66675389a165b06777693a0232107",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/repository_ledger.rs::the_repository_s_ledger_reads_with_no_unreadable_record_and_no_problem",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1795573898337,
+  "expires": null,
+  "frame": [
+    {
+      "address": "e4894a2b3e0e23aa63e7a3936ccc1ddaf023bd48",
+      "hash": "sha256:728a8801003dacb50886f495ac9a9d364b391f894c9a8a5f95e67250e8a23e73",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "46"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c60b-bf0d-70d9-a6b0-d454e6662c4d"
+    }
+  ],
+  "id": "01a2108b-9867-73b8-8f53-2041101ada8f",
+  "kind": "decision",
+  "reason": "#120 stage R, batch over the end-to-end tests: the test files named whole under tests are named instead by their tests under cases, each test where the body says what it shows, the shared helper named whole where a file uses it; blind review by Opus (from the issue and the change only) read each test against the body; no must-fix, its points fixed",
+  "revision": "5080ddd16f0d664881ac84c24cbaf2c5bc3c8cc5",
+  "seen": "sha256:0c7448460969b5289f1bf1e6a8b0b35790bbecc2c8d6e7df32c4f67b23e7fe6c",
+  "seen_address": "aed7f7e6478bd438a049030acdf69b1dfeff321f",
+  "subject": "01a1c765-2707-72a5-97a0-25758305061d",
+  "v": 1,
+  "verb": "approve"
+}
+"##,
+        ),
+    ];
+
+    #[test]
+    fn files_written_by_v0_1_0_and_v0_2_0_read_as_records() {
+        use whyshelf_core::domain::hash::{ContentHash, HashKind};
+
+        for (file, text) in RELEASED_FILES {
+            let record = decode(text.as_bytes()).unwrap_or_else(|why| panic!("{file}: {why:?}"));
+            let stored = from_json(serde_json::from_str::<Value>(text).unwrap()).unwrap();
+            // Its canonical form is the stored one, so its hash is unchanged.
+            assert_eq!(record.to_canon(), stored, "{file}");
+            assert_eq!(
+                *record.hash().hash(),
+                ContentHash::of(HashKind::ShelfJudgement, &stored),
+                "{file}"
+            );
+            // And the file this program would write for it is the file, byte for byte.
+            let mut written = serde_json::to_string_pretty(&to_json(&record.to_canon())).unwrap();
+            written.push('\n');
+            assert_eq!(written, *text, "{file} would be written otherwise");
+        }
     }
 
     #[test]

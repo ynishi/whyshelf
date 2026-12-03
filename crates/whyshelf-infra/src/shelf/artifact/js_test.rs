@@ -368,8 +368,8 @@ use whyshelf_core::domain::error::ValueError;
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec};
 use whyshelf_core::domain::shelf::artifact::{
-    ArtifactName, ArtifactReading, Comparison, PrefixMove, SpaceAsks, SpacePrefixes, SpaceReadings,
-    SpaceRenamed,
+    ArtifactName, ArtifactReading, Comparison, InterpretationVersion, PrefixMove, SpaceAsks,
+    SpacePrefixes, SpaceReadings, SpaceRenamed,
 };
 use whyshelf_core::domain::shelf::placement::Placement;
 use whyshelf_core::domain::shelf::schema::{BuiltinPresets, PresetName, PresetValues, Propagation};
@@ -385,6 +385,11 @@ pub const JS_TEST_SPACE: &str = "js-test";
 
 /// The name of the preset this adapter offers.
 pub const JS_TEST_PRESET: &str = "js-test";
+
+/// The version of what this space extracts of a name, the text of a test call,
+/// before a comparison makes a hash of it: raised when that changes (the golden test
+/// of this module fixes it).
+const INTERPRETATION: InterpretationVersion = InterpretationVersion::FIRST;
 
 /// The most bytes of a file read: the largest file the space `file` reads when it
 /// searches for moves ([`ScanLimits::file_bytes`](super::file::ScanLimits::file_bytes));
@@ -598,6 +603,10 @@ impl SpaceAdapter for JsTestSpace {
 
     fn presets(&self) -> BuiltinPresets {
         presets()
+    }
+
+    fn interpretation(&self) -> InterpretationVersion {
+        INTERPRETATION
     }
 
     async fn resolve(&self, side: Side, asks: &SpaceAsks) -> Result<SpaceReadings, JsTestError> {
@@ -3054,6 +3063,7 @@ impl Lexed<'_> {
 mod tests {
     use std::path::Path;
 
+    use sha2::{Digest, Sha256};
     use whyshelf_core::domain::shelf::artifact::{ArtifactState, NamePrefix, Untold};
 
     use whyshelf_core::domain::nonempty::NonEmptySet;
@@ -3359,6 +3369,237 @@ test('a \\ b', () => {});
         );
         assert_eq!(MAX_FILE_BYTES, ScanLimits::default().file_bytes);
         assert_eq!(std::mem::size_of::<Token>(), 12);
+    }
+
+    /// The built-in presets of the space as released, `(name, space, compare,
+    /// ignore, means)`: a row is never changed, and a preset of a new name adds one.
+    type PresetRow = (
+        &'static str,
+        &'static str,
+        &'static str,
+        Option<&'static [&'static str]>,
+        Propagation,
+    );
+    const PRESETS: &[PresetRow] = &[("js-test", "js-test", "bytes", None, Propagation::Depends)];
+
+    #[test]
+    fn the_built_in_presets_of_js_test_keep_their_values() {
+        let fixed: BuiltinPresets = PRESETS
+            .iter()
+            .map(|(name, space, compare, ignore, means)| {
+                let values = PresetValues {
+                    space: Some((*space).to_owned()),
+                    compare: Some((*compare).to_owned()),
+                    ignore: ignore.map(|i| i.iter().map(|p| (*p).to_owned()).collect()),
+                    means: Some(*means),
+                };
+                (PresetName::new(name).unwrap(), values)
+            })
+            .collect();
+        assert_eq!(fixed.len(), PRESETS.len(), "a name of two rows");
+        assert_eq!(
+            presets(),
+            fixed,
+            "a built-in preset's values are fixed once released: add a preset of a new name instead"
+        );
+    }
+
+    /// The SHA-256 of `bytes` in hex, of no kind and no version: what a golden row
+    /// holds.
+    fn sha256_hex(bytes: &[u8]) -> String {
+        Sha256::digest(bytes)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect()
+    }
+
+    /// What the space extracted of each fixture, by the version of
+    /// [`INTERPRETATION`] it was fixed at, `(version, fixture, sha256)`. Append only:
+    /// a row of a past version is kept, and a change adds the rows of a new version.
+    const EXTRACTED: &[(u32, &str, &str)] = &[
+        (
+            1,
+            "tests/basket.test.ts::basket::adds an item",
+            "30a247a80462546bbb7d26d82378a6dbe571822b871e8cbc33ee6dcdcfe8b454",
+        ),
+        (
+            1,
+            "tests/basket.test.ts::basket::keeps the order",
+            "653681d48238ca6ee1ed8a9f3b8ebb2f266c350e287a02b4daecbac424fa59e2",
+        ),
+        (
+            1,
+            "tests/basket.test.ts::basket::nested::is skipped",
+            "c1309c7c99d1481c7b87b30b4f2ecbaa539beb6c7067def7184f310487ae6a1a",
+        ),
+        (
+            1,
+            "tests/basket.test.ts::basket::nested::runs at once",
+            "8f7a743974532df30125e2a9822852d27696c98b2ebd7fed9a1846f2a9dbb56b",
+        ),
+        (
+            1,
+            "tests/basket.test.ts::basket::nested::unless on CI",
+            "9d28d553013b826108f6c6c36b86f78c926a5e193988eab8dab05bd521915105",
+        ),
+        (
+            1,
+            "tests/basket.test.ts::basket::nested::only when run",
+            "d6d51b6d06a27250ff7cee7bd9dcdc23a6e0c310e3e8459a273e5f4180792b28",
+        ),
+        (
+            1,
+            "tests/basket.test.ts::basket::nested::is to do",
+            "b7216d4d9d1009a5b87cd0a816866b409000883d83f7c6397e8f2f75daf55e16",
+        ),
+        (
+            1,
+            "tests/basket.test.ts::Cart A B \"q\"",
+            "2cbd4697911b89ebe2f63baa2c90c695b1878557fe511a6babd303e530ba6a3d",
+        ),
+        (
+            1,
+            "tests/basket.test.ts::a \\\\ b",
+            "a425b9bd8c1d20f61af7ddf5caa773582f3730ce1c06ef9a316fe6654d6919e8",
+        ),
+        (
+            1,
+            "src/a.test.ts::one",
+            "00660ece56c2222c4134d03c65b34a8c66dae4c1cce3feec33395d49f9074c1d",
+        ),
+        (
+            1,
+            "src/a.test.ts::group::inner",
+            "cca2a0ed14bdcf7fe1c9ebbaee2872917ae697d05eab68a9c8405d0cb314d6e4",
+        ),
+        (
+            1,
+            "src/a.test.ts::twin",
+            "516c5adedd12cf70356649035f8625313d695055a5a1c510297388c2721a92d3",
+        ),
+        (
+            1,
+            "src/a.test.ts::a:b",
+            "203ae48216bbf0e8c992859966ed92e7f78e00b1247cee4106262d18ea2a011c",
+        ),
+        (
+            1,
+            "twins.test.ts::a",
+            "040bd5d33dff5d648da40f12e6ade2f2795529dc1b0765fbb62404fdc0887e62",
+        ),
+        (
+            1,
+            "lines.test.ts::t",
+            "ce4c69d74c822ab10657b36d93868e4a287c98caf470e1f8508ae7390ea273a8",
+        ),
+        (
+            1,
+            "t.test.tsx::x",
+            "d9ebd1821cdea9d06d699e05ef628bfa85f1cb3aa1addebd982473a1bb7be92a",
+        ),
+    ];
+
+    /// What each fixture is extracted as now, against the rows of [`EXTRACTED`]:
+    /// every mismatch, a row of each version up to the current one, and a row of
+    /// the current one for each fixture. A fixture of which nothing is extracted is
+    /// no fixture of what is extracted.
+    fn golden_wrongs(extracted: &[(&str, Option<Vec<u8>>)]) -> Vec<String> {
+        let current = INTERPRETATION.get();
+        let mut wrong = Vec::new();
+        let mut now = Vec::new();
+        for (fixture, bytes) in extracted {
+            match bytes {
+                Some(bytes) => now.push((*fixture, sha256_hex(bytes))),
+                None => wrong.push(format!("{fixture:?}: nothing is extracted of it")),
+            }
+        }
+        for version in 1..=current {
+            if !EXTRACTED.iter().any(|(v, _, _)| *v == version) {
+                wrong.push(format!("no row of version {version}: keep the old rows"));
+            }
+        }
+        for (version, fixture, _) in EXTRACTED {
+            if *version > current {
+                wrong.push(format!(
+                    "a row of {fixture:?} of version {version}, past {current}"
+                ));
+            } else if *version == current && !now.iter().any(|(f, _)| f == fixture) {
+                wrong.push(format!(
+                    "a row of version {current} of {fixture:?}, no fixture"
+                ));
+            }
+        }
+        for (fixture, hex) in &now {
+            let row = EXTRACTED
+                .iter()
+                .find(|(v, f, _)| *v == current && f == fixture);
+            match row {
+                Some((_, _, expected)) if *expected == hex.as_str() => {}
+                Some((_, _, expected)) => wrong.push(format!(
+                    "{fixture:?} was {expected}, now: ({current}, {fixture:?}, {hex:?}),"
+                )),
+                None => wrong.push(format!(
+                    "{fixture:?} has no row, now: ({current}, {fixture:?}, {hex:?}),"
+                )),
+            }
+        }
+        wrong
+    }
+
+    /// The fixtures walk the module page: a test call's tokens, comments and white
+    /// space left out; titles from strings and templates with their escapes; the
+    /// aliases and modifiers of a callee (`it.only`, `test.skipIf(…)(…)`,
+    /// `it.todo`); a `describe` nested; twins joined in the order of the file; a line
+    /// end kept where it changes what the code does; and JSX in a `.tsx` file. Each
+    /// fixture is the name asked.
+    #[tokio::test]
+    async fn what_the_js_test_space_extracts_is_fixed_for_its_interpretation() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "tests/basket.test.ts", SOURCE).await;
+        write(r, "src/a.test.ts", TESTS).await;
+        write(
+            r,
+            "twins.test.ts",
+            "test('a', () => { 1; });\ntest.skip('a', () => { 2; });\n",
+        )
+        .await;
+        write(r, "lines.test.ts", "it('t', () => { return\n v; });").await;
+        write(
+            r,
+            "t.test.tsx",
+            "it('x', () => { render(<Wrap {...props} />); expect(a / b).toBe(1); });",
+        )
+        .await;
+        let names = [
+            "tests/basket.test.ts::basket::adds an item",
+            "tests/basket.test.ts::basket::keeps the order",
+            "tests/basket.test.ts::basket::nested::is skipped",
+            "tests/basket.test.ts::basket::nested::runs at once",
+            "tests/basket.test.ts::basket::nested::unless on CI",
+            "tests/basket.test.ts::basket::nested::only when run",
+            "tests/basket.test.ts::basket::nested::is to do",
+            "tests/basket.test.ts::Cart A B \"q\"",
+            "tests/basket.test.ts::a \\\\ b",
+            "src/a.test.ts::one",
+            "src/a.test.ts::group::inner",
+            "src/a.test.ts::twin",
+            "src/a.test.ts::a:b",
+            "twins.test.ts::a",
+            "lines.test.ts::t",
+            "t.test.tsx::x",
+        ];
+        let space = JsTestSpace::new(r.to_path_buf());
+        let mut extracted = Vec::new();
+        for name in names {
+            extracted.push((name, space.current(&n(name)).await.unwrap()));
+        }
+        let wrong = golden_wrongs(&extracted);
+        assert!(
+            wrong.is_empty(),
+            "what the js-test space extracts changed: raise INTERPRETATION and add rows for the new version (keep the old rows)\n{}",
+            wrong.join("\n")
+        );
     }
 
     #[tokio::test]

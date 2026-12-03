@@ -81,7 +81,7 @@ fn map_mut(canon: &mut Canon) -> &mut BTreeMap<String, Canon> {
 fn changed(change: impl FnOnce(&mut BTreeMap<String, Canon>)) -> Result<Record, RecordProblem> {
     let mut canon = doc_declaration(2001, 1, &[1], 2).to_canon();
     change(map_mut(&mut canon));
-    Record::from_canon(&canon)
+    Record::from_canon(&canon).map_err(|form| form.problem().clone())
 }
 
 fn ids(way: Option<NonEmptyVec<JudgementId>>) -> Option<Vec<JudgementId>> {
@@ -250,7 +250,7 @@ fn a_declaration_with_a_key_too_many_is_refused() {
         map.insert("note".to_owned(), Canon::str("extra"));
     });
     assert!(
-        matches!(&top, Err(RecordProblem::ExtraKey { key }) if key == "note"),
+        matches!(&top, Err(RecordProblem::UnknownKey { key }) if key == "note"),
         "{top:?}"
     );
     // In what it is about, too: a document has no path.
@@ -259,7 +259,7 @@ fn a_declaration_with_a_key_too_many_is_refused() {
         subject.insert("path".to_owned(), Canon::str("tests/a.rs"));
     });
     assert!(
-        matches!(&subject, Err(RecordProblem::ExtraKey { key }) if key == "path"),
+        matches!(&subject, Err(RecordProblem::UnknownKey { key }) if key == "path"),
         "{subject:?}"
     );
 }

@@ -344,7 +344,7 @@ fn approval_canon(change: impl FnOnce(&mut Vec<Canon>)) -> Result<Record, Record
     let frame = frame_of(&mut canon);
     assert_eq!(frame.len(), 1);
     change(frame);
-    Record::from_canon(&canon)
+    Record::from_canon(&canon).map_err(|form| form.problem().clone())
 }
 
 fn set_tail(pin: &mut Canon, kind: &str, value: &str) {

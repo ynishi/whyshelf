@@ -1,0 +1,56 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:0f4c97a82e10ad5aaba78797ecca998d33734308c6aa8685cf803bb4aeced257",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/admit_tests.rs::a_record_naming_no_book_is_read_with_decide_when_only_a_file_without_an_identity_may_hold_its_document",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "894bc58c44eda4bc0b91cf2b27d0c1400da7ae4f",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:9d7e6d6730f6efcd2248dba57fbf003814259bcd7f48fdabcc37ba7847f1200c",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/docs.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796287530693,
+  "expires": null,
+  "frame": [
+    {
+      "address": "b336620fd21ff43fa07c3b8b635317435d15b544",
+      "hash": "sha256:2a9a1ac000a44bbe4ba7a0015ac684a8dbf9a497109d610d9798d7074a458855",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "113"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a21d1c-14f4-76a5-8d36-a9a72bc6c6a8"
+    }
+  ],
+  "id": "01a23b15-6c06-704e-9b1f-40241053eec8",
+  "kind": "decision",
+  "reason": "For #231, after the independent design review and the code review: whyshelf keeps a version of each interpretation by which it makes a hash (the document, each comparison, each space), F-95, REQ-46 and DEC-117 say why and how, DEC-10, DEC-53, DEC-87, DEC-88 and DEC-98 are amended to it, and V-147 and V-148 name the tests that hold it; the tests the other verifications name pass, changed only to the new shapes of pins and drift, so what they verify holds as before",
+  "revision": "7dedaa49c63b45c3bbf9af19d348e6457c8c68b4",
+  "seen": "sha256:ca5629db0744bdaef7eb39ce4c3332b4fffadf96d2618e92c46e1086f0cd6fdd",
+  "seen_address": "c2db4e46723b904e72cf7124b41e48985f654d02",
+  "subject": "01a21d1c-291c-77b7-8e67-8824d74f1d69",
+  "v": 1,
+  "verb": "approve"
+}

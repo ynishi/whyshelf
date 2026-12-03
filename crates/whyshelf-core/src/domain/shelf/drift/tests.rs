@@ -5,11 +5,35 @@
 
 use std::convert::Infallible;
 
-use super::super::artifact::{ArtifactHash, ArtifactSeen, Comparison, Untold};
+use super::super::artifact::{
+    ArtifactHash, ArtifactInterpretation, ArtifactSeen, Comparison, InterpretationVersion, Untold,
+};
 use super::super::build::FailureTag;
 use super::super::doc::DocHash;
 use super::super::fixtures_tests::{docid, fr_titled, lines, shelf};
-use super::{ArtifactChange, ArtifactDrift, Edit, doc_drift, edit_of};
+use super::{
+    ArtifactChange, ArtifactDrift, Edit, InterpretationCheck, Versions, doc_drift, edit_of,
+};
+
+/// A document pinned under this build's version: no version is older.
+const DOC: Versions<InterpretationVersion> = Versions {
+    pinned: InterpretationVersion::FIRST,
+    now: Some(InterpretationVersion::FIRST),
+};
+
+/// An artifact pinned under this build's versions.
+const ARTIFACT: Versions<ArtifactInterpretation> = Versions {
+    pinned: ArtifactInterpretation::FIRST,
+    now: Some(ArtifactInterpretation::FIRST),
+};
+
+/// The same hash under the versions it was pinned with.
+fn same<H, D, I: super::Interpretation>(then: H) -> Edit<H, D, I> {
+    Edit::Same {
+        then,
+        interpretation: InterpretationCheck::Current,
+    }
+}
 
 fn doc_hash(title: &str) -> DocHash {
     *shelf(vec![fr_titled(1, title, &[])])
@@ -51,7 +75,7 @@ fn none<H>(_: &H, _: &H) -> Option<&'static str> {
 fn a_document_is_the_same_edited_kept_or_not_valid() {
     let (a, b) = (doc_hash("a"), doc_hash("b"));
     let rows: [(Result<DocHash, FailureTag>, Join<DocHash>, _); 4] = [
-        (Ok(a), never, Ok(Edit::Same { then: a })),
+        (Ok(a), never, Ok(same(a))),
         (Ok(b), none, Ok(Edit::Edited { then: a, now: b })),
         (
             Ok(b),
@@ -65,18 +89,18 @@ fn a_document_is_the_same_edited_kept_or_not_valid() {
         (Err(FailureTag::Gone), never, Err(FailureTag::Gone)),
     ];
     for (now, join, expected) in rows {
-        assert_eq!(doc_drift(a, now, join), expected, "{now:?}");
+        assert_eq!(doc_drift(a, now, DOC, join), expected, "{now:?}");
     }
 }
 
 #[test]
 fn an_edit_tells_the_hash_then_and_now() {
     let (a, b) = (doc_hash("a"), doc_hash("b"));
-    let same: Edit<DocHash, Infallible> = edit_of(a, a, |_, _| None);
+    let same: Edit<DocHash, Infallible, InterpretationVersion> = edit_of(a, a, DOC, |_, _| None);
     assert_eq!((same.then(), same.now()), (a, a));
-    let edited: Edit<DocHash, Infallible> = edit_of(a, b, |_, _| None);
+    let edited: Edit<DocHash, Infallible, InterpretationVersion> = edit_of(a, b, DOC, |_, _| None);
     assert_eq!((edited.then(), edited.now()), (a, b));
-    let kept = edit_of(a, b, declared);
+    let kept = edit_of(a, b, DOC, declared);
     assert_eq!((kept.then(), kept.now()), (a, b));
 }
 
@@ -90,7 +114,7 @@ fn an_artifact_is_there_gone_arrived_still_absent_or_not_told() {
             present,
             Ok(present),
             never,
-            ArtifactChange::Content(Edit::Same { then: a }),
+            ArtifactChange::Content(same(a)),
         ),
         (
             present,
@@ -153,7 +177,7 @@ fn an_artifact_is_there_gone_arrived_still_absent_or_not_told() {
     ];
     for (seen, now, join, expected) in rows {
         assert_eq!(
-            ArtifactChange::of(seen, now, join),
+            ArtifactChange::of(seen, now, ARTIFACT, join),
             expected,
             "{seen:?} {now:?}"
         );
@@ -203,7 +227,7 @@ fn an_artifact_there_then_and_now_under_another_comparison_is_remade_and_nothing
     ];
     for (seen, now, expected) in changed {
         assert_eq!(
-            ArtifactDrift::of(seen, &pinned, now, &other, never),
+            ArtifactDrift::of(seen, &pinned, now, &other, ARTIFACT, never),
             expected,
             "{seen:?} {now:?}"
         );
@@ -215,13 +239,14 @@ fn an_artifact_there_then_and_now_under_another_comparison_is_remade_and_nothing
             &pinned,
             Ok(ArtifactSeen::Present(b)),
             &pinned,
+            ARTIFACT,
             none
         ),
         ArtifactDrift::Change(ArtifactChange::Content(Edit::Edited { then: a, now: b }))
     );
     assert_eq!(
-        ArtifactDrift::of(present, &pinned, Ok(present), &pinned, never),
-        ArtifactDrift::Change(ArtifactChange::Content(Edit::Same { then: a }))
+        ArtifactDrift::of(present, &pinned, Ok(present), &pinned, ARTIFACT, never),
+        ArtifactDrift::Change(ArtifactChange::Content(same(a)))
     );
 }
 
@@ -233,6 +258,7 @@ fn a_reader_that_asks_no_declaration_never_holds_a_kept_meaning() {
     let change: ArtifactChange<Infallible> = ArtifactChange::of(
         ArtifactSeen::Present(a),
         Ok(ArtifactSeen::Present(b)),
+        ARTIFACT,
         |_, _| None,
     );
     assert_eq!(

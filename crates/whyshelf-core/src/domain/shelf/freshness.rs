@@ -128,12 +128,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::domain::id::DocId;
 use crate::domain::nonempty::{NonEmptySet, NonEmptyVec, TwoOrMore};
 
-use super::artifact::{ArtifactHash, ArtifactKey, Comparison, Listings, Untold};
+use super::artifact::{
+    ArtifactHash, ArtifactKey, Comparison, InterpretationVersion, Listings, Untold,
+};
 use super::build::{DocFailure, FailureTag, InvalidDoc, Shelf};
 use super::cover::{Decided, counts, decided_of};
 use super::coverage::{CoverAssessment, CoverTarget, ExemptionGroup, assess as assess_cover};
 use super::doc::{DependsNow, Doc, DocHash, LinkState, UnresolvedLink, UnresolvedWhy};
-use super::drift::{ArtifactChange, ArtifactDrift, DocDrift, Edit};
+use super::drift::{ArtifactChange, ArtifactDrift, ArtifactReinterpretation, DocDrift, Edit};
 use super::exemption::{ExemptionReading, Unneeded};
 use super::graph::{Cycle, CycleId};
 use super::ledger::{
@@ -416,6 +418,34 @@ pub enum Cause {
         /// When it was to lapse.
         since: JudgedAt,
     },
+    /// The document's hash differs from the one approved, which was made under an
+    /// older version of whyshelf's interpretation of a document: whether its content
+    /// changed too cannot be told.
+    SelfReinterpreted {
+        /// The version the approval's hash is read as made under.
+        pinned: InterpretationVersion,
+        /// This build's.
+        now: InterpretationVersion,
+    },
+    /// A pinned upstream's hash differs from the one pinned, which was made under an
+    /// older version of whyshelf's interpretation of a document.
+    UpstreamReinterpreted {
+        /// The pin.
+        upstream: FramePin,
+        /// The version the pin is read as made under.
+        pinned: InterpretationVersion,
+        /// This build's.
+        now: InterpretationVersion,
+    },
+    /// A pinned artifact's hash differs from the one pinned, which was made under an
+    /// older version of whyshelf's interpretation (of its space, of its comparison, or
+    /// both).
+    ArtifactReinterpreted {
+        /// The pin.
+        pin: ReadPin,
+        /// Which versions changed, each from and to.
+        changed: ArtifactReinterpretation,
+    },
 }
 
 /// What happened at an origin, as far as it decides what can settle it.
@@ -464,6 +494,10 @@ pub enum OriginEvent {
     NotValid,
     /// A cycle: [`Cause::InCycle`].
     Cycle,
+    /// whyshelf's interpretation of a document or an artifact changed since its hash
+    /// was pinned, and the hash differs: [`Cause::SelfReinterpreted`],
+    /// [`Cause::UpstreamReinterpreted`], [`Cause::ArtifactReinterpreted`].
+    Reinterpreted,
 }
 
 impl Cause {
@@ -522,6 +556,16 @@ impl Cause {
                 Some((Origin::Declaration, OriginEvent::Relinked))
             }
             Self::InCycle { cycle } => Some((Origin::Cycle(*cycle), OriginEvent::Cycle)),
+            Self::SelfReinterpreted { .. } => {
+                Some((Origin::Doc(holder), OriginEvent::Reinterpreted))
+            }
+            Self::UpstreamReinterpreted { upstream, .. } => {
+                Some((Origin::Doc(upstream.target()), OriginEvent::Reinterpreted))
+            }
+            Self::ArtifactReinterpreted { pin, .. } => Some((
+                Origin::Artifact(pin.read_as().clone()),
+                OriginEvent::Reinterpreted,
+            )),
         }
     }
 
@@ -536,8 +580,11 @@ impl Cause {
             | Self::ArtifactGone { pin }
             | Self::ArtifactArrived { pin, .. }
             | Self::ArtifactComparisonChanged { pin, .. }
-            | Self::ArtifactMoved { pin, .. } => pin,
+            | Self::ArtifactMoved { pin, .. }
+            | Self::ArtifactReinterpreted { pin, .. } => pin,
             Self::Via { .. }
+            | Self::SelfReinterpreted { .. }
+            | Self::UpstreamReinterpreted { .. }
             | Self::SelfChanged { .. }
             | Self::SelfNotValid(_)
             | Self::LinksChanged { .. }
@@ -574,6 +621,7 @@ impl Cause {
     /// | `Via` | the strength of the [`Carried`] it holds (`Stale` or `Broken`; an upstream that is only `Expired` carries nothing, so makes no `Via`) |
     /// | `LinksChanged` | `Broken` when some key cannot be followed, otherwise `Stale` |
     /// | `ArtifactChanged`, `ArtifactArrived`, `ArtifactComparisonChanged`, `ArtifactLinksChanged`, `ArtifactMoved` | `Stale` |
+    /// | `SelfReinterpreted`, `UpstreamReinterpreted`, `ArtifactReinterpreted` | `Stale` |
     /// | `ArtifactGone` | `Broken` |
     /// | `InCycle` | `Broken` |
     /// | `Expired` | `Expired` |
@@ -589,7 +637,10 @@ impl Cause {
             | Self::ArtifactArrived { .. }
             | Self::ArtifactComparisonChanged { .. }
             | Self::ArtifactLinksChanged { .. }
-            | Self::ArtifactMoved { .. } => Severity::Stale,
+            | Self::ArtifactMoved { .. }
+            | Self::SelfReinterpreted { .. }
+            | Self::UpstreamReinterpreted { .. }
+            | Self::ArtifactReinterpreted { .. } => Severity::Stale,
             Self::SelfNotValid(_) | Self::UpstreamNotValid { .. } | Self::ArtifactGone { .. } => {
                 Severity::Broken
             }
@@ -1652,7 +1703,7 @@ struct Found<'f> {
 fn valid_causes(
     cx: &Cx<'_>,
     doc: &Doc,
-    seen: Edit<DocHash, NonEmptyVec<JudgementId>>,
+    seen: Edit<DocHash, NonEmptyVec<JudgementId>, InterpretationVersion>,
     frame: &BTreeSet<FramePin>,
     pins: Vec<(&FramePin, DocDrift<NonEmptyVec<JudgementId>, DocFailure>)>,
     standings: &BTreeMap<DocId, Standing>,
@@ -1661,6 +1712,10 @@ fn valid_causes(
     let Found { causes, kept } = found;
     match seen {
         Edit::Same { .. } => {}
+        Edit::Reinterpreted { changed, .. } => causes.push(Cause::SelfReinterpreted {
+            pinned: changed.pinned,
+            now: changed.now,
+        }),
         Edit::Edited { then, now } => causes.push(Cause::SelfChanged {
             approved: then,
             now,
@@ -1737,6 +1792,12 @@ fn artifact_causes(depends: &DependsNow<'_>, pinned: &[(ReadPin, PinNow)], found
                     causes.push(Cause::ArtifactChanged {
                         pin: read.clone(),
                         now: *now,
+                    });
+                }
+                ArtifactChange::Content(Edit::Reinterpreted { changed, .. }) => {
+                    causes.push(Cause::ArtifactReinterpreted {
+                        pin: read.clone(),
+                        changed: *changed,
                     });
                 }
                 ArtifactChange::Content(Edit::KeptMeaning { now, declared, .. }) => {
@@ -1816,6 +1877,13 @@ fn pin_causes<'p>(
         Ok(edit) => {
             match edit {
                 Edit::Same { .. } => {}
+                Edit::Reinterpreted { changed, .. } => {
+                    causes.push(Cause::UpstreamReinterpreted {
+                        upstream: pin.clone(),
+                        pinned: changed.pinned,
+                        now: changed.now,
+                    });
+                }
                 Edit::Edited { now, .. } => causes.push(Cause::UpstreamChanged {
                     pin: pin.clone(),
                     now,

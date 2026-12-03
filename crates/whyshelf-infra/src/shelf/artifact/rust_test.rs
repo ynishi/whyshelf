@@ -509,8 +509,9 @@ use whyshelf_core::domain::error::ValueError;
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 use whyshelf_core::domain::shelf::artifact::{
-    ArtifactName, ArtifactReading, Comparison, ListingPart, NameListing, NotASelection, PartRead,
-    PrefixMove, Selection, SpaceAsks, SpacePrefixes, SpaceReadings, SpaceRenamed,
+    ArtifactName, ArtifactReading, Comparison, InterpretationVersion, ListingPart, NameListing,
+    NotASelection, PartRead, PrefixMove, Selection, SpaceAsks, SpacePrefixes, SpaceReadings,
+    SpaceRenamed,
 };
 use whyshelf_core::domain::shelf::placement::Placement;
 use whyshelf_core::domain::shelf::schema::{BuiltinPresets, PresetName, PresetValues, Propagation};
@@ -530,6 +531,11 @@ pub const RUST_TEST_SPACE: &str = "rust-test";
 
 /// The name of the preset this adapter offers.
 pub const TEST_PRESET: &str = "test";
+
+/// The version of what this space extracts of a name, the text of a test with the
+/// items beside it and what it holds, before a comparison makes a hash of it: raised
+/// when that changes (the golden test of this module fixes it).
+const INTERPRETATION: InterpretationVersion = InterpretationVersion::FIRST;
 
 /// The most bytes of a file read: the largest file the space `file` reads when it
 /// searches for moves ([`ScanLimits::file_bytes`](super::file::ScanLimits::file_bytes));
@@ -719,6 +725,10 @@ impl SpaceAdapter for RustTestSpace {
 
     fn presets(&self) -> BuiltinPresets {
         presets()
+    }
+
+    fn interpretation(&self) -> InterpretationVersion {
+        INTERPRETATION
     }
 
     async fn resolve(&self, side: Side, asks: &SpaceAsks) -> Result<SpaceReadings, RustTestError> {
@@ -2977,6 +2987,7 @@ fn nests_deeper_than(tokens: &TokenStream, max: usize) -> bool {
 mod tests {
     use std::path::Path;
 
+    use sha2::{Digest, Sha256};
     use whyshelf_core::domain::shelf::artifact::{ArtifactState, NamePrefix, Untold};
 
     use whyshelf_core::domain::nonempty::NonEmptySet;
@@ -3283,6 +3294,248 @@ mod tests {
             )])
         );
         assert_eq!(MAX_FILE_BYTES, ScanLimits::default().file_bytes);
+    }
+
+    /// The built-in presets of the space as released, `(name, space, compare,
+    /// ignore, means)`: a row is never changed, and a preset of a new name adds one.
+    type PresetRow = (
+        &'static str,
+        &'static str,
+        &'static str,
+        Option<&'static [&'static str]>,
+        Propagation,
+    );
+    const PRESETS: &[PresetRow] = &[("test", "rust-test", "bytes", None, Propagation::Depends)];
+
+    #[test]
+    fn the_built_in_presets_of_rust_test_keep_their_values() {
+        let fixed: BuiltinPresets = PRESETS
+            .iter()
+            .map(|(name, space, compare, ignore, means)| {
+                let values = PresetValues {
+                    space: Some((*space).to_owned()),
+                    compare: Some((*compare).to_owned()),
+                    ignore: ignore.map(|i| i.iter().map(|p| (*p).to_owned()).collect()),
+                    means: Some(*means),
+                };
+                (PresetName::new(name).unwrap(), values)
+            })
+            .collect();
+        assert_eq!(fixed.len(), PRESETS.len(), "a name of two rows");
+        assert_eq!(
+            presets(),
+            fixed,
+            "a built-in preset's values are fixed once released: add a preset of a new name instead"
+        );
+    }
+
+    /// The SHA-256 of `bytes` in hex, of no kind and no version: what a golden row
+    /// holds.
+    fn sha256_hex(bytes: &[u8]) -> String {
+        Sha256::digest(bytes)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect()
+    }
+
+    /// What the space extracted of each fixture, by the version of
+    /// [`INTERPRETATION`] it was fixed at, `(version, fixture, sha256)`. Append only:
+    /// a row of a past version is kept, and a change adds the rows of a new version.
+    const EXTRACTED: &[(u32, &str, &str)] = &[
+        (
+            1,
+            "loose src/a.rs::one",
+            "03e4074e705523ebb96a8921618c68b72c2756aa89634fb639ef29b9ac73941b",
+        ),
+        (
+            1,
+            "loose src/a.rs::twin",
+            "acaba360c00454f1513c77ee74dd6f42059411728600198d6b1260638cdaa997",
+        ),
+        (
+            1,
+            "loose src/a.rs::tests::inner",
+            "0bb20a23c2993a2b086558a4e8f66be9b7581e16b7c8f50e9668ce466cb8ef9b",
+        ),
+        (
+            1,
+            "loose src/lib.rs::top",
+            "6721d4e31b031bc39ba1e2d45eeac85fa907e53ac4805b97210d622988d37cdf",
+        ),
+        (
+            1,
+            "loose src/lib.rs::tests::holds",
+            "512923928558b11051c4867b8d19a7c9630927d247b06e737cd26b0f98591f27",
+        ),
+        (
+            1,
+            "loose src/lib.rs::tests::waits",
+            "6d162e6b9950f932884ee08dd7ffc1ec84346a5626ba26c2f575f17a5de3f4f9",
+        ),
+        (
+            1,
+            "loose src/lib.rs::tests::r#try",
+            "c28fb54012bbeb0e43436d57e38b956790ac0353a8a6cf803fc0d4cd25d71e65",
+        ),
+        (
+            1,
+            "loose src/lib.rs::tests::deeper::deepest::far",
+            "7880b5580dc9b9392ad775939307cc897befbb11bf62784dc180828d5ab11952",
+        ),
+        (
+            1,
+            "loose src/part.rs::tests::one",
+            "b0b21eb3a6c5bc571b049130af471bc4c246bb0db0286cfd3d7e03cd092b7f48",
+        ),
+        (
+            1,
+            "loose src/part.rs::tests::inner::nested",
+            "737d25fe00b982649d4d8dcf1d3b50d2252d48d69fdd8fa59ac78de0f6cf469b",
+        ),
+        (
+            1,
+            "held src/lib.rs::tests::names_the_helper",
+            "0b41c0b7630f65ebc9af3bb91490e001f5c1f45e666bf7fb3ddd28af3eb38f85",
+        ),
+        (
+            1,
+            "held src/lib.rs::tests::names_nothing",
+            "44bb3d8af2fd19f5c17873401c8594df5f0ffa83237ff75f7d72505a78913282",
+        ),
+        (
+            1,
+            "include src/lib.rs::tests::reads",
+            "802c2e26d7a72cb1afa17e8d975c50a97eb92b2f7b2f9a77fdfde17ba17871f6",
+        ),
+    ];
+
+    /// What each fixture is extracted as now, against the rows of [`EXTRACTED`]:
+    /// every mismatch, a row of each version up to the current one, and a row of
+    /// the current one for each fixture. A fixture of which nothing is extracted is
+    /// no fixture of what is extracted.
+    fn golden_wrongs(extracted: &[(String, Option<Vec<u8>>)]) -> Vec<String> {
+        let current = INTERPRETATION.get();
+        let mut wrong = Vec::new();
+        let mut now = Vec::new();
+        for (fixture, bytes) in extracted {
+            match bytes {
+                Some(bytes) => now.push((fixture.as_str(), sha256_hex(bytes))),
+                None => wrong.push(format!("{fixture:?}: nothing is extracted of it")),
+            }
+        }
+        for version in 1..=current {
+            if !EXTRACTED.iter().any(|(v, _, _)| *v == version) {
+                wrong.push(format!("no row of version {version}: keep the old rows"));
+            }
+        }
+        for (version, fixture, _) in EXTRACTED {
+            if *version > current {
+                wrong.push(format!(
+                    "a row of {fixture:?} of version {version}, past {current}"
+                ));
+            } else if *version == current && !now.iter().any(|(f, _)| f == fixture) {
+                wrong.push(format!(
+                    "a row of version {current} of {fixture:?}, no fixture"
+                ));
+            }
+        }
+        for (fixture, hex) in &now {
+            let row = EXTRACTED
+                .iter()
+                .find(|(v, f, _)| *v == current && f == fixture);
+            match row {
+                Some((_, _, expected)) if *expected == hex.as_str() => {}
+                Some((_, _, expected)) => wrong.push(format!(
+                    "{fixture:?} was {expected}, now: ({current}, {fixture:?}, {hex:?}),"
+                )),
+                None => wrong.push(format!(
+                    "{fixture:?} has no row, now: ({current}, {fixture:?}, {hex:?}),"
+                )),
+            }
+        }
+        wrong
+    }
+
+    /// The manifest of a package `demo`, for the fixtures that hold something.
+    const PACKAGE: &str = "[package]\nname = \"demo\"\nedition = \"2021\"\n";
+
+    /// The fixtures walk the module page, "What is compared" and "What a test holds":
+    /// a test's own tokens, docs and comments left out; twins joined; the items
+    /// beside it in its test part, a module in it read through and marked by depth,
+    /// tests left out; a test at the top of a file with the file for its part; a
+    /// module compiled only under test that a path names (R1), and none when no path
+    /// does; and an include with a literal path (R4). In three trees: one in no
+    /// crate, one package whose test names a helper module, one whose test includes
+    /// a file.
+    #[tokio::test]
+    async fn what_the_rust_test_space_extracts_is_fixed_for_its_interpretation() {
+        let include = "#[cfg(test)]\nmod tests {\n    #[test]\n    fn reads() { let _ = include_str!(\"data/x.txt\"); }\n}\n";
+        // A tree: its name, its files and their texts, and the names to read in it.
+        type Tree<'t> = (&'t str, Vec<(&'t str, &'t str)>, Vec<&'t str>);
+        let trees: [Tree<'_>; 3] = [
+            (
+                "loose",
+                vec![
+                    ("src/a.rs", TESTS),
+                    ("src/lib.rs", SOURCE),
+                    ("src/part.rs", PART),
+                ],
+                vec![
+                    "src/a.rs::one",
+                    "src/a.rs::twin",
+                    "src/a.rs::tests::inner",
+                    "src/lib.rs::top",
+                    "src/lib.rs::tests::holds",
+                    "src/lib.rs::tests::waits",
+                    "src/lib.rs::tests::r#try",
+                    "src/lib.rs::tests::deeper::deepest::far",
+                    "src/part.rs::tests::one",
+                    "src/part.rs::tests::inner::nested",
+                ],
+            ),
+            (
+                "held",
+                vec![
+                    ("Cargo.toml", PACKAGE),
+                    (
+                        "src/lib.rs",
+                        "pub fn code() -> u8 { 1 }\n\n#[cfg(test)]\nmod fixtures_tests;\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn names_the_helper() { assert_eq!(crate::fixtures_tests::seed(), code()); }\n\n    #[test]\n    fn names_nothing() { assert_eq!(code(), 1); }\n}\n",
+                    ),
+                    ("src/fixtures_tests.rs", "pub fn seed() -> u8 { 1 }\n"),
+                ],
+                vec![
+                    "src/lib.rs::tests::names_the_helper",
+                    "src/lib.rs::tests::names_nothing",
+                ],
+            ),
+            (
+                "include",
+                vec![
+                    ("Cargo.toml", PACKAGE),
+                    ("src/lib.rs", include),
+                    ("src/data/x.txt", "one\n"),
+                ],
+                vec!["src/lib.rs::tests::reads"],
+            ),
+        ];
+        let mut extracted = Vec::new();
+        for (tree, files, names) in trees {
+            let dir = tempfile::tempdir().unwrap();
+            for (at, text) in files {
+                write(dir.path(), at, text).await;
+            }
+            let space = RustTestSpace::new(dir.path().to_path_buf());
+            for name in names {
+                let bytes = space.current(&n(name)).await.unwrap();
+                extracted.push((format!("{tree} {name}"), bytes));
+            }
+        }
+        let wrong = golden_wrongs(&extracted);
+        assert!(
+            wrong.is_empty(),
+            "what the rust-test space extracts changed: raise INTERPRETATION and add rows for the new version (keep the old rows)\n{}",
+            wrong.join("\n")
+        );
     }
 
     #[tokio::test]

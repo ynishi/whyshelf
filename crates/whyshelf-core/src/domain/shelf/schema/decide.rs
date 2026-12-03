@@ -171,11 +171,14 @@ pub enum DecideKind {
     Exempt,
     /// A declaration that an artifact moved.
     Moved,
+    /// A declaration that the hashes of an approval's pins hold under a later version
+    /// of the interpretation.
+    Reinterpret,
 }
 
 impl DecideKind {
     /// Every kind, in the order a declaration lists them.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Approve,
         Self::Deny,
         Self::Deprecate,
@@ -184,6 +187,7 @@ impl DecideKind {
         Self::Same,
         Self::Exempt,
         Self::Moved,
+        Self::Reinterpret,
     ];
 
     /// The word a declaration writes for it, the key of the rule.
@@ -197,6 +201,7 @@ impl DecideKind {
             Self::Same => "same",
             Self::Exempt => "exempt",
             Self::Moved => "moved",
+            Self::Reinterpret => "reinterpret",
         }
     }
 
@@ -212,6 +217,7 @@ impl DecideKind {
             Self::Same => "declare a same meaning",
             Self::Exempt => "exempt",
             Self::Moved => "declare a move",
+            Self::Reinterpret => "declare a reinterpretation",
         }
     }
 }
@@ -306,13 +312,14 @@ impl DecideRule {
         self.since
     }
 
-    /// The groups whose members may write `kind`: those named for it; for `same` not
-    /// named, those of `approve`; else the default. None is open.
+    /// The groups whose members may write `kind`: those named for it; for `same` and
+    /// `reinterpret` not named (declarations that judge no content), those of
+    /// `approve`; else the default. None is open.
     fn groups_of(&self, kind: DecideKind) -> Option<&NonEmptySet<GroupName>> {
         self.kinds
             .get(&kind)
             .or_else(|| match kind {
-                DecideKind::Same => self.kinds.get(&DecideKind::Approve),
+                DecideKind::Same | DecideKind::Reinterpret => self.kinds.get(&DecideKind::Approve),
                 _ => None,
             })
             .or(self.default.as_ref())
