@@ -5,7 +5,8 @@
 //! the side after cannot tell answers `cannot_tell`; both ways at once, neither, a
 //! revision that names no commit and Git outside a repository are request errors
 //! (exit 2); a declaration through a link out of the root, which two sides cannot read
-//! alike, stops the reading (exit 3); and nothing is written.
+//! alike, stops the reading (exit 3); a declaration the end before cannot use stops
+//! the run with its problems before the end after is read; and nothing is written.
 //!
 //! Each test writes its own project; the tests that need Git pass without it.
 
@@ -262,6 +263,36 @@ fn a_git_that_cannot_be_run_is_a_failed_run_and_no_request_error() {
         .expect("the binary runs");
     assert_eq!(output.status.code(), Some(3), "{output:?}");
     assert_ne!(json(&output)["error"], "request", "{}", json(&output));
+}
+
+/// The end before is read first and stops the run: its unsound declaration is told
+/// (exit 2, with its problems), though the end after has no declaration (alone, exit 3).
+#[test]
+fn a_declaration_the_end_before_cannot_use_stops_the_run_before_the_end_after() {
+    let project = project("impact-unsound-before");
+    let before = project.0.with_file_name(format!(
+        "{}-before",
+        project.0.file_name().unwrap().to_string_lossy()
+    ));
+    copy(&project.0, &before);
+    // Before, the book is declared twice; after, no declaration is there.
+    fs::write(
+        before.join(".whyshelf/books.toml"),
+        format!(
+            "{BOOKS}\n[[book]]\nname = \"note\"\ndir = \"notes\"\nkey = {{ prefix = \"N\" }}\n"
+        ),
+    )
+    .unwrap();
+    fs::remove_file(project.0.join(".whyshelf/books.toml")).unwrap();
+    let output = project.run(&["impact", "--before", before.to_str().unwrap()]);
+    fs::remove_dir_all(&before).unwrap();
+    let answer = json(&output);
+    assert_eq!(output.status.code(), Some(2), "{answer}");
+    assert_eq!(answer["error"], "request", "{answer}");
+    assert!(
+        !answer["problems"].as_array().unwrap().is_empty(),
+        "{answer}"
+    );
 }
 
 #[cfg(unix)]

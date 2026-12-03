@@ -1,7 +1,8 @@
 //! The words more than one answer writes the same way: a plural, a problem of the
 //! declaration, a text as a word of a shell, what an artifact is now, the word of
 //! a standing, how strongly an approval does not hold, whether one holds at an end of a
-//! change and what the change made of it, how a change reaches a document and how one
+//! change and what the change made of it, whether the content of a document is the same
+//! at two revisions, how a change reaches a document and how one
 //! is inside the reach, why an upstream holds an approval back, which approval by name
 //! an origin is told of, why
 //! a link cannot be followed to what it names, how many names read an approval, and
@@ -11,6 +12,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use whyshelf_core::domain::actor::{Actor, Attribution};
 use whyshelf_core::domain::shelf::artifact::{ArtifactState, NotOfSourcesWhy, Untold};
+use whyshelf_core::domain::shelf::contrast::Content;
 use whyshelf_core::domain::shelf::doc::Unfollowed;
 use whyshelf_core::domain::shelf::freshness::{
     FreshnessLevel, Holding, HoldsAs, Severity, StandingKind,
@@ -227,6 +229,17 @@ pub(super) fn holding_level(holding: &Holding) -> Option<&'static str> {
         Holding::Against(status) => Some(standing(StandingKind::from(*status))),
         Holding::Holds(holds_as) | Holding::CannotTell { holds_as, .. } => Some(holds(holds_as)),
         Holding::DoesNotHold { level, .. } => Some(severity(*level)),
+    }
+}
+
+/// The word of whether the content of a document is the same at both sides of
+/// `contrast`: the one place the words are written.
+pub(super) fn content_word(content: &Content) -> &'static str {
+    match content {
+        Content::Same => "same",
+        Content::Differs => "differs",
+        Content::Unreadable(_) => "unreadable",
+        Content::OnlyOneSide => "one_side",
     }
 }
 

@@ -14,7 +14,7 @@
 //! | `book_links` | [`Shelf::book_of`] of each valid document, and [`Doc::links_named`] of those of the book (the artifacts alone), and [`Shelf::invalid_files_in`] |
 //! | `trace` | [`resolve`], then [`trace`](domain_trace), and the same as `status` for every document it reaches |
 //! | `reach` | [`resolve`] for each reference, then the reach of the documents named ([`reach`](crate::domain::shelf::reach): the walk down, the artifacts each document reached stands on), where each artifact lives ([`ArtifactSource::places`]), the files of all of it, and the same as `status` for every document reached |
-//! | `impact` | both ends of the change, read at one time, and [`assess`] of each, then [`impact`](crate::domain::shelf::impact::impact); with references ([`impact_within`](ShelfApp::impact_within)), each resolved at the end before (at the end after when it names nothing before), the walk down from them on the end before ([`reach`](crate::domain::shelf::reach)), `impact` of the change read backwards, and the gate ([`within`](crate::domain::shelf::within)) |
+//! | `impact` | both ends of the change, read at one time, and [`assess`] of each (the one reading of two ends, `ends`, shared with `contrast`; an end whose declaration cannot be used stops it), then [`impact`](crate::domain::shelf::impact::impact); with references ([`impact_within`](ShelfApp::impact_within)), each resolved at the end before (at the end after when it names nothing before), the walk down from them on the end before ([`reach`](crate::domain::shelf::reach)), `impact` of the change read backwards, and the gate ([`within`](crate::domain::shelf::within)) |
 //! | `stale` | [`assess`]: the approvals that are [`Freshness::Degraded`], with [`Assessment::roots_of`], what can settle each origin, and the approvals the frame refuses of it ([`origins_asked`] of the origins, what the approving commands would approve foreseen once, [`Foreseen::of`], then [`settle_all`]), and the names approvals stand on that cannot be told now |
 //! | `units` | [`assess`], then [`units::plan`](crate::domain::shelf::units::plan) (the approvals that are [`Freshness::Degraded`], and, asked, the pending documents, with what each stands on and what holds it back), where the artifacts they stand on live ([`ArtifactSource::places`]), then [`units::divide`](crate::domain::shelf::units::divide) |
 //! | `stats` | [`stats::of`](crate::domain::shelf::stats::of), from the ledger and the keys of the shelf; [`assess`] only for the health |
@@ -64,8 +64,9 @@ use crate::domain::shelf::within::End;
 
 use super::ShelfApp;
 use super::cover::artifact_lists;
+use super::ends::EndAsks;
 use super::error::ShelfError;
-use super::load::{Loaded, View, listings_of, load, load_at, load_with, now, schema_of};
+use super::load::{Loaded, View, listings_of, load, load_with, now, schema_of};
 use super::ports::{ArtifactSource, ShelfPort, ShelfRead, port};
 use super::report::{
     Absent, Awaiting, BookCount, BookLinks, BookLinksReport, BooksCheck, DownstreamEdge,
@@ -650,17 +651,11 @@ impl<P: ShelfRead> ShelfApp<P> {
         &self,
         within: Option<&NonEmptyVec<Reference>>,
     ) -> Result<ImpactReport, ShelfError> {
-        let now = now(&self.ports).await?;
-        let before = load_at(&self.ports, Side::Before, now).await?;
-        let after = load_at(&self.ports, Side::After, now).await?;
+        let ((before, was), (after, is)) = self.both_ends(EndAsks::NotAsked).await?;
         let named = match within {
             Some(references) => Some(named_across(&before, &after, references)?),
             None => None,
         };
-        let (was, is) = (
-            before.assess(&Listings::NotAsked),
-            after.assess(&Listings::NotAsked),
-        );
         let ends = ((&before.shelf, &was), (&after.shelf, &is));
         let (entries, within) = match named {
             None => (impact::impact(ends.0, ends.1), None),

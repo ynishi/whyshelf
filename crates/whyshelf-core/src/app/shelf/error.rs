@@ -34,6 +34,15 @@ use crate::domain::words::{Join, Mark, listed};
 
 use super::fmt::LeftAloneWhy;
 use super::ports::{ShelfPort, UnreadableRecord};
+use super::state::Side;
+
+/// Where a side is, as an error says it.
+fn at_side(side: Side) -> &'static str {
+    match side {
+        Side::Before => "before the change",
+        Side::After => "in the project (after the change, for a command that reads two ends)",
+    }
+}
 
 /// Whose interpretation a version is of: the one of a document, of a space (what its
 /// adapter extracts) or of a comparison.
@@ -97,6 +106,18 @@ pub enum ShelfError {
     /// Every problem is listed.
     #[error("the declaration of the books has {} problem(s)", .0.len())]
     Schema(NonEmptyVec<SchemaProblem>),
+    /// No declaration of the books is there at the side read: the root is not the
+    /// project's, or the books were not declared yet. A failed run, not a request
+    /// to mend: the exit a declaration that could not be read has, which it had
+    /// before it was told apart from one.
+    #[error(
+        "no declaration of the books is there {}: run where the project declares its books, or declare them (`whyshelf init`)",
+        at_side(*side)
+    )]
+    NoDeclaration {
+        /// The side read.
+        side: Side,
+    },
     /// The filter of `status` does not fit the declaration of the books: a book or a
     /// field that is not declared, or a value no book that declares the field reads.
     /// Every problem is listed.
@@ -692,7 +713,10 @@ impl ShelfError {
             Self::Rekey(_) => ErrorClass::Request,
             Self::MovedRefused(refusal) => moved_class(refusal),
             Self::MovedPrefixRefused(refusal) => prefix_class(refusal),
-            Self::Port { .. } | Self::Value(_) | Self::NotDurable { .. } => ErrorClass::Failed,
+            Self::Port { .. }
+            | Self::NoDeclaration { .. }
+            | Self::Value(_)
+            | Self::NotDurable { .. } => ErrorClass::Failed,
             // What was written could not be put on disk, or an edit could not put back
             // what it had written: the run failed, whatever stopped it, so a caller does
             // not take it for a request to mend and run again.

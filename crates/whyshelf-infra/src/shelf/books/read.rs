@@ -2,7 +2,7 @@
 //!
 //! The file is read through the state of the project at the side asked, every link on
 //! its path followed as the system follows one, out of the root too (`read_allowed`).
-//! Nothing there (a broken link too) is [`BooksError::Missing`]; a directory there, a
+//! Nothing there (a broken link too) is no declaration (`None`); a directory there, a
 //! text that is not UTF-8, a link the system cannot resolve (a loop) and a file that
 //! cannot be read are [`BooksError::Io`]; a kind of file that is neither (a pipe, a
 //! socket, a device) is [`BooksError::Untold`].
@@ -25,7 +25,7 @@ impl BookSchemaSource for BooksToml {
         })
     }
 
-    async fn declarations(&self, side: Side) -> Result<ShelfDecl, BooksError> {
+    async fn declarations(&self, side: Side) -> Result<Option<ShelfDecl>, BooksError> {
         let path = self.state.path_of(side, &self.file)?;
         let io = |source| BooksError::Io {
             path: path.clone(),
@@ -33,7 +33,7 @@ impl BookSchemaSource for BooksToml {
         };
         let bytes = match read_allowed(&self.state, side, &self.file).await {
             Read::Bytes(bytes) => bytes,
-            Read::Absent => return Err(BooksError::Missing { path }),
+            Read::Absent => return Ok(None),
             Read::Dir => return Err(io(io::ErrorKind::IsADirectory.into())),
             Read::Untold(why) => return Err(BooksError::Untold { path, why }),
             Read::Failed(Failure::Io(source)) => return Err(io(source)),
@@ -45,6 +45,6 @@ impl BookSchemaSource for BooksToml {
                 "stream did not contain valid UTF-8",
             ))
         })?;
-        self.declarations_in(&DeclarationText::new(text))
+        self.declarations_in(&DeclarationText::new(text)).map(Some)
     }
 }

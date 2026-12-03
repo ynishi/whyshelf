@@ -161,6 +161,7 @@ pub fn schemas() -> SchemasOut {
     put("trace", schema_for!(TraceOut));
     put("reach", schema_for!(ReachOut));
     put("impact", schema_for!(ImpactOut));
+    put("contrast", schema_for!(ContrastOut));
     put("unlinked", schema_for!(UnlinkedOut));
     put("stale", schema_for!(StaleOut));
     put("units", schema_for!(UnitsOut));
@@ -241,6 +242,7 @@ pub enum NextRoot<'a> {
 
 mod cause;
 mod check;
+mod contrast;
 mod cover;
 mod diagram;
 mod doc;
@@ -272,6 +274,7 @@ pub use cause::{
     AbsentOut, CauseOut, ExemptOut, MovedNameOut, NoticeOut, RepeatedOut, UnknownOut, UnneededOut,
 };
 pub use check::{BooksCheckOut, books_check, check_notes, check_warnings};
+pub use contrast::{ContrastOut, contrast};
 pub use cover::{CoverOut, cover};
 pub use doc::{HealthOut, LinkOut, LinkTargetOut, RootOut, RowOut};
 pub use error::{ErrorOut, error, failure, lines_refused, usage};
@@ -352,6 +355,7 @@ mod tests {
             "trace",
             "reach",
             "impact",
+            "contrast",
             "stale",
             "stats",
             "diff",

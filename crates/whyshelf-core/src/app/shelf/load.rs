@@ -56,7 +56,7 @@ use crate::domain::shelf::freshness::{Assessment, assess};
 use crate::domain::shelf::ledger::{
     Admit, AdmittedRecord, JudgedAt, Ledger, PinnedInterpretation, Record,
 };
-use crate::domain::shelf::schema::{Schema, SchemaProblem, ShelfDecl};
+use crate::domain::shelf::schema::{Schema, SchemaProblem, ShelfDecl, Undeclared};
 
 use super::error::{Interpreter, NewerInterpretation, ShelfError};
 use super::ports::{
@@ -88,8 +88,9 @@ pub(super) struct Loaded {
 /// and the ledger, at a time read once for the reading ([`now`]).
 ///
 /// A declaration that is not sound is [`ShelfError::Schema`]: nothing can be read
-/// through it. (A use case that answers such a declaration, or holds what it is
-/// asked against the declaration before the documents are read, as `check`,
+/// through it; none is [`ShelfError::NoDeclaration`]. (A use case that answers such a
+/// declaration, or holds what it is asked against the declaration before the
+/// documents are read, as `check`,
 /// `status` with a filter, `cover` and `unlinked` do, reads the schema itself with
 /// [`schema_of`] and the rest with [`load_with`], at the side and the time it gives.)
 pub(super) async fn load<P: ShelfRead>(ports: &P) -> Result<Loaded, ShelfError> {
@@ -114,17 +115,58 @@ pub(super) async fn now<P: ShelfRead>(ports: &P) -> Result<JudgedAt, ShelfError>
     ports.clock().now().await.map_err(port(ShelfPort::Clock))
 }
 
-/// The schema at `side`, or all its problems.
+/// The schema at `side`, or all its problems; no declaration there is
+/// [`ShelfError::NoDeclaration`] ([`Undeclared::into_error`]).
 pub(super) async fn schema_of<P: ShelfRead>(
     ports: &P,
     side: Side,
 ) -> Result<Result<Schema, NonEmptyVec<SchemaProblem>>, ShelfError> {
+    match declared(ports, side).await? {
+        Declared::Sound(schema) => Ok(Ok(schema)),
+        Declared::Undeclared(Undeclared::Unsound(problems)) => Ok(Err(problems)),
+        Declared::Undeclared(missing @ Undeclared::Missing) => Err(missing.into_error(side)),
+    }
+}
+
+/// Whether a side has a declaration that can be used: the one place it is decided,
+/// from what the port of the declaration answered ([`declared`]).
+#[derive(Debug)]
+pub(super) enum Declared {
+    /// It is there and sound.
+    Sound(Schema),
+    /// It has problems, or is not there.
+    Undeclared(Undeclared),
+}
+
+/// The declaration at `side`, as a [`Declared`]: none there is
+/// [`Undeclared::Missing`], one with problems [`Undeclared::Unsound`]; a declaration
+/// that cannot be read is the port's error.
+pub(super) async fn declared<P: ShelfRead>(ports: &P, side: Side) -> Result<Declared, ShelfError> {
     let decl = ports
         .schemas()
         .declarations(side)
         .await
         .map_err(port(ShelfPort::Schema))?;
-    declared_schema(decl, ports.artifacts())
+    let Some(decl) = decl else {
+        return Ok(Declared::Undeclared(Undeclared::Missing));
+    };
+    Ok(match declared_schema(decl, ports.artifacts())? {
+        Ok(schema) => Declared::Sound(schema),
+        Err(problems) => Declared::Undeclared(Undeclared::Unsound(problems)),
+    })
+}
+
+impl Undeclared {
+    /// The error of a command that stops on a side whose declaration cannot be used:
+    /// the one place it is made. Problems are [`ShelfError::Schema`] (the request is
+    /// wrong: mend the declaration); none there is [`ShelfError::NoDeclaration`] (the
+    /// run failed: a root that is not the project's, or a project not set up yet).
+    pub(super) fn into_error(self, side: Side) -> ShelfError {
+        match self {
+            Self::Unsound(problems) => ShelfError::Schema(problems),
+            Self::Missing => ShelfError::NoDeclaration { side },
+        }
+    }
 }
 
 /// The schema of a declaration, or all its problems: the one way a declaration

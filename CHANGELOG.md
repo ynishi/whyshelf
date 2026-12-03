@@ -10,6 +10,23 @@ and this project adheres to
 
 ### Added
 
+- `whyshelf contrast`: two revisions of the project side by side, read the way
+  `impact` reads a change (`--since` with `--until` or `--index`, or `--before`
+  with `--after`), each by its own declaration and ledger. Every document is on
+  the side or sides it is on (`sides`, `on`: `before`, `after` or `both`), with
+  its `file`, `standing`, `holding` and the names that cannot be told there, and
+  whether its `content` is `same`, `differs`, `unreadable` or on `one_side`; one
+  the same in every way at both is counted in `hidden` (listed with `--all`).
+  Each book carries its documents by standing and how many cannot be told; each
+  covering link its gaps at each side and `only_gaps`, those at one side only. A
+  side with no declaration, or one that cannot be used, is told in
+  `declared_before` or `declared_after`, and the exit is 0 whenever it answers
+  (#115).
+- In the library (#115): `domain::shelf::contrast` (`contrast`, `EndView`,
+  `ContrastRow`, `SideDoc`, `DocFile`, `Content`, `BookContrast`, `BookSide`,
+  `LinkContrast`, `LinkSide`, `CoverListing`, `GapsCompared`, `OnlyGaps`), `domain::shelf::sides`
+  (`OnSides`, `On`), `schema::Undeclared`, `ShelfApp::contrast` with
+  `ContrastReport`, and `ShelfError::NoDeclaration`.
 - Each origin of `stale` carries `withheld`: the approvals by name that would
   settle it and the frame refuses now, each with the document it would be of
   (`doc`), which approval it is (`approve`: `pending`, `as_another` or `until`)
@@ -64,6 +81,11 @@ and this project adheres to
 
 ### Changed
 
+- `BookSchemaSource::declarations` returns no declaration as `None`, told apart
+  from one that cannot be read; `BooksError::Missing` is gone. A command of one
+  side with no declaration fails as before (exit 3), now with
+  `ShelfError::NoDeclaration`, whose message says no declaration of the books is
+  there (#115).
 - In the library (#231): `SpaceAdapter` has a required method,
   `interpretation`, the version of what the adapter extracts. An adapter
   written outside this repository no longer builds until it writes one; this is

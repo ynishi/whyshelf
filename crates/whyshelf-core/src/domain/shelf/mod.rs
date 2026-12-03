@@ -98,6 +98,12 @@
 //!   rekey     ──► schema, doc, build, ledger           rekey::plan ──► RekeyPlan, or every
 //!                                                        RekeyProblem (a document takes a new key;
 //!                                                        what its old key's links mean)
+//!   sides     ──► (none)                               OnSides (on one side, the other, or both)
+//!   ends      ──► freshness                            rows_of ──► the identities of the rows of
+//!                                                        an answer about two ends
+//!   contrast  ──► schema, artifact, doc, build,        contrast ──► Contrast (two revisions side
+//!                 coverage, freshness, ends, sides       by side: each document, book and covering
+//!                                                        link on the sides it is on)
 //! ```
 //!
 //! Each arrow points from a module to what it uses, and nothing points back: a
@@ -208,6 +214,8 @@
 //! | which documents depend on some named documents, and what of the shelf a walk down from them cannot follow | `walk` in [`reach`] (visible to the crate only), by `Doc::depends_names` | a `Walked`, with an [`Unwalked`](reach::Unwalked) of what it could not follow |
 //! | what a reach of named documents stands on, and the files of the project it is in | `Reach::of` (the artifacts of each document reached, by its `Footing`) and `Reach::files` (every file a document may be in, `DocState::may_be_in`, and every file of the placement of its artifacts) in [`reach`] | a `Reach`, a `ReachFiles` with the artifacts that have no place and the documents that are gone apart |
 //! | whether a change reaches each document, and whether those it reaches are inside the reach of named documents as the shelf stood before the change | `within` in [`within`] (visible to the crate only), from [`impact`](impact::impact) of the change and of the change read backwards, the ledger and the shelf of each end, and `walk` on the shelf before | a [`Within`](within::Within): a [`Verdict`](within::Verdict) per document, and whether all pass |
+//! | the identities of the rows of an answer about two ends of a change | `rows_of` in `ends.rs` (visible to the crate only), from the assessments of the ends that were read | the identities, each once |
+//! | what each document, book and covering link is on each of two revisions, and whether a document's content is the same at both | [`contrast`](contrast::contrast), from each side's shelf and assessment (or why its declaration cannot be used), and [`ContrastRow::content`](contrast::ContrastRow::content) | a [`Contrast`](contrast::Contrast) of values on [`OnSides`](sides::OnSides), and a [`Content`](contrast::Content) |
 //! | where a name of a space lives in the files of the project | the adapter of the space, through the port of the application | a [`Placement`](placement::Placement): only these files, partly these files, or cannot say (why) |
 //! | which names that cannot be told now share a cause, whether a cause holds back one (document, name) or many, and whether one document or many writes the names of such a cause | [`untold_causes`](untold::untold_causes), by the space and the [`Untold`](artifact::Untold) (`Eq`), once | [`UntoldCause`](untold::UntoldCause) with its [`Held`](untold::Held) and [`Writers`](untold::Writers) |
 //!
@@ -418,10 +426,12 @@
 
 pub mod artifact;
 pub mod build;
+pub mod contrast;
 pub(crate) mod cover;
 pub mod coverage;
 pub mod doc;
 pub mod drift;
+mod ends;
 pub mod exemption;
 pub mod filter;
 mod footing;
@@ -437,6 +447,7 @@ pub mod reach;
 pub mod rekey;
 pub mod schema;
 pub mod settle;
+pub mod sides;
 pub mod snapshot;
 pub mod stats;
 pub mod trace;

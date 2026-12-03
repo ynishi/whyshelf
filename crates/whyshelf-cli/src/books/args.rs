@@ -205,24 +205,10 @@ pub enum BooksCommand {
     /// whether the change reaches it and, if so, whether it is inside the reach of the
     /// documents named as the project stood before the change (`within`). It writes
     /// nothing, and the exit is 0 unless `--exit-code` is given.
-    #[command(group(clap::ArgGroup::new("way").required(true).args(["since", "before"])))]
     Impact {
-        /// The commit before the change: a revision Git reads.
-        #[arg(long, conflicts_with_all = ["before", "after"])]
-        since: Option<String>,
-        /// The commit after the change (default `HEAD`).
-        #[arg(long, requires = "since", conflicts_with = "index")]
-        until: Option<String>,
-        /// The index after the change: what is staged.
-        #[arg(long, requires = "since")]
-        index: bool,
-        /// The directory of the project before the change (whyshelf makes none:
-        /// `git worktree add --detach <dir> <rev>` makes one).
-        #[arg(long)]
-        before: Option<PathBuf>,
-        /// The directory of the project after the change (default the project root).
-        #[arg(long, requires = "before")]
-        after: Option<PathBuf>,
+        /// How the two ends are read.
+        #[command(flatten)]
+        way: ChangeWay,
         /// The documents the change is meant for: keys, identifiers or short
         /// identifiers, each read at the end before the change, or at the end after
         /// when it names nothing before (a document the change adds). A key only the
@@ -238,6 +224,26 @@ pub enum BooksCommand {
         /// `domain::shelf::within`. It requires `--within`.
         #[arg(long, requires = "within")]
         exit_code: bool,
+    },
+    /// Two revisions of the project side by side: each read by its own declaration and
+    /// ledger, the same one way (the flags of `impact`: through Git with `--since`
+    /// and `--until` or `--index`, or through two directories with `--before` and
+    /// `--after`), every document on the side or sides it is on, with its file,
+    /// standing and holding there and whether its content is the same; each book and
+    /// each covering link with what each side declares and holds (the gaps at one side
+    /// only told). A side with no declaration, or one that cannot be used, is that
+    /// side's answer. By default a document that is the same at both sides is counted
+    /// in `hidden` and not listed. It compares the two ends as given: for what a
+    /// branch changed since it left another, give `--since $(git merge-base A B) --until B`. It
+    /// writes nothing; the exit is 0 whenever it answers, whatever differs, 2 for an
+    /// end that cannot be opened and 3 when Git fails.
+    Contrast {
+        /// How the two sides are read.
+        #[command(flatten)]
+        way: ChangeWay,
+        /// List every document, the same at both sides too.
+        #[arg(long)]
+        all: bool,
     },
     /// The documents linked neither way, those no link reaches and those that hold
     /// none, those decided against apart; exit 0 whenever the declaration can be
@@ -389,6 +395,31 @@ pub enum BooksCommand {
     },
     /// The JSON Schema of the answer of every command.
     Schema,
+}
+
+/// How the two ends of a change are read, for every command that reads two: through
+/// Git with `--since` (and `--until` or `--index`), or through two directories with
+/// `--before` (and `--after`); both ways at once, or neither, is a request error.
+#[derive(Debug, Args)]
+#[group(skip)]
+#[command(group(clap::ArgGroup::new("way").required(true).args(["since", "before"])))]
+pub struct ChangeWay {
+    /// The commit before the change: a revision Git reads.
+    #[arg(long, conflicts_with_all = ["before", "after"])]
+    pub since: Option<String>,
+    /// The commit after the change (default `HEAD`).
+    #[arg(long, requires = "since", conflicts_with = "index")]
+    pub until: Option<String>,
+    /// The index after the change: what is staged.
+    #[arg(long, requires = "since")]
+    pub index: bool,
+    /// The directory of the project before the change (whyshelf makes none:
+    /// `git worktree add --detach <dir> <rev>` makes one).
+    #[arg(long)]
+    pub before: Option<PathBuf>,
+    /// The directory of the project after the change (default the project root).
+    #[arg(long, requires = "before")]
+    pub after: Option<PathBuf>,
 }
 
 /// What every verb takes.
