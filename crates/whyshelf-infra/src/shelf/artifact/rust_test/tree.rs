@@ -8,7 +8,7 @@
 //! |---|---|
 //! | `ModuleTree::of` | the modules of one target, from its root file, by the rules of the reference for the file of a module; and what each item compiles under (`Compiled`) |
 //! | `ModuleTrees::membership` | the targets a file is in, over the trees of all targets (`Membership`) |
-//! | `resolve`, `Named::reaches` | what a path in a text names in a tree (`Named`), and whether it names a module |
+//! | `resolve`, `NamedIndex::reaches` | what a path in a text names in a tree (`Named`), and whether a path taken in (`NamedIndex::take`) names a module |
 //! | `ModuleTree::reach` | how a module compiled only under test reaches tests (`Reach`) |
 //! | `ModuleTrees::held_by` | what a test holds (`Held`), or why it cannot be told |
 //!
@@ -1551,19 +1551,46 @@ pub(super) enum Named<'a> {
     Outside,
 }
 
-impl Named<'_> {
-    /// Whether the path names the module at `path` named `name`: it got to that module
-    /// or one inside it, or one of its heads is `name`; a module that cannot be read, it
-    /// is the one the path got to.
-    fn reaches(&self, path: &ModulePath, name: &str) -> bool {
-        match self {
-            Self::At { at, heads } => {
-                at.as_ref().is_some_and(|at| at.0.starts_with(&path.0))
-                    || heads.iter().any(|head| head == name)
+/// What the paths taken in so far name in one tree, kept to answer whether any of them
+/// names a module without going over them again.
+#[derive(Debug, Default)]
+struct NamedIndex {
+    /// The modules the paths got to (`Named::At`); a prefix of one is not kept, it is
+    /// found by order.
+    ats: BTreeSet<ModulePath>,
+    /// The segments the paths name after the module they got to.
+    heads: BTreeSet<String>,
+    /// The modules that cannot be read that the paths got to.
+    unread: BTreeSet<ModulePath>,
+}
+
+impl NamedIndex {
+    /// Takes in what a path names.
+    fn take(&mut self, named: &Named) {
+        match named {
+            Named::At { at, heads } => {
+                self.ats.extend(at.iter().cloned());
+                self.heads.extend(heads.iter().cloned());
             }
-            Self::Unread(unread) => unread.path == *path,
-            Self::Outside => false,
+            Named::Unread(unread) => {
+                self.unread.insert(unread.path.clone());
+            }
+            Named::Outside => {}
         }
+    }
+
+    /// Whether a path taken in names the module at `path` named `name`: it got to that
+    /// module or one inside it, or one of its heads is `name`; a module that cannot be
+    /// read, it is the one the path got to.
+    fn reaches(&self, path: &ModulePath, name: &str) -> bool {
+        // The modules that start with `path` follow it in order, so the first one at or
+        // after it says whether there is any.
+        self.ats
+            .range(path.clone()..)
+            .next()
+            .is_some_and(|at| at.0.starts_with(&path.0))
+            || self.heads.contains(name)
+            || self.unread.contains(path)
     }
 }
 
@@ -1626,7 +1653,7 @@ enum TreeRead {
 }
 
 /// How a module compiled only under test reaches tests: by a path that names it
-/// ([`Named::reaches`], with its name), or, for a reason, every test of its target.
+/// ([`NamedIndex::reaches`], with its name), or, for a reason, every test of its target.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Reach {
     ByName(String),
@@ -2127,7 +2154,7 @@ impl ModuleTrees {
             .collect();
         let mut holding = Holding {
             trees: trees.clone(),
-            named: trees.iter().map(|_| Vec::new()).collect(),
+            index: trees.iter().map(|_| NamedIndex::default()).collect(),
             names: reached.own.names.clone(),
             members: reached.own.members.clone(),
             includes: reached
@@ -2263,9 +2290,7 @@ impl ModuleTrees {
         for (index, tree) in trees.iter().enumerate() {
             for missing in &tree.unresolved {
                 if missing.under == MacroUse::Under
-                    || holding.named[index]
-                        .iter()
-                        .any(|named| named.reaches(&missing.path, missing.module()))
+                    || holding.index[index].reaches(&missing.path, missing.module())
                 {
                     return Err(Untellable::Helper {
                         at: missing.at.clone(),
@@ -2379,16 +2404,14 @@ enum Wait<'a> {
 }
 
 impl Wait<'_> {
-    /// Whether a path held names the module (`Named::reaches`, in its tree), or an
+    /// Whether a path held names the module (`NamedIndex::reaches`, in its tree), or an
     /// identifier of one of the names of the item is held (R2b keeps its rule by
     /// identifier).
     fn reached(&self, holding: &Holding<'_>) -> bool {
         match self {
             Self::Module {
                 tree, name, module, ..
-            } => holding.named[*tree]
-                .iter()
-                .any(|named| named.reaches(&module.path, name)),
+            } => holding.index[*tree].reaches(&module.path, name),
             Self::Item { item, .. } => item.via.reached(&holding.names, &holding.members),
         }
     }
@@ -2396,12 +2419,13 @@ impl Wait<'_> {
 
 /// What one test holds, as it is gathered: the identifiers its text and what it holds
 /// so far stand in (for the residue items, R2b), what each path of them names in each
-/// tree of the test's targets (for the modules and for R5), the includes of them with
-/// the file of each, the modules held by `(file, module)`, and the residue items held,
-/// by the same key and their place in the file.
+/// tree of the test's targets, kept as a `NamedIndex` of the tree (for the modules and
+/// for R5), the includes of them with the file of each, the modules held by
+/// `(file, module)`, and the residue items held, by the same key and their place in the
+/// file.
 struct Holding<'a> {
     trees: Vec<&'a ModuleTree>,
-    named: Vec<Vec<Named<'a>>>,
+    index: Vec<NamedIndex>,
     names: BTreeSet<String>,
     /// The member names of the same texts (R2b's `impl` and `trait` items).
     members: BTreeSet<String>,
@@ -2415,7 +2439,9 @@ impl<'a> Holding<'a> {
     /// `tree`.
     fn resolve_in(&mut self, tree: usize, base: &ModulePath, refs: &Refs) {
         let of: &'a ModuleTree = self.trees[tree];
-        self.named[tree].extend(refs.paths.iter().map(|path| resolve(of, base, path)));
+        for path in &refs.paths {
+            self.index[tree].take(&resolve(of, base, path));
+        }
     }
 
     /// Holds the residue item `item`, the `position`th of `module` of the tree at
@@ -3732,5 +3758,94 @@ mod tests {
         .into_iter()
         .collect();
         assert_eq!(placed, expected);
+    }
+
+    /// The path of a module of segments `parts`; none is the root.
+    fn module_path(parts: &[&str]) -> ModulePath {
+        ModulePath(parts.iter().map(|part| (*part).to_owned()).collect())
+    }
+
+    /// What a path names when it got to the module `at`, and names `heads` after it.
+    fn at_named(at: Option<&[&str]>, heads: &[&str]) -> Named<'static> {
+        Named::At {
+            at: at.map(module_path),
+            heads: heads.iter().map(|head| (*head).to_owned()).collect(),
+        }
+    }
+
+    /// An index that took in `named`, one after the other.
+    fn index_of(named: &[Named<'_>]) -> NamedIndex {
+        let mut index = NamedIndex::default();
+        for one in named {
+            index.take(one);
+        }
+        index
+    }
+
+    #[test]
+    fn an_index_reaches_the_modules_a_path_got_to_and_the_ones_it_is_inside() {
+        let index = index_of(&[at_named(Some(&["a", "b"]), &[])]);
+        // The module itself, and each module it is inside, the root too.
+        assert!(index.reaches(&module_path(&["a", "b"]), "b"));
+        assert!(index.reaches(&module_path(&["a"]), "a"));
+        assert!(index.reaches(&module_path(&[]), "crate"));
+        // A module deeper than the one got to, a sibling of it, and a sibling of its
+        // parent are not reached.
+        assert!(!index.reaches(&module_path(&["a", "b", "c"]), "c"));
+        assert!(!index.reaches(&module_path(&["a", "a"]), "a"));
+        assert!(!index.reaches(&module_path(&["a", "c"]), "c"));
+        assert!(!index.reaches(&module_path(&["b"]), "b"));
+    }
+
+    #[test]
+    fn an_index_tells_a_name_from_the_one_next_to_it_in_order() {
+        let index = index_of(&[at_named(Some(&["ab"]), &[])]);
+        assert!(index.reaches(&module_path(&["ab"]), "ab"));
+        assert!(!index.reaches(&module_path(&["a"]), "a"));
+        let index = index_of(&[at_named(Some(&["a"]), &[])]);
+        assert!(index.reaches(&module_path(&["a"]), "a"));
+        assert!(!index.reaches(&module_path(&["ab"]), "ab"));
+    }
+
+    #[test]
+    fn an_index_reaches_a_module_by_a_head_of_a_path_that_got_to_no_module() {
+        let index = index_of(&[at_named(None, &["x"])]);
+        assert!(index.reaches(&module_path(&["m"]), "x"));
+        assert!(!index.reaches(&module_path(&["m"]), "y"));
+        // A path that got to no module reaches no module by its place.
+        assert!(!index.reaches(&module_path(&[]), "y"));
+    }
+
+    #[test]
+    fn an_index_reaches_a_module_that_cannot_be_read_by_the_path_that_got_to_it() {
+        let unread = Unresolved {
+            at: "src/lib.rs".parse().unwrap(),
+            path: module_path(&["m"]),
+            under: MacroUse::Not,
+            why: "gone".to_owned(),
+        };
+        let index = index_of(&[Named::Unread(&unread)]);
+        assert!(index.reaches(&module_path(&["m"]), "other"));
+        assert!(!index.reaches(&module_path(&["n"]), "other"));
+        assert!(!index.reaches(&module_path(&["m", "k"]), "other"));
+        assert!(!index.reaches(&module_path(&[]), "other"));
+    }
+
+    #[test]
+    fn an_index_reaches_nothing_by_a_path_of_another_crate() {
+        let index = index_of(&[Named::Outside]);
+        assert!(!index.reaches(&module_path(&[]), "x"));
+        assert!(!index.reaches(&module_path(&["a"]), "a"));
+    }
+
+    #[test]
+    fn an_index_reaches_a_module_by_the_module_or_by_a_head_of_the_same_path() {
+        let index = index_of(&[at_named(Some(&["a"]), &["x"])]);
+        // Only the module matches.
+        assert!(index.reaches(&module_path(&["a"]), "y"));
+        // Only the head matches.
+        assert!(index.reaches(&module_path(&["b"]), "x"));
+        // Neither matches.
+        assert!(!index.reaches(&module_path(&["b"]), "y"));
     }
 }
