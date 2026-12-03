@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:3ec59cb3188c674ad83f4a68b7fd792daed2a3e64ee11fe9dcd8ab15772aa426",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::a_file_where_a_book_directory_goes_that_gets_no_document_is_in_the_way",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9d79027b5548ad5abe9a51749e4d74f7304dc3d09357223963298e1da0259201",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::a_template_named_writes_what_its_shorthand_writes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9a1445a479f26c254b9c6d32506c5050da93f8f8a2ba65a81672645e62433428",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::an_unknown_template_or_one_with_sample_is_refused_with_exit_2_and_nothing_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2d7c16ab935af84cad1bb415f4682eafd5e85526ffbca6aa740611c839b56aad",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::init_qa_first_checks_clean_with_requirements_listed_and_takes_a_verification_of_no_decision",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796314752907,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ea7e30bbcaf50649554c683c3db697dde11fa469",
+      "hash": "sha256:931ff81615e13c74975c5c62073c3aa2688bf107cb3a557b4d4890d039806b59",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "66"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1cb06-d455-710f-8a4e-5bd7fa7cd3c8"
+    }
+  ],
+  "id": "01a23cb3-fe9b-735e-9b8a-ff19f09c3d8d",
+  "kind": "decision",
+  "reason": "For #230: the decision it rests on, DEC-66, now notes the build-time join of the shared links to tests; what this verification checks holds as before",
+  "revision": "a9b4d2e3428a43a33263008be16068a48f0a549e",
+  "seen": "sha256:a37de2ce7c4664cae2fd9bf64d85ed61c4d669bf50df57fb1eb97295e5e11303",
+  "seen_address": "75d3f234fd4497b9458250c14707af66bfaa4761",
+  "subject": "01a1cb07-1890-7277-a010-a55ae3658674",
+  "v": 1,
+  "verb": "approve"
+}

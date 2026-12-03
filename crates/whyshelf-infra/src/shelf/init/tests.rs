@@ -106,7 +106,7 @@ fn the_templates_are_named_once_and_found_by_their_names() {
 }
 
 #[test]
-fn every_template_is_a_sound_declaration_with_no_rust_in_it() {
+fn every_template_chooses_a_language_only_in_cases() {
     for template in Template::ALL {
         let schema = declared(template.declaration());
         let books: Vec<&str> = schema.books().keys().map(|b| b.as_str()).collect();
@@ -114,29 +114,97 @@ fn every_template_is_a_sound_declaration_with_no_rust_in_it() {
             Template::Minimal => {
                 assert_eq!(books, [MINIMAL_BOOK]);
                 assert_eq!(template.first_book(), Some(MINIMAL_BOOK));
+                // Its links to artifacts are comments only.
+                assert!(
+                    schema.books().values().all(|book| book
+                        .artifact_links()
+                        .iter()
+                        .next()
+                        .is_none())
+                );
             }
             Template::Sample | Template::QaFirst | Template::Experiment => {
                 for book in ["finding", "requirement", "decision", "verification"] {
                     assert!(books.contains(&book), "{template:?}: {books:?}");
                 }
-                assert!(
-                    schema
-                        .book("verification")
-                        .unwrap()
-                        .artifact_links()
-                        .contains_key("tests")
-                );
                 assert_eq!(template.first_book(), None);
             }
         }
-        // A template fits a project in any language.
-        assert!(!template.declaration().contains("rust"), "{template:?}");
+        // A template fits a project in any language: the declaration chooses one in
+        // `cases` of a verification alone, by the preset `test`, and every other link
+        // to artifacts names files, by a preset of the space `file`. The rule is
+        // read on the schema, so a space added later fails it wherever it appears.
+        for (book_name, book) in schema.books().iter() {
+            for (link, kind) in book.artifact_links().iter() {
+                let preset = book.preset_of(link).map(|p| p.name().as_str());
+                let at = format!("{template:?} {}.{}", book_name.as_str(), link.as_str());
+                if link.as_str() == "cases" {
+                    assert_eq!(book_name.as_str(), "verification", "{at}");
+                    assert_eq!(preset, Some("test"), "{at}");
+                } else {
+                    assert_eq!(kind.space.as_str(), "file", "{at}");
+                    assert!(matches!(preset, Some("file" | "code")), "{at}: {preset:?}");
+                }
+            }
+        }
+        // The documents and the other files are prose and tables, not declarations:
+        // they name no language in any case. A word is read whole, so `rustdoc` and
+        // `rust-test` count and `trust` does not.
+        let names_rust = |text: &str| {
+            text.to_lowercase()
+                .split(|c: char| !c.is_alphanumeric())
+                .any(|word| word.starts_with("rust"))
+        };
         for (_, name, text) in template.docs() {
-            assert!(!text.contains("rust"), "{template:?} {name}");
+            assert!(!names_rust(text), "{template:?} {name}");
         }
         for (name, text) in template.files() {
-            assert!(!text.contains("rust"), "{template:?} {name}");
+            assert!(!names_rust(text), "{template:?} {name}");
         }
+    }
+}
+
+#[test]
+fn the_four_book_templates_name_tests_by_function_and_files_by_lines() {
+    use whyshelf_core::domain::shelf::schema::Propagation;
+    for template in [Template::Sample, Template::QaFirst, Template::Experiment] {
+        // The links are joined at build time from the one text of them.
+        assert!(
+            template.declaration().ends_with(VERIFICATION_TESTS),
+            "{template:?}"
+        );
+        let schema = declared(template.declaration());
+        let verification = schema.book("verification").unwrap();
+        let links = verification.artifact_links();
+
+        // `cases`: test functions by name, every byte of each, and no cover, as a
+        // new project has no test yet.
+        let cases = links.get("cases").unwrap();
+        assert_eq!(
+            verification.preset_of("cases").map(|p| p.name().as_str()),
+            Some("test"),
+            "{template:?}"
+        );
+        assert_eq!(cases.space.as_str(), "rust-test", "{template:?}");
+        assert_eq!(cases.comparison.kind_word(), "bytes", "{template:?}");
+        assert_eq!(cases.propagation.propagation(), Propagation::Depends);
+        assert!(cases.cover.is_none(), "{template:?}");
+
+        // `tests`: files whole, by their lines, line comments of `//` left out.
+        let tests = links.get("tests").unwrap();
+        assert_eq!(tests.space.as_str(), "file", "{template:?}");
+        assert_eq!(tests.comparison.kind_word(), "lines", "{template:?}");
+        let ignored: Vec<&str> = tests.comparison.ignored().map(|p| p.as_str()).collect();
+        assert_eq!(ignored, ["//"], "{template:?}");
+        assert_eq!(tests.propagation.propagation(), Propagation::Depends);
+
+        // `cases` is read first.
+        let order: Vec<&str> = links
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .filter(|name| ["cases", "tests"].contains(name))
+            .collect();
+        assert_eq!(order, ["cases", "tests"], "{template:?}");
     }
 }
 
@@ -396,7 +464,12 @@ async fn the_sample_documents_are_one_chain_with_no_file_named() {
     assert_eq!(keys, ["F-1", "REQ-1", "DEC-1", "V-1"]);
     let v1 = &request.docs[3];
     assert!(v1.entries.contains(&("method".to_owned(), text("review"))));
-    assert!(v1.items.iter().all(|(link, _)| link != "tests"));
+    // It names neither a test nor a file: a new project has neither to name.
+    assert!(
+        v1.items
+            .iter()
+            .all(|(link, _)| link != "tests" && link != "cases")
+    );
     // A list is given an item at a time, as `name+=item`, so its commas are kept.
     assert!(
         request.docs[2]

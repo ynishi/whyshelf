@@ -14,12 +14,19 @@
 //! | template | declaration | documents |
 //! |---|---|---|
 //! | [`Template::Minimal`] | [`MINIMAL`]: one book, `note` (keys `N-<n>`, a required `title`), with comments that show how to add a field, a link and a link to artifacts with a preset | none |
-//! | [`Template::Sample`] | [`SAMPLE`]: four books, `finding`, `requirement`, `decision` and `verification`, linked by `grounds` (informs, `cover = "warn"`), `serves` and `checks` (depends, `cover = true`, a verification checks `at-least-one` decision), a verification's `method` and its `tests`, files by the default preset `file` | `init/sample/*.md`: one of each book, in one chain `F-1 -> REQ-1 -> DEC-1 -> V-1`, about a small command that must not lose a user's file; `V-1` is a `review` and names no file |
+//! | [`Template::Sample`] | [`SAMPLE`]: four books, `finding`, `requirement`, `decision` and `verification`, linked by `grounds` (informs, `cover = "warn"`), `serves` and `checks` (depends, `cover = true`, a verification checks `at-least-one` decision), a verification's `method`, `cases` (test functions, by the preset `test`) and `tests` (files, compared by lines), the last two from [`VERIFICATION_TESTS`] | `init/sample/*.md`: one of each book, in one chain `F-1 -> REQ-1 -> DEC-1 -> V-1`, about a small command that must not lose a user's file; `V-1` is a `review` and names no file |
 //! | [`Template::QaFirst`] | [`QA_FIRST`]: the four books of [`SAMPLE`] with two rules loosened, each commented, for a flow that writes the checks before the decisions: `serves` has `cover = "warn"`, and `checks` is `count = "many"` | `init/qa-first/*.md`: `F-1 -> REQ-1` and `V-1`, a `review` that checks no decision yet, about the same command; no decision |
 //! | [`Template::Experiment`] | [`EXPERIMENT`]: the four books of [`SAMPLE`], each change commented, for checks that are measurements registered before they are run: a decision's `code` (the preset `code`), a verification's `method` of `plan` or `result` beside `test` and `review`, its `sheet` and `log` (files, by the preset `file`, neither required), and `plans` (a result to its plan, `depends`, optional); `checks` stays `at-least-one`, so a result names its decision too | `init/experiment/*.md`: `F-1 -> REQ-1 -> DEC-1 -> V-1`, about a save that is too slow; `V-1` is a `plan` whose `sheet` names `measurements/save-time.csv`, the one other file, written beside them; no result, since the run has not happened |
 //!
 //! A template's other files ([`InitFile`]) are what its documents name as
 //! artifacts, so a project starts with no name that has nothing behind it.
+//!
+//! The links of a verification to tests are one text, [`VERIFICATION_TESTS`],
+//! which [`SAMPLE`], [`QA_FIRST`] and [`EXPERIMENT`] each end with: each is put
+//! together at build time, its own file and that one joined, with no variable and
+//! no conditional, so what `init` writes is still one whole text. Each file of a
+//! template holds only what that template says; a test holds that [`QA_FIRST`] and
+//! [`EXPERIMENT`] differ from [`SAMPLE`] only where they are marked.
 //!
 //! A test of this module makes a project of each in an empty directory, through
 //! the real adapters, and holds it clean: `check` finds nothing wrong, no name
@@ -30,7 +37,12 @@
 //!
 //! The declaration of [`Template::Sample`]:
 //!
-#![doc = concat!("```toml\n", include_str!("init/sample.toml"), "```")]
+#![doc = concat!(
+    "```toml\n",
+    include_str!("init/sample.toml"),
+    include_str!("init/verification-tests.toml"),
+    "```"
+)]
 
 use whyshelf_core::app::shelf::{
     DeclarationText, EntryInput, InitFile, InitRequest, NewDocRequest,
@@ -53,18 +65,35 @@ pub const MINIMAL: &str = include_str!("init/minimal.toml");
 /// The one book [`MINIMAL`] declares, for a command line to name what to make first.
 const MINIMAL_BOOK: &str = "note";
 
-/// The declaration of [`Template::Sample`]: four books in a chain of reasons.
-pub const SAMPLE: &str = include_str!("init/sample.toml");
+/// The links of a verification to tests, which every template of four books ends
+/// with: `cases`, test functions by name (the preset `test`), and `tests`, files
+/// whole, compared by their lines. It is the one place they are written; the
+/// language of a project is chosen in `cases` alone.
+pub const VERIFICATION_TESTS: &str = include_str!("init/verification-tests.toml");
+
+/// The declaration of [`Template::Sample`]: four books in a chain of reasons,
+/// ending with [`VERIFICATION_TESTS`].
+// `concat!` takes literals only, so each declaration names the files it joins.
+pub const SAMPLE: &str = concat!(
+    include_str!("init/sample.toml"),
+    include_str!("init/verification-tests.toml")
+);
 
 /// The declaration of [`Template::QaFirst`]: the books of [`SAMPLE`], with a
 /// verification that may check no decision yet and a requirement no decision
 /// serves listed, not failed, until both rules are tightened at release.
-pub const QA_FIRST: &str = include_str!("init/qa-first.toml");
+pub const QA_FIRST: &str = concat!(
+    include_str!("init/qa-first.toml"),
+    include_str!("init/verification-tests.toml")
+);
 
 /// The declaration of [`Template::Experiment`]: the books of [`SAMPLE`], with a
 /// decision that names its code and a verification that is either half of a
 /// measurement registered before it is run, each choice commented.
-pub const EXPERIMENT: &str = include_str!("init/experiment.toml");
+pub const EXPERIMENT: &str = concat!(
+    include_str!("init/experiment.toml"),
+    include_str!("init/verification-tests.toml")
+);
 
 /// A document of a template: the book, the template's name, and its text.
 type DocTemplate = (&'static str, &'static str, &'static str);

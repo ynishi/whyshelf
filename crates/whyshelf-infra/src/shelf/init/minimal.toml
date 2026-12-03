@@ -39,9 +39,22 @@ required = true
 
 # A link to artifacts: things outside the documents, here the files of the
 # project, by their path. The preset `file` gives the space and the meaning
-# (`depends`): editing a file a note names makes its approval stale.
+# (`depends`): editing a file a note names makes its approval stale. With
+# compare = "lines", indentation, blank lines and lines that start with a prefix
+# of `ignore` do not count.
 #
 # [[book.link]]
 # name = "tests"
 # target = "artifact"
 # preset = "file"
+# compare = "lines"         # or "bytes", the preset's: every byte counts
+# ignore = ["//"]           # your language's line comment
+#
+# A preset may name less than a file: `test` names one test function,
+# `<file>::<module>::<function>`, so an edit of another test of the file makes
+# nothing stale.
+#
+# [[book.link]]
+# name = "cases"
+# target = "artifact"
+# preset = "test"

@@ -35,13 +35,23 @@ Every command answers in JSON; `map` also carries a text drawing in `diagram`.
 
 Edit `books/requirement/REQ-1.md` and run `whyshelf stale`. REQ-1 no longer holds, nor do the decision and the verification that depend on it, and `stale` says it starts at REQ-1. F-1 still holds: a change makes stale what depends on it, never what it stands on.
 
-`init --template <name>` chooses one of three templates, listed by `init --help`:
+A verification of the sample names its tests two ways. Under `cases` it names a test function: a Rust test is `<file>::<module>::<function>`, such as `tests/notes.rs::saves_whole`, and only an edit of that test, or of what it uses, makes the verification stale. For JavaScript or TypeScript, set the preset of `cases` to `js-test`. Under `tests` it names a file whole, compared by its lines with indentation, blank lines and `//` comments left out: use it for what cannot be named by function, such as a script or a fixture. A file named whole makes stale every verification that names it on any edit of its code.
+
+A shelf that already names test files whole under `tests` moves to `cases` this way:
+
+1. Give `cases` a cover: `cover = { strength = "warn", include = ["<a glob of the files with tests>"], parts = { whole = "tests" } }`.
+2. `whyshelf check` lists, one by one, each test function of those files that no verification names under `cases`. Name each under `cases` of the verification it belongs to, take the file out of its `tests`, and approve the verification again.
+3. A file that cannot be listed whole is listed as a part instead: one with a test attribute by a path, such as `#[tokio::test]`, an item macro, an attribute that is not inert, or a derive of the crate. Name its tests under `cases` by hand (a test named is read even where the file cannot be listed), or keep the file whole under `tests`, which the cover counts through `parts.whole`.
+4. When nothing is left, set the strength to `error`, or take the cover out.
+
+`init --template <name>` chooses one of four templates, listed by `init --help`:
 
 | template | what it writes |
 |---|---|
 | `minimal` | the default: one book of notes, with comments on how to add a field, a link and a link to files; no document |
 | `sample` | four books, `finding` → `requirement` → `decision` → `verification`, and one document of each in one chain |
 | `qa-first` | the same four books, with two rules loosened so checks can be written before the decisions they check; a finding, a requirement and a verification, no decision yet. The manual says how to tighten the rules at release |
+| `experiment` | the same four books, for checks that are measurements planned before they are run: a decision names its code, and a plan and its result are two verifications; one chain ending in a plan, with its table of what is expected |
 
 `init` writes over nothing and approves nothing.
 
@@ -58,9 +68,10 @@ Edit `books/requirement/REQ-1.md` and run `whyshelf stale`. REQ-1 no longer hold
 - **Artifacts and spaces.** What a document stands on outside the books is an artifact named in a *space*:
   - `file`, a path of the project;
   - `rust-item`, a public Rust path, read from the docs `cargo doc` builds. Build them afresh before you check or approve: before they are built a name cannot be told, and docs left from an earlier build are read as they are;
-  - `rust-test`, a test function, `<file>.rs::[<module>::…]<fn>`, read by a shallow scan of the file that runs no program; it lists the tests of the files a selection takes, so a link to tests may declare a cover.
+  - `rust-test`, a test function, `<file>.rs::[<module>::…]<fn>`, read by a shallow scan of the file that runs no program; it lists the tests of the files a selection takes, so a link to tests may declare a cover;
+  - `js-test`, a JavaScript or TypeScript test, `<file>::<title>::…`, by the file it is in and its titles, read from the source without running any program.
 
-  Each link says how to compare (`bytes`, `lines` or `presence`). *Presets* (`file`, `rustdoc`, `rustdoc-promise`, `test`) are short names for the usual settings.
+  Each link says how to compare (`bytes`, `lines` or `presence`). *Presets* (`file`, `code`, `rustdoc`, `rustdoc-promise`, `test`, `js-test`) are short names for the usual settings.
 - **Declarations.** A person may declare:
   - that an edit keeps the meaning (`judge same`);
   - that an artifact moved (`judge moved`; `whyshelf moves` suggests where), or that every name under a prefix did, as when a directory or a module is renamed (`judge moved --prefix <old> <new>`);
