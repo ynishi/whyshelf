@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-04
+
 ### Added
 
 - In the library (#230): `shelf::init::VERIFICATION_TESTS`, the one text of the
