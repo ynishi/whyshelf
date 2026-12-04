@@ -25,6 +25,30 @@ and this project adheres to
   `project` (#232).
 - In the library (#232): `Settlement::effect` with `Effect`, `EffectScope`,
   `EffectWrites` and `EffectExpiry`.
+- `whyshelf doctor`: the signs of what the shelf costs to keep, each a fact of the
+  ledger, the declaration or a listing, with the commands to look further
+  (`next`). `whole_files`: a document names a file whole where another space
+  lists names in it (as `rust-test` lists test functions), and names none of
+  them, with how many approvals made again the file is an origin of; a part that a
+  cover lists (as `cover` lists it) and takes whole through that link is not one,
+  and a file the selection of the cover does not take is. `unlisted`: a space could
+  tell no name of such a file (it listed nothing, a listing cut short or in parts
+  found none, or the file could not be read), which is never read as a file with
+  no name in it; a part a cover takes whole is not one. `again_undeclared`: a document or an artifact changed
+  under two approvals made again or more, and no `judge same` or `judge moved`
+  names it. `shared_artifact`: an artifact several documents stand on changed
+  under an approval made again. `absent`: a pinned name with nothing behind it
+  now. Each kind is told the costliest first (a tie by its key), and `doctor`
+  shows the first 20 of each kind: `counts` has, per kind, `total` and `shown`,
+  `next` the command with `--all` when some are cut, and the text says how many;
+  `doctor --all` shows every one. It writes nothing and exits 0 whatever it finds.
+  `stats` is unchanged: the approvals made again per file named whole are `again`
+  of `whole_files` (#232).
+- In the library (#232): `domain::shelf::doctor` (`findings`, `Finding`,
+  `Findings`, `FileListing`, `FileListings`, `ListingAsks`, `PartsTaken`,
+  `WholeListing`, `AGAIN_AT_LEAST`), `ShelfApp::doctor` with `DoctorReport`,
+  `Ledger::declarations_naming_doc`, `Ledger::declarations_naming_artifact`,
+  `GoneNames::names` and `Schema::parts_cover_selections`.
 - `whyshelf contrast`: two revisions of the project side by side, read the way
   `impact` reads a change (`--since` with `--until` or `--index`, or `--before`
   with `--after`), each by its own declaration and ledger. Every document is on
