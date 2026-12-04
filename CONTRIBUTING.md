@@ -136,8 +136,9 @@ An agent's part ends with everything that does not write to anything remote,
 the gate included:
 
 1. `git fetch origin`, then `just pre-push` (`branch-check`, `commit-msg-check`,
-   `check`). Neither writes to anything remote, so being denied `git push` is no
-   reason to skip them. Report the result.
+   then the gates the branch's change needs, as CI decides them: `check`,
+   `site-check`, or both). Neither writes to anything remote, so being denied
+   `git push` is no reason to skip them. Report the result.
 2. Write the PR body to a file outside the tree and say where it is, so the
    command handed over is `--body-file <path>` and the human reads the same
    bytes that will be posted.
@@ -162,9 +163,13 @@ latest `main`. When `main` moves, update the branch (merge `main` into it) and
 wait for the checks to run again; two pull requests that each passed against
 an older `main` can break it together, as two documents given one key would.
 
-- A pull request that changes only the files the job `changes` lists (the
-  guides, the changelog, the licences, `docs/`) skips `check`, and a skipped
-  `check` counts as passed. The list lives in that job alone.
+- A pull request that changes only the files the job `changes` lists skips
+  `check`, and a skipped `check` counts as passed. The lists are in the recipe
+  `changes` of the Justfile, the one place they live; the job and
+  `just pre-push` both ask it.
+- The job `site` runs the site's gate (`just site-check`). It is skipped, and
+  counts as passed, when a change touches nothing the site depends on, so it
+  can be a required check as well as `changes` and `check`.
 - The ruleset has no bypass. If the workflow itself is broken so that no pull
   request can pass, a maintainer lifts the ruleset, merges the fix, and puts it
   back.
@@ -306,3 +311,8 @@ Four rules for writing that prose:
   past tense, and it stops the next reader undoing the rule. If deleting it
   costs nothing, it is a report on how a change went, and belongs in the commit
   message.
+
+## Writing for the site
+
+The text of the project site (`site/`) follows [site/WRITING.md](site/WRITING.md).
+What is only here: run `just site-check` before a change to `site/` goes up.

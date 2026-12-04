@@ -30,20 +30,21 @@ jobs:
     timeout-minutes: 5
     outputs:
       code: ${{ steps.files.outputs.code }}
+      site: ${{ steps.files.outputs.site }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
-      # The one list of the files whose change alone needs no `check`. Any
-      # other file changed, an empty change, or a base that cannot be read
-      # runs `check`.
+      - uses: extractions/setup-just@v4
+      # Which gates the change needs is the recipe `changes` of the Justfile,
+      # the one place its lists live; `just pre-push` asks the same recipe.
+      # This step only finds the base the event compares against.
       - id: files
         env:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          skip='^(\.claude/|docs/|AGENTS\.md$|CHANGELOG\.md$|CONTRIBUTING\.md$|LICENSE-APACHE$|LICENSE-MIT$|PUBLIC_DEVELOPMENT\.md$|README\.md$|SECURITY\.md$)'
           base=''
           case "$EVENT" in
             # The pull request's merge commit; its first parent is the base it was merged with.
@@ -55,17 +56,13 @@ jobs:
               fi
               ;;
           esac
-          code=true
-          if [ -n "$base" ]; then
-            # Both sides of a rename are named; no pipe, so an early exit of
-            # grep cannot be read as "every file is in the list".
-            changed="$(git diff --no-renames --name-only "$base" HEAD)"
-            if [ -n "$changed" ] && ! grep -qvE "$skip" <<<"$changed"; then
-              code=false
-            fi
-          fi
-          printf 'changed:\n%s\ncode=%s\n' "${changed:-}" "$code"
-          echo "code=$code" >> "$GITHUB_OUTPUT"
+          answer="$(just changes "$base")"
+          printf '%s\n' "$answer"
+          # Both answers or none: a missing one would read as "skip".
+          outputs="$(grep -E '^(code|site)=(true|false)$' <<<"$answer" || true)"
+          [ "$(grep -c '^code=' <<<"$outputs")" = 1 ] && [ "$(grep -c '^site=' <<<"$outputs")" = 1 ] \
+            || { echo "changes: the recipe did not answer code and site" >&2; exit 1; }
+          printf '%s\n' "$outputs" >> "$GITHUB_OUTPUT"
 
   check:
     needs: changes
@@ -88,4 +85,16 @@ jobs:
         with:
           tool: cargo-deny
       - run: just check
+
+  # The site's gate. It is part of this workflow so that it can be a required
+  # check: a job skipped by its condition counts as passed.
+  site:
+    needs: changes
+    if: needs.changes.outputs.site == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/site-tools
+      - run: just site-check
 

@@ -16,6 +16,9 @@
     RustDoc (crate and module docs, diagrams as ASCII in code blocks tagged
     `text`). `cargo doc` must be warning-free (`just rust-doc`). Code
     documentation outranks stale issue text.
+  - the project site: `site/` (Hugo and Hextra). Build and check it with
+    `just site-serve`, `just site-build` and `just site-check`. The rules for
+    writing its text are in [site/WRITING.md](site/WRITING.md).
 - Never work on `main`; one branch per issue, cut from `origin/main` after a
   fetch. `just worktree-new <type> <slug>` from the main checkout does that and
   runs `just branch-check`; `just worktree-remove <slug>` removes it, with its
