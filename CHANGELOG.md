@@ -10,6 +10,12 @@ and this project adheres to
 
 ### Added
 
+- A project site under `site/` (Hugo and the Hextra theme): a home page, an
+  install page and a quickstart; the manual stays on docs.rs, and the site links
+  to it. `just site-check` builds it and checks its words with Vale, and the job
+  `site` of the workflow `check` runs that gate. Publishing to GitHub Pages is the
+  workflow `pages`, which a person starts from `main`. The writing rules for the
+  site are in `site/WRITING.md`.
 - The space `py-test` and its preset `py-test` (#238): a Python test is named by
   its file, the classes around it and its function,
   `<file>.py::[<Class>::…]<function>` (pytest's node id without the values of its
