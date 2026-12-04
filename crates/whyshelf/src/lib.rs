@@ -1371,6 +1371,14 @@
 //!   moves                     the pinned names with nothing behind them now, each with the
 //!                             documents that pin it and where it may have moved (for files:
 //!                             the same content, then Git's renames); it declares nothing
+//!   doctor [--all]            the signs of what the shelf costs to keep, each a fact of the
+//!                             ledger, the declaration or a listing, with the commands to look
+//!                             further: files named whole where another space lists names in
+//!                             them, files no listing could be made of, what changed under
+//!                             approvals made again with no declaration naming it, artifacts
+//!                             several documents stand on, and pinned names that are gone;
+//!                             the costliest first, the first 20 of each kind unless --all.
+//!                             It writes nothing; exit 0 whatever it finds
 //!   diff <ref>                each item of that approval, as approved and now, with a line diff
 //!   judge approve <ref>... [--until <time>] [--reason <text>] [--actor <name>] [--ran-by <name>] [--again]
 //!                             approve each; one whose standing approval a new one would
@@ -1433,7 +1441,7 @@
 //!
 //! `--help` lists the commands in five groups, in the order of the work: start
 //! (`init`, `new`, `check`, `map`, `schema`), read (`status`, `get`, `trace`,
-//! `reach`, `cover`, `unlinked`, `stats`, `guide`), after a change (`impact`,
+//! `reach`, `cover`, `unlinked`, `stats`, `doctor`, `guide`), after a change (`impact`,
 //! `contrast`, `stale`, `units`, `diff`, `moves`), judge (`judge`) and repair
 //! (`fmt`, `rekey`), each with one short line; `<command> --help` says the rest. The
 //! commands are verbs at the top level all the same.
@@ -1744,7 +1752,7 @@
 //! `ran_by` of the approval in the same way; a cause has
 //! a `kind`, a `severity`, the `upstream` it names (or the `artifact`, a name, with
 //! its `space`) and a `detail` sentence; every answer that reads the documents (`check`, `cover` and
-//! `unlinked` when the declaration can be used, `status`, `get`, `trace`, `reach`, `stale`, `units`, `stats`, `moves`, `diff`) carries
+//! `unlinked` when the declaration can be used, `status`, `get`, `trace`, `reach`, `stale`, `units`, `stats`, `moves`, `doctor`, `diff`) carries
 //! (`impact` and `contrast` carry one for each end, `health_before` and `health_after`)
 //! `health` (files that are no document, cycles, records that contradict one another
 //! or cannot be read). The answers of the writes, of `map` and of `schema` carry
@@ -1981,6 +1989,40 @@
 //! declaration that cannot be used is exit 2, as for every reading command, and a
 //! port that fails (a ledger or a document that cannot be read, Git that cannot be
 //! run or takes longer than 30 s for a listing) exit 3.
+//!
+//! `doctor` answers `{"findings": [...], "counts", "next", "not_asked_spaces": [...],
+//! "health", "drawing"}`: each finding has a `kind` and `next`, the commands to look further
+//! (with the `--root` the run had; none when that root is no text). The kinds, in
+//! this order:
+//!
+//! | `kind` | when | fields | `next` |
+//! |---|---|---|---|
+//! | `whole_files` | a document's `depends` link in the space `file` names a file, another space lists one name or more in that file alone, and the document names none of them in a link of that space; not when the file is a part of the listing and a `cover` of the book, whose own listing (as `cover` tells it) has the file among its parts, takes parts whole through the link that names it; a file the selection of the cover does not take is told | `doc`, `link`, `file`, `space`, `listing` (`{"kind": "all"}`, or `{"kind": "at_least", "why"}`), `again` (approvals made again the file is an origin of) | `guide tests`, `check` |
+//! | `unlisted` | a space reads the selection of the file alone and can tell no name of it: it listed nothing, a listing cut short or in parts found none, or the file could not be read (never read as a file with no name in it; only a listing of everything with no name is one, and no finding; nor is a part that a `cover` takes whole) | `file`, `space`, `why` | `cover` |
+//! | `again_undeclared` | a document or an artifact is the origin of two approvals made again or more (as `stats` counts them) and no declaration names it: no `judge same` of it, and no `judge moved` to it (a name read through the moves, as a pin is) | `origin` (as `stats` writes one), `count` | `stats`, `guide after-change` |
+//! | `shared_artifact` | an artifact two documents or more name in a `depends` link is the origin of an approval made again | `artifact`, `documents`, `again` | `units`, `guide wide` |
+//! | `absent` | a name an approval that stands pinned something at has nothing behind it now (the names of `moves`) | `artifact`, `documents` | `moves` |
+//!
+//! Within a kind the costliest come first and a tie is told by a key, so the order is
+//! the same every time: `whole_files` and `again_undeclared` by the approvals made
+//! again (`again`, `count`), the most first, then (`whole_files`) by file, space,
+//! document and link and (`again_undeclared`) as `stats` orders its origins;
+//! `shared_artifact` by the documents standing on it, then by `again`, then by space
+//! and name; `unlisted` by file and space; `absent` by space and name.
+//! `not_asked_spaces` are the spaces whose adapter reads no selection (`rust-item`,
+//! `js-test`), so no file is put to them, sorted. The rules are on the page of
+//! [`doctor`](domain::shelf::doctor).
+//!
+//! `findings` holds at most the first 20 of each kind, the costliest, unless
+//! `doctor --all` is run. `counts` is `{"whole_files": {"total", "shown"}, "unlisted":
+//! ..., "again_undeclared": ..., "shared_artifact": ..., "absent": ...}`, with how
+//! many findings of each kind there are and how many `findings` holds; the answer's
+//! own `next` is `[]` unless something is cut, and then the command with `--all` (with
+//! the `--root` the run had; none when that root is no text); `drawing` says how many
+//! of each kind were cut. It says only what the ledger, the declaration
+//! and the listings show, and never what an edit meant. `drawing` is the same as text
+//! (`jq -r .drawing`). Exit 0 whatever it finds; a declaration that cannot be used is
+//! exit 2 and a port that fails exit 3, as for every reading command.
 //!
 //! What Git may and may not do, for `moves` and every command: it runs as the `git`
 //! on the path, with no shell and no prompt; it reads the repository's settings and

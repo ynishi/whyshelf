@@ -1050,6 +1050,47 @@ impl Ledger {
         self.moveds.get(&id)
     }
 
+    /// The declarations, not revoked, that name the document `id`: those that say an
+    /// edit of it keeps the meaning, by identity. Whether an edit was declared at all,
+    /// not whether a declaration joins two hashes ([`Ledger::doc_same_meaning`]):
+    /// `doctor` asks it of a document that changed under approvals made again.
+    pub fn declarations_naming_doc(&self, id: DocId) -> Vec<JudgementId> {
+        self.same_meanings
+            .values()
+            .filter(|s| matches!(&s.of, SameMeaningOf::Doc { id: of, .. } if *of == id))
+            .map(|s| s.id)
+            .collect()
+    }
+
+    /// The declarations, not revoked, that name the artifact `artifact` as it is read
+    /// now: those that say an edit of it keeps the meaning, and the moves to it, by
+    /// identity. A name is read as a pin is ([`ApprovalView::read_pins`]): a
+    /// declaration of the same meaning about a name, through the moves declared at or
+    /// after it was made, and a move by its new name, through the moves declared at or
+    /// after it; so a declaration about a name before a move is one about the name now,
+    /// as `stats` counts an origin. `doctor` asks it of an artifact that changed under
+    /// approvals made again.
+    pub fn declarations_naming_artifact(&self, artifact: &ArtifactKey) -> Vec<JudgementId> {
+        let now = |name: &ArtifactKey, at: JudgedAt| {
+            self.moved_to(name, at)
+                .map_or_else(|| name.clone(), |way| way.artifact().clone())
+        };
+        let same = self.same_meanings.values().filter_map(|s| match &s.of {
+            SameMeaningOf::Artifact { artifact: of, .. } if now(of, s.at) == *artifact => {
+                Some(s.id)
+            }
+            SameMeaningOf::Artifact { .. } | SameMeaningOf::Doc { .. } => None,
+        });
+        let moved = self
+            .moveds
+            .values()
+            .filter(|m| now(&m.of.to(), m.at) == *artifact)
+            .map(|m| m.id);
+        let mut ids: Vec<JudgementId> = same.chain(moved).collect();
+        ids.sort();
+        ids
+    }
+
     /// The exemptions that are not revoked, by identity: the one place the
     /// exemptions that stand are read, by
     /// [`exemption`](super::exemption)'s acceptance and reading.

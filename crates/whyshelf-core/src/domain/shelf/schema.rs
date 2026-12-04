@@ -996,6 +996,22 @@ impl Schema {
             .collect()
     }
 
+    /// The (space, selection)s of the `cover` of the links to artifacts that take their
+    /// parts whole (`parts = { whole = "<link>" }`): those of
+    /// [`cover_selections`](Self::cover_selections) whose listing in parts a cover
+    /// reads past. What `doctor` asks the adapters to list of the covers.
+    pub fn parts_cover_selections(&self) -> BTreeSet<(Space, Selection)> {
+        self.books
+            .values()
+            .flat_map(|book| book.artifact_links().values())
+            .filter_map(|kind| {
+                let cover = kind.cover.as_ref()?;
+                cover.parts_whole()?;
+                Some((kind.space.clone(), cover.selection().clone()))
+            })
+            .collect()
+    }
+
     /// Who may decide about the documents of the books ([`Authority`]); unruled
     /// when the declaration says nothing of it.
     pub fn authority(&self) -> &Authority {

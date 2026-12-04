@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796342558801,
+  "expires": null,
+  "frame": [],
+  "id": "01a23e5c-5ff9-7527-9fb8-5ab268585052",
+  "kind": "decision",
+  "reason": "For #232, after the code review and its fixes and the architecture checks: whyshelf doctor tells the signs of what the shelf costs to keep, each a fact of the ledger, the declaration or a listing, costliest first and at most twenty of each kind unless --all, with the commands to look further; a part a cover takes whole through the link that names it is not told, as the cover's own listing says; F-100 says what was found, REQ-51 why, DEC-126 how, and V-170 and V-171 name the tests that hold it; the tests the other verifications name pass, changed only by the new read command, its words and the two ledger methods it asks, so what they verify holds as before",
+  "revision": "a9050d0c69d968fe6b9f43b030f37f33b6f9fe37",
+  "seen": "sha256:41879327d3b7190a1a94abbbd0ef0be4a8f684ea5602f3866758bda62dd0abac",
+  "seen_address": "37ee7c0ae95e4402cca61df3d54c592dbc77e637",
+  "subject": "01a24b30-4100-7232-8b01-6d2e3f4a5b01",
+  "v": 1,
+  "verb": "approve"
+}

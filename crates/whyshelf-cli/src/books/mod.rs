@@ -363,6 +363,14 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
                 }
             }
         }
+        BooksCommand::Read(ReadCommand::Doctor { all }) => {
+            ShelfApp::new(project).doctor().await.map(|r| {
+                let root = next_root(typed_root.as_deref());
+                let exit = print(&output::doctor(&r, root, all));
+                warn_no_next(root, typed_root.as_deref());
+                exit
+            })
+        }
         BooksCommand::AfterChange(AfterChangeCommand::Moves) => ShelfApp::new(project)
             .moves()
             .await

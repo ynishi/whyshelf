@@ -167,6 +167,7 @@ pub fn schemas() -> SchemasOut {
     put("units", schema_for!(UnitsOut));
     put("stats", schema_for!(StatsOut));
     put("moves", schema_for!(MovesOut));
+    put("doctor", schema_for!(DoctorOut));
     put("diff", schema_for!(DiffOut));
     put("judge", schema_for!(JudgedAllOut));
     put("judge approve --stale", schema_for!(ChosenApprovedOut));
@@ -247,6 +248,7 @@ mod contrast;
 mod cover;
 mod diagram;
 mod doc;
+mod doctor;
 mod error;
 mod fmt;
 mod get;
@@ -281,6 +283,7 @@ pub use check::{BooksCheckOut, books_check, check_notes, check_warnings};
 pub use contrast::{ContrastOut, contrast};
 pub use cover::{CoverOut, cover};
 pub use doc::{HealthOut, LinkOut, LinkTargetOut, RootOut, RowOut};
+pub use doctor::{DoctorOut, doctor};
 pub use error::{ErrorOut, error, failure, lines_refused, usage};
 pub use fmt::{FmtOut, fmt, fmt_warnings};
 pub use get::{GetOut, get};
@@ -333,6 +336,8 @@ mod comparison_tests;
 #[cfg(test)]
 mod cover_tests;
 #[cfg(test)]
+mod doctor_tests;
+#[cfg(test)]
 mod map_tests;
 #[cfg(test)]
 mod same_meaning_tests;
@@ -364,6 +369,7 @@ mod tests {
             "contrast",
             "stale",
             "stats",
+            "doctor",
             "diff",
             "judge",
             "judge approve --stale",
