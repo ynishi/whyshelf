@@ -16,6 +16,10 @@ and this project adheres to
   `site` of the workflow `check` runs that gate. Publishing to GitHub Pages is the
   workflow `pages`, which a person starts from `main`. The writing rules for the
   site are in `site/WRITING.md`.
+- `just changes <base>` says which gates a change needs, and both the job
+  `changes` of the workflow `check` and `just pre-push` ask it: `pre-push` now
+  runs `check` only for a change outside the skip list and `site-check` only for
+  a change the site depends on, as CI does, instead of always running `check`.
 - The space `py-test` and its preset `py-test` (#238): a Python test is named by
   its file, the classes around it and its function,
   `<file>.py::[<Class>::…]<function>` (pytest's node id without the values of its
