@@ -1,0 +1,68 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::BooksCheck::is_clean",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::schema::CoverSeverity",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796361587549,
+  "expires": null,
+  "frame": [
+    {
+      "address": "bb39568850dd492ee723adc1fc88c13537a76e86",
+      "hash": "sha256:74a75042c5f67aad20a2140eabf2b07750e2afcf7caa003baf93dc8b6de49487",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "12"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1c4d3-a2e6-7651-a588-ca95e98cfe67"
+    }
+  ],
+  "id": "01a23f7f-351a-775b-8ba8-b9534589518e",
+  "kind": "decision",
+  "reason": "For #245 and #246: a book dir with no document is kept by init and reported by health, a missing or unreadable dir is a fault, and an unresolved informs link is an error that fails check; the docs and tests named here hold as written",
+  "revision": "08f0685c7e657471e9e56cab56039d7943e62430",
+  "seen": "sha256:72dd64ce99e864a8c58bfcf2eb7cb51aed910794cc9b9c949fa6ca3650a6383f",
+  "seen_address": "a4859815fc2b37be622353353e4ea36acbc4a976",
+  "subject": "01a1c690-6834-77b2-8c4a-bd554e7eb233",
+  "v": 1,
+  "verb": "approve"
+}

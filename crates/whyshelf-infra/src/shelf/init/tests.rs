@@ -415,9 +415,19 @@ async fn every_template_makes_a_project_that_reads_clean_in_the_form_and_pending
         assert_eq!(written, template.declaration());
         // The other files too, as they are, so no name a document writes has
         // nothing behind it.
-        let files: Vec<&str> = done.files.iter().map(|f| f.as_str()).collect();
+        // Beside them, each book that gets no document has its directory made by an
+        // empty keep file, so that the directory outlives its first commit.
+        let (keeps, files): (Vec<&str>, Vec<&str>) = done
+            .files
+            .iter()
+            .map(|f| f.as_str())
+            .partition(|f| f.ends_with("/.gitkeep"));
         let meant: Vec<&str> = template.files().iter().map(|(path, _)| *path).collect();
         assert_eq!(files, meant);
+        for keep in keeps {
+            let bytes = tokio::fs::read(dir.path().join(keep)).await.unwrap();
+            assert!(bytes.is_empty(), "{template:?} {keep}");
+        }
         for (path, text) in template.files() {
             let there = tokio::fs::read_to_string(dir.path().join(path))
                 .await

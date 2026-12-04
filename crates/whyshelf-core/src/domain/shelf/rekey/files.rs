@@ -294,7 +294,8 @@ impl RekeyPlan {
         // Built under the versions the shelf was read with, so that only the files
         // can differ.
         let interpreted = shelf.interpretations().clone();
-        if Shelf::build(schema, readings.clone(), artifacts).interpreted_by(interpreted.clone())
+        if Shelf::build(schema, shelf.reread(readings.clone()), artifacts)
+            .interpreted_by(interpreted.clone())
             != *shelf
         {
             return Err(PlanDiffers {
@@ -308,11 +309,13 @@ impl RekeyPlan {
             .collect();
         let after = Shelf::build(
             schema,
-            readings
-                .into_iter()
-                .filter(|reading| !replaced.contains(reading.origin()))
-                .chain(planned)
-                .collect(),
+            shelf.reread(
+                readings
+                    .into_iter()
+                    .filter(|reading| !replaced.contains(reading.origin()))
+                    .chain(planned)
+                    .collect(),
+            ),
             artifacts,
         )
         .interpreted_by(interpreted);

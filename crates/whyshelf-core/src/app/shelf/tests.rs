@@ -602,6 +602,91 @@ fn judge_all_of_nothing_is_an_empty_run_that_writes_nothing() {
     assert_eq!(app.ports().append_count(), 0);
 }
 
+// ---- the gate: a book's directory, and a link that cannot be followed ---------------
+
+#[test]
+fn books_check_of_a_book_with_no_directory_is_not_clean_and_names_book_and_dir() {
+    use crate::domain::shelf::build::DirAbsent;
+    // Nothing approved.
+    let fake = FakeShelf::new().with_files(vec![sp(2, "cache", &[])]);
+    fake.set_dir_absent("findings", DirAbsent::Missing);
+    let check = block_on(ShelfApp::new(fake).books_check()).unwrap();
+    assert!(!check.is_clean());
+    let BooksCheck::Checked { health, books, .. } = &check else {
+        panic!("the declaration is sound");
+    };
+    let [told] = health.dirs.as_slice() else {
+        panic!("{:?}", health.dirs);
+    };
+    assert_eq!(told.fault.book().as_str(), "finding");
+    assert_eq!(told.fault.dir().as_rel().as_str(), "findings");
+    assert_eq!(told.fault.why(), DirAbsent::Missing);
+    // The book is counted as it was, and says nothing: its fault is in the health.
+    assert_eq!((books[0].tally.valid, books[0].tally.invalid), (0, 0));
+
+    // With a document approved.
+    let fake = FakeShelf::new().with_files(vec![sp(2, "cache", &[])]);
+    let mut app = ShelfApp::new(fake);
+    block_on(app.judge(approve("SP-2"))).unwrap();
+    app.ports()
+        .set_dir_absent("specs", DirAbsent::NotADirectory);
+    let check = block_on(app.books_check()).unwrap();
+    assert!(!check.is_clean());
+    let BooksCheck::Checked { health, .. } = &check else {
+        panic!("the declaration is sound");
+    };
+    assert_eq!(health.dirs[0].fault.why(), DirAbsent::NotADirectory);
+}
+
+#[test]
+fn status_carries_the_dir_fault_in_health() {
+    use crate::domain::shelf::build::DirAbsent;
+    let fake = FakeShelf::new().with_files(vec![sp(2, "cache", &[])]);
+    fake.set_dir_absent("findings", DirAbsent::Missing);
+    let status = block_on(ShelfApp::new(fake).status()).unwrap();
+    assert_eq!(status.health.dirs.len(), 1);
+    assert!(!status.health.is_clean());
+}
+
+#[test]
+fn books_check_copies_every_link_fault_in_the_domain_s_order_and_is_not_clean_on_one_that_fails_at_error()
+ {
+    let app = app(vec![
+        fr(1, "slow", &["FR-9"]),
+        fr(3, "fast", &["FR-8"]),
+        sp(2, "cache", &["FR-1"]),
+    ]);
+    let check = block_on(app.books_check()).unwrap();
+    assert!(!check.is_clean());
+    let BooksCheck::Checked { unresolved, .. } = &check else {
+        panic!("the declaration is sound");
+    };
+    let written: Vec<&str> = unresolved
+        .iter()
+        .map(|told| told.fault.unresolved.written())
+        .collect();
+    assert_eq!(written, ["FR-9", "FR-8"]);
+    assert!(unresolved.windows(2).all(|pair| pair[0].doc < pair[1].doc));
+}
+
+#[test]
+fn books_check_of_only_set_aside_faults_is_clean() {
+    let mut app = app(vec![fr(1, "slow", &["FR-9"])]);
+    block_on(app.judge(JudgeRequest {
+        judgement: Judgement::Retire { reason: None },
+        reference: r("FR-1"),
+        by: Default::default(),
+    }))
+    .unwrap();
+    let check = block_on(app.books_check()).unwrap();
+    assert!(check.is_clean(), "{check:?}");
+    let BooksCheck::Checked { unresolved, .. } = &check else {
+        panic!("the declaration is sound");
+    };
+    // Listed, and counted for nothing.
+    assert_eq!(unresolved.len(), 1);
+}
+
 #[test]
 fn a_failing_port_is_an_error_of_the_run_not_an_answer() {
     let mut fake = FakeShelf::new().with_files(vec![fr(1, "slow", &[])]);

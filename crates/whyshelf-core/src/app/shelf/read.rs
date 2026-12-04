@@ -351,6 +351,7 @@ impl<P: ShelfRead> ShelfApp<P> {
         Ok(BooksCheck::Checked {
             books,
             health: view.health(),
+            unresolved: assessment.link_faults().to_vec(),
             uncovered,
             absent,
             unknown,

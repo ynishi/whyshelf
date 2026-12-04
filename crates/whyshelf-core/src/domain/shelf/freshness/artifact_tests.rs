@@ -181,7 +181,7 @@ fn a_link_moved_to_another_space_names_each_artifact_in_its_own_space() {
     )]
     .into_iter()
     .collect();
-    let now = Shelf::build(&schema, readings, &found);
+    let now = Shelf::build_listed(&schema, readings, &found);
     let causes = causes_of(&assess(&now, &l, JudgedAt::new(100)), 2);
     match causes.as_slice() {
         [Cause::ArtifactLinksChanged { added, removed, .. }] => {

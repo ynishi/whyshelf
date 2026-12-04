@@ -3,6 +3,13 @@
 use super::*;
 use crate::domain::shelf::fixtures_tests::{decls, eid, path, spaces};
 
+#[test]
+fn when_unresolved_is_error_for_every_meaning() {
+    for means in Propagation::ALL {
+        assert_eq!(means.when_unresolved(), FaultSeverity::Error, "{means:?}");
+    }
+}
+
 /// The declaration checked against the spaces of the fixtures (`file`, `other`).
 #[allow(clippy::result_large_err)]
 fn validate(decls: Vec<BookSchemaDecl>) -> Result<Schema, NonEmptyVec<SchemaProblem>> {

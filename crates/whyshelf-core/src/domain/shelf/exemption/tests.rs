@@ -42,7 +42,7 @@ fn covering() -> Schema {
 }
 
 fn shelf(readings: Vec<DocReading>) -> Shelf {
-    Shelf::build(&covering(), readings, &ArtifactReadings::new())
+    Shelf::build_listed(&covering(), readings, &ArtifactReadings::new())
 }
 
 /// FR-1, a valid finding no spec grounds.
@@ -177,7 +177,7 @@ fn an_exemption_from_a_warn_cover_is_framed_too() {
         .unwrap()
         .cover = Some(CoverDecl::Word("warn".to_owned()));
     let schema = Schema::validate(decls, &spaces()).unwrap();
-    let shelf = Shelf::build(&schema, vec![fr(1, &[])], &ArtifactReadings::new());
+    let shelf = Shelf::build_listed(&schema, vec![fr(1, &[])], &ArtifactReadings::new());
     assert!(frame(&shelf, &ledger(vec![]), 1, "spec", "grounds").is_ok());
 }
 

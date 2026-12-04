@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:459a96b5ee5d4e2a6dea9c68b2e4a705f58de7d415e5e727eba0a727deb3af09",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/trace.rs::tests::a_chain_is_followed_both_ways_with_depths",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1fd1ab80aa8f31c01363867e814896bf36ff4c732b7ade5e2dd39d5f0798f9c3",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/trace.rs::tests::a_diamond_expands_each_document_once_and_lists_each_edge_once",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5d983a1aa0ee65be628eeefaaa8af650a7567989316426a6debfa3bd36a73a75",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/trace.rs::tests::a_link_that_cannot_be_followed_is_an_edge_upstream",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:56bab7d646ae93cc998822c2462e33ded110a3af52abd33bf91b4860122cc6dc",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/trace.rs::tests::a_link_to_an_artifact_is_an_edge_upstream_that_ends_there",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796361587549,
+  "expires": null,
+  "frame": [
+    {
+      "address": "cf903bf283f2281b2fd1dc43a89ab6169688e91a",
+      "hash": "sha256:fc33afb4fad1835d3d606db992f8b02695187c7dfe7773dfc7bd46f1d9613012",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "18"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c4ba-1413-758c-a10a-55cdcaa23432"
+    }
+  ],
+  "id": "01a23f7f-0100-7670-b6df-b454b4b50b19",
+  "kind": "decision",
+  "reason": "For #245 and #246: a book dir with no document is kept by init and reported by health, a missing or unreadable dir is a fault, and an unresolved informs link is an error that fails check; the docs and tests named here hold as written",
+  "revision": "08f0685c7e657471e9e56cab56039d7943e62430",
+  "seen": "sha256:2a7d24c71536f0c5aa6ef9c2c54e077ede1e5cac6f9c3c25922071f47fa31cd3",
+  "seen_address": "37bdfef56f82c82f0fb3b8975ad76417fcb7f896",
+  "subject": "01a1c4ba-18f0-70ab-a304-3682b6758c3c",
+  "v": 1,
+  "verb": "approve"
+}

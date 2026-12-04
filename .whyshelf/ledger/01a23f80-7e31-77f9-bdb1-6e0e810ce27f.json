@@ -1,0 +1,126 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:0c0cf4803429eacba9dabf897c6d40ac58672823cb737ab16167f525a0e6723e",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/doctor_tests.rs::a_file_named_whole_that_never_changed_under_an_approval_made_again_is_told_without_the_cost",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0bbbc681fe09658ba090d105bfec9e70e66d0e1fd9ecaf239590278622505828",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/doctor_tests.rs::a_kind_of_exactly_twenty_is_not_cut_and_a_root_that_is_no_text_gives_no_command",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4adcc0a89a784a44cadafd84ef1d473530b8afe0f92b4da89c5d0a8acb079d77",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/doctor_tests.rs::all_shows_every_finding_and_cuts_none",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5ec8fac6b9748e2f50090c866505ed61d03e2fe714431fe970772ec02f8c4056",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/doctor_tests.rs::the_text_says_what_was_cut_of_each_kind_by_the_word_of_its_tag",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2752b73a76fb17aebdb454c762576fe3707d637a8c980059ad21b40f90f177e5",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/doctor_tests.rs::the_word_of_each_kind_is_the_kind_its_finding_is_written_with",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b4e7d8d23c148d4bf8d66d4af7d95b23279ad9ad75e1751f7afe4cfc399d2d5d",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/doctor_tests.rs::twenty_one_findings_of_a_kind_show_twenty_with_a_total_of_twenty_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4e05bf1e99d64b5ae7500da3d5ec2073c23ee3c2c3c3f40097d173c0732fe0aa",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::the_commands_of_each_finding_of_doctor_parse_and_none_when_the_root_is_no_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cf2d27f32a40c18960bc9a33e4e40d1d7cfe405620822a40fab66dcdc6255190",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/doctor_tests.rs::a_part_the_cover_lists_and_takes_whole_through_the_link_that_names_it_is_not_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:267588e933dc34abbce922f1e5373edc8093820127ed2974dec50343bd34f39a",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/doctor_tests.rs::a_shelf_held_at_a_cost_tells_each_sign_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:38176303ab359d2abaa4af944d0361c16b41e7cdc178b142dce61d51c30b7732",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/doctor_tests.rs::a_shelf_that_names_its_tests_by_function_tells_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:aeab9569ece473deb3b01d8408aebace43229b45fdc9386fcef27d05452a67d4",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/doctor_tests.rs::a_space_that_reads_no_selection_is_named_and_asked_about_no_file",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "5ea5250eb7fe05d213f42a533db352c3341495c2",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:8ed934db6a130bf66d1179c91088d60d7e2ddd675418d52bd215cf087615056d",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/output/doctor.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796361587549,
+  "expires": null,
+  "frame": [
+    {
+      "address": "86c5f2c9890bea7995b7a1bb2ca13f32a82d5711",
+      "hash": "sha256:e273173b5d25803c38e17a5314bdc08e2e61feb8070c25c6c1832ec49ec301e7",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "126"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b30-4102-7232-8b03-6d2e3f4a5b03"
+    }
+  ],
+  "id": "01a23f80-7e31-77f9-bdb1-6e0e810ce27f",
+  "kind": "decision",
+  "reason": "For #245 and #246: a book dir with no document is kept by init and reported by health, a missing or unreadable dir is a fault, and an unresolved informs link is an error that fails check; the docs and tests named here hold as written",
+  "revision": "08f0685c7e657471e9e56cab56039d7943e62430",
+  "seen": "sha256:849fbd55f3e82e7a709092a9ae53b0edfcbff18db6f6969a2ef9fed762d480ba",
+  "seen_address": "cf67fe093bbb5ec7261095fa22ef0be25bd53c8f",
+  "subject": "01a24b30-4104-7232-8b05-6d2e3f4a5b05",
+  "v": 1,
+  "verb": "approve"
+}

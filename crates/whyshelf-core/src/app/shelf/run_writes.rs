@@ -106,7 +106,7 @@ use crate::domain::shelf::rekey::Confirmed;
 
 use super::error::{PersistProblem, ShelfError};
 use super::load::TakenRecord;
-use super::new_doc::Created;
+use super::new_doc::{Created, UnresolvedIn};
 use super::ports::{
     Creation, DeclarationText, DeclarationWrite, DocRemove, DocReplace, DocWrite, FileSync,
     FileWrite, LedgerAppend, Removal, Replacement, ShelfPort, ShelfWrite, port,
@@ -546,7 +546,11 @@ impl<'p, P: ShelfWrite> RunWrites<'p, P> {
                     unresolved: new
                         .unresolved()
                         .into_iter()
-                        .map(|(link, u)| (link.clone(), u.clone()))
+                        .map(|at| UnresolvedIn {
+                            link: at.link.clone(),
+                            means: at.means,
+                            unresolved: at.unresolved.clone(),
+                        })
                         .collect(),
                 }))
             }

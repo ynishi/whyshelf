@@ -43,7 +43,7 @@ fn shelf(readings: Vec<DocReading>) -> Shelf {
 }
 
 fn shelf_of(schema: &Schema, readings: Vec<DocReading>) -> Shelf {
-    Shelf::build(schema, readings, &ArtifactReadings::new())
+    Shelf::build_listed(schema, readings, &ArtifactReadings::new())
 }
 
 /// A spec `SP-<n>` with identity `n`, grounded in these findings.

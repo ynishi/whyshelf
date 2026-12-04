@@ -10,7 +10,7 @@ use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::shelf::artifact::{
     ArtifactAsks, ArtifactReading, ArtifactReadings, Listings, Space,
 };
-use whyshelf_core::domain::shelf::build::{DocReading, RawValue, Shelf};
+use whyshelf_core::domain::shelf::build::{DocReading, RangeReading, RawValue, Shelf};
 use whyshelf_core::domain::shelf::freshness::assess;
 use whyshelf_core::domain::shelf::ledger::{
     Admit, Decision, JudgedAt, JudgementId, Ledger, ReadPin, frame_approve,
@@ -22,6 +22,20 @@ use whyshelf_core::domain::shelf::schema::{
 use whyshelf_core::domain::shelf::snapshot::{Snapshot, SnapshotItem};
 
 use super::*;
+
+/// Every range of `schema` as listed, the first holding all of `readings`: what the
+/// tests that hold the readings of files as one list build their shelf from.
+pub(super) fn listed(
+    schema: &whyshelf_core::domain::shelf::schema::Schema,
+    readings: Vec<DocReading>,
+) -> Vec<RangeReading> {
+    let mut held = Some(readings);
+    schema
+        .ranges()
+        .into_iter()
+        .map(|of| RangeReading::listed(of, held.take().unwrap_or_default()))
+        .collect()
+}
 
 fn eid(n: u8) -> EntityId {
     format!("01900000-0000-7000-8000-0000000000{n:02x}")
@@ -89,6 +103,7 @@ fn shelf(schema: &Schema, bytes: &[u8]) -> Shelf {
         ]),
         body: "body\n".to_owned(),
     }];
+    let readings = listed(schema, readings);
     let asks: ArtifactAsks = Shelf::artifact_asks(schema, &readings);
     let found: ArtifactReadings = asks
         .iter()
@@ -231,22 +246,25 @@ fn an_artifact_that_cannot_be_told_is_unknown_and_not_absent_in_diff_and_trace()
     // The target of a trace says the same.
     let s = Shelf::build(
         &schema(None),
-        vec![DocReading::Parsed {
-            origin: rel("specs/sp-1.md"),
-            entries: BTreeMap::from([
-                (
-                    "id".to_owned(),
-                    RawValue::Text(DocId::new(eid(1)).to_string()),
-                ),
-                ("key".to_owned(), RawValue::Text("SP-1".to_owned())),
-                ("title".to_owned(), RawValue::Text("spec".to_owned())),
-                (
-                    "tests".to_owned(),
-                    RawValue::List(vec!["tests/a.rs".to_owned()]),
-                ),
-            ]),
-            body: "body\n".to_owned(),
-        }],
+        listed(
+            &schema(None),
+            vec![DocReading::Parsed {
+                origin: rel("specs/sp-1.md"),
+                entries: BTreeMap::from([
+                    (
+                        "id".to_owned(),
+                        RawValue::Text(DocId::new(eid(1)).to_string()),
+                    ),
+                    ("key".to_owned(), RawValue::Text("SP-1".to_owned())),
+                    ("title".to_owned(), RawValue::Text("spec".to_owned())),
+                    (
+                        "tests".to_owned(),
+                        RawValue::List(vec!["tests/a.rs".to_owned()]),
+                    ),
+                ]),
+                body: "body\n".to_owned(),
+            }],
+        ),
         &ArtifactReadings::new(),
     );
     let artifact = &s.doc(DocId::new(eid(1))).unwrap().artifact_links()["tests"].artifacts()[0];

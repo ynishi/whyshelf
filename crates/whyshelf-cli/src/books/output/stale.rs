@@ -107,7 +107,8 @@ pub enum StartOut {
     },
 }
 
-/// The lines `stale` writes on stderr: one per cause that stands behind names an
+/// The lines `stale` writes on stderr: first one per book whose directory is not there
+/// (`health.book_dirs`, the sentence of the fault), then one per cause that stands behind names an
 /// approval stands on that cannot be told now, in the order the causes first
 /// appear in `unknown`, each naming the approving document or documents. The rule
 /// that gathers is [`untold_causes`]; the answer on stdout keeps every name. Then one
@@ -117,9 +118,18 @@ pub enum StartOut {
 pub fn stale_warnings(report: &StaleReport) -> Vec<String> {
     let namer = Namer(&report.names);
     let withheld = report.origins.iter().flat_map(|origin| &origin.withheld);
-    untold_causes(&report.unknown)
-        .into_iter()
-        .map(|cause| untold_line(&cause, &STALE_UNTOLD))
+    // A directory of a book that is not there is said first: the entries that follow
+    // (`gone` approvals of its documents) are its consequences.
+    report
+        .health
+        .dirs
+        .iter()
+        .map(|told| format!("warning: {}", told.fault))
+        .chain(
+            untold_causes(&report.unknown)
+                .into_iter()
+                .map(|cause| untold_line(&cause, &STALE_UNTOLD)),
+        )
         .chain(withheld.map(|withheld| {
             let doc = namer.doc(withheld.approval.doc());
             format!(

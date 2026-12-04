@@ -63,7 +63,7 @@ fn ruled(decide: DecideDecl) -> Shelf {
     decl.decide = decide;
     let schema =
         Schema::declared(decl, &BuiltinPresets::new(), &spaces(), &Default::default()).unwrap();
-    Shelf::build(
+    Shelf::build_listed(
         &schema,
         vec![fr(1, &[]), fr(2, &[])],
         &ArtifactReadings::new(),
@@ -335,7 +335,7 @@ fn a_record_naming_no_book_is_read_with_decide_when_only_a_file_without_an_ident
     decl.decide = rule(&[DecideKind::Approve], None);
     let schema =
         Schema::declared(decl, &BuiltinPresets::new(), &spaces(), &Default::default()).unwrap();
-    let unreadable = Shelf::build(
+    let unreadable = Shelf::build_listed(
         &schema,
         vec![DocReading::Unparsed {
             origin: "findings/fr-1.md".parse().unwrap(),
@@ -359,7 +359,7 @@ fn a_record_naming_no_book_is_read_with_the_book_of_the_file_whose_side_shows_it
     decl.decide = rule(&[DecideKind::Approve], None);
     let schema =
         Schema::declared(decl, &BuiltinPresets::new(), &spaces(), &Default::default()).unwrap();
-    let conflicted = Shelf::build(
+    let conflicted = Shelf::build_listed(
         &schema,
         vec![DocReading::Unparsed {
             origin: "findings/fr-1.md".parse().unwrap(),

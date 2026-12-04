@@ -290,7 +290,13 @@ fn unicode_is_matched_byte_for_byte() {
 
 #[test]
 fn an_exclude_of_a_whole_directory_lets_a_listing_leave_it_out() {
-    let range = |exclude: &[&str]| schema_of(scoped(None, exclude, None)).ranges().remove(0);
+    let range = |exclude: &[&str]| {
+        schema_of(scoped(None, exclude, None))
+            .ranges()
+            .remove(0)
+            .range()
+            .clone()
+    };
     let r = range(&["archive/**"]);
     assert!(r.leaves_out_dir("archive"));
     assert!(r.leaves_out_dir("archive/deep"));
@@ -374,7 +380,7 @@ fn unparsed(file: &str, why: RawProblem) -> DocReading {
 }
 
 fn built(scope: ScopeDecl, readings: Vec<DocReading>) -> Shelf {
-    Shelf::build(&schema_of(scope), readings, &ArtifactReadings::new())
+    Shelf::build_listed(&schema_of(scope), readings, &ArtifactReadings::new())
 }
 
 #[test]
@@ -455,7 +461,7 @@ fn a_book_that_skips_does_not_make_another_book_skip() {
     let a = book_with("spec", "docs/spec", "SP", scoped(None, &[], Some("skip")));
     let b = book_with("note", "docs/note", "NT", ScopeDecl::default());
     let schema = Schema::validate(vec![a, b], &spaces()).unwrap();
-    let shelf = Shelf::build(
+    let shelf = Shelf::build_listed(
         &schema,
         vec![
             no_front_matter("docs/spec/a.md"),

@@ -98,6 +98,8 @@ pub mod system;
 #[cfg(test)]
 mod project_tests;
 #[cfg(test)]
+mod ranges_tests;
+#[cfg(test)]
 mod readers_tests;
 #[cfg(test)]
 mod tree_fixtures_tests;

@@ -229,7 +229,7 @@ fn a_new_document_takes_the_next_key_is_written_and_reads_back_valid() {
     let unresolved: Vec<_> = created
         .unresolved
         .iter()
-        .map(|(link, u)| (link.to_string(), u.written().to_owned()))
+        .map(|u| (u.link.to_string(), u.unresolved.written().to_owned()))
         .collect();
     assert_eq!(unresolved, vec![("grounds".to_owned(), "FR-9".to_owned())]);
     assert_eq!(app.ports().created_count(), 1);

@@ -35,11 +35,10 @@ use whyshelf_core::domain::shelf::artifact::{
     ArtifactName, ArtifactReading, ArtifactState, Comparison, NameListing, Selection, SpaceAsks,
     SpaceReadings, Untold,
 };
-use whyshelf_core::domain::shelf::build::DocReading;
+use whyshelf_core::domain::shelf::build::{DirFound, DocReading, NamedRange};
 use whyshelf_core::domain::shelf::ledger::{
     Admit, AdmittedRecord, JudgedAt, JudgementId, Ledger, Record, Revocation,
 };
-use whyshelf_core::domain::shelf::schema::{BookDir, BookRange};
 
 use super::artifact::file::FileSpace;
 use super::artifact::js_test::JsTestSpace;
@@ -49,6 +48,7 @@ use super::artifact::rust_test::RustTestSpace;
 use super::books::{BooksError, BooksToml};
 use super::docs::{DocsError, MarkdownDocs};
 use super::ledger::{JsonLedger, LedgerError};
+use super::ranges_tests::{flat, one};
 use super::state::ProjectTree;
 use super::state::files::{FileStates, LEAVES};
 #[cfg(unix)]
@@ -350,19 +350,21 @@ async fn t28_a_pipe_in_the_ledger_cannot_be_told_and_stops_the_read() {
 
 const DOC: &str = "---\nid: 019a6f3e-0000-7000-8000-000000000001\nkey: F-1\n---\nThe body.\n";
 
-fn docs_range() -> BookRange {
-    BookRange::of_dir(BookDir::new("docs").unwrap())
+fn docs_range() -> NamedRange {
+    one("docs")
 }
 
 /// The origins of the documents the range of `docs` takes.
 async fn origins(root: &Path) -> Vec<String> {
-    MarkdownDocs::new(root.to_path_buf())
-        .read_docs(Side::After, &[docs_range()])
-        .await
-        .unwrap()
-        .iter()
-        .map(|reading| reading.origin().as_str().to_owned())
-        .collect()
+    flat(
+        MarkdownDocs::new(root.to_path_buf())
+            .read_docs(Side::After, &[docs_range()])
+            .await
+            .unwrap(),
+    )
+    .iter()
+    .map(|reading| reading.origin().as_str().to_owned())
+    .collect()
 }
 
 /// T7: the directory of a range a link out of the root: its files are read, as
@@ -373,10 +375,12 @@ async fn t7_the_directory_of_a_range_is_read_through_a_link_out_of_the_root() {
     let t = tree().await;
     write(&t.outside, "docs/a.md", DOC).await;
     link(t.outside.join("docs"), &t.root, "docs").await;
-    let readings = MarkdownDocs::new(t.root.clone())
-        .read_docs(Side::After, &[docs_range()])
-        .await
-        .unwrap();
+    let readings = flat(
+        MarkdownDocs::new(t.root.clone())
+            .read_docs(Side::After, &[docs_range()])
+            .await
+            .unwrap(),
+    );
     assert_eq!(readings.len(), 1);
     assert!(
         matches!(&readings[0], DocReading::Parsed { origin, .. } if origin.as_str() == "docs/a.md"),
@@ -591,6 +595,76 @@ async fn t38_a_directory_of_a_range_whose_name_is_no_path_is_walked() {
         .await
         .unwrap_err();
     assert!(matches!(error, DocsError::Name { .. }), "{error:?}");
+}
+
+/// What `read_docs` found at the one range of `docs` under `root`, with the range it
+/// gave back.
+async fn found_at_docs(root: &Path) -> (NamedRange, DirFound) {
+    let range = docs_range();
+    let mut found = MarkdownDocs::new(root.to_path_buf())
+        .read_docs(Side::After, std::slice::from_ref(&range))
+        .await
+        .unwrap();
+    assert_eq!(found.len(), 1);
+    let one = found.remove(0);
+    assert_eq!(one.of, range, "the range asked is the range given back");
+    (one.of, one.found)
+}
+
+#[tokio::test]
+async fn a_missing_range_directory_reads_as_missing_with_the_range_it_was_asked() {
+    let t = tree().await;
+    let (_, found) = found_at_docs(&t.root).await;
+    assert_eq!(found, DirFound::Missing);
+    // A directory that is there and holds no file is no such thing.
+    tokio::fs::create_dir_all(t.root.join("docs"))
+        .await
+        .unwrap();
+    let (_, found) = found_at_docs(&t.root).await;
+    assert_eq!(found, DirFound::Listed(Vec::new()));
+}
+
+#[tokio::test]
+async fn a_file_at_the_range_directory_reads_as_not_a_directory() {
+    let t = tree().await;
+    write(&t.root, "docs", "a file\n").await;
+    let (_, found) = found_at_docs(&t.root).await;
+    assert_eq!(found, DirFound::NotADirectory);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_broken_link_reads_as_missing() {
+    let t = tree().await;
+    link(t.outside.join("nowhere"), &t.root, "docs").await;
+    let (_, found) = found_at_docs(&t.root).await;
+    assert_eq!(found, DirFound::Missing);
+}
+
+#[tokio::test]
+async fn the_git_side_reads_a_directory_not_in_the_tree_as_missing() {
+    if !git_installed().await {
+        return;
+    }
+    let t = tree().await;
+    write(&t.root, "other/a.txt", "x\n").await;
+    git(&t.root, &["init", "-q"]).await;
+    git(&t.root, &["add", "-A"]).await;
+    git(&t.root, &["commit", "-q", "-m", "one"]).await;
+    // An empty directory in the work tree: Git keeps none, so it is not in the commit.
+    tokio::fs::create_dir_all(t.root.join("docs"))
+        .await
+        .unwrap();
+    let states = super::state::git::GitStates::open(
+        t.root.clone(),
+        "HEAD",
+        &super::state::GitAfter::Commit("HEAD".to_owned()),
+    )
+    .await
+    .unwrap();
+    let docs = MarkdownDocs::on(ProjectTree::git(states), t.root.clone());
+    let found = docs.read_docs(Side::Before, &[docs_range()]).await.unwrap();
+    assert_eq!(found[0].found, DirFound::Missing);
 }
 
 // The space `file` (artifact/file/read.rs, `place_of`): a link is followed by its
@@ -1241,8 +1315,7 @@ async fn t41_two_sides_do_not_read_the_documents_through_a_link_out_of_the_root(
     write(&t.outside, "F-1.md", "---\nid: x\n---\n").await;
     link(&t.outside, &t.root, "docs").await;
     let docs = MarkdownDocs::on(two_sides(&t).await, t.root.clone());
-    let range = BookRange::of_dir(BookDir::new("docs").unwrap());
-    match docs.read_docs(Side::After, &[range]).await {
+    match docs.read_docs(Side::After, &[docs_range()]).await {
         Err(DocsError::Untold { why, .. }) => assert_eq!(why, leaves_text()),
         other => panic!("the range cannot be told: {other:?}"),
     }

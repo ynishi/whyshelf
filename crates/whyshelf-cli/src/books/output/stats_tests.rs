@@ -18,6 +18,7 @@ fn doc_ref(id: &str, key: Option<&str>) -> DocRef {
 fn health() -> HealthOut {
     HealthOut {
         clean: true,
+        book_dirs: vec![],
         invalid: vec![],
         cycles: vec![],
         ledger_problems: vec![],

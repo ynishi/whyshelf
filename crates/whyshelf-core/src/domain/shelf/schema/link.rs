@@ -99,6 +99,26 @@ impl Propagation {
     pub fn from_word(word: &str) -> Option<Self> {
         find_word(word)
     }
+
+    /// How strongly a link of this meaning that cannot be followed counts for the gate
+    /// ([`FaultSeverity`]): the one place it is said. A key no document has is never a
+    /// legitimate state, whatever the link means, so each meaning is an error.
+    pub fn when_unresolved(self) -> FaultSeverity {
+        match self {
+            Self::Depends | Self::Informs | Self::Replaces => FaultSeverity::Error,
+        }
+    }
+}
+
+/// How strongly a fault counts for the gate (`check`). It has the two strengths
+/// [`CoverSeverity`] has, and is a type of its own: what [`CoverSeverity`] says is about
+/// `cover`, and a fault is not a gap.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum FaultSeverity {
+    /// The weaker strength: listed, and the check stays clean.
+    Warn,
+    /// The stronger strength: the check is not clean.
+    Error,
 }
 
 impl Words for Cardinality {

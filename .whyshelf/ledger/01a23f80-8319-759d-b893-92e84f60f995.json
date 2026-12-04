@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796361587549,
+  "expires": null,
+  "frame": [],
+  "id": "01a23f80-8319-759d-b893-92e84f60f995",
+  "kind": "decision",
+  "reason": "For #245 and #246: a book dir with no document is kept by init and reported by health, a missing or unreadable dir is a fault, and an unresolved informs link is an error that fails check; the docs and tests named here hold as written",
+  "revision": "08f0685c7e657471e9e56cab56039d7943e62430",
+  "seen": "sha256:6db261bc5b7b2785384acf9fcceae34e7ade175cb16b17da6b705433cb59c967",
+  "seen_address": "e8ec52c8501f37542983e024959655e4740d7fe1",
+  "subject": "01a25a10-0000-7000-8000-000000000102",
+  "v": 1,
+  "verb": "approve"
+}

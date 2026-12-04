@@ -19,7 +19,7 @@ use whyshelf_core::app::shelf::{
 };
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::shelf::artifact::ContentAddress;
-use whyshelf_core::domain::shelf::build::{DocReading, FormEntries};
+use whyshelf_core::domain::shelf::build::{DirFound, FormEntries, NamedRange, RangeReading};
 use whyshelf_core::domain::shelf::schema::BookRange;
 
 use super::super::state::StateError;
@@ -32,23 +32,43 @@ use super::{DocsError, MarkdownDocs, file_read, not_text, render};
 impl DocSource for MarkdownDocs {
     type Error = DocsError;
 
+    /// One reading per range, in the order given, each giving the range back: what is
+    /// found at its directory is told as the tree holds it (a directory that is not
+    /// there, a path that is no directory, or the files it lists).
     async fn read_docs(
         &self,
         side: Side,
-        ranges: &[BookRange],
-    ) -> Result<Vec<DocReading>, DocsError> {
-        Ok(self
-            .files_of(side, ranges)
-            .await?
-            .into_iter()
-            .map(|(origin, bytes)| match std::str::from_utf8(&bytes) {
-                Ok(text) => super::read(origin, text),
-                Err(_) => not_text(origin),
-            })
-            .collect())
+        ranges: &[NamedRange],
+    ) -> Result<Vec<RangeReading>, DocsError> {
+        let mut found = Vec::with_capacity(ranges.len());
+        for of in ranges {
+            let dir = match self.range_files(side, of.range()).await? {
+                Found::Files(origins) => {
+                    let mut readings = Vec::with_capacity(origins.len());
+                    for origin in origins {
+                        let bytes = self.file_bytes(side, &origin).await?;
+                        readings.push(match std::str::from_utf8(&bytes) {
+                            Ok(text) => super::read(origin, text),
+                            Err(_) => not_text(origin),
+                        });
+                    }
+                    DirFound::Listed(readings)
+                }
+                Found::Missing => DirFound::Missing,
+                Found::NotADirectory => DirFound::NotADirectory,
+            };
+            found.push(RangeReading {
+                of: of.clone(),
+                found: dir,
+            });
+        }
+        Ok(found)
     }
 
-    async fn forms(&self, side: Side, ranges: &[BookRange]) -> Result<Vec<FileRead>, DocsError> {
+    /// Every file the ranges take, as `read_docs` lists them: a directory that is not
+    /// there, or is no directory, has none (`fmt` has nothing to say about it; `check`
+    /// does, from `read_docs`).
+    async fn forms(&self, side: Side, ranges: &[NamedRange]) -> Result<Vec<FileRead>, DocsError> {
         Ok(self
             .files_of(side, ranges)
             .await?
@@ -119,11 +139,14 @@ impl MarkdownDocs {
     async fn files_of(
         &self,
         side: Side,
-        ranges: &[BookRange],
+        ranges: &[NamedRange],
     ) -> Result<Vec<(RelPath, Vec<u8>)>, DocsError> {
         let mut files = Vec::new();
-        for range in ranges {
-            for origin in self.range_files(side, range).await? {
+        for of in ranges {
+            let Found::Files(origins) = self.range_files(side, of.range()).await? else {
+                continue;
+            };
+            for origin in origins {
                 let bytes = self.file_bytes(side, &origin).await?;
                 files.push((origin, bytes));
             }
@@ -144,7 +167,10 @@ impl MarkdownDocs {
     }
 
     /// Every file under the directory of `range` that the range takes at `side`, in a
-    /// stable order (by the parts of its path). A directory that is not there has none.
+    /// stable order (by the parts of its path), or that the directory itself is not
+    /// there ([`Found::Missing`]) or is no directory ([`Found::NotADirectory`]): a
+    /// directory below it that is not there, or is a file, is as it was before (none,
+    /// and an error).
     ///
     /// The range is asked before anything else is done with a name: a directory it
     /// takes nothing under (an `exclude` of `<dir>/**`) is not opened, and a file it
@@ -155,7 +181,7 @@ impl MarkdownDocs {
     /// walked as the system resolves it (`list_beyond_allowed`), and when the range
     /// takes a file whose name is no path, the read fails ([`DocsError::Name`], the
     /// first such file by its path) once the walk is done.
-    async fn range_files(&self, side: Side, range: &BookRange) -> Result<Vec<RelPath>, DocsError> {
+    async fn range_files(&self, side: Side, range: &BookRange) -> Result<Found, DocsError> {
         let mut found = Vec::new();
         let mut unnamed_files = Vec::new();
         let mut pending = vec![(Place::Named(range.dir().as_rel().clone()), String::new())];
@@ -170,9 +196,14 @@ impl MarkdownDocs {
                     list_beyond_allowed(&self.state, side, at).await,
                 ),
             };
+            // The directory of the range is the one place whose absence is a fact of
+            // the book; below it, an absent entry is a race with the walk.
+            let at_root = below.is_empty();
             let entries = match listed {
                 Listed::Entries(entries) => entries,
+                Listed::Absent if at_root => return Ok(Found::Missing),
                 Listed::Absent => continue,
+                Listed::File if at_root => return Ok(Found::NotADirectory),
                 Listed::File => {
                     return Err(io_error(&path, io::ErrorKind::NotADirectory.into()));
                 }
@@ -230,8 +261,15 @@ impl MarkdownDocs {
             return Err(DocsError::Name { path, source: None });
         }
         found.sort_by(|a, b| a.as_str().split('/').cmp(b.as_str().split('/')));
-        Ok(found)
+        Ok(Found::Files(found))
     }
+}
+
+/// What the walk of one range found: the files it takes, or what is at its directory.
+enum Found {
+    Files(Vec<RelPath>),
+    Missing,
+    NotADirectory,
 }
 
 /// A directory a range is walked through: a name of the project, or a place below one

@@ -49,6 +49,8 @@ fn all_four() -> Vec<crate::domain::location::RelPath> {
     vec![
         path(".whyshelf/books.toml"),
         path("data/table.csv"),
+        // The book that gets no document gets a keep file, after the other files.
+        path("specs/.gitkeep"),
         path("findings/FR-1.md"),
         path("findings/FR-2.md"),
     ]
@@ -255,6 +257,7 @@ fn init_that_stops_part_way_and_cannot_put_what_it_wrote_on_disk_says_both() {
         [
             path(".whyshelf/books.toml"),
             path("data/table.csv"),
+            path("specs/.gitkeep"),
             path("findings/FR-1.md")
         ]
     );

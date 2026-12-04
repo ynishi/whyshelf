@@ -217,15 +217,17 @@ fn names_are_written_as_keys_and_the_row_named_is_written_first() {
     let unresolved: Vec<_> = many.docs[1]
         .unresolved
         .iter()
-        .map(|(link, u)| (link.to_string(), u.written().to_owned()))
+        .map(|u| (u.link.to_string(), u.unresolved.written().to_owned()))
         .collect();
     assert_eq!(unresolved, [("grounds".to_owned(), "FR-77".to_owned())]);
     assert!(many.docs[0].unresolved.is_empty());
     // Only the spec stands on nothing.
     let heads: Vec<String> = many.heads.iter().map(ToString::to_string).collect();
     assert_eq!(heads, ["spec:SP-1"]);
+    // The key nothing answers to is a link that cannot be followed, which fails the
+    // check (#246): `new` still writes it, and tells it.
     let check = block_on(app.books_check()).unwrap();
-    assert!(check.is_clean(), "{check:?}");
+    assert!(!check.is_clean(), "{check:?}");
 }
 
 #[test]

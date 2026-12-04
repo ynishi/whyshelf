@@ -225,12 +225,12 @@ pub(super) async fn load_with<P: ShelfRead>(
     schema: &Schema,
     now: JudgedAt,
 ) -> Result<Loaded, ShelfError> {
-    let readings = ports
+    let ranges = ports
         .docs()
         .read_docs(side, &schema.ranges())
         .await
         .map_err(port(ShelfPort::Docs))?;
-    let asks = Shelf::artifact_asks(schema, &readings);
+    let asks = Shelf::artifact_asks(schema, &ranges);
     let artifacts = if asks.is_empty() {
         ArtifactReadings::new()
     } else {
@@ -241,7 +241,7 @@ pub(super) async fn load_with<P: ShelfRead>(
             .map_err(port(ShelfPort::Artifacts))?
     };
     let interpretations = Interpretations::new(ports.artifacts().interpretations());
-    let shelf = Shelf::build(schema, readings, &artifacts).interpreted_by(interpretations);
+    let shelf = Shelf::build(schema, ranges, &artifacts).interpreted_by(interpretations);
     let contents = ports
         .ledger()
         .read(side)
@@ -395,6 +395,7 @@ impl<'a> View<'a> {
     /// What is wrong around the documents.
     pub(super) fn health(&self) -> Health {
         Health {
+            dirs: self.assessment.dir_faults().to_vec(),
             invalid: self.assessment.invalid().to_vec(),
             cycles: self.assessment.cycles().to_vec(),
             ledger_problems: self.assessment.ledger_problems().to_vec(),

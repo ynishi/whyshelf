@@ -46,7 +46,7 @@ How a verification names its tests, and how a shelf that names test files whole 
 | `qa-first` | the same four books, with two rules loosened so checks can be written before the decisions they check; a finding, a requirement and a verification, no decision yet. The manual says how to tighten the rules at release |
 | `experiment` | the same four books, for checks that are measurements planned before they are run: a decision names its code, and a plan and its result are two verifications; one chain ending in a plan, with its table of what is expected |
 
-`init` writes over nothing and approves nothing.
+`init` writes over nothing and approves nothing. It makes the directory of every book the declaration names: a book that gets no document gets an empty `.gitkeep` in its directory, because `check` fails for a book whose directory is not there and Git keeps no empty directory, so a directory without a file is missing in a clone. A mistyped `dir` fails `check` and names the book and the directory; a link to a key no document has, of any meaning, fails it too, unless the document that holds it is denied, deprecated or retired.
 
 ## The model in brief
 
@@ -78,7 +78,7 @@ How a verification names its tests, and how a shelf that names test files whole 
 
 | reading | |
 |---|---|
-| `check` | the declaration, the documents and the ledger; exit 1 if anything is wrong |
+| `check` | the declaration, the documents and the ledger; exit 1 if anything is wrong, a book whose directory is not there and a link to a key no document has included |
 | `status`, `get <ref>` | where each document stands, or one with why |
 | `stale [--exit-code]` | the approvals that no longer hold, with where that starts, and the commands that can settle each origin with what each does |
 | `units [--pending]` | the approvals that no longer hold (with `--pending`, the pending documents too), divided into units of work that share nothing |
@@ -123,6 +123,8 @@ This fails in any of these cases:
 
 - the declaration cannot be used, or a document or the ledger is not sound;
 - a covering link leaves an error gap;
+- the directory of a book is not there or is no directory (a mistyped `dir`, or an empty directory Git did not keep: make it with a file in it, or correct `dir`);
+- a link of a pending or approved document cannot be followed (it writes a key no document has, whatever the link means);
 - a file is not in the one form;
 - an approval no longer holds;
 - an approval stands on a name that cannot be told now. For `rust-item`, build the docs first (`cargo doc --no-deps`).

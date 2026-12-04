@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 use whyshelf_core::app::shelf::{Health, Row};
 use whyshelf_core::domain::actor::Actor;
 use whyshelf_core::domain::shelf::artifact::Artifact;
-use whyshelf_core::domain::shelf::build::DocPresence;
+use whyshelf_core::domain::shelf::build::{DirAbsent, DocPresence};
 use whyshelf_core::domain::shelf::doc::LinkState;
 use whyshelf_core::domain::shelf::freshness::{
     Against, Freshness, RootCause, Standing, StandingKind, Successors,
@@ -171,11 +171,56 @@ pub struct UnreadableOut {
     pub why: String,
 }
 
+/// Why the directory of a book is not there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum DirWhyOut {
+    /// Nothing is at it.
+    Missing,
+    /// What is at it is no directory.
+    NotADirectory,
+}
+
+impl From<DirAbsent> for DirWhyOut {
+    fn from(why: DirAbsent) -> Self {
+        match why {
+            DirAbsent::Missing => Self::Missing,
+            DirAbsent::NotADirectory => Self::NotADirectory,
+        }
+    }
+}
+
+/// The directory of a book that is not there.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct DirFaultOut {
+    /// The book.
+    pub book: String,
+    /// The directory, as declared.
+    pub dir: String,
+    /// Why it is not there.
+    pub why: DirWhyOut,
+    /// The documents with a link into the book that cannot be followed for that
+    /// reason.
+    pub unfollowed: Vec<DocRef>,
+    /// The covering links into the book, whose gaps cannot be seen while it has no
+    /// document, each as `<book>.<link>` (the book that declares it).
+    pub gaps: Vec<String>,
+    /// The approved documents that are gone and that the pin of another approval ties
+    /// to the book; a gone approval no pin ties to a book is told gone as before.
+    pub gone: Vec<DocRef>,
+    /// A sentence for a person, with how to mend it.
+    pub detail: String,
+}
+
 /// What is wrong around the documents.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct HealthOut {
     /// Whether nothing is.
     pub clean: bool,
+    /// The books whose directory is not there, each with what follows from it. Always
+    /// present, as `invalid` is: a mistyped `dir` is never read as a book with no
+    /// document.
+    pub book_dirs: Vec<DirFaultOut>,
     /// Files that are no valid document; those whose front matter or identity
     /// could not be read follow the order the declaration writes the books in.
     pub invalid: Vec<InvalidOut>,
@@ -291,6 +336,23 @@ impl Namer<'_> {
     pub(super) fn health(&self, health: &Health) -> HealthOut {
         HealthOut {
             clean: health.is_clean(),
+            book_dirs: health
+                .dirs
+                .iter()
+                .map(|told| DirFaultOut {
+                    book: told.fault.book().to_string(),
+                    dir: told.fault.dir().as_rel().to_string(),
+                    why: told.fault.why().into(),
+                    unfollowed: told.unfollowed.iter().map(|id| self.doc(*id)).collect(),
+                    gaps: told
+                        .gaps
+                        .iter()
+                        .map(|(book, link)| format!("{book}.{link}"))
+                        .collect(),
+                    gone: told.gone.iter().map(|id| self.doc(*id)).collect(),
+                    detail: told.fault.to_string(),
+                })
+                .collect(),
             invalid: health
                 .invalid
                 .iter()

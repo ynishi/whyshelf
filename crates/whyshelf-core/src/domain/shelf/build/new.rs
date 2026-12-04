@@ -50,10 +50,9 @@ use crate::domain::id::DocId;
 use crate::domain::location::RelPath;
 use crate::domain::nonempty::NonEmptyVec;
 use crate::domain::shelf::artifact::{ArtifactAsks, ArtifactReadings};
-use crate::domain::shelf::doc::{Doc, DocKey, LinkState, UnresolvedLink};
+use crate::domain::shelf::doc::{Doc, DocKey, UnresolvedAt};
 use crate::domain::shelf::schema::{
-    BookName, BookSchema, BookScope, EntryName, ID_ENTRY, KEY_ENTRY, KeyForm, KeyPattern,
-    KeyProblem, KeyTail,
+    BookName, BookSchema, BookScope, ID_ENTRY, KEY_ENTRY, KeyForm, KeyPattern, KeyProblem, KeyTail,
 };
 
 use super::plan::{NewRequest, PlannedValue};
@@ -259,19 +258,11 @@ impl NewDoc {
         &self.entries
     }
 
-    /// The keys written in its links that no valid document answers to now, by link:
-    /// accepted, as the build accepts them, and worth telling.
-    pub fn unresolved(&self) -> Vec<(&EntryName, &UnresolvedLink)> {
-        self.doc
-            .links()
-            .iter()
-            .flat_map(|(name, link)| {
-                link.states().iter().filter_map(move |state| match state {
-                    LinkState::Unresolved(unresolved) => Some((name, unresolved)),
-                    LinkState::Resolved(_) => None,
-                })
-            })
-            .collect()
+    /// The keys written in its links that no valid document answers to now, by link,
+    /// each with what the link means: accepted, as the build accepts them, and worth
+    /// telling. Read from [`Doc::unresolved_links`], the one place they are found.
+    pub fn unresolved(&self) -> Vec<UnresolvedAt<'_>> {
+        self.doc.unresolved_links()
     }
 }
 

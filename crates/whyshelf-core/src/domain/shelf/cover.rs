@@ -72,7 +72,31 @@ pub(crate) fn decided_of(ledger: &Ledger, id: DocId) -> Decided {
 ///
 /// [`Standing::stands`]: super::freshness::Standing::stands
 pub(crate) fn counts(decided: Decided) -> bool {
-    !matches!(decided, Decided::Against(_))
+    matches!(decided.counted(), Counted::Counts)
+}
+
+/// Whether a document counts, as a value that keeps which decision set it aside: the
+/// kind [`counts`] reduces to a `bool`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Counted {
+    /// No decision went against it.
+    Counts,
+    /// A decision went against it, this one: it is set aside.
+    Aside(NotStanding),
+}
+
+impl Decided {
+    /// Whether the document counts: the one source of "a document decided against does
+    /// not count", which [`counts`] (and through it [`Standing::stands`]), and the
+    /// fault of a link a check tells, both read.
+    ///
+    /// [`Standing::stands`]: super::freshness::Standing::stands
+    pub(crate) fn counted(self) -> Counted {
+        match self {
+            Self::Pending | Self::Approved => Counted::Counts,
+            Self::Against(how) => Counted::Aside(how),
+        }
+    }
 }
 
 /// What the covering links reach: each document, by (document, book of the link,
@@ -247,4 +271,48 @@ pub(crate) fn covering_reach(shelf: &Shelf, decided: impl Fn(DocId) -> Decided) 
         }
     }
     reached
+}
+
+#[cfg(test)]
+mod counted_tests {
+    use super::*;
+    use crate::domain::shelf::freshness::{Against, Standing};
+
+    const AGAINST: [NotStanding; 3] = [
+        NotStanding::Denied,
+        NotStanding::Deprecated,
+        NotStanding::Retired,
+    ];
+
+    #[test]
+    fn counted_is_the_one_source_of_counts_and_stands() {
+        let all = [Decided::Pending, Decided::Approved]
+            .into_iter()
+            .chain(AGAINST.into_iter().map(Decided::Against));
+        for decided in all {
+            assert_eq!(
+                counts(decided),
+                matches!(decided.counted(), Counted::Counts),
+                "{decided:?}"
+            );
+        }
+        for how in AGAINST {
+            assert_eq!(
+                Decided::Against(how).counted(),
+                Counted::Aside(how),
+                "the decision that set it aside is kept"
+            );
+        }
+        // `Standing::stands` reads the same source, for a standing of each kind.
+        assert!(Standing::Pending.stands());
+        assert!(Standing::fresh().stands());
+        assert!(!Standing::Against(Against::Denied).stands());
+        assert!(!Standing::Against(Against::Retired).stands());
+        assert!(
+            !Standing::Against(Against::Deprecated {
+                successors: crate::domain::shelf::freshness::Successors::None
+            })
+            .stands()
+        );
+    }
 }

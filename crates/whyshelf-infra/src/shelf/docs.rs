@@ -1166,8 +1166,9 @@ mod tests {
         Creation, DocRemove, DocReplace, DocSource, DocWrite, Removal, Rendered, Replaceable,
         Replacement, Side,
     };
-    use whyshelf_core::domain::shelf::build::FormEntries;
-    use whyshelf_core::domain::shelf::schema::{BookDir, BookRange};
+    use whyshelf_core::domain::shelf::build::{DirFound, FormEntries, NamedRange, RangeReading};
+
+    use super::super::ranges_tests::{flat, named};
 
     const ID: &str = "019a6f3e-0000-7000-8000-000000000001";
 
@@ -1601,7 +1602,11 @@ mod tests {
             links: Vec::new(),
         }];
         let schema = Schema::validate(decls, &BTreeSet::new()).expect("a sound declaration");
-        let shelf = Shelf::build(&schema, vec![reading], &ArtifactReadings::new());
+        let ranges = vec![RangeReading::listed(
+            schema.ranges().remove(0),
+            vec![reading],
+        )];
+        let shelf = Shelf::build(&schema, ranges, &ArtifactReadings::new());
         let doc = shelf.docs().values().next().expect("one valid document");
         *doc.hash()
     }
@@ -1782,13 +1787,7 @@ mod tests {
             .await
             .is_ok();
 
-        let forms = docs
-            .forms(
-                Side::After,
-                &[BookRange::of_dir(BookDir::new("docs").unwrap())],
-            )
-            .await
-            .unwrap();
+        let forms = docs.forms(Side::After, &named(&["docs"])).await.unwrap();
         let mut got = Vec::new();
         for form in &forms {
             let DocReading::Parsed { origin, .. } = &form.reading else {
@@ -1861,8 +1860,11 @@ mod tests {
         );
         assert_eq!(tokio::fs::read_to_string(&file).await.unwrap(), written);
 
-        let dirs = [BookRange::of_dir(BookDir::new("books/design").unwrap())];
-        let readings = docs.read_docs(Side::After, &dirs).await.unwrap();
+        let readings = flat(
+            docs.read_docs(Side::After, &named(&["books/design"]))
+                .await
+                .unwrap(),
+        );
         let [DocReading::Parsed { entries: back, .. }] = readings.as_slice() else {
             panic!("one parsed file");
         };
@@ -1974,11 +1976,12 @@ mod tests {
             .await
             .unwrap();
         let docs = MarkdownDocs::new(root.path().to_path_buf());
-        let dirs = [
-            BookRange::of_dir(BookDir::new("docs/specs").unwrap()),
-            BookRange::of_dir(BookDir::new("docs/missing").unwrap()),
-        ];
-        let readings = docs.read_docs(Side::After, &dirs).await.unwrap();
+        let dirs = named(&["docs/specs", "docs/missing"]);
+        let found = docs.read_docs(Side::After, &dirs).await.unwrap();
+        // The directory that is not there is told so, for the book it was asked for.
+        assert_eq!(found[1].found, DirFound::Missing);
+        assert_eq!(found[1].of, dirs[1]);
+        let readings = flat(found);
         assert_eq!(readings.len(), 1);
         let DocReading::Parsed { origin, .. } = &readings[0] else {
             panic!("parsed");
@@ -1987,7 +1990,7 @@ mod tests {
     }
 
     /// The range of a book `spec` over `docs/specs` with these settings.
-    fn ranges_of(include: Option<&[&str]>, exclude: &[&str]) -> Vec<BookRange> {
+    fn ranges_of(include: Option<&[&str]>, exclude: &[&str]) -> Vec<NamedRange> {
         use std::collections::BTreeSet;
         use whyshelf_core::domain::shelf::schema::{
             BookSchemaDecl, KeyPatternDecl, Schema, ScopeDecl,
@@ -2033,20 +2036,18 @@ mod tests {
             .await
             .unwrap();
         let docs = MarkdownDocs::new(root.path().to_path_buf());
-        let listed = |ranges: Vec<BookRange>| {
+        let listed = |ranges: Vec<NamedRange>| {
             let docs = docs.clone();
             async move {
-                let mut names: Vec<String> = docs
-                    .read_docs(Side::After, &ranges)
-                    .await
-                    .unwrap()
-                    .into_iter()
-                    .map(|r| match r {
-                        DocReading::Parsed { origin, .. }
-                        | DocReading::Unparsed { origin, .. }
-                        | DocReading::Unheld { origin, .. } => origin.to_string(),
-                    })
-                    .collect();
+                let mut names: Vec<String> =
+                    flat(docs.read_docs(Side::After, &ranges).await.unwrap())
+                        .into_iter()
+                        .map(|r| match r {
+                            DocReading::Parsed { origin, .. }
+                            | DocReading::Unparsed { origin, .. }
+                            | DocReading::Unheld { origin, .. } => origin.to_string(),
+                        })
+                        .collect();
                 names.sort();
                 names
             }
@@ -2086,15 +2087,17 @@ mod tests {
             .await
             .unwrap();
         let docs = MarkdownDocs::new(root.path().to_path_buf());
-        let out = docs
-            .read_docs(Side::After, &ranges_of(None, &["archive/**"]))
-            .await
-            .unwrap();
+        let out = flat(
+            docs.read_docs(Side::After, &ranges_of(None, &["archive/**"]))
+                .await
+                .unwrap(),
+        );
         assert_eq!(out.len(), 1);
-        let out = docs
-            .read_docs(Side::After, &ranges_of(None, &["archive/*.md"]))
-            .await
-            .unwrap();
+        let out = flat(
+            docs.read_docs(Side::After, &ranges_of(None, &["archive/*.md"]))
+                .await
+                .unwrap(),
+        );
         assert_eq!(out.len(), 1, "a file the range does not take is not named");
         assert!(matches!(
             docs.read_docs(Side::After, &ranges_of(None, &[])).await,
@@ -2124,9 +2127,9 @@ mod tests {
                 .read_docs(Side::After, &ranges_of(Some(&["*.md"]), &[exclude]))
                 .await;
             if exclude == "**" {
-                assert!(got.unwrap().is_empty());
+                assert!(flat(got.unwrap()).is_empty());
             } else {
-                assert_eq!(got.unwrap().len(), 1, "{exclude}");
+                assert_eq!(flat(got.unwrap()).len(), 1, "{exclude}");
             }
         }
         if !readable {
@@ -2258,11 +2261,11 @@ mod tests {
             &BTreeSet::new(),
         )
         .unwrap();
-        let shelf = Shelf::build(
-            &schema,
+        let ranges = vec![RangeReading::listed(
+            schema.ranges().remove(0),
             vec![read(origin(), text)],
-            &ArtifactReadings::new(),
-        );
+        )];
+        let shelf = Shelf::build(&schema, ranges, &ArtifactReadings::new());
         shelf
             .invalid_files()
             .iter()

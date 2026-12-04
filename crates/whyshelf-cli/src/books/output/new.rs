@@ -12,6 +12,8 @@ use super::DocRef;
 pub struct UnresolvedOut {
     /// The link.
     pub link: String,
+    /// What the link means for freshness: `depends`, `informs` or `replaces`.
+    pub means: &'static str,
     /// The key as written.
     pub written: String,
     /// Why it cannot be followed.
@@ -61,10 +63,11 @@ pub fn created(created: &Created) -> CreatedOut {
         unresolved_links: created
             .unresolved
             .iter()
-            .map(|(link, unresolved)| UnresolvedOut {
-                link: link.to_string(),
-                written: unresolved.written().to_owned(),
-                why: unresolved.to_string(),
+            .map(|at| UnresolvedOut {
+                link: at.link.to_string(),
+                means: at.means.word(),
+                written: at.unresolved.written().to_owned(),
+                why: at.unresolved.to_string(),
             })
             .collect(),
     }

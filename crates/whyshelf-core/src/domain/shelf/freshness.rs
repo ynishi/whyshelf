@@ -131,8 +131,8 @@ use crate::domain::nonempty::{NonEmptySet, NonEmptyVec, TwoOrMore};
 use super::artifact::{
     ArtifactHash, ArtifactKey, Comparison, InterpretationVersion, Listings, Untold,
 };
-use super::build::{DocFailure, FailureTag, InvalidDoc, Shelf};
-use super::cover::{Decided, counts, decided_of};
+use super::build::{DirFault, DocFailure, FailureTag, InvalidDoc, Shelf};
+use super::cover::{Counted, Decided, counts, decided_of};
 use super::coverage::{CoverAssessment, CoverTarget, ExemptionGroup, assess as assess_cover};
 use super::doc::{DependsNow, Doc, DocHash, LinkState, UnresolvedLink, UnresolvedWhy};
 use super::drift::{ArtifactChange, ArtifactDrift, ArtifactReinterpretation, DocDrift, Edit};
@@ -142,7 +142,9 @@ use super::ledger::{
     ApprovalPins, DeclaredNow, DeclaredStatus, FramePin, JudgedAt, JudgementId, Ledger,
     LedgerProblem, NotStanding, PinNow, Quorum, ReadBy, ReadPin, Reading, SubjectPins,
 };
-use super::schema::{ArtifactPropagation, BookName, CoverSeverity, EntryName, Propagation};
+use super::schema::{
+    ArtifactPropagation, BookName, CoverSeverity, EntryName, FaultSeverity, Propagation,
+};
 
 /// The documents that take the place of a deprecated one.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -944,6 +946,80 @@ impl StandingKind {
     ];
 }
 
+/// Whether a link fault counts for the gate: the one value `check` reads, made from the
+/// one rule of which documents count (`Decided::counted`, the one `Standing::stands`
+/// reads) and the one strength of each meaning ([`Propagation::when_unresolved`]), by
+/// `collect_notices` only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LinkFaultCount {
+    /// It counts, at this strength.
+    Fails(FaultSeverity),
+    /// It is set aside, because a decision went against the document that holds the
+    /// link: this one. It is listed and counts for nothing.
+    Aside(NotStanding),
+}
+
+/// A link of a valid document that cannot be followed, with its meaning, how strongly
+/// it counts and whether it does: made once, by `collect_notices`, in one walk of
+/// [`Doc::unresolved_links`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LinkFault {
+    /// The link.
+    pub link: EntryName,
+    /// What the link means for freshness.
+    pub means: Propagation,
+    /// What was written and why it cannot be followed.
+    pub unresolved: UnresolvedLink,
+    /// Whether it counts for the gate.
+    pub count: LinkFaultCount,
+}
+
+/// Where the row of a document says a link fault, so that each is said once.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RowTeller {
+    /// By [`Notice::LinkUnresolved`].
+    Notice,
+    /// By the cause of the approval ([`Cause::LinksChanged`], or the edge cause an
+    /// edge rule gave): no notice is made.
+    ///
+    /// Chosen from the standing and the meaning alone: an approved document's `Depends`
+    /// link. This is sound because every unresolved `Depends` link of an approved
+    /// document is told by [`Cause::LinksChanged`] (`link_changes` runs over every such
+    /// link name and keeps every unresolved state, less what an edge cause of the same
+    /// key or target already says), whatever the frame holds.
+    Cause,
+}
+
+/// A link fault with the document that holds it and where its row says it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ToldFault {
+    /// The document.
+    pub doc: DocId,
+    /// The fault.
+    pub fault: LinkFault,
+    /// Where its row says it.
+    pub row: RowTeller,
+}
+
+/// The directory of a book that is not there, with what follows from it, told once
+/// ([`Assessment::dir_faults`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DirFaultTold {
+    /// The fault of the shelf.
+    pub fault: DirFault,
+    /// The documents with a link into the book that cannot be followed for that reason
+    /// ([`UnresolvedWhy::NoBookDir`]), read from the link faults.
+    pub unfollowed: BTreeSet<DocId>,
+    /// The covering links into the book, whose gaps cannot be seen while it has no
+    /// document, each by the book that declares it and the name of the link (two books
+    /// may each declare a link of one name).
+    pub gaps: Vec<(BookName, EntryName)>,
+    /// The approved documents that are gone and that the pin of another approval ties to
+    /// the book (a pin keeps the key of what it pinned). A gone approval no pin ties to
+    /// a book is told gone as before and is in none.
+    pub gone: BTreeSet<DocId>,
+}
+
 /// Something worth knowing about a document that changes no freshness.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Notice {
@@ -956,13 +1032,10 @@ pub enum Notice {
         /// Where it stands.
         standing: StandingKind,
     },
-    /// An `Informs` link cannot be followed.
-    InformsUnresolved {
-        /// The link.
-        link: EntryName,
-        /// What was written and why it fails.
-        unresolved: UnresolvedLink,
-    },
+    /// A link cannot be followed, whatever it means, and its row says it by this
+    /// notice ([`RowTeller::Notice`]): every fault but a `Depends` link of an approved
+    /// document, which its cause tells.
+    LinkUnresolved(LinkFault),
     /// A pinned upstream's approval has lapsed by the clock.
     UpstreamExpired {
         /// The pin.
@@ -1211,9 +1284,25 @@ pub struct Assessment {
     invalid: Vec<InvalidDoc>,
     ledger_problems: Vec<LedgerProblem>,
     cover: CoverAssessment,
+    link_faults: Vec<ToldFault>,
+    dir_faults: Vec<DirFaultTold>,
 }
 
 impl Assessment {
+    /// Every link of a valid document that cannot be followed, whatever it means, each
+    /// once with where its row says it and whether it counts for the gate: by the
+    /// document, then the link, in the order written. Made by `collect_notices` only;
+    /// `check` copies it and reads no strength of its own.
+    pub fn link_faults(&self) -> &[ToldFault] {
+        &self.link_faults
+    }
+
+    /// The directory of each book that is not there ([`Shelf::dir_faults`]), with the
+    /// documents, covering links and approvals that follow from it, told once.
+    pub fn dir_faults(&self) -> &[DirFaultTold] {
+        &self.dir_faults
+    }
+
     /// What the covering links expect and do not reach, as the one assessment of
     /// coverage ([`coverage::assess`](super::coverage::assess)) decided it, for the
     /// same shelf and ledger: the notices of documents about it are made from this.
@@ -1552,7 +1641,11 @@ pub fn assess(shelf: &Shelf, ledger: &Ledger, now: JudgedAt, listings: &Listings
     // The one assessment of coverage, from the same shelf and ledger: the notices of
     // documents about it are made from its answer, and it is returned beside them.
     let cover = assess_cover(shelf, ledger, listings);
-    let notices = collect_notices(&cx, &standings, &statuses, same_meaning, &cover);
+    let Noticed {
+        notices,
+        link_faults,
+    } = collect_notices(&cx, &standings, &statuses, same_meaning, &cover);
+    let dir_faults = dirs_told(&cx, &standings, &statuses, &link_faults);
     Assessment {
         standings,
         notices,
@@ -1560,7 +1653,70 @@ pub fn assess(shelf: &Shelf, ledger: &Ledger, now: JudgedAt, listings: &Listings
         invalid: shelf.invalid_files(),
         ledger_problems: ledger.problems().to_vec(),
         cover,
+        link_faults,
+        dir_faults,
     }
+}
+
+/// The directory faults of the shelf, each with what follows from it, told from the
+/// link faults `collect_notices` made (the link states are not walked again), the
+/// covering links the schema declares, and the approvals that are gone.
+fn dirs_told(
+    cx: &Cx<'_>,
+    standings: &BTreeMap<DocId, Standing>,
+    statuses: &BTreeMap<DocId, DeclaredStatus>,
+    link_faults: &[ToldFault],
+) -> Vec<DirFaultTold> {
+    // The approved documents that are gone, tied to a book by the key a pin of another
+    // approval kept for them: a pin keeps the key of what it pinned.
+    let gone: BTreeSet<DocId> = standings
+        .iter()
+        .filter(|(_, standing)| {
+            degradation_of(standing).is_some_and(|degradation| {
+                degradation.causes().iter().any(|cause| {
+                    matches!(cause, Cause::SelfNotValid(failure) if failure.tag() == FailureTag::Gone)
+                })
+            })
+        })
+        .map(|(id, _)| *id)
+        .collect();
+    let pinned: Vec<&FramePin> = statuses
+        .values()
+        .filter_map(|status| match status {
+            DeclaredStatus::Approved(approval) => Some(approval.frame()),
+            DeclaredStatus::Pending | DeclaredStatus::Against { .. } => None,
+        })
+        .flatten()
+        .collect();
+    cx.shelf
+        .dir_faults()
+        .iter()
+        .map(|fault| DirFaultTold {
+            fault: fault.clone(),
+            unfollowed: link_faults
+                .iter()
+                .filter(|told| told.fault.unresolved.lacks_dir_of(fault.book()))
+                .map(|told| told.doc)
+                .collect(),
+            gaps: cx
+                .shelf
+                .schema()
+                .books()
+                .values()
+                .flat_map(|book| {
+                    book.links()
+                        .into_iter()
+                        .filter(|(_, kind)| kind.cover.is_some() && kind.target == *fault.book())
+                        .map(move |(name, _)| (book.name().clone(), name.clone()))
+                })
+                .collect(),
+            gone: pinned
+                .iter()
+                .filter(|pin| pin.key().book == *fault.book() && gone.contains(&pin.target()))
+                .map(|pin| pin.target())
+                .collect(),
+        })
+        .collect()
 }
 
 /// The cycles each document is a member of.
@@ -2041,9 +2197,11 @@ fn already_said(unresolved: &UnresolvedLink, lost_here: &[(&FramePin, FailureTag
         // The writers of a key that could be told apart by their identities; a file
         // with no readable identity names no pin, so it says nothing of one.
         UnresolvedWhy::Ambiguous(collision) => collision.ids().iter().any(invalid_target),
-        UnresolvedWhy::NoIdentity(_) | UnresolvedWhy::Malformed(_) | UnresolvedWhy::Missing => {
-            false
-        }
+        // As `Missing`: no file writes the key, so no pin of a document is said.
+        UnresolvedWhy::NoIdentity(_)
+        | UnresolvedWhy::Malformed(_)
+        | UnresolvedWhy::Missing
+        | UnresolvedWhy::NoBookDir(_) => false,
     }
 }
 
@@ -2100,9 +2258,10 @@ fn exemption_notices(group: &ExemptionGroup) -> Vec<Notice> {
 /// | case | notice |
 /// |---|---|
 /// | an `Informs` link names a document whose standing is not `Approved(Fresh)` | `InformsNotFresh` |
-/// | an `Informs` link cannot be followed | `InformsUnresolved` |
+/// | a link of any meaning cannot be followed, but a `Depends` link of an approved document | `LinkUnresolved` (and a `LinkFault`) |
+/// | a `Depends` link of an approved document cannot be followed | none: its cause says it (and a `LinkFault`) |
 /// | a pinned upstream's causes include `Expired` | `UpstreamExpired` |
-/// | a `Replaces` link | none |
+/// | a `Replaces` link that resolves | none |
 /// | a gap of the assessment of coverage at a document: a document no decision went against, of a book a covering link points into, that no such document reaches through it, and that no exemption exempts from it | `NotCovered` |
 /// | an exemption that stands, of a document a covering link does not reach | `Exempt` (see `exemption_notices`) |
 /// | an exemption that stands and is not needed now | `ExemptionUnneeded` (see `exemption_notices`) |
@@ -2117,14 +2276,24 @@ fn exemption_notices(group: &ExemptionGroup) -> Vec<Notice> {
 /// from being causes (`SelfSameMeaning`, `UpstreamSameMeaning`,
 /// `ArtifactSameMeaning`): those are made where the hashes are compared, so only an
 /// approved document has them.
+///
+/// It is also the only maker of a [`LinkFault`]: one walk of [`Doc::unresolved_links`]
+/// for every valid document, whatever its standing and the link's meaning. The strength
+/// is [`Propagation::when_unresolved`]'s, whether it counts is [`Decided::counted`]'s
+/// (the one rule of which documents count), and where the row says it is chosen from
+/// the standing and the meaning alone: an approved document's `Depends` link is told by
+/// its cause and makes no notice ([`RowTeller::Cause`]); every other is a
+/// [`Notice::LinkUnresolved`].
 fn collect_notices(
     cx: &Cx<'_>,
     standings: &BTreeMap<DocId, Standing>,
     statuses: &BTreeMap<DocId, DeclaredStatus>,
     mut same_meaning: BTreeMap<DocId, Vec<Notice>>,
     cover: &CoverAssessment,
-) -> BTreeMap<DocId, Vec<Notice>> {
+) -> Noticed {
     let mut all: BTreeMap<DocId, Vec<Notice>> = BTreeMap::new();
+    let mut link_faults: Vec<ToldFault> = Vec::new();
+    let pending = Standing::Pending;
     // The exemptions of documents that stand, each told from its reading; those of a
     // document with a valid file that a covering link expects are told in the place
     // of the `NotCovered` they take, the rest after every document. Two or more of
@@ -2173,25 +2342,44 @@ fn collect_notices(
         }
         for (link, states) in doc.links_of(Propagation::Informs) {
             for state in states {
-                match state {
-                    LinkState::Resolved(target) => {
-                        let standing = standings.get(&target.id()).map(Standing::kind);
-                        if let Some(standing) = standing
-                            && standing != StandingKind::Approved(FreshnessLevel::Fresh)
-                        {
-                            notices.push(Notice::InformsNotFresh {
-                                link: link.clone(),
-                                target: target.id(),
-                                standing,
-                            });
-                        }
+                if let LinkState::Resolved(target) = state {
+                    let standing = standings.get(&target.id()).map(Standing::kind);
+                    if let Some(standing) = standing
+                        && standing != StandingKind::Approved(FreshnessLevel::Fresh)
+                    {
+                        notices.push(Notice::InformsNotFresh {
+                            link: link.clone(),
+                            target: target.id(),
+                            standing,
+                        });
                     }
-                    LinkState::Unresolved(unresolved) => notices.push(Notice::InformsUnresolved {
-                        link: link.clone(),
-                        unresolved: unresolved.clone(),
-                    }),
                 }
             }
+        }
+        let standing = standings.get(&doc.id()).unwrap_or(&pending);
+        for at in doc.unresolved_links() {
+            let count = match Decided::from(standing).counted() {
+                Counted::Counts => LinkFaultCount::Fails(at.means.when_unresolved()),
+                Counted::Aside(how) => LinkFaultCount::Aside(how),
+            };
+            let row = match (standing, at.means) {
+                (Standing::Approved { .. }, Propagation::Depends) => RowTeller::Cause,
+                _ => RowTeller::Notice,
+            };
+            let fault = LinkFault {
+                link: at.link.clone(),
+                means: at.means,
+                unresolved: at.unresolved.clone(),
+                count,
+            };
+            if row == RowTeller::Notice {
+                notices.push(Notice::LinkUnresolved(fault.clone()));
+            }
+            link_faults.push(ToldFault {
+                doc: doc.id(),
+                fault,
+                row,
+            });
         }
         if let Some(DeclaredStatus::Approved(approval)) = statuses.get(&doc.id()) {
             for pin in approval.frame() {
@@ -2217,7 +2405,16 @@ fn collect_notices(
     for ((doc, _, _), read) in exemptions {
         all.entry(doc).or_default().extend(read);
     }
-    all
+    Noticed {
+        notices: all,
+        link_faults,
+    }
+}
+
+/// What [`collect_notices`] made: the notices of every document, and the link faults.
+struct Noticed {
+    notices: BTreeMap<DocId, Vec<Notice>>,
+    link_faults: Vec<ToldFault>,
 }
 
 /// [`assess`] for a test that reads no cover of artifacts: [`Listings::NotAsked`], as

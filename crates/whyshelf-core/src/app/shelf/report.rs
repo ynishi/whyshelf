@@ -24,8 +24,8 @@ use crate::domain::shelf::doctor::Findings;
 use crate::domain::shelf::exemption::Unneeded;
 use crate::domain::shelf::filter::StatusFilterAsk;
 use crate::domain::shelf::freshness::{
-    Degradation, Holding, Notice, OriginGroup, RootCause, Severity, Standing, StandingKind,
-    Successors,
+    Degradation, DirFaultTold, Holding, LinkFaultCount, Notice, OriginGroup, RootCause, Severity,
+    Standing, StandingKind, Successors, ToldFault,
 };
 use crate::domain::shelf::graph::Cycle;
 use crate::domain::shelf::impact::ImpactEntry;
@@ -38,7 +38,8 @@ use crate::domain::shelf::order::HeldBack;
 use crate::domain::shelf::placement::Placement;
 use crate::domain::shelf::reach::Unwalked;
 use crate::domain::shelf::schema::{
-    Approvals, BookDir, BookName, CoverSeverity, EntryName, Propagation, SchemaProblem, Undeclared,
+    Approvals, BookDir, BookName, CoverSeverity, EntryName, FaultSeverity, Propagation,
+    SchemaProblem, Undeclared,
 };
 use crate::domain::shelf::settle::{Settlement, Withheld};
 use crate::domain::shelf::snapshot::{ItemCompared, Retrieval, Snapshot, SnapshotItem};
@@ -81,6 +82,10 @@ impl Names {
 /// What is wrong around the documents, as the shelf and the ledger set it aside.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Health {
+    /// The directory of each book that is not there, with what follows from it
+    /// ([`Assessment::dir_faults`](crate::domain::shelf::freshness::Assessment::dir_faults)): in every answer that carries the health, so a
+    /// mistyped `dir` is never read as a book with no document.
+    pub dirs: Vec<DirFaultTold>,
     /// Every file that could not be made a valid document, with why. Those whose
     /// front matter or identity could not be read follow the order the books'
     /// directories are read in, which is the order the declaration writes the
@@ -98,7 +103,8 @@ pub struct Health {
 impl Health {
     /// Whether there is nothing wrong.
     pub fn is_clean(&self) -> bool {
-        self.invalid.is_empty()
+        self.dirs.is_empty()
+            && self.invalid.is_empty()
             && self.cycles.is_empty()
             && self.ledger_problems.is_empty()
             && self.unreadable_records.is_empty()
@@ -164,6 +170,10 @@ pub enum BooksCheck {
         books: Vec<BookCount>,
         /// What is wrong around them.
         health: Health,
+        /// Every link of a valid document that cannot be followed, whatever it means,
+        /// as [`Assessment::link_faults`](crate::domain::shelf::freshness::Assessment::link_faults) made them, copied in the order it gives
+        /// ([`is_clean`](BooksCheck::is_clean) says which fail the check).
+        unresolved: Vec<ToldFault>,
         /// The documents a covering link is expected to reach and does not (the
         /// [`Notice::NotCovered`](crate::domain::shelf::freshness::Notice::NotCovered)
         /// notices of every document), of either strength;
@@ -474,12 +484,25 @@ impl BooksCheck {
     /// it, whatever the strength, and an exemption no longer needed leaves the check
     /// clean too.
     ///
+    /// Beside the cover, the check is not clean when the directory of a book is not
+    /// there (`health.dirs`, DEC-130), nor when a link of a document that counts cannot
+    /// be followed at strength [`Error`](FaultSeverity::Error) (`unresolved`, DEC-131).
+    /// A fault of a document decided against is listed and counts for nothing.
+    ///
     /// [`LinkCover::is_whole`]: crate::domain::shelf::coverage::LinkCover::is_whole
     pub fn is_clean(&self) -> bool {
         match self {
             Self::SchemaInvalid(_) => false,
-            Self::Checked { health, cover, .. } => {
+            Self::Checked {
+                health,
+                cover,
+                unresolved,
+                ..
+            } => {
                 health.is_clean()
+                    && unresolved
+                        .iter()
+                        .all(|told| told.fault.count != LinkFaultCount::Fails(FaultSeverity::Error))
                     && cover
                         .gaps()
                         .all(|gap| gap.severity() != CoverSeverity::Error)
