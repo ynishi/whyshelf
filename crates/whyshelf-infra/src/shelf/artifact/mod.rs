@@ -16,21 +16,42 @@
 //!   (space, ContentAddress) ──Spaces──► the adapter of the space ──► content, or not readable
 //! ```
 //!
-//! | space | adapter | its names | the presets it offers | suggested moves ([`SpaceSuggest`]) | a prefix of its names ([`NamePrefixes`]) |
-//! |---|---|---|---|---|---|
-//! | `file` | [`file::FileSpace`] | paths under the root of the project | `file`: `space = "file"`, `compare = "bytes"`, `means = "depends"`; `code`: `space = "file"`, `compare = "presence"`, `means = "depends"` | the same content, then Git's renames ([`file`](mod@file#suggesting-moves)) | the parts of a path ([`file`](mod@file#prefixes-of-the-names)) |
-//! | `rust-item` | [`rust_item::RustItemSpace`] | Rust paths (`crate::module::Item`, `Type::member`), looked up in the docs `cargo doc` wrote | `rustdoc`: `space = "rust-item"`, `compare = "presence"`, `means = "depends"`; `rustdoc-promise`: `space = "rust-item"`, `compare = "lines"`, `means = "depends"` (the declaration and the docs of an item) | the names in the docs that end as the gone one does, found by their content when an approval pinned some ([`rust_item`](mod@rust_item#suggesting-moves)) | the segments of a Rust path ([`rust_item`](mod@rust_item#prefixes-of-the-names)) |
-//! | `rust-test` | [`rust_test::RustTestSpace`] | test functions by their file and path in it (`<file>.rs::<module>::<function>`), parsed from the source | `test`: `space = "rust-test"`, `compare = "bytes"`, `means = "depends"` | cannot suggest | the parts of a file's path, or a file and the first segments of a path in it ([`rust_test`](mod@rust_test#prefixes-of-the-names)) |
-//! | `js-test` | [`js_test::JsTestSpace`] | JavaScript and TypeScript tests by their file and titles (`<file>.ts::<describe>::<test>`), lexed from the source | `js-test`: `space = "js-test"`, `compare = "bytes"`, `means = "depends"` | cannot suggest | the parts of a file's path, or a file and the first titles of a path in it, titles with their escapes ([`js_test`](mod@js_test#prefixes-of-the-names)) |
+//! | space | adapter | its names | suggested moves ([`SpaceSuggest`]) | a prefix of its names ([`NamePrefixes`]) |
+//! |---|---|---|---|---|
+//! | `file` | [`file::FileSpace`] | paths under the root of the project | the same content, then Git's renames ([`file`](mod@file#suggesting-moves)) | the parts of a path ([`file`](mod@file#prefixes-of-the-names)) |
+//! | `rust-item` | [`rust_item::RustItemSpace`] | Rust paths (`crate::module::Item`, `Type::member`), looked up in the docs `cargo doc` wrote | the names in the docs that end as the gone one does, found by their content when an approval pinned some ([`rust_item`](mod@rust_item#suggesting-moves)) | the segments of a Rust path ([`rust_item`](mod@rust_item#prefixes-of-the-names)) |
+//! | `rust-test` | [`rust_test::RustTestSpace`] | test functions by their file and path in it (`<file>.rs::<module>::<function>`), parsed from the source | cannot suggest | the parts of a file's path, or a file and the first segments of a path in it ([`rust_test`](mod@rust_test#prefixes-of-the-names)) |
+//! | `js-test` | [`js_test::JsTestSpace`] | JavaScript and TypeScript tests by their file and titles (`<file>.ts::<describe>::<test>`), lexed from the source | cannot suggest | the parts of a file's path, or a file and the first titles of a path in it, titles with their escapes ([`js_test`](mod@js_test#prefixes-of-the-names)) |
+//! | `py-test` | [`py_test::PyTestSpace`] | Python tests by their file, classes and function (`<file>.py::<Class>::<function>`), lexed from the source | cannot suggest | the parts of a file's path, or a file and the first segments of a path in it ([`py_test`](mod@py_test#prefixes-of-the-names)) |
+//!
+//! The spaces and the presets each offers, as the one list of the adapters
+//! ([`Registry::of_tree`]) gives them. This table is generated: the test
+//! `crates/whyshelf/tests/doc_lists.rs` compares it with the registry, and rewrites it
+//! when it is run with `WHYSHELF_BLESS_DOC_LISTS=1`. `rustdoc-promise` compares the
+//! declaration and the docs of an item, where `rustdoc` compares that the item is
+//! there.
+//!
+//! <!-- whyshelf:spaces -->
+//! | space | presets |
+//! |---|---|
+//! | `file` | `code`: `space = "file"`, `compare = "presence"`, `means = "depends"`; `file`: `space = "file"`, `compare = "bytes"`, `means = "depends"` |
+//! | `js-test` | `js-test`: `space = "js-test"`, `compare = "bytes"`, `means = "depends"` |
+//! | `py-test` | `py-test`: `space = "py-test"`, `compare = "bytes"`, `means = "depends"` |
+//! | `rust-item` | `rustdoc`: `space = "rust-item"`, `compare = "presence"`, `means = "depends"`; `rustdoc-promise`: `space = "rust-item"`, `compare = "lines"`, `means = "depends"` |
+//! | `rust-test` | `test`: `space = "rust-test"`, `compare = "bytes"`, `means = "depends"` |
+//! <!-- /whyshelf:spaces -->
 //!
 //! An adapter that cannot suggest names [`CannotSuggest`], one that reads nothing
 //! back [`NoReadBack`], and one that lists no names [`CannotList`]: the core gives
 //! their answers. Each answers a move of a prefix with its own grammar of names (the
-//! domain knows no boundary of a name, and builds none). `file` and `rust-test` list
-//! the names a selection takes ([`NameList`],
+//! domain knows no boundary of a name, and builds none). `file`, `rust-test` and
+//! `py-test` list the names a selection takes ([`NameList`],
 //! [`file`](mod@file#listing-the-names-of-a-selection),
-//! [`rust_test`](mod@rust_test#listing-the-names-of-a-selection)), choosing the files
-//! they take in one place; the other spaces name [`CannotList`].
+//! [`rust_test`](mod@rust_test#listing-the-names-of-a-selection),
+//! [`py_test`](mod@py_test#listing-the-names-of-a-selection)), choosing the files
+//! they take in one place; `rust-test` and `py-test` read each file of a listing
+//! within its bounds in one place too (`test_listing`); the other spaces name
+//! [`CannotList`].
 //!
 //! Each adapter offers its presets of links to artifacts for its own space, as
 //! values ([`SpaceAdapter::presets`]); the domain knows none. A project may write
@@ -103,15 +124,18 @@
 //! [`CannotList`]: whyshelf_core::app::shelf::CannotList
 //! [`NameList`]: whyshelf_core::app::shelf::NameList
 //! [`Spaces`]: whyshelf_core::app::shelf::Spaces
+//! [`Registry::of_tree`]: Registry::of_tree
 //! [`ArtifactReading`]: whyshelf_core::domain::shelf::artifact::ArtifactReading
 
 pub mod file;
 pub mod js_test;
 mod names;
+pub mod py_test;
 mod registry;
 pub mod rust_item;
 pub mod rust_test;
 mod targets;
+mod test_listing;
 
 use whyshelf_core::app::shelf::Spaces;
 

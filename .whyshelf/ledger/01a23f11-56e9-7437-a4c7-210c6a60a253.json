@@ -1,0 +1,49 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "428044cec5634720b067f7080ae84d79b6323c8e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:94aadb45774f9825bc2c10289929866cd522d5bd05fdf13526f7995a6b35b154",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init/tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796354406789,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ea7e30bbcaf50649554c683c3db697dde11fa469",
+      "hash": "sha256:931ff81615e13c74975c5c62073c3aa2688bf107cb3a557b4d4890d039806b59",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "66"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1cb06-d455-710f-8a4e-5bd7fa7cd3c8"
+    }
+  ],
+  "id": "01a23f11-56e9-7437-a4c7-210c6a60a253",
+  "kind": "decision",
+  "reason": "For #238, after the code review and its fixes and the architecture checks: the py-test space names Python tests by pytest node id and reads the text of each test, decorators to the end of its suite with comments, blank lines and the docstring left out, at interpretation 1; a test it cannot be sure of is told as cannot tell, never absent; rust-test and py-test list their files through one shared listing that alone reads each file and owns the byte bound, with the same answers for rust-test and only the thread of a file of at most 1 MiB changed (walked inline); the lists of spaces and presets the docs show are generated from the one list of the adapters and a test holds them; F-101 says what was found, DEC-127 to DEC-129 how, and V-172 to V-174 name the tests that hold it; the tests the other verifications name pass, so what they verify holds as before",
+  "revision": "4bcd6e0c8901dfc55b31587e669ff18903cc5284",
+  "seen": "sha256:3ad3ff6fc692c644b038eeed4016e8ca8150ff1e7cd627fafe8357231c765ed1",
+  "seen_address": "ed2ee8c976bb2762ba253e03db6e8bbcc13323eb",
+  "subject": "01a1cb06-d737-7530-9290-115fa03aad66",
+  "v": 1,
+  "verb": "approve"
+}

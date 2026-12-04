@@ -871,6 +871,27 @@ fn the_title_of_every_template_is_a_line() {
     }
 }
 
+#[test]
+fn the_comment_on_the_links_to_tests_names_the_preset_of_each_language_it_reads() {
+    // The one text of the links of every template that has them.
+    for preset in ["test", "js-test", "py-test"] {
+        assert!(
+            VERIFICATION_TESTS.contains(&format!("preset = \"{preset}\"")),
+            "{preset}"
+        );
+        // And each is a preset the adapters offer, as the declaration is checked.
+        let dir = tempfile::tempdir().unwrap();
+        assert!(
+            project(&dir)
+                .artifacts()
+                .presets()
+                .keys()
+                .any(|name| name.as_str() == preset),
+            "{preset}"
+        );
+    }
+}
+
 /// An entry given as a text, as the templates give every scalar.
 fn text(value: &str) -> EntryInput {
     EntryInput::Text(value.to_owned())

@@ -494,10 +494,10 @@
 //!   spells it.
 //!
 //! [`PathGlob`]: whyshelf_core::domain::location::PathGlob
+//! [`PartRead`]: whyshelf_core::domain::shelf::artifact::PartRead
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
-use std::num::NonZeroUsize;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -509,9 +509,8 @@ use whyshelf_core::domain::error::ValueError;
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 use whyshelf_core::domain::shelf::artifact::{
-    ArtifactName, ArtifactReading, Comparison, InterpretationVersion, ListingPart, NameListing,
-    NotASelection, PartRead, PrefixMove, Selection, SpaceAsks, SpacePrefixes, SpaceReadings,
-    SpaceRenamed,
+    ArtifactName, ArtifactReading, Comparison, InterpretationVersion, NameListing, NotASelection,
+    PrefixMove, Selection, SpaceAsks, SpacePrefixes, SpaceReadings, SpaceRenamed,
 };
 use whyshelf_core::domain::shelf::placement::Placement;
 use whyshelf_core::domain::shelf::schema::{BuiltinPresets, PresetName, PresetValues, Propagation};
@@ -520,7 +519,8 @@ use super::super::state::ProjectTree;
 use super::super::state::StateError;
 use super::super::state::files::FileStates;
 use super::Spelled;
-use super::file::{self, Bounded, Cause, FileSelection, Lister, Take, Taken, Unit};
+use super::file::{self, Bounded, FileSelection, Lister};
+use super::test_listing::{FileTests, ListedTest, ReadFault, TestsOfText, list_tests, said};
 
 mod tree;
 
@@ -702,7 +702,7 @@ pub enum RustTestError {
     /// The domain refused a reason this adapter gave (a bug if it ever happens: the
     /// reason is never blank).
     #[error("the domain refused a reason of the adapter")]
-    Reason(#[source] ValueError),
+    Reason(#[from] ValueError),
     /// The state of the project could not be read at the side asked.
     #[error(transparent)]
     State(#[from] StateError),
@@ -1130,161 +1130,28 @@ impl RustTestSpace {
         }
     }
 
-    /// The tests of the `.rs` files `selection` takes at `side` (the rules on the
-    /// page of the module, "Listing the names of a selection"): the files are those
-    /// the state lists, taken as the space `file` takes them ([`Lister::taken`]); each
-    /// is read as `resolve` reads one and its items walked into every inline module;
-    /// and the listing is all of them only when nothing kept it from being so
-    /// ([`file::listing`]). A selection that is none, and a state that cannot list,
-    /// give no listing, and no error.
+    /// The tests of the `.rs` files `selection` takes at `side` (the rules on the page
+    /// of the module, "Listing the names of a selection"): the one listing of the
+    /// spaces of tests ([`list_tests`]) takes the files as the space `file` takes
+    /// them, reads each within the bounds, and says the listing is all of them only
+    /// when nothing kept it from being so; what a text holds is [`RustTexts`]'s. A
+    /// selection that is none, and a state that cannot list, give no listing, and no
+    /// error.
     async fn list_at(
         &self,
         side: Side,
         selection: &Selection,
     ) -> Result<NameListing, RustTestError> {
         self.state.reads(side)?;
-        let chosen = match FileSelection::read(selection) {
-            Ok(chosen) => chosen,
-            Err(not) => return Ok(NameListing::CannotList(not.why().clone())),
-        };
-        let takes = |path: &RelPath| {
-            if path.as_str().ends_with(".rs") && chosen.takes(path.as_str()) {
-                Take::Named(path.clone())
-            } else {
-                Take::Skip
-            }
-        };
-        // The bound of names is of the tests listed, counted where their names are
-        // made (below), not of the files.
-        let (files, mut causes) = match self.lister.taken(side, takes, None).await? {
-            Taken::CannotList(why) => return Ok(NameListing::CannotList(why)),
-            Taken::All(files) => (files, Vec::new()),
-            Taken::Some { found, short } => (
-                found,
-                short.into_vec().into_iter().map(Cause::from).collect(),
-            ),
-        };
-        let limits = *self.lister.limits();
-        let limit = limits.names;
-        let mut found = BTreeSet::new();
-        // The names listed, of the files listed whole and of the parts alike: the
-        // bound of names is of all of them.
-        let mut listed = 0usize;
-        let mut unwritten = 0usize;
-        let mut unlisted = Unlisted::default();
-        // The files and the bytes the listing has read, held to the bounds of what
-        // one listing reads ([`ScanLimits::files`](super::file::ScanLimits::files),
-        // [`ScanLimits::total_bytes`](super::file::ScanLimits::total_bytes)).
-        // The size of a file is looked at before it is opened, so no file is read past
-        // the bound of bytes in all.
-        let mut read_bytes = 0u64;
-        'files: for (read_files, path) in files.iter().enumerate() {
-            let left = limits.total_bytes.saturating_sub(read_bytes);
-            let stop = |read_bytes: u64| {
-                reason(format!(
-                    "the listing stops after reading {read_files} file(s) of {read_bytes} bytes in all, the most one listing reads"
-                ))
-                .map(Cause::Own)
-            };
-            if read_files >= limits.files || left == 0 {
-                causes.push(stop(read_bytes)?);
-                break;
-            }
-            let walked = match self.tests_in(side, path, left, &mut read_bytes).await {
-                Ok(Some(walked)) => walked,
-                Ok(None) => {
-                    causes.push(stop(read_bytes)?);
-                    break;
-                }
-                Err(why) => {
-                    unlisted.unread(path, &why)?;
-                    continue;
-                }
-            };
-            let mut here = BTreeSet::new();
-            let mut past = false;
-            for name in walked.names {
-                let Ok(name) = name else {
-                    unwritten += 1;
-                    continue;
-                };
-                if found.contains(&name) || here.contains(&name) {
-                    continue;
-                }
-                if listed == limit {
-                    causes.push(Cause::PastNames { limit });
-                    past = true;
-                    break;
-                }
-                listed += 1;
-                here.insert(name);
-            }
-            match walked.maker {
-                Some(maker) => unlisted.made(path, &maker, here)?,
-                None => found.extend(here),
-            }
-            if past {
-                break 'files;
-            }
-        }
-        if let Some(count) = NonZeroUsize::new(unwritten) {
-            causes.push(Cause::Unnameable {
-                count,
-                of: Unit::Tests,
-            });
-        }
-        let (parts, unnamed) = unlisted.into_parts();
-        if let Some(count) = NonZeroUsize::new(unnamed) {
-            causes.push(Cause::Unnameable {
-                count,
-                of: Unit::Files,
-            });
-        }
-        file::listing(found, causes, parts).map_err(RustTestError::Reason)
-    }
-
-    /// The tests of the file at `path` at `side`, read as `resolve` reads it, and the
-    /// first thing in it that may make a test the scan cannot see; or why it cannot
-    /// be read; or none, unread, when it is larger than the `left` bytes the listing
-    /// may still read. The bytes read are added to `read`.
-    async fn tests_in(
-        &self,
-        side: Side,
-        path: &RelPath,
-        left: u64,
-        read: &mut u64,
-    ) -> Result<Option<Walked>, Untellable> {
-        let max = self.lister.max_file();
-        let bytes = match self.source_at(side, path, max.min(left)).await {
-            Source::Bytes(bytes) => {
-                *read = read.saturating_add(u64::try_from(bytes.len()).unwrap_or(u64::MAX));
-                bytes
-            }
-            // Past what the listing may still read, and within what a file may be.
-            Source::Untold(Untellable::TooLarge { .. }) if left < max => return Ok(None),
-            // The listing saw it there: what is not there now cannot be passed over.
-            Source::NoFile => {
-                return Err(Untellable::Unreadable {
-                    path: path.clone(),
-                    why: "no file is there now".to_owned(),
-                });
-            }
-            Source::Untold(why) => return Err(why),
-        };
-        let at = path.clone();
-        // The file may be as large as the bound: it is decoded and lexed on a
-        // blocking thread.
-        let walk = move || match String::from_utf8(bytes) {
-            Ok(text) => tests_of(&at, &text),
-            Err(_) => Err(Untellable::NotUtf8(at.clone())),
-        };
-        match tokio::task::spawn_blocking(walk).await {
-            Ok(walked) => walked.map(Some),
-            Err(e) => Err(Untellable::Stopped {
-                path: path.clone(),
-                why: e.to_string(),
-            }),
-        }
+        list_tests(
+            &self.lister,
+            &self.state,
+            side,
+            selection,
+            ".rs",
+            &RustTexts,
+        )
+        .await
     }
 
     /// The bytes of the file at `path` at `side`, read by the rules of the space
@@ -1352,56 +1219,36 @@ enum Source {
     Untold(Untellable),
 }
 
-/// The tests of one file, walked: the name of each (or why it cannot be written), in
-/// the order of the file, twins once, and the first thing in the file that may make a
-/// test the scan cannot see.
-struct Walked {
-    names: Vec<Result<ArtifactName, NotAName>>,
-    maker: Option<String>,
-}
+/// What the one listing of the spaces of tests ([`list_tests`]) asks of this adapter:
+/// the tests of a text, and its words for a file that could not be read. Pure.
+#[derive(Debug, Clone, Copy)]
+struct RustTexts;
 
-/// The files a listing of tests could not list whole, as the adapter says them: the
-/// one place a part of its listing and its why are made. Each is a part, the file
-/// whole in the space `file` ([`file::name_of`]), in the order of the files: one that
-/// may hold a test the scan cannot see, with the first thing in it that may make one
-/// and the tests found in it, or one that cannot be read, with why. A file whose path
-/// is no name of the space `file` cannot be a part, and is counted.
-#[derive(Debug, Default)]
-struct Unlisted {
-    parts: Vec<ListingPart>,
-    unnamed: usize,
-}
-
-impl Unlisted {
-    /// The file at `path` holds `maker`, which may make a test the scan does not see,
-    /// beside the tests `found` in it.
-    fn made(
-        &mut self,
-        path: &RelPath,
-        maker: &str,
-        found: BTreeSet<ArtifactName>,
-    ) -> Result<(), RustTestError> {
-        let why = format!("{maker} may make a test, and macros are not expanded");
-        self.add(path, why, PartRead::Found(found))
+impl TestsOfText for RustTexts {
+    fn tests_of(&self, path: &RelPath, text: &str) -> Result<FileTests, NonBlank> {
+        tests_of(path, text)
     }
 
-    /// The file at `path` cannot be read, for `why`.
-    fn unread(&mut self, path: &RelPath, why: &Untellable) -> Result<(), RustTestError> {
-        self.add(path, why.to_string(), PartRead::Unread)
-    }
-
-    fn add(&mut self, path: &RelPath, why: String, read: PartRead) -> Result<(), RustTestError> {
-        let why = reason(why)?;
-        match file::name_of(path) {
-            Some(key) => self.parts.push(ListingPart::new(key, why, read)),
-            None => self.unnamed = self.unnamed.saturating_add(1),
-        }
-        Ok(())
-    }
-
-    /// The parts, and how many files could be none.
-    fn into_parts(self) -> (Vec<ListingPart>, usize) {
-        (self.parts, self.unnamed)
+    fn unread_why(&self, path: &RelPath, fault: &ReadFault) -> NonBlank {
+        let path = path.clone();
+        let why = match fault {
+            ReadFault::TooLarge { max } => Untellable::TooLarge { path, max: *max },
+            ReadFault::Gone => Untellable::Unreadable {
+                path,
+                why: "no file is there now".to_owned(),
+            },
+            ReadFault::Outside => Untellable::Outside(path),
+            ReadFault::Unreadable(why) => Untellable::Unreadable {
+                path,
+                why: why.clone(),
+            },
+            ReadFault::NotUtf8 => Untellable::NotUtf8(path),
+            ReadFault::Stopped(why) => Untellable::Stopped {
+                path,
+                why: why.clone(),
+            },
+        };
+        said(why.to_string())
     }
 }
 
@@ -1413,13 +1260,14 @@ impl Unlisted {
 /// test is gathered over every item, by the rule on the page of the module ("Listing
 /// the names of a selection"): an item macro call, an inner attribute that is not
 /// inert, an attribute that is not inert on any item, and on a test, one beside its
-/// test attribute.
-fn tests_of(path: &RelPath, text: &str) -> Result<Walked, Untellable> {
+/// test attribute; the file then may hold more than it lists. A file that does not
+/// lex, or nests too deep, cannot be walked.
+fn tests_of(path: &RelPath, text: &str) -> Result<FileTests, NonBlank> {
     let mut written: Vec<(Vec<String>, String)> = Vec::new();
     let mut makers = Makers::default();
     {
         let _spans = Spans;
-        let top = Items::scan(lexed(path, text)?);
+        let top = Items::scan(lexed(path, text).map_err(|why| said(why.to_string()))?);
         let mut twins = BTreeSet::new();
         let mut walk = Walk {
             makers: &mut makers,
@@ -1429,13 +1277,23 @@ fn tests_of(path: &RelPath, text: &str) -> Result<Walked, Untellable> {
         walk_tests(&top, &mut Vec::new(), &mut walk);
     }
     // Read back once the spans of the file are dropped: reading a name lexes it.
-    let names = written
+    let found = written
         .iter()
-        .map(|(modules, function)| TestName::of(path, modules, function))
+        .map(
+            |(modules, function)| match TestName::of(path, modules, function) {
+                Ok(name) => ListedTest::Named(name),
+                Err(_) => ListedTest::Unwritable,
+            },
+        )
         .collect();
-    Ok(Walked {
-        names,
-        maker: makers.first().map(str::to_owned),
+    Ok(match makers.first() {
+        Some(maker) => FileTests::MayHoldMore {
+            found,
+            why: said(format!(
+                "{maker} may make a test, and macros are not expanded"
+            )),
+        },
+        None => FileTests::Whole(found),
     })
 }
 
@@ -2988,7 +2846,7 @@ mod tests {
     use std::path::Path;
 
     use sha2::{Digest, Sha256};
-    use whyshelf_core::domain::shelf::artifact::{ArtifactState, NamePrefix, Untold};
+    use whyshelf_core::domain::shelf::artifact::{ArtifactState, NamePrefix, PartRead, Untold};
 
     use whyshelf_core::domain::nonempty::NonEmptySet;
 

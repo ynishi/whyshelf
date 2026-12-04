@@ -17,6 +17,7 @@ use whyshelf_core::domain::shelf::artifact::{
 use super::super::super::OpenError;
 use super::super::super::artifact::file::FileSpace;
 use super::super::super::artifact::js_test::JsTestSpace;
+use super::super::super::artifact::py_test::PyTestSpace;
 use super::super::super::artifact::rust_item::RustItemSpace;
 use super::super::super::artifact::rust_test::RustTestSpace;
 use super::super::files::{FileStates, LEAVES};
@@ -740,6 +741,7 @@ async fn the_spaces_read_a_run_through_git() {
     let r = repo().await;
     write(&r.repo, "src/t.rs", "#[test]\nfn top() {}\n").await;
     write(&r.repo, "web/a.test.ts", "test('one', () => {});\n").await;
+    write(&r.repo, "py/test_a.py", "def test_one():\n    pass\n").await;
     write(&r.repo, "Cargo.toml", "[workspace]\n").await;
     git(&r.repo, &["add", "-A"]).await;
     git(&r.repo, &["commit", "-q", "-m", "code"]).await;
@@ -748,6 +750,9 @@ async fn the_spaces_read_a_run_through_git() {
     write(&r.repo, "a.txt", "edited\n").await;
     write(&r.repo, "src/t.rs", "#[test]\nfn renamed() {}\n").await;
     tokio::fs::remove_file(r.repo.join("web/a.test.ts"))
+        .await
+        .unwrap();
+    tokio::fs::remove_file(r.repo.join("py/test_a.py"))
         .await
         .unwrap();
     let tree = ProjectTree::git(open(&r.repo, "HEAD", head()).await);
@@ -778,6 +783,15 @@ async fn the_spaces_read_a_run_through_git() {
     .await
     .unwrap();
     assert!(found[&ArtifactName::new("web/a.test.ts::one").unwrap()].is_present());
+    let py = PyTestSpace::on(tree.clone());
+    let found = SpaceAdapter::resolve(
+        &py,
+        Side::After,
+        &asks(&["py/test_a.py::test_one"], Comparison::Bytes),
+    )
+    .await
+    .unwrap();
+    assert!(found[&ArtifactName::new("py/test_a.py::test_one").unwrap()].is_present());
 
     // The built docs: none in a commit (nothing is built there), and none outside it
     // at either side.

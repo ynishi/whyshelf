@@ -433,7 +433,7 @@ impl NamePlaces for FileSpace {
 /// and each link entry on its way with where they lead inside the root), there or
 /// not; or unplaced, with the reason `resolve` gives, when nothing is read through it.
 /// The one reading of it, for this space and for those whose names start with a path
-/// of it (`rust-test`, `js-test`).
+/// of it (`rust-test`, `js-test`, `py-test`).
 pub(super) async fn placed_only(
     state: &ProjectTree,
     side: Side,

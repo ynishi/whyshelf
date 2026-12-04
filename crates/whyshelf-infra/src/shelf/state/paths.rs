@@ -26,7 +26,7 @@
 //! | reader | its rule |
 //! |---|---|
 //! | the declaration, the documents, the ledger | [`Leave::Allowed`]: as the system reads a path |
-//! | the spaces `file`, `rust-test`, `js-test`, and `rust-item` inside the project | [`Leave::Refused`]: nothing is read through a link that leaves the root |
+//! | the spaces `file`, `rust-test`, `js-test`, `py-test`, and `rust-item` inside the project | [`Leave::Refused`]: nothing is read through a link that leaves the root |
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;

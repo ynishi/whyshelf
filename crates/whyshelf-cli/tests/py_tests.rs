@@ -1,0 +1,266 @@
+//! The promises of the space `py-test` and its preset `py-test`, on the binary: a
+//! verification whose `tests` name Python tests by their file, classes and function is
+//! approved on the text of their definitions; an edit of another test in the same
+//! file leaves it fresh, an edit of its own test makes it stale (`artifact_changed`),
+//! and a test removed or renamed breaks it; a test in a file that does not lex cannot
+//! be told, and no approval stands on it; a text with a parameter id is no name. A
+//! cover of `cases` over the `.py` files lists the tests no verification names.
+//!
+//! The tests are small Python files of the project, read and lexed by the binary: no
+//! program but the binary (and Git, for the cover) is run.
+
+mod common;
+
+use std::fs;
+use std::path::PathBuf;
+use std::process::Command;
+
+use common::{BOOKS as NOTE_BOOKS, NOTE, Project, json};
+
+const BOOKS: &str = r#"[[book]]
+name = "verification"
+dir = "verifications"
+key = { prefix = "V" }
+[[book.field]]
+name = "title"
+type = "text"
+required = true
+[[book.link]]
+name = "tests"
+target = "artifact"
+preset = "py-test"
+"#;
+
+const SOURCE: &str = r#"import pytest
+
+
+class TestCart:
+    """The cart."""
+
+    def test_adds_an_item(self):
+        """Adds one."""
+        # The items of a cart.
+        assert count([1, 2]) == 2
+
+    def test_keeps_the_order(self):
+        assert order([2, 1]) == [1, 2]
+
+
+def test_top_level():
+    assert True
+"#;
+
+const NAME: &str = "tests/test_cart.py::TestCart::test_adds_an_item";
+
+/// A project whose verification `V-1` names these tests.
+fn project(name: &str, tests: &[&str]) -> Project {
+    let tests: Vec<String> = tests.iter().map(|t| format!("\"{t}\"")).collect();
+    let doc = format!(
+        "---\nid: \"01a1c4f0-0000-7000-8000-000000000001\"\nkey: \"V-1\"\ntitle: \"Items are added\"\ntests: [{}]\n---\nThe body.\n",
+        tests.join(", ")
+    );
+    let project = Project::with(name, BOOKS, "");
+    fs::remove_dir_all(project.0.join("notes")).unwrap();
+    fs::create_dir_all(project.0.join("verifications")).unwrap();
+    fs::write(project.0.join("verifications/V-1.md"), doc).unwrap();
+    fs::create_dir_all(project.0.join("tests")).unwrap();
+    fs::write(project.0.join("tests/test_cart.py"), SOURCE).unwrap();
+    project
+}
+
+fn standing(project: &Project) -> (serde_json::Value, String) {
+    let row = &json(&project.run(&["get", "V-1"]))["row"];
+    (row["standing"].clone(), row["causes"].to_string())
+}
+
+fn edit(project: &Project, from: &str, to: &str) {
+    let path = project.0.join("tests/test_cart.py");
+    let text = fs::read_to_string(&path).unwrap();
+    assert!(text.contains(from), "{from}");
+    fs::write(path, text.replace(from, to)).unwrap();
+}
+
+#[test]
+fn a_verification_stands_on_the_text_of_the_python_tests_it_names() {
+    let project = project("py-tests", &[NAME]);
+    let map = json(&project.run(&["map"]));
+    assert_eq!(map["links"][0]["preset"], "py-test");
+    let check = json(&project.run(&["check"]));
+    assert_eq!(check["clean"], true, "{check}");
+    assert_eq!(check["absent"], serde_json::json!([]));
+    assert_eq!(check["unknown"], serde_json::json!([]));
+
+    assert_eq!(
+        project.run(&["judge", "approve", "V-1"]).status.code(),
+        Some(0)
+    );
+    assert_eq!(standing(&project).0, "fresh");
+
+    // Another test of the file, the docstrings, the comments and the spacing of this
+    // one.
+    edit(&project, "== [1, 2]", "== [1, 2, 3]");
+    edit(
+        &project,
+        "\"\"\"Adds one.\"\"\"",
+        "\"\"\"Adds one, said otherwise.\"\"\"",
+    );
+    edit(
+        &project,
+        "# The items of a cart.",
+        "# The items,\n        # said otherwise.",
+    );
+    edit(&project, "count([1, 2]) == 2", "count( [1, 2] )   ==   2");
+    assert_eq!(standing(&project).0, "fresh");
+
+    // Its own body.
+    edit(&project, "==   2", "==   3");
+    let (standing_now, causes) = standing(&project);
+    assert_eq!(standing_now, "stale", "{causes}");
+    assert!(causes.contains("artifact_changed"), "{causes}");
+    assert!(causes.contains("test_adds_an_item"), "{causes}");
+
+    // Approved again, then renamed.
+    assert_eq!(
+        project.run(&["judge", "approve", "V-1"]).status.code(),
+        Some(0)
+    );
+    assert_eq!(standing(&project).0, "fresh");
+    edit(
+        &project,
+        "def test_adds_an_item",
+        "def test_adds_every_item",
+    );
+    let (standing_now, causes) = standing(&project);
+    assert_eq!(standing_now, "broken", "{causes}");
+    assert!(causes.contains("artifact_gone"), "{causes}");
+}
+
+#[test]
+fn a_test_in_a_file_that_does_not_lex_is_unknown_and_no_approval_stands_on_it() {
+    let project = project("py-tests-unlexed", &["tests/test_broken.py::test_holds"]);
+    fs::write(
+        project.0.join("tests/test_broken.py"),
+        "def test_holds():\n    assert (1 +\n",
+    )
+    .unwrap();
+    let output = project.run(&["check"]);
+    assert_eq!(output.status.code(), Some(0));
+    let check = json(&output);
+    assert_eq!(check["clean"], true, "{check}");
+    let unknown = &check["unknown"];
+    assert_eq!(
+        unknown[0]["name"], "tests/test_broken.py::test_holds",
+        "{check}"
+    );
+    assert_eq!(unknown[0]["space"], "py-test");
+    assert!(
+        unknown[0]["why"]
+            .as_str()
+            .unwrap()
+            .contains("does not lex as Python"),
+        "{check}"
+    );
+
+    let refused = project.run(&["judge", "approve", "V-1"]);
+    assert_ne!(refused.status.code(), Some(0));
+    assert_eq!(standing(&project).0, "pending");
+}
+
+#[test]
+fn a_text_out_of_the_grammar_or_with_a_parameter_id_makes_the_verification_invalid() {
+    let whole_file = project("py-tests-no-name", &["tests/test_cart.py"]);
+    let check = json(&whole_file.run(&["check"]));
+    assert_eq!(check["clean"], false, "{check}");
+    assert!(check.to_string().contains("no test name"), "{check}");
+
+    let with_id = project(
+        "py-tests-parameter",
+        &["tests/test_cart.py::test_top_level[1]"],
+    );
+    let check = json(&with_id.run(&["check"]));
+    assert_eq!(check["clean"], false, "{check}");
+    assert!(check.to_string().contains("parameter id"), "{check}");
+    assert!(check.to_string().contains("name the function"), "{check}");
+}
+
+/// A home inside the project, holding the empty file that stands for the global Git
+/// settings (Git runs with the person's own settings shut out, as in `moves.rs`).
+fn home(project: &Project) -> PathBuf {
+    let home = project.0.join(".home");
+    fs::create_dir_all(&home).unwrap();
+    let global = home.join("gitconfig");
+    if fs::metadata(&global).is_err() {
+        fs::write(&global, "").unwrap();
+    }
+    home
+}
+
+fn git(project: &Project, args: &[&str]) {
+    let home = home(project);
+    let mut command = Command::new("git");
+    for (name, _) in std::env::vars_os() {
+        if name.to_string_lossy().starts_with("GIT_") {
+            command.env_remove(&name);
+        }
+    }
+    let status = command
+        .env("HOME", &home)
+        .env("XDG_CONFIG_HOME", home.join(".config"))
+        .env("GIT_CONFIG_GLOBAL", home.join("gitconfig"))
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .arg("-C")
+        .arg(&project.0)
+        .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+        .args(args)
+        .status()
+        .expect("git runs");
+    assert!(status.success(), "git {args:?}");
+}
+
+/// A note book whose link `cases` names Python tests (the preset `py-test`) and covers
+/// those of the `.py` files under `tests`.
+const COVERING: &str = "[[book.link]]\nname = \"cases\"\ntarget = \"artifact\"\npreset = \"py-test\"\ncover = { include = [\"tests/**/*.py\"] }\n";
+
+#[test]
+fn a_cover_of_cases_lists_each_python_test_no_verification_names() {
+    let note = NOTE.replace(
+        "title: \"A note\"\n",
+        "title: \"A note\"\ncases: [\"tests/test_cart.py::TestCart::test_adds_an_item\"]\n",
+    );
+    let project = Project::with("py-tests-cover", &format!("{NOTE_BOOKS}{COVERING}"), &note);
+    fs::create_dir_all(project.0.join("tests")).unwrap();
+    fs::write(project.0.join("tests/test_cart.py"), SOURCE).unwrap();
+    git(&project, &["init", "-q"]);
+
+    let output = project.run(&["check"]);
+    assert_eq!(output.status.code(), Some(1));
+    let answer = json(&output);
+    assert_eq!(answer["clean"], false);
+    let gaps: Vec<String> = answer["artifact_uncovered"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|gap| gap["name"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(
+        gaps,
+        [
+            "tests/test_cart.py::TestCart::test_keeps_the_order",
+            "tests/test_cart.py::test_top_level"
+        ]
+    );
+    assert_eq!(answer["artifact_uncovered"][0]["space"], "py-test");
+    let link = &answer["artifact_cover"][0];
+    assert_eq!(link["completeness"], "all");
+    assert_eq!(link["selected"], 3);
+
+    // Named by a document, the gaps close.
+    let note = NOTE.replace(
+        "title: \"A note\"\n",
+        "title: \"A note\"\ncases: [\"tests/test_cart.py::TestCart::test_adds_an_item\", \"tests/test_cart.py::TestCart::test_keeps_the_order\", \"tests/test_cart.py::test_top_level\"]\n",
+    );
+    fs::write(project.0.join("notes/N-1.md"), note).unwrap();
+    let output = project.run(&["check"]);
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(json(&output)["artifact_cover"][0]["gaps"], 0);
+}

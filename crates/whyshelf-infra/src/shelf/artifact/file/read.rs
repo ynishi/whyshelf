@@ -522,7 +522,8 @@ pub(in super::super) fn listing(
 }
 
 /// What reading a named file within a bound of bytes gave, for this space and for
-/// another whose names start with a path of this one (`rust-test`, `js-test`).
+/// another whose names start with a path of this one (`rust-test`, `js-test`,
+/// `py-test`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(in super::super) enum Bounded {
     /// Its bytes.
