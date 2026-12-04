@@ -43,6 +43,53 @@ and this project adheres to
   each file within the bounds and makes the parts; what it answers is unchanged.
   Only the thread of the work: a file of at most 1 MiB is walked where it is asked
   for, and a larger one on a blocking thread (#238).
+- `check` exits 1 for a book whose directory is not there or is no directory
+  (#245), and for a link of a pending or approved document that cannot be
+  followed, of any meaning (#246). On an existing project this can newly fail
+  `check`: a mistyped `dir` (correct it), an empty book directory Git did not
+  keep (put a file in it; `init` now writes an empty `.gitkeep`), or a link to a
+  key no document has (correct the key). An `informs` link to a key no document
+  has is an error as a `depends` or `replaces` one is; a document denied,
+  deprecated or retired has its faults listed (`counts` is `aside`) and counted
+  for nothing. A link into a book whose directory is not there cannot be
+  followed for that reason (`no_book_dir`). No approval goes stale on upgrade: no
+  hash, pin or record changes, and no version of the interpretation is raised.
+- `init` makes the directory of every book the declaration names: a book that
+  gets no document gets an empty `.gitkeep` in its directory, written create-only
+  with the other files; a `.gitkeep` already there is kept as it is and is no
+  obstacle.
+- A directory of a book that is a file is an answer of `check` (exit 1) and a
+  fault in `health` instead of the failed run (exit 3) every reading command made
+  of it.
+- The answers (version 1, fields and words only added): `health.book_dirs` in
+  every answer that carries `health`; `check.unresolved`; the notice kinds
+  `depends_unresolved` and `replaces_unresolved` beside `informs_unresolved`, each
+  with `counts` and `aside` (and `severity` when it counts); `new`'s
+  `unresolved_links` carry `means`; `stale` writes a line on stderr for each
+  directory that is not there, first. In the JSON Schema of `check`, `cover` and
+  the notices, the `severity` fields are now the words of one enum, with the same
+  two words; `contrast.strength` and `map.cover_severity` are unchanged.
+- In the library: `DocSource::read_docs` takes `&[NamedRange]` and gives
+  `Vec<RangeReading>` (the range asked and `DirFound`: `Listed`, `Missing` or
+  `NotADirectory`), `DocSource::forms` takes `&[NamedRange]`, `Schema::ranges`
+  returns `Vec<NamedRange>`, `Shelf::build` and `Shelf::artifact_asks` take
+  `RangeReading`s, `Notice::InformsUnresolved` is replaced by
+  `Notice::LinkUnresolved`, `UnresolvedWhy` gains `NoBookDir`, `Health` has
+  `dirs`, `BooksCheck::Checked` has `unresolved`, and `Created::unresolved` lists
+  `UnresolvedIn` (with the meaning). A type of your own that implements
+  `DocSource` does not build until it takes the new arguments and answers. New:
+  `Shelf::dir_faults`, `Shelf::dir_of`, `Doc::unresolved_links`,
+  `Assessment::link_faults`, `Assessment::dir_faults`,
+  `Propagation::when_unresolved`, `FaultSeverity`.
+
+### Fixed
+
+- `check` passed when the `dir` of a book named no directory, counting the book as
+  no document, and the answers that failed for it never named the directory
+  (#245).
+- A link to a key no document has passed `check`, and each command told it by a
+  filter of its own: `informs` as a notice, `depends` only once approved,
+  `replaces` nowhere (#246).
 
 ## [0.3.0] - 2026-12-04
 
