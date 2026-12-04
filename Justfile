@@ -178,7 +178,49 @@ site-lint: (site-tools-check "vale")
 # The site's gate: it builds, and its words pass Vale.
 site-check: site-build site-lint
 
+# Which gates a change needs, from the files it changed since the revision
+# `base`: prints the changed files, then `code=` (run `check`) and `site=`
+# (run `site-check`), each `true` or `false`. The one place these lists live:
+# the job `changes` of the workflow `check` and `pre-push` both ask this recipe.
+# `check` runs unless every changed file is in `skip`; `site-check` runs unless
+# no changed file is in `site_files`. An empty base, a base that cannot be
+# read or an empty change runs both.
+changes $base="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    skip='^(\.claude/|docs/|site/|AGENTS\.md$|CHANGELOG\.md$|CONTRIBUTING\.md$|LICENSE-APACHE$|LICENSE-MIT$|PUBLIC_DEVELOPMENT\.md$|README\.md$|SECURITY\.md$)'
+    site_files='^(site/|Justfile$|\.github/workflows/|\.github/actions/)'
+    code=true
+    site=true
+    changed=''
+    # Both sides of a rename are named; no pipe, so an early exit of grep
+    # cannot be read as "every file is in the list".
+    if [ -n "$base" ] && changed="$(git diff --no-renames --name-only "$base" HEAD)" && [ -n "$changed" ]; then
+        grep -qvE "$skip" <<<"$changed" || code=false
+        grep -qE "$site_files" <<<"$changed" || site=false
+    fi
+    printf 'changed:\n%s\n' "$changed"
+    echo "code=$code"
+    echo "site=$site"
+
 # The gate before a hand-over: run it after the last commit, over the tree
-# that is actually handed over.
-pre-push: branch-check commit-msg-check check
+# that is actually handed over. It runs the gates the branch's change needs
+# since it left origin/main, as CI does (`changes`): `check` for a change
+# outside the `skip` list, `site-check` for a change the site depends on.
+pre-push: branch-check commit-msg-check
+    #!/usr/bin/env bash
+    set -euo pipefail
+    base="$(git merge-base origin/main HEAD 2>/dev/null || true)"
+    answer="$(just changes "$base")"
+    printf '%s\n' "$answer"
+    if grep -qx 'code=false' <<<"$answer"; then
+        echo "pre-push: every changed file is in the skip list; check not run"
+    else
+        just check
+    fi
+    if grep -qx 'site=false' <<<"$answer"; then
+        echo "pre-push: no change the site depends on; site-check not run"
+    else
+        just site-check
+    fi
 

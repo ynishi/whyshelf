@@ -35,19 +35,16 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
-      # The one list of the files whose change alone needs no `check`. Any
-      # other file changed, an empty change, or a base that cannot be read
-      # runs `check`. `site` is the same for the job `site`: it runs unless
-      # the base can be read, the change is not empty, and no changed file is
-      # one the site depends on (`site_files`).
+      - uses: extractions/setup-just@v4
+      # Which gates the change needs is the recipe `changes` of the Justfile,
+      # the one place its lists live; `just pre-push` asks the same recipe.
+      # This step only finds the base the event compares against.
       - id: files
         env:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          skip='^(\.claude/|docs/|site/|AGENTS\.md$|CHANGELOG\.md$|CONTRIBUTING\.md$|LICENSE-APACHE$|LICENSE-MIT$|PUBLIC_DEVELOPMENT\.md$|README\.md$|SECURITY\.md$)'
-          site_files='^(site/|Justfile$|\.github/workflows/|\.github/actions/)'
           base=''
           case "$EVENT" in
             # The pull request's merge commit; its first parent is the base it was merged with.
@@ -59,22 +56,13 @@ jobs:
               fi
               ;;
           esac
-          code=true
-          site=true
-          if [ -n "$base" ]; then
-            # Both sides of a rename are named; no pipe, so an early exit of
-            # grep cannot be read as "every file is in the list".
-            changed="$(git diff --no-renames --name-only "$base" HEAD)"
-            if [ -n "$changed" ] && ! grep -qvE "$skip" <<<"$changed"; then
-              code=false
-            fi
-            if [ -n "$changed" ] && ! grep -qE "$site_files" <<<"$changed"; then
-              site=false
-            fi
-          fi
-          printf 'changed:\n%s\ncode=%s\nsite=%s\n' "${changed:-}" "$code" "$site"
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "site=$site" >> "$GITHUB_OUTPUT"
+          answer="$(just changes "$base")"
+          printf '%s\n' "$answer"
+          # Both answers or none: a missing one would read as "skip".
+          outputs="$(grep -E '^(code|site)=(true|false)$' <<<"$answer" || true)"
+          [ "$(grep -c '^code=' <<<"$outputs")" = 1 ] && [ "$(grep -c '^site=' <<<"$outputs")" = 1 ] \
+            || { echo "changes: the recipe did not answer code and site" >&2; exit 1; }
+          printf '%s\n' "$outputs" >> "$GITHUB_OUTPUT"
 
   check:
     needs: changes
