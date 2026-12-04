@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:0df016b3a7c826889dcedad06e091e63512e5bb6595b6f528bcd0d66bc5b0625",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/stale_tests.rs::stale_parses_with_and_without_the_flag",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:69f3a58532aa0f4f9fd86840e529432db31793aae8ad84e96f4fc4ce65e53407",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/stale_exit_code.rs::stale_exit_code_follows_whether_an_approval_holds",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "4f8934272864e1f6364bdf9f5b00b9a73730fb89",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:9bdcb1b3bf63e4331cb32da7a2f909b97550a45dd7a2097d077d83583b3d76bd",
+      "link": "tests",
+      "name": "Justfile",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796360838587,
+  "expires": null,
+  "frame": [
+    {
+      "address": "a5fafec30328bb4853ae5f52b12cd7e3d8b6da26",
+      "hash": "sha256:7c69ef722d8d07713a4b4d0b6df27c59b8b57bfe59f2e71fa16dabd58a76fd4f",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "26"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c532-68dc-71dd-a7c8-35e9618f81f6"
+    }
+  ],
+  "id": "01a23f73-7291-7764-98ac-22ff13f2712b",
+  "kind": "decision",
+  "reason": "The Justfile changed for the project site (site recipes, the recipe changes, pre-push asking it); the recipes check and books are unchanged, so check still runs check, fmt --check and stale --exit-code",
+  "revision": "15055d509c00c19a7d786a8e4562440a64da215f",
+  "seen": "sha256:5d0f49dba1e651690071940da09bdb924563c9811e32c585b54fb8370cebbef3",
+  "seen_address": "29dd2ea36e61d102b0c6f3138d6b906ab4d067f4",
+  "subject": "01a1c532-6b46-7549-a494-9b3bfa21561d",
+  "v": 1,
+  "verb": "approve"
+}

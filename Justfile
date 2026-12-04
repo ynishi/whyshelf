@@ -130,7 +130,97 @@ commit-msg-check:
     fi
     echo "commit-msg-check: $range ok"
 
+# The site (site/, Hugo and Hextra). The tool versions are in site/.hugo-version
+# and site/.vale-version; a recipe stops when the tool on the path differs.
+# Its gate, `site-check`, is run by the job `site` of the workflow `check`.
+[private]
+site-tools-check tool:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "{{tool}}" in
+        hugo)
+            want="$(tr -d '[:space:]' < site/.hugo-version)"
+            have="$(hugo version)"
+            # A release binary prints "hugo v<version>-<commit>+extended ...";
+            # a build from source, as Homebrew's, has no commit.
+            case "$have" in "hugo v$want"[-+\ ]*) ;; *) echo "site: site/.hugo-version says $want, but 'hugo version' says: $have" >&2; exit 1;; esac ;;
+        vale)
+            want="$(tr -d '[:space:]' < site/.vale-version)"
+            have="$(vale --version)"
+            case "$have" in *" $want") ;; *) echo "site: site/.vale-version says $want, but 'vale --version' says: $have" >&2; exit 1;; esac ;;
+        *)
+            echo "site: no version check for the tool '{{tool}}'" >&2; exit 1 ;;
+    esac
+
+# Serve the site on this machine, with drafts and live reload.
+site-serve: (site-tools-check "hugo")
+    cd site && HUGO_ENVIRONMENT=development hugo server --buildDrafts
+
+# Build the site into site/public. The one way to make the site's output: the
+# gate and the deploy both run it, and differ only in base_url. Hextra lets
+# search engines index the pages only in the production environment, so it is
+# set here rather than left to the caller's environment.
+site-build $base_url="": (site-tools-check "hugo")
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd site
+    export HUGO_ENVIRONMENT=production
+    if [ -n "$base_url" ]; then
+        hugo --gc --minify --baseURL "$base_url"
+    else
+        hugo --gc --minify
+    fi
+
+# Vale on the site's pages and on the writing rules.
+site-lint: (site-tools-check "vale")
+    cd site && vale sync && vale content WRITING.md
+
+# The site's gate: it builds, and its words pass Vale.
+site-check: site-build site-lint
+
+# Which gates a change needs, from the files it changed since the revision
+# `base`: prints the changed files, then `code=` (run `check`) and `site=`
+# (run `site-check`), each `true` or `false`. The one place these lists live:
+# the job `changes` of the workflow `check` and `pre-push` both ask this recipe.
+# `check` runs unless every changed file is in `skip`; `site-check` runs unless
+# no changed file is in `site_files`. An empty base, a base that cannot be
+# read or an empty change runs both.
+changes $base="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    skip='^(\.claude/|docs/|site/|AGENTS\.md$|CHANGELOG\.md$|CONTRIBUTING\.md$|LICENSE-APACHE$|LICENSE-MIT$|PUBLIC_DEVELOPMENT\.md$|README\.md$|SECURITY\.md$)'
+    site_files='^(site/|Justfile$|\.github/workflows/|\.github/actions/)'
+    code=true
+    site=true
+    changed=''
+    # Both sides of a rename are named; no pipe, so an early exit of grep
+    # cannot be read as "every file is in the list".
+    if [ -n "$base" ] && changed="$(git diff --no-renames --name-only "$base" HEAD)" && [ -n "$changed" ]; then
+        grep -qvE "$skip" <<<"$changed" || code=false
+        grep -qE "$site_files" <<<"$changed" || site=false
+    fi
+    printf 'changed:\n%s\n' "$changed"
+    echo "code=$code"
+    echo "site=$site"
+
 # The gate before a hand-over: run it after the last commit, over the tree
-# that is actually handed over.
-pre-push: branch-check commit-msg-check check
+# that is actually handed over. It runs the gates the branch's change needs
+# since it left origin/main, as CI does (`changes`): `check` for a change
+# outside the `skip` list, `site-check` for a change the site depends on.
+pre-push: branch-check commit-msg-check
+    #!/usr/bin/env bash
+    set -euo pipefail
+    base="$(git merge-base origin/main HEAD 2>/dev/null || true)"
+    answer="$(just changes "$base")"
+    printf '%s\n' "$answer"
+    if grep -qx 'code=false' <<<"$answer"; then
+        echo "pre-push: every changed file is in the skip list; check not run"
+    else
+        just check
+    fi
+    if grep -qx 'site=false' <<<"$answer"; then
+        echo "pre-push: no change the site depends on; site-check not run"
+    else
+        just site-check
+    fi
 
