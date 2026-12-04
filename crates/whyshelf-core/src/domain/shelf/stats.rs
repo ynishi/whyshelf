@@ -450,7 +450,7 @@ fn by_key(a: &Option<DocKey>, b: &Option<DocKey>) -> Ordering {
 
 /// Documents before artifacts; documents by key then identity, artifacts by space
 /// and name.
-fn by_origin(a: &Origin, b: &Origin) -> Ordering {
+pub(super) fn by_origin(a: &Origin, b: &Origin) -> Ordering {
     match (a, b) {
         (Origin::Doc { doc: x, key: kx }, Origin::Doc { doc: y, key: ky }) => {
             by_key(kx, ky).then(x.cmp(y))

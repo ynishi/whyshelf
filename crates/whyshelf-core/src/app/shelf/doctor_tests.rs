@@ -1,0 +1,257 @@
+//! Tests of `doctor` over the in-memory fake: a shelf held at a cost tells every kind
+//! of sign its facts show, one that names its tests by function and declares what it
+//! changed tells none, a space that reads no selection is asked no more, and nothing
+//! is written.
+
+use std::collections::BTreeSet;
+
+use crate::domain::nonempty::NonEmptyVec;
+use crate::domain::shelf::artifact::{ListingPart, NameListing, PartRead, Space};
+use crate::domain::shelf::build::DocReading;
+use crate::domain::shelf::doctor::{Finding, WholeListing};
+use crate::domain::shelf::lookup::Reference;
+use crate::domain::shelf::schema::{CoverDecl, EntryName, PartsDecl};
+
+use super::fake_tests::{
+    FakeShelf, aname, artifact, block_on, decls, docid, file, file_space, other_space, reason,
+};
+use super::{JudgeRequest, Judgement, ShelfApp};
+
+fn approve(reference: &str) -> JudgeRequest {
+    JudgeRequest {
+        judgement: Judgement::Approve {
+            until: None,
+            reason: None,
+            again: false,
+        },
+        reference: reference.parse::<Reference>().unwrap(),
+        by: Default::default(),
+    }
+}
+
+/// The fake's books with a link `cases` of the spec to the space `other`, beside
+/// `tests` to the files; these specs, and `other` listing `t.rs::one` of any file.
+fn app_of(specs: Vec<DocReading>) -> ShelfApp<FakeShelf> {
+    let mut books = decls();
+    let spec = books.iter_mut().find(|b| b.name == "spec").unwrap();
+    let mut cases = spec
+        .links
+        .iter()
+        .find(|l| l.name == "tests")
+        .unwrap()
+        .clone();
+    cases.name = "cases".to_owned();
+    cases.space = Some("other".to_owned());
+    spec.links.push(cases);
+    let fake = FakeShelf::new().with_files(specs);
+    *fake.decls.lock().unwrap() = books;
+    fake.list_names(
+        &other_space(),
+        NameListing::All(BTreeSet::from([aname("t.rs::one")])),
+    );
+    ShelfApp::new(fake)
+}
+
+/// Approve SP-2 and SP-3 at `at`.
+fn approve_both(app: &mut ShelfApp<FakeShelf>, at: i64) {
+    app.ports().set_now(at);
+    block_on(app.judge_all(vec![approve("SP-2"), approve("SP-3")])).unwrap();
+}
+
+/// The kind of a finding, as a word of this test.
+fn kind(finding: &Finding) -> &'static str {
+    match finding {
+        Finding::WholeFiles { .. } => "whole_files",
+        Finding::Unlisted { .. } => "unlisted",
+        Finding::AgainUndeclared { .. } => "again_undeclared",
+        Finding::SharedArtifact { .. } => "shared_artifact",
+        Finding::Absent { .. } => "absent",
+    }
+}
+
+#[test]
+fn a_shelf_held_at_a_cost_tells_each_sign_and_writes_nothing() {
+    // Two verifications name t.rs whole, SP-2 names gone.rs too; t.rs is edited twice,
+    // each time both are approved again, and gone.rs goes.
+    let mut app = app_of(vec![
+        file(
+            "specs/sp-2.md",
+            2,
+            "SP-2",
+            "two",
+            &[("tests", &["t.rs", "gone.rs"])],
+        ),
+        file("specs/sp-3.md", 3, "SP-3", "three", &[("tests", &["t.rs"])]),
+    ]);
+    app.ports().put_file("t.rs", b"one");
+    app.ports().put_file("gone.rs", b"g");
+    approve_both(&mut app, 10);
+    app.ports().put_file("t.rs", b"two");
+    approve_both(&mut app, 20);
+    app.ports().put_file("t.rs", b"three");
+    approve_both(&mut app, 30);
+    app.ports().remove_file("gone.rs");
+    let appends = app.ports().append_count();
+
+    let report = block_on(app.doctor()).unwrap();
+
+    let kinds: BTreeSet<&str> = report.findings.findings.iter().map(kind).collect();
+    assert_eq!(
+        kinds,
+        BTreeSet::from([
+            "whole_files",
+            "again_undeclared",
+            "shared_artifact",
+            "absent"
+        ])
+    );
+    let t_rs = artifact(&file_space(), "t.rs");
+    for doc in [2, 3] {
+        assert!(
+            report.findings.findings.contains(&Finding::WholeFiles {
+                doc: docid(doc),
+                link: EntryName::new("tests").unwrap(),
+                file: t_rs.clone(),
+                space: other_space(),
+                listing: WholeListing::All,
+                again: 4,
+            }),
+            "{:?}",
+            report.findings
+        );
+    }
+    assert!(report.findings.findings.contains(&Finding::SharedArtifact {
+        artifact: t_rs.clone(),
+        documents: BTreeSet::from([docid(2), docid(3)]),
+        again: 4,
+    }));
+    assert!(report.findings.findings.contains(&Finding::Absent {
+        name: artifact(&file_space(), "gone.rs"),
+        documents: BTreeSet::from([docid(2)]),
+    }));
+    // Each file named whole was put to `other`, by the selection of it alone.
+    let asked: Vec<(Space, Vec<String>)> = app
+        .ports()
+        .listed()
+        .into_iter()
+        .map(|(space, selection)| (space, selection.include().to_vec()))
+        .collect();
+    assert_eq!(
+        asked,
+        [
+            (other_space(), vec!["gone.rs".to_owned()]),
+            (other_space(), vec!["t.rs".to_owned()]),
+        ]
+    );
+    assert_eq!(app.ports().append_count(), appends);
+}
+
+#[test]
+fn a_shelf_that_names_its_tests_by_function_tells_nothing() {
+    let mut app = app_of(vec![
+        file(
+            "specs/sp-2.md",
+            2,
+            "SP-2",
+            "two",
+            &[("cases", &["t.rs::one"])],
+        ),
+        file("specs/sp-3.md", 3, "SP-3", "three", &[]),
+    ]);
+    app.ports().put_in(&other_space(), "t.rs::one", b"fn one");
+    approve_both(&mut app, 10);
+    app.ports()
+        .put_in(&other_space(), "t.rs::one", b"fn one, edited");
+    approve_both(&mut app, 20);
+
+    let report = block_on(app.doctor()).unwrap();
+
+    assert_eq!(report.findings.findings, []);
+    assert!(report.findings.not_asked_spaces.is_empty());
+    // No link to the files names a file, so no space is asked to list.
+    assert!(app.ports().listed().is_empty());
+}
+
+/// [`app_of`] with the cover of `cases` over `src/**`, taking each part whole through
+/// `tests` when `whole`, and `other` listing t.rs as a part of any ask, with a test
+/// found in it.
+fn app_covered(specs: Vec<DocReading>, whole: bool) -> ShelfApp<FakeShelf> {
+    let app = app_of(specs);
+    {
+        let mut books = app.ports().decls.lock().unwrap();
+        let spec = books.iter_mut().find(|b| b.name == "spec").unwrap();
+        let cases = spec.links.iter_mut().find(|l| l.name == "cases").unwrap();
+        cases.cover = Some(CoverDecl::Table {
+            strength: Some("warn".to_owned()),
+            include: vec!["src/**".to_owned()],
+            exclude: Vec::new(),
+            parts: whole.then(|| PartsDecl {
+                whole: "tests".to_owned(),
+            }),
+        });
+    }
+    app.ports().list_names(
+        &other_space(),
+        NameListing::Parted {
+            found: BTreeSet::new(),
+            parts: NonEmptyVec::new(
+                ListingPart::new(
+                    artifact(&file_space(), "t.rs"),
+                    reason("a macro"),
+                    PartRead::Found(BTreeSet::from([aname("t.rs::one")])),
+                ),
+                Vec::new(),
+            ),
+        },
+    );
+    app
+}
+
+#[test]
+fn a_part_the_cover_lists_and_takes_whole_through_the_link_that_names_it_is_not_told() {
+    let spec = || file("specs/sp-2.md", 2, "SP-2", "two", &[("tests", &["t.rs"])]);
+    // The cover lists t.rs as a part and takes each part whole through `tests`, which
+    // names t.rs: nothing is told of it.
+    let app = app_covered(vec![spec()], true);
+    app.ports().put_file("t.rs", b"one");
+    let report = block_on(app.doctor()).unwrap();
+    assert_eq!(report.findings.findings, []);
+
+    // The same listing under a cover that takes no part whole: the names read in the
+    // part are names listed, at least, and SP-2 names none of them.
+    let app = app_covered(vec![spec()], false);
+    app.ports().put_file("t.rs", b"one");
+    let report = block_on(app.doctor()).unwrap();
+    assert!(
+        matches!(
+            report.findings.findings.as_slice(),
+            [Finding::WholeFiles {
+                listing: WholeListing::AtLeast { .. },
+                ..
+            }]
+        ),
+        "{:?}",
+        report.findings.findings
+    );
+}
+
+#[test]
+fn a_space_that_reads_no_selection_is_named_and_asked_about_no_file() {
+    let app = app_of(vec![file(
+        "specs/sp-2.md",
+        2,
+        "SP-2",
+        "two",
+        &[("tests", &["t.rs", "u.rs"])],
+    )]);
+    app.ports().put_file("t.rs", b"one");
+    app.ports().put_file("u.rs", b"one");
+    // `other` lists nothing now: the fake reads no selection of it.
+    app.ports().listings.lock().unwrap().clear();
+
+    let report = block_on(app.doctor()).unwrap();
+
+    assert_eq!(report.findings.not_asked_spaces, [other_space()]);
+    assert_eq!(report.findings.findings, []);
+    assert!(app.ports().listed().is_empty());
+}

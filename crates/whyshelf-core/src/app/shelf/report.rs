@@ -20,6 +20,7 @@ use crate::domain::shelf::build::{BookTally, DocPresence, InvalidDoc, NowNamed, 
 use crate::domain::shelf::contrast::{BookContrast, ContrastRow, LinkContrast};
 use crate::domain::shelf::coverage::{Assessed, CoverAssessment, LinkCover};
 use crate::domain::shelf::doc::{Doc, DocKey, KeyCollision, UnresolvedLink};
+use crate::domain::shelf::doctor::Findings;
 use crate::domain::shelf::exemption::Unneeded;
 use crate::domain::shelf::filter::StatusFilterAsk;
 use crate::domain::shelf::freshness::{
@@ -972,6 +973,19 @@ pub struct MovesReport {
     pub suggestions: MoveSuggestions,
     /// The keys of the valid documents, for the documents that pin a gone name and
     /// those `health` names.
+    pub names: Names,
+    /// What is wrong around the documents.
+    pub health: Health,
+}
+
+/// The result of `doctor`: the signs of what the shelf costs to keep.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DoctorReport {
+    /// The findings, and the spaces that read no selection
+    /// ([`findings`](crate::domain::shelf::doctor::findings)).
+    pub findings: Findings,
+    /// The keys of the valid documents, for the documents the findings and `health`
+    /// name.
     pub names: Names,
     /// What is wrong around the documents.
     pub health: Health,

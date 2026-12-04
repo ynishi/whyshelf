@@ -1,6 +1,8 @@
 //! The commands an answer gives, as they are typed: those that can settle an origin
 //! of `stale`, each with what it does ([`steps`]), those to run after `init`
-//! ([`after_init`]), and those of the guide ([`guide_command`]).
+//! ([`after_init`]), those to look further into a finding of `doctor`
+//! ([`after_doctor`]) and the one that shows all of them ([`after_doctor_cut`]), and
+//! those of the guide ([`guide_command`]).
 //!
 //! What can settle an origin is decided once, by the model
 //! ([`settle_all`](whyshelf_core::domain::shelf::settle::settle_all)), and so is what
@@ -30,6 +32,7 @@ use clap::CommandFactory;
 use whyshelf_core::app::shelf::Names;
 use whyshelf_core::domain::id::DocId;
 use whyshelf_core::domain::shelf::doc::DocKey;
+use whyshelf_core::domain::shelf::doctor::Finding;
 use whyshelf_core::domain::shelf::settle::{Approval, SameSubject, Settlement};
 use whyshelf_infra::shelf::init::Template;
 
@@ -404,6 +407,51 @@ pub(super) fn after_init(book: Option<&str>, heads: &[String], root: NextRoot<'_
     next
 }
 
+/// `doctor --all`.
+fn doctor_all_command(program: &str) -> String {
+    format!(
+        "{program} {} {}",
+        word(&["doctor"], None),
+        word(&["doctor"], Some("all"))
+    )
+}
+
+/// The command that shows every finding of `doctor`, for an answer that cut some: one,
+/// with the `--root` the run had, or none when that root is no text.
+pub(super) fn after_doctor_cut(root: NextRoot<'_>) -> Vec<String> {
+    invocation(root)
+        .map(|program| doctor_all_command(&program))
+        .into_iter()
+        .collect()
+}
+
+/// The commands to look further into a finding of `doctor`, as they are typed. The
+/// guide's builder writes each, so a command here is the one the guide gives. None
+/// when the run's `--root` is no text.
+pub(super) fn after_doctor(finding: &Finding, root: NextRoot<'_>) -> Vec<String> {
+    let Some(program) = invocation(root) else {
+        return Vec::new();
+    };
+    let commands: Vec<GuideCommand> = match finding {
+        Finding::WholeFiles { .. } => {
+            vec![GuideCommand::Guide(GuideTopic::Tests), GuideCommand::Check]
+        }
+        Finding::Unlisted { .. } => vec![GuideCommand::Cover],
+        Finding::AgainUndeclared { .. } => vec![
+            GuideCommand::Stats,
+            GuideCommand::Guide(GuideTopic::AfterChange),
+        ],
+        Finding::SharedArtifact { .. } => {
+            vec![GuideCommand::Units, GuideCommand::Guide(GuideTopic::Wide)]
+        }
+        Finding::Absent { .. } => vec![GuideCommand::Moves],
+    };
+    commands
+        .iter()
+        .map(|command| guide_command(command, &program))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use clap::{Parser, ValueEnum};
@@ -618,6 +666,87 @@ mod tests {
             }
         }
         assert!(after_init(Some("note"), &heads, NextRoot::NotText).is_empty());
+    }
+
+    #[test]
+    fn the_commands_of_each_finding_of_doctor_parse_and_none_when_the_root_is_no_text() {
+        use whyshelf_core::domain::nonempty::NonBlank;
+        use whyshelf_core::domain::shelf::doctor::WholeListing;
+        use whyshelf_core::domain::shelf::schema::EntryName;
+        use whyshelf_core::domain::shelf::stats::Origin;
+
+        let space = Space::new("other").unwrap();
+        let finding_of = |kind: &str| match kind {
+            "whole_files" => Finding::WholeFiles {
+                doc: docid(1),
+                link: EntryName::new("tests").unwrap(),
+                file: file("src/t.rs"),
+                space: space.clone(),
+                listing: WholeListing::All,
+                again: 2,
+            },
+            "unlisted" => Finding::Unlisted {
+                file: file("src/t.rs"),
+                space: space.clone(),
+                why: NonBlank::new("too big").unwrap(),
+            },
+            "again_undeclared" => Finding::AgainUndeclared {
+                origin: Origin::Artifact(file("src/t.rs")),
+                count: 2,
+            },
+            "shared_artifact" => Finding::SharedArtifact {
+                artifact: file("src/t.rs"),
+                documents: [docid(1), docid(2)].into(),
+                again: 2,
+            },
+            _ => Finding::Absent {
+                name: file("src/gone.rs"),
+                documents: [docid(1)].into(),
+            },
+        };
+        // Each kind, with the commands meant (the last words of each), in order.
+        let kinds: [(&str, &[&str]); 5] = [
+            ("whole_files", &["guide tests", "check"]),
+            ("unlisted", &["cover"]),
+            ("again_undeclared", &["stats", "guide after-change"]),
+            ("shared_artifact", &["units", "guide wide"]),
+            ("absent", &["moves"]),
+        ];
+        for root in [NextRoot::Current, NextRoot::Given("my dir")] {
+            for (kind, meant) in kinds {
+                let next = after_doctor(&finding_of(kind), root);
+                assert_eq!(next.len(), meant.len(), "{kind}: {next:?}");
+                for (line, end) in next.iter().zip(meant) {
+                    Cli::try_parse_from(shell_words(line))
+                        .unwrap_or_else(|error| panic!("{line} does not parse: {error}"));
+                    assert!(line.ends_with(&format!(" {end}")), "{kind}: {line}");
+                    assert_eq!(
+                        line.starts_with("whyshelf --root="),
+                        matches!(root, NextRoot::Given(_)),
+                        "{line}"
+                    );
+                }
+            }
+        }
+        for (kind, _) in kinds {
+            assert!(after_doctor(&finding_of(kind), NextRoot::NotText).is_empty());
+        }
+        // The command that shows every finding is `doctor --all`, with the root the
+        // run had, and none when that root is no text.
+        for root in [NextRoot::Current, NextRoot::Given("my dir")] {
+            let next = after_doctor_cut(root);
+            assert_eq!(next.len(), 1, "{next:?}");
+            let cli = Cli::try_parse_from(shell_words(&next[0])).unwrap();
+            assert!(
+                matches!(
+                    cli.command,
+                    BooksCommand::Read(ReadCommand::Doctor { all: true })
+                ),
+                "{next:?}"
+            );
+            assert_eq!(cli.root.is_some(), matches!(root, NextRoot::Given(_)));
+        }
+        assert!(after_doctor_cut(NextRoot::NotText).is_empty());
     }
 
     #[test]

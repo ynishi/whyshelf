@@ -87,6 +87,7 @@ How a verification names its tests, and how a shelf that names test files whole 
 | `impact ... --within <ref>... [--exit-code]` | and whether the change stays inside the documents it was meant for |
 | `contrast (--since <rev> [--until <rev> \| --index] \| --before <dir> [--after <dir>]) [--all]` | two revisions side by side, each read by its own declaration and ledger: every document on the sides it is on, with its standing and whether its content differs, and each book and covering link with the gaps at one side only |
 | `unlinked` | the documents no link reaches, or that hold none |
+| `doctor [--all]` | the signs of what the shelf costs to keep, the costliest first and the first of each kind unless `--all`: files named whole where test functions could be named, what changed under approvals made again with no declaration naming it, artifacts many documents stand on, and pinned names that are gone |
 | `stats`, `moves` | how the work went, from the ledger; and where pinned files may have moved |
 | `get <ref> --approved`, `diff <ref>` | what an approval saw; and that against now |
 | `schema` | the JSON Schema of every answer |

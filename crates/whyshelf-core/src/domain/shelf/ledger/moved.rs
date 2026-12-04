@@ -997,6 +997,12 @@ impl GoneNames {
         self.0.is_empty()
     }
 
+    /// Every gone name, those pinned in more than one space among them, by space and
+    /// then by name: what `doctor` tells, which suggests nothing.
+    pub fn names(&self) -> impl Iterator<Item = &GoneName> {
+        self.0.values().flatten()
+    }
+
     /// The suggestions, from what each space's adapter answered (`answers`; a space
     /// asked that has no answer cannot suggest). Every gone name is in the answer,
     /// with the candidates its space's adapter gave and none for a space that cannot

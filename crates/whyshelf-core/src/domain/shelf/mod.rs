@@ -88,6 +88,9 @@
 //!                                                        share nothing)
 //!   stats     ──► artifact, doc, build, ledger,        stats::of ──► Stats         (how the work went,
 //!                 schema                                 from the records alone)
+//!   doctor    ──► artifact, build, ledger, schema,     ListingAsks::of ──► the files to list;
+//!                 stats                                findings ──► Findings (the signs of what
+//!                                                        the shelf costs to keep)
 //!   untold    ──► artifact                             untold_causes ──► UntoldCause (names that
 //!                                                        cannot be told, by cause)
 //!   placement ──► (none)                               Placement (where a name of a space lives
@@ -210,6 +213,7 @@
 //! | the order a set of approvals is judged in again | [`upstream_first`](order::upstream_first), from the links and the pins | the identities, upstream first |
 //! | which documents that do not hold (and, asked, which pending ones) share nothing, so that each part can be mended and approved again apart | [`units::plan`], then [`units::divide`] with where the artifacts live, by the rules of [`units`] | [`Units`](units::Units): the units, each with its documents upstream first, its files, its artifacts and the upstreams it waits on, and the artifacts whose place cannot be told |
 //! | how the work went: approvals made again, pending time, runs, the pins that changed | [`stats::of`], from every decision and the keys now; the measures are defined on its page | a [`Stats`](stats::Stats) |
+//! | which signs of what a shelf costs to keep it shows, and the threshold of each: files named whole where another space lists names, files no listing could be made of, origins of approvals made again that no declaration names, artifacts several documents stand on, pinned names that are gone; and how a listing of one file is read (all, at least, none could be listed) | [`doctor::findings`], from [`stats::of`], [`Ledger::declarations_naming_doc`](ledger::Ledger::declarations_naming_doc) / [`Ledger::declarations_naming_artifact`](ledger::Ledger::declarations_naming_artifact), the [`GoneNames`](ledger::GoneNames) and what the adapters listed of the files [`ListingAsks::of`](doctor::ListingAsks::of) names | [`Findings`](doctor::Findings) of a closed [`Finding`](doctor::Finding) |
 //! | what a document stands on: the documents its links resolve to and its approval pinned, and the artifacts its links to artifacts name and its approval pinned (each pin as it is read now) | `Footing::of` in `footing.rs` (visible to the shelf's modules only) | a `Footing` |
 //! | which documents depend on some named documents, and what of the shelf a walk down from them cannot follow | `walk` in [`reach`] (visible to the crate only), by `Doc::depends_names` | a `Walked`, with an [`Unwalked`](reach::Unwalked) of what it could not follow |
 //! | what a reach of named documents stands on, and the files of the project it is in | `Reach::of` (the artifacts of each document reached, by its `Footing`) and `Reach::files` (every file a document may be in, `DocState::may_be_in`, and every file of the placement of its artifacts) in [`reach`] | a `Reach`, a `ReachFiles` with the artifacts that have no place and the documents that are gone apart |
@@ -430,6 +434,7 @@ pub mod contrast;
 pub(crate) mod cover;
 pub mod coverage;
 pub mod doc;
+pub mod doctor;
 pub mod drift;
 mod ends;
 pub mod exemption;

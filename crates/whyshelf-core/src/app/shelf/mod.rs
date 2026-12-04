@@ -28,6 +28,7 @@
 //! | [`approve_chosen`](ShelfApp::approve_chosen) | **yes** | [`ChosenApproved`]: the approvals made, upstream first and in one run, of every document the rules chosen take (expired or stale, pending, or both) that would hold once made, each with the rule that took it, and those left out, each with why |
 //! | [`approve_stale`](ShelfApp::approve_stale) | **yes** | [`ChosenApproved`]: `approve_chosen` with the stale rule alone |
 //! | [`same_meaning`](ShelfApp::same_meaning) | **yes** | [`Declared`]: the declaration that an edit keeps the meaning, with the earlier hashes it covers |
+//! | [`doctor`](ShelfApp::doctor) | no | [`DoctorReport`]: the signs of what the shelf costs to keep, each a fact of the ledger, the declaration or a listing: files named whole where another space lists names in them, files no listing could be made of, origins of approvals made again that no declaration names, artifacts several documents stand on that changed under them, pinned names with nothing behind them now; and the spaces that read no selection |
 //! | [`moves`](ShelfApp::moves) | no | [`MovesReport`]: the names approvals that stand pinned something at that have nothing behind them now, each with the documents that pin it and the names its space's adapter suggests it moved to (by the same content, by a rename in the space's history, or by the end of the name), the spaces that cannot suggest, and the moves of a prefix that several gone names share, each tried as `judge moved --prefix` would take it: those that stand, those refused, and how many were not tried |
 //! | [`moved`](ShelfApp::moved) | **yes** | [`Moved`](crate::domain::shelf::ledger::Moved): the declarations that an artifact moved from one name to another, after the space's adapter said the old name has nothing and the new one has something |
 //! | [`moved_prefix`](ShelfApp::moved_prefix) | **yes** | [`MovedPrefix`]: the declarations that every name approvals pin under one prefix moved to the same name under another (one declaration per name, in one run), the names each space's adapter built, and the spaces whose adapter takes no prefix |
@@ -90,6 +91,7 @@ mod attribution;
 mod contrast;
 mod cover;
 mod dispatch;
+mod doctor;
 mod ends;
 mod error;
 mod exempt;
@@ -130,6 +132,8 @@ mod book_links_tests;
 mod comparison_tests;
 #[cfg(test)]
 mod cover_tests;
+#[cfg(test)]
+mod doctor_tests;
 #[cfg(test)]
 mod exempt_tests;
 #[cfg(test)]
@@ -219,13 +223,13 @@ pub use reinterpret::{ReinterpretRequest, ReinterpretedOne};
 pub use rekey::{RekeyReport, RekeyRequest, Rekeyed};
 pub use report::{
     Absent, ApprovedItem, ApprovedReport, ArtifactCoverLists, Awaiting, BookCount, BookLinks,
-    BookLinksReport, BooksCheck, ContrastReport, CoverReport, DiffItem, DiffReport, DownstreamEdge,
-    ExemptArtifact, ExemptEntry, Gate, GetReport, Health, ImpactReport, Judged, JudgedAll, LeftOut,
-    LeftOutWhy, MapReport, MovedAway, MovesReport, Names, ReachReport, ReachedArtifact, ReachedDoc,
-    RepeatedArtifact, RepeatedExemption, Row, SettledOrigin, StaleEntry, StaleReport, StatsReport,
-    StatusReport, TraceReport, Uncovered, UncoveredArtifact, UncoveredOf, UnitsReport, Unknown,
-    UnlinkedEntry, UnlinkedLists, UnlinkedReport, UnneededArtifact, UnneededExemption,
-    UpstreamEdge, UpstreamEnd,
+    BookLinksReport, BooksCheck, ContrastReport, CoverReport, DiffItem, DiffReport, DoctorReport,
+    DownstreamEdge, ExemptArtifact, ExemptEntry, Gate, GetReport, Health, ImpactReport, Judged,
+    JudgedAll, LeftOut, LeftOutWhy, MapReport, MovedAway, MovesReport, Names, ReachReport,
+    ReachedArtifact, ReachedDoc, RepeatedArtifact, RepeatedExemption, Row, SettledOrigin,
+    StaleEntry, StaleReport, StatsReport, StatusReport, TraceReport, Uncovered, UncoveredArtifact,
+    UncoveredOf, UnitsReport, Unknown, UnlinkedEntry, UnlinkedLists, UnlinkedReport,
+    UnneededArtifact, UnneededExemption, UpstreamEdge, UpstreamEnd,
 };
 pub use run_writes::Edited;
 pub use same_meaning::{Declared, DeclaredAbout, SameMeaningAbout, SameMeaningRequest};

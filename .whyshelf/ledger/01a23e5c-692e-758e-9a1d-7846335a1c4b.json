@@ -1,0 +1,126 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:29eb3a4c9b518a562724ec755702e9dbe1239468bb980e05d3b1c95208eba0bd",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::a_declaration_names_an_artifact_by_the_name_it_is_read_as_now",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4ab5d7481cfc9360e2dd70852e8a41bdda71eef6841fcfdc109fa5e654ca70f1",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::a_file_named_whole_whose_names_another_space_lists_and_none_named_is_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:31c031eb5d42fbc0dad84ae30e3442eecb756efdfa9b16ebabff0b17fa8f1c0e",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::a_file_one_of_whose_names_is_named_or_in_which_nothing_is_listed_is_not_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:390f39748373356446a464faddd47ad6f719c30c06c10e6409ed0d9c5dcee2ad",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::a_listing_less_than_the_whole_that_found_no_name_is_unlisted_never_a_file_with_no_name",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:25e6bdf95268d6bd0580d4ee2d914df0c6df0082ab4e1761d174d674422df56d",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::a_listing_that_cannot_be_made_is_unlisted_and_a_space_that_reads_no_selection_is_not_asked",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4d8741bfcbf916e13134dcd11664009e7ba29f0d4534e581f959b2949d371b70",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::a_part_no_name_can_be_told_of_is_unlisted_unless_a_cover_takes_it_whole",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a291389ad9509b378bf9ab52b8d52d22f7068be073b4d83b2286f561980674f8",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::a_part_taken_whole_through_the_link_that_names_it_is_not_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8ac3297a9f70f6c584e70c4cea2243ae0d0f3f2aa327d8bb6cecfea90b2c66af",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::a_pinned_name_with_nothing_behind_it_now_is_told_with_the_documents_that_pin_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c30fb4cf4f7f8f8260e5955038bd3204bb837c9501eebd7ea1f511366193a560",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::a_space_told_not_asked_keeps_nothing_it_listed_before",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ba123de99a16343436c88cec4b732b8ed4bc1349feaf8f56acac4b84205205a0",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::an_artifact_several_documents_stand_on_that_changed_under_approvals_made_again_is_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:76ae623b6646854211397f4e936c79c7051699ae65aad8949de20d7b2636b3db",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::an_origin_made_again_with_no_declaration_is_told_and_one_declaration_quiets_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:79862c71311c9992361b7457545eeb56f1154fa73bb33fa19a27f763c93f4abb",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::each_kind_is_told_the_costliest_first_and_a_tie_by_its_key",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:80aa3f8f29a79871f97870bc18ccd3382f6808b5394ca313bffe351d752fcf2c",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::the_files_asked_are_those_a_depends_link_to_the_files_names_put_to_every_other_space",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796342558801,
+  "expires": null,
+  "frame": [
+    {
+      "address": "86c5f2c9890bea7995b7a1bb2ca13f32a82d5711",
+      "hash": "sha256:e273173b5d25803c38e17a5314bdc08e2e61feb8070c25c6c1832ec49ec301e7",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "126"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b30-4102-7232-8b03-6d2e3f4a5b03"
+    }
+  ],
+  "id": "01a23e5c-692e-758e-9a1d-7846335a1c4b",
+  "kind": "decision",
+  "reason": "For #232, after the code review and its fixes and the architecture checks: whyshelf doctor tells the signs of what the shelf costs to keep, each a fact of the ledger, the declaration or a listing, costliest first and at most twenty of each kind unless --all, with the commands to look further; a part a cover takes whole through the link that names it is not told, as the cover's own listing says; F-100 says what was found, REQ-51 why, DEC-126 how, and V-170 and V-171 name the tests that hold it; the tests the other verifications name pass, changed only by the new read command, its words and the two ledger methods it asks, so what they verify holds as before",
+  "revision": "a9050d0c69d968fe6b9f43b030f37f33b6f9fe37",
+  "seen": "sha256:e9e5b13373538803c5a7be16ca784d4ff35c9fb3037a2f50e9694dc085509316",
+  "seen_address": "5af76ec114f5679065b4faf79ec58cb9a5e489a6",
+  "subject": "01a24b30-4103-7232-8b04-6d2e3f4a5b04",
+  "v": 1,
+  "verb": "approve"
+}

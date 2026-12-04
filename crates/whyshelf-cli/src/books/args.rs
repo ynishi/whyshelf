@@ -341,6 +341,24 @@ pub enum ReadCommand {
         #[arg(long)]
         since: Option<String>,
     },
+    /// The signs of what the shelf costs to keep.
+    ///
+    /// The signs of what the shelf costs to keep, each a fact of the ledger, the
+    /// declaration or a listing, with the commands to look further (`next`): a file
+    /// named whole where another space lists names in it (`whole_files`), a file no
+    /// listing could be made of (`unlisted`), a document or an artifact changed under
+    /// approvals made again with no declaration naming it (`again_undeclared`), an
+    /// artifact several documents stand on (`shared_artifact`), and a pinned name with
+    /// nothing behind it now (`absent`). Each kind is told the costliest first, and
+    /// only the first of each kind are shown (`counts` has, per kind, how many there
+    /// are and how many are shown, and `next` the command with `--all` when any is
+    /// cut). It never says what an edit meant, writes nothing, and exits 0 whatever
+    /// it finds.
+    Doctor {
+        /// Show every finding of every kind, not only the costliest of each.
+        #[arg(long)]
+        all: bool,
+    },
     /// The guide: how the commands are used, in the order of the work.
     ///
     /// One topic of the guide, as text in the JSON (`text`; `jq -r .text` prints it),
