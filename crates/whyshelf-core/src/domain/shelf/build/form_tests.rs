@@ -69,7 +69,7 @@ fn parsed(book: &str, entries: &BTreeMap<String, RawValue>) -> DocReading {
 }
 
 fn build_of(schema: &Schema, reading: DocReading) -> Shelf {
-    Shelf::build(schema, vec![reading], &ArtifactReadings::new())
+    Shelf::build_listed(schema, vec![reading], &ArtifactReadings::new())
 }
 
 /// The `id`, `key` and `title` a document of `book` is written with.

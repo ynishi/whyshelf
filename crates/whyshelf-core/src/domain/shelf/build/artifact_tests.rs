@@ -111,7 +111,7 @@ fn a_text_that_is_no_name_makes_the_document_invalid() {
 
 #[test]
 fn a_name_the_adapter_gave_no_answer_for_cannot_be_told_and_is_never_absent() {
-    let s = Shelf::build(
+    let s = Shelf::build_listed(
         &schema(),
         vec![sp_testing(2, &[], &["tests/a.rs"])],
         &ArtifactReadings::new(),
@@ -189,7 +189,7 @@ fn the_paths_to_read_are_those_the_files_under_a_book_write() {
             &[("tests", list(&["tests/c.rs"]))],
         ),
     ];
-    let asks = Shelf::artifact_asks(&schema(), &readings);
+    let asks = Shelf::artifact_asks(&schema(), &RangeReading::listing(&schema(), readings));
     // Every name is asked, in its link's space: whether `/abs` is a name of the space
     // is the adapter's answer.
     assert_eq!(

@@ -24,7 +24,7 @@ use super::artifact::{
     ArtifactHash, ArtifactKey, ArtifactName, ArtifactReading, ArtifactReadings, Comparison,
     LinePrefix, Space,
 };
-use super::build::{DocReading, RawProblem, RawValue, ReadId, Shelf};
+use super::build::{DirFound, DocReading, RangeReading, RawProblem, RawValue, ReadId, Shelf};
 use super::ledger::{
     Admit, Decision, DeclaredNow, JudgedAt, JudgementId, Ledger, ReadPin, Record, StandingApproval,
     frame_approve, frame_present, frame_retire,
@@ -249,6 +249,31 @@ pub(super) fn shelf(readings: Vec<DocReading>) -> Shelf {
     shelf_answered(readings, &[])
 }
 
+/// A shelf of the three books whose `book` has no directory (the listing found it
+/// [`Missing`](DirFound::Missing)), the other books listing `readings`.
+pub(super) fn shelf_missing_dir(book: &str, readings: Vec<DocReading>) -> Shelf {
+    shelf_found_at(book, DirFound::Missing, readings)
+}
+
+/// As [`shelf_missing_dir`], whatever `found` says of the directory of `book`.
+pub(super) fn shelf_found_at(book: &str, found: DirFound, readings: Vec<DocReading>) -> Shelf {
+    let schema = schema();
+    let mut held = Some(readings);
+    let mut found = Some(found);
+    let ranges = schema
+        .ranges()
+        .into_iter()
+        .map(|of| match found.take() {
+            Some(found) if of.book().as_str() == book => RangeReading { of, found },
+            other => {
+                found = other;
+                RangeReading::listed(of, held.take().unwrap_or_default())
+            }
+        })
+        .collect();
+    Shelf::build(&schema, ranges, &ArtifactReadings::new())
+}
+
 /// A shelf whose artifacts are these names in the space `file`: a thing with this
 /// hash (as its bytes compare), or none. Every other name asked is absent.
 pub(super) fn shelf_with(
@@ -300,14 +325,15 @@ fn shelf_answered_by(
     readings: Vec<DocReading>,
     artifacts: &[(&str, ArtifactReading)],
 ) -> Shelf {
-    let mut found: ArtifactReadings = Shelf::artifact_asks(schema, &readings)
+    let ranges = RangeReading::listing(schema, readings);
+    let mut found: ArtifactReadings = Shelf::artifact_asks(schema, &ranges)
         .iter()
         .map(|(space, at, _)| (space.clone(), at.clone(), ArtifactReading::absent()))
         .collect();
     for (p, reading) in artifacts {
         found.insert(file_space(), name(p), reading.clone());
     }
-    Shelf::build(schema, readings, &found)
+    Shelf::build(schema, ranges, &found)
 }
 
 /// A spec `SP-<n>` with identity `n`, grounded in these findings and tested by these
@@ -361,7 +387,8 @@ pub(super) fn shelf_reading(
     files: &[(&str, &[u8])],
 ) -> Shelf {
     let files: BTreeMap<ArtifactName, &[u8]> = files.iter().map(|(p, b)| (name(p), *b)).collect();
-    let found: ArtifactReadings = Shelf::artifact_asks(schema, &readings)
+    let ranges = RangeReading::listing(schema, readings);
+    let found: ArtifactReadings = Shelf::artifact_asks(schema, &ranges)
         .iter()
         .map(|(space, at, comparisons)| {
             let reading = match files.get(at) {
@@ -371,7 +398,7 @@ pub(super) fn shelf_reading(
             (space.clone(), at.clone(), reading)
         })
         .collect();
-    Shelf::build(schema, readings, &found)
+    Shelf::build(schema, ranges, &found)
 }
 
 /// The ledger of `records`, read as a project that declares no rule of who may
@@ -473,7 +500,9 @@ fn ruled_schema_of(books: Vec<BookSchemaDecl>, decide: DecideDecl) -> Schema {
 
 /// A shelf of the three books and `readings`, under who may decide as `decide` says.
 pub(super) fn ruled_shelf(decide: DecideDecl, readings: Vec<DocReading>) -> Shelf {
-    Shelf::build(&ruled_schema(decide), readings, &ArtifactReadings::new())
+    let schema = ruled_schema(decide);
+    let ranges = RangeReading::listing(&schema, readings);
+    Shelf::build(&schema, ranges, &ArtifactReadings::new())
 }
 
 /// As [`ruled_shelf`], whose artifacts in the space `file` are these names, each with

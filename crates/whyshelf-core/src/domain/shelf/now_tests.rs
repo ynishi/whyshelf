@@ -439,7 +439,7 @@ fn documents() -> Vec<DocReading> {
 /// The shelf of the finding 1 and the spec 2, tested by `tests/a.rs`, which the row
 /// says.
 fn spec_shelf(row: Told) -> Shelf {
-    Shelf::build(&schema(), documents(), &readings_of(row))
+    Shelf::build_listed(&schema(), documents(), &readings_of(row))
 }
 
 /// The answer for `tests/a.rs` there with this content, or with nothing there.
@@ -457,7 +457,7 @@ fn readings_holding(content: Option<&str>) -> ArtifactReadings {
 
 /// The same, with `tests/a.rs` there with this content, or with nothing there.
 fn spec_shelf_holding(content: Option<&str>) -> Shelf {
-    Shelf::build(&schema(), documents(), &readings_holding(content))
+    Shelf::build_listed(&schema(), documents(), &readings_holding(content))
 }
 
 #[test]

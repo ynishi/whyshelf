@@ -143,15 +143,20 @@ impl<P: ShelfWrite> ShelfApp<P> {
         let planned: Vec<&NewDoc> = plan.docs().collect();
         let heads = plan.heads();
 
+        // The other files, then a keep file in the directory of each book that gets no
+        // document, so that the directory outlives its first commit (Git keeps no empty
+        // directory) and `check` finds it in a clone.
+        let keeps = unplaced(ports, keep_files(&schema, &planned)).await?;
+        let files: Vec<InitFile> = request.files.iter().cloned().chain(keeps).collect();
         let declaration = ports.declaration_writer().file();
         let paths: Vec<&RelPath> = std::iter::once(&declaration)
-            .chain(request.files.iter().map(|file| &file.path))
+            .chain(files.iter().map(|file| &file.path))
             .chain(planned.iter().map(|new| new.doc().origin()))
             .collect();
         if let Some((path, with)) = overlapping(&paths) {
             return Err(ShelfError::Overlapping { path, with });
         }
-        let obstacles = in_the_way(ports, &schema, &request.files, &planned).await?;
+        let obstacles = in_the_way(ports, &schema, &files, &planned).await?;
         if let Ok(obstacles) = NonEmptyVec::from_vec(obstacles) {
             return Err(ShelfError::InTheWay { obstacles });
         }
@@ -160,12 +165,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
         // on disk together at the end, so what failed after the declaration says what
         // was written.
         let (files, docs) = RunWrites::run(ports, |writes| {
-            Box::pin(write_all(
-                writes,
-                &request.declaration,
-                &request.files,
-                &planned,
-            ))
+            Box::pin(write_all(writes, &request.declaration, &files, &planned))
         })
         .await?;
         Ok(Initialized {
@@ -222,6 +222,60 @@ async fn write_all<P: ShelfWrite>(
         }
     }
     Ok((files, docs))
+}
+
+/// The name of the file `init` writes, empty, into the directory of a book that gets no
+/// document. It is never a document: the last segment of an `include` names a `.md`
+/// file.
+const KEEP_FILE: &str = ".gitkeep";
+
+/// The empty keep file of each book of `schema` that none of the planned documents is
+/// of, in the order of the declaration: so that every declared book's directory is made,
+/// and kept by Git. A book that gets a document needs none, since the document is a file
+/// in it.
+fn keep_files(schema: &Schema, planned: &[&NewDoc]) -> Vec<InitFile> {
+    schema
+        .books()
+        .values()
+        .filter(|book| {
+            planned
+                .iter()
+                .all(|new| new.doc().key().book != *book.name())
+        })
+        .filter_map(|book| {
+            // A directory is a valid path and so is a name under it: this is never none.
+            format!("{}/{KEEP_FILE}", book.dir().as_rel())
+                .parse::<RelPath>()
+                .ok()
+        })
+        .map(|path| InitFile {
+            path,
+            bytes: Vec::new(),
+        })
+        .collect()
+}
+
+/// The keep files of `keeps` that nothing is at yet, or that something else is in the
+/// way of: one the file writer says is at the keep file's own path is there already, so
+/// the directory survives Git as it is and none is planned (and none is refused). A
+/// parent that is no directory is not the path itself, so the keep file stays planned
+/// and `in_the_way` refuses it as any file's. The writer's answer is the only look.
+async fn unplaced<P: ShelfWrite>(
+    ports: &P,
+    keeps: Vec<InitFile>,
+) -> Result<Vec<InitFile>, ShelfError> {
+    let mut wanted = Vec::with_capacity(keeps.len());
+    for keep in keeps {
+        let in_the_way = ports
+            .file_writer()
+            .in_the_way(&keep.path)
+            .await
+            .map_err(port(ShelfPort::FileWrite))?;
+        if in_the_way.as_ref() != Some(&keep.path) {
+            wanted.push(keep);
+        }
+    }
+    Ok(wanted)
 }
 
 /// The first path of `paths`, in order, that is an earlier one or lies under an
@@ -304,6 +358,8 @@ async fn in_the_way<P: ShelfWrite>(
         return Ok(paths.into_iter().map(Obstacle::There).collect());
     }
     let mut obstacles = Vec::new();
+    // A directory that is not there holds no file that could write a key, so it is no
+    // obstacle: `dir_in_the_way` above is what refuses a directory blocked by a file.
     let there = ports
         .docs()
         .read_docs(Side::After, &schema.ranges())

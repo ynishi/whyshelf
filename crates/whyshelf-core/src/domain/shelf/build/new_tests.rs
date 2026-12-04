@@ -120,7 +120,7 @@ fn a_valid_new_document_is_made_as_the_build_makes_it_with_its_unresolved_links(
     let unresolved: Vec<_> = new
         .unresolved()
         .into_iter()
-        .map(|(link, u)| (link.to_string(), u.written().to_owned()))
+        .map(|at| (at.link.to_string(), at.unresolved.written().to_owned()))
         .collect();
     assert_eq!(unresolved, vec![("base".to_owned(), "FR-8".to_owned())]);
 

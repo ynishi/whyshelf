@@ -16,12 +16,15 @@ use uuid::Uuid;
 use crate::domain::actor::Actor;
 use crate::domain::id::{DocId, EntityId};
 use crate::domain::location::RelPath;
-use crate::domain::shelf::build::{DocReading, DropNames, FormEntries, RawValue, Shelf};
+use crate::domain::shelf::build::{
+    DirAbsent, DirFound, DocReading, DropNames, FormEntries, NamedRange, RangeReading, RawValue,
+    Shelf,
+};
 use crate::domain::shelf::ledger::{AdmittedRecord, JudgedAt, JudgementId, Record};
 use crate::domain::shelf::schema::{
-    BookRange, BookSchemaDecl, BuiltinPresets, Cardinality, FieldEntryDecl, FieldPresence,
-    FieldTypeDecl, KeyPatternDecl, LinkEntryDecl, LinkTargetDecl, PresetName, PresetValues,
-    Propagation, Schema, ShelfDecl,
+    BookSchemaDecl, BuiltinPresets, Cardinality, FieldEntryDecl, FieldPresence, FieldTypeDecl,
+    KeyPatternDecl, LinkEntryDecl, LinkTargetDecl, PresetName, PresetValues, Propagation, Schema,
+    ShelfDecl,
 };
 
 use super::adapter::CannotList;
@@ -269,6 +272,9 @@ pub(super) struct FakeShelf {
     /// The files whose text in the form the fake reads as something else than the
     /// entries it was made from.
     pub(super) reads_otherwise: Mutex<BTreeSet<RelPath>>,
+    /// The directories of books the listing finds no directory at, by path, and why:
+    /// every other directory is there, with the readings the range takes.
+    pub(super) absent_dirs: Mutex<BTreeMap<RelPath, DirAbsent>>,
     /// What each text the fake rendered reads as, by text: what a replaced file reads
     /// as from then on.
     pub(super) rendered: Mutex<BTreeMap<Vec<u8>, DocReading>>,
@@ -418,6 +424,7 @@ impl FakeShelf {
             comments: Mutex::new(BTreeMap::new()),
             replaceable: Mutex::new(BTreeMap::new()),
             reads_otherwise: Mutex::new(BTreeSet::new()),
+            absent_dirs: Mutex::new(BTreeMap::new()),
             rendered: Mutex::new(BTreeMap::new()),
             replaced: Mutex::new(0),
             edited_before_replace: Mutex::new(BTreeSet::new()),
@@ -521,6 +528,11 @@ impl FakeShelf {
     /// From now on the file at `at` is `replaceable`.
     pub(super) fn set_replaceable(&self, at: &str, replaceable: Replaceable) {
         lock(&self.replaceable).insert(path(at), replaceable);
+    }
+
+    /// From now on the listing finds the directory `at` absent, for `why`.
+    pub(super) fn set_dir_absent(&self, at: &str, why: DirAbsent) {
+        lock(&self.absent_dirs).insert(path(at), why);
     }
 
     /// From now on the text in the form of the file at `at` reads as something else
@@ -772,12 +784,10 @@ impl FileWrite for FakeShelf {
 
 /// Whether a real listing of these ranges would read the file of a reading: it is
 /// under no book's directory (kept, see `read_docs`), or some range takes it.
-fn listed(ranges: &[BookRange], reading: &DocReading) -> bool {
-    let (DocReading::Parsed { origin, .. }
-    | DocReading::Unparsed { origin, .. }
-    | DocReading::Unheld { origin, .. }) = reading;
-    let under = |r: &BookRange| r.dir().contains(origin);
-    !ranges.iter().any(under) || ranges.iter().any(|r| r.takes(origin))
+fn listed(ranges: &[NamedRange], reading: &DocReading) -> bool {
+    let origin = reading.origin();
+    let under = |r: &NamedRange| r.range().dir().contains(origin);
+    !ranges.iter().any(under) || ranges.iter().any(|r| r.range().takes(origin))
 }
 
 impl DocSource for FakeShelf {
@@ -789,17 +799,49 @@ impl DocSource for FakeShelf {
     async fn read_docs(
         &self,
         side: Side,
-        ranges: &[BookRange],
-    ) -> Result<Vec<DocReading>, FakeError> {
+        ranges: &[NamedRange],
+    ) -> Result<Vec<RangeReading>, FakeError> {
         let before = self.before_at(side)?;
         *lock(&self.doc_reads) += 1;
-        let readings = match before {
+        let readings: Vec<DocReading> = match before {
             Some(before) => before.readings,
             None => lock(&self.readings).clone(),
         };
-        Ok(readings
+        let readings: Vec<DocReading> = readings
             .into_iter()
             .filter(|reading| listed(ranges, reading))
+            .collect();
+        let absent = lock(&self.absent_dirs).clone();
+        // A file under no book's directory is listed with the first book, as it was
+        // read in the flat list.
+        let mut outside: Option<Vec<DocReading>> = Some(
+            readings
+                .iter()
+                .filter(|r| !ranges.iter().any(|n| n.range().dir().contains(r.origin())))
+                .cloned()
+                .collect(),
+        );
+        Ok(ranges
+            .iter()
+            .map(|of| {
+                let found = match absent.get(of.range().dir().as_rel()) {
+                    Some(DirAbsent::Missing) => DirFound::Missing,
+                    Some(DirAbsent::NotADirectory) => DirFound::NotADirectory,
+                    None => {
+                        let mut listed: Vec<DocReading> = readings
+                            .iter()
+                            .filter(|r| of.range().takes(r.origin()))
+                            .cloned()
+                            .collect();
+                        listed.extend(outside.take().unwrap_or_default());
+                        DirFound::Listed(listed)
+                    }
+                };
+                RangeReading {
+                    of: of.clone(),
+                    found,
+                }
+            })
             .collect())
     }
 
@@ -828,7 +870,7 @@ impl DocSource for FakeShelf {
 
     /// Each reading, with the bytes of its file in `files` (none: empty) and the line
     /// of the comment [`FakeShelf::set_comment`] gave it, if a parsed file.
-    async fn forms(&self, side: Side, ranges: &[BookRange]) -> Result<Vec<FileRead>, FakeError> {
+    async fn forms(&self, side: Side, ranges: &[NamedRange]) -> Result<Vec<FileRead>, FakeError> {
         let (readings, files) = match self.before_at(side)? {
             Some(before) => (before.readings, before.files),
             None => (lock(&self.readings).clone(), lock(&self.files).clone()),

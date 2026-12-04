@@ -33,8 +33,8 @@ use super::artifact::{
     Artifact, ArtifactKey, ArtifactSeen, ArtifactState, Comparison, InterpretationVersion, Untold,
 };
 use super::schema::{
-    ArtifactLinkKind, ArtifactPropagation, BookName, EntryName, FieldType, FieldWord, KeyForm,
-    KeyProblem, LinkKind, Propagation, ScalarType,
+    ArtifactLinkKind, ArtifactPropagation, BookDir, BookName, EntryName, FieldType, FieldWord,
+    KeyForm, KeyProblem, LinkKind, Propagation, ScalarType,
 };
 
 /// The key of a document: its book, and its key in the grammar of that book.
@@ -250,6 +250,13 @@ pub enum UnresolvedWhy {
     Malformed(KeyProblem),
     /// No document of that book has the key.
     Missing,
+    /// No document of that book has the key, and the directory of the book is not
+    /// there (made where [`Missing`](Self::Missing) would be, by
+    /// [`Shelf::build`](super::build::Shelf::build) from the [`DirFault`] of the
+    /// book), so no file could write it: the directory as declared.
+    ///
+    /// [`DirFault`]: super::build::DirFault
+    NoBookDir(BookDir),
     /// Two or more files of that book write the key, valid or not, whether or not
     /// their identities could be read. (Boxed: the collision names every file, and
     /// the other reasons are small.)
@@ -330,6 +337,13 @@ impl UnresolvedLink {
     pub fn why(&self) -> &UnresolvedWhy {
         &self.why
     }
+
+    /// Whether it cannot be followed because the directory of `book` is not there
+    /// ([`UnresolvedWhy::NoBookDir`]): the one place that asks it, so that a caller
+    /// need not match the reasons.
+    pub fn lacks_dir_of(&self, book: &BookName) -> bool {
+        matches!(self.why, UnresolvedWhy::NoBookDir(_)) && self.book == *book
+    }
 }
 
 /// What a link that could not be followed comes to, as a sentence, which is the one
@@ -339,6 +353,7 @@ impl UnresolvedLink {
 /// |---|---|
 /// | [`UnresolvedWhy::Malformed`] | `` `W` cannot be followed: not a key: <problem> `` |
 /// | [`UnresolvedWhy::Missing`] | `` `W` cannot be followed: no document has this key `` |
+/// | [`UnresolvedWhy::NoBookDir`] | `` `W` cannot be followed: the directory D of the book B is not there `` |
 /// | [`UnresolvedWhy::Ambiguous`] | `` `W` cannot be followed: the key `K` is written by 2 files: <file> and <file> `` |
 /// | [`UnresolvedWhy::NoIdentity`] | `` `W` cannot be followed: the file <file> writes the key `K` and carries no identity that can be read `` |
 /// | [`UnresolvedWhy::TargetInvalid`] | `` `W` cannot be followed: the document it names is invalid (K) `` |
@@ -353,6 +368,12 @@ impl fmt::Display for UnresolvedLink {
         match &self.why {
             UnresolvedWhy::Malformed(problem) => write!(f, "not a key: {problem}"),
             UnresolvedWhy::Missing => f.write_str("no document has this key"),
+            UnresolvedWhy::NoBookDir(dir) => write!(
+                f,
+                "the directory {} of the book {} is not there",
+                dir.as_rel(),
+                self.book
+            ),
             UnresolvedWhy::Ambiguous(collision) => write!(
                 f,
                 "the key `{}` is written by {} files: {}",
@@ -435,6 +456,17 @@ pub enum LinkState {
     Unresolved(UnresolvedLink),
 }
 
+/// A link of a document that cannot be followed, as [`Doc::unresolved_links`] lists it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UnresolvedAt<'a> {
+    /// The link.
+    pub link: &'a EntryName,
+    /// What the link means for freshness.
+    pub means: Propagation,
+    /// What was written and why it cannot be followed.
+    pub unresolved: &'a UnresolvedLink,
+}
+
 /// What one key a `Depends` link writes names.
 enum Named<'a> {
     /// The valid document it resolves to.
@@ -466,7 +498,8 @@ fn named(state: &LinkState) -> Named<'_> {
                     Named::Unfollowed(ids, Unfollowed::Ambiguous)
                 }
             }
-            UnresolvedWhy::Missing | UnresolvedWhy::NoIdentity(_) => {
+            // As `Missing`: no document has the key, and the link names none.
+            UnresolvedWhy::Missing | UnresolvedWhy::NoBookDir(_) | UnresolvedWhy::NoIdentity(_) => {
                 link.key().map_or(Named::Nothing, Named::Unnamed)
             }
             UnresolvedWhy::Malformed(_) => Named::Nothing,
@@ -827,6 +860,26 @@ impl Doc {
             .iter()
             .filter(|(_, link)| link.kind.propagation == propagation)
             .map(|(name, link)| (name, link.states()))
+            .collect()
+    }
+
+    /// The keys written in its links, of every meaning, that cannot be followed, each
+    /// with the link, what the link means and why: by the name of the link, and then in
+    /// the order written. The one place they are found; the faults a check lists
+    /// (freshness) and what `new` tells of a document it writes are both read from it.
+    pub fn unresolved_links(&self) -> Vec<UnresolvedAt<'_>> {
+        self.links
+            .iter()
+            .flat_map(|(name, link)| {
+                link.states().iter().filter_map(move |state| match state {
+                    LinkState::Unresolved(unresolved) => Some(UnresolvedAt {
+                        link: name,
+                        means: link.kind().propagation,
+                        unresolved,
+                    }),
+                    LinkState::Resolved(_) => None,
+                })
+            })
             .collect()
     }
 

@@ -139,16 +139,19 @@ fn shelf(finding: &str, test: &str) -> Shelf {
     .collect();
     Shelf::build(
         &schema(),
-        vec![
-            reading("findings/fr-1.md", 1, "FR-1", finding, &[]),
-            reading(
-                "specs/sp-2.md",
-                2,
-                "SP-2",
-                "spec",
-                &[("grounds", "FR-1"), ("tests", "tests/a.rs")],
-            ),
-        ],
+        super::comparison_tests::listed(
+            &schema(),
+            vec![
+                reading("findings/fr-1.md", 1, "FR-1", finding, &[]),
+                reading(
+                    "specs/sp-2.md",
+                    2,
+                    "SP-2",
+                    "spec",
+                    &[("grounds", "FR-1"), ("tests", "tests/a.rs")],
+                ),
+            ],
+        ),
         &artifacts,
     )
 }

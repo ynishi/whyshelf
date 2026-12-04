@@ -1,0 +1,98 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:cd9769d42a7553621f6a378ec51f73e0d0def8f73b1051ba43a50d07a7a6f51e",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::a_directory_at_a_document_path_is_in_the_way",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3917964d8d8127b833db026c7e9f049fb8c3fad2d72bbeb106c6fe1d74daeb69",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::a_document_file_in_the_way_refuses_and_writes_no_declaration",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:550fc4b7b969eebf1cd7b3172f33b0bc9c7943b83a371c29dfc1bc5e002ad065",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::a_file_where_a_book_directory_goes_is_in_the_way",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fe4829fba1eec483fa76b412428bcabd0a5586a9eef148fe9125399c76c2519b",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::a_link_to_nothing_at_a_document_path_is_in_the_way",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f28c9272fe6d28b4ac96d96691332df4c270036e678be5e4d60523137716ed65",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::a_link_to_nothing_where_a_book_directory_goes_is_in_the_way",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7641f8f8609466998294cb2d9f0240cc1f2c9e893c32d205e7a528fb0015a27c",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::a_second_init_exits_2_names_what_is_in_the_way_and_changes_no_file",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7b41abcdfdbd3c02e5744728638b52fe1d30f01d2d99c18e7e8b3eaf143b7f9c",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::init_alone_writes_a_declaration_that_checks_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b88644927cd417e3f0e6217775c6e1d713c327d1f426d6492bcb65a04f99fb4f",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::init_sample_makes_a_project_that_checks_clean_maps_four_books_and_traces_one_chain",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1620bb26c3393397a967c6e12fd33e4f23a25d673e3e710e5bdae8094c301fb9",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::the_next_commands_carry_a_root_that_starts_with_a_dash",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796361587549,
+  "expires": null,
+  "frame": [
+    {
+      "address": "652117b2bcbaf65e10b97f61d197b37a8286b644",
+      "hash": "sha256:f684b6ce8347df2fed8cf21d7aecc2d348ec47a54050e7a404e27880493f319d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "61"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c9b4-0443-7020-ab73-b9e48af448eb"
+    }
+  ],
+  "id": "01a23f7f-7f80-74e3-a967-140dddab2fab",
+  "kind": "decision",
+  "reason": "For #245 and #246: a book dir with no document is kept by init and reported by health, a missing or unreadable dir is a fault, and an unresolved informs link is an error that fails check; the docs and tests named here hold as written",
+  "revision": "08f0685c7e657471e9e56cab56039d7943e62430",
+  "seen": "sha256:4d402a6f19dd0a09c56f9eac3bbd6f0be5a84064d067e68c28d9154d4c8251d8",
+  "seen_address": "0a38ef6a0895fc494ba85b8ef3ba4e42e7a9c2a1",
+  "subject": "01a1c9b4-0803-7654-8d98-a935c8e024a8",
+  "v": 1,
+  "verb": "approve"
+}

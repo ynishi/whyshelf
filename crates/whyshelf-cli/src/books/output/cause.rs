@@ -13,14 +13,150 @@ use whyshelf_core::domain::shelf::doc::DocLabel;
 use whyshelf_core::domain::shelf::drift::{ArtifactReinterpretation, VersionChange};
 use whyshelf_core::domain::shelf::exemption::{CoverMiss, Unneeded};
 use whyshelf_core::domain::shelf::freshness::{
-    Cause, Notice, Refused, Severity, Unapproved, UpstreamStatus,
+    Cause, LinkFaultCount, Notice, Refused, RowTeller, Severity, Unapproved, UpstreamStatus,
 };
-use whyshelf_core::domain::shelf::ledger::{ArtifactPin, FramePin, JudgementId, ReadPin};
-use whyshelf_core::domain::shelf::schema::{BookName, EntryName};
+use whyshelf_core::domain::shelf::ledger::{
+    ArtifactPin, FramePin, JudgementId, NotStanding, ReadPin,
+};
+use whyshelf_core::domain::shelf::schema::{
+    BookName, CoverSeverity, EntryName, FaultSeverity, Propagation,
+};
 use whyshelf_core::domain::words::{Join, Mark, listed};
 
 use super::words::{UntoldOut, severity};
 use super::{DocRef, Namer, standing};
+
+/// How strongly a gap or a fault counts: `warn` or `error`. The words are the serde
+/// renames of the variants, in one vocabulary for the strength of a cover
+/// ([`CoverSeverity`]) and of a fault ([`FaultSeverity`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SeverityOut {
+    /// The check stays clean.
+    Warn,
+    /// The check is not clean.
+    Error,
+}
+
+impl From<CoverSeverity> for SeverityOut {
+    fn from(severity: CoverSeverity) -> Self {
+        match severity {
+            CoverSeverity::Warn => Self::Warn,
+            CoverSeverity::Error => Self::Error,
+        }
+    }
+}
+
+impl From<FaultSeverity> for SeverityOut {
+    fn from(severity: FaultSeverity) -> Self {
+        match severity {
+            FaultSeverity::Warn => Self::Warn,
+            FaultSeverity::Error => Self::Error,
+        }
+    }
+}
+
+/// The decision against a document that set its link fault aside.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum AsideOut {
+    /// It was denied.
+    Denied,
+    /// It was deprecated.
+    Deprecated,
+    /// It was retired.
+    Retired,
+}
+
+impl From<NotStanding> for AsideOut {
+    fn from(status: NotStanding) -> Self {
+        match status {
+            NotStanding::Denied => Self::Denied,
+            NotStanding::Deprecated => Self::Deprecated,
+            NotStanding::Retired => Self::Retired,
+        }
+    }
+}
+
+/// Whether a link fault counts for the gate, with what goes with it: `"counts":
+/// "fails"` with `severity`, or `"counts": "aside"` with `aside`. The field of the
+/// other variant is absent, not null.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(tag = "counts", rename_all = "snake_case")]
+pub enum CountOut {
+    /// It counts, at this strength.
+    Fails {
+        /// `warn` or `error`.
+        severity: SeverityOut,
+    },
+    /// It is set aside, because a decision went against the document.
+    Aside {
+        /// `denied`, `deprecated` or `retired`.
+        aside: AsideOut,
+    },
+}
+
+impl From<&LinkFaultCount> for CountOut {
+    fn from(count: &LinkFaultCount) -> Self {
+        match count {
+            LinkFaultCount::Fails(severity) => Self::Fails {
+                severity: (*severity).into(),
+            },
+            LinkFaultCount::Aside(status) => Self::Aside {
+                aside: (*status).into(),
+            },
+        }
+    }
+}
+
+/// Where the row of a document says a link fault: by a notice, or by its cause.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum RowTellerOut {
+    /// By `row.notices`.
+    Notice,
+    /// By the cause of the approval (`links_changed`, or the edge cause).
+    Cause,
+}
+
+impl From<RowTeller> for RowTellerOut {
+    fn from(teller: RowTeller) -> Self {
+        match teller {
+            RowTeller::Notice => Self::Notice,
+            RowTeller::Cause => Self::Cause,
+        }
+    }
+}
+
+/// What a notice says of strength, as one value so that no key is written twice and
+/// the field of a variant cannot be set on the other: the `severity` a cover notice has
+/// (null when it has none, as every other kind), or the one [`CountOut`] of a link that
+/// cannot be followed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(untagged)]
+pub enum NoticeCount {
+    /// A notice of a cover, or of no strength: `{"severity": ...}`, null when none.
+    Cover {
+        /// `warn` or `error` for `not_covered` and `exempt`; null otherwise.
+        severity: Option<SeverityOut>,
+    },
+    /// A link that cannot be followed: `{"counts": "fails", "severity"}` or
+    /// `{"counts": "aside", "aside"}`.
+    Link(CountOut),
+}
+
+impl NoticeCount {
+    /// The strength of a notice of a cover, or none.
+    pub fn cover(severity: Option<SeverityOut>) -> Self {
+        Self::Cover { severity }
+    }
+}
+
+impl From<&LinkFaultCount> for NoticeCount {
+    fn from(count: &LinkFaultCount) -> Self {
+        Self::Link(count.into())
+    }
+}
 
 /// A cause of an approval that does not hold.
 #[derive(Debug, Serialize, JsonSchema)]
@@ -52,14 +188,20 @@ pub struct CauseOut {
 /// Something worth knowing that changes no freshness.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct NoticeOut {
-    /// What kind (`informs_not_fresh`, `informs_unresolved`, `upstream_expired`,
+    /// What kind (`informs_not_fresh`, `informs_unresolved`, `depends_unresolved`,
+    /// `replaces_unresolved`, `upstream_expired`,
     /// `self_same_meaning`, `upstream_same_meaning`, `artifact_same_meaning`,
     /// `not_covered`, `exempt`, `exemption_unneeded`, `exemption_repeated`,
     /// `artifact_absent`, `artifact_unknown`).
     pub kind: &'static str,
-    /// For `not_covered` and `exempt`, how strongly the link expects to reach the
-    /// document: `warn` or `error`; null for any other kind.
-    pub severity: Option<&'static str>,
+    /// For `not_covered` and `exempt`: `severity`, how strongly the link expects to
+    /// reach the document (`warn` or `error`); null for any other kind but a link that
+    /// cannot be followed (`informs_unresolved`, `depends_unresolved`,
+    /// `replaces_unresolved`). For such a link: `counts` `fails` with a `severity`, or
+    /// `counts` `aside` with an `aside`, as `check.unresolved` has them; the field of
+    /// the other is absent, and no key is written twice.
+    #[serde(flatten)]
+    pub count: NoticeCount,
     /// The link; empty for a notice about the document itself.
     pub link: String,
     /// The document it names, if it names one.
@@ -107,7 +249,7 @@ pub struct ExemptOut {
     pub link: String,
     /// How strongly the link expects to reach the documents of its book: `warn` or
     /// `error`.
-    pub severity: &'static str,
+    pub severity: SeverityOut,
     /// The exemption's record id (`judge withdraw` takes it).
     pub exemption: String,
     /// Who declared it.
@@ -453,7 +595,7 @@ impl Namer<'_> {
                 standing: kind,
             } => NoticeOut {
                 kind: "informs_not_fresh",
-                severity: None,
+                count: NoticeCount::cover(None),
                 link: link.to_string(),
                 target: Some(self.doc(*target)),
                 artifact: None,
@@ -464,10 +606,14 @@ impl Namer<'_> {
                 why: None,
                 detail: format!("a document it informs of is {}", standing(*kind)),
             },
-            Notice::InformsUnresolved { link, unresolved } => NoticeOut {
-                kind: "informs_unresolved",
-                severity: None,
-                link: link.to_string(),
+            Notice::LinkUnresolved(fault) => NoticeOut {
+                kind: match fault.means {
+                    Propagation::Depends => "depends_unresolved",
+                    Propagation::Informs => "informs_unresolved",
+                    Propagation::Replaces => "replaces_unresolved",
+                },
+                count: NoticeCount::from(&fault.count),
+                link: fault.link.to_string(),
                 target: None,
                 artifact: None,
                 space: None,
@@ -475,11 +621,11 @@ impl Namer<'_> {
                 declared: Vec::new(),
                 book: None,
                 why: None,
-                detail: unresolved.to_string(),
+                detail: fault.unresolved.to_string(),
             },
             Notice::UpstreamExpired { pin, since } => NoticeOut {
                 kind: "upstream_expired",
-                severity: None,
+                count: NoticeCount::cover(None),
                 link: pin.link().to_string(),
                 target: Some(self.pin(pin)),
                 artifact: None,
@@ -500,7 +646,7 @@ impl Namer<'_> {
                 declared,
             } => NoticeOut {
                 kind: "self_same_meaning",
-                severity: None,
+                count: NoticeCount::cover(None),
                 link: String::new(),
                 target: None,
                 artifact: None,
@@ -515,7 +661,7 @@ impl Namer<'_> {
             },
             Notice::UpstreamSameMeaning { pin, now, declared } => NoticeOut {
                 kind: "upstream_same_meaning",
-                severity: None,
+                count: NoticeCount::cover(None),
                 link: pin.link().to_string(),
                 target: Some(self.pin(pin)),
                 artifact: None,
@@ -532,7 +678,7 @@ impl Namer<'_> {
             },
             Notice::ArtifactSameMeaning { pin, now, declared } => NoticeOut {
                 kind: "artifact_same_meaning",
-                severity: None,
+                count: NoticeCount::cover(None),
                 link: pin.pin().link().to_string(),
                 target: None,
                 artifact: Some(pin.pin().name().to_string()),
@@ -548,7 +694,7 @@ impl Namer<'_> {
             },
             Notice::ArtifactAbsent { link, artifact } => NoticeOut {
                 kind: "artifact_absent",
-                severity: None,
+                count: NoticeCount::cover(None),
                 link: link.to_string(),
                 target: None,
                 artifact: Some(artifact.name().to_string()),
@@ -565,7 +711,7 @@ impl Namer<'_> {
                 why,
             } => NoticeOut {
                 kind: "artifact_unknown",
-                severity: None,
+                count: NoticeCount::cover(None),
                 link: link.to_string(),
                 target: None,
                 artifact: Some(artifact.name().to_string()),
@@ -582,7 +728,7 @@ impl Namer<'_> {
                 severity,
             } => NoticeOut {
                 kind: "not_covered",
-                severity: Some(severity.word()),
+                count: NoticeCount::cover(Some((*severity).into())),
                 link: link.to_string(),
                 target: None,
                 artifact: None,
@@ -602,7 +748,7 @@ impl Namer<'_> {
                 exemption,
             } => NoticeOut {
                 kind: "exempt",
-                severity: Some(severity.word()),
+                count: NoticeCount::cover(Some((*severity).into())),
                 link: link.to_string(),
                 target: None,
                 artifact: None,
@@ -622,7 +768,7 @@ impl Namer<'_> {
                 why,
             } => NoticeOut {
                 kind: "exemption_unneeded",
-                severity: None,
+                count: NoticeCount::cover(None),
                 link: link.to_string(),
                 target: None,
                 artifact: None,
@@ -639,7 +785,7 @@ impl Namer<'_> {
                 exemptions,
             } => NoticeOut {
                 kind: "exemption_repeated",
-                severity: None,
+                count: NoticeCount::cover(None),
                 link: link.to_string(),
                 target: None,
                 artifact: None,

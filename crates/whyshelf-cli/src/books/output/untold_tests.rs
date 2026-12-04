@@ -54,6 +54,7 @@ fn check_of(unknown: Vec<Unknown>) -> BooksCheck {
     BooksCheck::Checked {
         books: Vec::new(),
         health: Health::default(),
+        unresolved: Vec::new(),
         uncovered: Vec::new(),
         absent: Vec::new(),
         unknown,

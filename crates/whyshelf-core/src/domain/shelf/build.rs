@@ -84,11 +84,13 @@ use super::schema::{
     ScalarType, Schema, WithoutFrontMatter,
 };
 
+mod dirs;
 mod drop_names;
 mod keys;
 mod new;
 mod plan;
 
+pub use dirs::{BookDirState, DirAbsent, DirFault, DirFound, NamedRange, RangeReading};
 pub use drop_names::{DropAsk, DropNames, DropProblem};
 pub use keys::Unread;
 use keys::{KeyWriters, LinkSites};
@@ -1861,9 +1863,21 @@ fn written_links(
 struct KeyIndex {
     writers: KeyWriters,
     valid: BTreeMap<DocId, DocHash>,
+    /// The books whose directory is not there, each once, in the order of the
+    /// declaration: the one place the build keeps it, which a link into a book with no
+    /// directory reads ([`KeyIndex::dir_of`]) and [`Shelf::dir_faults`] lists.
+    dirs: Vec<DirFault>,
 }
 
 impl KeyIndex {
+    /// Whether the directory of `book` is there.
+    fn dir_of(&self, book: &BookName) -> BookDirState<'_> {
+        self.dirs
+            .iter()
+            .find(|fault| fault.book() == book)
+            .map_or(BookDirState::There, BookDirState::Absent)
+    }
+
     /// What a key comes to: the one writer's document when it is valid or invalid, the
     /// one writer's file when its identity could not be read, and the identities of
     /// the writers that could be read when there are several.
@@ -1935,7 +1949,15 @@ fn link_state(index: &KeyIndex, kind: &LinkKind, written: &str) -> LinkState {
         Err(problem) => return unresolved(None, UnresolvedWhy::Malformed(problem)),
     };
     match index.writers.writers(&key) {
-        Writers::None => unresolved(Some(key.form), UnresolvedWhy::Missing),
+        // No file writes the key: the book has no directory for a file to be in, or it
+        // has one and no document of it has the key.
+        Writers::None => unresolved(
+            Some(key.form),
+            match index.dir_of(target) {
+                BookDirState::There => UnresolvedWhy::Missing,
+                BookDirState::Absent(fault) => UnresolvedWhy::NoBookDir(fault.dir().clone()),
+            },
+        ),
         Writers::Many(collision) => unresolved(
             Some(key.form),
             UnresolvedWhy::Ambiguous(Box::new(collision)),
@@ -2086,9 +2108,9 @@ impl Shelf {
     ///
     /// A text that is no name is left out here (the build makes it a
     /// [`DocProblem::ArtifactNameInvalid`]); a file under no book writes none.
-    pub fn artifact_asks(schema: &Schema, readings: &[DocReading]) -> ArtifactAsks {
+    pub fn artifact_asks(schema: &Schema, ranges: &[RangeReading]) -> ArtifactAsks {
         let mut asks = ArtifactAsks::new();
-        for reading in readings {
+        for reading in ranges.iter().flat_map(RangeReading::readings) {
             let DocReading::Parsed {
                 origin, entries, ..
             } = reading
@@ -2149,13 +2171,28 @@ impl Shelf {
         }
     }
 
-    /// A shelf from the schema, what an adapter read of the documents, and what the
-    /// adapters answered for the names [`Shelf::artifact_asks`] asked.
+    /// A shelf from the schema, what an adapter read at the directory of each book
+    /// ([`RangeReading`]), and what the adapters answered for the names
+    /// [`Shelf::artifact_asks`] asked.
     ///
-    /// The one place a [`Doc`] is made. It never fails; see the module page for the
-    /// order of the steps. A name written in a link to artifacts with no answer in
-    /// `artifacts` is a name with nothing there.
-    pub fn build(schema: &Schema, readings: Vec<DocReading>, artifacts: &ArtifactReadings) -> Self {
+    /// The one place a [`Doc`] is made, and the one place a [`DirFault`] is: each
+    /// range found [`Missing`](DirFound::Missing) or
+    /// [`NotADirectory`](DirFound::NotADirectory) is one, for the book it was read for,
+    /// and a link into that book that no file writes cannot be followed for that
+    /// reason ([`UnresolvedWhy::NoBookDir`]). A directory that is there and holds no
+    /// file is no fault. It never fails; see the module page for the order of the
+    /// steps. A name written in a link to artifacts with no answer in `artifacts` is a
+    /// name with nothing there.
+    pub fn build(schema: &Schema, ranges: Vec<RangeReading>, artifacts: &ArtifactReadings) -> Self {
+        let mut dirs = Vec::new();
+        let mut readings = Vec::new();
+        for RangeReading { of, found } in ranges {
+            match found {
+                DirFound::Listed(listed) => readings.extend(listed),
+                DirFound::Missing => dirs.push(DirFault::new(&of, DirAbsent::Missing)),
+                DirFound::NotADirectory => dirs.push(DirFault::new(&of, DirAbsent::NotADirectory)),
+            }
+        }
         let mut skipped = Vec::new();
         let mut kept = Vec::with_capacity(readings.len());
         for reading in readings {
@@ -2189,6 +2226,7 @@ impl Shelf {
                 .iter()
                 .map(|(draft, _, _)| (draft.id(), *draft.hash()))
                 .collect(),
+            dirs,
         };
         let docs: BTreeMap<DocId, Doc> = drafts
             .into_iter()
@@ -2284,6 +2322,50 @@ impl Shelf {
     /// they were read.
     pub fn skipped(&self) -> &[SkippedFile] {
         &self.skipped
+    }
+
+    /// The books whose directory is not there, each with why, in the order of the
+    /// declaration: the one place the shelf says it ([`Shelf::build`] makes them).
+    pub fn dir_faults(&self) -> &[DirFault] {
+        &self.index.dirs
+    }
+
+    /// [`Shelf::build`] of the readings of files held as one list, every range listed
+    /// ([`RangeReading::listing`]): what a test that has no directory to read builds
+    /// its shelf with.
+    #[cfg(test)]
+    pub(crate) fn build_listed(
+        schema: &Schema,
+        readings: Vec<DocReading>,
+        artifacts: &ArtifactReadings,
+    ) -> Self {
+        Self::build(schema, RangeReading::listing(schema, readings), artifacts)
+    }
+
+    /// The ranges as this shelf was read, with other files in them: each book whose
+    /// directory the shelf holds a [`DirFault`] for as it was found, and every other
+    /// with a listing (the first holding all of `readings`, the others none). What a
+    /// rebuild of this shelf from other readings (`rekey` holds a plan against one) is
+    /// given, so that only the files can differ; the directories are not read again.
+    pub fn reread(&self, readings: Vec<DocReading>) -> Vec<RangeReading> {
+        let mut held = Some(readings);
+        self.schema
+            .ranges()
+            .into_iter()
+            .map(|of| match self.dir_of(of.book()) {
+                BookDirState::Absent(fault) => RangeReading {
+                    found: fault.why().into(),
+                    of,
+                },
+                BookDirState::There => RangeReading::listed(of, held.take().unwrap_or_default()),
+            })
+            .collect()
+    }
+
+    /// Whether the directory of `book` is there: the one answer a link into a book
+    /// reads, and the one the answers are told by.
+    pub fn dir_of(&self, book: &BookName) -> BookDirState<'_> {
+        self.index.dir_of(book)
     }
 
     /// What a key in a book comes to.
@@ -2718,6 +2800,8 @@ fn origins_but(
 mod artifact_tests;
 #[cfg(test)]
 mod comparison_tests;
+#[cfg(test)]
+mod dirs_tests;
 #[cfg(test)]
 mod empty_tests;
 #[cfg(test)]

@@ -81,9 +81,79 @@ fn init_with_no_document_writes_the_declaration_alone() {
     }))
     .unwrap();
     assert!(done.docs.is_empty());
-    assert!(done.files.is_empty());
+    // No document, so each book's directory is made by a keep file.
+    assert_eq!(
+        done.files,
+        [path("findings/.gitkeep"), path("specs/.gitkeep")]
+    );
     assert_eq!(app.ports().declaration_file().as_deref(), Some(TEXT));
     assert_eq!(app.ports().created_count(), 0);
+}
+
+#[test]
+fn init_makes_every_book_directory_and_a_keep_file_where_no_document_goes() {
+    // A finding only: the spec book gets the keep file, the finding book has a
+    // document in its directory and gets none.
+    let mut app = ShelfApp::new(fake());
+    let done = block_on(app.init(InitRequest {
+        declaration: DeclarationText::new(TEXT),
+        files: Vec::new(),
+        docs: vec![doc("finding", "FR-1", &[("title", "a finding")])],
+    }))
+    .unwrap();
+    assert_eq!(done.files, [path("specs/.gitkeep")]);
+    assert_eq!(done.docs.len(), 1);
+    // The keep file is empty, and is never read as a document: the books check clean.
+    let check = block_on(app.books_check()).unwrap();
+    assert!(check.is_clean(), "{check:?}");
+}
+
+#[test]
+fn a_keep_file_is_never_written_over_a_file_that_is_there() {
+    // A `.gitkeep` already there keeps the directory: it is kept as it is, `init`
+    // succeeds and plans no keep file there.
+    let fake = fake();
+    fake.put_file("specs/.gitkeep", b"mine");
+    let mut app = ShelfApp::new(fake);
+    let done = block_on(app.init(InitRequest {
+        declaration: DeclarationText::new(TEXT),
+        files: Vec::new(),
+        docs: vec![doc("finding", "FR-1", &[("title", "a finding")])],
+    }))
+    .unwrap();
+    assert!(done.files.is_empty(), "{:?}", done.files);
+    assert_eq!(done.docs.len(), 1);
+}
+
+#[test]
+fn init_on_directories_that_already_have_a_keep_file_succeeds() {
+    let fake = fake();
+    fake.put_file("findings/.gitkeep", b"");
+    fake.put_file("specs/.gitkeep", b"");
+    let mut app = ShelfApp::new(fake);
+    let done = block_on(app.init(InitRequest {
+        declaration: DeclarationText::new(TEXT),
+        files: Vec::new(),
+        docs: Vec::new(),
+    }))
+    .unwrap();
+    assert!(done.files.is_empty(), "{:?}", done.files);
+    assert_eq!(app.ports().declaration_file().as_deref(), Some(TEXT));
+}
+
+#[test]
+fn something_else_in_the_way_of_a_keep_file_is_still_refused() {
+    // A file where the book's directory should be is in the way of `specs/.gitkeep`.
+    let fake = fake();
+    fake.put_file("specs", b"a file");
+    let mut app = ShelfApp::new(fake);
+    let error = block_on(app.init(InitRequest {
+        declaration: DeclarationText::new(TEXT),
+        files: Vec::new(),
+        docs: vec![doc("finding", "FR-1", &[("title", "a finding")])],
+    }))
+    .unwrap_err();
+    assert!(matches!(error, ShelfError::InTheWay { .. }), "{error:?}");
 }
 
 /// [`request`], with a table beside the documents.

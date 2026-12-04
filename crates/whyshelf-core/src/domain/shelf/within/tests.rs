@@ -231,7 +231,7 @@ mod claim {
     fn a_name_one_end_alone_cannot_tell_is_no_witness_and_is_kept_by_direction() {
         let (docs, ledger) = tested();
         let told = || shelf_with(docs(), &[("tests/a.rs", Some(h("a")))]);
-        let untold = || Shelf::build(&schema(), docs(), &ArtifactReadings::default());
+        let untold = || Shelf::build_listed(&schema(), docs(), &ArtifactReadings::default());
         let change = Change::new((untold(), ledger.clone()), (told(), ledger.clone()));
         let rows = change.rows();
         assert!(rows[1].0.changed(), "the holdings differ by the reading");

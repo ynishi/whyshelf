@@ -240,7 +240,7 @@ fn a_prefixed_key_that_could_be_hexadecimal_is_a_key() {
         prefix: "CAFE".to_owned(),
     };
     let schema = Schema::validate(d, &spaces()).unwrap();
-    let s = Shelf::build(
+    let s = Shelf::build_listed(
         &schema,
         vec![reading(
             "findings/c.md",
@@ -499,7 +499,7 @@ fn a_link_must_be_a_list_of_keys_within_its_cardinality() {
     d[1].links[0].cardinality = Cardinality::AtLeastOne;
     d[0].links[0].cardinality = Cardinality::Optional;
     let schema = Schema::validate(d, &spaces()).unwrap();
-    let s = Shelf::build(
+    let s = Shelf::build_listed(
         &schema,
         vec![
             reading("specs/a.md", 1, "SP-1", &[("title", text("t"))]),
@@ -620,7 +620,7 @@ fn a_problem_found_in_a_file_is_told_without_the_name_of_a_rust_type() {
     let mut d = decls();
     d[1].links[0].cardinality = Cardinality::Optional;
     let schema = Schema::validate(d, &spaces()).unwrap();
-    let s = Shelf::build(
+    let s = Shelf::build_listed(
         &schema,
         vec![
             reading(
@@ -973,7 +973,7 @@ fn moving_a_document_to_another_book_changes_the_hash() {
 fn a_directory_that_is_moved_in_the_schema_moves_its_files_out() {
     let mut d = decls();
     d[0].dir = "findings-v2".to_owned();
-    let moved = Shelf::build(
+    let moved = Shelf::build_listed(
         &Schema::validate(d, &spaces()).unwrap(),
         vec![reading(
             "findings/a.md",

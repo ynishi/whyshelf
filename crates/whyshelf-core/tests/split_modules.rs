@@ -114,6 +114,7 @@ const SPLITS: &[Split] = &[
             "DescriptionProblem",
             "EntryName",
             "Expanded",
+            "FaultSeverity",
             "FieldDecl",
             "FieldEntryDecl",
             "FieldPresence",

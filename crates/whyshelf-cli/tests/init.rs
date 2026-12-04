@@ -304,6 +304,10 @@ fn init_alone_writes_a_declaration_that_checks_clean() {
     assert_eq!(answer["documents"], serde_json::json!([]));
     let declaration = fs::read_to_string(project.0.join(".whyshelf/books.toml")).unwrap();
     assert!(declaration.contains("name = \"note\""));
+    // The book gets no document, so its directory is made by an empty keep file, which
+    // `check` needs (a directory that is not there fails it) and Git keeps.
+    let keep = project.0.join("books/note/.gitkeep");
+    assert_eq!(fs::read(&keep).unwrap(), Vec::<u8>::new());
     let check = project.run(&["check"]);
     assert_eq!(check.status.code(), Some(0));
     assert_eq!(json(&check)["clean"], true);
@@ -380,6 +384,14 @@ fn init_qa_first_checks_clean_with_requirements_listed_and_takes_a_verification_
     );
     let declaration = fs::read_to_string(project.0.join(".whyshelf/books.toml")).unwrap();
     assert!(declaration.contains("count = \"many\""));
+    // The decision book gets no document: its directory is made by a keep file.
+    let keeps: Vec<String> = project
+        .files()
+        .into_keys()
+        .map(|path| path.to_string_lossy().into_owned())
+        .filter(|path| path.ends_with("/.gitkeep"))
+        .collect();
+    assert_eq!(keeps.len(), 1, "{keeps:?}");
 
     let check = project.run(&["check"]);
     assert_eq!(check.status.code(), Some(0), "{}", stderr(&check));

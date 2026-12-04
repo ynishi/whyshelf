@@ -409,7 +409,7 @@ fn what_a_decision_about_an_upstream_is_to_what_stands_on_it_is_read_once() {
         assert_eq!(upstream.stands(), expect.counts, "{what}: stands");
 
         // Why an exemption of it from a link that covers it is unneeded.
-        let covered = Shelf::build(&covering(), now, &ArtifactReadings::new());
+        let covered = Shelf::build_listed(&covering(), now, &ArtifactReadings::new());
         let of = ExemptOf::new(
             docid(1),
             BookName::new("spec").unwrap(),

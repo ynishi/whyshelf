@@ -19,7 +19,7 @@ use whyshelf_core::domain::shelf::artifact::{
 use whyshelf_core::domain::shelf::coverage::{Assessed, LinkCover, NameCover, PartCover};
 use whyshelf_core::domain::shelf::schema::CoverSeverity;
 
-use super::cause::unneeded_word;
+use super::cause::{SeverityOut, unneeded_word};
 use super::map::SelectionOut;
 use super::words::{plural, ran_by, schema_problem};
 use super::{HealthOut, Namer};
@@ -36,7 +36,7 @@ pub struct UncoveredArtifactOut {
     /// The space of the name.
     pub space: String,
     /// How strongly the link expects to reach it: `warn` or `error`.
-    pub severity: &'static str,
+    pub severity: SeverityOut,
     /// What it is of the link's listing: `name` (a name the listing holds, reached by
     /// a document that names it under `link`) or `part` (a part the cover takes
     /// whole, reached by a document that names it under `whole`).
@@ -59,7 +59,7 @@ pub struct ExemptArtifactOut {
     pub link: String,
     /// How strongly the link expects to reach the names of its selection: `warn`
     /// or `error`.
-    pub severity: &'static str,
+    pub severity: SeverityOut,
     /// The exemption's record id (`judge withdraw` takes it).
     pub exemption: String,
     /// Who declared it.
@@ -136,7 +136,7 @@ pub struct CoverLinkOut {
     pub space: String,
     /// How strongly the link expects to reach the names its selection takes: `warn`
     /// or `error`.
-    pub severity: &'static str,
+    pub severity: SeverityOut,
     /// The selection it declares.
     pub selection: SelectionOut,
     /// Whether every name the selection takes is listed: `all`, `partial` (some are
@@ -313,7 +313,7 @@ pub(super) fn cover_link(link: &LinkCover) -> CoverLinkOut {
         book: link.book().to_string(),
         link: link.link().to_string(),
         space: link.space().to_string(),
-        severity: link.severity().word(),
+        severity: link.severity().into(),
         selection: SelectionOut::of(link.selection()),
         completeness: completeness_word(link.completeness()),
         why: completeness_why(link.completeness()),
@@ -340,7 +340,7 @@ pub(super) fn artifact_lists(lists: &ArtifactCoverLists, namer: &Namer<'_>) -> A
                 link: u.link.to_string(),
                 name: u.artifact.name().to_string(),
                 space: u.artifact.space().to_string(),
-                severity: u.severity.word(),
+                severity: u.severity.into(),
                 of: match u.of {
                     UncoveredOf::Name => "name",
                     UncoveredOf::Part { .. } => "part",
@@ -359,7 +359,7 @@ pub(super) fn artifact_lists(lists: &ArtifactCoverLists, namer: &Namer<'_>) -> A
                 space: e.artifact.space().to_string(),
                 book: e.record.of().book().to_string(),
                 link: e.record.of().link().to_string(),
-                severity: e.severity.word(),
+                severity: e.severity.into(),
                 exemption: e.record.id().to_string(),
                 actor: e.record.actor().as_str().to_owned(),
                 ran_by: ran_by(e.record.attribution()),

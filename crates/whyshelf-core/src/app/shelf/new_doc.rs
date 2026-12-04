@@ -59,7 +59,9 @@ use crate::domain::shelf::build::{
     Shelf,
 };
 use crate::domain::shelf::doc::{DocKey, FieldValue, UnresolvedLink};
-use crate::domain::shelf::schema::{BookName, BookSchema, EntryName, FieldType, ScalarType};
+use crate::domain::shelf::schema::{
+    BookName, BookSchema, EntryName, FieldType, Propagation, ScalarType,
+};
 
 use super::ShelfApp;
 use super::error::ShelfError;
@@ -137,8 +139,20 @@ pub struct Created {
     /// Its file, relative to the project root.
     pub file: RelPath,
     /// The keys written in its links that no valid document answers to now, with the
-    /// link: accepted, as the build accepts them.
-    pub unresolved: Vec<(EntryName, UnresolvedLink)>,
+    /// link and what it means: accepted, as the build accepts them
+    /// ([`Doc::unresolved_links`](crate::domain::shelf::doc::Doc::unresolved_links)).
+    pub unresolved: Vec<UnresolvedIn>,
+}
+
+/// A key written in a link of a document that was written, that cannot be followed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnresolvedIn {
+    /// The link.
+    pub link: EntryName,
+    /// What the link means for freshness.
+    pub means: Propagation,
+    /// What was written and why it cannot be followed.
+    pub unresolved: UnresolvedLink,
 }
 
 /// What a run of new documents wrote.

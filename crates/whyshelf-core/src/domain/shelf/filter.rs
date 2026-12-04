@@ -519,7 +519,7 @@ mod tests {
     }
 
     fn shelf_of(readings: Vec<DocReading>) -> Shelf {
-        Shelf::build(&schema(), readings, &Default::default())
+        Shelf::build_listed(&schema(), readings, &Default::default())
     }
 
     fn ask() -> StatusFilterAsk {
@@ -1478,7 +1478,7 @@ mod tests {
         assert!(StatusFilter::new(&some_require, ask_without("owner")).is_ok());
         assert!(StatusFilter::new(&schema(), ask_without("topic")).is_ok());
         // A book that requires it passes nothing, as a valid document always has one.
-        let shelf = Shelf::build(
+        let shelf = Shelf::build_listed(
             &some_require,
             vec![
                 reading(

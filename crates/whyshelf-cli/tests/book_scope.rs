@@ -273,8 +273,15 @@ fn a_link_to_a_key_whose_file_is_excluded_resolves_as_no_document() {
         "---\nid: \"01a1c4f0-0000-7000-8000-000000000003\"\nkey: \"N-3\"\ntitle: \"Links out\"\nsee: [\"N-2\"]\n---\n",
     )
     .unwrap();
+    // The link to a key no document has fails the check (#246), as an `informs` link
+    // too: it is listed with the reason.
     let out = project.run(&["check"]);
-    assert_eq!(out.status.code(), Some(0), "{}", json(&out));
+    assert_eq!(out.status.code(), Some(1), "{}", json(&out));
+    let listed = &json(&out)["unresolved"];
+    assert_eq!(listed.as_array().unwrap().len(), 1, "{listed}");
+    assert_eq!(listed[0]["why"], "missing");
+    assert_eq!(listed[0]["counts"], "fails");
+    assert_eq!(listed[0]["severity"], "error");
     // `N-2` is no document of the book: only N-1 and N-3 are counted.
     assert_eq!(json(&out)["books"][0]["valid"], 2);
     // The link to `N-2` resolves to nothing: no document has the key, exactly as

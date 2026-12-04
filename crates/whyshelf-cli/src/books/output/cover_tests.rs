@@ -133,7 +133,11 @@ fn assessed(severity: CoverSeverity) -> CoverAssessment {
         ]),
         body: "body\n".to_owned(),
     }];
-    let shelf = Shelf::build(&schema, readings, &ArtifactReadings::new());
+    let shelf = Shelf::build(
+        &schema,
+        super::comparison_tests::listed(&schema, readings),
+        &ArtifactReadings::new(),
+    );
     let cover = assess_cover(
         &shelf,
         &Ledger::build(Vec::new(), &Admit::unruled()),
@@ -147,6 +151,7 @@ fn check_with(severity: CoverSeverity) -> BooksCheck {
     BooksCheck::Checked {
         books: Vec::new(),
         health: Health::default(),
+        unresolved: Vec::new(),
         uncovered: vec![Uncovered {
             doc: docid(2),
             key: None,

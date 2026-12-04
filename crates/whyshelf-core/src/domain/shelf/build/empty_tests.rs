@@ -66,7 +66,7 @@ fn schema_with(title: &str, note: &str, tags_required: bool) -> Schema {
 }
 
 fn built(schema: &Schema, readings: Vec<DocReading>) -> Shelf {
-    Shelf::build(schema, readings, &ArtifactReadings::new())
+    Shelf::build_listed(schema, readings, &ArtifactReadings::new())
 }
 
 // ---- a field written with nothing in it ------------------------------------------
@@ -317,9 +317,12 @@ fn an_item_that_says_nothing_is_a_problem_in_a_link_to_artifacts_before_it_is_a_
 fn the_names_of_a_list_with_an_item_that_says_nothing_are_asked_but_not_that_item() {
     let schema = schema();
     let asks = |tests: &[&str]| {
-        Shelf::artifact_asks(&schema, &[sp_testing(2, &[], tests)])
-            .iter()
-            .count()
+        Shelf::artifact_asks(
+            &schema,
+            &RangeReading::listing(&schema, vec![sp_testing(2, &[], tests)]),
+        )
+        .iter()
+        .count()
     };
     assert_eq!(asks(&["tests/a.rs"]), 1);
     // The build judges the other names of the list, so they are asked.

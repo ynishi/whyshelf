@@ -114,7 +114,7 @@ fn covering() -> Schema {
 }
 
 fn shelf_of(schema: &Schema, readings: Vec<DocReading>) -> Shelf {
-    Shelf::build(schema, readings, &ArtifactReadings::new())
+    Shelf::build_listed(schema, readings, &ArtifactReadings::new())
 }
 
 /// A spec `SP-<n>` grounded in these findings.

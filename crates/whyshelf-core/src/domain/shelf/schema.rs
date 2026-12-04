@@ -31,6 +31,7 @@ use crate::domain::words::{Join, Mark, listed};
 use super::artifact::{
     ComparisonProblem, Selection, SelectionChecks, SelectionProblem, Space, SpaceProblem,
 };
+use super::build::NamedRange;
 
 /// What a word of a declaration says: the part of a problem that tells which word
 /// was refused, and the words it could have been.
@@ -1076,12 +1077,17 @@ impl Schema {
         }
     }
 
-    /// The directory and range of every book, in the order of the declaration: what
-    /// a listing of the documents is given.
-    pub fn ranges(&self) -> Vec<BookRange> {
+    /// The directory and range of every book, each with the book it is of, in the
+    /// order of the declaration: what a listing of the documents is given, and gives
+    /// back ([`RangeReading::of`](super::build::RangeReading::of)), so that what is
+    /// found at a directory is told of its book without a lookup.
+    pub fn ranges(&self) -> Vec<NamedRange> {
         self.books
             .values()
-            .map(|book| book.range().clone())
+            .map(|book| NamedRange {
+                book: book.name().clone(),
+                range: book.range().clone(),
+            })
             .collect()
     }
 
@@ -1138,7 +1144,7 @@ pub(super) use key::parse_tail;
 pub use key::{KeyForm, KeyName, KeyPattern, KeyPrefix, KeyProblem, KeyTail, KeyWord, Slug};
 pub use link::{
     ARTIFACT_TARGET, ArtifactCover, ArtifactLinkKind, ArtifactPropagation, Cardinality, CoverDecl,
-    CoverSeverity, DeclaredLink, LinkKind, PartsDecl, PartsProblem, Propagation,
+    CoverSeverity, DeclaredLink, FaultSeverity, LinkKind, PartsDecl, PartsProblem, Propagation,
 };
 pub use name::{
     BookDescription, BookDir, BookName, DescriptionProblem, EntryName, FieldWord, GroupName,

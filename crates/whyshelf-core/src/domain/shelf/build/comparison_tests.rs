@@ -32,7 +32,7 @@ fn each_path_is_asked_with_the_comparisons_of_the_links_that_write_it() {
         spec(2, &["src/a.rs"], &["src/a.rs", "src/b.rs"]),
         spec(3, &["src/c.rs"], &[]),
     ];
-    let asks = Shelf::artifact_asks(&schema, &readings);
+    let asks = Shelf::artifact_asks(&schema, &RangeReading::listing(&schema, readings));
     let slashes = lines(&["//"]);
     let asked: Vec<_> = asks
         .iter()

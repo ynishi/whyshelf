@@ -211,7 +211,7 @@ pub use fmt::{Dropped, FmtReport, LeftAlone, LeftAloneWhy};
 pub use init::{InitFile, InitRequest, Initialized};
 pub use judge::{JudgeRequest, Judgement};
 pub use moved::{MovedPrefix, MovedRequest, PrefixMovedRequest};
-pub use new_doc::{Created, EntryInput, ItemInput, NewDocRequest, NewMany};
+pub use new_doc::{Created, EntryInput, ItemInput, NewDocRequest, NewMany, UnresolvedIn};
 pub use ports::{
     ActorSource, ArtifactSource, BookSchemaSource, Clock, ContentOf, ContentStore, Creation,
     DeclarationText, DeclarationWrite, DocRemove, DocReplace, DocSource, DocWrite, FileRead,

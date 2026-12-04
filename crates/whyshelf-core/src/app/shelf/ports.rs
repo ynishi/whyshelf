@@ -19,7 +19,7 @@
 //! | port | gives the use cases |
 //! |---|---|
 //! | [`BookSchemaSource`] | the declaration of the project, as an adapter read it: the books, the presets and the defaults; and the declaration a text of its format holds, read by the same reader |
-//! | [`DocSource`] | one [`DocReading`] per Markdown file under the directories of the books, the bytes and the [`ContentAddress`] of a document's file now, each file with its bytes and the line of a comment in it ([`FileRead`]), the text of the one form documents are written in from entries ([`Rendered`]), and whether a file may be replaced ([`Replaceable`]) |
+//! | [`DocSource`] | one [`RangeReading`] per book (the range it was asked, and the [`DocReading`] of every Markdown file under its directory, or that the directory is not there or is no directory), the bytes and the [`ContentAddress`] of a document's file now, each file with its bytes and the line of a comment in it ([`FileRead`]), the text of the one form documents are written in from entries ([`Rendered`]), and whether a file may be replaced ([`Replaceable`]) |
 //! | [`LedgerRead`] | the records of the ledger, and the files of it that could not be read as one |
 //! | [`LedgerAppend`] | one record added as a file of its own, never in place of another, with the file's path |
 //! | [`Clock`] | now, as a [`JudgedAt`] |
@@ -73,7 +73,7 @@ use crate::domain::shelf::artifact::{
 };
 #[cfg(doc)]
 use crate::domain::shelf::build::Shelf;
-use crate::domain::shelf::build::{DocReading, FormEntries};
+use crate::domain::shelf::build::{DocReading, FormEntries, NamedRange, RangeReading};
 #[cfg(doc)]
 use crate::domain::shelf::ledger::GoneNames;
 use crate::domain::shelf::ledger::{
@@ -81,7 +81,9 @@ use crate::domain::shelf::ledger::{
     SpaceSuggestions,
 };
 use crate::domain::shelf::placement::Placement;
-use crate::domain::shelf::schema::{BookRange, BuiltinPresets, ShelfDecl};
+#[cfg(doc)]
+use crate::domain::shelf::schema::BookRange;
+use crate::domain::shelf::schema::{BuiltinPresets, ShelfDecl};
 
 use super::error::ShelfError;
 use super::state::{ReadWay, Side};
@@ -201,23 +203,28 @@ pub trait DocSource: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
 
-    /// One reading for every Markdown file the range of one of these books takes
-    /// ([`BookRange::takes`]: under the directory, matching its `include` and none
-    /// of its `exclude`). A file the range does not take is not read at all.
+    /// One [`RangeReading`] for each of these ranges, in their order, each giving back
+    /// the range it was asked ([`RangeReading::of`]) and what was found at its
+    /// directory ([`DirFound`](crate::domain::shelf::build::DirFound)): the readings of
+    /// every Markdown file the range takes ([`BookRange::takes`]: under the directory,
+    /// matching its `include` and none of its `exclude`; a file the range does not take
+    /// is not read at all), or that the directory is not there, or that what is there
+    /// is no directory. A directory that is there and holds no file is listed with no
+    /// reading, which is not a directory that is not there.
     ///
     /// A file whose front matter cannot be read is a
     /// [`DocReading::Unparsed`] (or, when it is a mapping that holds values of kinds
     /// a front matter does not hold, a [`DocReading::Unheld`]), not an error: the
     /// shelf makes it an invalid
     /// document that says why (or leaves it out, when its book skips a file with no
-    /// front matter). A directory that is not there has no file. An error
+    /// front matter). The adapter says only what the tree holds. An error
     /// is for what stops the reading itself (a disk that cannot be read). Every file is
     /// read at `side`.
     fn read_docs(
         &self,
         side: Side,
-        ranges: &[BookRange],
-    ) -> impl Future<Output = Result<Vec<DocReading>, Self::Error>> + Send;
+        ranges: &[NamedRange],
+    ) -> impl Future<Output = Result<Vec<RangeReading>, Self::Error>> + Send;
 
     /// The bytes of the file of a document (relative to the project root) as they
     /// are at `side`, or none when no file is there: what `diff` sets beside the
@@ -246,7 +253,7 @@ pub trait DocSource: Send + Sync {
     fn forms(
         &self,
         side: Side,
-        ranges: &[BookRange],
+        ranges: &[NamedRange],
     ) -> impl Future<Output = Result<Vec<FileRead>, Self::Error>> + Send;
 
     /// The text of a document in the one form its adapter writes (the form

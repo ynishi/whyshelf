@@ -4,14 +4,17 @@
 
 use schemars::JsonSchema;
 use serde::Serialize;
-use whyshelf_core::app::shelf::{Awaiting, BooksCheck, Names};
-use whyshelf_core::domain::shelf::doc::KeyCollision;
+use whyshelf_core::app::shelf::{Awaiting, BooksCheck};
+use whyshelf_core::domain::shelf::doc::{KeyCollision, UnresolvedWhy};
+use whyshelf_core::domain::shelf::freshness::LinkFaultCount;
 use whyshelf_core::domain::shelf::ledger::{SameMeaningEdge, ShortSameMeaning};
-use whyshelf_core::domain::shelf::schema::CoverSeverity;
+use whyshelf_core::domain::shelf::schema::{CoverSeverity, FaultSeverity};
 use whyshelf_core::domain::shelf::untold::untold_causes;
 use whyshelf_core::domain::words::{Join, Mark, listed};
 
-use super::cause::{absent_detail, moved_detail, unneeded_word};
+use super::cause::{
+    CountOut, RowTellerOut, SeverityOut, absent_detail, moved_detail, unneeded_word,
+};
 use super::cover::{
     CoverLinkOut, ExemptArtifactOut, RepeatedArtifactOut, UncoveredArtifactOut,
     UnneededArtifactOut, artifact_lists, cover_link, exemption_lines, warn_lines,
@@ -66,6 +69,12 @@ pub struct BooksCheckOut {
     pub books: Vec<BookOut>,
     /// What is wrong around the documents.
     pub health: Option<HealthOut>,
+    /// Every link of a valid document, of any meaning, that cannot be followed, each
+    /// with where its row says it (`told_by`) and whether it counts (`counts`:
+    /// `fails` at `severity`, or `aside` for a document decided against, as `aside`
+    /// says): as the assessment made them, in its order. An entry that `fails` at
+    /// `error` makes `clean` false ([`BooksCheck::is_clean`]'s rule).
+    pub unresolved: Vec<LinkFaultOut>,
     /// The documents a covering link is expected to reach and does not, each with
     /// the strength of the link; which strength makes `clean` false is
     /// [`BooksCheck::is_clean`]'s rule.
@@ -136,6 +145,66 @@ pub struct BooksCheckOut {
     /// said: it is for a person to decide. Left out when there is none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub collisions: Vec<CollisionOut>,
+}
+
+/// Why a link cannot be followed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum UnresolvedWhyOut {
+    /// The text is not a key in the grammar of the book.
+    Malformed,
+    /// No document of the book has the key.
+    Missing,
+    /// Two or more files of the book write the key.
+    Ambiguous,
+    /// The file that writes the key carries no identity that can be read.
+    NoIdentity,
+    /// The document with the key is invalid.
+    TargetInvalid,
+    /// The directory of the book is not there, so no file could write the key.
+    NoBookDir,
+}
+
+impl From<&UnresolvedWhy> for UnresolvedWhyOut {
+    fn from(why: &UnresolvedWhy) -> Self {
+        match why {
+            UnresolvedWhy::Malformed(_) => Self::Malformed,
+            UnresolvedWhy::Missing => Self::Missing,
+            UnresolvedWhy::NoBookDir(_) => Self::NoBookDir,
+            UnresolvedWhy::Ambiguous(_) => Self::Ambiguous,
+            UnresolvedWhy::NoIdentity(_) => Self::NoIdentity,
+            UnresolvedWhy::TargetInvalid(_) => Self::TargetInvalid,
+        }
+    }
+}
+
+/// A link of a document that cannot be followed.
+///
+/// `counts` is `fails` with a `severity`, or `aside` with an `aside` (the decision
+/// against the document): the field of the other is absent, not null.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct LinkFaultOut {
+    /// The document that holds the link.
+    pub doc: DocRef,
+    /// The link.
+    pub link: String,
+    /// What the link means for freshness: `depends`, `informs` or `replaces`.
+    pub means: &'static str,
+    /// The key as the document wrote it.
+    pub written: String,
+    /// The book the link points into.
+    pub book: String,
+    /// The key it reads as there; null when it is no key.
+    pub key: Option<String>,
+    /// Why it cannot be followed.
+    pub why: UnresolvedWhyOut,
+    /// Whether it counts, with its strength or the decision that set it aside.
+    #[serde(flatten)]
+    pub count: CountOut,
+    /// Where the row of the document says it: by a `notice`, or by its `cause`.
+    pub told_by: RowTellerOut,
+    /// A sentence for a person: the one sentence of a link that cannot be followed.
+    pub detail: String,
 }
 
 /// A key that two or more files write.
@@ -221,11 +290,13 @@ pub struct UncoveredOut {
     /// The link.
     pub link: String,
     /// How strongly the link expects to reach it: `warn` or `error`.
-    pub severity: &'static str,
+    pub severity: SeverityOut,
 }
 
 /// The lines `check` writes on stderr: one per document a covering link of
-/// strength `warn` does not reach, in the order of `uncovered`, then one per cause
+/// strength `warn` does not reach, in the order of `uncovered`, then one per link that
+/// cannot be followed and counts at `warn` (none while every meaning is `error`), in the
+/// order of `unresolved`, then one per cause
 /// of names that cannot be told now, in the order the causes first appear in
 /// `unknown` (the names of one cause are one line, as [`untold_causes`] gathers
 /// them, naming the document or documents that write them; the answer on stdout
@@ -244,6 +315,7 @@ pub struct UncoveredOut {
 /// the check, and the answer is shown. None of them changes the exit.
 pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
     let BooksCheck::Checked {
+        unresolved,
         uncovered,
         unknown,
         absent,
@@ -270,6 +342,20 @@ pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
             format!(
                 "warning: {doc} is reached by no {}.{} (cover = \"warn\")",
                 u.book, u.link
+            )
+        });
+    // A link that cannot be followed and counts at `warn` leaves the check clean, so
+    // it is said here, as such a cover gap is. None while every meaning is `error`.
+    let faults = unresolved
+        .iter()
+        .filter(|told| told.fault.count == LinkFaultCount::Fails(FaultSeverity::Warn))
+        .map(|told| {
+            let doc = names
+                .key_of(told.doc)
+                .map_or_else(|| told.doc.to_string(), ToString::to_string);
+            format!(
+                "warning: {doc} holds the link `{}`: {}",
+                told.fault.link, told.fault.unresolved
             )
         });
     let untold = untold_causes(unknown)
@@ -323,7 +409,8 @@ pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
             if *reinterpretable == 1 { "was" } else { "were" }
         )
     });
-    gaps.chain(untold)
+    gaps.chain(faults)
+        .chain(untold)
         .chain(nothing)
         .chain(moved_away)
         .chain(not_needed)
@@ -449,6 +536,7 @@ pub fn books_check(check: &BooksCheck) -> BooksCheckOut {
             schema_problems: problems.iter().map(schema_problem).collect(),
             books: Vec::new(),
             health: None,
+            unresolved: Vec::new(),
             uncovered: Vec::new(),
             absent: Vec::new(),
             unknown: Vec::new(),
@@ -468,6 +556,7 @@ pub fn books_check(check: &BooksCheck) -> BooksCheckOut {
         BooksCheck::Checked {
             books,
             health,
+            unresolved,
             uncovered,
             absent,
             unknown,
@@ -507,7 +596,22 @@ pub fn books_check(check: &BooksCheck) -> BooksCheckOut {
                             .collect(),
                     })
                     .collect(),
-                health: Some(Namer(&Names::default()).health(health)),
+                health: Some(namer.health(health)),
+                unresolved: unresolved
+                    .iter()
+                    .map(|told| LinkFaultOut {
+                        doc: namer.doc(told.doc),
+                        link: told.fault.link.to_string(),
+                        means: told.fault.means.word(),
+                        written: told.fault.unresolved.written().to_owned(),
+                        book: told.fault.unresolved.book().to_string(),
+                        key: told.fault.unresolved.key().map(ToString::to_string),
+                        why: told.fault.unresolved.why().into(),
+                        count: (&told.fault.count).into(),
+                        told_by: told.row.into(),
+                        detail: told.fault.unresolved.to_string(),
+                    })
+                    .collect(),
                 uncovered: uncovered
                     .iter()
                     .map(|u| UncoveredOut {
@@ -517,7 +621,7 @@ pub fn books_check(check: &BooksCheck) -> BooksCheckOut {
                         },
                         book: u.book.to_string(),
                         link: u.link.to_string(),
-                        severity: u.severity.word(),
+                        severity: u.severity.into(),
                     })
                     .collect(),
                 absent: absent
@@ -572,7 +676,7 @@ pub fn books_check(check: &BooksCheck) -> BooksCheckOut {
                         },
                         book: e.record.of().book().to_string(),
                         link: e.record.of().link().to_string(),
-                        severity: e.severity.word(),
+                        severity: e.severity.into(),
                         exemption: e.record.id().to_string(),
                         actor: e.record.actor().as_str().to_owned(),
                         ran_by: ran_by(e.record.attribution()),
