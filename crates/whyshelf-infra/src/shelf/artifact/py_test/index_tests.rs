@@ -1,0 +1,559 @@
+//! Tests of the index of the tests of a Python file: what is a test, a class and a
+//! level, and what may make a test.
+
+use super::super::lex::lex;
+use super::super::name::Ident;
+use super::super::text;
+use super::*;
+
+/// The index of `src`.
+fn index(src: &str) -> Index {
+    Index::of(&lex(src).unwrap())
+}
+
+/// What the segments (the classes, then the function) come to in `src`.
+fn find(src: &str, segments: &[&str]) -> Found {
+    let (function, classes) = segments.split_last().unwrap();
+    index(src).find(&Wanted {
+        classes: classes.iter().map(|c| Ident::new(c).unwrap()).collect(),
+        function: Ident::new(function).unwrap(),
+    })
+}
+
+/// The text of a test that is there.
+fn text_of(src: &str, segments: &[&str]) -> String {
+    match find(src, segments) {
+        Found::Text(spans) => text::of(&lex(src).unwrap(), &spans),
+        other => panic!("{segments:?}: {other:?}"),
+    }
+}
+
+fn is_there(src: &str, segments: &[&str]) -> bool {
+    matches!(find(src, segments), Found::Text(_))
+}
+
+fn makers_of(src: &str, segments: &[&str]) -> Makers {
+    match find(src, segments) {
+        Found::CannotTell(makers) => makers,
+        other => panic!("{segments:?}: {other:?}"),
+    }
+}
+
+fn maker(line: u32, column: u32, text: &str) -> Maker {
+    Maker {
+        line,
+        column,
+        text: text.to_owned(),
+    }
+}
+
+#[test]
+fn a_function_that_starts_with_test_on_a_level_is_a_test() {
+    let src = "def helper():\n    pass\n\ndef test_a():\n    assert 1\n\nasync def test_b():\n    pass\n\ndef testing():\n    pass\n\ndef Test_c():\n    pass\n";
+    assert!(is_there(src, &["test_a"]));
+    assert!(is_there(src, &["test_b"]));
+    assert!(is_there(src, &["testing"]));
+    assert_eq!(find(src, &["helper"]), Found::Absent);
+    assert_eq!(find(src, &["Test_c"]), Found::Absent);
+    assert_eq!(find(src, &["missing"]), Found::Absent);
+}
+
+#[test]
+fn a_class_that_starts_with_test_is_a_level_and_classes_nest() {
+    let src = "class TestA:\n    def test_x(self):\n        pass\n\n    def helper(self):\n        pass\n\n    class TestInner:\n        def test_y(self):\n            pass\n\nclass Helper:\n    def test_z(self):\n        pass\n";
+    assert!(is_there(src, &["TestA", "test_x"]));
+    assert!(is_there(src, &["TestA", "TestInner", "test_y"]));
+    assert_eq!(find(src, &["TestA", "helper"]), Found::Absent);
+    assert_eq!(find(src, &["TestA", "test_y"]), Found::Absent);
+    // A class that is not a test class by name and has no base holds no test.
+    assert_eq!(find(src, &["Helper", "test_z"]), Found::Absent);
+    assert_eq!(find(src, &["Missing", "test_z"]), Found::Absent);
+}
+
+#[test]
+fn the_blocks_of_a_level_are_read_and_a_function_body_is_not() {
+    let src = "import sys\n\nif sys.platform == 'linux':\n    def test_linux():\n        pass\nelse:\n    def test_other():\n        pass\n\ntry:\n    def test_try():\n        pass\nexcept ImportError:\n    def test_except():\n        pass\nfinally:\n    def test_finally():\n        pass\n\nwith open('f') as f:\n    def test_with():\n        pass\n\nfor i in range(3):\n    def test_for():\n        pass\n\nwhile False:\n    def test_while():\n        pass\n\nmatch x:\n    case 1:\n        def test_case():\n            pass\n\ndef outer():\n    def test_inner():\n        pass\n\nclass Plain:\n    def test_in_plain(self):\n        pass\n\nlambda: None\n";
+    for name in [
+        "test_linux",
+        "test_other",
+        "test_try",
+        "test_except",
+        "test_finally",
+        "test_with",
+        "test_for",
+        "test_while",
+        "test_case",
+    ] {
+        assert!(is_there(src, &[name]), "{name}");
+    }
+    assert_eq!(find(src, &["test_inner"]), Found::Absent);
+    assert_eq!(find(src, &["Plain", "test_in_plain"]), Found::Absent);
+}
+
+#[test]
+fn an_inline_body_and_a_one_line_header_are_read() {
+    let src = "if True: pass\ndef test_a(): return 1\nclass TestB: x = 1\nclass TestC:\n    def test_c(self): pass\n";
+    assert_eq!(text_of(src, &["test_a"]), "def test_a ( ) : return 1\n");
+    assert_eq!(find(src, &["TestB", "test_b"]), Found::Absent);
+    assert_eq!(
+        text_of(src, &["TestC", "test_c"]),
+        "def test_c ( self ) : pass\n"
+    );
+}
+
+#[test]
+fn a_fixture_is_no_test_and_other_decorators_stay_part_of_the_test() {
+    let src = "import pytest\n\n@pytest.fixture\ndef test_data():\n    return 1\n\n@fixture(scope='module')\ndef test_more():\n    return 2\n\n@pytest.mark.parametrize('x', [1, 2])\n@pytest.mark.slow\ndef test_param(x):\n    assert x\n\nclass TestK:\n    @staticmethod\n    def test_s():\n        pass\n\n    @classmethod\n    def test_c(cls):\n        pass\n";
+    assert_eq!(find(src, &["test_data"]), Found::Absent);
+    assert_eq!(find(src, &["test_more"]), Found::Absent);
+    assert_eq!(
+        text_of(src, &["test_param"]),
+        "@ pytest . mark . parametrize ( 'x' , [ 1 , 2 ] )\n@ pytest . mark . slow\ndef test_param ( x ) :\n\tassert x\n"
+    );
+    assert!(is_there(src, &["TestK", "test_s"]));
+    assert!(is_there(src, &["TestK", "test_c"]));
+}
+
+#[test]
+fn a_class_with_a_constructor_is_no_test_class_unless_a_trusted_base_makes_it_one() {
+    let src = "import unittest\n\nclass TestPlain:\n    def __init__(self):\n        pass\n    def test_a(self):\n        pass\n\nclass TestNew:\n    def __new__(cls):\n        pass\n    def test_a(self):\n        pass\n\nclass TestCaseWith(unittest.TestCase):\n    def __init__(self, *a):\n        pass\n    def test_a(self):\n        pass\n";
+    assert_eq!(find(src, &["TestPlain", "test_a"]), Found::Absent);
+    assert_eq!(find(src, &["TestNew", "test_a"]), Found::Absent);
+    assert!(is_there(src, &["TestCaseWith", "test_a"]));
+}
+
+#[test]
+fn a_spelling_alone_is_not_trusted_as_a_test_case_the_import_must_bind_it() {
+    let trusted = [
+        "import unittest\nclass Cart(unittest.TestCase):\n    def test_a(self): pass\n",
+        "import unittest as u\nclass Cart(u.TestCase):\n    def test_a(self): pass\n",
+        "import unittest.mock\nclass Cart(unittest.IsolatedAsyncioTestCase):\n    def test_a(self): pass\n",
+        "from unittest import TestCase\nclass Cart(TestCase):\n    def test_a(self): pass\n",
+        "from unittest import TestCase as T\nclass Cart(T):\n    def test_a(self): pass\n",
+        "from unittest import (IsolatedAsyncioTestCase)\nclass Cart(IsolatedAsyncioTestCase):\n    def test_a(self): pass\n",
+        "import unittest\nif True:\n    class Cart(unittest.TestCase):\n        def test_a(self): pass\n",
+    ];
+    for src in trusted {
+        assert!(is_there(src, &["Cart", "test_a"]), "{src}");
+        // A trusted base brings no maker: what is not there is absent.
+        assert_eq!(find(src, &["Cart", "test_b"]), Found::Absent, "{src}");
+    }
+    let untrusted = [
+        "class Cart(unittest.TestCase):\n    def test_a(self): pass\n",
+        "from other import TestCase\nclass Cart(TestCase):\n    def test_a(self): pass\n",
+        "import unittest\nclass Cart(unittest.Other):\n    def test_a(self): pass\n",
+        "from unittest import TestCase\nclass Cart(Other):\n    def test_a(self): pass\n",
+    ];
+    for src in untrusted {
+        // Not a test class by name or by base: its methods may be collected (MayBe), and
+        // a method not found cannot be told.
+        assert!(is_there(src, &["Cart", "test_a"]), "{src}");
+        assert!(
+            matches!(find(src, &["Cart", "test_b"]), Found::CannotTell(_)),
+            "{src}"
+        );
+    }
+}
+
+#[test]
+fn a_class_with_an_untrusted_base_and_no_test_method_is_none() {
+    let src = "class Cart(Base):\n    def helper(self): pass\n\nclass Plain:\n    def test_a(self): pass\n";
+    assert_eq!(find(src, &["Cart", "test_a"]), Found::Absent);
+    assert_eq!(find(src, &["Plain", "test_a"]), Found::Absent);
+}
+
+#[test]
+fn test_false_makes_nothing_a_test_on_its_level_and_true_changes_nothing() {
+    let off =
+        "__test__ = False\n\ndef test_a():\n    pass\n\nclass TestK:\n    def test_b(self): pass\n";
+    assert_eq!(find(off, &["test_a"]), Found::Absent);
+    assert_eq!(find(off, &["TestK", "test_b"]), Found::Absent);
+    let class_off = "def test_a():\n    pass\n\nclass TestK:\n    __test__ = False\n    def test_b(self): pass\n";
+    assert!(is_there(class_off, &["test_a"]));
+    assert_eq!(find(class_off, &["TestK", "test_b"]), Found::Absent);
+    let on = "__test__ = True\n\ndef test_a():\n    pass\n";
+    assert!(is_there(on, &["test_a"]));
+    // Any other value may make tests or unmake them.
+    let other = "__test__ = flag()\n\ndef test_a():\n    pass\n";
+    assert!(is_there(other, &["test_a"]));
+    let found = makers_of(other, &["test_b"]);
+    assert_eq!(found.first, [maker(1, 1, "__test__ = flag ( )")]);
+}
+
+#[test]
+fn twin_defs_of_a_name_are_one_test_their_texts_joined_in_the_order_of_the_file() {
+    let src =
+        "if A:\n    def test_a():\n        return 1\nelse:\n    def test_a():\n        return 2\n";
+    assert_eq!(
+        text_of(src, &["test_a"]),
+        "def test_a ( ) :\n\treturn 1\n\ndef test_a ( ) :\n\treturn 2\n"
+    );
+}
+
+/// A file whose last statement is the one that may make a test.
+fn made_by(line: &str) -> Makers {
+    makers_of(
+        &format!("def test_a():\n    pass\n\n{line}\n"),
+        &["test_missing"],
+    )
+}
+
+#[test]
+fn what_makes_a_test_is_a_maker_with_its_place_and_its_tokens_as_written() {
+    // A star import.
+    assert_eq!(
+        made_by("from helpers import *").first,
+        [maker(4, 1, "from helpers import *")]
+    );
+    // A name that starts like a test, bound otherwise than by `def` or `class`.
+    assert_eq!(
+        made_by("from helpers import test_shared").first,
+        [maker(4, 1, "from helpers import test_shared")]
+    );
+    // The four chains of the design: each may make a test.
+    assert_eq!(
+        made_by("sys.modules[__name__].__dict__[\"test_x\"] = f").first,
+        [maker(
+            4,
+            1,
+            "sys . modules [ __name__ ] . __dict__ [ \"test_x\" ] = f"
+        )]
+    );
+    assert_eq!(
+        made_by("setattr(sys.modules[__name__], \"test_y\", f)").first,
+        [maker(
+            4,
+            1,
+            "setattr ( sys . modules [ __name__ ] , \"test_y\" , f )"
+        )]
+    );
+    assert_eq!(
+        made_by("globals()[\"test_z\"] = f").first,
+        [maker(4, 1, "globals ( ) [ \"test_z\" ] = f")]
+    );
+    assert_eq!(
+        made_by("vars()[n] = f").first,
+        [maker(4, 1, "vars ( ) [ n ] = f")]
+    );
+}
+
+#[test]
+fn a_chain_is_harmless_only_when_its_first_name_is_and_none_of_its_links_is_harmful() {
+    // The two harmless calls of the design, by name: the file is told, nothing may
+    // make a test.
+    for harmless in ["sys.path.insert(0, d)", "pytest.importorskip(\"x\")"] {
+        let src = format!("{harmless}\n\ndef test_a():\n    pass\n");
+        assert_eq!(find(&src, &["test_missing"]), Found::Absent, "{harmless}");
+        assert!(index(&src).tests().makers.is_empty(), "{harmless}");
+    }
+    let chain = |head: &str, links: Vec<Link>| Chain {
+        statement: maker(1, 1, "x"),
+        head: head.to_owned(),
+        links,
+    };
+    let attribute = |name: &str| Link::Attribute(name.to_owned());
+    for head in HARMLESS {
+        assert_eq!(
+            chain_is_harmless(&chain(head, vec![attribute("a"), Link::Call])),
+            Harmless::Yes,
+            "{head}"
+        );
+    }
+    assert_eq!(
+        chain_is_harmless(&chain("other", vec![Link::Call])),
+        Harmless::MayMake(maker(1, 1, "x"))
+    );
+    for link in HARMFUL_LINKS {
+        for links in [
+            vec![attribute(link)],
+            vec![attribute("a"), attribute(link), Link::Call],
+            vec![Link::Subscript(Subscript::Literal((*link).to_owned()))],
+        ] {
+            assert_eq!(
+                chain_is_harmless(&chain("sys", links.clone())),
+                Harmless::MayMake(maker(1, 1, "x")),
+                "{link}: {links:?}"
+            );
+        }
+        assert_eq!(
+            chain_is_harmless(&chain(link, vec![Link::Call])),
+            Harmless::MayMake(maker(1, 1, "x")),
+            "{link}"
+        );
+    }
+    assert_eq!(
+        chain_is_harmless(&chain(
+            "os",
+            vec![
+                attribute("environ"),
+                Link::Subscript(Subscript::Literal("HOME".to_owned()))
+            ]
+        )),
+        Harmless::Yes
+    );
+}
+
+#[test]
+fn a_statement_that_calls_or_stores_through_a_chain_is_looked_at_and_others_are_not() {
+    // Each of these may make a test.
+    for src in [
+        "make_tests()",
+        "a.b[c](d)",
+        "a.b[c] = 1",
+        "a.b += 1",
+        "del a.b[c]",
+        "a, b.c = 1, 2",
+        "x = y = z.w = 1",
+        "[register(t) for t in ts]",
+        "(yield_tests())",
+        "if x: register()",
+    ] {
+        let src = format!("def test_a():\n    pass\n\n{src}\n");
+        assert!(
+            matches!(find(&src, &["test_missing"]), Found::CannotTell(_)),
+            "{src}"
+        );
+    }
+    // None of these does: a call inside an expression or a body, and plain bindings.
+    for src in [
+        "x = make()",
+        "x, y = 1, 2",
+        "x: int = 3",
+        "x: int",
+        "pass",
+        "\"a docstring\"",
+        "def helper():\n    make_tests()",
+        "class Helper:\n    make_tests()",
+        "lambda: make_tests()",
+        "for i in range(3):\n    pass",
+        "import os, sys",
+        "from os import path",
+        "assert helper()",
+        "global x",
+        "print(\"x\")",
+        "logging.getLogger().setLevel(1)",
+        "warnings.simplefilter(\"ignore\")",
+        "os.environ[\"X\"] = \"1\"",
+        "sys.path = []",
+    ] {
+        let src = format!("def test_a():\n    pass\n\n{src}\n");
+        assert_eq!(find(&src, &["test_missing"]), Found::Absent, "{src}");
+    }
+}
+
+#[test]
+fn a_name_that_starts_like_a_test_bound_otherwise_is_a_maker_for_what_it_may_be() {
+    for (src, function) in [
+        ("import test_helpers\n", true),
+        ("from a import b as test_c\n", true),
+        ("test_cases = []\n", true),
+        ("test_a, test_b = 1, 2\n", true),
+        ("[test_a, test_b] = 1, 2\n", true),
+        ("test_cases += [1]\n", true),
+        ("for test_i in range(3):\n    pass\n", true),
+        ("with open('f') as test_f:\n    pass\n", true),
+        ("try:\n    pass\nexcept E as test_e:\n    pass\n", true),
+        ("if (test_w := 1):\n    pass\n", true),
+        ("test_ann: int = 1\n", true),
+        ("TestAlias = Base\n", false),
+        ("from a import TestOther\n", false),
+    ] {
+        let found = find(src, &["test_missing"]);
+        let class = find(src, &["TestMissing", "test_x"]);
+        if function {
+            assert!(matches!(found, Found::CannotTell(_)), "{src}: {found:?}");
+            assert_eq!(class, Found::Absent, "{src}");
+        } else {
+            assert_eq!(found, Found::Absent, "{src}");
+            assert!(matches!(class, Found::CannotTell(_)), "{src}: {class:?}");
+        }
+    }
+    // Other names bind nothing a test is made of; neither does a store through a chain
+    // of a name or an index inside a subscript.
+    for src in [
+        "contest = 1\n",
+        "x[test_i] = 1\n",
+        "f(test_i)\n",
+        "for i in test_list:\n    pass\n",
+        "x = test_y\n",
+    ] {
+        let found = find(src, &["test_missing"]);
+        if src.starts_with("x[") || src.starts_with("f(") {
+            // A chain store and a call: made by the chain rule, not by the bound name.
+            assert!(matches!(found, Found::CannotTell(_)), "{src}");
+        } else {
+            assert_eq!(found, Found::Absent, "{src}");
+        }
+    }
+}
+
+#[test]
+fn the_makers_show_the_first_few_and_count_the_others() {
+    let calls: String = (1..=8).map(|i| format!("setup_{i}()\n")).collect();
+    let src = format!("def test_a():\n    pass\n\n{calls}");
+    let makers = makers_of(&src, &["test_missing"]);
+    assert_eq!(makers.first.len(), SHOWN);
+    assert_eq!(makers.more, 3);
+    assert_eq!(makers.others(), 7);
+    assert_eq!(makers.first_said(), "`setup_1 ( )` at 4:1");
+    assert_eq!(makers.and_more(), " (and 7 more)");
+    assert_eq!(makers.first[4], maker(8, 1, "setup_5 ( )"));
+    // A text of a statement is cut to the bound with an ellipsis.
+    let long = format!("call({})\n", "a, ".repeat(60));
+    let cut = made_by(long.trim_end());
+    let text = &cut.first[0].text;
+    assert_eq!(text.chars().count(), MAKER_TEXT + 1, "{text:?}");
+    assert!(text.ends_with('…'));
+}
+
+#[test]
+fn a_maker_of_a_level_is_looked_at_only_where_the_test_would_be() {
+    let src = "make_module_tests()\n\nclass TestA:\n    def test_a(self): pass\n\nclass TestB:\n    register()\n    def test_b(self): pass\n";
+    // The module level is on the way to every test.
+    assert!(matches!(
+        find(src, &["TestA", "test_missing"]),
+        Found::CannotTell(_)
+    ));
+    // `TestB`'s own call is on the way to its tests only.
+    let a = makers_of(src, &["TestA", "test_missing"]);
+    assert_eq!(a.first, [maker(1, 1, "make_module_tests ( )")]);
+    let b = makers_of(src, &["TestB", "test_missing"]);
+    assert_eq!(
+        b.first,
+        [
+            maker(1, 1, "make_module_tests ( )"),
+            maker(7, 5, "register ( )")
+        ]
+    );
+    // A test found is there whatever may make others.
+    assert!(is_there(src, &["TestB", "test_b"]));
+}
+
+#[test]
+fn a_test_class_on_the_way_with_an_untrusted_base_a_decorator_or_a_metaclass_may_make_tests() {
+    for (class, plain) in [
+        (
+            "class TestA(Base):\n    def test_a(self): pass\n",
+            "class TestA ( Base )",
+        ),
+        (
+            "@decorate\nclass TestA:\n    def test_a(self): pass\n",
+            "@ decorate",
+        ),
+        (
+            "class TestA(metaclass=Meta):\n    def test_a(self): pass\n",
+            "class TestA ( metaclass = Meta )",
+        ),
+    ] {
+        assert!(is_there(class, &["TestA", "test_a"]), "{class}");
+        let makers = makers_of(class, &["TestA", "test_missing"]);
+        assert_eq!(makers.first.len(), 1, "{class}");
+        assert_eq!(makers.first[0].text, plain, "{class}");
+    }
+    // Plain classes and a keyword that is no metaclass add none.
+    for class in [
+        "class TestA:\n    def test_a(self): pass\n",
+        "class TestA(total=False):\n    def test_a(self): pass\n",
+    ] {
+        assert_eq!(
+            find(class, &["TestA", "test_missing"]),
+            Found::Absent,
+            "{class}"
+        );
+    }
+    // A chain store in its body is on the way to its tests.
+    let store = "class TestA:\n    helper.attr = 1\n    def test_a(self): pass\n";
+    assert!(matches!(
+        find(store, &["TestA", "test_missing"]),
+        Found::CannotTell(_)
+    ));
+}
+
+#[test]
+fn the_listing_has_every_test_of_every_level_that_is_read_and_everything_that_may_make_more() {
+    let src = "def test_a(): pass\n\nclass TestK:\n    def test_b(self): pass\n    class TestN:\n        def test_c(self): pass\n\nclass Helper:\n    def test_h(self): pass\n\nclass Maybe(Base):\n    def test_m(self): pass\n\n@pytest.fixture\ndef test_fix(): pass\n\ndef test_a(): pass\n";
+    let listed = index(src).tests();
+    let mut names: Vec<Vec<&str>> = listed
+        .names
+        .iter()
+        .map(|name| name.iter().map(String::as_str).collect())
+        .collect();
+    names.sort();
+    assert_eq!(
+        names,
+        vec![
+            vec!["Maybe", "test_m"],
+            vec!["TestK", "TestN", "test_c"],
+            vec!["TestK", "test_b"],
+            vec!["test_a"],
+            vec!["test_a"],
+        ]
+    );
+    // The class with a base that is not trusted may be one, and its header says so.
+    assert_eq!(listed.makers.first, [maker(11, 1, "class Maybe ( Base )")]);
+    let none = index("def test_a(): pass\n").tests();
+    assert!(none.makers.is_empty());
+    let off = index("__test__ = False\ndef test_a(): pass\n").tests();
+    assert!(off.names.is_empty());
+}
+
+#[test]
+fn a_file_with_nothing_in_it_is_indexed() {
+    for src in [
+        "",
+        "\n",
+        "# only a comment\n",
+        "\"\"\"doc\"\"\"\n",
+        "pass\n",
+    ] {
+        let listed = index(src).tests();
+        assert!(listed.names.is_empty(), "{src:?}");
+        assert!(listed.makers.is_empty(), "{src:?}");
+    }
+}
+
+#[test]
+fn a_base_of_object_adds_nothing_to_a_class() {
+    let src = "class TestA(object):\n    def test_x(self):\n        pass\n\nclass Plain(object):\n    def test_y(self):\n        pass\n";
+    assert!(is_there(src, &["TestA", "test_x"]));
+    assert_eq!(find(src, &["TestA", "test_missing"]), Found::Absent);
+    assert_eq!(find(src, &["Plain", "test_y"]), Found::Absent);
+    let listed = index(src).tests();
+    assert_eq!(listed.names, vec![vec!["TestA", "test_x"]]);
+    assert!(listed.makers.is_empty());
+}
+
+#[test]
+fn the_bases_of_a_generic_class_are_read_after_its_parameters() {
+    let src = "import unittest\n\nclass Box[T](unittest.TestCase):\n    def test_x(self):\n        pass\n\nclass TestBag[T](Base):\n    def test_y(self):\n        pass\n";
+    assert!(is_there(src, &["Box", "test_x"]));
+    assert_eq!(
+        makers_of(src, &["TestBag", "test_missing"]).first,
+        [maker(7, 1, "class TestBag [ T ] ( Base )")]
+    );
+}
+
+#[test]
+fn a_starred_target_and_a_store_through_a_chain_in_a_target_may_make_a_test() {
+    for src in [
+        "*test_a, b = fs\n",
+        "[globals()['test_a']] = [f]\n",
+        "(mod.test_a, b) = f, 1\n",
+        "for mod.test_a in fs:\n    pass\n",
+        "with cm() as mod.test_a:\n    pass\n",
+        "with (cm() as mod.test_a):\n    pass\n",
+    ] {
+        assert!(
+            matches!(find(src, &["test_a"]), Found::CannotTell(_)),
+            "{src:?}"
+        );
+    }
+    // A harmless chain, and a name bound plainly, stay as they were.
+    for src in [
+        "for x in fs:\n    pass\n",
+        "with open('f') as f:\n    pass\n",
+        "(sys.argv, b) = [], 1\n",
+    ] {
+        assert_eq!(find(src, &["test_a"]), Found::Absent, "{src:?}");
+    }
+}

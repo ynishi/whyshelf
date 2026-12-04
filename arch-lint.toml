@@ -218,6 +218,8 @@ paths = [
     "crates/whyshelf-infra/src/shelf/artifact/rust_test/tree.rs",
     "crates/whyshelf-infra/src/shelf/artifact/targets.rs",
     "crates/whyshelf-infra/src/shelf/artifact/js_test.rs",
+    "crates/whyshelf-infra/src/shelf/artifact/py_test.rs",
+    "crates/whyshelf-infra/src/shelf/artifact/test_listing.rs",
     "crates/whyshelf-infra/src/shelf/artifact/rust_item.rs",
     "crates/whyshelf-infra/src/shelf/artifact/rust_item/lookup.rs",
     "crates/whyshelf-infra/src/shelf/artifact/rust_item/catalog.rs",

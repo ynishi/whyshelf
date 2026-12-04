@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796354406789,
+  "expires": null,
+  "frame": [],
+  "id": "01a23f11-9b94-75a2-afcc-b79d42e49c46",
+  "kind": "decision",
+  "reason": "For #238, after the code review and its fixes and the architecture checks: the py-test space names Python tests by pytest node id and reads the text of each test, decorators to the end of its suite with comments, blank lines and the docstring left out, at interpretation 1; a test it cannot be sure of is told as cannot tell, never absent; rust-test and py-test list their files through one shared listing that alone reads each file and owns the byte bound, with the same answers for rust-test and only the thread of a file of at most 1 MiB changed (walked inline); the lists of spaces and presets the docs show are generated from the one list of the adapters and a test holds them; F-101 says what was found, DEC-127 to DEC-129 how, and V-172 to V-174 name the tests that hold it; the tests the other verifications name pass, so what they verify holds as before",
+  "revision": "4bcd6e0c8901dfc55b31587e669ff18903cc5284",
+  "seen": "sha256:3e10d9ed93589e93ea28853f282f6ca5093acd8f1e5f07d7502d29b0a8586b0a",
+  "seen_address": "ec7ade0cdeb6bc29702153ab248e3d7b61f8e44e",
+  "subject": "01a24c80-5e10-7a01-9c01-1f2e3d4c5b01",
+  "v": 1,
+  "verb": "approve"
+}

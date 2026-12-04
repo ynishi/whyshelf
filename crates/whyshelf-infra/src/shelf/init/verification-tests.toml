@@ -3,7 +3,10 @@ name = "cases"              # depends: the test functions that show it holds, by
 target = "artifact"         # of one makes stale only what names it. The preset reads Rust:
 preset = "test"             # `<file>::<module>::<function>`. For JavaScript or TypeScript write
                             # preset = "js-test" (a name is the file, then the titles of the
-                            # test). In another language leave it unused and name files below.
+                            # test). For Python write preset = "py-test" (a name is the
+                            # file, then the classes and the function: pytest's node id
+                            # without its [parameters]). In another language leave it
+                            # unused and name files below.
 [[book.link]]
 name = "tests"              # depends: files that are evidence as a whole (a script, a fixture,
 target = "artifact"         # a test no preset reads by name), by path; any edit of their code

@@ -1,0 +1,80 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:1106d71c503d46b8b42dc5bf44f7d798cc25711fb98912b97190e86e3dc88e11",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_cover_of_cases_lists_each_python_test_no_verification_names",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ee7aef12e7649b206a9e689f24004799d0cc2c592dfa2966fb0b810fd81b9583",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_test_in_a_file_that_does_not_lex_is_unknown_and_no_approval_stands_on_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3d8c22cb3700fcefd18156edbfd900c1012114e8ee133388e80d6039228b30ec",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_text_out_of_the_grammar_or_with_a_parameter_id_makes_the_verification_invalid",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:00ba1650b6f35fb4d18d7b3504b7b0abe64930bc1b773cb15f257095dffae3ff",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_verification_stands_on_the_text_of_the_python_tests_it_names",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796354710074,
+  "expires": null,
+  "frame": [
+    {
+      "address": "9e8b19f7389416e82ee5a2fa4f76acd69ccba97b",
+      "hash": "sha256:f886ae836880c79b5375a7c1fd2a5f10630ed9381a6390060feed31e5d139f55",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "127"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e11-7a02-9c02-2a3b4c5d6e02"
+    },
+    {
+      "address": "b0d087187bf472b68b4cd9f97e6578d1a9e7780f",
+      "hash": "sha256:269635dd401e66baef6576a368be6b7034ecd61e965df293d17a52c85c179a3b",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "128"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e12-7a03-9c03-3b4c5d6e7f03"
+    }
+  ],
+  "id": "01a23f15-e110-77aa-8ffb-79dee1abeaf9",
+  "kind": "decision",
+  "reason": "For #238, after the code review and its fixes and the architecture checks: the py-test space names Python tests by pytest node id and reads the text of each test, decorators to the end of its suite with comments, blank lines and the docstring left out, at interpretation 1; a test it cannot be sure of is told as cannot tell, never absent; rust-test and py-test list their files through one shared listing that alone reads each file and owns the byte bound, with the same answers for rust-test and only the thread of a file of at most 1 MiB changed (walked inline); the lists of spaces and presets the docs show are generated from the one list of the adapters and a test holds them; F-101 says what was found, DEC-127 to DEC-129 how, and V-172 to V-174 name the tests that hold it; the tests the other verifications name pass, so what they verify holds as before",
+  "revision": "4bcd6e0c8901dfc55b31587e669ff18903cc5284",
+  "seen": "sha256:8ae2b5c254bfd35f05d9957919f750fc7db88958de1976d84f24883cfc07ae93",
+  "seen_address": "d5c34593987b3ad636bdbc942d6c0896adeab1b9",
+  "subject": "01a24c80-5e16-7a07-9c07-7f8a9b0c1d07",
+  "v": 1,
+  "verb": "approve"
+}

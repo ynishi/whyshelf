@@ -6,16 +6,20 @@
 //! answers for a space with none. What is here is the list and the two matches that
 //! hand an ask to the adapter at a number, whatever its type. An adapter is added by
 //! a variant of [`Adapter`], an arm of each match, a variant of [`SpacesError`], and a
-//! place in [`Registry::of_project`].
+//! place in [`Registry::of_tree`], the one list of the adapters of a project.
 //!
 //! [`Spaces`]: whyshelf_core::app::shelf::Spaces
 //! [`SpaceAdapter`]: whyshelf_core::app::shelf::SpaceAdapter
 
+use std::path::PathBuf;
+
 use whyshelf_core::app::shelf::{AsyncVisit, SpaceRegistry, Visit};
 use whyshelf_core::domain::error::ValueError;
 
+use super::super::state::ProjectTree;
 use super::file::{ArtifactError, FileSpace};
 use super::js_test::{JsTestError, JsTestSpace};
+use super::py_test::{PyTestError, PyTestSpace};
 use super::rust_item::{RustItemError, RustItemSpace};
 use super::rust_test::{RustTestError, RustTestSpace};
 
@@ -32,6 +36,8 @@ pub enum Adapter {
     /// The tests of the JavaScript and TypeScript source of the project
     /// ([`js_test`](super::js_test)).
     JsTest(JsTestSpace),
+    /// The tests of the Python source of the project ([`py_test`](super::py_test)).
+    PyTest(PyTestSpace),
 }
 
 impl Adapter {
@@ -42,6 +48,7 @@ impl Adapter {
             Self::RustItem(items) => visit.visit(items),
             Self::RustTest(tests) => visit.visit(tests),
             Self::JsTest(tests) => visit.visit(tests),
+            Self::PyTest(tests) => visit.visit(tests),
         }
     }
 
@@ -52,6 +59,7 @@ impl Adapter {
             Self::RustItem(items) => visit.visit(items).await,
             Self::RustTest(tests) => visit.visit(tests).await,
             Self::JsTest(tests) => visit.visit(tests).await,
+            Self::PyTest(tests) => visit.visit(tests).await,
         }
     }
 }
@@ -71,6 +79,9 @@ pub enum SpacesError {
     /// The adapter of the space `js-test`.
     #[error(transparent)]
     JsTest(#[from] JsTestError),
+    /// The adapter of the space `py-test`.
+    #[error(transparent)]
+    PyTest(#[from] PyTestError),
     /// The domain refused a reason the dispatch gave (a bug if it ever happens: the
     /// reason is never blank).
     #[error("the domain refused a reason of the artifact source")]
@@ -84,21 +95,20 @@ pub struct Registry {
 }
 
 impl Registry {
-    /// The adapters of a project at its root: the files under it, the items of its
-    /// Rust crates, the test functions of its Rust source, and the tests of its
-    /// JavaScript and TypeScript source.
-    pub fn of_project(
-        files: FileSpace,
-        rust_items: RustItemSpace,
-        rust_tests: RustTestSpace,
-        js_tests: JsTestSpace,
-    ) -> Self {
+    /// The adapters of a project whose files `tree` reads, at `root`: the files under
+    /// it, the items of its Rust crates (their docs under `cargo_target_dir` when it
+    /// is declared), the test functions of its Rust source, the tests of its
+    /// JavaScript and TypeScript source, and the tests of its Python source. The one
+    /// place the adapters are listed: the composition root and the docs lists both
+    /// take them from here.
+    pub fn of_tree(tree: ProjectTree, root: PathBuf, cargo_target_dir: Option<PathBuf>) -> Self {
         Self {
             adapters: vec![
-                Adapter::File(files),
-                Adapter::RustItem(rust_items),
-                Adapter::RustTest(rust_tests),
-                Adapter::JsTest(js_tests),
+                Adapter::File(FileSpace::on(tree.clone(), root)),
+                Adapter::RustItem(RustItemSpace::on(tree.clone(), cargo_target_dir)),
+                Adapter::RustTest(RustTestSpace::on(tree.clone())),
+                Adapter::JsTest(JsTestSpace::on(tree.clone())),
+                Adapter::PyTest(PyTestSpace::on(tree)),
             ],
         }
     }
@@ -143,7 +153,8 @@ mod tests {
     };
     use whyshelf_core::domain::shelf::ledger::PATH_ONLY_SPACE;
 
-    use super::super::{file, js_test, rust_item, rust_test};
+    use super::super::super::state::files::FileStates;
+    use super::super::{file, js_test, py_test, rust_item, rust_test};
     use super::*;
 
     fn space(text: &str) -> Space {
@@ -154,24 +165,25 @@ mod tests {
         ArtifactName::new(text).unwrap()
     }
 
-    fn of_project(root: &std::path::Path) -> Spaces<Registry> {
-        Spaces::new(Registry::of_project(
-            FileSpace::new(root.to_path_buf()),
-            RustItemSpace::new(root.to_path_buf(), None),
-            RustTestSpace::new(root.to_path_buf()),
-            JsTestSpace::new(root.to_path_buf()),
+    /// The adapters of a project at `root`, as the composition root lists them.
+    fn of_tree(root: &std::path::Path) -> Spaces<Registry> {
+        Spaces::new(Registry::of_tree(
+            ProjectTree::files(FileStates::new(root.to_path_buf())),
+            root.to_path_buf(),
+            None,
         ))
         .unwrap()
     }
 
     #[test]
-    fn the_four_adapters_of_a_project_name_four_spaces_and_six_presets() {
-        let source = of_project(std::path::Path::new("."));
+    fn the_adapters_of_a_project_name_their_spaces_and_presets() {
+        let source = of_tree(std::path::Path::new("."));
         assert_eq!(
             source.spaces(),
             BTreeSet::from([
                 space("file"),
                 space("js-test"),
+                space("py-test"),
                 space("rust-item"),
                 space("rust-test")
             ])
@@ -180,8 +192,8 @@ mod tests {
         presets.extend(rust_item::presets());
         presets.extend(rust_test::presets());
         presets.extend(js_test::presets());
+        presets.extend(py_test::presets());
         assert_eq!(source.presets(), presets);
-        assert_eq!(presets.len(), 6);
     }
 
     #[tokio::test]
@@ -190,7 +202,7 @@ mod tests {
         tokio::fs::write(dir.path().join("a.rs"), "one\n")
             .await
             .unwrap();
-        let source = of_project(dir.path());
+        let source = of_tree(dir.path());
         let mut asks = ArtifactAsks::new();
         asks.ask(space("file"), name("a.rs"), Comparison::Bytes);
         asks.ask(space("rust-test"), name("a.rs"), Comparison::Bytes);
@@ -216,7 +228,7 @@ mod tests {
 
     #[test]
     fn a_record_written_before_spaces_names_a_space_the_files_answer_for() {
-        let source = of_project(std::path::Path::new("."));
+        let source = of_tree(std::path::Path::new("."));
         let old = Space::new(PATH_ONLY_SPACE).unwrap();
         assert!(source.spaces().contains(&old));
     }

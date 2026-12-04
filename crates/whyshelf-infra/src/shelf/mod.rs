@@ -113,9 +113,6 @@ use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec, TextLiteral};
 use whyshelf_core::domain::shelf::artifact::ContentAddress;
 
 use artifact::file::FileSpace;
-use artifact::js_test::JsTestSpace;
-use artifact::rust_item::RustItemSpace;
-use artifact::rust_test::RustTestSpace;
 use artifact::{ArtifactSpaces, Registry};
 use books::BooksToml;
 use docs::MarkdownDocs;
@@ -273,11 +270,10 @@ impl Project {
             ledger: JsonLedger::on(tree.clone(), root.clone(), LEDGER_DIR.into()),
             clock: SystemClock,
             ids: UuidV7Ids,
-            artifacts: Spaces::new(Registry::of_project(
-                FileSpace::on(tree.clone(), root.clone()),
-                RustItemSpace::on(tree.clone(), cargo_target_dir),
-                RustTestSpace::on(tree.clone()),
-                JsTestSpace::on(tree.clone()),
+            artifacts: Spaces::new(Registry::of_tree(
+                tree.clone(),
+                root.clone(),
+                cargo_target_dir,
             ))?,
             files: FileSpace::on(tree, root.clone()),
             git: Git::new(root.clone()),

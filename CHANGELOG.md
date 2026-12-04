@@ -8,6 +8,42 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- The space `py-test` and its preset `py-test` (#238): a Python test is named by
+  its file, the classes around it and its function,
+  `<file>.py::[<Class>::…]<function>` (pytest's node id without the values of its
+  parameters, which are no name: name the function). The adapter runs no program:
+  it reads the file with a lexer of its own (PEP 701 f-strings included, no
+  recursion, no new dependency) and finds the tests by pytest's default discovery
+  (`test*` functions, `Test*` classes, `unittest.TestCase` subclasses bound by an
+  import, `__test__ = False`, fixtures left out). What is compared is the test's own
+  text, its docstring left out; a test not found where something may make one
+  (`from x import *`, a call or a store through a chain that is not harmless, a
+  name that starts with `test` bound otherwise, a base that is not trusted)
+  cannot be told, with the first statement and its place. It lists the tests of the
+  `.py` files a selection takes, so a link to tests may declare a cover, and
+  `doctor` asks it. The rules and the limits are on the page of
+  `whyshelf_infra::shelf::artifact::py_test` and in the manual. The comment of the
+  templates and `whyshelf guide tests` name the preset.
+- In the library (#238): `whyshelf_infra::shelf::artifact::py_test`
+  (`PyTestSpace`, `PyTestError`, `presets`, `PY_TEST_SPACE`, `PY_TEST_PRESET`,
+  `MAX_FILE_BYTES`, `MAX_DEPTH`, `SHOWN`, `MAKER_TEXT`, `TEST_PREFIX`,
+  `CLASS_PREFIX`, `TRUSTED_BASES`, `HARMLESS`, `HARMFUL_LINKS`),
+  `Registry::of_tree`, the one list of the adapters of a project (it replaces
+  `Registry::of_project`), and `Adapter::PyTest` with `SpacesError::PyTest`.
+
+### Changed
+
+- The lists of spaces and presets in the README, the manual and the page of the
+  artifacts are generated from the registry between markers, and the test
+  `crates/whyshelf/tests/doc_lists.rs` holds them to it; `WHYSHELF_BLESS_DOC_LISTS=1`
+  rewrites them (#238).
+- `rust-test` lists through the one listing of the spaces of tests, which reads
+  each file within the bounds and makes the parts; what it answers is unchanged.
+  Only the thread of the work: a file of at most 1 MiB is walked where it is asked
+  for, and a larger one on a blocking thread (#238).
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

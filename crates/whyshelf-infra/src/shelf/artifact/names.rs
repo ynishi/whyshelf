@@ -1,7 +1,7 @@
 //! What the adapters share in answering a move of a prefix
 //! ([`NamePrefixes`](whyshelf_core::app::shelf::NamePrefixes)): a name built under the
 //! new prefix as a name of the space, and the one shape the two spaces of tests
-//! (`rust-test`, `js-test`) answer in, each by its own grammar.
+//! (`rust-test`, `js-test`, `py-test`) answer in, each by its own grammar.
 
 use std::collections::BTreeSet;
 

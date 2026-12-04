@@ -16,6 +16,7 @@ use whyshelf_core::domain::shelf::artifact::{
 
 use super::file::FileSpace;
 use super::js_test::JsTestSpace;
+use super::py_test::PyTestSpace;
 use super::rust_item::RustItemSpace;
 use super::rust_test::RustTestSpace;
 use super::{Adapter, Registry};
@@ -41,6 +42,7 @@ fn ask(in_space: &str, names: &[&str], from: &str, to: &str) -> PrefixAnswers {
         "rust-item" => Adapter::RustItem(RustItemSpace::new(root, None)),
         "rust-test" => Adapter::RustTest(RustTestSpace::new(root)),
         "js-test" => Adapter::JsTest(JsTestSpace::new(root)),
+        "py-test" => Adapter::PyTest(PyTestSpace::new(root)),
         other => panic!("no adapter of the space {other} here"),
     };
     let spaces = Spaces::new(Registry::of_one(adapter)).unwrap();
@@ -660,4 +662,92 @@ fn a_js_prefix_of_another_form_or_none_is_told_as_the_domain_wants() {
         renamed(&answers, "js-test", &names)[0],
         Renamed::Unbuildable(_)
     ));
+}
+
+// The space `py-test`.
+
+#[test]
+fn a_py_test_is_under_the_path_of_its_file_or_its_file_and_its_first_segments() {
+    let names = [
+        "tests/test_a.py::TestCart::test_adds",
+        "tests/test_a.py::test_top",
+        "tests/test_ab.py::TestCart::test_adds",
+        "other/test_a.py::TestCart::test_adds",
+    ];
+    let answers = ask("py-test", &names, "tests/test_a.py", "spec/test_b.py");
+    assert_eq!(
+        renamed(&answers, "py-test", &names),
+        [
+            under("spec/test_b.py::TestCart::test_adds"),
+            under("spec/test_b.py::test_top"),
+            Renamed::Outside,
+            Renamed::Outside,
+        ]
+    );
+    let answers = ask("py-test", &names, "tests", "spec");
+    assert_eq!(
+        renamed(&answers, "py-test", &names),
+        [
+            under("spec/test_a.py::TestCart::test_adds"),
+            under("spec/test_a.py::test_top"),
+            under("spec/test_ab.py::TestCart::test_adds"),
+            Renamed::Outside,
+        ]
+    );
+    // A prefix ends at a segment, never in the middle of one.
+    let answers = ask(
+        "py-test",
+        &names,
+        "tests/test_a.py::TestCart",
+        "tests/test_a.py::TestBasket",
+    );
+    assert_eq!(
+        renamed(&answers, "py-test", &names),
+        [
+            under("tests/test_a.py::TestBasket::test_adds"),
+            Renamed::Outside,
+            Renamed::Outside,
+            Renamed::Outside,
+        ]
+    );
+    let answers = ask(
+        "py-test",
+        &names,
+        "tests/test_a.py::Test",
+        "tests/test_a.py::T",
+    );
+    assert_eq!(
+        renamed(&answers, "py-test", &names),
+        vec![Renamed::Outside; 4]
+    );
+}
+
+#[test]
+fn a_py_prefix_of_another_form_or_none_is_told_as_the_domain_wants() {
+    let names = ["a.py::TestCart::test_adds"];
+    let answers = ask("py-test", &names, "a.py", "a.py::TestCart");
+    assert!(unbuildable_why(&renamed(&answers, "py-test", &names)[0]).contains("another form"));
+    let answers = ask("py-test", &names, "a.py::TestCart", "b.py");
+    assert!(unbuildable_why(&renamed(&answers, "py-test", &names)[0]).contains("another form"));
+    // A file that is no `.py`, an empty segment, a keyword and a parameter id make no
+    // prefix.
+    for from in [
+        "a.txt::TestCart",
+        "a.py::",
+        "a.py::class",
+        "a.py::TestCart::test_x[1]",
+        "../a.py::TestCart",
+    ] {
+        let answers = ask("py-test", &names, from, "b.py::TestCart");
+        assert!(
+            matches!(
+                answers.prefixes_of(&space("py-test")),
+                Some(SpacePrefixes::NotUnder(_))
+            ),
+            "{from}"
+        );
+    }
+    // A new prefix that is no `.py` makes each name unbuildable.
+    let answers = ask("py-test", &names, "a.py", "a.txt");
+    assert!(unbuildable_why(&renamed(&answers, "py-test", &names)[0]).contains("no test name"));
 }

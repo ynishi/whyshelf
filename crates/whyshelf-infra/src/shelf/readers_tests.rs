@@ -43,6 +43,7 @@ use whyshelf_core::domain::shelf::schema::{BookDir, BookRange};
 
 use super::artifact::file::FileSpace;
 use super::artifact::js_test::JsTestSpace;
+use super::artifact::py_test::PyTestSpace;
 use super::artifact::rust_item::{GENERATOR_MARK, RustItemSpace, fixture};
 use super::artifact::rust_test::RustTestSpace;
 use super::books::{BooksError, BooksToml};
@@ -756,6 +757,24 @@ async fn t36_a_js_test_in_a_pipe_cannot_be_told() {
         .await
         .unwrap();
     let why = untold_why(&found[&n("src/a.test.ts::top")], &Comparison::Bytes).unwrap();
+    assert!(why.contains("neither a file"), "{why}");
+}
+
+/// T37: a test named in a pipe, in the space `py-test`, cannot be told; it is not
+/// opened.
+#[cfg(unix)]
+#[tokio::test]
+async fn t37_a_py_test_in_a_pipe_cannot_be_told() {
+    let t = tree().await;
+    if !pipe(&t.root, "src/test_a.py").await {
+        return;
+    }
+    let space = PyTestSpace::new(t.root.clone());
+    let asked = asks(&["src/test_a.py::test_top"], Comparison::Bytes);
+    let found = ends(&t.root.join("src/test_a.py"), space.resolve(&asked))
+        .await
+        .unwrap();
+    let why = untold_why(&found[&n("src/test_a.py::test_top")], &Comparison::Bytes).unwrap();
     assert!(why.contains("neither a file"), "{why}");
 }
 

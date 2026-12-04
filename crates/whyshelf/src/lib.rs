@@ -639,6 +639,50 @@
 //!   tests: ["tests/cart.test.ts::Cart::adds an item"]
 //! ```
 //!
+//! The space `py-test` holds the tests of the project's Python source, each by its
+//! file, the classes around it and its function: `<file>.py::<Class>::…::<function>`,
+//! the file a path of the space `file` ending in `.py` (everything before the first
+//! `::`), then each segment a Python identifier as written, the classes outermost
+//! first, then the function. It is pytest's node id without its parameter part, so a
+//! segment with `[…]` is no name: name the function, which holds every case. A test
+//! is what pytest's default discovery makes one, read from the source: a `def` or
+//! `async def` whose name starts with `test`, on the module level or in the body of a
+//! class whose name starts with `Test` (or whose base is `unittest.TestCase` or
+//! `unittest.IsolatedAsyncioTestCase`, bound by an import), with the blocks of its
+//! compound statements; a class with an `__init__` or a `__new__` of its own is no
+//! test class, `__test__ = False` stops a level, and a function decorated
+//! `@pytest.fixture` is no test. Every `.py` file named or selected is read, whatever
+//! its name (pytest's `python_files` is not applied), and pytest's configuration is
+//! read nowhere. Finding them runs no program: the file is read (at most 16 MiB) and
+//! lexed by whyshelf's own lexer (strings with their prefixes, f-strings and t-strings
+//! as PEP 701 writes them, brackets, indents and fields nested at most 128 deep), and
+//! indexed once however many of its tests are named; no expression is parsed. What is
+//! compared is the test's own text: its decorators, its `def` line and its suite,
+//! comments, blank lines and the docstring left out, one logical line each with the
+//! tabs of its block, strings kept exactly. So an edit of white space, comments, the
+//! docstring or another test changes nothing, an edit of the test's decorators or body
+//! makes the approvals that name it stale, and a test renamed or removed breaks them.
+//! Nothing outside the test counts: an edit of a fixture (`conftest.py`), a helper, an
+//! `import`, `setup_method` or the class around a method leaves it fresh. A file that
+//! cannot be read, is too large or does not lex cannot be told. A test not found where
+//! something on the way may make one (`from x import *`, a name that starts with
+//! `test` bound otherwise than by `def`, a call or a store through a chain that is not
+//! harmless such as `setattr(sys.modules[__name__], …)`, a class with a base that is
+//! not trusted) cannot be told, and an approval of it stays fresh with a notice. It
+//! lists the tests of the files a selection takes, so a link to tests may declare a
+//! cover. The text is made, not stored, so `diff` has nothing to set beside it. The
+//! rules and the limits are on the page of `whyshelf_infra::shelf::artifact::py_test`.
+//! A link to such tests, and a name in it:
+//!
+//! ```text
+//!   [[book.link]]
+//!   name = "tests"
+//!   target = "artifact"
+//!   preset = "py-test"       # space = "py-test", compare = "bytes", means = "depends"
+//!
+//!   tests: ["tests/test_cart.py::TestCart::test_adds"]
+//! ```
+//!
 //! A text that is no name of the link's space makes the document invalid, with a
 //! problem that names the link, the text and why. For each name, its adapter answers
 //! one of four: the thing is there (with its hash), not there, it cannot tell now
@@ -754,16 +798,19 @@
 //!   means = "informs"        # a value the link writes wins over the preset's
 //! ```
 //!
-//! Each adapter offers presets for its own space (the file adapter offers `file`:
-//! `space = "file"`, `compare = "bytes"`, `means = "depends"`, and `code`:
-//! `space = "file"`, `compare = "presence"`, `means = "depends"`; the adapter of Rust
-//! items offers `rustdoc`: `space = "rust-item"`, `compare = "presence"`,
-//! `means = "depends"`, and `rustdoc-promise`: `space = "rust-item"`,
-//! `compare = "lines"`, `means = "depends"`; the adapter of Rust tests offers `test`:
-//! `space = "rust-test"`, `compare = "bytes"`, `means = "depends"`; the adapter of
-//! JavaScript and TypeScript tests offers `js-test`: `space = "js-test"`,
-//! `compare = "bytes"`, `means = "depends"`; the page of
-//! `whyshelf_infra::shelf::artifact` lists them).
+//! Each adapter offers presets for its own space, each with its values (the page of
+//! `whyshelf_infra::shelf::artifact` lists them too; both lists are generated from the
+//! one list of the adapters, and a test holds them to it):
+//!
+//! <!-- whyshelf:presets -->
+//! - `code`: `space = "file"`, `compare = "presence"`, `means = "depends"`
+//! - `file`: `space = "file"`, `compare = "bytes"`, `means = "depends"`
+//! - `js-test`: `space = "js-test"`, `compare = "bytes"`, `means = "depends"`
+//! - `py-test`: `space = "py-test"`, `compare = "bytes"`, `means = "depends"`
+//! - `rustdoc`: `space = "rust-item"`, `compare = "presence"`, `means = "depends"`
+//! - `rustdoc-promise`: `space = "rust-item"`, `compare = "lines"`, `means = "depends"`
+//! - `test`: `space = "rust-test"`, `compare = "bytes"`, `means = "depends"`
+//! <!-- /whyshelf:presets -->
 //!
 //! `code` suits a decision's link to the code that carries it out. Under `file`
 //! every edit of the code would make the decision stale, though the decision is
@@ -1002,7 +1049,7 @@
 //! after one is declared another that moves the same names has nothing under it (or
 //! only what the first did not move), as `judge moved --prefix` then holds it.
 //!
-//! A space that has no way to suggest (`rust-test` and `js-test`) is listed in
+//! A space that has no way to suggest (`rust-test`, `js-test` and `py-test`) is listed in
 //! `cannot_suggest`, and its names with no candidate.
 //!
 //! ## What settles an origin
