@@ -30,20 +30,24 @@ jobs:
     timeout-minutes: 5
     outputs:
       code: ${{ steps.files.outputs.code }}
+      site: ${{ steps.files.outputs.site }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
       # The one list of the files whose change alone needs no `check`. Any
       # other file changed, an empty change, or a base that cannot be read
-      # runs `check`.
+      # runs `check`. `site` is the same for the job `site`: it runs unless
+      # the base can be read, the change is not empty, and no changed file is
+      # one the site depends on (`site_files`).
       - id: files
         env:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          skip='^(\.claude/|docs/|AGENTS\.md$|CHANGELOG\.md$|CONTRIBUTING\.md$|LICENSE-APACHE$|LICENSE-MIT$|PUBLIC_DEVELOPMENT\.md$|README\.md$|SECURITY\.md$)'
+          skip='^(\.claude/|docs/|site/|AGENTS\.md$|CHANGELOG\.md$|CONTRIBUTING\.md$|LICENSE-APACHE$|LICENSE-MIT$|PUBLIC_DEVELOPMENT\.md$|README\.md$|SECURITY\.md$)'
+          site_files='^(site/|Justfile$|\.github/workflows/|\.github/actions/)'
           base=''
           case "$EVENT" in
             # The pull request's merge commit; its first parent is the base it was merged with.
@@ -56,6 +60,7 @@ jobs:
               ;;
           esac
           code=true
+          site=true
           if [ -n "$base" ]; then
             # Both sides of a rename are named; no pipe, so an early exit of
             # grep cannot be read as "every file is in the list".
@@ -63,9 +68,13 @@ jobs:
             if [ -n "$changed" ] && ! grep -qvE "$skip" <<<"$changed"; then
               code=false
             fi
+            if [ -n "$changed" ] && ! grep -qE "$site_files" <<<"$changed"; then
+              site=false
+            fi
           fi
-          printf 'changed:\n%s\ncode=%s\n' "${changed:-}" "$code"
+          printf 'changed:\n%s\ncode=%s\nsite=%s\n' "${changed:-}" "$code" "$site"
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "site=$site" >> "$GITHUB_OUTPUT"
 
   check:
     needs: changes
@@ -88,4 +97,16 @@ jobs:
         with:
           tool: cargo-deny
       - run: just check
+
+  # The site's gate. It is part of this workflow so that it can be a required
+  # check: a job skipped by its condition counts as passed.
+  site:
+    needs: changes
+    if: needs.changes.outputs.site == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/site-tools
+      - run: just site-check
 
