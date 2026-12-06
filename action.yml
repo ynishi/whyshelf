@@ -1,0 +1,223 @@
+name: whyshelf gate
+description: >-
+  Run `whyshelf gate` on the change of a pull request, a merge queue or a push: find
+  the base, fetch the history it needs, write the answer in words to the job summary,
+  and fail when the gate does not pass.
+
+inputs:
+  run:
+    description: >-
+      `true` to install whyshelf and run the gate; `false` to find the base and give
+      it as the outputs `base` and `base-state`, and nothing more.
+    required: false
+    default: "true"
+  version:
+    description: >-
+      The version of whyshelf-cli to install (needed with `install: cargo`).
+    required: false
+    default: ""
+  install:
+    description: >-
+      `cargo` to install whyshelf-cli with `cargo install`; `none` when `whyshelf` is
+      on the PATH already.
+    required: false
+    default: cargo
+  base:
+    description: >-
+      The revision to compare with; empty to find it from the event.
+    required: false
+    default: ""
+  within:
+    description: >-
+      The documents the change is meant for, split at white space, new lines and
+      commas (`DEC-3, REQ-4`). Given, the `Whyshelf-Within` trailers of the commits
+      are not read.
+    required: false
+    default: ""
+  root:
+    description: The project root.
+    required: false
+    default: "."
+
+outputs:
+  base:
+    description: The base found (an object name), or empty.
+    value: ${{ steps.base.outputs.base }}
+  base-state:
+    description: >-
+      `found`; `none` (nothing to compare with: a push of a new branch, an event with
+      no base); or `unfetchable` (the base there should be cannot be fetched).
+    value: ${{ steps.base.outputs.state }}
+  answer:
+    description: The path of the file of the answer of `whyshelf gate`, in JSON.
+    value: ${{ steps.gate.outputs.answer }}
+  exit:
+    description: The exit status of `whyshelf gate`.
+    value: ${{ steps.gate.outputs.exit }}
+
+runs:
+  using: composite
+  steps:
+    # The one owner of the base a change is compared with.
+    - id: base
+      shell: bash
+      env:
+        RUN: ${{ inputs.run }}
+        GIVEN: ${{ inputs.base }}
+        EVENT: ${{ github.event_name }}
+        PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        PR_BASE: ${{ github.event.pull_request.base.sha }}
+        QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
+        BEFORE: ${{ github.event.before }}
+      run: |
+        set -euo pipefail
+        say() {
+          echo "::error::$1"
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then printf '%s\n' "$1" >> "$GITHUB_STEP_SUMMARY"; fi
+        }
+        put() {
+          echo "base=$1" >> "$GITHUB_OUTPUT"
+          echo "state=$2" >> "$GITHUB_OUTPUT"
+        }
+        # The history: with `run: true`, all of HEAD's, so that the parents, the fork
+        # point and every commit's trailers can be read (a shallow checkout would
+        # silently read fewer commits). With `run: false`, none is fetched.
+        if [ "$RUN" = true ] && [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+          git fetch --no-tags --unshallow origin "$(git rev-parse HEAD)"
+        fi
+        # The parents, from the commit object itself, which a shallow checkout has.
+        header="$(git cat-file -p HEAD)"
+        parents="$(sed -n '/^$/q; s/^parent //p' <<<"$header")"
+        first="$(sed -n 1p <<<"$parents")"
+        second="$(sed -n 2p <<<"$parents")"
+        if [ "$RUN" != true ] && [ -n "$first" ] && ! git cat-file -e "$first^{commit}" 2>/dev/null; then
+          say 'the step `base` with `run: false` needs the checkout'"'"'s `fetch-depth: 2` or more'
+          exit 1
+        fi
+        base=''
+        state=none
+        if [ -n "$GIVEN" ]; then
+          base="$GIVEN"
+          state=found
+        else
+          case "$EVENT" in
+            pull_request|pull_request_target)
+              if [ -n "$second" ] && [ "$second" = "$PR_HEAD" ]; then
+                # The merge GitHub checks out: its first parent is the base it was merged on.
+                base="$first"
+                state=found
+              elif [ "$RUN" = true ]; then
+                # The head: compare with the point it left the base.
+                if git cat-file -e "$PR_BASE^{commit}" 2>/dev/null || git fetch --no-tags origin "$PR_BASE"; then
+                  base="$(git merge-base "$PR_BASE" HEAD)"
+                  state=found
+                  echo "::notice::the head was checked out, not the merge: compared with the fork point; what the base branch changed since is not compared, and what lands is not what was checked"
+                else
+                  put '' unfetchable
+                  say "the base of the pull request $PR_BASE could not be fetched, so the fork point cannot be found; check out the merge (the default of actions/checkout), or make the base reachable"
+                  exit 1
+                fi
+              else
+                say 'the step `base` with `run: false` reads the merge GitHub checks out; check out the merge, or use `run: true`'
+                exit 1
+              fi
+              ;;
+            merge_group)
+              base="$QUEUE_BASE"
+              state=found
+              ;;
+            push)
+              if [ -z "$BEFORE" ] || [[ "$BEFORE" =~ ^0+$ ]]; then
+                state=none
+              elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$BEFORE"; then
+                base="$BEFORE"
+                state=found
+              else
+                state=unfetchable
+              fi
+              ;;
+          esac
+        fi
+        put "$base" "$state"
+        if [ "$RUN" = true ] && [ "$state" = unfetchable ]; then
+          say "the base $BEFORE could not be fetched (a push that rewrote the branch can remove it), so the ledger and the documents named cannot be asked about"
+          exit 1
+        fi
+
+    - id: dirs
+      if: inputs.run == 'true' && inputs.install == 'cargo'
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        if [ -z "$VERSION" ]; then
+          echo '::error::give `version`: the version of whyshelf-cli to install'
+          exit 1
+        fi
+        echo "root=$RUNNER_TEMP/whyshelf-cli" >> "$GITHUB_OUTPUT"
+
+    - id: cache
+      if: inputs.run == 'true' && inputs.install == 'cargo'
+      uses: actions/cache@v6
+      with:
+        path: ${{ steps.dirs.outputs.root }}
+        key: whyshelf-cli-${{ inputs.version }}-${{ runner.os }}-${{ runner.arch }}
+
+    # The one way whyshelf is installed. Run in the runner's temporary directory, so
+    # that the project's rust-toolchain.toml is not read.
+    - if: inputs.run == 'true' && inputs.install == 'cargo' && steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: ${{ runner.temp }}
+      env:
+        VERSION: ${{ inputs.version }}
+        ROOT_DIR: ${{ steps.dirs.outputs.root }}
+      run: |
+        set -euo pipefail
+        cargo install whyshelf-cli --locked --version "=$VERSION" --root "$ROOT_DIR"
+
+    - if: inputs.run == 'true' && inputs.install == 'cargo'
+      shell: bash
+      env:
+        ROOT_DIR: ${{ steps.dirs.outputs.root }}
+      run: |
+        set -euo pipefail
+        echo "$ROOT_DIR/bin" >> "$GITHUB_PATH"
+
+    - id: gate
+      if: inputs.run == 'true'
+      shell: bash
+      env:
+        ROOT: ${{ inputs.root }}
+        BASE: ${{ steps.base.outputs.base }}
+        WITHIN: ${{ inputs.within }}
+      run: |
+        set -euo pipefail
+        args=(--root "$ROOT" gate)
+        if [ -n "$BASE" ]; then args+=(--since "$BASE"); fi
+        # Given as written: whyshelf splits it, as it splits a trailer.
+        if [ -n "${WITHIN//[[:space:]]/}" ]; then args+=(--within "$WITHIN"); fi
+        status=0
+        whyshelf "${args[@]}" > "$RUNNER_TEMP/whyshelf-gate.json" 2> "$RUNNER_TEMP/whyshelf-gate.err" || status=$?
+        text="$(jq -r '.text // empty' "$RUNNER_TEMP/whyshelf-gate.json" 2>/dev/null || true)"
+        if [ -n "$text" ]; then
+          printf '%s\n' "$text" >> "$GITHUB_STEP_SUMMARY"
+        else
+          {
+            echo "whyshelf gave no answer to summarize (exit $status)"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/whyshelf-gate.err"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+        fi
+        # What the project wrote is shown in the log with no workflow command in it
+        # taking effect.
+        token="whyshelf-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+        echo "::stop-commands::$token"
+        if [ -n "$text" ]; then printf '%s\n' "$text"; fi
+        cat "$RUNNER_TEMP/whyshelf-gate.err"
+        echo "::$token::"
+        echo "answer=$RUNNER_TEMP/whyshelf-gate.json" >> "$GITHUB_OUTPUT"
+        echo "exit=$status" >> "$GITHUB_OUTPUT"
+        exit "$status"

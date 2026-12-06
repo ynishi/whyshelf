@@ -16,7 +16,9 @@ use whyshelf_core::app::shelf::{
 use whyshelf_core::domain::shelf::artifact::{
     ArtifactKey, ArtifactName, Completeness, ListingPart, PartRead,
 };
-use whyshelf_core::domain::shelf::coverage::{Assessed, LinkCover, NameCover, PartCover};
+use whyshelf_core::domain::shelf::coverage::{
+    Assessed, LinkCover, LinkProblem, NameCover, PartCover,
+};
 use whyshelf_core::domain::shelf::schema::CoverSeverity;
 
 use super::cause::{SeverityOut, unneeded_word};
@@ -256,7 +258,7 @@ fn whole_of(link: &LinkCover) -> Option<Standing<'_>> {
 }
 
 /// The problems of a link, as sentences: none unless it is unsound.
-fn problems_of(link: &LinkCover) -> Vec<String> {
+pub(super) fn problems_of(link: &LinkCover) -> Vec<String> {
     match link.assessed() {
         Assessed::Unsound(problems) => problems.iter().map(ToString::to_string).collect(),
         Assessed::Whole { .. } | Assessed::NotWhole => Vec::new(),
@@ -609,32 +611,42 @@ pub(super) fn warn_lines(lists: &ArtifactCoverLists, links: &[LinkCover]) -> Vec
                 u.link
             )
         });
+    // Which problem a link has is the model's ([`LinkCover::problem`]); here only the
+    // strength is read, and the line written.
     let unsound = links
         .iter()
         .filter(|link| link.severity() == CoverSeverity::Warn)
-        .filter_map(|link| {
-            if matches!(link.assessed(), Assessed::Unsound(_)) {
-                // It fails the check whatever its strength, and the answer is shown.
-                None
-            } else if !link.is_whole() {
-                Some(format!(
-                    "warning: {}.{} cannot say which names it leaves unreached ({})",
-                    link.book(),
-                    link.link(),
-                    link.completeness()
-                ))
-            } else if link.selects_nothing() {
-                Some(format!(
-                    "warning: the selection of {}.{} takes no name in `{}`, so it expects nothing",
-                    link.book(),
-                    link.link(),
-                    link.space()
-                ))
-            } else {
-                None
+        .filter_map(|link| match link.problem() {
+            // It fails the check whatever its strength, and the answer is shown.
+            Some(LinkProblem::Unsound) | None => None,
+            Some(LinkProblem::NotWhole) => Some(format!("warning: {}", not_whole_sentence(link))),
+            Some(LinkProblem::SelectsNothing) => {
+                Some(format!("warning: {}", selects_nothing_sentence(link)))
             }
         });
     gaps.chain(unsound).collect()
+}
+
+/// The sentence of a covering link whose listing is not the whole: the one place it is
+/// written, for the line of `check` on stderr and the `detail` of its fault.
+pub(super) fn not_whole_sentence(link: &LinkCover) -> String {
+    format!(
+        "{}.{} cannot say which names it leaves unreached ({})",
+        link.book(),
+        link.link(),
+        link.completeness()
+    )
+}
+
+/// The sentence of a covering link whose selection takes no name: the one place it is
+/// written, for the line of `check` on stderr and the `detail` of its fault.
+pub(super) fn selects_nothing_sentence(link: &LinkCover) -> String {
+    format!(
+        "the selection of {}.{} takes no name in `{}`, so it expects nothing",
+        link.book(),
+        link.link(),
+        link.space()
+    )
 }
 
 /// The lines `check` writes on stderr about exemptions of artifacts that are no

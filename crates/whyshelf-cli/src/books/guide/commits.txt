@@ -1,0 +1,79 @@
+WHO COMMITS UNDER WHICH NAME
+
+whyshelf can check who committed each record a change adds to the ledger,
+against a map the project commits, .whyshelf/commits.toml. From a base that
+holds the map, a file the change adds to the ledger, and a change of the map
+itself, pass only if an identity the base's map lets write it committed it.
+What cannot be told to have been written so does not pass.
+
+The identity is the email of a commit's author, which whoever commits can
+write. So the map protects a project where:
+
+- the host requires the review of a code owner for every change under
+  .whyshelf/ (the first map, and the ledger before it, are kept by that
+  review alone);
+- an agent commits under its own author identity, never under a person's;
+- .whyshelf/commits.toml is committed, and version control does not leave it
+  out (a rule of .gitignore such as *.toml or .whyshelf/): a clone without it
+  has a gate that asks nothing, and {{check}} says so;
+- .whyshelf and what is in it are no symbolic links: {{check}} says so while
+  the map is there;
+- the checkout of the CI holds the whole history (fetch-depth: 0).
+
+The map:
+
+    keepers = ["ana"]
+
+    [[identity]]
+    id = "ana"
+    emails = ["ana@example.org"]
+    names = ["ana"]
+
+    [[identity]]
+    id = "agent"
+    emails = ["agent@example.org"]
+    names = ["coder"]
+    ran_for = { names = ["ana"], kinds = ["same"] }
+
+names are the actor names an identity writes as itself. ran_for lets it write
+records of those kinds for those actors, naming itself in ran_by. keepers are
+the identities whose commits may change the map.
+
+The gate on a pull request is
+
+    {{gate}}
+
+and the verdict on who committed is in its ledger part, as committed. Run it
+on the result of merging the pull request into the main branch, before it
+lands, with <rev> the head of the main branch (git merge-base origin/main
+HEAD). To see that verdict alone, whyshelf contrast --since <rev>
+--exit-code shows it. A project that lands by squashing runs the gate there
+only, and requires a branch to be up to date before it is merged; a project
+that merges or rebases can also run it on a push to the main branch or in a
+merge queue.
+
+When it fails, the answer says for each file why, in one word;
+whyshelf schema lists the words. What to do, by what happened:
+
+- The committer's email is in no identity of the base's map (a new person,
+  or a new email). A keeper first lands a change that adds the identity, or
+  the email, to .whyshelf/commits.toml; then run the record's change again
+  on the main branch that holds it. Both in one change do not pass: the
+  base's map judges the change.
+- The record names someone the committer may not write as. Have that person
+  commit it, or have a keeper widen the map first.
+- The map changed, and the committer is no keeper. Only a keeper's commits
+  may change the map.
+- No commit of the change wrote what a file holds there, as when the main
+  branch and the pull request both changed .whyshelf/commits.toml.
+  Rebase the pull request onto the main branch.
+- A link or a directory stands where a file is expected. Put a file in its
+  place.
+- The history between the two ends is not all there, or the base is not
+  before the change. Fetch the whole history (fetch-depth: 0) and take the
+  base from git merge-base.
+- The change is not committed yet, or directories were compared. Commit the
+  change and compare commits.
+- The base's map cannot be read. {{check}} keeps such a map from landing;
+  if one landed, a maintainer lifts the protection of the branch, lands the
+  fix, and puts it back.

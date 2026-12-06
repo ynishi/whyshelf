@@ -8,7 +8,7 @@
 use schemars::{JsonSchema, Schema, schema_for};
 use serde::Serialize;
 use serde_json::Value;
-use whyshelf_core::app::shelf::Names;
+use whyshelf_core::app::shelf::{GateReport, Names};
 
 use super::new_lines::NewLineIn;
 
@@ -182,6 +182,7 @@ pub fn schemas() -> SchemasOut {
     put("new --from", schema_for!(NewManyOut));
     put("init", schema_for!(InitOut));
     put("fmt", schema_for!(FmtOut));
+    put("gate", schema_for!(gate::GateOut));
     put("rekey", schema_for!(RekeyOut));
     put("guide", schema_for!(GuideOut));
     put("error", schema_for!(ErrorOut));
@@ -227,6 +228,16 @@ fn versioned_schema(mut schema: Value) -> Value {
     schema
 }
 
+/// The answer of `gate`: the answer its mapper makes ([`gate::answer`]), with the text
+/// written into it from that answer and the report ([`gate_text::text`]). The two meet
+/// here, so the text reads the answer's types and the mapper does not use the text.
+/// `root` is the `--root` the run had.
+pub fn gate(report: &GateReport, root: NextRoot<'_>) -> gate::GateOut {
+    let mut out = gate::answer(report, root);
+    out.text = gate_text::text(&out, &gate_text::facts(report));
+    out
+}
+
 /// Writes identities as `{id, key}` with the keys of one report.
 struct Namer<'a>(&'a Names);
 
@@ -251,6 +262,8 @@ mod doc;
 mod doctor;
 mod error;
 mod fmt;
+pub mod gate;
+mod gate_text;
 mod get;
 mod guide;
 mod impact;
@@ -284,7 +297,7 @@ pub use contrast::{ContrastOut, contrast};
 pub use cover::{CoverOut, cover};
 pub use doc::{HealthOut, LinkOut, LinkTargetOut, RootOut, RowOut, store_warnings};
 pub use doctor::{DoctorOut, doctor};
-pub use error::{ErrorOut, error, failure, lines_refused, usage};
+pub use error::{ClassOut, ErrorOut, error, failure, lines_refused, messages_of, usage};
 pub use fmt::{FmtOut, fmt, fmt_warnings};
 pub use get::{GetOut, get};
 pub use guide::{GuideOut, guide};
@@ -338,7 +351,11 @@ mod cover_tests;
 #[cfg(test)]
 mod doctor_tests;
 #[cfg(test)]
+mod gate_out_tests;
+#[cfg(test)]
 mod gate_tests;
+#[cfg(test)]
+mod gate_text_tests;
 #[cfg(test)]
 mod get_tests;
 #[cfg(test)]
@@ -387,6 +404,7 @@ mod tests {
             "new",
             "init",
             "fmt",
+            "gate",
             "guide",
             "error",
         ] {

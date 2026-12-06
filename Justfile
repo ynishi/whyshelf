@@ -11,13 +11,12 @@ default:
 # the tests, which resolve the books' Rust paths in them.
 check: rust-fmt-check rust-clippy rust-doc rust-test deny books
 
-# The repository's own books are sound, every document is in the one form
-# (DEC-52), and every approval in them still holds (DEC-26). The answer is
-# printed only when it fails the recipe.
+# The repository's own books pass the gate on the work tree: they are sound,
+# every document is in the one form (DEC-52), and every approval in them still
+# holds (DEC-26). The answer is printed only when it fails the recipe, in words
+# (its `text`), or as it is when it has none.
 books:
-    @out="$(cargo run -q -p whyshelf-cli -- --root . check)" || { printf '%s\n' "$out"; exit 1; }
-    @out="$(cargo run -q -p whyshelf-cli -- --root . fmt --check)" || { printf '%s\n' "$out"; exit 1; }
-    @out="$(cargo run -q -p whyshelf-cli -- --root . stale --exit-code)" || { printf '%s\n' "$out"; exit 1; }
+    @out="$(cargo run -q -p whyshelf-cli -- --root . gate)" || { printf '%s\n' "$out" | jq -er '.text // empty' 2>/dev/null || printf '%s\n' "$out"; exit 1; }
 
 rust-fmt-check:
     cargo fmt --all -- --check
@@ -171,9 +170,10 @@ site-build $base_url="": (site-tools-check "hugo")
         hugo --gc --minify
     fi
 
-# Vale on the site's pages and on the writing rules.
+# Vale on the site's pages and on the writing rules,
+# and the words of the ways past the gate, which the site shows from the list's data.
 site-lint: (site-tools-check "vale")
-    cd site && vale sync && vale content WRITING.md
+    cd site && vale sync && vale content WRITING.md ../crates/whyshelf-cli/tests/gate/scenarios.md
 
 # The site's gate: it builds, and its words pass Vale.
 site-check: site-build site-lint
@@ -184,12 +184,13 @@ site-check: site-build site-lint
 # the job `changes` of the workflow `check` and `pre-push` both ask this recipe.
 # `check` runs unless every changed file is in `skip`; `site-check` runs unless
 # no changed file is in `site_files`. An empty base, a base that cannot be
-# read or an empty change runs both.
+# read or an empty change runs both. The site reads the list's data and Vale its
+# words under crates/whyshelf-cli/tests/gate/.
 changes $base="":
     #!/usr/bin/env bash
     set -euo pipefail
     skip='^(\.claude/|docs/|site/|AGENTS\.md$|CHANGELOG\.md$|CONTRIBUTING\.md$|LICENSE-APACHE$|LICENSE-MIT$|PUBLIC_DEVELOPMENT\.md$|README\.md$|SECURITY\.md$)'
-    site_files='^(site/|Justfile$|\.github/workflows/|\.github/actions/)'
+    site_files='^(site/|crates/whyshelf-cli/tests/gate/|Justfile$|\.github/workflows/|\.github/actions/)'
     code=true
     site=true
     changed=''

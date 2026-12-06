@@ -88,8 +88,10 @@ The [quickstart](docs/getting-started/quickstart) explains each step and ends wi
 Run this on pull requests and on the main branch:
 
 ```sh
-whyshelf check && whyshelf fmt --check && whyshelf stale --exit-code
+whyshelf gate --since "$(git merge-base origin/main HEAD)"
 ```
+
+On GitHub, the step `ynishi/whyshelf@v<version>` runs it on every pull request and writes the answer in words to the job summary.
 
 It fails in any of these cases:
 
@@ -97,3 +99,5 @@ It fails in any of these cases:
 - A cover has a gap that you configured as an error.
 - A file is not in the form that `whyshelf fmt` writes.
 - An approval no longer holds.
+- The change deletes or rewrites a record of the ledger.
+- The change reaches a document outside the documents it names.

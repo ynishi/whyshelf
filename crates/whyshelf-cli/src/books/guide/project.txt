@@ -20,10 +20,14 @@ through them:
     {{stale}}
     {{guide-after-change}}
 
-- A change is ready when nothing is wrong and nothing is stale:
+- A change is ready when its gate passes: nothing is wrong, nothing is
+  stale, the ledger is kept whole, and the change stays inside the
+  documents it is meant for:
 
-    {{check}}
-    {{stale-exit-code}}
+    {{gate}}
+
+  Name the documents a change is meant for with a trailer
+  `Whyshelf-Within: <doc>, <doc>` in one of its commits.
 
 - Approve a document only once it was read, with a reason that says why it
   holds:

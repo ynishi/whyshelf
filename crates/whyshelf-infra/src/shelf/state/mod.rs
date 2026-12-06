@@ -1,7 +1,8 @@
 //! The adapters of the state of a tree of names
 //! ([`StateRead`], [`StateList`]), the one tree every reader of a run holds
-//! ([`ProjectTree`]), the choice of it ([`ChangeAsk`]), and the walk along the links of a
-//! name that every reader of the project's tree shares.
+//! ([`ProjectTree`]), the choice of it ([`ChangeAsk`], the core's type, re-exported
+//! here), and the walk along the links of a name that every reader of the project's
+//! tree shares.
 //!
 //! | module | what it holds |
 //! |---|---|
@@ -30,6 +31,7 @@ use whyshelf_core::app::shelf::{
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::shelf::artifact::{ContentAddress, Untold};
 use whyshelf_core::domain::shelf::store::StoreAnswer;
+use whyshelf_core::domain::shelf::stored::StoredAt;
 
 use super::git::GitError;
 use files::FileStates;
@@ -57,36 +59,11 @@ pub enum StateError {
     Git(#[from] GitError),
 }
 
-/// How a run that compares two ends of a change reads them, as the command line
-/// asks: the argument of the composition root
-/// ([`Project::for_change`](super::Project::for_change)), which turns it into the one
-/// [`ProjectTree`] of the run. The core never sees it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ChangeAsk {
-    /// Through Git: the commit `since` names before, and `until` after.
-    Git {
-        /// The revision of the side before, as written.
-        since: String,
-        /// The side after.
-        until: GitAfter,
-    },
-    /// Through two directories: `before`, and `after` (none: the project root).
-    Files {
-        /// The directory of the side before, as written.
-        before: PathBuf,
-        /// The directory of the side after, as written.
-        after: Option<PathBuf>,
-    },
-}
-
-/// The side after of a change read through Git.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum GitAfter {
-    /// The commit this revision names, as written.
-    Commit(String),
-    /// The index: what is staged.
-    Index,
-}
+// How a run that compares two ends of a change reads them, and the side after of one
+// read through Git: the types of the core, the argument of the composition root
+// (`Project::for_change`), which turns it into the one `ProjectTree` of the run. They
+// are named here too, where they were first.
+pub use whyshelf_core::app::shelf::{ChangeAsk, GitAfter};
 
 /// Whether a run reads what the system that holds the tree resolves (a link out of
 /// the tree, a place that is no name of it, built docs outside the project) at one
@@ -104,7 +81,10 @@ pub(crate) enum SystemRead<'a> {
 /// one run (the declaration, the documents, the ledger, every space, the built docs of
 /// `rust-item`) holds a clone of the one value the composition root made, so the two
 /// sides of a change are read by the one adapter it chose. Which adapter it is, is the
-/// composition root's alone: a reader never looks.
+/// composition root's alone: a reader never looks. The one exception is the
+/// composition root itself: [`Project`](super::Project) asks `commits` for the range
+/// of commits whose declarations a change carries, which only a tree read through Git
+/// has.
 #[derive(Debug, Clone)]
 pub struct ProjectTree(Arm);
 
@@ -184,6 +164,32 @@ impl ProjectTree {
         match &self.0 {
             Arm::Files(state) => state.system_read(side),
             Arm::Git(state) => Ok(state.system_read()),
+        }
+    }
+
+    /// The tree read through Git, for the commits of its ends ([`GitStates::ends`]) and
+    /// who wrote what between them ([`GitWriters`](super::writers::GitWriters)); none
+    /// for a tree of directories, which keeps no history.
+    pub(crate) fn git_states(&self) -> Option<&GitStates> {
+        match &self.0 {
+            Arm::Files(_) => None,
+            Arm::Git(state) => Some(state),
+        }
+    }
+
+    /// The identity of the content of each of `names` at `side`, as the side keeps it:
+    /// the name of its blob for a side of Git ([`GitStates::stored`], no process), the
+    /// digest of its bytes for a directory ([`FileStates::stored`]); a link on its way is
+    /// [`StoredAt::ThroughLink`]. The caller asks only of names it read as files; one
+    /// that is no file there is not in the answer.
+    pub(crate) async fn stored(
+        &self,
+        side: Side,
+        names: &BTreeSet<RelPath>,
+    ) -> Result<BTreeMap<RelPath, StoredAt>, StateError> {
+        match &self.0 {
+            Arm::Files(state) => state.stored(side, names).await,
+            Arm::Git(state) => state.stored(side, names).await,
         }
     }
 }

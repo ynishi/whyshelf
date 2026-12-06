@@ -48,9 +48,10 @@ use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::nonempty::{NonBlank, TextLiteral};
 use whyshelf_core::domain::shelf::artifact::{ContentAddress, Untold};
 use whyshelf_core::domain::shelf::store::StoreAnswer;
+use whyshelf_core::domain::shelf::stored::{StoredAt, StoredContent, StoredName};
 
 use super::super::OpenError;
-use super::super::git::{Blob, BlobAsk, Git, TreeCall, TreeEntry, TreeListing};
+use super::super::git::{Blob, BlobAsk, Git, ObjectName, TreeCall, TreeEntry, TreeListing};
 use super::files::{leaves, list_beyond_by, list_outside_by, read_beyond_by, read_outside_by};
 use super::paths::MOST_LINKS;
 use super::{GitAfter, StateError, SystemRead};
@@ -103,18 +104,23 @@ struct SideTree {
 #[derive(Debug, Clone)]
 enum At {
     /// A commit, by its object name and the revision as written.
-    Commit { oid: String, written: String },
+    Commit { oid: ObjectName, written: String },
     /// The index, its attributes read from `HEAD`, by its object name.
-    Index { head: String },
+    Index { head: ObjectName },
 }
 
 impl At {
-    /// The commit whose attributes convert the blobs of the side.
-    fn attributes(&self) -> &str {
+    /// The commit of the side: the commit itself, or `HEAD` for the index.
+    fn object(&self) -> &ObjectName {
         match self {
             Self::Commit { oid, .. } => oid,
             Self::Index { head } => head,
         }
+    }
+
+    /// The commit whose attributes convert the blobs of the side.
+    fn attributes(&self) -> &str {
+        self.object().as_str()
     }
 }
 
@@ -282,6 +288,67 @@ impl GitStates {
         }
     }
 
+    /// The ends, as opening resolved them: the commit before, and the commit after, or
+    /// `HEAD` when the side after is the index ([`GitEnds::AfterIndex`]). Object names
+    /// Git answered, not the revisions as written.
+    pub(crate) fn ends(&self) -> GitEnds<'_> {
+        let before = self.0.before.at.object();
+        match &self.0.after.at {
+            At::Commit { oid, .. } => GitEnds::Commits { before, after: oid },
+            At::Index { head } => GitEnds::AfterIndex { before, head },
+        }
+    }
+
+    /// The Git the sides are read with.
+    pub(crate) fn git(&self) -> &Git {
+        &self.0.git
+    }
+
+    /// Where the root is from the top of the work tree (`""`, or `dir/`), as Git wrote
+    /// it: what a path Git writes from the top starts with.
+    pub(crate) fn prefix(&self) -> &[u8] {
+        &self.0.prefix
+    }
+
+    /// The identity of the content of each of `names` at `side`, as the listing names it,
+    /// with no process of Git (the listing is read once for the side): a link on its way
+    /// is [`StoredAt::ThroughLink`]; a file is the name of its blob, as stored, before
+    /// the attributes convert it. A name that is no file there (nothing, a directory, a
+    /// submodule, a conflict, or a listing that cannot be told) is not in the answer: the
+    /// caller asks only of names it read as files.
+    pub(crate) async fn stored(
+        &self,
+        side: Side,
+        names: &BTreeSet<RelPath>,
+    ) -> Result<BTreeMap<RelPath, StoredAt>, StateError> {
+        let tree = self.tree(side).await?;
+        let mut stored = BTreeMap::new();
+        for name in names {
+            match found(&tree, name) {
+                Found::Link => {
+                    stored.insert(name.clone(), StoredAt::ThroughLink);
+                }
+                Found::Blob(blob) => {
+                    stored.insert(name.clone(), StoredAt::Content(StoredContent::Named(blob)));
+                }
+                Found::Absent | Found::NotAFile => {}
+            }
+        }
+        Ok(stored)
+    }
+
+    /// What the side after holds at `path`, for who wrote it: as [`stored`](Self::stored)
+    /// reads the listing.
+    pub(crate) async fn after_entry(&self, path: &RelPath) -> Result<AfterEntry, StateError> {
+        let tree = self.tree(Side::After).await?;
+        Ok(match found(&tree, path) {
+            Found::Blob(blob) => AfterEntry::Blob(blob),
+            Found::Absent => AfterEntry::Absent,
+            Found::Link => AfterEntry::Linked,
+            Found::NotAFile => AfterEntry::NotAFile,
+        })
+    }
+
     /// How `name` at `side` is written in what a reader says: `<rev>:<path>` of a
     /// commit, `:<path>` of the index.
     pub(crate) fn path_of(&self, side: Side, name: &RelPath) -> PathBuf {
@@ -329,7 +396,7 @@ impl GitStates {
         let git = &self.0.git;
         let bound = self.0.list_bound;
         let listing = match at {
-            At::Commit { oid, .. } => git.tree_entries(oid, bound).await?,
+            At::Commit { oid, .. } => git.tree_entries(oid.as_str(), bound).await?,
             At::Index { .. } => git.index_entries(bound).await?,
         };
         let TreeListing::Entries(listed) = listing else {
@@ -487,6 +554,64 @@ impl GitStates {
             answers.insert(name, Ok(answer));
         }
         Ok(answers)
+    }
+}
+
+/// The ends of a change ([`GitStates::ends`]): the one answer both the trailers of the
+/// commits and who wrote what read.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum GitEnds<'a> {
+    /// Two commits.
+    Commits {
+        /// The commit before.
+        before: &'a ObjectName,
+        /// The commit after.
+        after: &'a ObjectName,
+    },
+    /// The side after is the index: no commit wrote what it holds yet. Its attributes
+    /// are read from `head`.
+    AfterIndex {
+        /// The commit before.
+        before: &'a ObjectName,
+        /// The commit `HEAD` names.
+        head: &'a ObjectName,
+    },
+}
+
+/// What the side after holds at a path, for who wrote it ([`GitStates::after_entry`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum AfterEntry {
+    /// A file (a blob), no link on the way: the name of the blob.
+    Blob(StoredName),
+    /// Nothing at the path.
+    Absent,
+    /// The path, or a directory above it, is a link.
+    Linked,
+    /// A tree, a gitlink, a conflict, or a listing that cannot be told.
+    NotAFile,
+}
+
+/// What the listing holds at a name, as [`GitStates::stored`] and
+/// [`GitStates::after_entry`] read it: the one lookup they share.
+enum Found {
+    Blob(StoredName),
+    Absent,
+    Link,
+    NotAFile,
+}
+
+fn found(tree: &Tree, name: &RelPath) -> Found {
+    let Tree::Listed(entries) = tree else {
+        return Found::NotAFile;
+    };
+    match walk(entries, name) {
+        // A file on the way: nothing is at the name.
+        Walk::Absent | Walk::ThroughFile => Found::Absent,
+        Walk::Link { .. } => Found::Link,
+        Walk::End(entry) => match &entry.kind {
+            Kind::File => Found::Blob(StoredName::from_validated(entry.oid.clone())),
+            Kind::Dir | Kind::Submodule | Kind::Conflict | Kind::Link(_) => Found::NotAFile,
+        },
     }
 }
 

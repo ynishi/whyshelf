@@ -1,5 +1,6 @@
 //! What the version control leaves out of a clone, of the parts a clone must have:
-//! the declaration and the ledger ([`SharingSource`]).
+//! the declaration, the ledger, and the map of who commits under which name when the
+//! tree holds one ([`SharingSource`]).
 //!
 //! ```text
 //!   Git::repository        outside / no git  -->  Unasked
@@ -18,6 +19,7 @@
 //! | [`Asked::Declaration`] | the declaration's file, where it is reached |
 //! | [`Asked::NewRecords`] | a record's name, as the ledger names its files, in the directory where the ledger is reached |
 //! | [`Asked::Record`] | each record there that no commit tracks and a rule leaves out ([`Git::ignored_untracked`](super::git::Git)), as Git names it, and each record there that is a link, tracked or not, walked along its links like any path (the reading of the ledger follows it, out of the tree too) |
+//! | [`Asked::Commits`] | the map's file, where it is reached, as the declaration's; not asked at all when nothing is at its path (a project with no map has none to share, and `init` writes none) |
 //!
 //! A path that is tracked is never left out: Git keeps it, whatever a rule says. A
 //! link inside the tree is no fault: what it leads to is asked, and the link entry
@@ -27,7 +29,7 @@
 
 use std::collections::BTreeSet;
 
-use whyshelf_core::app::shelf::{AtSide, EntryKind, SharingSource, Side};
+use whyshelf_core::app::shelf::{AtSide, EntryKind, SharingSource, Side, StateRead};
 use whyshelf_core::domain::error::ValueError;
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::shelf::sharing::{
@@ -36,7 +38,7 @@ use whyshelf_core::domain::shelf::sharing::{
 
 use super::git::{Git, GitError, Repository};
 use super::ledger::{is_record, record_file};
-use super::state::paths::{Followed, Listed, list_allowed, look_through_links};
+use super::state::paths::{Followed, Listed, list_allowed, look_through_links, nothing_allowed};
 use super::state::{ProjectTree, StateError};
 
 /// The identity a record is asked by before any is written: the form of a record's
@@ -58,18 +60,56 @@ pub struct GitSharing {
     declaration: RelPath,
     /// The ledger's directory, as the project names it.
     ledger: RelPath,
+    /// The file of the map of who commits under which name, as the project names it.
+    commits: RelPath,
 }
 
 impl GitSharing {
-    /// The parts of the project `tree` reads, at `declaration` and `ledger`, asked of
-    /// `git`.
-    pub fn on(tree: ProjectTree, git: Git, declaration: RelPath, ledger: RelPath) -> Self {
+    /// The parts of the project `tree` reads, at `declaration`, `ledger` and `commits`,
+    /// asked of `git`.
+    pub fn on(
+        tree: ProjectTree,
+        git: Git,
+        declaration: RelPath,
+        ledger: RelPath,
+        commits: RelPath,
+    ) -> Self {
         Self {
             tree,
             git,
             declaration,
             ledger,
+            commits,
         }
+    }
+
+    /// The ask of the map: none when nothing is at its path (a project with no map has
+    /// none to share), else its walk, as the declaration's.
+    async fn commits_ask(&self) -> Result<Option<(Asked, Walked)>, StateError> {
+        let names = BTreeSet::from([self.commits.clone()]);
+        let looked = self
+            .tree
+            .look(Side::After, &names)
+            .await?
+            .remove(&self.commits)
+            .transpose()?;
+        match looked {
+            None | Some(AtSide::Absent) => return Ok(None),
+            // A link on the way: nothing behind it is nothing to share. A link that
+            // cannot be followed (a loop, a place it may not look at) is not known to
+            // lead to nothing, so the map is asked about and its walk says the link.
+            Some(AtSide::Elsewhere { .. })
+                if matches!(
+                    nothing_allowed(&self.tree, Side::After, &self.commits).await,
+                    Ok(true)
+                ) =>
+            {
+                return Ok(None);
+            }
+            Some(_) => {}
+        }
+        let walked = self.walk(&self.commits).await?;
+        Ok(Some((Asked::Commits(self.commits.clone()), walked)))
     }
 
     /// Where `path` is asked of Git, or why it is not ([`walked`]), its links walked in
@@ -255,6 +295,7 @@ impl SharingSource for GitSharing {
                     Some(ledger) => asks.extend(ledger),
                     None => return Ok(SharingReading::Unasked(Unasked::NoVersionControl)),
                 },
+                SharedPart::Commits => asks.extend(self.commits_ask().await?),
             }
         }
         let questions: Vec<&RelPath> = asks

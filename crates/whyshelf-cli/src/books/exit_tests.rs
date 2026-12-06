@@ -79,6 +79,30 @@ fn each_class_of_error_has_its_exit_status() {
 }
 
 #[test]
+fn the_exit_of_the_gate_is_its_outcome_and_a_class_through_exit_of() {
+    assert_eq!(gate_exit(GateExit::Passes) as u8, 0);
+    assert_eq!(gate_exit(GateExit::Fails) as u8, 1);
+    for class in [ErrorClass::Request, ErrorClass::Refused, ErrorClass::Failed] {
+        assert_eq!(
+            gate_exit(GateExit::Run(class)) as u8,
+            exit_of(class) as u8,
+            "{class:?}"
+        );
+    }
+}
+
+#[test]
+fn the_messages_of_an_error_are_it_and_its_causes_outermost_first() {
+    let error = failed();
+    assert_eq!(
+        output::messages_of(&error),
+        [error.to_string(), "the disk is gone".to_owned()]
+    );
+    let alone = std::io::Error::other("alone");
+    assert_eq!(output::messages_of(&alone), ["alone"]);
+}
+
+#[test]
 fn a_pin_stale_does_not_compare_now_ends_by_why() {
     // A changed comparison is approved again, as before (exit 2); a link that no longer
     // writes the name and a document that is not valid are a person's to mend (exit 1).

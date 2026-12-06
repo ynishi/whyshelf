@@ -1,0 +1,77 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "a22677c57aca703a8bb50f8d1f59c0b932144b33",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7b01022b27be3af7e4ab7784119350b05083ee13a32b8e1947c4d3b5023f6af9",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/tests/gate/data/scenarios.json",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "9fab245153d609f219b702d62d0653bf3edebcea",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:ed1a5b9a7da49ec5ea81f77fe8872599820ee4a07c796c2fe79928ac0eded24e",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/tests/gate/scenarios.md",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "0befcd8b79f6a7d1f7ad6f2eaf5b248d6027d108",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:50f727dacf79989fdb9dee5e719561473b51ceca45c5c53aac6a8a1f888014f1",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/tests/gate_scenarios.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796571763711,
+  "expires": null,
+  "frame": [
+    {
+      "address": "3225a9321a56e3c63e46cad310d30cf4a291b867",
+      "hash": "sha256:2cd5f5db2cbe6c7c61ac12773e26728d43374a5992f245728e980903ad406474",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "140"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24bbd-ac42-775d-b09c-6366b0570511"
+    }
+  ],
+  "id": "01a24c05-c2ae-7563-9951-b48503f0c4f2",
+  "kind": "decision",
+  "reason": "After the independent design review and code review of #268 and the run of the tests: these documents say the list of the ways past the gate, each run through the gate with its answer, and the page made from it; the test file they name passes",
+  "revision": "0b0218eec9075777a8b9714d7ecf65c7def31e66",
+  "seen": "sha256:e571c9a8583df4798bf183a1584db005a972cb7639bd0449117b6d603cf40414",
+  "seen_address": "1f17c88b10ad6af9196cf041e24ee58807b03b00",
+  "subject": "01a24bbd-ac42-775d-b09c-63670cbf66e4",
+  "v": 1,
+  "verb": "approve"
+}

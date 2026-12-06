@@ -36,26 +36,23 @@ jobs:
         with:
           fetch-depth: 2
       - uses: extractions/setup-just@v4
+      # The base the event compares against is the root action's step `base`,
+      # the one owner of it; with `run: false` it only finds the base.
+      - id: base
+        uses: ./
+        with:
+          run: false
       # Which gates the change needs is the recipe `changes` of the Justfile,
       # the one place its lists live; `just pre-push` asks the same recipe.
-      # This step only finds the base the event compares against.
       - id: files
         env:
-          EVENT: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
+          BASE: ${{ steps.base.outputs.base }}
+          BASE_STATE: ${{ steps.base.outputs.base-state }}
         run: |
           set -euo pipefail
           base=''
-          case "$EVENT" in
-            # The pull request's merge commit; its first parent is the base it was merged with.
-            pull_request) base='HEAD^1' ;;
-            push)
-              if [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] \
-                && git fetch --no-tags --depth=1 origin "$BEFORE"; then
-                base="$BEFORE"
-              fi
-              ;;
-          esac
+          # A base not found (none, unfetchable) is no base: every gate runs.
+          if [ "$BASE_STATE" = found ]; then base="$BASE"; fi
           answer="$(just changes "$base")"
           printf '%s\n' "$answer"
           # Both answers or none: a missing one would read as "skip".
@@ -85,6 +82,11 @@ jobs:
         with:
           tool: cargo-deny
       - run: just check
+      # The whyshelf `just check`'s books built.
+      - run: echo "$PWD/target/debug" >> "$GITHUB_PATH"
+      - uses: ./
+        with:
+          install: none
 
   # The site's gate. It is part of this workflow so that it can be a required
   # check: a job skipped by its condition counts as passed.

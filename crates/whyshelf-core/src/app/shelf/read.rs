@@ -7,7 +7,7 @@
 //!
 //! | use case | asks |
 //! |---|---|
-//! | `books_check` | [`Schema::declared`] (the declaration expanded, then checked), then [`Shelf::tally_by_book`] and [`assess`] for the faults around the documents and the approvals that await other names, and [`Ledger::same_meaning_short`]; and [`SharingCheck::of`] of what the version control leaves out of [`SharedPart::GATE`] |
+//! | `books_check` | first the map of who commits under which name, read by its port, whether it can be used told by [`CommitsFile::state`], and whether the ledger is read through a link while the map is there; then [`Schema::declared`] (the declaration expanded, then checked), then [`Shelf::tally_by_book`] and [`assess`] for the faults around the documents and the approvals that await other names, and [`Ledger::same_meaning_short`]; and [`SharingCheck::of`] of what the version control leaves out of [`SharedPart::GATE`] |
 //! | `map` | [`Schema::declared`], then [`ShelfMap::of`]; nothing else is read |
 //! | `status` | [`assess`]: every identity's [`Standing`], with [`Ledger::status_of`] beside it; with a filter ([`status_filtered`](ShelfApp::status_filtered)), [`StatusFilter::new`] against the declaration and [`StatusFilter::admits`] per identity |
 //! | `get` | [`resolve`] for the reference, then the same as `status` for the one document, and [`Assessment::roots_of`] |
@@ -46,6 +46,7 @@ use crate::domain::id::DocId;
 use crate::domain::location::RelPath;
 use crate::domain::nonempty::{NonEmptySet, NonEmptyVec};
 use crate::domain::shelf::artifact::{ArtifactKey, Listings};
+use crate::domain::shelf::commits::{CommitsFile, MapState};
 use crate::domain::shelf::doc::LinkNamed;
 use crate::domain::shelf::filter::{StatusFilter, StatusFilterAsk};
 use crate::domain::shelf::freshness::{Cause, Holding, Notice};
@@ -69,13 +70,16 @@ use super::cover::artifact_lists;
 use super::ends::EndAsks;
 use super::error::ShelfError;
 use super::load::{Loaded, View, listings_of, load, load_with, now, schema_of};
-use super::ports::{ArtifactSource, SharingSource, ShelfPort, ShelfRead, ShelfSharing, port};
+use super::ports::{
+    ArtifactSource, CommitsRead, Linked, SharingSource, ShelfCommits, ShelfPort, ShelfRead,
+    ShelfSharing, commits_file, port,
+};
 use super::report::{
-    Absent, Awaiting, BookCount, BookLinks, BookLinksReport, BooksCheck, DownstreamEdge,
-    ExemptEntry, Gate, GetReport, ImpactReport, MapReport, MovedAway, ReachReport, ReachedArtifact,
-    ReachedDoc, RepeatedExemption, SettledOrigin, StaleEntry, StaleReport, StatsReport,
-    StatusReport, TraceReport, Uncovered, UnitsReport, Unknown, UnneededExemption, UpstreamEdge,
-    UpstreamEnd,
+    Absent, Awaiting, BookCount, BookLinks, BookLinksReport, BooksCheck, CommitsCheck,
+    DeclarationCheck, DownstreamEdge, ExemptEntry, Gate, GetReport, ImpactReport, MapReport,
+    MovedAway, ReachReport, ReachedArtifact, ReachedDoc, RepeatedExemption, SettledOrigin,
+    StaleEntry, StaleReport, StatsReport, StatusReport, TraceReport, Uncovered, UnitsReport,
+    Unknown, UnneededExemption, UpstreamEdge, UpstreamEnd,
 };
 use super::state::Side;
 
@@ -154,22 +158,73 @@ fn end_of<'a>(loaded: &'a Loaded, unreadable_records: &'a [RelPath]) -> End<'a> 
     }
 }
 
-impl<P: ShelfSharing> ShelfApp<P> {
-    /// Check the declaration of the books, the documents and the ledger, and say
-    /// everything that is wrong: the problems of the declaration, the files that are
-    /// not valid documents, the cycles, the records that contradict one another or
-    /// could not be read, and the parts a clone must have that the version control
-    /// leaves out ([`SharingCheck::of`] of what [`SharingSource`] answers for
+impl<P: ShelfSharing + ShelfCommits> ShelfApp<P> {
+    /// Check the map of who commits under which name, the declaration of the books,
+    /// the documents and the ledger, and say everything that is wrong: the problems of
+    /// the map, the problems of the declaration, the files that are not valid
+    /// documents, the cycles, the records that contradict one another or could not be
+    /// read, and the parts a clone must have that the version control leaves out
+    /// ([`SharingCheck::of`] of what [`SharingSource`] answers for
     /// [`SharedPart::GATE`]).
     ///
+    /// The map is read first, apart from the declaration and whatever it is
+    /// ([`BooksCheck::commits`]): whether it can be used is
+    /// [`CommitsFile::state`]'s, and while it is there and is no link, a ledger read
+    /// through a link is a problem too. No map is no problem, and then the ledger's
+    /// directory is not looked at.
+    ///
     /// A declaration that is not sound is an answer, not an error, and then nothing
-    /// else is read, the version control not asked: there is no way to tell which
+    /// else of it is read, the version control not asked: there is no way to tell which
     /// files are books without it. A version control that is there and cannot be
     /// asked is [`ShelfError::Port`], a run that failed, never a clean answer.
     pub async fn books_check(&self) -> Result<BooksCheck, ShelfError> {
+        let commits = self.commits_check().await?;
+        let declaration = self.declaration_check().await?;
+        Ok(BooksCheck {
+            commits,
+            declaration,
+        })
+    }
+
+    /// What is wrong with the map at the side after, read through
+    /// [`CommitsFile::state`] alone.
+    async fn commits_check(&self) -> Result<Vec<CommitsCheck>, ShelfError> {
+        let file = commits_file(
+            self.ports
+                .commits()
+                .read(Side::After)
+                .await
+                .map_err(port(ShelfPort::Commits))?,
+        );
+        let mut commits = Vec::new();
+        match file.state() {
+            MapState::Absent => return Ok(commits),
+            MapState::Rule(_) => {}
+            MapState::Unusable(why) => commits.push(CommitsCheck::Unusable(why)),
+        }
+        // A `.whyshelf` that is a link makes both the map and the ledger go through it:
+        // one link, told once, as the map's.
+        if !matches!(file, CommitsFile::ThroughLink)
+            && let Linked::ThroughLink = self
+                .ports
+                .commits()
+                .ledger_linked(Side::After)
+                .await
+                .map_err(port(ShelfPort::Commits))?
+        {
+            commits.push(CommitsCheck::LedgerThroughLink);
+        }
+        Ok(commits)
+    }
+}
+
+impl<P: ShelfSharing> ShelfApp<P> {
+    /// The part of `check` read through the declaration (the page of
+    /// [`books_check`](Self::books_check)).
+    async fn declaration_check(&self) -> Result<DeclarationCheck, ShelfError> {
         let schema = match schema_of(&self.ports, Side::After).await? {
             Ok(schema) => schema,
-            Err(problems) => return Ok(BooksCheck::SchemaInvalid(problems)),
+            Err(problems) => return Ok(DeclarationCheck::SchemaInvalid(problems)),
         };
         let Noticed {
             answer: loaded,
@@ -368,7 +423,7 @@ impl<P: ShelfSharing> ShelfApp<P> {
                 }),
             })
             .collect();
-        Ok(BooksCheck::Checked {
+        Ok(DeclarationCheck::Checked {
             books,
             health: view.health(),
             notice,

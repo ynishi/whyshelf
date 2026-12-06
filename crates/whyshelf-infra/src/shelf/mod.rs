@@ -23,6 +23,7 @@
 //!   an address of an approval          --docs / artifact-->  content read back, by the
 //!                                                    adapter that named it
 //!   Git: HEAD                          --git---->  Revision
+//!   Git: trailers of a change's commits --git---->  Declarations
 //!   system clock, UUID v7, actor       --system->  JudgedAt, JudgementId, Actor
 //! ```
 //!
@@ -38,7 +39,10 @@
 //! | where a pinned artifact that is gone may have moved, by space | [`MoveSource`] | [`artifact`] (for `file`: the same content, Git's renames; for `rust-item`: the names in the docs that end as the gone one does) |
 //! | content kept by address, read back by the adapter of the documents or of the space | [`ContentStore`] | [`Project`], to [`docs`] or [`artifact`] |
 //! | the project's version control | [`RevisionSource`] | [`git`] |
-//! | whether the version control leaves out the declaration or the ledger | [`SharingSource`] | [`sharing`] |
+//! | whether the version control leaves out the declaration, the ledger or the map of who commits under which name | [`SharingSource`] | [`sharing`] |
+//! | the trailers of the commits of a change | [`ChangeDeclarations`] | [`Project`], through [`git`] |
+//! | `.whyshelf/commits.toml`, the map of who commits under which name, and whether the ledger's directory is a link | [`CommitsRead`] | [`commits`] |
+//! | who wrote what the side after holds at a path, between the two sides of a change | [`ChangeWriters`] | [`writers`], through [`git`] |
 //! | the tree of the project at one side of a change, which every reader above reads its files through | [`StateRead`], [`StateList`] | [`state`] |
 //! | none | [`Clock`], [`IdSource`], [`ActorSource`] | [`system`] |
 //!
@@ -51,6 +55,9 @@
 //! [`ContentStore`]: whyshelf_core::app::shelf::ContentStore
 //! [`RevisionSource`]: whyshelf_core::app::shelf::RevisionSource
 //! [`SharingSource`]: whyshelf_core::app::shelf::SharingSource
+//! [`ChangeDeclarations`]: whyshelf_core::app::shelf::ChangeDeclarations
+//! [`CommitsRead`]: whyshelf_core::app::shelf::CommitsRead
+//! [`ChangeWriters`]: whyshelf_core::app::shelf::ChangeWriters
 //! [`StateRead`]: whyshelf_core::app::shelf::StateRead
 //! [`StateList`]: whyshelf_core::app::shelf::StateList
 //! [`ContentAddress`]: whyshelf_core::domain::shelf::artifact::ContentAddress
@@ -89,6 +96,7 @@
 
 pub mod artifact;
 pub mod books;
+pub mod commits;
 mod create;
 pub mod docs;
 pub mod git;
@@ -97,6 +105,7 @@ pub mod ledger;
 pub mod sharing;
 pub mod state;
 pub mod system;
+pub mod writers;
 
 #[cfg(test)]
 mod project_tests;
@@ -115,25 +124,28 @@ use std::path::{Path, PathBuf};
 
 pub use create::PersistFailed;
 use whyshelf_core::app::shelf::{
-    ContentOf, ContentStore, DispatchError, FileSync, ReadWay, ShelfRead, ShelfSharing, ShelfWrite,
-    Spaces,
+    ChangeDeclarations, ContentOf, ContentStore, DispatchError, FileSync, ReadWay, ShelfChange,
+    ShelfCommits, ShelfRead, ShelfSharing, ShelfWrite, Spaces,
 };
 use whyshelf_core::domain::location::{PathLiteral, RelPath};
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec, TextLiteral};
 use whyshelf_core::domain::shelf::artifact::ContentAddress;
+use whyshelf_core::domain::shelf::change_gate::{CommitDeclaration, CommitName, Declarations};
 use whyshelf_core::domain::shelf::store::StoreAnswer;
 
 use artifact::file::FileSpace;
 use artifact::{ArtifactSpaces, Registry};
 use books::BooksToml;
+use commits::CommitsToml;
 use docs::MarkdownDocs;
-use git::Git;
+use git::{Git, GitError};
 use ledger::JsonLedger;
 use sharing::GitSharing;
 use state::files::FileStates;
-use state::git::GitStates;
+use state::git::{GitEnds, GitStates};
 use state::{ChangeAsk, GitAfter, ProjectTree};
 use system::{ProjectActor, SystemClock, UuidV7Ids};
+use writers::GitWriters;
 
 /// The directory of whyshelf's own files in a project.
 pub const WHYSHELF_DIR: &str = ".whyshelf";
@@ -145,6 +157,9 @@ pub const BOOKS_FILE: PathLiteral = PathLiteral::new(".whyshelf/books.toml");
 /// The directory of the ledger, relative to the project root: the one the paths of
 /// its records are from.
 const LEDGER_DIR: PathLiteral = PathLiteral::new(".whyshelf/ledger");
+
+/// The file of the map of who commits under which name, relative to the project root.
+const COMMITS_FILE: PathLiteral = PathLiteral::new(".whyshelf/commits.toml");
 
 /// Every adapter of a shelf, for one project root.
 #[derive(Debug, Clone)]
@@ -162,6 +177,11 @@ pub struct Project {
     files: FileSpace,
     git: Git,
     sharing: GitSharing,
+    commits: CommitsToml,
+    writers: GitWriters,
+    /// The tree every reader holds a clone of: kept to ask it the range of commits of
+    /// a change ([`ProjectTree::git_states`]).
+    tree: ProjectTree,
     /// How the run reads, as named here.
     way: ReadWay,
 }
@@ -293,10 +313,14 @@ impl Project {
                 Git::new(root.clone()),
                 BOOKS_FILE.into(),
                 LEDGER_DIR.into(),
+                COMMITS_FILE.into(),
             ),
-            files: FileSpace::on(tree, root.clone()),
+            commits: CommitsToml::on(tree.clone(), COMMITS_FILE.into(), LEDGER_DIR.into()),
+            writers: GitWriters::on(tree.clone(), COMMITS_FILE.into()),
+            files: FileSpace::on(tree.clone(), root.clone()),
             git: Git::new(root.clone()),
             actor: ProjectActor::new(root.clone(), actor, ran_by),
+            tree,
             way,
             root,
         })
@@ -450,6 +474,54 @@ impl ShelfSharing for Project {
 
     fn sharing(&self) -> &GitSharing {
         &self.sharing
+    }
+}
+
+/// The declarations the commits of a change carry: read through Git
+/// (`Git::trailer_values`) between the two commits the tree resolved, when the tree is
+/// read through Git (with the index after, up to `HEAD`); none, for a tree of
+/// directories (`--before`) and for the work tree ([`Project::new`]), which have no
+/// history.
+impl ChangeDeclarations for Project {
+    type Error = GitError;
+
+    async fn declarations(&self, key: &str) -> Result<Declarations, GitError> {
+        let Some(states) = self.tree.git_states() else {
+            return Ok(Declarations::NoHistory);
+        };
+        // The commits of the two ends; `HEAD` for a side after that is the index.
+        let (since, until) = match states.ends() {
+            GitEnds::Commits { before, after } => (before, after),
+            GitEnds::AfterIndex { before, head } => (before, head),
+        };
+        let mut commits = Vec::new();
+        for (oid, values) in self.git.trailer_values(since, until, key).await? {
+            let commit =
+                CommitName::new(oid.clone()).map_err(|_| GitError::BadName { text: oid })?;
+            commits.push(CommitDeclaration { commit, values });
+        }
+        Ok(Declarations::Commits(commits))
+    }
+}
+
+impl ShelfChange for Project {
+    type Declarations = Self;
+
+    fn declarations(&self) -> &Self {
+        self
+    }
+}
+
+impl ShelfCommits for Project {
+    type Commits = CommitsToml;
+    type Writers = GitWriters;
+
+    fn commits(&self) -> &CommitsToml {
+        &self.commits
+    }
+
+    fn writers(&self) -> &GitWriters {
+        &self.writers
     }
 }
 

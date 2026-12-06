@@ -341,6 +341,34 @@ impl LinkCover {
     pub fn selects_nothing(&self) -> bool {
         matches!(&self.assessed, Assessed::Whole { names, parts } if names.is_empty() && parts.is_empty())
     }
+
+    /// The problem of the link, when it has one: unsound first
+    /// ([`Assessed::Unsound`]; its problems are in [`assessed`](Self::assessed)), then
+    /// not whole, then a selection that takes nothing. The one place the three are told
+    /// apart and ordered; the strength is not read here, and a reader tells the
+    /// strengths apart.
+    pub fn problem(&self) -> Option<LinkProblem> {
+        if matches!(self.assessed, Assessed::Unsound(_)) {
+            Some(LinkProblem::Unsound)
+        } else if !self.is_whole() {
+            Some(LinkProblem::NotWhole)
+        } else if self.selects_nothing() {
+            Some(LinkProblem::SelectsNothing)
+        } else {
+            None
+        }
+    }
+}
+
+/// The problem of one covering link to artifacts ([`LinkCover::problem`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LinkProblem {
+    /// What the adapter answered does not meet the declaration ([`Assessed::Unsound`]).
+    Unsound,
+    /// The listing is not the whole, and the cover does not take it whole.
+    NotWhole,
+    /// The selection takes nothing of what is assessed whole.
+    SelectsNothing,
 }
 
 /// The answer of [`assess`]: what the covering links expect and do not reach, which

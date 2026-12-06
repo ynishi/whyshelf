@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "379cf38173bf406090c9bf9e93b12417f5a8e657",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:a63ee924f04e7348a29ca7f919d02a04f895666803a466f6b893b10fb3d88b16",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init/tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "3041fb4acc8c06510d2566da15301c293207e88a",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:44bc526062fce254f1101a2fe968031c0333ba1022b8c51e7c7a22519d0d380a",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init/verification-tests.toml",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796567665425,
+  "expires": null,
+  "frame": [
+    {
+      "address": "0c2e4c1ac377209b9ccae3ec4e4656a06931c749",
+      "hash": "sha256:781df3668260b284371909a2cfc4a045e668aab20db1196801c41173409f143e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "120"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24a10-2301-7230-9119-4b2e6f8a2302"
+    }
+  ],
+  "id": "01a24bc7-2e2e-7796-81c3-6125ed528597",
+  "kind": "decision",
+  "reason": "After the independent design review and code review of #270 and the run of the tests: these documents say the gate on a change as one command with its answer in words, the trailer that names the documents a change is meant for, and the action at the root; the tests the verifications name pass",
+  "revision": "c52aa4e7b968128b0ffbcd9b5852f1818602aaae",
+  "seen": "sha256:dec3c8a0eed929a1a67ef06adbbc6b0eccefc9d0b7e16440ad071593f79b0bee",
+  "seen_address": "502c469eed963bf61eabbf2198fa832e86924e25",
+  "subject": "01a24a10-2302-7230-a151-7d3c9e0b2303",
+  "v": 1,
+  "verb": "approve"
+}

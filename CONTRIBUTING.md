@@ -34,6 +34,16 @@ make possible, written apart from the means its text proposes (DEC-87).
 | `refactor`    | behaviour unchanged                                  |
 | `chore`       | production code untouched — CI, tests, tooling, docs |
 
+### A way past the gate
+
+A change that could pass `whyshelf gate` while an approval no longer holds is
+reported as a new entry of `ENTRIES` in
+`crates/whyshelf-cli/tests/gate_scenarios.rs`, the one list of those ways. Add
+the entry first, with the answer the gate should give, so that its test fails;
+then close it. A way the project leaves open is an entry that passes, with the
+decision that says why. Rewrite the site's files with
+`WHYSHELF_BLESS_DOC_LISTS=1 cargo test -p whyshelf-cli --test gate_scenarios`.
+
 ## Branches
 
 Never work on `main`. One branch per issue, cut from `origin/main` after a fetch
@@ -167,6 +177,14 @@ an older `main` can break it together, as two documents given one key would.
   `check`, and a skipped `check` counts as passed. The lists are in the recipe
   `changes` of the Justfile, the one place they live; the job and
   `just pre-push` both ask it.
+- The job `check` runs, after `just check`, the gate step of the repository's
+  own action (`uses: ./`) on the books, with the `whyshelf` it built; its answer
+  in words is the job's summary. The base of the change is found by the
+  action's step `base` alone (the first parent of the merge GitHub checks out),
+  which the job `changes` runs too (`run: false`).
+- A commit may name the documents the change is meant for with a trailer
+  `Whyshelf-Within: <doc>, <doc>` (`git commit --trailer`). It need not: with
+  none, whether the change stays inside them is not asked.
 - The job `site` runs the site's gate (`just site-check`). It is skipped, and
   counts as passed, when a change touches nothing the site depends on, so it
   can be a required check as well as `changes` and `check`.

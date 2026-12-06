@@ -10,11 +10,34 @@ use whyshelf_core::domain::shelf::ledger::PrefixRefusal;
 use super::rekey::rekey_problems;
 use super::words::schema_problem;
 
+/// The class of an error: `request`, `refused` or `failed` (the exit status is 2, 1
+/// or 3). The one place the core's [`ErrorClass`] is written as the words of an answer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ClassOut {
+    /// The request is wrong.
+    Request,
+    /// A rule of the model refused it.
+    Refused,
+    /// The run failed.
+    Failed,
+}
+
+impl From<ErrorClass> for ClassOut {
+    fn from(class: ErrorClass) -> Self {
+        match class {
+            ErrorClass::Request => Self::Request,
+            ErrorClass::Refused => Self::Refused,
+            ErrorClass::Failed => Self::Failed,
+        }
+    }
+}
+
 /// The answer when a command gives none.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct ErrorOut {
     /// `request`, `refused` or `failed` (the exit status is 2, 1 or 3).
-    pub error: &'static str,
+    pub error: ClassOut,
     /// The error and its causes, outermost first.
     pub messages: Vec<String>,
     /// The documents a reference could be, when it names more than one.
@@ -47,14 +70,23 @@ pub struct RefusedNameOut {
     pub why: String,
 }
 
+/// The messages of an error: its own text, then the text of each of its causes,
+/// outermost first. The one place the chain is read, for every error an answer
+/// carries.
+pub fn messages_of(error: &dyn std::error::Error) -> Vec<String> {
+    let mut chain = vec![error.to_string()];
+    let mut source = error.source();
+    while let Some(cause) = source {
+        chain.push(cause.to_string());
+        source = cause.source();
+    }
+    chain
+}
+
 /// The answer of a command that gave none.
 pub fn error(error: &ShelfError, messages: Vec<String>) -> ErrorOut {
     ErrorOut {
-        error: match error.class() {
-            ErrorClass::Request => "request",
-            ErrorClass::Refused => "refused",
-            ErrorClass::Failed => "failed",
-        },
+        error: error.class().into(),
         messages,
         candidates: match error {
             ShelfError::Ambiguous { candidates, .. } => {
@@ -134,7 +166,7 @@ pub fn error(error: &ShelfError, messages: Vec<String>) -> ErrorOut {
 /// line that cannot be read, with its number.
 pub fn lines_refused(messages: Vec<String>, problems: Vec<String>) -> ErrorOut {
     ErrorOut {
-        error: "request",
+        error: ClassOut::Request,
         messages,
         candidates: Vec::new(),
         problems,
@@ -145,7 +177,7 @@ pub fn lines_refused(messages: Vec<String>, problems: Vec<String>) -> ErrorOut {
 /// The answer to arguments that are no request.
 pub fn usage(message: String) -> ErrorOut {
     ErrorOut {
-        error: "request",
+        error: ClassOut::Request,
         messages: vec![message],
         candidates: Vec::new(),
         problems: Vec::new(),
@@ -157,7 +189,7 @@ pub fn usage(message: String) -> ErrorOut {
 /// not one): a run that failed.
 pub fn failure(messages: Vec<String>) -> ErrorOut {
     ErrorOut {
-        error: "failed",
+        error: ClassOut::Failed,
         messages,
         candidates: Vec::new(),
         problems: Vec::new(),

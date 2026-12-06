@@ -17,6 +17,11 @@
 //! - [`app`]: the use cases, and the ports (traits) they need from the outside
 //!   world. Also free of direct I/O.
 //!
+//! At the root of the crate, beside the two layers, is one macro, [`for_each_part!`]:
+//! the list of the parts of the gate on a change (`domain::shelf::change_gate`), for a
+//! crate that makes a list of its own of the parts (such as the fields of an answer) to
+//! make it from this one.
+//!
 //! The adapters that implement the ports with real I/O are the `whyshelf-infra`
 //! crate. This crate depends on no I/O crate.
 //!

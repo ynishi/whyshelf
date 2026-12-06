@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "448364bc82b60a8f4e70a78b581aafd4acaaba43",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:0c22346cd9e96311e75c4ff1aac79021c3d69bc32b13d161479e1e46246d3906",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init/tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "3041fb4acc8c06510d2566da15301c293207e88a",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:44bc526062fce254f1101a2fe968031c0333ba1022b8c51e7c7a22519d0d380a",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init/verification-tests.toml",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796570454436,
+  "expires": null,
+  "frame": [
+    {
+      "address": "0c2e4c1ac377209b9ccae3ec4e4656a06931c749",
+      "hash": "sha256:781df3668260b284371909a2cfc4a045e668aab20db1196801c41173409f143e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "120"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24a10-2301-7230-9119-4b2e6f8a2302"
+    }
+  ],
+  "id": "01a24bf3-0b24-7717-9446-375ee5ca3afa",
+  "kind": "decision",
+  "reason": "The change of #269 adds the map of committers and the committed verdict beside what these documents pin, and adds a sentence that points to DEC-138 to the documents it touches; what each document says holds as before, and the tests they name pass",
+  "revision": "2ff940231d594b7a7ae94f9bfc4d60abbb677a1e",
+  "seen": "sha256:dec3c8a0eed929a1a67ef06adbbc6b0eccefc9d0b7e16440ad071593f79b0bee",
+  "seen_address": "502c469eed963bf61eabbf2198fa832e86924e25",
+  "subject": "01a24a10-2302-7230-a151-7d3c9e0b2303",
+  "v": 1,
+  "verb": "approve"
+}

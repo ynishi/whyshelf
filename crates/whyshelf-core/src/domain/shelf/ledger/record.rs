@@ -8,9 +8,10 @@ use crate::domain::nonempty::{NonBlank, NonEmptySet};
 
 use crate::domain::id::DocId;
 
+use super::super::schema::DecideKind;
 use super::{
-    Decision, Exempt, JudgedAt, JudgementId, Moved, Reinterpreted, ReinterpretedHashes,
-    SameMeaning, SameMeaningOf,
+    Decision, DecisionVerb, Exempt, JudgedAt, JudgementId, Moved, Reinterpreted,
+    ReinterpretedHashes, SameMeaning, SameMeaningOf,
 };
 
 /// The withdrawal of earlier decisions and declarations of the same meaning,
@@ -121,6 +122,52 @@ impl Record {
             Self::Exempt(e) => e.of().doc().map_or(RecordAbout::Artifact, RecordAbout::Doc),
             Self::Reinterpreted(r) => RecordAbout::Approval(r.approval),
             Self::ReinterpretedHashes(h) => RecordAbout::Approval(h.approval),
+        }
+    }
+
+    /// Who made the record, and who ran it for them: the one place it is read of
+    /// every kind.
+    pub fn attribution(&self) -> &Attribution {
+        match self {
+            Self::Decision(d) => d.attribution(),
+            Self::Revocation(r) => &r.by,
+            Self::SameMeaning(s) => s.attribution(),
+            Self::Moved(m) => m.attribution(),
+            Self::Exempt(e) => e.attribution(),
+            Self::Reinterpreted(r) => r.attribution(),
+            Self::ReinterpretedHashes(h) => h.attribution(),
+        }
+    }
+
+    /// The kind of judgement the record is, as a rule names it: the one place it is
+    /// read of every kind.
+    pub fn kind(&self) -> DecideKind {
+        match self {
+            Self::Decision(d) => match d.verb() {
+                DecisionVerb::Approve { .. } => DecideKind::Approve,
+                DecisionVerb::Deny { .. } => DecideKind::Deny,
+                DecisionVerb::Deprecate { .. } => DecideKind::Deprecate,
+                DecisionVerb::Retire { .. } => DecideKind::Retire,
+            },
+            Self::Revocation(_) => DecideKind::Revoke,
+            Self::SameMeaning(_) => DecideKind::Same,
+            Self::Moved(_) => DecideKind::Moved,
+            Self::Exempt(_) => DecideKind::Exempt,
+            // Written with its declaration, by whoever may declare it.
+            Self::Reinterpreted(_) | Self::ReinterpretedHashes(_) => DecideKind::Reinterpret,
+        }
+    }
+
+    /// When the record was made: the one place it is read of every kind.
+    pub fn at(&self) -> JudgedAt {
+        match self {
+            Self::Decision(d) => d.at(),
+            Self::Revocation(r) => r.at,
+            Self::SameMeaning(s) => s.at(),
+            Self::Moved(m) => m.at(),
+            Self::Exempt(e) => e.at(),
+            Self::Reinterpreted(r) => r.at(),
+            Self::ReinterpretedHashes(h) => h.at(),
         }
     }
 }

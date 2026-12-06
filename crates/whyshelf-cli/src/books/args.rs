@@ -6,6 +6,7 @@ use std::str::FromStr;
 use clap::builder::{PossibleValue, PossibleValuesParser, TypedValueParser};
 use clap::error::ErrorKind;
 use clap::{Args, Subcommand};
+use whyshelf_core::app::shelf::{ChangeAsk, GitAfter};
 use whyshelf_core::domain::shelf::artifact::ArtifactName;
 use whyshelf_core::domain::shelf::build::NEXT_KEY_TRIES;
 use whyshelf_core::domain::shelf::lookup::Reference;
@@ -434,12 +435,36 @@ pub enum AfterChangeCommand {
         /// List every document, the same at both sides too.
         #[arg(long)]
         all: bool,
-        /// Exit 1 when the ledger before is not kept whole after (`ledger.kept` is
-        /// `lost`, or `cannot_tell` because a file of the ledger cannot be read),
-        /// otherwise 0. What differs in the documents does not change the exit. The
-        /// rule is on the page of the library's `domain::shelf::kept`.
+        /// Exit 1 when the gate of contrast does not pass (the library's
+        /// `ContrastGate`: the ledger before kept whole after, `ledger`, and who
+        /// committed what the change wrote, `committed`), otherwise 0. What differs in
+        /// the documents does not change the exit.
         #[arg(long)]
         exit_code: bool,
+    },
+    /// The gate on a change: every part of it, in one answer.
+    ///
+    /// The gate on a change, in one answer: `check`, `fmt --check` and `stale` on the
+    /// work tree, and, with a base (`--since` or `--before`, the flags of `impact`),
+    /// whether the ledger before is kept whole after (`contrast`) and, when the change
+    /// names the documents it is meant for, whether it stays inside them (`impact
+    /// --within`). The documents named are `--within`, else the values of the
+    /// `Whyshelf-Within` trailers of the commits of the change (`--since` only). Each
+    /// part answers as its own command does, and `text` says the whole in words (`jq -r
+    /// .text`). The exit is 0 when it passes, 1 when a part does not pass, and, when a
+    /// part could not answer, the exit of the gravest error (2 for a request, 3 for a
+    /// failed run); an end that cannot be opened is answered as `contrast` answers it.
+    #[command(group(clap::ArgGroup::new("gate_way").args(["since", "before"])))]
+    Gate {
+        /// How the two ends are read, when there is a base.
+        #[command(flatten)]
+        flags: ChangeFlags,
+        /// The documents the change is meant for, as for `impact --within`; the
+        /// trailers of the commits are not read then. References are split at white
+        /// space (new lines too) and commas, as a `Whyshelf-Within` trailer's value is.
+        /// It requires a base.
+        #[arg(long, num_args = 1.., value_name = "REFERENCE", requires = "gate_way")]
+        within: Vec<String>,
     },
     /// The approvals that no longer hold, with where each starts to fail.
     ///
@@ -558,10 +583,30 @@ pub enum RepairCommand {
 /// How the two ends of a change are read, for every command that reads two: through
 /// Git with `--since` (and `--until` or `--index`), or through two directories with
 /// `--before` (and `--after`); both ways at once, or neither, is a request error.
+///
+/// The flags are written once, in [`ChangeFlags`]; whether one of them is required is
+/// the group of the command that holds them (here `way`, required; for `gate`,
+/// `gate_way`, not required).
 #[derive(Debug, Args)]
 #[group(skip)]
 #[command(group(clap::ArgGroup::new("way").required(true).args(["since", "before"])))]
 pub struct ChangeWay {
+    /// The flags.
+    #[command(flatten)]
+    pub flags: ChangeFlags,
+}
+
+/// The end after a change when `--until` is not given: the one place it is written,
+/// for [`ChangeFlags::ask`], which fills it in, and for the command of `gate` written
+/// again, which leaves it out.
+pub const DEFAULT_UNTIL: &str = "HEAD";
+
+/// The flags that name the two ends of a change, with no group: through Git with
+/// `--since` (and `--until` or `--index`), or through two directories with `--before`
+/// (and `--after`).
+#[derive(Debug, Args)]
+#[group(skip)]
+pub struct ChangeFlags {
     /// The commit before the change: a revision Git reads.
     #[arg(long, conflicts_with_all = ["before", "after"])]
     pub since: Option<String>,
@@ -578,6 +623,33 @@ pub struct ChangeWay {
     /// The directory of the project after the change (default the project root).
     #[arg(long, requires = "before")]
     pub after: Option<PathBuf>,
+}
+
+impl ChangeFlags {
+    /// The ends the flags name: the one place they are made from the flags. Through
+    /// Git, the end after is `--index`, else `--until`, else [`DEFAULT_UNTIL`];
+    /// through two directories, each as given. None when no flag names a change.
+    pub fn ask(&self) -> Option<ChangeAsk> {
+        match (&self.since, &self.before) {
+            (Some(since), _) => Some(ChangeAsk::Git {
+                since: since.clone(),
+                until: if self.index {
+                    GitAfter::Index
+                } else {
+                    GitAfter::Commit(
+                        self.until
+                            .clone()
+                            .unwrap_or_else(|| DEFAULT_UNTIL.to_owned()),
+                    )
+                },
+            }),
+            (None, Some(before)) => Some(ChangeAsk::Files {
+                before: before.clone(),
+                after: self.after.clone(),
+            }),
+            (None, None) => None,
+        }
+    }
 }
 
 /// What every verb takes.
@@ -839,5 +911,85 @@ mod tests {
         ] {
             assert!(refused.parse::<BookLink>().is_err(), "{refused}");
         }
+    }
+
+    /// The command line read from `args`, after the program's name.
+    fn parsed(args: &[&str]) -> Result<crate::args::Cli, clap::Error> {
+        use clap::Parser;
+        crate::args::Cli::try_parse_from([&["whyshelf"][..], args].concat())
+    }
+
+    /// The flags of `gate` read from `args`, after `gate`.
+    fn gate_flags(args: &[&str]) -> ChangeFlags {
+        let cli = parsed(&[&["gate"][..], args].concat())
+            .unwrap_or_else(|error| panic!("{args:?}: {error}"));
+        match cli.command {
+            BooksCommand::AfterChange(AfterChangeCommand::Gate { flags, .. }) => flags,
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn the_flags_make_the_ends_and_none_without_a_flag() {
+        assert_eq!(gate_flags(&[]).ask(), None);
+        assert_eq!(
+            gate_flags(&["--since", "x"]).ask(),
+            Some(ChangeAsk::Git {
+                since: "x".to_owned(),
+                until: GitAfter::Commit(DEFAULT_UNTIL.to_owned()),
+            })
+        );
+        assert_eq!(
+            gate_flags(&["--since", "x", "--until", "v2"]).ask(),
+            Some(ChangeAsk::Git {
+                since: "x".to_owned(),
+                until: GitAfter::Commit("v2".to_owned()),
+            })
+        );
+        assert_eq!(
+            gate_flags(&["--since", "x", "--index"]).ask(),
+            Some(ChangeAsk::Git {
+                since: "x".to_owned(),
+                until: GitAfter::Index,
+            })
+        );
+        // A directory is carried as the path it is.
+        assert_eq!(
+            gate_flags(&["--before", "../old dir"]).ask(),
+            Some(ChangeAsk::Files {
+                before: PathBuf::from("../old dir"),
+                after: None,
+            })
+        );
+        assert_eq!(
+            gate_flags(&["--before", "a", "--after", "b"]).ask(),
+            Some(ChangeAsk::Files {
+                before: PathBuf::from("a"),
+                after: Some(PathBuf::from("b")),
+            })
+        );
+    }
+
+    #[test]
+    fn gate_reads_with_no_base_or_one_and_within_needs_a_base() {
+        for args in [
+            &["gate"][..],
+            &["gate", "--since", "HEAD~1"],
+            &["gate", "--before", "old"],
+            &["gate", "--since", "HEAD~1", "--within", "DEC-3", "REQ-4"],
+            &["gate", "--before", "old", "--within", "DEC-3, REQ-4"],
+        ] {
+            parsed(args).unwrap_or_else(|error| panic!("{args:?}: {error}"));
+        }
+        assert!(parsed(&["gate", "--within", "DEC-3"]).is_err());
+        assert!(parsed(&["gate", "--since", "a", "--before", "b"]).is_err());
+    }
+
+    #[test]
+    fn the_commands_that_read_a_change_still_need_one_of_its_flags() {
+        assert!(parsed(&["impact"]).is_err());
+        assert!(parsed(&["contrast"]).is_err());
+        parsed(&["impact", "--since", "HEAD~1"]).unwrap();
+        parsed(&["contrast", "--before", "old"]).unwrap();
     }
 }

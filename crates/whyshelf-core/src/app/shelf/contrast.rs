@@ -10,19 +10,31 @@
 //! project keeps it whatever its declaration says, so a side whose declaration cannot be
 //! used has its ledger read here, by the port alone, beside the sides that were read
 //! whole, whose ledger the reading already holds.
+//!
+//! And it asks whether what the change wrote was committed by an identity the map of
+//! the side before lets write it ([`committed`](crate::domain::shelf::committed)). The
+//! map is read at both sides by its port, whatever the declaration says, as the ledger
+//! is; the domain says what the change wrote and whether to ask who wrote it
+//! ([`CommittedAsk::of`]), and the port of the writers is asked only then, once. Whether
+//! the gate passes is the domain's ([`ContrastGate::of`]).
 
 use std::borrow::Cow;
 
-use crate::domain::shelf::contrast::{EndView, contrast};
+use crate::domain::shelf::committed::{CommittedAsk, CommittedLedger, RecordFiles, UnreadAt};
+use crate::domain::shelf::contrast::{ContrastGate, EndView, contrast};
 use crate::domain::shelf::kept::{LedgerSide, UnreadFile, kept};
 use crate::domain::shelf::ledger::Record;
+use crate::domain::shelf::ledger::changes::RecordChanges;
 use crate::domain::shelf::store::StoreNotice;
 
 use super::ShelfApp;
 use super::ends::{End, EndAsks};
 use super::error::ShelfError;
 use super::load::View;
-use super::ports::{LedgerRead, ShelfPort, ShelfRead, UnreadableRecord, port};
+use super::ports::{
+    ChangeWriters, CommitsRead, LedgerRead, ShelfCommits, ShelfPort, ShelfRead, UnreadableRecord,
+    commits_file, port,
+};
 use super::report::{ContrastReport, Health, Names};
 use super::state::Side;
 
@@ -57,10 +69,14 @@ fn notice_of(end: &End) -> StoreNotice {
     }
 }
 
-/// The ledger of an end: its records and the files of it that are no record.
+/// The ledger of an end: its records, the files of it that are no record (as the rule
+/// of a ledger kept whole reads them, and as the rule of who committed them does), and
+/// the files each record was read from.
 struct EndLedger<'a> {
     records: Cow<'a, [Record]>,
     unreadable: Vec<UnreadFile>,
+    unread_at: Vec<UnreadAt>,
+    files: Cow<'a, RecordFiles>,
 }
 
 impl EndLedger<'_> {
@@ -79,6 +95,10 @@ fn files_of(unreadable: &[UnreadableRecord]) -> Vec<UnreadFile> {
         .collect()
 }
 
+fn unread_at_of(unreadable: &[UnreadableRecord]) -> Vec<UnreadAt> {
+    unreadable.iter().map(UnreadableRecord::unread_at).collect()
+}
+
 /// The ledger of `end` at `side`: what the reading of an end that was read holds, so the
 /// ledger is not read twice; for an end whose declaration cannot be used, the port's
 /// reading, which takes no declaration (a ledger that is not there reads as empty).
@@ -91,6 +111,8 @@ async fn ledger_of<'a, P: ShelfRead>(
         End::Read { loaded, .. } => Ok(EndLedger {
             records: Cow::Borrowed(&loaded.records),
             unreadable: files_of(&loaded.unreadable),
+            unread_at: unread_at_of(&loaded.unreadable),
+            files: Cow::Borrowed(&loaded.files),
         }),
         End::Undeclared(_) => {
             let contents = ports
@@ -100,13 +122,15 @@ async fn ledger_of<'a, P: ShelfRead>(
                 .map_err(port(ShelfPort::LedgerRead))?;
             Ok(EndLedger {
                 unreadable: files_of(&contents.unreadable),
+                unread_at: unread_at_of(&contents.unreadable),
                 records: Cow::Owned(contents.records),
+                files: Cow::Owned(contents.files),
             })
         }
     }
 }
 
-impl<P: ShelfRead> ShelfApp<P> {
+impl<P: ShelfCommits> ShelfApp<P> {
     /// Two revisions of the project side by side, read the one way the run names
     /// ([`ShelfRead::way`]), each by its own declaration, documents and ledger, judged
     /// at one time read once from the clock, each with the listings its covers declare:
@@ -122,16 +146,61 @@ impl<P: ShelfRead> ShelfApp<P> {
     /// by the port, and a ledger the port cannot read stops the run with the port's
     /// error, where such a side was once only that side's answer. A ledger that is not
     /// there reads as empty, so this does not happen in an ordinary project.
-    /// The rules are the domain's ([`contrast`](crate::domain::shelf::contrast), and
-    /// [`kept`](crate::domain::shelf::kept)).
+    /// Who committed what the change wrote is in [`ContrastReport::committed`], read
+    /// against the map of the side before, which is read at both sides whatever the
+    /// declaration says; who wrote what is asked of its port only when the domain asks
+    /// it. Whether the gate passes is [`ContrastReport::gate`].
+    ///
+    /// The rules are the domain's ([`contrast`](crate::domain::shelf::contrast),
+    /// [`kept`](crate::domain::shelf::kept), and
+    /// [`committed`](crate::domain::shelf::committed)).
     pub async fn contrast(&self) -> Result<ContrastReport, ShelfError> {
         let ends = self.ends(EndAsks::CoverSelections).await?;
         let sides = contrast(view(&ends.before), view(&ends.after));
-        let kept = {
+        let (kept, committed) = {
             let before = ledger_of(&self.ports, Side::Before, &ends.before).await?;
             let after = ledger_of(&self.ports, Side::After, &ends.after).await?;
-            kept(before.side(), after.side())
+            let kept = kept(before.side(), after.side());
+            let map_before = commits_file(
+                self.ports
+                    .commits()
+                    .read(Side::Before)
+                    .await
+                    .map_err(port(ShelfPort::Commits))?,
+            );
+            let map_after = commits_file(
+                self.ports
+                    .commits()
+                    .read(Side::After)
+                    .await
+                    .map_err(port(ShelfPort::Commits))?,
+            );
+            let changes = RecordChanges::between(&before.records, &after.records);
+            let asked = CommittedAsk::of(
+                &map_before,
+                &map_after,
+                &before.unread_at,
+                CommittedLedger {
+                    files: &after.files,
+                    unreadable: &after.unread_at,
+                },
+                &changes,
+            );
+            let committed = match asked {
+                CommittedAsk::Answered(committed) => committed,
+                CommittedAsk::NeedsWriters(pending) => {
+                    let commits = self
+                        .ports
+                        .writers()
+                        .writers(pending.asks())
+                        .await
+                        .map_err(port(ShelfPort::ChangeWriters))?;
+                    pending.answer(commits)
+                }
+            };
+            (kept, committed)
         };
+        let gate = ContrastGate::of(&kept, &committed);
         let (names_before, health_before) = names_and_health(&ends.before);
         let (names_after, health_after) = names_and_health(&ends.after);
         let notice = notice_of(&ends.before).merge(notice_of(&ends.after));
@@ -152,6 +221,8 @@ impl<P: ShelfRead> ShelfApp<P> {
             health_after,
             notice,
             kept,
+            committed,
+            gate,
         })
     }
 }

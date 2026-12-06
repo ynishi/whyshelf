@@ -24,10 +24,12 @@ use crate::domain::nonempty::NonEmptyVec;
 
 use super::artifact::Completeness;
 use super::build::{BookTally, DocPresence, DocProblem, MayHold, Shelf};
+use super::committed::Committed;
 use super::coverage::{Assessed, CoverTarget};
 use super::doc::{DocHash, DocKey};
 use super::ends::rows_of;
 use super::freshness::{Assessment, Holding, Standing, StandingKind};
+use super::kept::Kept;
 use super::schema::{BookName, CoverSeverity, EntryName, Undeclared};
 use super::sides::OnSides;
 
@@ -484,6 +486,48 @@ pub fn contrast(before: EndView<'_>, after: EndView<'_>) -> Contrast {
         })
         .collect();
     Contrast { rows, books, links }
+}
+
+/// What stops the gate of `contrast`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum GateStop {
+    /// The ledger before is not kept whole after ([`Kept::passes`]).
+    LedgerNotWhole,
+    /// What the change wrote was not committed by those the base's map lets write it,
+    /// or who did cannot be told ([`Committed::passes`]).
+    NotCommittedByTheirNames,
+}
+
+/// Whether the gate of `contrast` passes: the one place its pass and fail are read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ContrastGate {
+    /// Nothing stops it.
+    Passes,
+    /// What stops it, in the order of [`GateStop`].
+    Stopped(NonEmptyVec<GateStop>),
+}
+
+impl ContrastGate {
+    /// The gate of a change whose ledger is `kept` and whose writers are `committed`:
+    /// it reads whether each passes, and nothing else.
+    pub fn of(kept: &Kept, committed: &Committed) -> Self {
+        let mut stops = Vec::new();
+        if !kept.passes() {
+            stops.push(GateStop::LedgerNotWhole);
+        }
+        if !committed.passes() {
+            stops.push(GateStop::NotCommittedByTheirNames);
+        }
+        match NonEmptyVec::from_vec(stops) {
+            Ok(stops) => Self::Stopped(stops),
+            Err(_) => Self::Passes,
+        }
+    }
+
+    /// Whether it passes: [`ContrastGate::Passes`].
+    pub fn passes(&self) -> bool {
+        matches!(self, Self::Passes)
+    }
 }
 
 #[cfg(test)]

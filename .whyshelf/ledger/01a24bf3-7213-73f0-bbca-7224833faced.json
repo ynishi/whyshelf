@@ -1,0 +1,85 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::commits",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::committed",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::stored",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796570564879,
+  "expires": null,
+  "frame": [
+    {
+      "address": "e4666bcbff936c60cfa627503082d756316940fd",
+      "hash": "sha256:237f766886a7ab23b3b74164f6ee0624b7802e3323ee86ea88353d981fe8fde9",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "9"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1c4ba-10e0-77f2-9f27-abcf3bbfd1d0"
+    },
+    {
+      "address": "b5da45a2ee4ef619d931a13cf331fd05bc789856",
+      "hash": "sha256:305535c364b3a7ec7a3fc8a75f4c9fe5374c83a7abfec5f7b1c0cb980c978890",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "56"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a24bbb-6350-7465-81bf-e2eb1f1d761c"
+    }
+  ],
+  "id": "01a24bf3-7213-73f0-bbca-7224833faced",
+  "kind": "decision",
+  "reason": "After the independent design review and code review of #269 and the run of the tests: these documents say the map of committers, the verdict of who committed what a change wrote, and the guide topic commits; the tests the verifications name pass",
+  "revision": "2ff940231d594b7a7ae94f9bfc4d60abbb677a1e",
+  "seen": "sha256:7796328587742e0a89cab50c10ddc88cf481d0cce3bc4a8a03d6fc78661484cf",
+  "seen_address": "29b63984f0c25763984b3dbc402bbd1d71514e3a",
+  "subject": "01a24bbb-6350-7465-81bf-e2ec93d746de",
+  "v": 1,
+  "verb": "approve"
+}

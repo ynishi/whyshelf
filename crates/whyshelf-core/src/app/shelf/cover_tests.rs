@@ -6,7 +6,7 @@ use crate::domain::shelf::build::DocReading;
 use crate::domain::shelf::schema::{CoverDecl, CoverSeverity};
 
 use super::fake_tests::{FakeShelf, block_on, decls, docid, fr, sp};
-use super::{BooksCheck, ShelfApp};
+use super::{BooksCheck, DeclarationCheck, ShelfApp};
 
 /// The fake's books with the spec's `grounds` covering the findings as `cover`
 /// says.
@@ -40,9 +40,9 @@ fn one_alone() -> Vec<DocReading> {
 /// The one document listed as uncovered by `check`: FR-2, through the spec's
 /// `grounds`, with this strength.
 fn assert_lists_fr2(check: &BooksCheck, severity: CoverSeverity) {
-    let BooksCheck::Checked {
+    let DeclarationCheck::Checked {
         uncovered, health, ..
-    } = check
+    } = &check.declaration
     else {
         panic!("the declaration is sound");
     };

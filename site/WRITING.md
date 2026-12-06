@@ -4,7 +4,7 @@ Policy: keep it simple. Use plain words. Get the structure and the flow right fi
 
 This page is the one set of rules for the English text of the site (`site/content/`). People and reviewers use the same page.
 
-The rules come from the Google developer documentation style guide, the Microsoft Writing Style Guide and plain-language guidance. They keep only what the site needs. A machine checks words (Vale, with the setup in `.vale.ini`). A reviewer checks structure and flow.
+The rules come from the Google developer documentation style guide, the Microsoft Writing Style Guide and plain-language guidance. They keep only what the site needs. A machine checks words (Vale, with the setup in `.vale.ini`), also in the words file the gate's list makes (`crates/whyshelf-cli/tests/gate/scenarios.md`). A reviewer checks structure and flow.
 
 A second review is a recommendation, not a gate. Have one review by a model, or a person, other than the one that wrote the text. The gate that a machine can run is `just site-check`.
 
@@ -42,4 +42,4 @@ A second review is a recommendation, not a gate. Have one review by a model, or 
 
 ## Check before you commit
 
-Run `just site-check` from the root of the repository. It builds the site and runs Vale on `site/content/` and on this file.
+Run `just site-check` from the root of the repository. It builds the site and runs Vale on `site/content/`, on this file and on `crates/whyshelf-cli/tests/gate/scenarios.md`.

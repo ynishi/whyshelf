@@ -37,6 +37,9 @@
 //! | [`MoveSource`] | for the names of a space with nothing behind them now, the names each may have moved to, each with how it was found, or that the space cannot suggest |
 //! | [`EarlierSource`] | the earlier versions of its interpretation each space keeps, and, for names of a space under one of them, what that version reads of them now, or that it is not kept |
 //! | [`SharingSource`] | for each part of the project a clone must have, what was asked of the version control and whether it leaves each out, and why; or that nothing was asked (no repository, no version control) |
+//! | [`ChangeDeclarations`] | the declarations the commits of a change make: the values of a trailer, commit by commit, read for the gate on a change; or that the run reads no history |
+//! | [`CommitsRead`] | what is at the path of the map of who commits under which name at a side (nothing, a link, no file, or a file with what it reads as and its content's identity), and whether the directory of the ledger is a link |
+//! | [`ChangeWriters`] | for each path asked, who wrote what the side after holds there between the two sides, and every commit that touched it; or why who wrote what cannot be told |
 //!
 //! A method that reads the state of the project takes the [`Side`] of a change it
 //! reads ([`BookSchemaSource::declarations`], the readings of [`DocSource`],
@@ -46,8 +49,10 @@
 //! or reads nothing does not. [`ShelfRead::way`] names how the run reads.
 //!
 //! The ports are bundled in two traits, so that a use case that only reads is generic
-//! over a type that has nothing to write with, and a third beside them for the one
-//! port only `check` and `init` ask:
+//! over a type that has nothing to write with, and three more beside them: one for the
+//! port only `check` and `init` ask, one for the port only the gate on a change asks,
+//! and one for the two ports of who commits under which name, which `contrast` and
+//! `check` ask:
 //!
 //! ```text
 //!   ShelfRead   BookSchemaSource  DocSource  LedgerRead  Clock  ArtifactSource  ContentStore
@@ -56,6 +61,10 @@
 //!        |      `diff`, `moves` and `fmt --check` are generic over
 //!        +---- ShelfSharing  + SharingSource
 //!        |                    what `check` is generic over (and `init`, with ShelfWrite)
+//!        +---- ShelfChange   + ChangeDeclarations
+//!        |                    what `gate_change` reads the change with
+//!        +---- ShelfCommits  + CommitsRead  ChangeWriters
+//!        |                    what `contrast` is generic over (and `check`, with ShelfSharing)
 //!   ShelfWrite  + LedgerAppend  IdSource  ActorSource  RevisionSource  DocWrite  DocReplace
 //!               DocRemove  DeclarationWrite  FileWrite  FileSync
 //!               what `judge`, `new_doc`, `init`, `fmt` and `rekey` are generic over
@@ -80,6 +89,11 @@ use crate::domain::shelf::artifact::{
 #[cfg(doc)]
 use crate::domain::shelf::build::Shelf;
 use crate::domain::shelf::build::{DocReading, FormEntries, NamedRange, RangeReading};
+use crate::domain::shelf::change_gate::Declarations;
+use crate::domain::shelf::commits::{
+    CommitRule, CommitsDecl, CommitsFile, CommitsUnread, CommitsUnusable, NotAFile,
+};
+use crate::domain::shelf::committed::{ChangeCommits, RecordFiles, UnreadAt, WriterAsks};
 use crate::domain::shelf::kept::UnreadFile;
 #[cfg(doc)]
 use crate::domain::shelf::ledger::GoneNames;
@@ -95,6 +109,7 @@ use crate::domain::shelf::schema::{BuiltinPresets, ShelfDecl};
 use crate::domain::shelf::sharing::Asked;
 use crate::domain::shelf::sharing::{SharedPart, SharingReading};
 use crate::domain::shelf::store::{Noticed, StoreAnswer};
+use crate::domain::shelf::stored::{StoredAt, StoredContent};
 
 use super::error::ShelfError;
 use super::state::{ReadWay, Side};
@@ -140,6 +155,12 @@ pub enum ShelfPort {
     Sharing,
     /// [`EarlierSource`].
     Earlier,
+    /// [`ChangeDeclarations`].
+    Declarations,
+    /// [`CommitsRead`].
+    Commits,
+    /// [`ChangeWriters`].
+    ChangeWriters,
 }
 
 impl fmt::Display for ShelfPort {
@@ -164,6 +185,9 @@ impl fmt::Display for ShelfPort {
             Self::FileSync => "file sync",
             Self::Sharing => "version control",
             Self::Earlier => "earlier interpretation",
+            Self::Declarations => "change declarations",
+            Self::Commits => "map of committers",
+            Self::ChangeWriters => "commit writers",
         })
     }
 }
@@ -383,9 +407,22 @@ pub struct UnreadableRecord {
     pub file: RelPath,
     /// Why.
     pub why: UnreadableWhy,
+    /// The identity of its content at the side it was read at, or that it was read
+    /// through a link: what tells a file of the ledger that cannot be read from one at
+    /// the same path at another side ([`StoredAt::same`]).
+    pub stored: StoredAt,
 }
 
 impl UnreadableRecord {
+    /// The file as the rule of who committed it reads it: what it may hold, and its
+    /// content's identity.
+    pub fn unread_at(&self) -> UnreadAt {
+        UnreadAt {
+            file: self.unread_file(),
+            stored: self.stored.clone(),
+        }
+    }
+
     /// The file as the domain's question of a ledger kept whole reads it
     /// ([`kept`](crate::domain::shelf::kept)): a record of a newer form is a record
     /// there, unread; every other reason is a file that is no record.
@@ -407,6 +444,9 @@ pub struct LedgerContents {
     pub records: Vec<Record>,
     /// The files that are none.
     pub unreadable: Vec<UnreadableRecord>,
+    /// The files each record was read from, by its identity and hash; a record read
+    /// from no path of the project is in none.
+    pub files: RecordFiles,
 }
 
 /// Reading the ledger.
@@ -961,6 +1001,135 @@ pub trait ShelfSharing: ShelfRead {
 
     /// The source of what the version control leaves out.
     fn sharing(&self) -> &Self::Sharing;
+}
+
+/// What the commits of a change declare: the values of a trailer, commit by commit.
+pub trait ChangeDeclarations: Send + Sync {
+    /// The adapter's error.
+    type Error: Error + Send + Sync + 'static;
+
+    /// The values of the trailer `key` in each commit of the change the run reads,
+    /// as written; [`Declarations::NoHistory`] when the run reads no history (two
+    /// directories, or the work tree alone). An error is for a history that is there
+    /// and cannot be read. What the values name is
+    /// [`Named::of_declarations`](crate::domain::shelf::change_gate::Named::of_declarations)'s
+    /// answer.
+    fn declarations(
+        &self,
+        key: &str,
+    ) -> impl Future<Output = Result<Declarations, Self::Error>> + Send;
+}
+
+/// The ports of the side after a change, with the one that reads what its commits
+/// declare: what [`gate_change`](super::ShelfApp::gate_change) reads the change with.
+pub trait ShelfChange: ShelfRead {
+    /// What the commits of the change declare.
+    type Declarations: ChangeDeclarations;
+
+    /// The source of the declarations.
+    fn declarations(&self) -> &Self::Declarations;
+}
+
+/// Reading the map file at one side (`.whyshelf/commits.toml`), through the state, links
+/// told.
+pub trait CommitsRead: Send + Sync {
+    /// The adapter's error.
+    type Error: Error + Send + Sync + 'static;
+
+    /// What is at the path of the map at `side`: nothing, a link on the way, something
+    /// that is no file, or a file with what its content reads as and its content's
+    /// identity. An error is for a side that cannot be read at all.
+    fn read(&self, side: Side) -> impl Future<Output = Result<CommitsReading, Self::Error>> + Send;
+
+    /// Whether the directory of the ledger, or a directory above it, is a link at
+    /// `side`.
+    fn ledger_linked(&self, side: Side)
+    -> impl Future<Output = Result<Linked, Self::Error>> + Send;
+}
+
+/// What is at the path of the map at one side, as the adapter read it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CommitsReading {
+    /// Nothing is there.
+    Absent,
+    /// The path, or a directory above it, is a link.
+    ThroughLink,
+    /// Something that is no file is there.
+    NotAFile(NotAFile),
+    /// A file: what its content reads as, and its content's identity (always, whatever
+    /// the content is).
+    Read {
+        /// The map as the adapter read it, or why it was not read as one.
+        decl: Result<CommitsDecl, CommitsUnread>,
+        /// The identity of its content at the side.
+        stored: StoredContent,
+    },
+}
+
+/// Whether a path, or a directory above it, is a link.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Linked {
+    /// No link is on its way.
+    Direct,
+    /// It, or a directory above it, is a link.
+    ThroughLink,
+}
+
+/// The map file at one side as the domain reads it: the one mapping of a reading, which
+/// holds no rule ([`CommitRule::from_decl`] tells a map sound).
+pub(super) fn commits_file(reading: CommitsReading) -> CommitsFile {
+    match reading {
+        CommitsReading::Absent => CommitsFile::Absent,
+        CommitsReading::ThroughLink => CommitsFile::ThroughLink,
+        CommitsReading::NotAFile(not) => CommitsFile::NotAFile(not),
+        CommitsReading::Read {
+            decl: Ok(decl),
+            stored,
+        } => match CommitRule::from_decl(decl) {
+            Ok(rule) => CommitsFile::Rule { rule, stored },
+            Err(problems) => CommitsFile::Unusable {
+                stored,
+                why: CommitsUnusable::Problems(problems),
+            },
+        },
+        CommitsReading::Read {
+            decl: Err(unread),
+            stored,
+        } => CommitsFile::Unusable {
+            stored,
+            why: CommitsUnusable::NotRead(unread),
+        },
+    }
+}
+
+/// Who wrote what the side after holds at each path asked, between the two sides of the
+/// change the run reads.
+pub trait ChangeWriters: Send + Sync {
+    /// The adapter's error.
+    type Error: Error + Send + Sync + 'static;
+
+    /// For each ask, who wrote what the side after holds there (answered only through
+    /// [`WriterAsks::answered`]), or why who wrote what between the sides cannot be
+    /// told at all. An error is for a history that is there and cannot be read.
+    fn writers(
+        &self,
+        asks: &WriterAsks,
+    ) -> impl Future<Output = Result<ChangeCommits, Self::Error>> + Send;
+}
+
+/// The ports of a shelf, with the two that read who commits under which name: what
+/// [`contrast`](super::ShelfApp::contrast) and
+/// [`books_check`](super::ShelfApp::books_check) need beside the readers.
+pub trait ShelfCommits: ShelfRead {
+    /// The map file.
+    type Commits: CommitsRead;
+    /// Who wrote what between the sides.
+    type Writers: ChangeWriters;
+
+    /// The reader of the map file.
+    fn commits(&self) -> &Self::Commits;
+    /// The source of who wrote what.
+    fn writers(&self) -> &Self::Writers;
 }
 
 /// The ports that a use case that only reads is generic over.

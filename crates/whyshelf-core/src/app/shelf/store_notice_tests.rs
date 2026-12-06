@@ -17,7 +17,7 @@ use super::fake_tests::{
     FakeBefore, FakeShelf, aname, block_on, decls, file, file_space, fr, other_space, path,
     sp_tested,
 };
-use super::{BooksCheck, CoverReport, JudgeRequest, Judgement, ShelfApp, ShelfError};
+use super::{CoverReport, DeclarationCheck, JudgeRequest, Judgement, ShelfApp, ShelfError};
 
 fn r(text: &str) -> Reference {
     text.parse().unwrap()
@@ -120,9 +120,11 @@ fn every_reading_report_carries_the_notice_of_its_load() {
             block_on(app.show_approved(&r("SP-2"))).unwrap().notice
         }),
         ("diff", |app| block_on(app.diff(&r("SP-2"))).unwrap().notice),
-        ("check", |app| match block_on(app.books_check()).unwrap() {
-            BooksCheck::Checked { notice, .. } => notice,
-            other => panic!("{other:?}"),
+        ("check", |app| {
+            match block_on(app.books_check()).unwrap().declaration {
+                DeclarationCheck::Checked { notice, .. } => notice,
+                other => panic!("{other:?}"),
+            }
         }),
         ("cover", |app| match block_on(app.cover(None)).unwrap() {
             CoverReport::Covered { notice, .. } => notice,
@@ -292,7 +294,8 @@ fn contrast_tells_one_notice_for_two_sides() {
 fn books_check_carries_the_notice_of_its_load() {
     let app = approved();
     tell_at_the_next_reading(&app, refused("fatal: cannot read"));
-    let BooksCheck::Checked { notice, .. } = block_on(app.books_check()).unwrap() else {
+    let DeclarationCheck::Checked { notice, .. } = block_on(app.books_check()).unwrap().declaration
+    else {
         panic!("the declaration is sound");
     };
     assert_eq!(notice, refused("fatal: cannot read"));

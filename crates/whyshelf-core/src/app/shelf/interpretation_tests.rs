@@ -20,9 +20,10 @@ use super::fake_tests::{
 };
 use super::ports::{ShelfPort, UnreadableRecord, UnreadableWhy};
 use super::{
-    BooksCheck, ErrorClass, JudgeRequest, Judgement, ReinterpretMode, ReinterpretRequest,
+    DeclarationCheck, ErrorClass, JudgeRequest, Judgement, ReinterpretMode, ReinterpretRequest,
     SameMeaningAbout, SameMeaningRequest, ShelfApp, ShelfError,
 };
+use crate::domain::shelf::stored::StoredAt;
 
 fn r(text: &str) -> Reference {
     text.parse().unwrap()
@@ -72,11 +73,13 @@ fn reinterpretable(app: &ShelfApp<FakeShelf>) -> usize {
 }
 
 fn candidates(app: &ShelfApp<FakeShelf>) -> Candidates {
-    match block_on(app.books_check()).unwrap() {
-        BooksCheck::Checked {
+    match block_on(app.books_check()).unwrap().declaration {
+        DeclarationCheck::Checked {
             reinterpretable, ..
         } => reinterpretable,
-        BooksCheck::SchemaInvalid(problems) => panic!("the declaration is sound: {problems:?}"),
+        DeclarationCheck::SchemaInvalid(problems) => {
+            panic!("the declaration is sound: {problems:?}")
+        }
     }
 }
 
@@ -137,6 +140,7 @@ fn a_record_of_a_newer_form_stops_every_write_and_no_reading() {
             why: UnreadableWhy::NewerForm(RecordProblem::UnknownKey {
                 key: "mood".to_owned(),
             }),
+            stored: StoredAt::ThroughLink,
         });
     block_on(app.books_check()).unwrap();
     block_on(app.stale()).unwrap();
@@ -168,6 +172,7 @@ fn a_record_that_is_no_record_is_told_and_stops_no_write() {
         .push(UnreadableRecord {
             file: path("ledger/broken.json"),
             why: UnreadableWhy::NotARecord(RecordProblem::NotAMap),
+            stored: StoredAt::ThroughLink,
         });
     let mut again = approve("FR-1");
     again.judgement = Judgement::Approve {
@@ -277,12 +282,14 @@ fn is_stale(app: &ShelfApp<FakeShelf>) -> bool {
 }
 
 fn warnings(app: &ShelfApp<FakeShelf>) -> usize {
-    match block_on(app.books_check()).unwrap() {
-        BooksCheck::Checked {
+    match block_on(app.books_check()).unwrap().declaration {
+        DeclarationCheck::Checked {
             reinterpretation_warnings,
             ..
         } => reinterpretation_warnings.len(),
-        BooksCheck::SchemaInvalid(problems) => panic!("the declaration is sound: {problems:?}"),
+        DeclarationCheck::SchemaInvalid(problems) => {
+            panic!("the declaration is sound: {problems:?}")
+        }
     }
 }
 

@@ -11,7 +11,8 @@ use crate::domain::shelf::artifact::{
     ArtifactName, Completeness, ListingPart, NameListing, PartRead, Selection, Space,
 };
 use crate::domain::shelf::coverage::{
-    Assessed, CoverAssessment, CoverProblem, CoverTarget, LinkCover, NameCover, PartCover,
+    Assessed, CoverAssessment, CoverProblem, CoverTarget, LinkCover, LinkProblem, NameCover,
+    PartCover,
 };
 use crate::domain::shelf::exemption::{CoverMiss, ExemptRefusal, ExemptionReading, Unneeded};
 use crate::domain::shelf::schema::{
@@ -25,8 +26,8 @@ use super::fake_tests::{
 use super::load::declared_schema;
 use super::ports::ArtifactSource;
 use super::{
-    ArtifactCoverLists, BooksCheck, CoverLinkAsk, CoverReport, ErrorClass, ExemptAsk,
-    ExemptRequest, ShelfApp, ShelfError, UncoveredOf,
+    ArtifactCoverLists, BooksCheck, CoverLinkAsk, CoverReport, DeclarationCheck, ErrorClass,
+    ExemptAsk, ExemptRequest, ShelfApp, ShelfError, UncoveredOf,
 };
 
 fn table(strength: Option<&str>) -> CoverDecl {
@@ -445,11 +446,13 @@ fn check(app: &ShelfApp<FakeShelf>) -> BooksCheck {
 }
 
 fn parts(check: &BooksCheck) -> (&ArtifactCoverLists, &CoverAssessment) {
-    match check {
-        BooksCheck::Checked {
+    match &check.declaration {
+        DeclarationCheck::Checked {
             artifacts, cover, ..
         } => (artifacts, cover),
-        BooksCheck::SchemaInvalid(problems) => panic!("the declaration is sound: {problems:?}"),
+        DeclarationCheck::SchemaInvalid(problems) => {
+            panic!("the declaration is sound: {problems:?}")
+        }
     }
 }
 
@@ -520,6 +523,33 @@ fn a_selection_that_takes_nothing_fails_an_error_cover_and_is_told_by_a_warn_one
     let warned = check(&app_listing(table(Some("warn")), empty));
     assert!(warned.is_clean());
     assert_eq!(parts(&warned).1.nothing_selected().count(), 1);
+}
+
+#[test]
+fn the_problem_of_a_link_is_unsound_first_then_not_whole_then_a_selection_of_nothing() {
+    // A part in another space than the link of parts: unsound, though not whole too.
+    let unsound = check(&app_parts(
+        None,
+        true,
+        &[("tests", &["a.rs", "b.rs", "c.rs"])],
+        in_parts(&other_space()),
+    ));
+    assert_eq!(cases(&unsound).problem(), Some(LinkProblem::Unsound));
+    let not_whole = check(&app_parts(
+        None,
+        false,
+        &[("tests", &["a.rs", "b.rs"])],
+        in_parts(&file_space()),
+    ));
+    assert_eq!(cases(&not_whole).problem(), Some(LinkProblem::NotWhole));
+    // Whole, and the selection takes nothing; whole, and it takes names.
+    let nothing = check(&app_listing(table(None), NameListing::All(BTreeSet::new())));
+    assert_eq!(
+        parts(&nothing).1.links()[0].problem(),
+        Some(LinkProblem::SelectsNothing)
+    );
+    let taking = check(&app_listing(table(None), all()));
+    assert_eq!(parts(&taking).1.links()[0].problem(), None);
 }
 
 #[test]
@@ -730,7 +760,7 @@ fn a_selection_that_its_space_does_not_list_is_a_problem_of_the_declaration() {
     let fake = FakeShelf::new();
     *fake.decls.lock().unwrap() = covering;
     let app = ShelfApp::new(fake);
-    let BooksCheck::SchemaInvalid(problems) = check(&app) else {
+    let DeclarationCheck::SchemaInvalid(problems) = check(&app).declaration else {
         panic!("the space lists nothing");
     };
     assert!(

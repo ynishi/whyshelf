@@ -1,0 +1,77 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:991fc9af8be39a6df53b29913c2a5d5669d5b70c63fee8449ff6c71b534b9ef5",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/contrast.rs::a_change_not_named_as_one_way_is_a_request_error",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ac80094c4070642b3722fe57e7813d17621b67597ceadb07950acbc2a0bd34ea",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/contrast.rs::a_root_with_no_declaration_still_stops_a_command_of_one_side",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:56a03152e26940bcfbbd6357a2dd84a3080a666281bf7e643aa7d1f656f16729",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/contrast.rs::two_branches_read_through_git_are_told_side_by_side",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7a4b948597c3abb02f85bca78686a37850d45b4149d53a6335b78279d3c2961f",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/contrast.rs::two_directories_are_told_side_by_side",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "6c2606f3999cf4c65bba97d7cc940fd58df19c21",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:c570b0bee09bcaa6d70450a84d934d87a32f6271537196459f0052d6272d1244",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/output/contrast.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796570454436,
+  "expires": null,
+  "frame": [
+    {
+      "address": "74617e14dd88f3eccd92846ed7a48cfb0a8f4e81",
+      "hash": "sha256:946c6936a48d7c13765564080ea4c67992c3aeade57a5d65d5c0b34535df0842",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "118"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a23b00-5c12-7115-9b18-4e1d3fa07b22"
+    }
+  ],
+  "id": "01a24bf3-066e-77e3-a9a1-cd6971fe4919",
+  "kind": "decision",
+  "reason": "The change of #269 adds the map of committers and the committed verdict beside what these documents pin, and adds a sentence that points to DEC-138 to the documents it touches; what each document says holds as before, and the tests they name pass",
+  "revision": "2ff940231d594b7a7ae94f9bfc4d60abbb677a1e",
+  "seen": "sha256:a1089039f5434c08f8cc7dc5ecccf1b92e02202aa0c431e59b2341f0ded76f78",
+  "seen_address": "0260f948c0f49181c3253f3980f1ecc67a856241",
+  "subject": "01a23b00-5c14-7115-b150-603f51c29d44",
+  "v": 1,
+  "verb": "approve"
+}
