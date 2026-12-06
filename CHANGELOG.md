@@ -207,6 +207,23 @@ and this project adheres to
 - `check` passed while Git ignored `.whyshelf/`, so the gate read a declaration
   and a ledger a clone does not have; it now fails. `fmt --check` and
   `stale --exit-code` still answer as before and do not ask Git (#248).
+- `py-test` read a class built on a base of the project, imported from another
+  module, as one that may be a test class, so its file was a part of a listing
+  that naming every test under `cases` could not clear. It now reads the base of
+  such a class through the modules of the project it is imported from (bounded:
+  `MAX_BASE_HOPS`, `MAX_BASE_FETCHES` and `MAX_BASE_BYTES`, new in the library),
+  so a class built on a project's own `TestCase` base is a test class: its file
+  is listed whole where nothing else may make a test, and a test not found under
+  it is absent rather than unknown. Nothing that was there or absent changes, no
+  file listed whole becomes a part, and no interpretation is raised. The bases
+  are read only for a class whose file is a part without them, and a listing
+  counts the bytes of those modules among its bytes in all, so a selection near
+  that bound may now stop sooner. A base imported under a name that starts with
+  `Test` is not helped: the import stays a statement that may make a test. A
+  class whose name starts with `Test` and that has a constructor, one with no
+  `test*` function of its own, and one whose bases reach no test case or hold
+  `__test__ = False` are read as before; the page of `py_test` lists these
+  limits (#262).
 
 ## [0.3.0] - 2026-12-04
 
