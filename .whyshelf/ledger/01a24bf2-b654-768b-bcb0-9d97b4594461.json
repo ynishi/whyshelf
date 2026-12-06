@@ -1,0 +1,112 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:9896ac5dd9f3eee69697ae9d9ea56c96319dd304408224dda959ddc3ef60679b",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/ran_by.rs::a_blank_variable_names_no_one_and_a_blank_flag_is_a_wrong_request",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4395bbc7831ee1b85aceb8d2373c089969ff2140f16760c901ebe505623ee3ef",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/ran_by.rs::a_ran_by_given_on_the_command_line_is_kept_beside_the_actor",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3d1271e7f221a3c0a1fb5d1b5d7295b1fa1915512351189b1acf4bd2ca3f830a",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/ran_by.rs::a_ran_by_that_is_the_actor_is_one_name_whoever_gave_either",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2a4a4fcedb909d0a45586abbb53fdd55c804eb4cac40e279e002413f254b1c41",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/ran_by.rs::a_revocation_keeps_who_ran_the_command_too",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0b58c0823311340b98dfd9c310420afd4fc3d6ffc8d67ae16e4b419b01964e84",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/ran_by.rs::every_judge_verb_takes_a_ran_by",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5533155bdedecfb05d7fc0e5f9b7cdbe1478e666e72569e23d499133c31ad78c",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/ran_by.rs::gits_user_name_and_the_projects_files_are_not_who_ran_the_command",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:da4cf56431b8f8db33d137513a68489f56cdc0f4365531e5d132d08e7c51c0a4",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/ran_by.rs::the_answers_show_who_ran_the_command_beside_the_actor_and_null_when_it_is_the_actor",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:234d6a538c2f85bd29c443ef48fc6a7936901a0e2c8f536e59fab19b613857ec",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/ran_by.rs::the_command_line_wins_over_the_variable_for_who_ran_the_command",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0ad32f5df3393262c298dc2762cec16b028ab6774306d68d59dda08ebcc7b95c",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/ran_by.rs::the_exemptions_check_lists_show_who_ran_the_command_beside_the_actor",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:38fa960647e92f287ac0b197165d61530c00f2133be428c0389263fb4ff7863a",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/ran_by.rs::the_variable_names_who_ran_the_command",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cadb2a8f483f35def74de63b56f01fcd88b66675389a165b06777693a0232107",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/repository_ledger.rs::the_repository_s_ledger_reads_with_no_unreadable_record_and_no_problem",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796570454436,
+  "expires": null,
+  "frame": [
+    {
+      "address": "c6069f61bd09cc1212492cfaa7ca5b323c811c09",
+      "hash": "sha256:df06402071dcc15ad9698defb511f4914ad724db3ecc3ae7eafc3bd325589d0f",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "91"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f9a4-bea7-7778-ac4a-a68538d58570"
+    }
+  ],
+  "id": "01a24bf2-b654-768b-bcb0-9d97b4594461",
+  "kind": "decision",
+  "reason": "The change of #269 adds the map of committers and the committed verdict beside what these documents pin, and adds a sentence that points to DEC-138 to the documents it touches; what each document says holds as before, and the tests they name pass",
+  "revision": "2ff940231d594b7a7ae94f9bfc4d60abbb677a1e",
+  "seen": "sha256:280ce524cf5d5c387fa906abde39f373d84353bd7a09d1df63b55e9ba25e3249",
+  "seen_address": "9158da0d459ec2445b2675ae91300ef5db279150",
+  "subject": "01a1f9a5-0a13-76af-a15b-b7d44cac4f3b",
+  "v": 1,
+  "verb": "approve"
+}

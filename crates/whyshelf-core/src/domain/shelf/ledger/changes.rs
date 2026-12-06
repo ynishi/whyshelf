@@ -56,6 +56,9 @@ pub struct RecordChanges<'a> {
     changes: BTreeMap<JudgementId, RecordChange>,
     /// The records of both ends, by identity.
     records: BTreeMap<JudgementId, Vec<&'a Record>>,
+    /// The records of the end after whose (identity, hash) the end before does not
+    /// have, one per (identity, hash), in that order.
+    added: Vec<&'a Record>,
 }
 
 impl<'a> RecordChanges<'a> {
@@ -87,7 +90,27 @@ impl<'a> RecordChanges<'a> {
         for record in before.iter().chain(after) {
             records.entry(record.id()).or_default().push(record);
         }
-        Self { changes, records }
+        // Which records are the end after's is known here only: `records` mixes the ends.
+        let mut added: BTreeMap<(JudgementId, RecordHash), &'a Record> = BTreeMap::new();
+        for record in after {
+            let (id, hash) = (record.id(), record.hash());
+            if was.get(&id).is_some_and(|then| then.contains(&hash)) {
+                continue;
+            }
+            added.entry((id, hash)).or_insert(record);
+        }
+        Self {
+            changes,
+            records,
+            added: added.into_values().collect(),
+        }
+    }
+
+    /// The records the end after has and the end before does not, by (identity, hash):
+    /// a record of a new identity, and a record that rewrites one of an identity there
+    /// before. The same record twice is one; in the order of (identity, hash).
+    pub fn new_records(&self) -> Vec<&'a Record> {
+        self.added.clone()
     }
 
     /// How the records of `id` differ, when they do.

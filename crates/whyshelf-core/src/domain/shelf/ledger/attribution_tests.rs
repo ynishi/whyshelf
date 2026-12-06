@@ -190,19 +190,8 @@ fn ran_by_bot(canon: &Canon) -> Record {
     Record::from_canon(&with_ran_by_value(canon, Canon::str("bot"))).unwrap()
 }
 
-fn attribution_of(record: &Record) -> &Attribution {
-    match record {
-        Record::Decision(d) => d.attribution(),
-        Record::Revocation(r) => &r.by,
-        Record::SameMeaning(s) => s.attribution(),
-        Record::Moved(m) => m.attribution(),
-        Record::Exempt(e) => e.attribution(),
-        Record::Reinterpreted(r) => r.attribution(),
-    }
-}
-
 fn ran_by_of(record: &Record) -> Option<&str> {
-    attribution_of(record).ran_by().map(Actor::as_str)
+    record.attribution().ran_by().map(Actor::as_str)
 }
 
 #[test]
@@ -210,7 +199,7 @@ fn a_record_with_no_ran_by_is_read_and_written_back_as_it_was_with_the_hash_it_h
     for one in written() {
         let record = Record::from_canon(&one.canon).unwrap_or_else(|e| panic!("{}: {e}", one.name));
         assert_eq!(ran_by_of(&record), None, "{}", one.name);
-        assert_eq!(attribution_of(&record).actor().as_str(), "Alice");
+        assert_eq!(record.attribution().actor().as_str(), "Alice");
         assert_eq!(record.to_canon(), one.canon, "{}", one.name);
         assert_eq!(record.hash().hash().to_string(), one.hash, "{}", one.name);
     }
@@ -221,7 +210,7 @@ fn a_ran_by_of_every_kind_is_read_and_written_back_as_it_is_and_tells_its_hash()
     for one in written() {
         let record = ran_by_bot(&one.canon);
         assert_eq!(ran_by_of(&record), Some("bot"), "{}", one.name);
-        assert_eq!(attribution_of(&record).actor().as_str(), "Alice");
+        assert_eq!(record.attribution().actor().as_str(), "Alice");
         assert_eq!(
             record.to_canon(),
             with_ran_by_value(&one.canon, Canon::str("bot")),

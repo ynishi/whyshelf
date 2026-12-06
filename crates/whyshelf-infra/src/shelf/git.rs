@@ -20,6 +20,7 @@
 //! | the blobs of either, for [`GitStates`] | `git --attr-source=<commit> cat-file --filters --path=<path> <oid>` for each file (converted by the attributes of that commit: a batch with `--filters` writes the size of the blob as stored before the content converted, so its answers cannot be read apart), and one `git cat-file --batch -Z` for the texts of the links |
 //! | whether this Git knows each of the forms above, tried once when such a tree is opened | the form itself ([`TreeCall`]): a usage it does not know exits 129 |
 //! | `Git::trailer_values`: the values of a trailer in each commit of a change, between the two commits a [`GitStates`] resolved (`ObjectName`) | `git log --no-show-signature --format=%H%x00%(trailers:key=<key>,valueonly,unfold,separator=%x1f)%x1e <since>..<until>` (every parent followed) |
+//! | `Git::change_writes`: the commits between two commits that touch the asked paths, and who wrote each | `git --no-replace-objects rev-parse --is-shallow-repository`, `git --no-replace-objects merge-base --is-ancestor <before> <after>`, `git --literal-pathspecs --no-replace-objects rev-list --no-merges --full-history --stdin <before>..<after>` (the paths on its stdin, after a `--` line), then `git --no-replace-objects diff-tree --stdin --root -r --raw --no-renames --no-abbrev -z --pretty=format:%x01%H%x00%ae%x00` (the commits on its stdin, no pathspec: only the asked paths are kept where its answer is read) |
 //!
 //! [`GitStates`]: super::state::git::GitStates
 //!
@@ -30,11 +31,14 @@
 //! wraps of it):
 //!
 //! - **What runs.** The `git` on the path, with an argument list and no shell, at the
-//!   root (`-C`), with stdin closed and no prompt (`GIT_TERMINAL_PROMPT=0`). Two calls
-//!   are given a stdin, `cat-file --batch -Z` (`Git::blobs`, blobs as stored) and
-//!   `check-ignore --stdin -z` (`Git::ignored`): what flows into each is only what
-//!   this module made (`Fed`): object names a listing gave, or paths of the project
-//!   ([`RelPath`]), each ended by NUL. The writing of it, the reading of stdout and
+//!   root (`-C`), with stdin closed and no prompt (`GIT_TERMINAL_PROMPT=0`). Four
+//!   calls are given a stdin, `cat-file --batch -Z` (`Git::blobs`, blobs as stored),
+//!   `check-ignore --stdin -z` (`Git::ignored`), and `rev-list --stdin` and
+//!   `diff-tree --stdin` (`Git::change_writes`: the paths of the project, and the
+//!   commits `rev-list` gave): what flows into each is only what this module made
+//!   (`Fed`): object names a listing or `rev-list` gave, or paths of the project
+//!   ([`RelPath`]), each ended by NUL, or for `rev-list` and `diff-tree` by a line end.
+//!   The writing of it, the reading of stdout and
 //!   the reading of stderr run together, never one after another: Git that fills the
 //!   pipe of its stdout stops until it is read, and a writer that waited for it to
 //!   take all of its stdin first would wait for good. A call that converts a blob of a
@@ -75,7 +79,8 @@
 //!   a commit or a blob name is checked to be an object name before it is passed,
 //!   so a record cannot pass an option.
 //! - **A path asked about is read as written.** `ls-files -- <dir>` runs with
-//!   `--literal-pathspecs`. `check-ignore` refuses that option and the variable
+//!   `--literal-pathspecs`, and so does `rev-list` of `Git::change_writes` (its paths
+//!   on stdin); its `diff-tree` takes no path. `check-ignore` refuses that option and the variable
 //!   `GIT_LITERAL_PATHSPECS` (`fatal: <path>: pathspec magic not supported by this
 //!   command: 'literal'`, exit 128, Git 2.50), so it runs without it, and each path
 //!   is fed with `./` before it. As measured: a path holding `*`, `?` or `[...]` is
@@ -352,6 +357,33 @@ impl Fed {
         Ok(Self(bytes))
     }
 
+    /// The object names of commits `rev-list` gave, each checked again to be one, each
+    /// ended by a newline: what `diff-tree --stdin` reads. A name is hex alone, so holds
+    /// no newline.
+    fn commits(oids: &[String]) -> Result<Self, GitError> {
+        let mut bytes = Vec::new();
+        for oid in oids {
+            if !is_object_name(oid) {
+                return Err(GitError::BadName { text: oid.clone() });
+            }
+            bytes.extend_from_slice(oid.as_bytes());
+            bytes.push(b'\n');
+        }
+        Ok(Self(bytes))
+    }
+
+    /// What `rev-list --stdin` reads after the commits it is given on its command line:
+    /// the line `--`, then each path of the project as written, one to a line (a
+    /// [`RelPath`] holds no control character, so no line end).
+    fn pathspecs(paths: &[&RelPath]) -> Self {
+        let mut bytes = b"--\n".to_vec();
+        for path in paths {
+            bytes.extend_from_slice(path.as_str().as_bytes());
+            bytes.push(b'\n');
+        }
+        Self(bytes)
+    }
+
     /// Paths of the project, each written as [`fed_path`] writes it and ended by NUL
     /// (a [`RelPath`] holds no control character, so no NUL).
     fn paths(paths: &[&RelPath]) -> Self {
@@ -396,6 +428,58 @@ pub(crate) struct Listing {
     /// How many entries Git listed that are no path of the project (not UTF-8, or
     /// refused by [`RelPath`]): files that are there and are left out of `files`.
     pub unnamed: usize,
+}
+
+/// What [`Git::change_writes`] found between two commits. `Shallow` and `NotAncestor`
+/// are Git's facts, named here only: what they come to for a rule is told by the
+/// adapter that answers who wrote what.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum ChangeWrites {
+    /// The repository is shallow: the history between the commits may not be all there.
+    Shallow,
+    /// The commit before is not an ancestor of the commit after.
+    NotAncestor,
+    /// Every commit `rev-list` gave between the two that touches a path asked, in its
+    /// order.
+    Commits(Vec<CommitChanges>),
+}
+
+/// One commit between the two, and what it did to the paths asked.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct CommitChanges {
+    /// Its object name (`%H`).
+    pub commit: String,
+    /// The email of its author, as Git recorded it (`%ae`): raw bytes, no mailmap.
+    pub author: Vec<u8>,
+    /// The raw lines of the paths asked that this commit touches.
+    pub changes: Vec<PathChange>,
+}
+
+/// What one commit did to one path.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct PathChange {
+    /// The path, from the top of the work tree, as Git wrote it.
+    pub path: Vec<u8>,
+    /// What was done to it.
+    pub status: ChangeStatus,
+    /// The blob the commit leaves there (all zeros when it is deleted).
+    pub dst: String,
+    /// The mode it leaves there: `100644`, `100755`, `120000` (a link), `160000` (a
+    /// gitlink), `000000` (deleted).
+    pub dst_mode: String,
+}
+
+/// What a commit did to a path, as the raw line of `diff-tree` says it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ChangeStatus {
+    /// Added.
+    Added,
+    /// Modified (and every status but the three others).
+    Modified,
+    /// Deleted.
+    Deleted,
+    /// Its type changed (a file to a link, or back).
+    TypeChanged,
 }
 
 /// A commit's object name as Git answered it: made only by [`Git::commit`] from the
@@ -1259,6 +1343,173 @@ impl Git {
         Ok(commits)
     }
 
+    /// The commits `after` reaches and `before` does not that touch `paths`, merges left
+    /// out, and who wrote each and what it did to each path; or that the history between
+    /// them cannot be read (the repository is shallow, or `before` is not an ancestor of
+    /// `after`). `paths` are paths of the project, from the root, read as written; the
+    /// paths of the answer are from the top of the work tree, as Git writes them.
+    ///
+    /// Four calls at most, each of plumbing that reads no `log.*` setting and each with
+    /// `--no-replace-objects` before its command, so every part reads one history:
+    /// `rev-parse --is-shallow-repository`, `merge-base --is-ancestor`, `rev-list
+    /// --no-merges --full-history --stdin` (every commit that touched a path, on any
+    /// side of a merge; the paths on its stdin, after a `--` line, never on its command
+    /// line), and, when it gave any, one `diff-tree --stdin --root` fed its commits (a
+    /// root commit's writes are a diff against the empty tree), which takes no path:
+    /// of what it answers, only the changes of exactly the paths asked are kept
+    /// (`prefix` is where the root is from the top of the work tree, `""` or `dir/`).
+    /// The ends are object names Git answered ([`ObjectName`]), so neither can pass an
+    /// option. None when no `git` can be started.
+    pub(crate) async fn change_writes(
+        &self,
+        before: &ObjectName,
+        after: &ObjectName,
+        prefix: &[u8],
+        paths: &[&RelPath],
+    ) -> Result<Option<ChangeWrites>, GitError> {
+        let same_history = [NO_REPLACE_OBJECTS.to_owned()];
+        let Some(shallow) = self
+            .ran(
+                &same_history,
+                &["rev-parse", "--is-shallow-repository"],
+                &[],
+                None,
+            )
+            .await?
+        else {
+            return Ok(None);
+        };
+        if !shallow.ok() {
+            return Err(GitError::Failed {
+                command: "rev-parse",
+                stderr: shallow.said(),
+            });
+        }
+        match String::from_utf8_lossy(&shallow.stdout).trim() {
+            "true" => return Ok(Some(ChangeWrites::Shallow)),
+            "false" => {}
+            _ => {
+                return Err(GitError::Unreadable {
+                    command: "rev-parse",
+                });
+            }
+        }
+        let Some(line) = self
+            .ran(
+                &same_history,
+                &[
+                    "merge-base",
+                    "--is-ancestor",
+                    before.as_str(),
+                    after.as_str(),
+                ],
+                &[],
+                None,
+            )
+            .await?
+        else {
+            return Ok(None);
+        };
+        match line.status.code() {
+            Some(0) => {}
+            Some(1) => return Ok(Some(ChangeWrites::NotAncestor)),
+            _ => {
+                return Err(GitError::Failed {
+                    command: "merge-base",
+                    stderr: line.said(),
+                });
+            }
+        }
+        // No path asked: no commit touches one.
+        if paths.is_empty() {
+            return Ok(Some(ChangeWrites::Commits(Vec::new())));
+        }
+        let range = format!("{}..{}", before.as_str(), after.as_str());
+        let args = [
+            "rev-list",
+            "--no-merges",
+            "--full-history",
+            "--stdin",
+            range.as_str(),
+        ];
+        let literal = [LITERAL_PATHSPECS.to_owned(), NO_REPLACE_OBJECTS.to_owned()];
+        let read = |mut stdout: ChildStdout| async move {
+            let mut out = Vec::new();
+            stdout.read_to_end(&mut out).await?;
+            Ok::<_, io::Error>(out)
+        };
+        let Some(listed) = self
+            .run_fed(&literal, &args, &[], Fed::pathspecs(paths), read)
+            .await?
+        else {
+            return Ok(None);
+        };
+        if !listed.status.success() {
+            return Err(GitError::Failed {
+                command: "rev-list",
+                stderr: first_line(&String::from_utf8_lossy(&listed.stderr)),
+            });
+        }
+        let text = std::str::from_utf8(&listed.out).map_err(|_| GitError::Unreadable {
+            command: "rev-list",
+        })?;
+        let commits: Vec<String> = text
+            .lines()
+            .map(str::trim)
+            .filter(|line| !line.is_empty())
+            .map(object_name)
+            .collect::<Result<_, _>>()?;
+        if commits.is_empty() {
+            return Ok(Some(ChangeWrites::Commits(Vec::new())));
+        }
+        let read = |mut stdout: ChildStdout| async move {
+            let mut out = Vec::new();
+            stdout.read_to_end(&mut out).await?;
+            Ok::<_, io::Error>(out)
+        };
+        let Some(ran) = self
+            .run_fed(
+                &same_history,
+                &DIFF_TREE,
+                &[],
+                Fed::commits(&commits)?,
+                read,
+            )
+            .await?
+        else {
+            return Ok(None);
+        };
+        if !ran.status.success() {
+            return Err(GitError::Failed {
+                command: "diff-tree",
+                stderr: first_line(&String::from_utf8_lossy(&ran.stderr)),
+            });
+        }
+        let wanted: BTreeSet<Vec<u8>> = paths
+            .iter()
+            .map(|path| [prefix, path.as_str().as_bytes()].concat())
+            .collect();
+        // `changes_of` gives each commit once, and only one of those fed.
+        let mut written: std::collections::BTreeMap<String, (Vec<u8>, Vec<PathChange>)> =
+            changes_of(&ran.out, &commits, &wanted)?
+                .into_iter()
+                .map(|read| (read.commit, (read.author, read.changes)))
+                .collect();
+        Ok(Some(ChangeWrites::Commits(
+            commits
+                .into_iter()
+                .map(|commit| {
+                    let (author, changes) = written.remove(&commit).unwrap_or_default();
+                    CommitChanges {
+                        commit,
+                        author,
+                        changes,
+                    }
+                })
+                .collect(),
+        )))
+    }
+
     /// Whether a `git` can be started at all (`git --version`).
     pub(crate) async fn runs(&self) -> Result<bool, GitError> {
         Ok(self.run(&["--version"]).await?.is_some_and(|out| out.ok()))
@@ -1745,6 +1996,133 @@ const ATTR_SOURCE: &str = "--attr-source";
 /// `check-ignore` refuses it (the module page).
 const LITERAL_PATHSPECS: &str = "--literal-pathspecs";
 
+/// The global option that reads every object as stored, never as a replacement ref
+/// names it: what every call of `Git::change_writes` runs with, so all of them read one
+/// history.
+const NO_REPLACE_OBJECTS: &str = "--no-replace-objects";
+
+/// What each commit of a change wrote (the commits on stdin; it takes no path): the raw
+/// lines, every object name whole, a root commit against the empty tree, renames not
+/// paired, each commit headed by `\x01<oid>\0<raw author email>\0`.
+const DIFF_TREE: [&str; 9] = [
+    "diff-tree",
+    "--stdin",
+    "--root",
+    "-r",
+    "--raw",
+    "--no-renames",
+    "--no-abbrev",
+    "-z",
+    "--pretty=format:%x01%H%x00%ae%x00",
+];
+
+/// The next field of `out` from `at`, ended by NUL (moving `at` past it); none when no
+/// NUL ends one.
+fn nul_field<'a>(out: &'a [u8], at: &mut usize) -> Option<&'a [u8]> {
+    let rest = out.get(*at..)?;
+    let end = rest.iter().position(|byte| *byte == 0)?;
+    *at += end + 1;
+    Some(&rest[..end])
+}
+
+/// Past the line ends Git writes between what it prints.
+fn skip_line_ends(out: &[u8], at: &mut usize) {
+    while out.get(*at) == Some(&b'\n') {
+        *at += 1;
+    }
+}
+
+/// The commits of `diff-tree`'s answer ([`DIFF_TREE`]), each with its author and what
+/// it did to the paths in `wanted` (from the top of the work tree; any other path is
+/// left out), in the order written. The one place that answer is read.
+///
+/// The layout, as Git writes it with `format:` and `-z`: per commit the header
+/// `\x01<oid>\0<author>\0`, a `\n`, then each raw record `:<modes, oids, status>\0<path>\0`;
+/// ONE `\0` stands before every header but the first, and the answer ends right after
+/// the last path's NUL (a commit with no diff prints no header at all).
+///
+/// The fields are read in sequence: a header is taken only where one is expected, at
+/// the start or right after the path of a raw record plus that one NUL (a stray NUL not
+/// followed by `\x01`, or a later header without it, is no answer), so a
+/// path that holds the byte `\x01` is read whole through its NUL and forges nothing. An
+/// object name that is none of `fed`, or that comes twice, is no answer to the call.
+fn changes_of(
+    out: &[u8],
+    fed: &[String],
+    wanted: &BTreeSet<Vec<u8>>,
+) -> Result<Vec<CommitChanges>, GitError> {
+    let unreadable = || GitError::Unreadable {
+        command: "diff-tree",
+    };
+    let fed: BTreeSet<&str> = fed.iter().map(String::as_str).collect();
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    let mut commits = Vec::new();
+    let mut at = 0;
+    loop {
+        if commits.is_empty() {
+            skip_line_ends(out, &mut at);
+        }
+        if at >= out.len() {
+            return Ok(commits);
+        }
+        if !commits.is_empty() {
+            // Git writes one NUL before every header but the first.
+            if out[at] != 0 {
+                return Err(unreadable());
+            }
+            at += 1;
+        }
+        if out.get(at) != Some(&0x01) {
+            return Err(unreadable());
+        }
+        at += 1;
+        let oid = nul_field(out, &mut at)
+            .and_then(|oid| std::str::from_utf8(oid).ok())
+            .ok_or_else(unreadable)?;
+        if !fed.contains(oid) || !seen.insert(oid.to_owned()) {
+            return Err(unreadable());
+        }
+        let author = nul_field(out, &mut at).ok_or_else(unreadable)?.to_vec();
+        let mut changes = Vec::new();
+        loop {
+            skip_line_ends(out, &mut at);
+            if at >= out.len() || (out[at] == 0 && out.get(at + 1) == Some(&0x01)) {
+                break;
+            }
+            // `:<src mode> <dst mode> <src oid> <dst oid> <status>`, then the path.
+            let raw = nul_field(out, &mut at)
+                .and_then(|line| line.strip_prefix(b":"))
+                .and_then(|raw| std::str::from_utf8(raw).ok())
+                .ok_or_else(unreadable)?;
+            let parts: Vec<&str> = raw.split(' ').collect();
+            let [_, dst_mode, _, dst, status] = parts.as_slice() else {
+                return Err(unreadable());
+            };
+            let status = match status.as_bytes().first() {
+                Some(b'A') => ChangeStatus::Added,
+                Some(b'D') => ChangeStatus::Deleted,
+                Some(b'T') => ChangeStatus::TypeChanged,
+                Some(_) => ChangeStatus::Modified,
+                None => return Err(unreadable()),
+            };
+            let path = nul_field(out, &mut at).ok_or_else(unreadable)?;
+            if wanted.contains(path) {
+                changes.push(PathChange {
+                    path: path.to_vec(),
+                    status,
+                    dst: (*dst).to_owned(),
+                    dst_mode: (*dst_mode).to_owned(),
+                });
+            }
+        }
+        commits.push(CommitChanges {
+            commit: oid.to_owned(),
+            author,
+            changes,
+        });
+    }
+}
+
 /// The caller's variables that would read the paths of every call otherwise than
 /// the call says: each is taken out of a call's environment. With
 /// `GIT_LITERAL_PATHSPECS=1`, `check-ignore` refuses every path; with
@@ -2211,6 +2589,10 @@ mod refusal_tests;
 #[cfg(test)]
 #[path = "git_trailer_tests.rs"]
 mod trailer_tests;
+
+#[cfg(test)]
+#[path = "git_writes_tests.rs"]
+mod writes_tests;
 
 #[cfg(test)]
 mod tests {

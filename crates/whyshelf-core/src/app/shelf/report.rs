@@ -17,7 +17,9 @@ use crate::domain::location::RelPath;
 use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec, TwoOrMore};
 use crate::domain::shelf::artifact::{Artifact, ArtifactKey, Untold};
 use crate::domain::shelf::build::{BookTally, DocPresence, InvalidDoc, NowNamed, SkippedFile};
-use crate::domain::shelf::contrast::{BookContrast, ContrastRow, LinkContrast};
+use crate::domain::shelf::commits::BaseUnusable;
+use crate::domain::shelf::committed::Committed;
+use crate::domain::shelf::contrast::{BookContrast, ContrastGate, ContrastRow, LinkContrast};
 use crate::domain::shelf::coverage::{CoverAssessment, CoverGap, LinkCover, LinkProblem};
 use crate::domain::shelf::doc::{Doc, DocKey, KeyCollision, UnresolvedLink};
 use crate::domain::shelf::doctor::Findings;
@@ -184,13 +186,37 @@ pub struct BookCount {
     pub skipped: Vec<SkippedFile>,
 }
 
-/// The result of `check`.
+/// The result of `check`: what is wrong with the map of who commits under which name,
+/// read first and apart from the declaration, and the declaration, with everything read
+/// through it when it is sound.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BooksCheck {
+    /// What is wrong with the map of committers, read first and apart from the
+    /// declaration: told whether the declaration is sound or not.
+    pub commits: Vec<CommitsCheck>,
+    /// The declaration, and when it is sound everything read through it.
+    pub declaration: DeclarationCheck,
+}
+
+/// One problem of the map of who commits under which name as `check` tells it: the
+/// reasons are the domain's [`BaseUnusable`], not a copy.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CommitsCheck {
+    /// The map is there and cannot be used, and why
+    /// ([`CommitsFile::state`](crate::domain::shelf::commits::CommitsFile::state)).
+    Unusable(BaseUnusable),
+    /// The directory of the ledger, or a directory above it, is a link while the map
+    /// is there: who wrote a record read through it cannot be told.
+    LedgerThroughLink,
+}
+
+/// The part of `check` read through the declaration.
 // `Checked` holds a list of each kind inline (the enum is as large as that), and a
 // `check` makes one answer: boxing the lists would add an allocation and a deref to
 // each read of it and save nothing.
 #[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum BooksCheck {
+pub enum DeclarationCheck {
     /// The declaration of the books is not sound. Nothing was read through it.
     SchemaInvalid(NonEmptyVec<SchemaProblem>),
     /// The declaration is sound; the documents and the ledger were read.
@@ -500,6 +526,27 @@ pub struct Uncovered {
 }
 
 impl BooksCheck {
+    /// Whether the check found nothing wrong: no problem of the map of who commits
+    /// under which name, and a declaration that is clean
+    /// ([`DeclarationCheck::is_clean`]). It is clean exactly when it has no fault
+    /// ([`faults`](Self::faults)).
+    pub fn is_clean(&self) -> bool {
+        self.faults().is_empty()
+    }
+
+    /// Every fault that keeps the check from being clean, one for each: each problem of
+    /// the map of who commits under which name first, then each fault of the
+    /// declaration ([`DeclarationCheck::faults`]). The one place the check is told clean
+    /// or not ([`is_clean`](Self::is_clean) reads it).
+    pub fn faults(&self) -> Vec<CheckFault<'_>> {
+        let mut faults: Vec<CheckFault<'_>> =
+            self.commits.iter().map(CheckFault::Commits).collect();
+        faults.extend(self.declaration.faults());
+        faults
+    }
+}
+
+impl DeclarationCheck {
     /// Whether the check found nothing wrong: a sound declaration, a clean health,
     /// and nothing the covering links of strength [`Error`](CoverSeverity::Error)
     /// fail at. It reads the assessment of coverage only, not what the adapters
@@ -541,14 +588,16 @@ impl BooksCheck {
         self.faults().is_empty()
     }
 
-    /// Every fault that keeps the check from being clean, one for each, in this order:
-    /// each problem of a declaration that is not sound; each part the version control
-    /// leaves out; each fault of the health ([`Health::faults`]); each link that cannot
-    /// be followed at strength [`Error`](FaultSeverity::Error); each gap of a cover of
-    /// strength [`Error`](CoverSeverity::Error); and each covering link to artifacts
-    /// with a problem ([`LinkCover::problem`]) that fails the check: unsound at any
-    /// strength, not whole or selecting nothing at strength `error`. The one place the
-    /// check is told clean or not ([`is_clean`](Self::is_clean) reads it).
+    /// Every fault that keeps the part of the declaration from being clean, one for
+    /// each, in this order: each problem of a declaration that is not sound; each part
+    /// the version control leaves out; each fault of the health ([`Health::faults`]);
+    /// each link that cannot be followed at strength [`Error`](FaultSeverity::Error);
+    /// each gap of a cover of strength [`Error`](CoverSeverity::Error); and each
+    /// covering link to artifacts with a problem ([`LinkCover::problem`]) that fails the
+    /// check: unsound at any strength, not whole or selecting nothing at strength
+    /// `error`. The one place this part is told clean or not
+    /// ([`is_clean`](Self::is_clean) reads it, and [`BooksCheck::faults`] follows the
+    /// problems of the map with it).
     ///
     /// [`LinkCover::problem`]: crate::domain::shelf::coverage::LinkCover::problem
     pub fn faults(&self) -> Vec<CheckFault<'_>> {
@@ -597,8 +646,11 @@ impl BooksCheck {
 /// One fault that keeps a check from being clean ([`BooksCheck::faults`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CheckFault<'a> {
+    /// A problem of the map of who commits under which name (each of
+    /// [`BooksCheck::commits`]).
+    Commits(&'a CommitsCheck),
     /// A problem of the declaration that is not sound (each of
-    /// [`BooksCheck::SchemaInvalid`]).
+    /// [`DeclarationCheck::SchemaInvalid`]).
     Schema(&'a SchemaProblem),
     /// A part a clone must have that the version control leaves out, for one reason.
     LeftOut(&'a Unshared),
@@ -955,6 +1007,14 @@ pub struct ContrastReport {
     /// ledger after ([`kept`](crate::domain::shelf::kept)). Read for every pair of
     /// sides, whether or not a side's declaration can be used.
     pub kept: Kept,
+    /// Whether what the change wrote to the ledger, and a change of the map of who
+    /// commits under which name, were committed by those the map of the side before
+    /// lets write them ([`committed`](crate::domain::shelf::committed)). Read for every
+    /// pair of sides, whether or not a side's declaration can be used.
+    pub committed: Committed,
+    /// Whether the gate of `contrast` passes, read from `kept` and `committed`
+    /// ([`ContrastGate::of`]).
+    pub gate: ContrastGate,
 }
 
 /// The result of `impact`: the two ends of a change, read the one way the run names,

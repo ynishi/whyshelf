@@ -2,7 +2,7 @@
 //! told now: one line per cause, and for a cause of one (document, name) pair the
 //! line they wrote before names were gathered.
 
-use whyshelf_core::app::shelf::{Absent, BooksCheck, Health, Names, StaleReport};
+use whyshelf_core::app::shelf::{Absent, BooksCheck, DeclarationCheck, Health, Names, StaleReport};
 use whyshelf_core::domain::id::{DocId, EntityId};
 use whyshelf_core::domain::nonempty::NonBlank;
 use whyshelf_core::domain::shelf::artifact::{ArtifactKey, ArtifactName, Space, Untold};
@@ -52,26 +52,29 @@ fn unknown(doc: u8, link: &str, name: &str, why: &Untold) -> Unknown {
 }
 
 fn check_of(unknown: Vec<Unknown>) -> BooksCheck {
-    BooksCheck::Checked {
-        books: Vec::new(),
-        health: Health::default(),
-        notice: whyshelf_core::domain::shelf::store::StoreNotice::Quiet,
-        unresolved: Vec::new(),
-        uncovered: Vec::new(),
-        absent: Vec::new(),
-        unknown,
-        moved: Vec::new(),
-        exempt: Vec::new(),
-        unneeded: Vec::new(),
-        repeated: Vec::new(),
-        awaiting: Vec::new(),
-        same_meaning_short: Vec::new(),
-        reinterpretable: 0,
-        collisions: Vec::new(),
-        cover: Default::default(),
-        artifacts: Default::default(),
-        names: Names::default(),
-        sharing: SharingCheck::Asked(Vec::new()),
+    BooksCheck {
+        commits: Vec::new(),
+        declaration: DeclarationCheck::Checked {
+            books: Vec::new(),
+            health: Health::default(),
+            notice: whyshelf_core::domain::shelf::store::StoreNotice::Quiet,
+            unresolved: Vec::new(),
+            uncovered: Vec::new(),
+            absent: Vec::new(),
+            unknown,
+            moved: Vec::new(),
+            exempt: Vec::new(),
+            unneeded: Vec::new(),
+            repeated: Vec::new(),
+            awaiting: Vec::new(),
+            same_meaning_short: Vec::new(),
+            reinterpretable: 0,
+            collisions: Vec::new(),
+            cover: Default::default(),
+            artifacts: Default::default(),
+            names: Names::default(),
+            sharing: SharingCheck::Asked(Vec::new()),
+        },
     }
 }
 
@@ -277,7 +280,7 @@ fn the_lines_of_causes_stand_between_the_gaps_and_the_names_with_nothing_behind_
         unknown(1, "items", "other::A", &why),
         unknown(1, "items", "other::B", &why),
     ]);
-    if let BooksCheck::Checked { absent, .. } = &mut check {
+    if let DeclarationCheck::Checked { absent, .. } = &mut check.declaration {
         absent.push(Absent {
             doc: docid(1),
             key: key("one"),

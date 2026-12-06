@@ -2,8 +2,8 @@
 //! directory, a project that reads clean.
 
 use whyshelf_core::app::shelf::{
-    ArtifactSource, BooksCheck, EntryInput, Initialized, NewDocRequest, Obstacle, ShelfApp,
-    ShelfError, ShelfRead, UpstreamEnd,
+    ArtifactSource, BooksCheck, DeclarationCheck, EntryInput, Initialized, NewDocRequest, Obstacle,
+    ShelfApp, ShelfError, ShelfRead, UpstreamEnd,
 };
 use whyshelf_core::domain::shelf::lookup::Reference;
 use whyshelf_core::domain::shelf::schema::{BookName, CoverSeverity, Schema};
@@ -46,14 +46,14 @@ fn meant_gaps(
 /// name with nothing behind it and none that cannot be told.
 fn assert_clean(check: &BooksCheck, meant: &[(&str, &str, &str, CoverSeverity)]) {
     assert!(check.is_clean(), "{check:?}");
-    let BooksCheck::Checked {
+    let DeclarationCheck::Checked {
         health,
         uncovered,
         absent,
         unknown,
         moved,
         ..
-    } = check
+    } = &check.declaration
     else {
         panic!("{check:?}");
     };

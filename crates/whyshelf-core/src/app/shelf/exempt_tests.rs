@@ -21,8 +21,8 @@ use super::fake_tests::{
     reason, sp,
 };
 use super::{
-    BooksCheck, ErrorClass, ExemptAsk, ExemptRequest, JudgeRequest, Judgement, ShelfApp,
-    ShelfError, WithdrawRequest,
+    BooksCheck, DeclarationCheck, ErrorClass, ExemptAsk, ExemptRequest, JudgeRequest, Judgement,
+    ShelfApp, ShelfError, WithdrawRequest,
 };
 
 /// The fake's books with `cover = true` on the spec's `grounds`, over these files.
@@ -92,12 +92,12 @@ fn an_exemption_under_a_true_cover_makes_check_clean_and_is_listed_apart() {
 
     let after = check(&app);
     assert!(after.is_clean(), "{after:?}");
-    let BooksCheck::Checked {
+    let DeclarationCheck::Checked {
         uncovered,
         exempt,
         unneeded,
         ..
-    } = &after
+    } = &after.declaration
     else {
         panic!("the declaration is sound");
     };
@@ -206,9 +206,9 @@ fn two_exemptions_of_one_document_from_one_link_are_listed_as_repeated() {
         .unwrap()
         .extend([written(7001, 2), written(7002, 2)]);
     let check = check(&app);
-    let BooksCheck::Checked {
+    let DeclarationCheck::Checked {
         exempt, repeated, ..
-    } = &check
+    } = &check.declaration
     else {
         panic!("the declaration is sound");
     };
@@ -267,12 +267,12 @@ fn an_exemption_is_unneeded_once_the_link_reaches_the_document() {
     // An exemption not needed is a notice: it leaves the check clean.
     let after = check(&app);
     assert!(after.is_clean(), "{after:?}");
-    let BooksCheck::Checked {
+    let DeclarationCheck::Checked {
         uncovered,
         exempt,
         unneeded,
         ..
-    } = &after
+    } = &after.declaration
     else {
         panic!("the declaration is sound");
     };
@@ -302,11 +302,11 @@ fn an_exemption_is_withdrawn_by_its_record_id() {
     .unwrap();
     let after = check(&app);
     assert!(!after.is_clean());
-    let BooksCheck::Checked {
+    let DeclarationCheck::Checked {
         uncovered,
         exempt: listed,
         ..
-    } = &after
+    } = &after.declaration
     else {
         panic!("the declaration is sound");
     };

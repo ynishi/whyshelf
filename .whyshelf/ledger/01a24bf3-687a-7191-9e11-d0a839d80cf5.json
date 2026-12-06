@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796570564879,
+  "expires": null,
+  "frame": [],
+  "id": "01a24bf3-687a-7191-9e11-d0a839d80cf5",
+  "kind": "decision",
+  "reason": "After the independent design review and code review of #269 and the run of the tests: these documents say the map of committers, the verdict of who committed what a change wrote, and the guide topic commits; the tests the verifications name pass",
+  "revision": "2ff940231d594b7a7ae94f9bfc4d60abbb677a1e",
+  "seen": "sha256:99b08fb073562fc5bb1b0c0567ae59b867b7be2b5e7b2f0902320cad409691ec",
+  "seen_address": "40b7bcc7dfae1f7f5527ff51ee91e07b0fd22e5e",
+  "subject": "01a24bbb-6350-7465-81bf-e2eaae04562b",
+  "v": 1,
+  "verb": "approve"
+}

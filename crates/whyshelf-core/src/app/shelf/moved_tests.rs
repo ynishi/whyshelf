@@ -154,7 +154,7 @@ fn a_link_still_on_the_old_name_is_stale_and_checked() {
         causes(&app, "SP-2")
     );
     let check = block_on(app.books_check()).unwrap();
-    let super::BooksCheck::Checked { moved, absent, .. } = &check else {
+    let super::DeclarationCheck::Checked { moved, absent, .. } = &check.declaration else {
         panic!("checked");
     };
     assert_eq!(moved.len(), 1, "{moved:?}");

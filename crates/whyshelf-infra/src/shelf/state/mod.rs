@@ -31,8 +31,9 @@ use whyshelf_core::app::shelf::{
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::shelf::artifact::{ContentAddress, Untold};
 use whyshelf_core::domain::shelf::store::StoreAnswer;
+use whyshelf_core::domain::shelf::stored::StoredAt;
 
-use super::git::{GitError, ObjectName};
+use super::git::GitError;
 use files::FileStates;
 use git::GitStates;
 
@@ -166,12 +167,29 @@ impl ProjectTree {
         }
     }
 
-    /// The commits of the two ends, before and after ([`GitStates::ends`]), when the
-    /// tree is read through Git; none for a tree of directories.
-    pub(crate) fn commits(&self) -> Option<(&ObjectName, &ObjectName)> {
+    /// The tree read through Git, for the commits of its ends ([`GitStates::ends`]) and
+    /// who wrote what between them ([`GitWriters`](super::writers::GitWriters)); none
+    /// for a tree of directories, which keeps no history.
+    pub(crate) fn git_states(&self) -> Option<&GitStates> {
         match &self.0 {
             Arm::Files(_) => None,
-            Arm::Git(state) => Some(state.ends()),
+            Arm::Git(state) => Some(state),
+        }
+    }
+
+    /// The identity of the content of each of `names` at `side`, as the side keeps it:
+    /// the name of its blob for a side of Git ([`GitStates::stored`], no process), the
+    /// digest of its bytes for a directory ([`FileStates::stored`]); a link on its way is
+    /// [`StoredAt::ThroughLink`]. The caller asks only of names it read as files; one
+    /// that is no file there is not in the answer.
+    pub(crate) async fn stored(
+        &self,
+        side: Side,
+        names: &BTreeSet<RelPath>,
+    ) -> Result<BTreeMap<RelPath, StoredAt>, StateError> {
+        match &self.0 {
+            Arm::Files(state) => state.stored(side, names).await,
+            Arm::Git(state) => state.stored(side, names).await,
         }
     }
 }

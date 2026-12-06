@@ -45,6 +45,11 @@ pub enum HashKind {
     /// every artifact that is there, whatever its content (see
     /// [`shelf::artifact::Comparison`](super::shelf::artifact::Comparison)).
     ShelfArtifactPresence,
+    /// The whole content of a file of `.whyshelf` at an end that is a plain directory,
+    /// to compare it at two ends (see
+    /// [`shelf::stored::StoredContent`](super::shelf::stored::StoredContent)). Never
+    /// saved.
+    ShelfFileBytes,
 }
 
 impl HashKind {
@@ -56,6 +61,7 @@ impl HashKind {
             Self::ShelfArtifact => "shelf-artifact",
             Self::ShelfArtifactLines => "shelf-artifact-lines",
             Self::ShelfArtifactPresence => "shelf-artifact-presence",
+            Self::ShelfFileBytes => "shelf-file-bytes",
         }
     }
 

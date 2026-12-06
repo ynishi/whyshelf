@@ -4,7 +4,7 @@
 //! tested beside the adapter, in `whyshelf-infra/src/shelf/system.rs`), and the port
 //! is asked once for the names a request leaves out.
 
-use crate::domain::actor::{Actor, Attribution};
+use crate::domain::actor::Actor;
 use crate::domain::shelf::ledger::Record;
 use crate::domain::shelf::lookup::Reference;
 
@@ -33,15 +33,8 @@ fn deny_as(actor: Option<&str>) -> JudgeRequest {
     )
 }
 
-fn attribution_of(record: &Record) -> &Attribution {
-    match record {
-        Record::Decision(d) => d.attribution(),
-        other => panic!("a decision, got {other:?}"),
-    }
-}
-
 fn actor_of(record: &Record) -> &str {
-    attribution_of(record).actor().as_str()
+    record.attribution().actor().as_str()
 }
 
 /// Two findings no one judged, the actor `alice` and, when `ran_by` is given, that
@@ -57,7 +50,7 @@ fn app(ran_by: Option<&str>) -> ShelfApp<FakeShelf> {
 /// The actor and who ran the command of the one record `request` writes.
 fn written_by(app: &mut ShelfApp<FakeShelf>, request: JudgeRequest) -> (String, Option<String>) {
     let judged = block_on(app.judge(request)).unwrap().judged.remove(0);
-    let by = attribution_of(&judged.record);
+    let by = judged.record.attribution();
     (by.actor().to_string(), by.ran_by().map(ToString::to_string))
 }
 
@@ -175,7 +168,7 @@ fn the_port_is_asked_once_for_a_run_of_several_judgements() {
     .judged;
     assert_eq!(app.ports().names_asked(), (1, 1));
     for one in &judged {
-        assert_eq!(attribution_of(&one.record).ran_by(), Some(&name("bot")));
+        assert_eq!(one.record.attribution().ran_by(), Some(&name("bot")));
     }
 }
 

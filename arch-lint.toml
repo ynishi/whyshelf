@@ -213,6 +213,7 @@ paths = [
     "crates/whyshelf-infra/src/shelf/books/read.rs",
     "crates/whyshelf-infra/src/shelf/docs/read.rs",
     "crates/whyshelf-infra/src/shelf/ledger/read.rs",
+    "crates/whyshelf-infra/src/shelf/commits.rs",
     "crates/whyshelf-infra/src/shelf/artifact/file/read.rs",
     "crates/whyshelf-infra/src/shelf/artifact/rust_test.rs",
     "crates/whyshelf-infra/src/shelf/artifact/rust_test/tree.rs",

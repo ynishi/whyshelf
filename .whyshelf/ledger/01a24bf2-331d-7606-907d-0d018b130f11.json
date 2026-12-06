@@ -1,0 +1,77 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:c3435e932d33dc9fbe706994e249d9f77729a32712e30aaca46c23e13f8d95e2",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/actor.rs::the_actor_given_on_the_command_line_wins_over_the_variable",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5f4fb0c61efaa22d09ce659432e865eed3211ccef9a9ead5fdc4bd5745579bf4",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/actor.rs::the_variable_wins_over_gits_user_name",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f8a15fc1987ce5fa1b0480153ac70c0716e6c9a825bda28d0f2546bc10522afb",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/actor.rs::with_no_actor_a_run_that_would_only_repeat_is_refused_too",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:97ca27d4f5340680685e9474960ec90d7cbed413a87de7d7b3c9005cd636673d",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/actor.rs::with_no_actor_a_verb_the_documents_state_would_refuse_fails_on_the_name_first",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b86d78b06c9059c1b02e0815ebdc1abbec209f96d62d36a0ec4ac461e3ddae4e",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/actor.rs::with_no_actor_the_judgement_is_refused_and_no_file_names_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d59964ffd0231d8033c4291c4dda66dabd780d254530317e716a939a8664ca43",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/actor.rs::with_no_variable_gits_user_name_of_the_project_is_used",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796570454436,
+  "expires": null,
+  "frame": [
+    {
+      "address": "68b661feed9ce1d903ff29853d287c3033c1c286",
+      "hash": "sha256:3282dc64c4c5f0a8f1dfc0b02030549f8cf65385277e04e382fcd25aefb9b77c",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "34"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-e310-703a-82cc-fecc69ebdc07"
+    }
+  ],
+  "id": "01a24bf2-331d-7606-907d-0d018b130f11",
+  "kind": "decision",
+  "reason": "The change of #269 adds the map of committers and the committed verdict beside what these documents pin, and adds a sentence that points to DEC-138 to the documents it touches; what each document says holds as before, and the tests they name pass",
+  "revision": "2ff940231d594b7a7ae94f9bfc4d60abbb677a1e",
+  "seen": "sha256:62f1d581806e149cde33c443bddea31357a8d6b2ccc79c7995a32a37f8603384",
+  "seen_address": "49910ffa09531bc24cd363bbcb34eb98b98e4c0d",
+  "subject": "01a1c887-35f7-7582-ade1-d6717c584690",
+  "v": 1,
+  "verb": "approve"
+}

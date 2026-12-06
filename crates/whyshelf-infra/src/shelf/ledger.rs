@@ -302,6 +302,103 @@ mod tests {
         assert_eq!(tokio::fs::read(&file).await.unwrap(), b"theirs");
     }
 
+    /// The bytes of a file of the ledger that is no record, kept as a directory keeps
+    /// them: their digest.
+    fn hashed(bytes: &[u8]) -> whyshelf_core::domain::shelf::stored::StoredAt {
+        use whyshelf_core::domain::hash::{ContentHash, HashKind};
+        use whyshelf_core::domain::shelf::stored::{StoredAt, StoredContent};
+        StoredAt::Content(StoredContent::Hashed(ContentHash::of_bytes(
+            HashKind::ShelfFileBytes,
+            bytes,
+        )))
+    }
+
+    #[tokio::test]
+    async fn each_record_read_names_its_file_and_a_file_that_is_none_its_content() {
+        let root = tempfile::tempdir().unwrap();
+        let ledger = ledger_in(root.path());
+        let record = revocation();
+        let file = ledger.append(&admitted(&record)).await.unwrap();
+        tokio::fs::write(ledger.dir().join("broken.json"), b"broken")
+            .await
+            .unwrap();
+        let read = ledger.read(Side::After).await.unwrap();
+        assert_eq!(
+            read.files
+                .get(record.id(), record.hash())
+                .map(|files| files.iter().cloned().collect::<Vec<_>>()),
+            Some(vec![file])
+        );
+        let [broken] = read.unreadable.as_slice() else {
+            panic!("{:?}", read.unreadable);
+        };
+        assert_eq!(broken.stored, hashed(b"broken"));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_file_that_is_none_read_through_a_link_is_told_so() {
+        use whyshelf_core::domain::shelf::stored::StoredAt;
+        let root = tempfile::tempdir().unwrap();
+        let ledger = ledger_in(root.path());
+        tokio::fs::create_dir_all(ledger.dir()).await.unwrap();
+        tokio::fs::write(root.path().join("elsewhere.json"), b"broken")
+            .await
+            .unwrap();
+        tokio::fs::symlink("../../elsewhere.json", ledger.dir().join("linked.json"))
+            .await
+            .unwrap();
+        let read = ledger.read(Side::After).await.unwrap();
+        let [linked] = read.unreadable.as_slice() else {
+            panic!("{:?}", read.unreadable);
+        };
+        assert_eq!(linked.stored, StoredAt::ThroughLink);
+    }
+
+    #[tokio::test]
+    async fn a_file_that_is_none_in_a_commit_is_kept_as_the_name_of_its_blob() {
+        use super::super::sharing_tests::{git_runs, isolated_git};
+        use super::super::state::git::GitStates;
+        use super::super::state::{GitAfter, ProjectTree};
+        use whyshelf_core::domain::shelf::stored::{StoredAt, StoredContent, StoredName};
+        if !git_runs().await {
+            return;
+        }
+        let iso = isolated_git().await;
+        iso.init().await;
+        iso.write(".whyshelf/ledger/broken.json", "broken\n").await;
+        iso.run(&iso.root, &["add", "-A"]).await;
+        iso.run(&iso.root, &["commit", "-q", "-m", "broken"]).await;
+        let blob = iso
+            .run(
+                &iso.root,
+                &["rev-parse", "HEAD:.whyshelf/ledger/broken.json"],
+            )
+            .await
+            .trim()
+            .to_owned();
+        let states = GitStates::open(
+            iso.root.clone(),
+            "HEAD",
+            &GitAfter::Commit("HEAD".to_owned()),
+        )
+        .await
+        .unwrap();
+        let ledger = JsonLedger::on(
+            ProjectTree::git(states),
+            iso.root.clone(),
+            ".whyshelf/ledger".parse().unwrap(),
+        );
+        let read = ledger.read(Side::Before).await.unwrap();
+        let [broken] = read.unreadable.as_slice() else {
+            panic!("{:?}", read.unreadable);
+        };
+        assert_eq!(
+            broken.stored,
+            StoredAt::Content(StoredContent::Named(StoredName::from_validated(blob)))
+        );
+    }
+
     /// A record whose write fails is the error of the write and leaves no file of it,
     /// and the files beside it stay. (That a write that fails after its file was made
     /// removes that file is the test of `create.rs`, which `append` writes through.)

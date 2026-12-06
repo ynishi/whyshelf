@@ -8,7 +8,7 @@
 //!
 //! | use case | writes? | answer |
 //! |---|---|---|
-//! | [`books_check`](ShelfApp::books_check) | no | [`BooksCheck`]: the problems of the declaration, or the faults around the documents, and what the version control leaves out of the declaration and the ledger |
+//! | [`books_check`](ShelfApp::books_check) | no | [`BooksCheck`]: the problems of the map of who commits under which name, read apart from the declaration; and the problems of the declaration, or the faults around the documents, and what the version control leaves out of the declaration, the ledger and the map ([`DeclarationCheck`]) |
 //! | [`map`](ShelfApp::map) | no | [`MapReport`]: the problems of the declaration, or its books and links (nothing else is read) |
 //! | [`status`](ShelfApp::status) | no | [`StatusReport`]: every document's declared status and standing |
 //! | [`status_filtered`](ShelfApp::status_filtered) | no | [`StatusReport`]: the documents that pass a filter by book, standing and field, with the filter as given; a filter that does not fit the declaration is [`ShelfError::Filter`] |
@@ -17,7 +17,7 @@
 //! | [`trace`](ShelfApp::trace) | no | [`TraceReport`]: links up and down, each node with its standing |
 //! | [`reach`](ShelfApp::reach) | no | [`ReachReport`]: the named documents and every document that depends on one of them, the artifacts all of them stand on with where each lives, the files of the project all of it is in, and what may depend on them that could not be read |
 //! | [`impact`](ShelfApp::impact) | no | [`ImpactReport`]: the two ends of a change, read the one way the run names, and for every document whether its approval held, holds, and whether the change adds a cause that makes it not hold; with [`impact_within`](ShelfApp::impact_within), whether the change stays inside the reach of named documents before it, a verdict per document |
-//! | [`contrast`](ShelfApp::contrast) | no | [`ContrastReport`]: two revisions read the one way the run names, each by its own declaration and ledger, side by side: every document on the sides it is on with its file, standing and holding there, and every book and covering link on the sides that declare it; a side whose declaration cannot be used is that side's answer; and whether the ledger before is kept whole after ([`ContrastReport::kept`]), read for every pair of sides |
+//! | [`contrast`](ShelfApp::contrast) | no | [`ContrastReport`]: two revisions read the one way the run names, each by its own declaration and ledger, side by side: every document on the sides it is on with its file, standing and holding there, and every book and covering link on the sides that declare it; a side whose declaration cannot be used is that side's answer; and whether the ledger before is kept whole after ([`ContrastReport::kept`]), and who committed what the change wrote to the ledger and to the map against the map before ([`ContrastReport::committed`]), both read for every pair of sides, and whether its gate passes ([`ContrastReport::gate`]) |
 //! | [`unlinked`](ShelfApp::unlinked) | no | [`UnlinkedReport`]: the problems of the declaration, or the documents linked neither way, those no link reaches and those that hold none, those decided against apart |
 //! | [`stale`](ShelfApp::stale) | no | [`StaleReport`]: the approvals that no longer hold, with where they start to fail and what can settle each origin, and whether a gate passes ([`StaleReport::gate`]) |
 //! | [`units`](ShelfApp::units) | no | [`UnitsReport`]: the approvals that no longer hold (and, asked, the pending documents) divided into units of work that share nothing, each with its documents upstream first, the files its artifacts live in and the upstreams it waits on, and the artifacts whose place cannot be told |
@@ -49,10 +49,13 @@
 //! A use case that reads takes `&self` and is generic over [`ShelfRead`], which has no
 //! way to write ([`books_check`](ShelfApp::books_check) over [`ShelfSharing`], a
 //! [`ShelfRead`] that can ask what the version control leaves out, which
-//! [`init`](ShelfApp::init) asks too; [`gate_tree`](ShelfApp::gate_tree) and
-//! [`gate_change`](ShelfApp::gate_change) are over [`ShelfSharing`] as well, and
-//! `gate_change` reads the change with a second app over [`ShelfChange`], a
-//! [`ShelfRead`] that can read what the commits declare). [`judge`](ShelfApp::judge),
+//! [`init`](ShelfApp::init) asks too, and over [`ShelfCommits`], a [`ShelfRead`] that
+//! can read the map of who commits under which name and who wrote what, which
+//! [`contrast`](ShelfApp::contrast) is over; [`gate_tree`](ShelfApp::gate_tree) and
+//! [`gate_change`](ShelfApp::gate_change) are over both as well, and
+//! `gate_change` reads the change with a second app over [`ShelfChange`] and
+//! [`ShelfCommits`], a [`ShelfRead`] that can read what the commits declare and who
+//! wrote them). [`judge`](ShelfApp::judge),
 //! [`approve_chosen`](ShelfApp::approve_chosen), [`approve_stale`](ShelfApp::approve_stale),
 //! [`same_meaning`](ShelfApp::same_meaning),
 //! [`moved`](ShelfApp::moved), [`moved_prefix`](ShelfApp::moved_prefix), [`exempt`](ShelfApp::exempt), [`withdraw`](ShelfApp::withdraw), [`new_doc`](ShelfApp::new_doc),
@@ -138,6 +141,8 @@ mod artifact_tests;
 mod book_links_tests;
 #[cfg(test)]
 mod check_faults_tests;
+#[cfg(test)]
+mod committed_tests;
 #[cfg(test)]
 mod comparison_tests;
 #[cfg(test)]
@@ -228,23 +233,25 @@ pub use judge::{JudgeRequest, Judgement};
 pub use moved::{MovedPrefix, MovedRequest, PrefixMovedRequest};
 pub use new_doc::{Created, EntryInput, ItemInput, NewDocRequest, NewMany, UnresolvedIn};
 pub use ports::{
-    ActorSource, ArtifactSource, BookSchemaSource, ChangeDeclarations, Clock, ContentOf,
-    ContentStore, Creation, DeclarationText, DeclarationWrite, DocRemove, DocReplace, DocSource,
-    DocWrite, FileRead, FileSync, FileWrite, IdSource, LedgerAppend, LedgerContents, LedgerRead,
-    MoveSource, Removal, Rendered, Replaceable, Replacement, RevisionSource, SharingSource,
-    ShelfChange, ShelfPort, ShelfRead, ShelfSharing, ShelfWrite, UnreadableRecord, UnreadableWhy,
+    ActorSource, ArtifactSource, BookSchemaSource, ChangeDeclarations, ChangeWriters, Clock,
+    CommitsRead, CommitsReading, ContentOf, ContentStore, Creation, DeclarationText,
+    DeclarationWrite, DocRemove, DocReplace, DocSource, DocWrite, FileRead, FileSync, FileWrite,
+    IdSource, LedgerAppend, LedgerContents, LedgerRead, Linked, MoveSource, Removal, Rendered,
+    Replaceable, Replacement, RevisionSource, SharingSource, ShelfChange, ShelfCommits, ShelfPort,
+    ShelfRead, ShelfSharing, ShelfWrite, UnreadableRecord, UnreadableWhy,
 };
 pub use reinterpret::{ReinterpretRequest, ReinterpretedOne};
 pub use rekey::{RekeyReport, RekeyRequest, Rekeyed};
 pub use report::{
     Absent, ApprovedItem, ApprovedReport, ArtifactCoverLists, Awaiting, BookCount, BookLinks,
-    BookLinksReport, BooksCheck, CheckFault, ContrastReport, CoverReport, DiffItem, DiffReport,
-    DoctorReport, DownstreamEdge, ExemptArtifact, ExemptEntry, Gate, GetReport, Health,
-    HealthFault, ImpactReport, Judged, JudgedAll, LeftOut, LeftOutWhy, MapReport, MovedAway,
-    MovesReport, Names, ReachReport, ReachedArtifact, ReachedDoc, RepeatedArtifact,
-    RepeatedExemption, Row, SettledOrigin, StaleEntry, StaleReport, StatsReport, StatusReport,
-    TraceReport, Uncovered, UncoveredArtifact, UncoveredOf, UnitsReport, Unknown, UnlinkedEntry,
-    UnlinkedLists, UnlinkedReport, UnneededArtifact, UnneededExemption, UpstreamEdge, UpstreamEnd,
+    BookLinksReport, BooksCheck, CheckFault, CommitsCheck, ContrastReport, CoverReport,
+    DeclarationCheck, DiffItem, DiffReport, DoctorReport, DownstreamEdge, ExemptArtifact,
+    ExemptEntry, Gate, GetReport, Health, HealthFault, ImpactReport, Judged, JudgedAll, LeftOut,
+    LeftOutWhy, MapReport, MovedAway, MovesReport, Names, ReachReport, ReachedArtifact, ReachedDoc,
+    RepeatedArtifact, RepeatedExemption, Row, SettledOrigin, StaleEntry, StaleReport, StatsReport,
+    StatusReport, TraceReport, Uncovered, UncoveredArtifact, UncoveredOf, UnitsReport, Unknown,
+    UnlinkedEntry, UnlinkedLists, UnlinkedReport, UnneededArtifact, UnneededExemption,
+    UpstreamEdge, UpstreamEnd,
 };
 pub use run_writes::Edited;
 pub use same_meaning::{Declared, DeclaredAbout, SameMeaningAbout, SameMeaningRequest};

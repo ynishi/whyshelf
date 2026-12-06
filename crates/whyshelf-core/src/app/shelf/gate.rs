@@ -36,7 +36,7 @@ use crate::domain::shelf::within::Within;
 use super::ShelfApp;
 use super::error::{ErrorClass, ShelfError};
 use super::fmt::FmtReport;
-use super::ports::{ChangeDeclarations, ShelfChange, ShelfPort, ShelfSharing, port};
+use super::ports::{ChangeDeclarations, ShelfChange, ShelfCommits, ShelfPort, ShelfSharing, port};
 use super::report::{BooksCheck, ContrastReport, ImpactReport, StaleReport};
 use super::state::{ChangeAsk, ReadWay};
 
@@ -238,8 +238,10 @@ impl GateReport {
     /// The verdict of `part`, read from the owner of its own command's answer: the
     /// check is clean ([`BooksCheck::is_clean`]), every file is in the form
     /// ([`FmtReport::all_in_form`]), the gate of `stale` passes
-    /// ([`Gate::passes`](super::Gate::passes)), the ledger is kept whole
-    /// ([`Kept::passes`](crate::domain::shelf::kept::Kept::passes)), and the change
+    /// ([`Gate::passes`](super::Gate::passes)), the gate of `contrast` passes (the
+    /// ledger is kept whole and what the change wrote was committed by those the base's
+    /// map lets write it,
+    /// [`ContrastGate::passes`](crate::domain::shelf::contrast::ContrastGate::passes)), and the change
     /// stays inside the documents named ([`Within::passes`]). A part not asked is
     /// skipped, a part that could not answer is unanswered with its class, and a fault
     /// of the change is that.
@@ -248,7 +250,7 @@ impl GateReport {
             Part::Check => verdict_of(self.check(), BooksCheck::is_clean),
             Part::Form => verdict_of(self.form(), FmtReport::all_in_form),
             Part::Approvals => verdict_of(self.approvals(), |report| report.gate().passes()),
-            Part::Ledger => verdict_of(self.ledger(), |report| report.kept.passes()),
+            Part::Ledger => verdict_of(self.ledger(), |report| report.gate.passes()),
             Part::Within => verdict_of(self.within(), |report| {
                 report.within.as_ref().is_some_and(Within::passes)
             }),
@@ -291,7 +293,7 @@ fn verdict_of<R>(
     }
 }
 
-impl<P: ShelfSharing> ShelfApp<P> {
+impl<P: ShelfSharing + ShelfCommits> ShelfApp<P> {
     /// The gate with no base: the three parts of the work tree; the ledger and
     /// the documents named are not asked (no base). The declarations are not read.
     pub async fn gate_tree(&self, flag: Option<FlagRefs>) -> GateReport {
@@ -307,7 +309,7 @@ impl<P: ShelfSharing> ShelfApp<P> {
     }
 
     /// The gate on the change `change` reads between the ends `ask` names.
-    pub async fn gate_change<C: ShelfChange>(
+    pub async fn gate_change<C: ShelfChange + ShelfCommits>(
         &self,
         change: &ShelfApp<C>,
         ask: ChangeAsk,

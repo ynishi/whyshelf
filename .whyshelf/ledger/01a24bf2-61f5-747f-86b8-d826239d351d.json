@@ -1,0 +1,126 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:7499cf2dcbdbc700595ba16b28a1c1cdbc8cae3820b12648b645829bd561a7fc",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/untold_tests.rs::each_cause_is_a_line_in_the_order_it_first_appears",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:971c34929ee54fc9acdf29e99b2030121d7c5677bded47c4ae2859c1cad3594a",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/untold_tests.rs::four_documents_show_three_keys_and_say_how_many_more",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:40a684a378ea31a4ae4fd6b3e5891669dabbb82a9ae8c86e19fb6db4b4c9b14c",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/untold_tests.rs::four_names_show_three_and_say_how_many_more",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:da77bb2453c723ee12fbd8afd4b64e916e84b51eccce3c207318ace529dd2e63",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/untold_tests.rs::no_answer_reads_in_the_plural_form_too",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:02445681021fac3cdfc6d7b8d328f47b65bf406c23cbfda759eda9628d163875",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/untold_tests.rs::one_document_writing_one_name_by_two_links_is_the_singular_line",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:12e23fa4299ab88eadbbe94b0959591eacb0695ac7c6459b9a6ece63711dfca4",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/untold_tests.rs::one_name_in_two_documents_is_one_name_and_two_documents",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8186d0f2ba17d8dc82f01c4bad67595edbdb4d2035a2700e9fba229bc7a2ddbb",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/untold_tests.rs::one_pair_is_the_line_it_always_was",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9ee100e7ffab2977d768158d47fc86679fb007e9b4d02b4f1155c4059a84a807",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/untold_tests.rs::stale_writes_a_cause_once_with_its_own_words",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:932a75ba0d372ed6eaaf4cb6fa9b38611eaf8b61e1072c747bd1a40a26b28290",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/untold_tests.rs::the_lines_of_causes_stand_between_the_gaps_and_the_names_with_nothing_behind_them",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cbdd23020f74db89b81808302a9e054631f0ac7e95d7dcc9fad5219593691d0d",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/untold_tests.rs::two_documents_are_named_by_their_keys",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7234621ca83b06aaec89160fb2ea5f5e9b5d57cd057c532bfb425fa695a633ba",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/untold_tests.rs::two_names_of_one_document_are_one_line",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "5378974f0842e63034bcd91592df32e5fac61607",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:9793e5997369b263042565e5298647743dbf2a63ada0dfa23451d464d048a4c0",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/untold.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796570454436,
+  "expires": null,
+  "frame": [
+    {
+      "address": "72b66d75adbf24c8596bcaabf9a745918d611775",
+      "hash": "sha256:32cb187d100e8eef092018017daa514abc8600501551e6fc3a5010779854e789",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "69"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1d9f7-a611-74b7-88a2-a58381f213dc"
+    }
+  ],
+  "id": "01a24bf2-61f5-747f-86b8-d826239d351d",
+  "kind": "decision",
+  "reason": "The change of #269 adds the map of committers and the committed verdict beside what these documents pin, and adds a sentence that points to DEC-138 to the documents it touches; what each document says holds as before, and the tests they name pass",
+  "revision": "2ff940231d594b7a7ae94f9bfc4d60abbb677a1e",
+  "seen": "sha256:ebdc97821cc4014f565b4a55fb304e1e3533a14d84901ea119d99bcb0d0acc58",
+  "seen_address": "76375b94f5bb8d9a794dfa006b5057616d92dc58",
+  "subject": "01a1d9f7-b95d-734c-b32e-ff3280f1907c",
+  "v": 1,
+  "verb": "approve"
+}

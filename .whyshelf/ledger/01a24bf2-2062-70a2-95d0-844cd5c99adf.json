@@ -1,0 +1,168 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:f96dcd0b0fdb44ab14f0951e5d0ca2d105fc63145b726bed299964a7eef8692e",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::a_broken_approval_is_left_out_and_listed",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:013daa02a77896d20219bbe1d39dbe05b1c7de3a9649c666befff3f33b0bb735",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::a_frame_the_model_refuses_is_left_out_and_the_rest_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cffac13215d167b80da670bebe5cbff6f33f4b4a8efff794a0d7832e46199f4e",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::a_name_with_nothing_there_is_pinned_as_absent_and_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a812752619afd55d6a8e3c7ceff7fd5e83db152014c85f06f7bbb5bf4e2f82c3",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::a_pending_document_is_not_touched",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:84c775e496c291697cd4a173c9ffe164efa3d641af2b1ebbb155fe0f523234c6",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::a_stale_approval_newly_linking_a_broken_one_is_left_out_as_standing_on_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:867c3136ae051e7e21cb11389ccf372feeb805072961677953b491cb00f48523",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::a_stale_approval_on_a_deprecated_upstream_is_refused_and_the_rest_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e35f7bc23efe671b6aa09e42f0301bf22ec30a48cca801ea3e66abace70883f0",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::a_stale_approval_on_a_pending_upstream_is_left_out_until_that_is_approved",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5c2caea8d3c04242c21a7279e75471af4b5895322fe7fe96f484d5f89d9c6719",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::an_approval_broken_only_through_its_upstream_is_left_out",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5bd062b872ef28569ba14b4833b56b376700cf9d32af0ccc04dd991fbbc59383",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::an_edited_upstream_and_what_stands_on_it_are_approved_again_upstream_first",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c243a94deb3d1acf83f315bbb170fd83c96de8fcb8b7c4982893c3d852c1af66",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::an_expired_approval_is_approved_again",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:113e5f0b1419ea611588009b70336454c4e0007d854b78276d2da20de195880c",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::an_until_not_after_now_is_refused_even_when_nothing_is_stale",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:780e7185b20f3a5b58a255c0c9804b8508e80ec04680c16a3ef48d62d16d3963",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::nothing_stale_is_an_empty_run_that_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:858f73f0025db3c3b605abe72207d98f34aa2d2fc3bcc5b2aa9318acafdc432b",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::until_and_actor_reach_every_record_and_an_old_expiry_is_not_kept",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:85e30951a966090b9c74d11aa91376b335d1c951585ffd782c4387739e8d2265",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/order.rs::tests::a_chain_comes_upstream_first_whatever_the_identities",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:28c7befa7285420b0740923b9c6fedd549592bb6a46718f24ce03578b4b72c9d",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/order.rs::tests::a_diamond_comes_after_both_of_its_sides",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ea043679b8060dd765b9476076f0932da8e7b3875c60564b50cb7cb42b96d6b0",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/order.rs::tests::a_pending_or_left_out_upstream_holds_an_approval_back_and_a_stale_one_does_not",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5525131ecdc4255f91b97215bb62365b0a7a426188a96aedfb45385197e8ccd6",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/order.rs::tests::a_ring_only_links_and_pins_together_close_is_ordered_by_the_links",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8830a82a91806c460f55f642e053655249a3a7aa2d1afa4a8f0e1257bdf74795",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/order.rs::tests::documents_outside_the_set_are_left_out",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:59c51629de8c4f0dda03ba533d19a3f53c84842e3ca6077db78fb63137b88d5b",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/order.rs::tests::the_pins_of_an_approval_count_as_what_it_stands_on",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796570454436,
+  "expires": null,
+  "frame": [
+    {
+      "address": "b9f7bf18c2f806edf8706eb024654596741e2927",
+      "hash": "sha256:8d5c07353d2285bcbe95f0fa4f772221dd3ad68c3d8b51cb99429bd1e8e0957f",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "51"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c6a9-7880-7658-9fdc-915180d46b03"
+    }
+  ],
+  "id": "01a24bf2-2062-70a2-95d0-844cd5c99adf",
+  "kind": "decision",
+  "reason": "The change of #269 adds the map of committers and the committed verdict beside what these documents pin, and adds a sentence that points to DEC-138 to the documents it touches; what each document says holds as before, and the tests they name pass",
+  "revision": "2ff940231d594b7a7ae94f9bfc4d60abbb677a1e",
+  "seen": "sha256:e6b205f9a01b541f65fff69ac82aa0126616317732f174912f9faa0def77ac03",
+  "seen_address": "38c99be57a9f0b9a41a3d23690fd3a707a1ecc54",
+  "subject": "01a1c6a9-797b-7261-bf2c-9fa48fea4c5e",
+  "v": 1,
+  "verb": "approve"
+}

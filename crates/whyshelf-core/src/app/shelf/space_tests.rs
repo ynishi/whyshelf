@@ -13,7 +13,7 @@ use crate::domain::shelf::schema::{
 use super::fake_tests::{
     FakeShelf, artifact, block_on, file, file_space, fr, other_space, sp_tested,
 };
-use super::{BooksCheck, ErrorClass, JudgeRequest, Judgement, ShelfApp, ShelfError};
+use super::{DeclarationCheck, ErrorClass, JudgeRequest, Judgement, ShelfApp, ShelfError};
 
 fn r(text: &str) -> Reference {
     text.parse().unwrap()
@@ -56,9 +56,9 @@ fn code_link(space: Option<&str>) -> LinkEntryDecl {
 
 fn schema_problems(fake: FakeShelf) -> Vec<SchemaProblem> {
     let app = ShelfApp::new(fake);
-    match block_on(app.books_check()).unwrap() {
-        BooksCheck::SchemaInvalid(problems) => problems.iter().cloned().collect(),
-        BooksCheck::Checked { .. } => panic!("the declaration is refused"),
+    match block_on(app.books_check()).unwrap().declaration {
+        DeclarationCheck::SchemaInvalid(problems) => problems.iter().cloned().collect(),
+        DeclarationCheck::Checked { .. } => panic!("the declaration is refused"),
     }
 }
 
@@ -95,8 +95,8 @@ fn a_space_the_source_does_not_offer_and_a_link_with_no_space_are_refused() {
         .insert(crate::domain::shelf::artifact::Space::new("rust-item").unwrap());
     let app = ShelfApp::new(fake);
     assert!(matches!(
-        block_on(app.books_check()).unwrap(),
-        BooksCheck::Checked { .. }
+        block_on(app.books_check()).unwrap().declaration,
+        DeclarationCheck::Checked { .. }
     ));
 }
 
@@ -194,7 +194,7 @@ fn a_pinned_name_that_later_cannot_be_told_is_a_notice_and_the_approval_stays_fr
     // `check` lists it, and stays clean.
     let check = block_on(app.books_check()).unwrap();
     assert!(check.is_clean());
-    let BooksCheck::Checked { unknown, .. } = &check else {
+    let DeclarationCheck::Checked { unknown, .. } = &check.declaration else {
         panic!("checked");
     };
     assert_eq!(unknown.len(), 1);

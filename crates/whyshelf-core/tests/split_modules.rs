@@ -386,6 +386,7 @@ const SPLITS: &[Split] = &[
             ("cause", "named"),
             ("cause", "words"),
             ("check", "cause"),
+            ("check", "contrast"),
             ("check", "cover"),
             ("check", "doc"),
             ("check", "named"),
@@ -482,6 +483,7 @@ const SPLITS: &[Split] = &[
         widest: &[
             ("cause", 10),
             ("check", 1),
+            ("contrast", 1),
             ("cover", 14),
             ("diagram", 1),
             ("doc", 8),

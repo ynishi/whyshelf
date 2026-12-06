@@ -21,6 +21,7 @@
 //! | `after-change` | what `stale` lists, what each command of `next` does (`steps`), and what it costs later |
 //! | `wide` | a change that makes many approvals stale: units of work, and approving again |
 //! | `tests` | naming tests by function under `cases` and files under `tests`, and moving a shelf from the second to the first |
+//! | `commits` | who may commit a record under which name (`.whyshelf/commits.toml`), as the gate checks it |
 //! | `project` | a short section a project puts in its own guide for contributors |
 
 use clap::ValueEnum;
@@ -41,6 +42,7 @@ fn source(topic: GuideTopic) -> &'static str {
         GuideTopic::AfterChange => include_str!("../guide/after-change.txt"),
         GuideTopic::Wide => include_str!("../guide/wide.txt"),
         GuideTopic::Tests => include_str!("../guide/tests.txt"),
+        GuideTopic::Commits => include_str!("../guide/commits.txt"),
         GuideTopic::Project => include_str!("../guide/project.txt"),
     }
 }

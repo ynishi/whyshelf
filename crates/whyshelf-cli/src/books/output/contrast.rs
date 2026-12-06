@@ -1,28 +1,45 @@
 //! The answer of `contrast` ([`ContrastOut`]): how the two sides were read, every
 //! document on the side or sides it is on (those the same at both counted in
 //! `hidden` unless `--all`), every book and every covering link on the sides that
-//! declare it, why a side's declaration cannot be used, and whether the ledger before
-//! is kept whole after (`ledger`, whose three keys are always there).
+//! declare it, why a side's declaration cannot be used, whether the ledger before
+//! is kept whole after (`ledger`, whose three keys are always there), and whether who
+//! committed what the change wrote may write it (`committed`, whose keys are fixed).
+//!
+//! `committed` copies the library's verdicts and reasons and decides none: each value
+//! is an enum of its own here, written from the domain's variants by one exhaustive
+//! match, so its words are the variant names alone and `schema` lists them.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use schemars::JsonSchema;
 use serde::Serialize;
 use whyshelf_core::app::shelf::ContrastReport;
+use whyshelf_core::domain::id::DocId;
+use whyshelf_core::domain::shelf::commits::{
+    BaseUnusable, CommitAuthor, CommitPermission, CommitRefusal, KeepPermission, KeepRefusal,
+};
+use whyshelf_core::domain::shelf::committed::{
+    CommitBy, Committed, CommittedVerdict, FileWrites, MapWrites, NotCommits, RecordWrites,
+    UnaskedUnit, UnitCommitted, UnitVerdict,
+};
 use whyshelf_core::domain::shelf::contrast::{
     BookSide, Content, ContrastRow, CoverListing, DocFile, GapsCompared, LinkContrast, LinkSide,
     SideDoc,
 };
 use whyshelf_core::domain::shelf::coverage::{Assessed, CoverTarget};
 use whyshelf_core::domain::shelf::freshness::Holding;
-use whyshelf_core::domain::shelf::kept::{Kept, LostHow, LostRecord};
+use whyshelf_core::domain::shelf::kept::{Kept, LostHow, LostRecord, UnreadFile};
 use whyshelf_core::domain::shelf::schema::Undeclared;
 use whyshelf_core::domain::shelf::sides::OnSides;
 
 use super::cover::{completeness_why, completeness_word};
 use super::impact::{UntoldPinOut, doc_of, untold_out};
-use super::words::{content_word, holding_word, schema_problem, standing};
+use super::words::{content_word, holding_word, ran_by, schema_problem, standing};
 use super::{DocRef, HealthOut, Namer};
+
+/// The map of committers, relative to the project root: the file a unit `map` is of,
+/// and the file `check` names for a problem of the map.
+pub(super) const COMMITS_FILE: &str = ".whyshelf/commits.toml";
 
 /// What is on which side: `on` is `before`, `after` or `both`, beside what each side
 /// it is on holds.
@@ -274,6 +291,285 @@ pub struct LedgerOut {
     pub unreadable: Vec<String>,
 }
 
+/// Whether who committed each unit the change wrote may write it, by the map of
+/// committers of the base (`.whyshelf/commits.toml`). All four keys are always there.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct CommittedOut {
+    /// The verdict on the whole: `no_rule` (the base holds no map, so nothing is
+    /// asked), `admitted`, `refused` or `cannot_tell`.
+    pub verdict: CommittedVerdictOut,
+    /// The map of the base: `absent`, `rule` (a sound map), or why the map there
+    /// cannot be used: `unusable`, `not_a_file` or `through_link`.
+    pub base: BaseOut,
+    /// For a base whose map is a rule, each unit the change wrote, by `unit`, with who
+    /// committed it. Empty otherwise.
+    pub units: Vec<UnitOut>,
+    /// For a base whose map cannot be used, each unit the change wrote, which is not
+    /// asked about (the verdict on the whole says so). Empty otherwise.
+    pub unasked: Vec<UnaskedOut>,
+}
+
+/// The verdict on who committed what the change wrote.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum CommittedVerdictOut {
+    /// The base holds no map: nothing is asked, and it passes.
+    NoRule,
+    /// Every unit was committed by an identity the map lets write it: it passes.
+    Admitted,
+    /// A unit was committed by an identity the map does not let write it.
+    Refused,
+    /// Who wrote a unit cannot be told.
+    CannotTell,
+}
+
+/// The map of committers of the base.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum BaseOut {
+    /// The base holds no map.
+    Absent,
+    /// The base holds a sound map: the rule.
+    Rule,
+    /// A file there that cannot be read as a map, or a map that is not sound.
+    Unusable,
+    /// Something that is no file is there.
+    NotAFile,
+    /// The map, or a directory above it, is a symbolic link.
+    ThroughLink,
+}
+
+/// The verdict on one unit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum UnitVerdictOut {
+    /// Every commit that wrote it was by an identity the map lets write it.
+    Admitted,
+    /// A commit that wrote it was by an identity the map does not let write it.
+    Refused,
+    /// Who wrote it cannot be told.
+    CannotTell,
+}
+
+/// Why who wrote what between the ends cannot be told at all.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum NotCommitsOut {
+    /// The end after is not committed yet (`--index`).
+    NotYetCommitted,
+    /// The ends are directories, which keep no history of who wrote what.
+    Directories,
+    /// The history between the ends is not all there (a shallow clone).
+    HistoryCutShort,
+    /// The end before is not before the end after.
+    EndsNotInLine,
+}
+
+/// Where a record was read from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum RecordPlaceOut {
+    /// From the files in `files`.
+    Files,
+    /// From no path of the project.
+    Unplaced,
+}
+
+/// What can be told of who wrote a record: where it was read from, or why nothing
+/// can be told.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(untagged)]
+pub enum RecordWritesOut {
+    /// Where it was read from.
+    Place(RecordPlaceOut),
+    /// Why who wrote what between the ends cannot be told.
+    NotCommits(NotCommitsOut),
+}
+
+/// What can be told of who wrote a path.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum PathWritesOut {
+    /// The commits that wrote it are in `commits`.
+    Commits,
+    /// No commit between the ends wrote what the end after holds there.
+    NoCommit,
+    /// The path, or a directory above it, is a symbolic link at the end after.
+    ThroughLink,
+    /// The end after holds no file there.
+    NotAFile,
+}
+
+/// What can be told of who wrote the map: of its path, or why nothing can be told.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(untagged)]
+pub enum MapWritesOut {
+    /// Of its path.
+    Path(PathWritesOut),
+    /// Why who wrote what between the ends cannot be told.
+    NotCommits(NotCommitsOut),
+}
+
+/// What the map says of a commit that wrote a record.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SaidOut {
+    /// Its identity writes the record's actor as itself.
+    AsItself,
+    /// Its identity may write records of this kind for the record's actor.
+    RanFor,
+    /// The commit names no author the map can read.
+    NoAuthor,
+    /// The author's email is in no identity of the map.
+    UnknownAuthor,
+    /// The record's actor is no name of its identity.
+    NotItsName,
+    /// The record's `ran_by` is no name of its identity.
+    RanByNotItsName,
+    /// Its identity may write for no one else.
+    NoRanFor,
+    /// Its identity may not write for the record's actor.
+    ActorNotRunFor,
+    /// Its identity may not write records of this kind for others.
+    KindNotRunFor,
+}
+
+/// What the map says of a commit that changed the map.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum KeepSaidOut {
+    /// Its identity is a keeper.
+    Keeper,
+    /// The commit names no author the map can read.
+    NoAuthor,
+    /// The author's email is in no identity of the map.
+    UnknownAuthor,
+    /// Its identity is no keeper.
+    NotAKeeper,
+}
+
+/// Why a file of the ledger cannot be read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum UnreadWhyOut {
+    /// A record of a form newer than this whyshelf reads.
+    NewerRecord,
+    /// No record: text that is not one, or not text.
+    NoRecord,
+}
+
+/// A commit that wrote a file of a record.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct RecordCommitOut {
+    /// The commit (its full object name).
+    pub commit: String,
+    /// The email of its author, as recorded; null when it names none that can be read.
+    pub author: Option<String>,
+    /// What the map says of it.
+    pub said: SaidOut,
+}
+
+/// A commit that changed the map.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct MapCommitOut {
+    /// The commit (its full object name).
+    pub commit: String,
+    /// The email of its author, as recorded; null when it names none that can be read.
+    pub author: Option<String>,
+    /// What the map says of it.
+    pub said: KeepSaidOut,
+}
+
+/// A file a record was read from, with who wrote it.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct RecordFileOut {
+    /// The file, relative to the project root.
+    pub file: String,
+    /// What can be told of who wrote it.
+    pub writes: PathWritesOut,
+    /// For `commits`, every commit between the ends that touched it. Empty otherwise.
+    pub commits: Vec<RecordCommitOut>,
+}
+
+/// A unit the change wrote, by `unit`, with who committed it.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(tag = "unit", rename_all = "snake_case")]
+pub enum UnitOut {
+    /// A record the change adds to the ledger, or writes anew.
+    Record {
+        /// The verdict on it.
+        verdict: UnitVerdictOut,
+        /// The identity of the record.
+        record: String,
+        /// Its kind (`approve`, `same`, ...).
+        kind: &'static str,
+        /// The name it writes as its actor.
+        actor: String,
+        /// Who ran the command, when not the actor; null otherwise.
+        ran_by: Option<String>,
+        /// The documents it is about.
+        docs: Vec<DocRef>,
+        /// What can be told of who wrote it.
+        writes: RecordWritesOut,
+        /// For `files`, each file it was read from. Empty otherwise.
+        files: Vec<RecordFileOut>,
+    },
+    /// A file of the ledger the change adds or changes that cannot be read: who wrote
+    /// it cannot be told against a name.
+    Unreadable {
+        /// The verdict on it.
+        verdict: UnitVerdictOut,
+        /// The file, relative to the project root.
+        file: String,
+        /// Why it cannot be read.
+        why: UnreadWhyOut,
+    },
+    /// The change of the map itself.
+    Map {
+        /// The verdict on it.
+        verdict: UnitVerdictOut,
+        /// The map, relative to the project root.
+        file: &'static str,
+        /// What can be told of who wrote it.
+        writes: MapWritesOut,
+        /// For `commits`, every commit between the ends that touched it. Empty
+        /// otherwise.
+        commits: Vec<MapCommitOut>,
+    },
+}
+
+/// A unit the change wrote while the map of the base cannot be used, by `unit`: told,
+/// never asked about.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(tag = "unit", rename_all = "snake_case")]
+pub enum UnaskedOut {
+    /// A record the change adds to the ledger, or writes anew.
+    Record {
+        /// The identity of the record.
+        record: String,
+        /// Its kind (`approve`, `same`, ...).
+        kind: &'static str,
+        /// The name it writes as its actor.
+        actor: String,
+        /// Who ran the command, when not the actor; null otherwise.
+        ran_by: Option<String>,
+        /// The documents it is about.
+        docs: Vec<DocRef>,
+    },
+    /// A file of the ledger the change adds or changes that cannot be read.
+    Unreadable {
+        /// The file, relative to the project root.
+        file: String,
+        /// Why it cannot be read.
+        why: UnreadWhyOut,
+    },
+    /// The change of the map itself.
+    Map {
+        /// The map, relative to the project root.
+        file: &'static str,
+    },
+}
+
 /// The answer of `contrast`.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct ContrastOut {
@@ -302,6 +598,10 @@ pub struct ContrastOut {
     /// Whether the ledger before is kept whole after, whatever either declaration says.
     /// The same with or without `--exit-code`.
     pub ledger: LedgerOut,
+    /// Whether who committed what the change wrote may write it, by the map of
+    /// committers of the base, whatever either declaration says. The same with or
+    /// without `--exit-code`.
+    pub committed: CommittedOut,
 }
 
 /// Whether a row is the same at both sides in every way the answer shows, and so
@@ -458,6 +758,243 @@ fn ledger_out(before: &Namer<'_>, after: &Namer<'_>, kept: &Kept) -> LedgerOut {
     }
 }
 
+fn committed_verdict_out(verdict: CommittedVerdict) -> CommittedVerdictOut {
+    match verdict {
+        CommittedVerdict::NoRule => CommittedVerdictOut::NoRule,
+        CommittedVerdict::Admitted => CommittedVerdictOut::Admitted,
+        CommittedVerdict::Refused => CommittedVerdictOut::Refused,
+        CommittedVerdict::CannotTell => CommittedVerdictOut::CannotTell,
+    }
+}
+
+fn unit_verdict_out(verdict: UnitVerdict) -> UnitVerdictOut {
+    match verdict {
+        UnitVerdict::Admitted => UnitVerdictOut::Admitted,
+        UnitVerdict::Refused => UnitVerdictOut::Refused,
+        UnitVerdict::CannotTell => UnitVerdictOut::CannotTell,
+    }
+}
+
+fn base_unusable_out(why: &BaseUnusable) -> BaseOut {
+    match why {
+        BaseUnusable::Unusable(_) => BaseOut::Unusable,
+        BaseUnusable::NotAFile(_) => BaseOut::NotAFile,
+        BaseUnusable::ThroughLink => BaseOut::ThroughLink,
+    }
+}
+
+fn not_commits_out(why: &NotCommits) -> NotCommitsOut {
+    match why {
+        NotCommits::NotYetCommitted => NotCommitsOut::NotYetCommitted,
+        NotCommits::Directories => NotCommitsOut::Directories,
+        NotCommits::HistoryCutShort => NotCommitsOut::HistoryCutShort,
+        NotCommits::EndsNotInLine => NotCommitsOut::EndsNotInLine,
+    }
+}
+
+fn said_out(permission: &CommitPermission) -> SaidOut {
+    match permission {
+        CommitPermission::AsItself => SaidOut::AsItself,
+        CommitPermission::RanFor => SaidOut::RanFor,
+        CommitPermission::Refused(refusal) => match refusal {
+            CommitRefusal::NoAuthor => SaidOut::NoAuthor,
+            CommitRefusal::UnknownAuthor => SaidOut::UnknownAuthor,
+            CommitRefusal::NotItsName { .. } => SaidOut::NotItsName,
+            CommitRefusal::RanByNotItsName { .. } => SaidOut::RanByNotItsName,
+            CommitRefusal::NoRanFor => SaidOut::NoRanFor,
+            CommitRefusal::ActorNotRunFor { .. } => SaidOut::ActorNotRunFor,
+            CommitRefusal::KindNotRunFor { .. } => SaidOut::KindNotRunFor,
+        },
+    }
+}
+
+fn keep_said_out(permission: &KeepPermission) -> KeepSaidOut {
+    match permission {
+        KeepPermission::Keeper => KeepSaidOut::Keeper,
+        KeepPermission::Refused(refusal) => match refusal {
+            KeepRefusal::NoAuthor => KeepSaidOut::NoAuthor,
+            KeepRefusal::UnknownAuthor => KeepSaidOut::UnknownAuthor,
+            KeepRefusal::NotAKeeper { .. } => KeepSaidOut::NotAKeeper,
+        },
+    }
+}
+
+fn unread_why_out(file: &UnreadFile) -> UnreadWhyOut {
+    match file {
+        UnreadFile::NewerRecord(_) => UnreadWhyOut::NewerRecord,
+        UnreadFile::NoRecord(_) => UnreadWhyOut::NoRecord,
+    }
+}
+
+/// The email of a commit's author, as recorded; none when it names none.
+fn author_out(author: &CommitAuthor) -> Option<String> {
+    match author {
+        CommitAuthor::Email(email) => Some(email.as_str().to_owned()),
+        CommitAuthor::Unnamed => None,
+    }
+}
+
+fn docs_out(before: &Namer<'_>, after: &Namer<'_>, docs: &BTreeSet<DocId>) -> Vec<DocRef> {
+    docs.iter().map(|id| doc_of(before, after, *id)).collect()
+}
+
+fn record_commit_out(by: &CommitBy, permission: &CommitPermission) -> RecordCommitOut {
+    RecordCommitOut {
+        commit: by.commit.as_str().to_owned(),
+        author: author_out(&by.author),
+        said: said_out(permission),
+    }
+}
+
+fn map_commit_out(by: &CommitBy, permission: &KeepPermission) -> MapCommitOut {
+    MapCommitOut {
+        commit: by.commit.as_str().to_owned(),
+        author: author_out(&by.author),
+        said: keep_said_out(permission),
+    }
+}
+
+/// What can be told of who wrote a record, and the files it was read from.
+fn record_writes_out(writes: &RecordWrites) -> (RecordWritesOut, Vec<RecordFileOut>) {
+    match writes {
+        RecordWrites::Files(files) => (
+            RecordWritesOut::Place(RecordPlaceOut::Files),
+            files
+                .iter()
+                .map(|file| {
+                    let (writes, commits) = match &file.writes {
+                        FileWrites::Commits(commits) => (
+                            PathWritesOut::Commits,
+                            commits
+                                .iter()
+                                .map(|(by, permission)| record_commit_out(by, permission))
+                                .collect(),
+                        ),
+                        FileWrites::NoCommit => (PathWritesOut::NoCommit, Vec::new()),
+                        FileWrites::ThroughLink => (PathWritesOut::ThroughLink, Vec::new()),
+                        FileWrites::NotAFile => (PathWritesOut::NotAFile, Vec::new()),
+                    };
+                    RecordFileOut {
+                        file: file.file.to_string(),
+                        writes,
+                        commits,
+                    }
+                })
+                .collect(),
+        ),
+        RecordWrites::NotCommits(why) => (
+            RecordWritesOut::NotCommits(not_commits_out(why)),
+            Vec::new(),
+        ),
+        RecordWrites::Unplaced => (RecordWritesOut::Place(RecordPlaceOut::Unplaced), Vec::new()),
+    }
+}
+
+/// What can be told of who wrote the map, and the commits that touched it.
+fn map_writes_out(writes: &MapWrites) -> (MapWritesOut, Vec<MapCommitOut>) {
+    match writes {
+        MapWrites::Commits(commits) => (
+            MapWritesOut::Path(PathWritesOut::Commits),
+            commits
+                .iter()
+                .map(|(by, permission)| map_commit_out(by, permission))
+                .collect(),
+        ),
+        MapWrites::NoCommit => (MapWritesOut::Path(PathWritesOut::NoCommit), Vec::new()),
+        MapWrites::ThroughLink => (MapWritesOut::Path(PathWritesOut::ThroughLink), Vec::new()),
+        MapWrites::NotAFile => (MapWritesOut::Path(PathWritesOut::NotAFile), Vec::new()),
+        MapWrites::NotCommits(why) => (MapWritesOut::NotCommits(not_commits_out(why)), Vec::new()),
+    }
+}
+
+fn unit_out(before: &Namer<'_>, after: &Namer<'_>, unit: &UnitCommitted) -> UnitOut {
+    let verdict = unit_verdict_out(unit.verdict());
+    match unit {
+        UnitCommitted::Record {
+            id,
+            by,
+            kind,
+            docs,
+            writes,
+        } => {
+            let (writes, files) = record_writes_out(writes);
+            UnitOut::Record {
+                verdict,
+                record: id.to_string(),
+                kind: kind.word(),
+                actor: by.actor().as_str().to_owned(),
+                ran_by: ran_by(by),
+                docs: docs_out(before, after, docs),
+                writes,
+                files,
+            }
+        }
+        UnitCommitted::Unreadable(file) => UnitOut::Unreadable {
+            verdict,
+            file: file.path().to_string(),
+            why: unread_why_out(file),
+        },
+        UnitCommitted::Map { writes } => {
+            let (writes, commits) = map_writes_out(writes);
+            UnitOut::Map {
+                verdict,
+                file: COMMITS_FILE,
+                writes,
+                commits,
+            }
+        }
+    }
+}
+
+fn unasked_out(before: &Namer<'_>, after: &Namer<'_>, unit: &UnaskedUnit) -> UnaskedOut {
+    match unit {
+        UnaskedUnit::Record { id, by, kind, docs } => UnaskedOut::Record {
+            record: id.to_string(),
+            kind: kind.word(),
+            actor: by.actor().as_str().to_owned(),
+            ran_by: ran_by(by),
+            docs: docs_out(before, after, docs),
+        },
+        UnaskedUnit::Unreadable(file) => UnaskedOut::Unreadable {
+            file: file.path().to_string(),
+            why: unread_why_out(file),
+        },
+        UnaskedUnit::Map => UnaskedOut::Map { file: COMMITS_FILE },
+    }
+}
+
+/// Who committed what the change wrote, in the words of the answer: the library's
+/// verdict and reasons, copied.
+fn committed_out(before: &Namer<'_>, after: &Namer<'_>, committed: &Committed) -> CommittedOut {
+    let verdict = committed_verdict_out(committed.verdict());
+    match committed {
+        Committed::NoRule => CommittedOut {
+            verdict,
+            base: BaseOut::Absent,
+            units: Vec::new(),
+            unasked: Vec::new(),
+        },
+        Committed::BaseUnusable { why, units } => CommittedOut {
+            verdict,
+            base: base_unusable_out(why),
+            units: Vec::new(),
+            unasked: units
+                .iter()
+                .map(|unit| unasked_out(before, after, unit))
+                .collect(),
+        },
+        Committed::Judged(units) => CommittedOut {
+            verdict,
+            base: BaseOut::Rule,
+            units: units
+                .iter()
+                .map(|unit| unit_out(before, after, unit))
+                .collect(),
+            unasked: Vec::new(),
+        },
+    }
+}
+
 /// The answer of `contrast`: every document with `all`, else those not the same at
 /// both sides.
 pub fn contrast(report: &ContrastReport, all: bool) -> ContrastOut {
@@ -500,5 +1037,72 @@ pub fn contrast(report: &ContrastReport, all: bool) -> ContrastOut {
             .as_ref()
             .map(|health| after.health(health)),
         ledger: ledger_out(&before, &after, &report.kept),
+        committed: committed_out(&before, &after, &report.committed),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::Value;
+    use whyshelf_core::domain::actor::Actor;
+    use whyshelf_core::domain::nonempty::NonEmptySet;
+    use whyshelf_core::domain::shelf::schema::DecideKind;
+
+    use super::*;
+
+    /// The words a schema of words holds: its `enum`, or the `const` (or `enum`) of each
+    /// schema of its `oneOf`.
+    fn words_of(schema: &Value) -> BTreeSet<String> {
+        if let Some(words) = schema["enum"].as_array() {
+            return words
+                .iter()
+                .filter_map(|word| word.as_str().map(str::to_owned))
+                .collect();
+        }
+        schema["oneOf"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .flat_map(|one| match one["const"].as_str() {
+                Some(word) => BTreeSet::from([word.to_owned()]),
+                None => words_of(one),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_schema_of_said_lists_exactly_the_words_every_permission_is_written_as() {
+        let schema = schemars::schema_for!(ContrastOut).to_value();
+        let said = &schema["$defs"]["RecordCommitOut"]["properties"]["said"];
+        let said = match said["$ref"].as_str() {
+            Some(reference) => &schema["$defs"][reference.trim_start_matches("#/$defs/")],
+            None => said,
+        };
+        let names = || NonEmptySet::new(Actor::new("ana").unwrap(), []);
+        let every = [
+            CommitPermission::AsItself,
+            CommitPermission::RanFor,
+            CommitPermission::Refused(CommitRefusal::NoAuthor),
+            CommitPermission::Refused(CommitRefusal::UnknownAuthor),
+            CommitPermission::Refused(CommitRefusal::NotItsName { names: names() }),
+            CommitPermission::Refused(CommitRefusal::RanByNotItsName { names: names() }),
+            CommitPermission::Refused(CommitRefusal::NoRanFor),
+            CommitPermission::Refused(CommitRefusal::ActorNotRunFor { names: names() }),
+            CommitPermission::Refused(CommitRefusal::KindNotRunFor {
+                kinds: NonEmptySet::new(DecideKind::Approve, []),
+            }),
+        ];
+        let written: BTreeSet<String> = every
+            .iter()
+            .map(|permission| {
+                serde_json::to_value(said_out(permission))
+                    .unwrap()
+                    .as_str()
+                    .unwrap()
+                    .to_owned()
+            })
+            .collect();
+        assert_eq!(written.len(), every.len(), "each is a word of its own");
+        assert_eq!(words_of(said), written, "{said}");
     }
 }

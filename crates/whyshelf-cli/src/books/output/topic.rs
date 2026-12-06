@@ -21,6 +21,8 @@ pub enum GuideTopic {
     Wide,
     /// Test functions under cases, files under tests, and moving between them.
     Tests,
+    /// Who may commit a record under which name, as the gate checks it.
+    Commits,
     /// A section for a project's own guide for contributors.
     Project,
 }

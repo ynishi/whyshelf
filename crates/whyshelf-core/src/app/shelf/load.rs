@@ -52,6 +52,7 @@ use crate::domain::shelf::artifact::{
     ArtifactReadings, Listings, Selection, SelectionChecks, Space,
 };
 use crate::domain::shelf::build::Shelf;
+use crate::domain::shelf::committed::RecordFiles;
 use crate::domain::shelf::drift::{
     ArtifactReinterpretation, InterpretationCheck, Interpretations, VersionChange,
     interpretation_of,
@@ -82,6 +83,8 @@ pub(super) struct Loaded {
     /// again with the ones it adds.
     pub(super) records: Vec<Record>,
     pub(super) unreadable: Vec<UnreadableRecord>,
+    /// The files each record was read from, for the rule of who committed it.
+    pub(super) files: RecordFiles,
     /// What the artifact source answered for the names the documents link to, with
     /// the addresses: a judgement keeps the address of what it pinned from here, so
     /// the address and the hash are of one reading.
@@ -274,6 +277,7 @@ pub(super) async fn load_with<P: ShelfRead>(
             admit,
             records: contents.records,
             unreadable: contents.unreadable,
+            files: contents.files,
             artifacts,
             now,
         },

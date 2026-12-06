@@ -5,8 +5,9 @@
 mod common;
 
 use std::fs;
+use std::process::{Command, Output};
 
-use common::{Project, json};
+use common::{Project, apart_from_git, json};
 
 #[test]
 fn the_guide_answers_each_topic_as_text_in_its_json() {
@@ -39,6 +40,62 @@ fn the_guide_answers_each_topic_as_text_in_its_json() {
     let output = project.run(&["guide", "nosuch"]);
     assert_eq!(output.status.code(), Some(2));
     assert_eq!(json(&output)["error"], "request");
+}
+
+/// The binary run in the project with no `--root`, so the commands of the guide
+/// carry none and read as they are typed there.
+fn without_root(project: &Project, args: &[&str]) -> Output {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_whyshelf"));
+    apart_from_git(&mut command, &project.0)
+        .current_dir(&project.0)
+        .args(args)
+        .output()
+        .expect("the binary runs")
+}
+
+#[test]
+fn the_topic_commits_says_what_the_map_protects_and_names_no_word_of_a_reason() {
+    let project = Project::new("guide-commits");
+    let output = without_root(&project, &["guide", "commits"]);
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    let answer = json(&output);
+    assert_eq!(answer["topic"], "commits");
+    let text = answer["text"].as_str().unwrap();
+    for phrase in [
+        "the review of a code owner",
+        ".whyshelf/commits.toml is committed, and version control does not leave it",
+        "no symbolic links",
+        "The gate on a pull request is",
+        "whyshelf gate --since '<rev>'",
+        "the verdict on who committed is in its ledger part",
+        "whyshelf schema lists the words",
+        "A keeper first lands a change that adds the",
+        "Rebase the pull request onto the main branch",
+        "lands by squashing",
+        "fetch-depth: 0",
+    ] {
+        assert!(text.contains(phrase), "{phrase}: {text}");
+    }
+    // The words of the reasons are the answer's, listed by `schema`; the guide says
+    // what happened in sentences.
+    for word in [
+        "unknown_author",
+        "not_a_keeper",
+        "no_commit",
+        "history_cut_short",
+    ] {
+        assert!(!text.contains(word), "{word}: {text}");
+    }
+    // The start lists the topic.
+    let start = json(&without_root(&project, &["guide"]));
+    assert!(
+        start["text"].as_str().unwrap().contains("guide commits"),
+        "{start}"
+    );
+    // The command `gate` is no topic.
+    let gate = project.run(&["guide", "gate"]);
+    assert_eq!(gate.status.code(), Some(2));
+    assert_eq!(json(&gate)["error"], "request");
 }
 
 #[test]

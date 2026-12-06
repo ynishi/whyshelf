@@ -36,10 +36,12 @@ use whyshelf_core::app::shelf::{
     AtSide, Beyond, ByteBound, DirListing, Entries, EntryKind, Leads, NameAnswers, NotADir,
     RawPart, Side, StateList, StateRead, TreeFiles, Unnamed,
 };
+use whyshelf_core::domain::hash::{ContentHash, HashKind};
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::nonempty::{NonBlank, TextLiteral};
 use whyshelf_core::domain::shelf::artifact::{ContentAddress, Untold};
 use whyshelf_core::domain::shelf::store::StoreAnswer;
+use whyshelf_core::domain::shelf::stored::{StoredAt, StoredContent};
 
 use super::super::git::{Git, InRepo, first_line};
 use super::{StateError, SystemRead};
@@ -140,6 +142,47 @@ impl FileStates {
     /// what it says.
     pub fn path_of(&self, side: Side, name: &RelPath) -> Result<PathBuf, StateError> {
         Ok(self.dir(side)?.join(name.as_str()))
+    }
+
+    /// The identity of the content of each of `names` at `side`: a link on its way is
+    /// [`StoredAt::ThroughLink`]; a file is the digest of all its bytes, read whole
+    /// whatever bound a reading has ([`HashKind::ShelfFileBytes`]). A name that is no
+    /// file there is not in the answer: the caller asks only of names it read as files.
+    pub(crate) async fn stored(
+        &self,
+        side: Side,
+        names: &BTreeSet<RelPath>,
+    ) -> Result<BTreeMap<RelPath, StoredAt>, StateError> {
+        let dir = self.dir(side)?;
+        let mut stored = BTreeMap::new();
+        for name in names {
+            match walk(dir, name).await? {
+                Walked::Link { .. } => {
+                    stored.insert(name.clone(), StoredAt::ThroughLink);
+                }
+                Walked::End {
+                    path,
+                    kind: EntryKind::File,
+                    ..
+                } => {
+                    let bytes = tokio::fs::read(&path)
+                        .await
+                        .map_err(|source| StateError::Io {
+                            path: path.clone(),
+                            source,
+                        })?;
+                    stored.insert(
+                        name.clone(),
+                        StoredAt::Content(StoredContent::Hashed(ContentHash::of_bytes(
+                            HashKind::ShelfFileBytes,
+                            &bytes,
+                        ))),
+                    );
+                }
+                Walked::Absent | Walked::End { .. } => {}
+            }
+        }
+        Ok(stored)
     }
 
     /// What `name` is under `dir`.

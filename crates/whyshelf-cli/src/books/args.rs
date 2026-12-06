@@ -435,10 +435,10 @@ pub enum AfterChangeCommand {
         /// List every document, the same at both sides too.
         #[arg(long)]
         all: bool,
-        /// Exit 1 when the ledger before is not kept whole after (`ledger.kept` is
-        /// `lost`, or `cannot_tell` because a file of the ledger cannot be read),
-        /// otherwise 0. What differs in the documents does not change the exit. The
-        /// rule is on the page of the library's `domain::shelf::kept`.
+        /// Exit 1 when the gate of contrast does not pass (the library's
+        /// `ContrastGate`: the ledger before kept whole after, `ledger`, and who
+        /// committed what the change wrote, `committed`), otherwise 0. What differs in
+        /// the documents does not change the exit.
         #[arg(long)]
         exit_code: bool,
     },

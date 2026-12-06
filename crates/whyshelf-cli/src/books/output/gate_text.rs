@@ -9,10 +9,15 @@
 //! in a code span ([`code`]), and the `|` of a cell of the table is escaped ([`cell`]).
 //! A list shows its first [`SHOWN`] and points at the rest in the JSON.
 
+use serde::Serialize;
+use serde_json::Value;
 use whyshelf_core::app::shelf::{GateReport, PartView};
 use whyshelf_core::domain::shelf::change_gate::{Part, WITHIN_KEY};
 
-use super::contrast::{GapOut, LinkSideOut, OnSidesOut, OnlyGapsOut};
+use super::contrast::{
+    BaseOut, CommittedOut, CommittedVerdictOut, GapOut, LedgerOut, LinkSideOut, OnSidesOut,
+    OnlyGapsOut, RecordFileOut, UnaskedOut, UnitOut, UnitVerdictOut,
+};
 use super::gate::{
     AgainOut, ChangeFaultOut, ChangeOut, EndOut, GateOut, NamedOut, OutcomeOut, PartOut, PartsOut,
     SkipOut, UnwritableOut,
@@ -125,6 +130,18 @@ fn longest_run(text: &str, of: char) -> usize {
 /// The first [`SHORT`] characters of an object name.
 fn short(name: &str) -> &str {
     name.get(..SHORT).unwrap_or(name)
+}
+
+/// The word a value of the answer is in the JSON: the string it serializes as, or, for
+/// a value tagged by `unit`, that tag. The words exist once, as the names of the
+/// variants of the output types; the text takes them from there and lists none.
+fn word<T: Serialize>(value: &T) -> String {
+    let value = serde_json::to_value(value).unwrap_or_default();
+    let word = match &value {
+        Value::Object(fields) => fields.get("unit"),
+        other => Some(other),
+    };
+    word.and_then(Value::as_str).unwrap_or_default().to_owned()
 }
 
 /// A count with its noun: `1 fault`, `2 faults`.
@@ -325,18 +342,69 @@ fn approvals_cell(stale: &StaleOut) -> String {
     cell
 }
 
+/// The parts of the ledger part that fail, joined: the ledger not kept whole, and who
+/// committed what the change wrote.
 fn ledger_cell(contrast: &ContrastOut) -> String {
-    let ledger = &contrast.ledger;
+    let (ledger, committed) = (&contrast.ledger, &contrast.committed);
+    let mut clauses = Vec::new();
     if ledger.kept == "cannot_tell" {
-        format!(
-            "does not pass: {} of the ledger cannot be read",
+        clauses.push(format!(
+            "{} of the ledger cannot be read",
             counted(ledger.unreadable.len(), "file", "files")
-        )
-    } else {
-        format!(
-            "does not pass: {} gone from the ledger",
+        ));
+    } else if ledger.kept != "whole" {
+        clauses.push(format!(
+            "{} gone from the ledger",
             counted(ledger.lost.len(), "record", "records")
-        )
+        ));
+    }
+    if not_committed_by_their_names(committed) && !committed.units.is_empty() {
+        let of = |verdict| {
+            committed
+                .units
+                .iter()
+                .filter(|unit| unit_verdict(unit) == verdict)
+                .count()
+        };
+        clauses.push(format!(
+            "{} refused and {} cannot be told, of who committed what the change wrote",
+            counted(of(UnitVerdictOut::Refused), "unit", "units"),
+            of(UnitVerdictOut::CannotTell)
+        ));
+    }
+    if base_unusable(committed) {
+        clauses.push(format!(
+            "the map of the base is {}, with {} not asked about",
+            code(&word(&committed.base)),
+            counted(committed.unasked.len(), "unit", "units")
+        ));
+    }
+    format!("does not pass: {}", clauses.join("; "))
+}
+
+/// Whether the answer on who committed what the change wrote is `refused` or
+/// `cannot_tell`.
+fn not_committed_by_their_names(committed: &CommittedOut) -> bool {
+    matches!(
+        committed.verdict,
+        CommittedVerdictOut::Refused | CommittedVerdictOut::CannotTell
+    )
+}
+
+/// Whether the base's map cannot be used.
+fn base_unusable(committed: &CommittedOut) -> bool {
+    matches!(
+        committed.base,
+        BaseOut::Unusable | BaseOut::NotAFile | BaseOut::ThroughLink
+    )
+}
+
+/// The verdict on one unit.
+fn unit_verdict(unit: &UnitOut) -> UnitVerdictOut {
+    match unit {
+        UnitOut::Record { verdict, .. }
+        | UnitOut::Unreadable { verdict, .. }
+        | UnitOut::Map { verdict, .. } => *verdict,
     }
 }
 
@@ -600,8 +668,137 @@ fn approvals_section(stale: &StaleOut, facts: &GateTextFacts) -> Vec<String> {
     lines
 }
 
+/// The section of the ledger part: the records gone from the ledger, when it is not
+/// kept whole, and who committed what the change wrote, when that is refused or cannot
+/// be told.
 fn ledger_section(contrast: &ContrastOut) -> Vec<String> {
-    let ledger = &contrast.ledger;
+    let mut lines = Vec::new();
+    if contrast.ledger.kept != "whole" {
+        lines.extend(gone_section(&contrast.ledger));
+    }
+    if not_committed_by_their_names(&contrast.committed) {
+        if !lines.is_empty() {
+            lines.push(String::new());
+        }
+        lines.extend(committed_section(&contrast.committed));
+    }
+    lines
+}
+
+/// What each unit that is not admitted says of who committed it, and what is not
+/// asked about while the base's map cannot be used.
+fn committed_section(committed: &CommittedOut) -> Vec<String> {
+    let mut lines = vec![
+        "### Who committed what the change wrote".to_owned(),
+        String::new(),
+    ];
+    lines.extend(bullets(
+        committed
+            .units
+            .iter()
+            .filter(|unit| unit_verdict(unit) != UnitVerdictOut::Admitted)
+            .map(unit_words),
+        "parts.ledger.answer.committed.units",
+    ));
+    lines.extend(bullets(
+        committed.unasked.iter().map(unasked_words),
+        "parts.ledger.answer.committed.unasked",
+    ));
+    lines.push(String::new());
+    lines.push(format!(
+        "What to do for each is in {}.",
+        code("whyshelf guide commits")
+    ));
+    lines
+}
+
+/// A unit as the text names it, with who committed it and what the map says of each
+/// commit.
+fn unit_words(unit: &UnitOut) -> String {
+    let head = |name: &str| format!("{} {}", code(&word(unit)), code(name));
+    match unit {
+        UnitOut::Record {
+            record,
+            writes,
+            files,
+            ..
+        } => {
+            if files.is_empty() {
+                format!("{} writes {}", head(record), code(&word(writes)))
+            } else {
+                let files: Vec<String> = files.iter().map(file_words).collect();
+                format!("{}: {}", head(record), files.join("; "))
+            }
+        }
+        UnitOut::Unreadable { file, why, .. } => {
+            format!("{} cannot be read: {}", head(file), code(&word(why)))
+        }
+        UnitOut::Map {
+            file,
+            writes,
+            commits,
+            ..
+        } => {
+            let commits: Vec<String> = commits
+                .iter()
+                .map(|c| commit_words(&c.commit, c.author.as_deref(), &c.said))
+                .collect();
+            format!(
+                "{} writes {}{}",
+                head(file),
+                code(&word(writes)),
+                commits_tail(&commits)
+            )
+        }
+    }
+}
+
+/// A file of a record, with what is told of who wrote it.
+fn file_words(file: &RecordFileOut) -> String {
+    let commits: Vec<String> = file
+        .commits
+        .iter()
+        .map(|c| commit_words(&c.commit, c.author.as_deref(), &c.said))
+        .collect();
+    format!(
+        "{} writes {}{}",
+        code(&file.file),
+        code(&word(&file.writes)),
+        commits_tail(&commits)
+    )
+}
+
+/// A commit: its short name, its author, and what the map says of it.
+fn commit_words<S: Serialize>(commit: &str, author: Option<&str>, said: &S) -> String {
+    format!(
+        "{} by {} (the map says {})",
+        code(short(commit)),
+        author.map_or_else(|| "no author".to_owned(), code),
+        code(&word(said))
+    )
+}
+
+/// The commits after what they wrote, or nothing when there is none.
+fn commits_tail(commits: &[String]) -> String {
+    if commits.is_empty() {
+        String::new()
+    } else {
+        format!(": {}", commits.join(", "))
+    }
+}
+
+/// A unit not asked about, as the text names it.
+fn unasked_words(unit: &UnaskedOut) -> String {
+    let name = match unit {
+        UnaskedOut::Record { record, .. } => record.as_str(),
+        UnaskedOut::Unreadable { file, .. } => file.as_str(),
+        UnaskedOut::Map { file } => *file,
+    };
+    format!("{} {}", code(&word(unit)), code(name))
+}
+
+/// The records gone from the ledger, and the files that cannot be read.
+fn gone_section(ledger: &LedgerOut) -> Vec<String> {
     let mut lines = vec!["### Records gone from the ledger".to_owned(), String::new()];
     lines.extend(bullets(
         ledger.lost.iter().map(|lost| {

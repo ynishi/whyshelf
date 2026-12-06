@@ -131,6 +131,41 @@ fn the_documents_reached_follow_a_revocation_to_what_it_withdraws() {
 }
 
 #[test]
+fn the_new_records_are_those_of_the_end_after_whose_identity_and_hash_the_end_before_has_not() {
+    let (a, b) = (approval(1, 1001, 10), approval(2, 1002, 10));
+    let rewritten = approval(1, 1001, 20);
+    let gone = approval(2, 1003, 10);
+    let new = approval(2, 1004, 10);
+    let before = [a.clone(), gone];
+    // `b` twice is one record; `rewritten` is `a`'s identity with another hash.
+    let after = [a, rewritten.clone(), b.clone(), b.clone(), new.clone()];
+    let changes = RecordChanges::between(&before, &after);
+    let ids_and_hashes: Vec<(JudgementId, RecordHash)> = changes
+        .new_records()
+        .into_iter()
+        .map(|record| (record.id(), record.hash()))
+        .collect();
+    let mut expected = vec![
+        (rewritten.id(), rewritten.hash()),
+        (b.id(), b.hash()),
+        (new.id(), new.hash()),
+    ];
+    expected.sort();
+    assert_eq!(ids_and_hashes, expected);
+    // A record before that is after too, and one before only, are no new record.
+    assert!(
+        RecordChanges::between(&before, &before)
+            .new_records()
+            .is_empty()
+    );
+    assert!(
+        RecordChanges::between(&before, &[])
+            .new_records()
+            .is_empty()
+    );
+}
+
+#[test]
 fn the_documents_reached_are_read_from_the_records_of_both_ends() {
     let (a, b) = (approval(1, 1001, 10), approval(2, 1002, 10));
     let w = withdraw(1003, 1002);

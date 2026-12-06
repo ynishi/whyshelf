@@ -455,6 +455,46 @@ fn a_side_whose_declaration_cannot_be_used_has_no_row_book_or_link() {
     assert!(nothing.rows.is_empty() && nothing.books.is_empty() && nothing.links.is_empty());
 }
 
+#[test]
+fn the_gate_reads_whether_the_ledger_is_whole_and_whether_who_committed_passes() {
+    use crate::domain::shelf::commits::BaseUnusable;
+    use crate::domain::shelf::committed::{Committed, UnaskedUnit};
+    use crate::domain::shelf::kept::Kept;
+
+    let whole = Kept::Whole;
+    let not_whole = Kept::CannotTell {
+        missing: Vec::new(),
+        unreadable: NonEmptyVec::new(".whyshelf/ledger/x.json".parse().unwrap(), Vec::new()),
+    };
+    let passes = Committed::NoRule;
+    let fails = Committed::BaseUnusable {
+        why: BaseUnusable::ThroughLink,
+        units: vec![UnaskedUnit::Map],
+    };
+    assert_eq!(ContrastGate::of(&whole, &passes), ContrastGate::Passes);
+    assert!(ContrastGate::of(&whole, &passes).passes());
+    assert_eq!(
+        ContrastGate::of(&not_whole, &passes),
+        ContrastGate::Stopped(NonEmptyVec::new(GateStop::LedgerNotWhole, Vec::new()))
+    );
+    assert_eq!(
+        ContrastGate::of(&whole, &fails),
+        ContrastGate::Stopped(NonEmptyVec::new(
+            GateStop::NotCommittedByTheirNames,
+            Vec::new()
+        ))
+    );
+    let both = ContrastGate::of(&not_whole, &fails);
+    assert_eq!(
+        both,
+        ContrastGate::Stopped(NonEmptyVec::new(
+            GateStop::LedgerNotWhole,
+            vec![GateStop::NotCommittedByTheirNames]
+        ))
+    );
+    assert!(!both.passes());
+}
+
 fn contrast_of_nothing(undeclared: &Undeclared) -> Contrast {
     contrast(
         EndView::Undeclared(undeclared),

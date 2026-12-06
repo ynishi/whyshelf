@@ -26,8 +26,8 @@ use super::fake_tests::{
 use super::load::declared_schema;
 use super::ports::ArtifactSource;
 use super::{
-    ArtifactCoverLists, BooksCheck, CoverLinkAsk, CoverReport, ErrorClass, ExemptAsk,
-    ExemptRequest, ShelfApp, ShelfError, UncoveredOf,
+    ArtifactCoverLists, BooksCheck, CoverLinkAsk, CoverReport, DeclarationCheck, ErrorClass,
+    ExemptAsk, ExemptRequest, ShelfApp, ShelfError, UncoveredOf,
 };
 
 fn table(strength: Option<&str>) -> CoverDecl {
@@ -446,11 +446,13 @@ fn check(app: &ShelfApp<FakeShelf>) -> BooksCheck {
 }
 
 fn parts(check: &BooksCheck) -> (&ArtifactCoverLists, &CoverAssessment) {
-    match check {
-        BooksCheck::Checked {
+    match &check.declaration {
+        DeclarationCheck::Checked {
             artifacts, cover, ..
         } => (artifacts, cover),
-        BooksCheck::SchemaInvalid(problems) => panic!("the declaration is sound: {problems:?}"),
+        DeclarationCheck::SchemaInvalid(problems) => {
+            panic!("the declaration is sound: {problems:?}")
+        }
     }
 }
 
@@ -758,7 +760,7 @@ fn a_selection_that_its_space_does_not_list_is_a_problem_of_the_declaration() {
     let fake = FakeShelf::new();
     *fake.decls.lock().unwrap() = covering;
     let app = ShelfApp::new(fake);
-    let BooksCheck::SchemaInvalid(problems) = check(&app) else {
+    let DeclarationCheck::SchemaInvalid(problems) = check(&app).declaration else {
         panic!("the space lists nothing");
     };
     assert!(

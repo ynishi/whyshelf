@@ -5,8 +5,13 @@
 
 use schemars::JsonSchema;
 use serde::Serialize;
-use whyshelf_core::app::shelf::{Awaiting, BooksCheck, CheckFault, HealthFault, Names};
+use whyshelf_core::app::shelf::{
+    Awaiting, BooksCheck, CheckFault, CommitsCheck, DeclarationCheck, HealthFault, Names,
+};
 use whyshelf_core::domain::shelf::build::DocProblem;
+use whyshelf_core::domain::shelf::commits::{
+    BaseUnusable, CommitsUnusable, LEDGER_THROUGH_LINK, MAP_THROUGH_LINK,
+};
 use whyshelf_core::domain::shelf::coverage::{CoverTarget, LinkProblem};
 use whyshelf_core::domain::shelf::doc::{KeyCollision, UnresolvedWhy};
 use whyshelf_core::domain::shelf::freshness::{LinkFaultCount, ToldFault};
@@ -21,6 +26,7 @@ use whyshelf_core::domain::words::{Join, Mark, listed};
 use super::cause::{
     CountOut, RowTellerOut, SeverityOut, absent_detail, moved_detail, unneeded_word,
 };
+use super::contrast::COMMITS_FILE;
 use super::cover::{
     CoverLinkOut, ExemptArtifactOut, RepeatedArtifactOut, UncoveredArtifactOut,
     UnneededArtifactOut, artifact_lists, cover_link, exemption_lines, not_whole_sentence,
@@ -74,15 +80,20 @@ pub struct BooksCheckOut {
     /// (`detail`): empty exactly when `clean` is true. Which entries count is the
     /// library's (`BooksCheck::faults`); each is also in the list of its kind.
     pub faults: Vec<CheckFaultOut>,
-    /// The problems of the declaration; when there are any, nothing else was read.
+    /// The problems of the declaration; when there are any, nothing else of the
+    /// declaration was read.
     pub schema_problems: Vec<String>,
+    /// What is wrong with the map of committers (`.whyshelf/commits.toml`), read
+    /// first and apart from the declaration, so told whether the declaration is sound
+    /// or not; each makes `clean` false. Empty when the project has no map.
+    pub commits_problems: Vec<CommitsProblemOut>,
     /// The books, in the order the declaration writes them.
     pub books: Vec<BookOut>,
     /// What is wrong around the documents.
     pub health: Option<HealthOut>,
-    /// Whether the version control leaves out of a clone the declaration or the
-    /// ledger, which a clone needs to check as this tree does: an entry of `faults`
-    /// makes `clean` false. Null when the declaration is refused (nothing else was
+    /// Whether the version control leaves out of a clone the declaration, the ledger
+    /// or the map of committers, which a clone needs to check as this tree does: an
+    /// entry of `faults` makes `clean` false. Null when the declaration is refused (nothing else was
     /// read).
     pub ignored: Option<IgnoredOut>,
     /// Every link of a valid document, of any meaning, that cannot be followed, each
@@ -171,6 +182,13 @@ pub enum CheckFaultOut {
     /// A problem of the declaration of the books (nothing else was read).
     Schema {
         /// A sentence for a person.
+        detail: String,
+    },
+    /// A problem of the map of committers: an entry of `commits_problems`.
+    Commits {
+        /// The file, relative to the project root: the map, or the ledger's directory.
+        file: String,
+        /// The sentences of that entry, joined by `; `.
         detail: String,
     },
     /// A part the version control leaves out of a clone: an entry of `ignored.faults`,
@@ -281,6 +299,7 @@ impl CheckFaultOut {
         match self {
             Self::LeftOut { fault } => fault.detail(),
             Self::Schema { detail }
+            | Self::Commits { detail, .. }
             | Self::BookDir { detail, .. }
             | Self::Invalid { detail, .. }
             | Self::Cycle { detail, .. }
@@ -324,6 +343,13 @@ impl Namer<'_> {
             CheckFault::Schema(problem) => CheckFaultOut::Schema {
                 detail: format!("the declaration of the books: {}", schema_problem(problem)),
             },
+            CheckFault::Commits(problem) => {
+                let out = commits_problem(problem);
+                CheckFaultOut::Commits {
+                    file: out.file.to_owned(),
+                    detail: out.details.join("; "),
+                }
+            }
             CheckFault::LeftOut(unshared) => CheckFaultOut::LeftOut {
                 fault: IgnoredFaultOut::from(*unshared),
             },
@@ -435,6 +461,79 @@ impl Namer<'_> {
     }
 }
 
+/// The ledger's directory, relative to the project root: the file `check` names for
+/// a ledger read through a symbolic link while the map of committers is there.
+const LEDGER_DIR: &str = ".whyshelf/ledger";
+
+/// One problem of the map of committers, by `kind`, with the file it is of and its
+/// sentences.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct CommitsProblemOut {
+    /// What it is: `unusable` (the map cannot be read, or is not sound), `not_a_file`
+    /// (something that is no file is at its path), `through_link` (it, or a directory
+    /// above it, is a symbolic link) or `ledger_through_link` (the ledger's directory,
+    /// or one above it, is a symbolic link while the map is there).
+    pub kind: CommitsProblemKindOut,
+    /// The file, relative to the project root: the map, or for `ledger_through_link`
+    /// the ledger's directory.
+    pub file: &'static str,
+    /// Its sentences for a person: one for each problem of a map that is not sound,
+    /// else one.
+    pub details: Vec<String>,
+}
+
+/// What a problem of the map of committers is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum CommitsProblemKindOut {
+    /// The map cannot be read, or is not sound.
+    Unusable,
+    /// Something that is no file is at its path.
+    NotAFile,
+    /// The map, or a directory above it, is a symbolic link.
+    ThroughLink,
+    /// The ledger's directory, or one above it, is a symbolic link while the map is
+    /// there.
+    LedgerThroughLink,
+}
+
+/// The entry of one problem of the map: the one translation of the library's
+/// [`CommitsCheck`], for `commits_problems` and for its fault.
+fn commits_problem(check: &CommitsCheck) -> CommitsProblemOut {
+    let (kind, file, details) = match check {
+        CommitsCheck::Unusable(BaseUnusable::Unusable(CommitsUnusable::Problems(problems))) => (
+            CommitsProblemKindOut::Unusable,
+            COMMITS_FILE,
+            problems.iter().map(ToString::to_string).collect(),
+        ),
+        CommitsCheck::Unusable(BaseUnusable::Unusable(CommitsUnusable::NotRead(unread))) => (
+            CommitsProblemKindOut::Unusable,
+            COMMITS_FILE,
+            vec![unread.to_string()],
+        ),
+        CommitsCheck::Unusable(BaseUnusable::NotAFile(not)) => (
+            CommitsProblemKindOut::NotAFile,
+            COMMITS_FILE,
+            vec![not.to_string()],
+        ),
+        CommitsCheck::Unusable(BaseUnusable::ThroughLink) => (
+            CommitsProblemKindOut::ThroughLink,
+            COMMITS_FILE,
+            vec![MAP_THROUGH_LINK.to_owned()],
+        ),
+        CommitsCheck::LedgerThroughLink => (
+            CommitsProblemKindOut::LedgerThroughLink,
+            LEDGER_DIR,
+            vec![LEDGER_THROUGH_LINK.to_owned()],
+        ),
+    };
+    CommitsProblemOut {
+        kind,
+        file,
+        details,
+    }
+}
+
 /// The entries of the faults of `check`, one for each, in the library's order.
 fn check_faults(check: &BooksCheck, names: &Names) -> Vec<CheckFaultOut> {
     let namer = Namer(names);
@@ -445,7 +544,8 @@ fn check_faults(check: &BooksCheck, names: &Names) -> Vec<CheckFaultOut> {
         .collect()
 }
 
-/// What the version control was asked of the declaration and the ledger, and what it
+/// What the version control was asked of the declaration, the ledger and the map of
+/// committers, and what it
 /// leaves out of a clone.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct IgnoredOut {
@@ -478,7 +578,7 @@ pub enum IgnoredStateOut {
 pub enum IgnoredFaultOut {
     /// A rule of Git leaves the paths out.
     Ignored {
-        /// The part: `declaration` or `ledger`.
+        /// The part: `declaration`, `ledger` or `commits`.
         part: PartOut,
         /// The paths asked that the rule leaves out, in the order asked.
         asked: Vec<AskedOut>,
@@ -490,7 +590,7 @@ pub enum IgnoredFaultOut {
     /// A symbolic link on the way leaves the project's tree, or leads nowhere a clone
     /// can follow: Git keeps the link and not what it points to.
     BeyondLink {
-        /// The part: `declaration` or `ledger`.
+        /// The part: `declaration`, `ledger` or `commits`.
         part: PartOut,
         /// The paths asked that are behind the link, in the order asked.
         asked: Vec<AskedOut>,
@@ -518,14 +618,16 @@ pub enum PartOut {
     Declaration,
     /// The ledger.
     Ledger,
+    /// The map of committers (`.whyshelf/commits.toml`), when the tree holds one.
+    Commits,
 }
 
 /// A path asked of the version control.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct AskedOut {
     /// What it is: `declaration` (its file), `new_records` (the ledger's directory,
-    /// as the place a record `judge` writes goes) or `record` (a record there that is
-    /// not committed).
+    /// as the place a record `judge` writes goes), `record` (a record there that is
+    /// not committed) or `commits` (the file of the map of committers).
     pub kind: AskedKindOut,
     /// The path, relative to the project root.
     pub path: String,
@@ -546,6 +648,8 @@ pub enum AskedKindOut {
     NewRecords,
     /// A record of the ledger that is not committed.
     Record,
+    /// The file of the map of committers.
+    Commits,
 }
 
 /// A rule of Git that leaves paths out.
@@ -605,6 +709,7 @@ impl From<&Unshared> for IgnoredFaultOut {
         let part = match unshared.part() {
             SharedPart::Declaration => PartOut::Declaration,
             SharedPart::Ledger => PartOut::Ledger,
+            SharedPart::Commits => PartOut::Commits,
         };
         let asked = unshared
             .asked()
@@ -614,6 +719,7 @@ impl From<&Unshared> for IgnoredFaultOut {
                     Asked::Declaration(_) => AskedKindOut::Declaration,
                     Asked::NewRecords(_) => AskedKindOut::NewRecords,
                     Asked::Record(_) => AskedKindOut::Record,
+                    Asked::Commits(_) => AskedKindOut::Commits,
                 },
                 path: asked.path().to_string(),
                 at: match reached {
@@ -818,7 +924,7 @@ pub struct UncoveredOut {
 /// them), when there are any. A gap of strength `error` has none: it fails
 /// the check, and the answer is shown. None of them changes the exit.
 pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
-    let BooksCheck::Checked {
+    let DeclarationCheck::Checked {
         unresolved,
         uncovered,
         unknown,
@@ -832,7 +938,7 @@ pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
         reinterpretable,
         notice,
         ..
-    } = check
+    } = &check.declaration
     else {
         return Vec::new();
     };
@@ -931,14 +1037,14 @@ pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
 /// exit; they are there so that a run that shows the answer only when it fails still
 /// says what was left out or waits.
 pub fn check_notes(check: &BooksCheck) -> Vec<String> {
-    let BooksCheck::Checked {
+    let DeclarationCheck::Checked {
         books,
         awaiting,
         same_meaning_short,
         names,
         sharing,
         ..
-    } = check
+    } = &check.declaration
     else {
         return Vec::new();
     };
@@ -1038,12 +1144,14 @@ impl Namer<'_> {
 
 /// The answer of `check`.
 pub fn books_check(check: &BooksCheck) -> BooksCheckOut {
-    match check {
-        BooksCheck::SchemaInvalid(problems) => BooksCheckOut {
-            clean: false,
-            // Nothing but the declaration was read, so no document is named.
+    let commits_problems = check.commits.iter().map(commits_problem).collect();
+    match &check.declaration {
+        DeclarationCheck::SchemaInvalid(problems) => BooksCheckOut {
+            clean: check.is_clean(),
+            // Nothing of the declaration was read, so no document is named.
             faults: check_faults(check, &Names::default()),
             schema_problems: problems.iter().map(schema_problem).collect(),
+            commits_problems,
             books: Vec::new(),
             health: None,
             ignored: None,
@@ -1064,7 +1172,7 @@ pub fn books_check(check: &BooksCheck) -> BooksCheckOut {
             artifact_exemption_repeated: Vec::new(),
             artifact_cover: Vec::new(),
         },
-        BooksCheck::Checked {
+        DeclarationCheck::Checked {
             books,
             health,
             unresolved,
@@ -1093,6 +1201,7 @@ pub fn books_check(check: &BooksCheck) -> BooksCheckOut {
                 clean: check.is_clean(),
                 faults: check_faults(check, names),
                 schema_problems: Vec::new(),
+                commits_problems,
                 books: books
                     .iter()
                     .map(|b| BookOut {
