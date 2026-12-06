@@ -17,6 +17,12 @@ use common::{BOOKS, NOTE, Project, apart_from_git, json};
 /// The start of the line a run writes when Git cannot read the repository.
 const WARNING: &str = "warning: git cannot read the repository";
 
+/// The start of the line Git stops with, which the run carries as Git's words. What
+/// follows it differs between versions of Git (a broken `.git` file is `not a git
+/// repository: <path>` to one, `gitfile does not point to a valid repository:
+/// <path>` to another), so only the start is asked for.
+const GIT_STOPS: &str = "fatal: ";
+
 /// Git run in the project `dir`, kept apart as the binary is.
 fn git(dir: &Path, args: &[&str]) {
     let mut command = Command::new("git");
@@ -150,7 +156,7 @@ fn in_a_repository_git_cannot_read_reading_commands_tell_it_once_and_answer_as_b
     // 3. `status`: one line, with Git's words.
     let told = warnings(status);
     assert_eq!(told.len(), 1, "{told:?}");
-    assert!(told[0].contains("fatal: not a git repository"), "{told:?}");
+    assert!(told[0].contains(GIT_STOPS), "{told:?}");
 
     // 4. `contrast` reads the listings of two sides, and tells one line.
     assert_eq!(warnings(contrast).len(), 1, "{contrast:?}");
@@ -170,7 +176,7 @@ fn in_a_repository_git_cannot_read_reading_commands_tell_it_once_and_answer_as_b
     assert_eq!(warnings(cover).len(), 1, "{cover:?}");
     let answer = json(cover);
     let why = answer["links"][0]["why"].as_str().unwrap_or_default();
-    assert!(why.contains("fatal: not a git repository"), "{answer}");
+    assert!(why.contains(GIT_STOPS), "{answer}");
 
     // 7. `moves`: the files are walked, and the note of renames says Git's words.
     assert_eq!(moves.status.code(), Some(0));
@@ -181,7 +187,7 @@ fn in_a_repository_git_cannot_read_reading_commands_tell_it_once_and_answer_as_b
         notes.iter().any(|note| note["kind"] == "history_unreadable"
             && note["detail"]
                 .as_str()
-                .is_some_and(|detail| detail.contains("fatal: not a git repository"))),
+                .is_some_and(|detail| detail.contains(GIT_STOPS))),
         "{answer}"
     );
 

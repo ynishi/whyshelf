@@ -740,7 +740,8 @@ impl Git {
         }
         // Only the words of a search that found no repository are "outside" (the
         // form with parentheses: a broken `gitdir:` says `not a git repository:
-        // <path>`, which is a repository Git cannot read). They may come after other
+        // <path>`, or `gitfile does not point to a valid repository: <path>` in other
+        // versions of Git, which is a repository Git cannot read). They may come after other
         // lines (a `warning: unable to access ...` of a settings file), so any line
         // that starts with them is read.
         let said = String::from_utf8_lossy(&out.stderr);

@@ -134,7 +134,9 @@ async fn repository_tells_a_repository_git_cannot_read_apart_as_refused_with_git
         panic!("a broken `.git` file is a repository Git cannot read");
     };
     let said = refusal.into_store().said().as_str().to_owned();
-    assert!(said.starts_with("fatal: not a git repository"), "{said}");
+    // What follows `fatal: ` differs between versions of Git (`not a git repository:
+    // <path>`, `gitfile does not point to a valid repository: <path>`).
+    assert!(said.starts_with("fatal: "), "{said}");
     assert!(
         matches!(
             iso.sharing().ignored(&SharedPart::GATE).await,
