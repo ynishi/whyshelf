@@ -1,0 +1,593 @@
+//! The lineage of the bases of the classes of one test file: what the bases of each
+//! class worth reading ([`Index::traced`]) reach, through the modules of the project
+//! they are imported from. Pure and synchronous: it runs on the blocking thread, and it
+//! asks for the files it needs ([`Step::Reads`]), which the one listing's reader reads
+//! within the bounds of the walk; the reading and those bounds are not its own.
+//!
+//! ```text
+//!   start(index of the test file) ─► the classes traced, each with its bases
+//!     └─ a base: Here(class) | There(module, name) | Untraceable(why)
+//!          ├─ a module: the files it may be (module::candidates) ─► located ─► its index
+//!          ├─ a name in it: what the module level binds it to (Index::name_ref)
+//!          └─ a class: its own bases, the same way, at most MAX_BASE_HOPS steps deep
+//!   a pass that needs a file not read asks for every such file; with none, the verdicts
+//! ```
+//!
+//! Each pass starts again from the classes traced, with every file read so far; it
+//! asks only for files not read yet, so a walk that keeps asking asks for new files,
+//! and its order of asking depends only on the test file and the files it reaches.
+//!
+//! The verdict of a class ([`BaseVerdict`]) is made of the bases followed alone (a base
+//! trusted directly is trusted by the rule of the module page of `py_test`): a test
+//! case when one of them reaches a trusted base of `unittest`; plain when every one of
+//! them ends without; otherwise it cannot be told, with why ([`BaseUntold`]). Whether
+//! the bases may add a test ([`Inherits`]) is told of every class read on the way, and
+//! whether one of them holds `__test__ = False`.
+
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+
+use whyshelf_core::domain::location::RelPath;
+use whyshelf_core::domain::nonempty::NonEmptyVec;
+
+use super::super::test_listing::{Fetched, Reached, ReadFault, Step, Unsettle, WalkBound};
+use super::index::{BaseRef, ClassAt, Index, ModuleRef};
+use super::lex::lex;
+use super::module::{self, Basedir, Dir, Located, Probe, Unlocated};
+use super::{MAX_BASE_HOPS, Untellable};
+
+/// Why the bases of a class cannot be told.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub(super) enum BaseUntold {
+    #[error("a base is imported from a module that is no file of the project")]
+    NotInProject,
+    #[error("a base is imported from a module that more than one file of the project may be")]
+    Ambiguous,
+    #[error("a base is imported from above the root of the project")]
+    PastRoot,
+    #[error("{why}")]
+    Unread { path: RelPath, why: Untellable },
+    #[error("a base is bound to nothing on the module level")]
+    Unbound,
+    #[error("a base is bound otherwise than once by `class` or an import")]
+    NotAClass,
+    #[error("a base may be bound by `from … import *`")]
+    Starred,
+    #[error(
+        "a base is bound in the body of the class `{enclosing}` around it, which is not followed"
+    )]
+    Shadowed { enclosing: String },
+    #[error("a base is no name the reading follows (a call, a subscript, an attribute of a class)")]
+    Dynamic,
+    #[error("the bases go more than {max} steps deep")]
+    TooDeep { max: usize },
+    #[error("the bases come back to a class or a name already on the way")]
+    Cycle,
+    #[error("{0}")]
+    PastBound(WalkBound),
+    #[error("the reading of the bases did not settle")]
+    Unsettled,
+}
+
+/// Whether the classes read on the way may add a test to a class built on them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Inherits {
+    /// None of them may.
+    Nothing,
+    /// One of them may: it has a `test*` function, a class in its body, a statement
+    /// that may make a test, a decorator, a `metaclass=`, or a `__test__` that is no
+    /// literal; or a base of it cannot be told.
+    MayAdd,
+}
+
+/// What the bases of a class came to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum BaseVerdict {
+    /// One of them reaches a trusted base of `unittest`.
+    TestCase {
+        inherits: Inherits,
+        switched_off: bool,
+    },
+    /// Every one of them ends without.
+    Plain {
+        inherits: Inherits,
+        switched_off: bool,
+    },
+    /// Neither can be told, and why.
+    Untold(BaseUntold),
+}
+
+/// What the bases of each class traced came to, by where the class is in the index of
+/// its file. A class not traced has none.
+#[derive(Debug, Default)]
+pub(super) struct Lineages(HashMap<ClassAt, BaseVerdict>);
+
+impl Lineages {
+    /// What the bases of the class at `at` came to, when it was traced.
+    pub(super) fn of(&self, at: ClassAt) -> Option<&BaseVerdict> {
+        self.0.get(&at)
+    }
+}
+
+/// What a file asked for came to, as the lineage keeps it.
+#[derive(Debug, Clone)]
+enum Got {
+    /// Read, and indexed.
+    Indexed(Arc<Index>),
+    /// There, and not a module read here (not UTF-8, does not lex), and why.
+    NotIndexed(Untellable),
+    NoFile,
+    Unread(ReadFault),
+    PastBound(WalkBound),
+}
+
+impl Got {
+    /// What it came to, as the judgement of a module needs it.
+    fn probe(&self) -> Probe {
+        match self {
+            Self::Indexed(_) | Self::NotIndexed(_) => Probe::There,
+            Self::NoFile => Probe::NoFile,
+            Self::Unread(fault) => Probe::Unread(fault.clone()),
+            Self::PastBound(bound) => Probe::PastBound(*bound),
+        }
+    }
+
+    /// The file at `path` whose bytes are `bytes`, decoded, lexed and indexed.
+    fn read(path: &RelPath, bytes: &[u8]) -> Self {
+        let Ok(source) = std::str::from_utf8(bytes) else {
+            return Self::NotIndexed(Untellable::NotUtf8(path.clone()));
+        };
+        match lex(source) {
+            Ok(tokens) => Self::Indexed(Arc::new(Index::of(&tokens))),
+            Err(fault) => Self::NotIndexed(Untellable::of_lex(path, &fault)),
+        }
+    }
+}
+
+/// A walk of the bases of the classes of one test file, pending: the test file and its
+/// index, the classes traced, and every file read so far.
+#[derive(Debug)]
+pub(super) struct Lineage {
+    path: RelPath,
+    index: Arc<Index>,
+    traced: Vec<(ClassAt, Vec<BaseRef>)>,
+    files: HashMap<RelPath, Got>,
+}
+
+/// The walk of the bases of the classes of the test file at `path`, indexed as
+/// `index`: their verdicts, or the files it needs read first. A file with no class
+/// traced needs none.
+pub(super) fn start(index: Arc<Index>, path: &RelPath) -> Step<Lineage> {
+    let traced = index.traced();
+    Lineage {
+        path: path.clone(),
+        index,
+        traced,
+        files: HashMap::new(),
+    }
+    .step()
+}
+
+impl Lineage {
+    /// The same walk, given what the files it asked for came to.
+    pub(super) fn resume(mut self, read: Reached) -> Step<Lineage> {
+        for (path, fetched) in read.0 {
+            let got = match fetched {
+                Fetched::Bytes(bytes) => Got::read(&path, &bytes),
+                Fetched::NoFile => Got::NoFile,
+                Fetched::Unread(fault) => Got::Unread(fault),
+                Fetched::PastBound(bound) => Got::PastBound(bound),
+            };
+            self.files.insert(path, got);
+        }
+        self.step()
+    }
+
+    /// One pass: the files it needs, or the verdicts.
+    fn step(self) -> Step<Lineage> {
+        let (needs, verdicts) = Pass::new(&self).run();
+        match NonEmptyVec::from_vec(needs) {
+            Ok(paths) => Step::Reads {
+                paths,
+                pending: self,
+            },
+            Err(_) => Step::Done(Lineages(
+                verdicts
+                    .into_iter()
+                    .filter_map(|(at, verdict)| verdict.map(|verdict| (at, verdict)))
+                    .collect(),
+            )),
+        }
+    }
+}
+
+impl Unsettle for Lineage {
+    type Answer = Lineages;
+
+    /// Every class traced whose verdict needs a file not read cannot be told: its
+    /// reading did not settle. The others keep their verdicts.
+    fn unsettled(self) -> Lineages {
+        let (_, verdicts) = Pass::new(&self).run();
+        Lineages(
+            verdicts
+                .into_iter()
+                .map(|(at, verdict)| {
+                    (
+                        at,
+                        verdict.unwrap_or(BaseVerdict::Untold(BaseUntold::Unsettled)),
+                    )
+                })
+                .collect(),
+        )
+    }
+}
+
+/// What a class or a name was visited as, on the way of one base.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+enum Visit {
+    Class(RelPath, ClassAt),
+    Name(RelPath, Vec<String>),
+}
+
+/// Where one base leads: what it reaches, whether the classes read on the way may add a
+/// test, whether one of them holds `__test__ = False`, and whether the bound of steps
+/// was met on the way (what then depends on how deep the class was met, so it is not
+/// kept for the class).
+#[derive(Debug, Clone)]
+struct Reach {
+    to: To,
+    adds: bool,
+    off: bool,
+    deep: bool,
+}
+
+/// What one base reaches.
+#[derive(Debug, Clone)]
+enum To {
+    TestCase,
+    Plain,
+    Untold(BaseUntold),
+}
+
+/// What following a base came to in a pass: where it leads, or that it needs a file
+/// not read yet.
+enum Walked {
+    Pending,
+    Reached(Reach),
+}
+
+/// A base that reaches `to`, with nothing read on the way.
+fn reached(to: To) -> Walked {
+    Walked::Reached(Reach {
+        to,
+        adds: false,
+        off: false,
+        deep: false,
+    })
+}
+
+/// A base that cannot be told, for `why`.
+fn untold(why: BaseUntold) -> Walked {
+    reached(To::Untold(why))
+}
+
+/// A base past the bound of steps.
+fn too_deep() -> Walked {
+    Walked::Reached(Reach {
+        to: To::Untold(BaseUntold::TooDeep { max: MAX_BASE_HOPS }),
+        adds: false,
+        off: false,
+        deep: true,
+    })
+}
+
+/// Where the bases of one class lead together: a test case when one of them reaches
+/// one, plain when every one ends without, otherwise the first that cannot be told; a
+/// base that cannot be told may add a test.
+fn combine(reaches: Vec<Reach>) -> Reach {
+    let mut test_case = false;
+    let mut untold = None;
+    let mut adds = false;
+    let mut off = false;
+    let mut deep = false;
+    for reach in reaches {
+        adds |= reach.adds;
+        off |= reach.off;
+        deep |= reach.deep;
+        match reach.to {
+            To::TestCase => test_case = true,
+            To::Plain => {}
+            To::Untold(why) => {
+                adds = true;
+                if untold.is_none() {
+                    untold = Some(why);
+                }
+            }
+        }
+    }
+    let to = match (test_case, untold) {
+        (true, _) => To::TestCase,
+        (false, Some(why)) => To::Untold(why),
+        (false, None) => To::Plain,
+    };
+    Reach {
+        to,
+        adds,
+        off,
+        deep,
+    }
+}
+
+/// The verdict of a class whose bases lead to `reach`.
+fn verdict(reach: Reach) -> BaseVerdict {
+    let inherits = if reach.adds {
+        Inherits::MayAdd
+    } else {
+        Inherits::Nothing
+    };
+    match reach.to {
+        To::TestCase => BaseVerdict::TestCase {
+            inherits,
+            switched_off: reach.off,
+        },
+        To::Plain => BaseVerdict::Plain {
+            inherits,
+            switched_off: reach.off,
+        },
+        To::Untold(why) => BaseVerdict::Untold(why),
+    }
+}
+
+/// Why a module is no one file of the project, as a base says it.
+fn unlocated(why: Unlocated) -> BaseUntold {
+    match why {
+        Unlocated::NotInProject => BaseUntold::NotInProject,
+        Unlocated::Ambiguous => BaseUntold::Ambiguous,
+        Unlocated::PastRoot => BaseUntold::PastRoot,
+        Unlocated::Unread { path, fault } => BaseUntold::Unread {
+            why: Untellable::of_fault(&path, &fault),
+            path,
+        },
+        Unlocated::PastBound(bound) => BaseUntold::PastBound(bound),
+    }
+}
+
+/// Where a module is, in a pass.
+enum Locating {
+    Pending,
+    File(RelPath),
+    Untold(BaseUntold),
+}
+
+/// One pass over the classes traced, with the files read so far.
+struct Pass<'l> {
+    lineage: &'l Lineage,
+    /// The files not read yet that the pass needs, in the order it met them.
+    needs: Vec<RelPath>,
+    /// Where each class read leads, by its file and its place.
+    known: HashMap<(RelPath, ClassAt), Reach>,
+    /// Where each class read leads that met the bound of steps, by its file, its place
+    /// and the steps it was met at.
+    known_deep: HashMap<(RelPath, ClassAt, usize), Reach>,
+    /// The classes and names on the way of the base followed.
+    on_way: HashSet<Visit>,
+    /// The basedir of the test file, once told.
+    basedir: Option<Result<Dir, BaseUntold>>,
+}
+
+impl<'l> Pass<'l> {
+    fn new(lineage: &'l Lineage) -> Self {
+        Self {
+            lineage,
+            needs: Vec::new(),
+            known: HashMap::new(),
+            known_deep: HashMap::new(),
+            on_way: HashSet::new(),
+            basedir: None,
+        }
+    }
+
+    /// The files needed, and the verdict of each class traced, none for one that needs
+    /// a file not read.
+    fn run(mut self) -> (Vec<RelPath>, Vec<(ClassAt, Option<BaseVerdict>)>) {
+        let lineage = self.lineage;
+        let mut verdicts = Vec::with_capacity(lineage.traced.len());
+        for (at, bases) in &lineage.traced {
+            let mut reaches = Vec::with_capacity(bases.len());
+            let mut pending = false;
+            for base in bases {
+                match self.base(&lineage.path, base, 0) {
+                    Walked::Pending => pending = true,
+                    Walked::Reached(reach) => reaches.push(reach),
+                }
+            }
+            let told = if pending {
+                None
+            } else {
+                Some(verdict(combine(reaches)))
+            };
+            verdicts.push((*at, told));
+        }
+        (self.needs, verdicts)
+    }
+
+    /// Where the base `base` of a class of the file at `file` leads, `hops` steps from
+    /// the class traced.
+    fn base(&mut self, file: &RelPath, base: &BaseRef, hops: usize) -> Walked {
+        match base {
+            BaseRef::Trusted => reached(To::TestCase),
+            BaseRef::Inert => reached(To::Plain),
+            BaseRef::Here(at) => self.class(file, *at, hops + 1),
+            BaseRef::There { module, name } => self.find(file, module, name, hops + 1),
+            BaseRef::Untraceable(why) => untold(why.clone()),
+        }
+    }
+
+    /// Where the class at `at` of the file at `file`, read as a base, leads: its own
+    /// bases, and what it holds itself.
+    fn class(&mut self, file: &RelPath, at: ClassAt, hops: usize) -> Walked {
+        if hops > MAX_BASE_HOPS {
+            return too_deep();
+        }
+        let node = (file.clone(), at);
+        let deep_node = (file.clone(), at, hops);
+        if let Some(reach) = self
+            .known
+            .get(&node)
+            .or_else(|| self.known_deep.get(&deep_node))
+        {
+            return Walked::Reached(reach.clone());
+        }
+        let visit = Visit::Class(file.clone(), at);
+        if self.on_way.contains(&visit) {
+            return untold(BaseUntold::Cycle);
+        }
+        let Some(index) = self.index_of(file) else {
+            return untold(BaseUntold::NotInProject);
+        };
+        let Some(body) = index.base_body(at, module::kind(file)) else {
+            return untold(BaseUntold::NotAClass);
+        };
+        self.on_way.insert(visit.clone());
+        let mut reaches = Vec::with_capacity(body.bases.len());
+        let mut pending = false;
+        for base in &body.bases {
+            match self.base(file, base, hops) {
+                Walked::Pending => pending = true,
+                Walked::Reached(reach) => reaches.push(reach),
+            }
+        }
+        self.on_way.remove(&visit);
+        if pending {
+            return Walked::Pending;
+        }
+        let mut reach = combine(reaches);
+        reach.adds |= body.test_defs > 0
+            || body.holds_class
+            || body.makes
+            || body.decorated
+            || body.metaclass;
+        reach.off |= body.switched_off;
+        // What met the bound of steps depends on how deep the class was met: it is kept
+        // for that depth alone, and a class that meets it nearer reads it again.
+        if reach.deep {
+            self.known_deep.insert(deep_node, reach.clone());
+        } else {
+            self.known.insert(node, reach.clone());
+        }
+        Walked::Reached(reach)
+    }
+
+    /// Where the name `name` of the module `module`, imported by the file at `from`,
+    /// leads.
+    fn find(&mut self, from: &RelPath, module: &ModuleRef, name: &[String], hops: usize) -> Walked {
+        if hops > MAX_BASE_HOPS {
+            return too_deep();
+        }
+        match self.locate(from, module) {
+            Locating::Pending => Walked::Pending,
+            Locating::Untold(why) => untold(why),
+            Locating::File(path) => self.look_up(&path, name, hops),
+        }
+    }
+
+    /// Where the name `name`, on the module level of the file at `file`, leads.
+    fn look_up(&mut self, file: &RelPath, name: &[String], hops: usize) -> Walked {
+        let visit = Visit::Name(file.clone(), name.to_vec());
+        if self.on_way.contains(&visit) {
+            return untold(BaseUntold::Cycle);
+        }
+        let Some(index) = self.index_of(file) else {
+            return untold(BaseUntold::NotInProject);
+        };
+        let named = index.name_ref(name, module::kind(file));
+        self.on_way.insert(visit.clone());
+        let walked = self.base(file, &named, hops);
+        self.on_way.remove(&visit);
+        walked
+    }
+
+    /// The file the module `module`, imported by the file at `from`, is read from.
+    fn locate(&mut self, from: &RelPath, module: &ModuleRef) -> Locating {
+        let lineage = self.lineage;
+        let basedir = if module.dots == 0 {
+            match self.basedir() {
+                None => return Locating::Pending,
+                Some(Err(why)) => return Locating::Untold(why),
+                Some(Ok(dir)) => dir,
+            }
+        } else {
+            Dir::default()
+        };
+        let paths = match module::candidates(from, &basedir, module) {
+            Ok(paths) => paths,
+            Err(why) => return Locating::Untold(unlocated(why)),
+        };
+        let mut probes = Vec::with_capacity(paths.len());
+        let mut missing = false;
+        for path in paths {
+            if path == lineage.path {
+                probes.push((path, Probe::There));
+            } else if let Some(got) = lineage.files.get(&path) {
+                probes.push((path, got.probe()));
+            } else {
+                self.need(path);
+                missing = true;
+            }
+        }
+        if missing {
+            return Locating::Pending;
+        }
+        match module::located(&probes) {
+            Located::File(path) => match lineage.files.get(&path) {
+                Some(Got::NotIndexed(why)) => Locating::Untold(BaseUntold::Unread {
+                    why: why.clone(),
+                    path,
+                }),
+                _ => Locating::File(path),
+            },
+            Located::Untold(why) => Locating::Untold(unlocated(why)),
+        }
+    }
+
+    /// The basedir of the test file, once the `__init__.py` files it needs are read.
+    fn basedir(&mut self) -> Option<Result<Dir, BaseUntold>> {
+        if let Some(known) = &self.basedir {
+            return Some(known.clone());
+        }
+        let lineage = self.lineage;
+        let seen = |path: &RelPath| lineage.files.get(path).map(Got::probe);
+        let told = match module::basedir(&lineage.path, seen) {
+            Basedir::Found(dir) => Ok(dir),
+            Basedir::Untold(why) => Err(unlocated(why)),
+            Basedir::Ask(path) => {
+                self.need(path);
+                return None;
+            }
+        };
+        self.basedir = Some(told.clone());
+        Some(told)
+    }
+
+    /// The index of the file at `file`: the test file's, or a module's read.
+    fn index_of(&self, file: &RelPath) -> Option<Arc<Index>> {
+        if *file == self.lineage.path {
+            return Some(Arc::clone(&self.lineage.index));
+        }
+        match self.lineage.files.get(file)? {
+            Got::Indexed(index) => Some(Arc::clone(index)),
+            Got::NotIndexed(_) | Got::NoFile | Got::Unread(_) | Got::PastBound(_) => None,
+        }
+    }
+
+    /// A file not read yet that the pass needs.
+    fn need(&mut self, path: RelPath) {
+        if !self.needs.contains(&path) {
+            self.needs.push(path);
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "lineage_tests.rs"]
+mod tests;

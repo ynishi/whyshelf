@@ -521,7 +521,9 @@ use super::super::state::StateError;
 use super::super::state::files::FileStates;
 use super::Spelled;
 use super::file::{self, Bounded, FileSelection, Lister};
-use super::test_listing::{FileTests, ListedTest, ReadFault, TestsOfText, list_tests, said};
+use super::test_listing::{
+    FileTests, ListedTest, Never, ReadFault, Step, TestsOfText, WalkBounds, list_tests, said,
+};
 
 mod tree;
 
@@ -1236,8 +1238,15 @@ enum Source {
 struct RustTexts;
 
 impl TestsOfText for RustTexts {
-    fn tests_of(&self, path: &RelPath, text: &str) -> Result<FileTests, NonBlank> {
-        tests_of(path, text)
+    /// It needs no other file: it answers at once.
+    type Pending = Never;
+
+    fn tests_of(&self, path: &RelPath, text: &str) -> Step<Never> {
+        Step::Done(tests_of(path, text))
+    }
+
+    fn resume(&self, pending: Never, _: super::test_listing::Reached) -> Step<Never> {
+        match pending {}
     }
 
     fn unread_why(&self, path: &RelPath, fault: &ReadFault) -> NonBlank {
@@ -1260,6 +1269,10 @@ impl TestsOfText for RustTexts {
             },
         };
         said(why.to_string())
+    }
+
+    fn walk_bounds(&self) -> WalkBounds {
+        WalkBounds::NONE
     }
 }
 

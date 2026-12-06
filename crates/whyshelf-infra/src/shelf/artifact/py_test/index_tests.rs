@@ -11,13 +11,22 @@ fn index(src: &str) -> Index {
     Index::of(&lex(src).unwrap())
 }
 
-/// What the segments (the classes, then the function) come to in `src`.
+/// What the segments (the classes, then the function) come to in `src`, with no base
+/// read.
 fn find(src: &str, segments: &[&str]) -> Found {
     let (function, classes) = segments.split_last().unwrap();
-    index(src).find(&Wanted {
-        classes: classes.iter().map(|c| Ident::new(c).unwrap()).collect(),
-        function: Ident::new(function).unwrap(),
-    })
+    index(src).find(
+        &Wanted {
+            classes: classes.iter().map(|c| Ident::new(c).unwrap()).collect(),
+            function: Ident::new(function).unwrap(),
+        },
+        &Lineages::default(),
+    )
+}
+
+/// The tests `src` lists, with no base read.
+fn listed(src: &str) -> Listed {
+    index(src).tests(&Lineages::default())
 }
 
 /// The text of a test that is there.
@@ -244,7 +253,7 @@ fn a_chain_is_harmless_only_when_its_first_name_is_and_none_of_its_links_is_harm
     for harmless in ["sys.path.insert(0, d)", "pytest.importorskip(\"x\")"] {
         let src = format!("{harmless}\n\ndef test_a():\n    pass\n");
         assert_eq!(find(&src, &["test_missing"]), Found::Absent, "{harmless}");
-        assert!(index(&src).tests().makers.is_empty(), "{harmless}");
+        assert!(listed(&src).makers.is_empty(), "{harmless}");
     }
     let chain = |head: &str, links: Vec<Link>| Chain {
         statement: maker(1, 1, "x"),
@@ -472,8 +481,8 @@ fn a_test_class_on_the_way_with_an_untrusted_base_a_decorator_or_a_metaclass_may
 #[test]
 fn the_listing_has_every_test_of_every_level_that_is_read_and_everything_that_may_make_more() {
     let src = "def test_a(): pass\n\nclass TestK:\n    def test_b(self): pass\n    class TestN:\n        def test_c(self): pass\n\nclass Helper:\n    def test_h(self): pass\n\nclass Maybe(Base):\n    def test_m(self): pass\n\n@pytest.fixture\ndef test_fix(): pass\n\ndef test_a(): pass\n";
-    let listed = index(src).tests();
-    let mut names: Vec<Vec<&str>> = listed
+    let all = listed(src);
+    let mut names: Vec<Vec<&str>> = all
         .names
         .iter()
         .map(|name| name.iter().map(String::as_str).collect())
@@ -490,10 +499,10 @@ fn the_listing_has_every_test_of_every_level_that_is_read_and_everything_that_ma
         ]
     );
     // The class with a base that is not trusted may be one, and its header says so.
-    assert_eq!(listed.makers.first, [maker(11, 1, "class Maybe ( Base )")]);
-    let none = index("def test_a(): pass\n").tests();
+    assert_eq!(all.makers.first, [maker(11, 1, "class Maybe ( Base )")]);
+    let none = listed("def test_a(): pass\n");
     assert!(none.makers.is_empty());
-    let off = index("__test__ = False\ndef test_a(): pass\n").tests();
+    let off = listed("__test__ = False\ndef test_a(): pass\n");
     assert!(off.names.is_empty());
 }
 
@@ -506,9 +515,9 @@ fn a_file_with_nothing_in_it_is_indexed() {
         "\"\"\"doc\"\"\"\n",
         "pass\n",
     ] {
-        let listed = index(src).tests();
-        assert!(listed.names.is_empty(), "{src:?}");
-        assert!(listed.makers.is_empty(), "{src:?}");
+        let found = listed(src);
+        assert!(found.names.is_empty(), "{src:?}");
+        assert!(found.makers.is_empty(), "{src:?}");
     }
 }
 
@@ -518,9 +527,9 @@ fn a_base_of_object_adds_nothing_to_a_class() {
     assert!(is_there(src, &["TestA", "test_x"]));
     assert_eq!(find(src, &["TestA", "test_missing"]), Found::Absent);
     assert_eq!(find(src, &["Plain", "test_y"]), Found::Absent);
-    let listed = index(src).tests();
-    assert_eq!(listed.names, vec![vec!["TestA", "test_x"]]);
-    assert!(listed.makers.is_empty());
+    let found = listed(src);
+    assert_eq!(found.names, vec![vec!["TestA", "test_x"]]);
+    assert!(found.makers.is_empty());
 }
 
 #[test]
@@ -556,4 +565,156 @@ fn a_starred_target_and_a_store_through_a_chain_in_a_target_may_make_a_test() {
     ] {
         assert_eq!(find(src, &["test_a"]), Found::Absent, "{src:?}");
     }
+}
+
+/// The module `names` with `dots` before it.
+fn module(dots: usize, names: &[&str]) -> ModuleRef {
+    ModuleRef {
+        dots,
+        names: names.iter().map(|n| (*n).to_owned()).collect(),
+    }
+}
+
+/// The first base worth reading of each class traced in `src`, in the order of the
+/// file.
+fn first_bases(src: &str) -> Vec<BaseRef> {
+    index(src)
+        .traced()
+        .into_iter()
+        .map(|(_, bases)| bases.into_iter().next().unwrap())
+        .collect()
+}
+
+#[test]
+fn the_trust_of_a_base_bound_to_unittest_is_unchanged() {
+    for src in [
+        "import unittest\nclass Cart(unittest.TestCase):\n    def test_a(self): pass\n",
+        "import unittest as u\nclass Cart(u.TestCase):\n    def test_a(self): pass\n",
+        "import unittest.mock\nclass Cart(unittest.IsolatedAsyncioTestCase):\n    def test_a(self): pass\n",
+        "from unittest import TestCase\nclass Cart(TestCase):\n    def test_a(self): pass\n",
+        "from unittest import TestCase as T\nclass Cart(T):\n    def test_a(self): pass\n",
+        // Bound twice: the trust of a name of `unittest` does not ask how often.
+        "try:\n    from unittest import TestCase\nexcept ImportError:\n    from unittest import TestCase\nclass Cart(TestCase):\n    def test_a(self): pass\n",
+        "import unittest\nimport unittest\nclass Cart(unittest.TestCase):\n    def test_a(self): pass\n",
+    ] {
+        assert!(is_there(src, &["Cart", "test_a"]), "{src}");
+        assert_eq!(find(src, &["Cart", "test_b"]), Found::Absent, "{src}");
+        // A base trusted directly is not read.
+        assert!(index(src).traced().is_empty(), "{src}");
+    }
+}
+
+#[test]
+fn a_base_refers_to_its_binding_on_the_module_level() {
+    let src = "from a.b import C\nfrom a.b import E as D\nimport x.y\nimport x.y as m\nfrom p import q\nfrom .rel import R\nfrom ..up import U\n\nclass Local:\n    pass\n\nclass TestC(C):\n    def test_a(self): pass\n\nclass TestD(D):\n    def test_a(self): pass\n\nclass TestXY(x.y.K):\n    def test_a(self): pass\n\nclass TestM(m.K):\n    def test_a(self): pass\n\nclass TestQ(q.K):\n    def test_a(self): pass\n\nclass TestR(R):\n    def test_a(self): pass\n\nclass TestU(U):\n    def test_a(self): pass\n\nclass TestLocal(Local):\n    def test_a(self): pass\n";
+    let there = |module: ModuleRef, name: &[&str]| BaseRef::There {
+        module,
+        name: name.iter().map(|n| (*n).to_owned()).collect(),
+    };
+    let indexed = index(src);
+    let Binding::Class(local) = indexed.binding(0, "Local") else {
+        panic!("Local is bound by its class");
+    };
+    assert_eq!(
+        first_bases(src),
+        vec![
+            there(module(0, &["a", "b"]), &["C"]),
+            there(module(0, &["a", "b"]), &["E"]),
+            there(module(0, &["x", "y"]), &["K"]),
+            there(module(0, &["x", "y"]), &["K"]),
+            there(module(0, &["p"]), &["q", "K"]),
+            there(module(1, &["rel"]), &["R"]),
+            there(module(2, &["up"]), &["U"]),
+            BaseRef::Here(local),
+        ]
+    );
+    assert_eq!(
+        indexed.binding(0, "D"),
+        Binding::Imported {
+            module: module(0, &["a", "b"]),
+            name: "E".to_owned()
+        }
+    );
+    assert_eq!(indexed.binding(0, "x"), Binding::Module(module(0, &["x"])));
+    assert_eq!(
+        indexed.binding(0, "m"),
+        Binding::Module(module(0, &["x", "y"]))
+    );
+    assert_eq!(indexed.binding(0, "Nothing"), Binding::Unbound);
+}
+
+#[test]
+fn a_base_that_cannot_be_traced_says_why() {
+    for (src, why) in [
+        (
+            "class TestA(Missing):\n    def test_a(self): pass\n",
+            BaseUntold::Unbound,
+        ),
+        (
+            "Base = make()\nclass TestA(Base):\n    def test_a(self): pass\n",
+            BaseUntold::NotAClass,
+        ),
+        (
+            "from a import Base\nfrom b import Base\nclass TestA(Base):\n    def test_a(self): pass\n",
+            BaseUntold::NotAClass,
+        ),
+        (
+            "def Base():\n    pass\nclass TestA(Base):\n    def test_a(self): pass\n",
+            BaseUntold::NotAClass,
+        ),
+        (
+            "from a import Base\ndel Base\nclass TestA(Base):\n    def test_a(self): pass\n",
+            BaseUntold::NotAClass,
+        ),
+        (
+            "import m\nclass TestA(m):\n    def test_a(self): pass\n",
+            BaseUntold::NotAClass,
+        ),
+        (
+            "from helpers import *\nclass TestA(Base):\n    def test_a(self): pass\n",
+            BaseUntold::Starred,
+        ),
+        (
+            "class TestA(make()):\n    def test_a(self): pass\n",
+            BaseUntold::Dynamic,
+        ),
+        (
+            "class TestA(*bases):\n    def test_a(self): pass\n",
+            BaseUntold::Dynamic,
+        ),
+        (
+            "class Local:\n    pass\nclass TestA(Local.Inner):\n    def test_a(self): pass\n",
+            BaseUntold::Dynamic,
+        ),
+    ] {
+        assert_eq!(first_bases(src), vec![BaseRef::Untraceable(why)], "{src}");
+    }
+    // A name looked up in a module that binds nothing of it and imports `*`.
+    assert_eq!(
+        index("from helpers import *\n").name_ref(&["Base".to_owned()], ModuleKind::Module),
+        BaseRef::Untraceable(BaseUntold::Starred)
+    );
+}
+
+#[test]
+fn a_base_bound_in_the_enclosing_class_body_is_shadowed() {
+    let shadowed = vec![BaseRef::Untraceable(BaseUntold::Shadowed {
+        enclosing: "TestOuter".to_owned(),
+    })];
+    for src in [
+        "from support import Base\nclass TestOuter:\n    Base = Other\n    class TestIn(Base):\n        def test_x(self): pass\n",
+        "from support import Base\nclass TestOuter:\n    if flag:\n        Base = Other\n    class TestIn(Base):\n        def test_x(self): pass\n",
+        "from support import Base\nclass TestOuter:\n    def Base(self): pass\n    class TestIn(Base):\n        def test_x(self): pass\n",
+    ] {
+        assert_eq!(first_bases(src), shadowed, "{src}");
+    }
+    // Only the body just around a class is looked at, as Python looks at no other.
+    let two_out = "from support import Base\nclass TestOuter:\n    Base = Other\n    class TestMiddle:\n        class TestIn(Base):\n            def test_x(self): pass\n";
+    assert_eq!(
+        first_bases(two_out),
+        vec![BaseRef::There {
+            module: module(0, &["support"]),
+            name: vec!["Base".to_owned()],
+        }]
+    );
 }

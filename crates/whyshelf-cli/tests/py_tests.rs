@@ -264,3 +264,84 @@ fn a_cover_of_cases_lists_each_python_test_no_verification_names() {
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(json(&output)["artifact_cover"][0]["gaps"], 0);
 }
+
+/// A base of the project that `unittest` makes a test case: its own method is no test.
+const SUPPORT: &str = "import unittest\n\n\nclass AppCase(unittest.TestCase):\n    def setUp(self):\n        self.app = 1\n";
+
+/// A note whose `cases` name the one test of `tests/test_app.py`.
+fn naming_the_test_of_the_app() -> String {
+    NOTE.replace(
+        "title: \"A note\"\n",
+        "title: \"A note\"\ncases: [\"tests/test_app.py::RunAppTest::test_runs\"]\n",
+    )
+}
+
+#[test]
+fn a_cover_of_cases_reaches_a_class_built_on_a_helper_base_of_the_project() {
+    let project = Project::with(
+        "py-tests-helper-base",
+        &format!("{NOTE_BOOKS}{COVERING}"),
+        &naming_the_test_of_the_app(),
+    );
+    fs::create_dir_all(project.0.join("tests")).unwrap();
+    fs::write(project.0.join("tests/support.py"), SUPPORT).unwrap();
+    fs::write(
+        project.0.join("tests/test_app.py"),
+        "from support import AppCase\n\n\nclass RunAppTest(AppCase):\n    def test_runs(self):\n        assert self.app\n",
+    )
+    .unwrap();
+    git(&project, &["init", "-q"]);
+
+    // The class is a test class through its base: the file is listed whole, and its
+    // one test is named.
+    let output = project.run(&["check"]);
+    let answer = json(&output);
+    assert_eq!(output.status.code(), Some(0), "{answer}");
+    assert_eq!(answer["clean"], true, "{answer}");
+    assert_eq!(
+        answer["artifact_uncovered"],
+        serde_json::json!([]),
+        "{answer}"
+    );
+    assert_eq!(answer["unknown"], serde_json::json!([]), "{answer}");
+    let link = &answer["artifact_cover"][0];
+    assert_eq!(link["completeness"], "all", "{link}");
+    assert_eq!(link["gaps"], 0, "{link}");
+}
+
+#[test]
+fn a_class_on_a_base_outside_the_project_stays_a_part_with_why() {
+    let project = Project::with(
+        "py-tests-outside-base",
+        &format!("{NOTE_BOOKS}{COVERING}"),
+        &naming_the_test_of_the_app(),
+    );
+    fs::create_dir_all(project.0.join("tests")).unwrap();
+    fs::write(
+        project.0.join("tests/test_app.py"),
+        "from framework.testing import AppCase\n\n\nclass RunAppTest(AppCase):\n    def test_runs(self):\n        pass\n",
+    )
+    .unwrap();
+    git(&project, &["init", "-q"]);
+
+    // Its base is no file of the project: the file stays a part, and says why. The cover
+    // names no link to list a part whole, so the part makes the listing partial, with
+    // no gap counted.
+    let output = project.run(&["check"]);
+    let answer = json(&output);
+    assert_eq!(output.status.code(), Some(1), "{answer}");
+    assert_eq!(answer["clean"], false, "{answer}");
+    assert_eq!(
+        answer["artifact_uncovered"],
+        serde_json::json!([]),
+        "{answer}"
+    );
+    let link = &answer["artifact_cover"][0];
+    assert_eq!(link["completeness"], "partial", "{link}");
+    assert_eq!(link["gaps"], serde_json::Value::Null, "{link}");
+    assert_eq!(
+        link["why"],
+        "parts of it are not listed whole: `tests/test_app.py` in `file` (`class RunAppTest ( AppCase )` at 4:1 may make a test, as a base is imported from a module that is no file of the project, and the file is read, not run)",
+        "{link}"
+    );
+}

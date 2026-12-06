@@ -2,6 +2,7 @@
 
 use super::super::index::{Found, Index};
 use super::super::lex::lex;
+use super::super::lineage::Lineages;
 use super::super::name::{Ident, Wanted};
 use super::*;
 
@@ -9,10 +10,13 @@ use super::*;
 fn text_of(src: &str, segments: &[&str]) -> String {
     let tokens = lex(src).unwrap();
     let (function, classes) = segments.split_last().unwrap();
-    let found = Index::of(&tokens).find(&Wanted {
-        classes: classes.iter().map(|c| Ident::new(c).unwrap()).collect(),
-        function: Ident::new(function).unwrap(),
-    });
+    let found = Index::of(&tokens).find(
+        &Wanted {
+            classes: classes.iter().map(|c| Ident::new(c).unwrap()).collect(),
+            function: Ident::new(function).unwrap(),
+        },
+        &Lineages::default(),
+    );
     match found {
         Found::Text(spans) => of(&tokens, &spans),
         other => panic!("{segments:?}: {other:?}"),

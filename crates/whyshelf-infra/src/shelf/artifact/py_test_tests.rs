@@ -399,6 +399,11 @@ const EXTRACTED: &[(u32, &str, &str)] = &[
         "lines.py::test_t",
         "f4330ede6f239b9d25a2923a27963242694281a827c08f924ead6d996dbbb5c8",
     ),
+    (
+        1,
+        "tests/test_app.py::RunAppTest::test_one",
+        "8a0ce85c42265e8b2746aafbc01ad8c8c7a63d9b9c9edfd9a09b6169cac99112",
+    ),
 ];
 
 /// What each fixture is extracted as now, against the rows of [`EXTRACTED`]: every
@@ -451,8 +456,9 @@ fn golden_wrongs(extracted: &[(&str, Option<Vec<u8>>)]) -> Vec<String> {
 /// The fixtures walk the module page: a test's decorators, `def` and suite, comments,
 /// blank lines and the docstring left out, one logical line each with its tabs; a
 /// test in a class and in a class in a class; a static method; an `async def`; a
-/// fixture that is no test; an f-string; twins joined in the order of the file. Each
-/// fixture is the name asked.
+/// fixture that is no test; an f-string; twins joined in the order of the file; a test
+/// of a class built on a base of the project, whose text is its own `def` alone (the
+/// same as that of `src/test_a.py::test_one`). Each fixture is the name asked.
 #[tokio::test]
 async fn what_the_py_test_space_extracts_is_fixed_for_its_interpretation() {
     let dir = tempfile::tempdir().unwrap();
@@ -463,6 +469,13 @@ async fn what_the_py_test_space_extracts_is_fixed_for_its_interpretation() {
         r,
         "lines.py",
         "def test_t():\n    x = (1 +\n         2)\n    y = 3 \\\n        + 4\n    z = 1; w = 2\n",
+    )
+    .await;
+    write(r, "tests/support.py", APP_CASE).await;
+    write(
+        r,
+        "tests/test_app.py",
+        "from support import AppCase\n\n\nclass RunAppTest(AppCase):\n    def test_one():\n        assert 1 == 1\n",
     )
     .await;
     let names = [
@@ -476,6 +489,7 @@ async fn what_the_py_test_space_extracts_is_fixed_for_its_interpretation() {
         "src/test_a.py::TestGroup::test_inner",
         "src/test_a.py::test_twin",
         "lines.py::test_t",
+        "tests/test_app.py::RunAppTest::test_one",
     ];
     let space = PyTestSpace::new(r.to_path_buf());
     let mut extracted = Vec::new();
@@ -719,4 +733,989 @@ async fn a_name_with_a_parameter_id_is_placed_nowhere_and_a_test_where_its_file_
         placed[&n("t.py::test_a[1]")],
         Placement::Unplaced(_)
     ));
+}
+
+/// A base of the project that reaches a test case and adds nothing: its own method is
+/// no test.
+const APP_CASE: &str = "import unittest\n\n\nclass AppCase(unittest.TestCase):\n    def setUp(self):\n        self.app = 1\n";
+
+/// A test file whose class `RunAppTest` is built on [`APP_CASE`], imported from
+/// `support`.
+const RUN_APP: &str = "from support import AppCase\n\n\nclass RunAppTest(AppCase):\n    def test_runs(self):\n        assert self.app\n";
+
+/// What `name` comes to, read by `space`.
+async fn state_of(space: &PyTestSpace, name: &str) -> ArtifactState {
+    space.resolve(&asks(&[name])).await.unwrap()[&n(name)].state(&Comparison::Bytes)
+}
+
+/// Why `name` cannot be told, read by `space`.
+async fn why_of(space: &PyTestSpace, name: &str) -> String {
+    match state_of(space, name).await {
+        ArtifactState::Unknown(Untold::Said(why)) => why.as_str().to_owned(),
+        other => panic!("{name}: {other:?}"),
+    }
+}
+
+/// A test file whose class `Run` is built on `base`, after the lines `head`.
+fn run_on(head: &str, base: &str) -> String {
+    format!("{head}\n\n\nclass Run({base}):\n    def test_runs(self):\n        pass\n")
+}
+
+#[tokio::test]
+async fn a_class_built_on_a_test_case_of_the_project_is_a_test_class() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    // The issue's own case: a base of the project, imported by its module name.
+    write(r, "tests/support.py", APP_CASE).await;
+    write(r, "tests/test_app.py", RUN_APP).await;
+    // Two steps.
+    write(
+        r,
+        "tests/middle.py",
+        "from support import AppCase\n\n\nclass Middle(AppCase):\n    pass\n",
+    )
+    .await;
+    write(
+        r,
+        "tests/test_chain.py",
+        &run_on("from middle import Middle", "Middle"),
+    )
+    .await;
+    // Handed on by the `__init__.py` of a package.
+    write(r, "pkg/__init__.py", "from .cases import PkgCase\n").await;
+    write(
+        r,
+        "pkg/cases.py",
+        "from unittest import TestCase\n\n\nclass PkgCase(TestCase):\n    pass\n",
+    )
+    .await;
+    write(
+        r,
+        "tests/test_pkg.py",
+        &run_on("from pkg import PkgCase", "PkgCase"),
+    )
+    .await;
+    // A test case of `asyncio`.
+    write(
+        r,
+        "tests/async_support.py",
+        "import unittest\n\n\nclass AsyncCase(unittest.IsolatedAsyncioTestCase):\n    pass\n",
+    )
+    .await;
+    write(
+        r,
+        "tests/test_async.py",
+        &run_on("from async_support import AsyncCase", "AsyncCase"),
+    )
+    .await;
+    // The same module.
+    write(
+        r,
+        "tests/test_local.py",
+        &run_on(
+            "import unittest\n\n\nclass LocalCase(unittest.TestCase):\n    pass",
+            "LocalCase",
+        ),
+    )
+    .await;
+    let space = PyTestSpace::new(r.to_path_buf());
+    for (file, class, test) in [
+        ("tests/test_app.py", "RunAppTest", "test_runs"),
+        ("tests/test_chain.py", "Run", "test_runs"),
+        ("tests/test_pkg.py", "Run", "test_runs"),
+        ("tests/test_async.py", "Run", "test_runs"),
+        ("tests/test_local.py", "Run", "test_runs"),
+    ] {
+        let there = format!("{file}::{class}::{test}");
+        assert!(
+            matches!(state_of(&space, &there).await, ArtifactState::Present(_)),
+            "{there}"
+        );
+        for absent in [
+            format!("{file}::{class}::test_missing"),
+            format!("{file}::test_missing"),
+        ] {
+            assert_eq!(
+                state_of(&space, &absent).await,
+                ArtifactState::Absent,
+                "{absent}"
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_base_that_cannot_be_told_leaves_a_test_not_found_unknown_with_why() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(r, "tests/support.py", APP_CASE).await;
+    write(r, "tests/no_lex.py", "class Base(\n").await;
+    // arch-lint: allow(readers-read-through-the-state) reason="a test sets up its tree on the file system"
+    tokio::fs::write(r.join("tests/no_utf.py"), [0x63u8, 0xff, 0x0a])
+        .await
+        .unwrap();
+    write(
+        r,
+        "tests/cyc_a.py",
+        "from cyc_b import B\n\n\nclass A(B):\n    pass\n",
+    )
+    .await;
+    write(
+        r,
+        "tests/cyc_b.py",
+        "from cyc_a import A\n\n\nclass B(A):\n    pass\n",
+    )
+    .await;
+    write(r, "tests/cyc_self.py", "class Loop(Loop):\n    pass\n").await;
+    write(r, "tests/star_mod.py", "from helpers import *\n").await;
+    write(r, "tests/amb.py", "class Base:\n    pass\n").await;
+    write(r, "tests/amb/__init__.py", "class Base:\n    pass\n").await;
+    write(r, "tests/dup.py", "class Base:\n    pass\n").await;
+    write(r, "dup.py", "class Base:\n    pass\n").await;
+    // A chain one class deeper than the bases are followed, and one as deep.
+    let chain = |deep: usize| {
+        let mut src = String::from("import unittest\n\n\nclass B0(unittest.TestCase):\n    pass\n");
+        for i in 1..deep {
+            src.push_str(&format!("\n\nclass B{i}(B{}):\n    pass\n", i - 1));
+        }
+        src.push_str(&run_on("", &format!("B{}", deep - 1)));
+        src
+    };
+    write(r, "tests/test_deep.py", &chain(MAX_BASE_HOPS + 1)).await;
+    write(r, "tests/test_as_deep.py", &chain(MAX_BASE_HOPS)).await;
+    let space = PyTestSpace::new(r.to_path_buf());
+    assert_eq!(
+        state_of(&space, "tests/test_as_deep.py::Run::test_missing").await,
+        ArtifactState::Absent
+    );
+    for (case, head, base, said) in [
+        // The name imported does not start with `Test`: an import of a name that starts
+        // with `Test` is a statement that may make a test, which would be said first.
+        (
+            "not_in_project",
+            "from framework.testing import AppCase",
+            "AppCase",
+            "tests/test_not_in_project.py has no such test as written, but `class Run ( AppCase )` at 4:1 may make one, as a base is imported from a module that is no file of the project, and the file is read, not run",
+        ),
+        (
+            "no_utf",
+            "from no_utf import Base",
+            "Base",
+            "tests/no_utf.py is not UTF-8, so it is no Python source read here",
+        ),
+        (
+            "no_lex",
+            "from no_lex import Base",
+            "Base",
+            "tests/no_lex.py does not lex as Python",
+        ),
+        (
+            "unbound",
+            "",
+            "Missing",
+            "a base is bound to nothing on the module level",
+        ),
+        (
+            "not_a_class",
+            "Base = make()",
+            "Base",
+            "a base is bound otherwise than once by `class` or an import",
+        ),
+        (
+            "cycle",
+            "from cyc_a import A",
+            "A",
+            "the bases come back to a class or a name already on the way",
+        ),
+        (
+            "cycle_one",
+            "from cyc_self import Loop",
+            "Loop",
+            "the bases come back to a class or a name already on the way",
+        ),
+        (
+            "past_root",
+            "from ...up import Base",
+            "Base",
+            "a base is imported from above the root of the project",
+        ),
+        (
+            "ambiguous",
+            "from amb import Base",
+            "Base",
+            "a base is imported from a module that more than one file of the project may be",
+        ),
+        (
+            "ambiguous_roots",
+            "from dup import Base",
+            "Base",
+            "a base is imported from a module that more than one file of the project may be",
+        ),
+        // The module the base is imported from binds nothing of that name, and imports
+        // `*`.
+        (
+            "starred",
+            "from star_mod import Base",
+            "Base",
+            "`class Run ( Base )` at 4:1 may make one, as a base may be bound by `from … import *`, and the file is read, not run",
+        ),
+    ] {
+        let file = format!("tests/test_{case}.py");
+        write(r, &file, &run_on(head, base)).await;
+        let why = why_of(&space, &format!("{file}::Run::test_missing")).await;
+        assert!(why.contains(said), "{case}: {why}");
+        assert!(
+            matches!(
+                state_of(&space, &format!("{file}::Run::test_runs")).await,
+                ArtifactState::Present(_)
+            ),
+            "{case}"
+        );
+    }
+    let why = why_of(&space, "tests/test_deep.py::Run::test_missing").await;
+    assert!(
+        why.contains(&format!(
+            "the bases go more than {MAX_BASE_HOPS} steps deep"
+        )),
+        "{why}"
+    );
+    // A base bound in the body of the class around it.
+    write(
+        r,
+        "tests/test_shadowed.py",
+        "from support import AppCase\n\n\nclass TestOuter:\n    AppCase = None\n\n    class TestIn(AppCase):\n        def test_x(self):\n            pass\n\n    def test_o(self):\n        pass\n",
+    )
+    .await;
+    assert_eq!(
+        why_of(
+            &space,
+            "tests/test_shadowed.py::TestOuter::TestIn::test_missing"
+        )
+        .await,
+        "tests/test_shadowed.py has no such test as written, but `class TestIn ( AppCase )` at 7:5 may make one, as a base is bound in the body of the class `TestOuter` around it, which is not followed, and the file is read, not run"
+    );
+
+    // A module larger than a file may be.
+    write(
+        r,
+        "tests/big.py",
+        &format!("class Base:\n    pass\n# {}\n", "x".repeat(300)),
+    )
+    .await;
+    write(
+        r,
+        "tests/test_big.py",
+        &run_on("from big import Base", "Base"),
+    )
+    .await;
+    let small = PyTestSpace::new(r.to_path_buf()).with_max_file(200);
+    let why = why_of(&small, "tests/test_big.py::Run::test_missing").await;
+    assert!(
+        why.contains("tests/big.py is larger than 200 bytes"),
+        "{why}"
+    );
+
+    // Past the bounds of the walk: the files it asks for (the basedir is one), and the
+    // bytes of them it uses.
+    write(r, "tests/test_bounds.py", RUN_APP).await;
+    let name = "tests/test_bounds.py::RunAppTest::test_missing";
+    let few = PyTestSpace::new(r.to_path_buf()).with_base_bounds(WalkBounds {
+        fetches: 1,
+        bytes: MAX_BASE_BYTES,
+    });
+    let why = why_of(&few, name).await;
+    assert!(
+        why.contains("the walk of the file would ask for more than 1 other files"),
+        "{why}"
+    );
+    let short = PyTestSpace::new(r.to_path_buf()).with_base_bounds(WalkBounds {
+        fetches: MAX_BASE_FETCHES,
+        bytes: 10,
+    });
+    let why = why_of(&short, name).await;
+    assert!(
+        why.contains("the walk of the file would read more than 10 bytes of other files"),
+        "{why}"
+    );
+    // Within them, the same file is a test class.
+    assert_eq!(state_of(&space, name).await, ArtifactState::Absent);
+
+    // A module through a link out of the root.
+    #[cfg(unix)]
+    {
+        let apart = tempfile::tempdir().unwrap();
+        let root = apart.path().join("root");
+        write(apart.path(), "outside/base.py", "class Base:\n    pass\n").await;
+        write(
+            &root,
+            "tests/test_out.py",
+            &run_on("from out.base import Base", "Base"),
+        )
+        .await;
+        // arch-lint: allow(readers-read-through-the-state) reason="a test sets up its tree on the file system"
+        tokio::fs::symlink(apart.path().join("outside"), root.join("tests/out"))
+            .await
+            .unwrap();
+        let why = why_of(
+            &PyTestSpace::new(root.clone()),
+            "tests/test_out.py::Run::test_missing",
+        )
+        .await;
+        assert!(
+            why.contains("leads outside the root of the project"),
+            "{why}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_base_with_test_methods_keeps_the_header_a_maker() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(
+        r,
+        "tests/support.py",
+        "import unittest\n\n\nclass WithTests(unittest.TestCase):\n    def test_inherited(self):\n        pass\n",
+    )
+    .await;
+    write(
+        r,
+        "tests/test_app.py",
+        &run_on("from support import WithTests", "WithTests"),
+    )
+    .await;
+    let space = PyTestSpace::new(r.to_path_buf());
+    assert!(matches!(
+        state_of(&space, "tests/test_app.py::Run::test_runs").await,
+        ArtifactState::Present(_)
+    ));
+    for name in [
+        "tests/test_app.py::Run::test_inherited",
+        "tests/test_app.py::Run::test_missing",
+    ] {
+        let why = why_of(&space, name).await;
+        assert!(
+            why.contains("may make one, as a base it is built on may add a test"),
+            "{name}: {why}"
+        );
+    }
+}
+
+/// What a name of the file `src` comes to with no base read: there with its text,
+/// absent, or not told.
+enum Before {
+    There(String),
+    Absent,
+    Unknown,
+}
+
+fn before(src: &str, name: &str) -> Before {
+    let tokens = lex(src).unwrap();
+    let wanted = TestName::parse(name).unwrap().wanted().unwrap();
+    match Index::of(&tokens).find(&wanted, &Lineages::default()) {
+        Found::Text(spans) => Before::There(text::of(&tokens, &spans)),
+        Found::Absent => Before::Absent,
+        Found::CannotTell(_) => Before::Unknown,
+    }
+}
+
+/// The verdicts a base `Base` may come to, `(verdict, the line that binds it, the
+/// module it is imported from)`: a test case that adds nothing, a plain class that adds
+/// nothing, a test case and a plain class that add a test, a plain class that holds a
+/// nested test class, one switched off; and two that cannot be told, a module of no
+/// file and a name bound by nothing.
+const VERDICTS: &[(&str, &str, Option<&str>)] = &[
+    (
+        "tc_ok",
+        "from tc_ok import Base",
+        Some("import unittest\n\n\nclass Base(unittest.TestCase):\n    pass\n"),
+    ),
+    (
+        "plain_ok",
+        "from plain_ok import Base",
+        Some("class Base:\n    pass\n"),
+    ),
+    (
+        "tc_adds",
+        "from tc_adds import Base",
+        Some(
+            "import unittest\n\n\nclass Base(unittest.TestCase):\n    def test_more(self):\n        pass\n",
+        ),
+    ),
+    (
+        "plain_adds",
+        "from plain_adds import Base",
+        Some("class Base:\n    def test_more(self):\n        pass\n"),
+    ),
+    (
+        "plain_nested",
+        "from plain_nested import Base",
+        Some("class Base:\n    class TestInner:\n        def test_x(self):\n            pass\n"),
+    ),
+    (
+        "off",
+        "from off import Base",
+        Some("import unittest\n\n\nclass Base(unittest.TestCase):\n    __test__ = False\n"),
+    ),
+    ("missing", "from missing import Base", None),
+    ("unbound", "", None),
+];
+
+/// What a name not found comes to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Unfound {
+    Absent,
+    Unknown,
+}
+
+/// A row of the table of the module page, each class built on `Base`: what its file
+/// comes to without its bases read, and the verdicts that change it.
+struct Row {
+    row: &'static str,
+    class: &'static str,
+    body: &'static str,
+    /// Whether its `test_a` is found.
+    there: bool,
+    /// What its `test_missing` (and `TestIn::test_missing`) comes to.
+    missing: Unfound,
+    /// Whether a listing lists the file whole.
+    whole: bool,
+    /// The verdicts that make `test_missing` absent and the file whole.
+    promoted_by: &'static [&'static str],
+}
+
+/// Switched off (S), no such base (O), a trusted base too (D), a test name (N1), a test
+/// name and a constructor (N2), another name and a test (M), another name and no test
+/// (X).
+const ROWS: &[Row] = &[
+    Row {
+        row: "s",
+        class: "TestS",
+        body: "class TestS(Base):\n    __test__ = False\n\n    def test_a(self):\n        pass\n",
+        there: false,
+        missing: Unfound::Absent,
+        whole: true,
+        promoted_by: &[],
+    },
+    Row {
+        row: "o",
+        class: "TestO",
+        body: "class TestO(object):\n    def test_a(self):\n        pass\n",
+        there: true,
+        missing: Unfound::Absent,
+        whole: true,
+        promoted_by: &[],
+    },
+    Row {
+        row: "d",
+        class: "DCase",
+        body: "class DCase(unittest.TestCase, Base):\n    def test_a(self):\n        pass\n\n    class TestIn:\n        def test_x(self):\n            pass\n",
+        there: true,
+        missing: Unfound::Unknown,
+        whole: false,
+        promoted_by: &["tc_ok", "plain_ok"],
+    },
+    Row {
+        row: "n1",
+        class: "TestN",
+        body: "class TestN(Base):\n    def test_a(self):\n        pass\n\n    class TestIn:\n        def test_x(self):\n            pass\n",
+        there: true,
+        missing: Unfound::Unknown,
+        whole: false,
+        promoted_by: &["tc_ok", "plain_ok"],
+    },
+    Row {
+        row: "n2",
+        class: "TestC",
+        body: "class TestC(Base):\n    def __init__(self):\n        pass\n\n    def test_a(self):\n        pass\n",
+        there: false,
+        missing: Unfound::Absent,
+        whole: true,
+        promoted_by: &[],
+    },
+    Row {
+        row: "m",
+        class: "Maybe",
+        body: "class Maybe(Base):\n    def test_a(self):\n        pass\n\n    class TestIn:\n        def test_x(self):\n            pass\n",
+        there: true,
+        missing: Unfound::Unknown,
+        whole: false,
+        promoted_by: &["tc_ok"],
+    },
+    Row {
+        row: "x",
+        class: "NoDefs",
+        body: "class NoDefs(Base):\n    class TestIn:\n        def test_x(self):\n            pass\n",
+        there: false,
+        missing: Unfound::Absent,
+        whole: true,
+        promoted_by: &[],
+    },
+];
+
+#[tokio::test]
+async fn no_row_of_the_table_changes_an_answer_that_can_be_pinned() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    for (verdict, _, module) in VERDICTS {
+        if let Some(text) = module {
+            write(r, &format!("tests/{verdict}.py"), text).await;
+        }
+    }
+    let lists = conformance::git_runs().await;
+    if lists {
+        conformance::isolated_git(r, &["init", "-q"]).await;
+    }
+    let space = PyTestSpace::new(r.to_path_buf());
+    let bytes = BTreeSet::from([Comparison::Bytes]);
+    for row in ROWS {
+        for (verdict, head, _) in VERDICTS {
+            let file = format!("tests/test_{}_{verdict}.py", row.row);
+            let src = format!("import unittest\n{head}\n\n\n{}", row.body);
+            write(r, &file, &src).await;
+            let promoted = row.promoted_by.contains(verdict);
+            let class = row.class;
+            let case = format!("{} × {verdict}", row.row);
+
+            // Found: there, with the text it has without its bases read.
+            let found = format!("{file}::{class}::test_a");
+            let after = space.resolve(&asks(&[found.as_str()])).await.unwrap()[&n(&found)].clone();
+            if row.there {
+                let Before::There(text) = before(&src, &found) else {
+                    panic!("{case}: test_a is found without the bases read");
+                };
+                assert_eq!(
+                    after,
+                    ArtifactReading::of_bytes(text.as_bytes(), &bytes, None),
+                    "{case}"
+                );
+            } else {
+                assert_eq!(
+                    after.state(&Comparison::Bytes),
+                    ArtifactState::Absent,
+                    "{case}"
+                );
+            }
+
+            // Not found: as the table says.
+            let expected = if promoted {
+                Unfound::Absent
+            } else {
+                row.missing
+            };
+            for segments in ["test_missing", "TestIn::test_missing"] {
+                let name = format!("{file}::{class}::{segments}");
+                let state = state_of(&space, &name).await;
+                match expected {
+                    Unfound::Absent => assert_eq!(state, ArtifactState::Absent, "{case}: {name}"),
+                    Unfound::Unknown => {
+                        let ArtifactState::Unknown(Untold::Said(why)) = &state else {
+                            panic!("{case}: {name}: {state:?}");
+                        };
+                        // A test is never found only once the bases are read.
+                        assert!(
+                            !why.as_str().contains("only once the bases"),
+                            "{case}: {why}"
+                        );
+                    }
+                }
+            }
+
+            // The listing: whole as the table says, never whole to a part.
+            if lists {
+                let listing = space
+                    .list(Side::After, &select(&[file.as_str()]))
+                    .await
+                    .unwrap()
+                    .answer;
+                if row.whole || promoted {
+                    assert!(
+                        matches!(listing, NameListing::All(_)),
+                        "{case}: {listing:?}"
+                    );
+                } else {
+                    assert!(
+                        matches!(listing, NameListing::Parted { .. }),
+                        "{case}: {listing:?}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_plain_base_with_a_nested_test_class_keeps_the_header_a_maker() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(
+        r,
+        "tests/nested.py",
+        "class PlainBase:\n    class TestInner:\n        def test_x(self):\n            pass\n",
+    )
+    .await;
+    write(
+        r,
+        "tests/test_foo.py",
+        "from nested import PlainBase\n\n\nclass TestFoo(PlainBase):\n    def test_own(self):\n        pass\n",
+    )
+    .await;
+    let space = PyTestSpace::new(r.to_path_buf());
+    // pytest collects the test class nested in a base: it cannot be told here.
+    for name in [
+        "tests/test_foo.py::TestFoo::TestInner::test_x",
+        "tests/test_foo.py::TestFoo::test_missing",
+    ] {
+        let why = why_of(&space, name).await;
+        assert!(
+            why.contains("may make one, as a base it is built on may add a test"),
+            "{name}: {why}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_directly_trusted_class_with_a_constructor_and_a_mixin_stays_a_test_class() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(r, "tests/mixins.py", "class Mixin:\n    pass\n").await;
+    write(
+        r,
+        "tests/test_foo.py",
+        "import unittest\n\nfrom mixins import Mixin\n\n\nclass FooTest(unittest.TestCase, Mixin):\n    def __init__(self, *a):\n        pass\n\n    def test_a(self):\n        pass\n",
+    )
+    .await;
+    let space = PyTestSpace::new(r.to_path_buf());
+    assert!(matches!(
+        state_of(&space, "tests/test_foo.py::FooTest::test_a").await,
+        ArtifactState::Present(_)
+    ));
+    assert_eq!(
+        state_of(&space, "tests/test_foo.py::FooTest::test_missing").await,
+        ArtifactState::Absent
+    );
+}
+
+#[tokio::test]
+async fn a_directly_trusted_class_with_no_test_def_keeps_its_nested_test_class() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(r, "tests/mixins.py", "class Mixin:\n    pass\n").await;
+    write(
+        r,
+        "tests/test_foo.py",
+        "import unittest\n\nfrom mixins import Mixin\n\n\nclass Foo(unittest.TestCase, Mixin):\n    class TestIn:\n        def test_x(self):\n            pass\n",
+    )
+    .await;
+    let space = PyTestSpace::new(r.to_path_buf());
+    assert!(matches!(
+        state_of(&space, "tests/test_foo.py::Foo::TestIn::test_x").await,
+        ArtifactState::Present(_)
+    ));
+}
+
+#[test]
+fn a_class_whose_answer_no_verdict_changes_reads_no_base() {
+    let path: RelPath = "tests/test_a.py".parse().unwrap();
+    for src in [
+        // S: switched off.
+        "from support import Base\n\n\nclass TestS(Base):\n    __test__ = False\n\n    def test_a(self):\n        pass\n",
+        // N2: a test name and a constructor.
+        "from support import Base\n\n\nclass TestC(Base):\n    def __init__(self):\n        pass\n\n    def test_a(self):\n        pass\n",
+        // X: another name and no test.
+        "from support import Base\n\n\nclass NoDefs(Base):\n    pass\n",
+        // A class in a class that is no test class.
+        "from support import Base\n\n\nclass Plain:\n    class Inner(Base):\n        def test_a(self):\n            pass\n",
+        // A class on a level switched off.
+        "from support import Base\n\n__test__ = False\n\n\nclass TestOff(Base):\n    def test_a(self):\n        pass\n",
+    ] {
+        let index = Arc::new(Index::of(&lex(src).unwrap()));
+        // It asks for no file: none is read, and no byte of a listing is counted.
+        assert!(
+            matches!(lineage::start(index, &path), Step::Done(_)),
+            "{src}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_class_with_no_test_def_stays_no_test_class_and_its_nested_test_class_absent() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(r, "tests/support.py", APP_CASE).await;
+    write(
+        r,
+        "tests/test_outer.py",
+        "from support import AppCase\n\n\nclass Outer(AppCase):\n    class TestInner:\n        def test_x(self):\n            pass\n",
+    )
+    .await;
+    let space = PyTestSpace::new(r.to_path_buf());
+    assert_eq!(
+        state_of(&space, "tests/test_outer.py::Outer::TestInner::test_x").await,
+        ArtifactState::Absent
+    );
+}
+
+#[tokio::test]
+async fn a_constructor_through_a_chain_stays_no_test_class() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(r, "tests/support.py", APP_CASE).await;
+    write(
+        r,
+        "tests/test_ctor.py",
+        "from support import AppCase\n\n\nclass TestCtor(AppCase):\n    def __init__(self):\n        pass\n\n    def test_a(self):\n        pass\n",
+    )
+    .await;
+    let space = PyTestSpace::new(r.to_path_buf());
+    assert_eq!(
+        state_of(&space, "tests/test_ctor.py::TestCtor::test_a").await,
+        ArtifactState::Absent
+    );
+}
+
+#[tokio::test]
+async fn a_plain_chain_keeps_a_maybe_class_there() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(r, "tests/plain.py", "class Plain:\n    pass\n").await;
+    write(
+        r,
+        "tests/test_plain.py",
+        &run_on("from plain import Plain", "Plain"),
+    )
+    .await;
+    let space = PyTestSpace::new(r.to_path_buf());
+    assert!(matches!(
+        state_of(&space, "tests/test_plain.py::Run::test_runs").await,
+        ArtifactState::Present(_)
+    ));
+    let why = why_of(&space, "tests/test_plain.py::Run::test_missing").await;
+    assert!(
+        why.contains("its bases reach no test case of `unittest`"),
+        "{why}"
+    );
+}
+
+#[tokio::test]
+async fn a_base_switched_off_does_not_promote() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(
+        r,
+        "tests/off.py",
+        "import unittest\n\n\nclass Base(unittest.TestCase):\n    __test__ = False\n",
+    )
+    .await;
+    write(
+        r,
+        "tests/test_off.py",
+        &run_on("from off import Base", "Base"),
+    )
+    .await;
+    let space = PyTestSpace::new(r.to_path_buf());
+    assert!(matches!(
+        state_of(&space, "tests/test_off.py::Run::test_runs").await,
+        ArtifactState::Present(_)
+    ));
+    let why = why_of(&space, "tests/test_off.py::Run::test_missing").await;
+    assert!(
+        why.contains("a base it is built on holds `__test__ = False`"),
+        "{why}"
+    );
+}
+
+#[tokio::test]
+async fn the_side_asked_is_the_side_read() {
+    use super::super::super::state::GitAfter;
+    use super::super::super::state::git::GitStates;
+    if !conformance::git_runs().await {
+        return;
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    write(root, "tests/support.py", APP_CASE).await;
+    write(root, "tests/test_app.py", RUN_APP).await;
+    conformance::isolated_git(root, &["init", "-q"]).await;
+    conformance::isolated_git(root, &["add", "-A"]).await;
+    conformance::isolated_git(root, &["commit", "-q", "-m", "one"]).await;
+    write(root, "tests/support.py", "class AppCase:\n    pass\n").await;
+    conformance::isolated_git(root, &["add", "-A"]).await;
+    conformance::isolated_git(root, &["commit", "-q", "-m", "two"]).await;
+    // The work tree as the first commit: no side asked reads it.
+    write(root, "tests/support.py", APP_CASE).await;
+    let Ok(states) = GitStates::open(
+        root.to_path_buf(),
+        "HEAD~1",
+        &GitAfter::Commit("HEAD".to_owned()),
+    )
+    .await
+    else {
+        // A Git too old to read a commit as a checkout writes it.
+        return;
+    };
+    let space = PyTestSpace::on(ProjectTree::git(states));
+    let name = "tests/test_app.py::RunAppTest::test_missing";
+    let before = space
+        .resolve_at(Side::Before, &asks(&[name]))
+        .await
+        .unwrap();
+    assert_eq!(
+        before[&n(name)].state(&Comparison::Bytes),
+        ArtifactState::Absent
+    );
+    let after = space.resolve_at(Side::After, &asks(&[name])).await.unwrap();
+    assert!(
+        matches!(
+            after[&n(name)].state(&Comparison::Bytes),
+            ArtifactState::Unknown(_)
+        ),
+        "{after:?}"
+    );
+}
+
+#[tokio::test]
+async fn an_ask_and_a_listing_answer_the_same_for_a_class_whatever_else_is_selected() {
+    if !conformance::git_runs().await {
+        return;
+    }
+    let support = format!("{APP_CASE}# {}\n", "s".repeat(200));
+    let other = format!("class Other:\n    pass\n# {}\n", "o".repeat(300));
+    // The first file reads `other.py`, then `support.py`, and its walk passes its bytes
+    // there; the second reads `support.py` alone, within them.
+    let bytes = u64::try_from(support.len() + other.len() - 1).unwrap();
+    let first = "from other import Other\nfrom support import AppCase\n\n\nclass TestFirst(Other):\n    def test_a(self):\n        pass\n\n\nclass RunFirst(AppCase):\n    def test_a(self):\n        pass\n";
+    let second = "from support import AppCase\n\n\nclass RunSecond(AppCase):\n    def test_a(self):\n        pass\n";
+    // Either file listed and asked first.
+    for (first_at, second_at) in [
+        ("tests/test_1.py", "tests/test_2.py"),
+        ("tests/test_2.py", "tests/test_1.py"),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "tests/support.py", &support).await;
+        write(r, "tests/other.py", &other).await;
+        write(r, first_at, first).await;
+        write(r, second_at, second).await;
+        conformance::isolated_git(r, &["init", "-q"]).await;
+        let space = PyTestSpace::new(r.to_path_buf()).with_base_bounds(WalkBounds {
+            fetches: MAX_BASE_FETCHES,
+            bytes,
+        });
+        let past = format!("{first_at}::RunFirst::test_missing");
+        let plain = format!("{first_at}::TestFirst::test_missing");
+        let within = format!("{second_at}::RunSecond::test_missing");
+        for asked in [
+            vec![within.as_str()],
+            vec![past.as_str()],
+            vec![plain.as_str()],
+            vec![past.as_str(), plain.as_str(), within.as_str()],
+        ] {
+            let found = space.resolve(&asks(&asked)).await.unwrap();
+            for name in &asked {
+                let state = found[&n(name)].state(&Comparison::Bytes);
+                if *name == past {
+                    assert!(
+                        matches!(state, ArtifactState::Unknown(_)),
+                        "{name}: {state:?}"
+                    );
+                } else {
+                    assert_eq!(state, ArtifactState::Absent, "{name}");
+                }
+            }
+        }
+        // Listed together: the file whose class is past the bound is a part, the other
+        // whole.
+        let listing = space
+            .list(Side::After, &select(&["tests/test_*.py"]))
+            .await
+            .unwrap()
+            .answer;
+        let NameListing::Parted { found, parts } = &listing else {
+            panic!("{listing:?}");
+        };
+        assert_eq!(
+            found,
+            &BTreeSet::from([n(&format!("{second_at}::RunSecond::test_a"))])
+        );
+        assert_eq!(parts.len(), 1);
+        let part = parts.first();
+        assert_eq!(
+            part.key(),
+            &file::name_of(&first_at.parse::<RelPath>().unwrap()).unwrap()
+        );
+        assert!(
+            part.why().as_str().contains("would read more than"),
+            "{}",
+            part.why()
+        );
+    }
+    // Just within and just past the bound of paths: the second file asks for five (the
+    // `__init__.py` of its directory, and the four files its module may be).
+    for (fetches, within) in [(5, true), (4, false)] {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "tests/support.py", &support).await;
+        write(r, "tests/test_2.py", second).await;
+        conformance::isolated_git(r, &["init", "-q"]).await;
+        let space = PyTestSpace::new(r.to_path_buf()).with_base_bounds(WalkBounds {
+            fetches,
+            bytes: MAX_BASE_BYTES,
+        });
+        let name = "tests/test_2.py::RunSecond::test_missing";
+        let state = state_of(&space, name).await;
+        let listing = space
+            .list(Side::After, &select(&["tests/test_2.py"]))
+            .await
+            .unwrap()
+            .answer;
+        if within {
+            assert_eq!(state, ArtifactState::Absent, "{fetches}");
+            assert_eq!(
+                listing,
+                NameListing::All(BTreeSet::from([n("tests/test_2.py::RunSecond::test_a")])),
+                "{fetches}"
+            );
+        } else {
+            assert!(
+                matches!(state, ArtifactState::Unknown(_)),
+                "{fetches}: {state:?}"
+            );
+            assert!(
+                matches!(listing, NameListing::Parted { .. }),
+                "{fetches}: {listing:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn when_unsettled_an_unrelated_name_stays_absent() {
+    let path: RelPath = "tests/test_app.py".parse().unwrap();
+    let src = format!("{RUN_APP}\n\ndef test_top():\n    pass\n");
+    let names = [
+        "tests/test_app.py::RunAppTest::test_runs",
+        "tests/test_app.py::RunAppTest::test_missing",
+        "tests/test_app.py::test_missing",
+    ];
+    let wanted: Vec<Wanted> = names
+        .iter()
+        .map(|name| TestName::parse(name).unwrap().wanted().unwrap())
+        .collect();
+    let Step::Reads { pending, .. } = look_up_start(&path, src.as_bytes(), wanted) else {
+        panic!("the walk asks for the files of the bases");
+    };
+    let told = pending.unsettled();
+    // Found: there, with the text it has whatever the bases are.
+    let Before::There(text) = before(&src, names[0]) else {
+        panic!("{} is found", names[0]);
+    };
+    assert_eq!(told[0], Told::Text(text));
+    // Through the class whose bases did not settle: cannot be told, for that.
+    assert!(
+        matches!(&told[1], Told::CannotTell(why) if why.to_string().contains("the reading of the bases did not settle")),
+        "{told:?}"
+    );
+    // Not through it: absent, as before.
+    assert_eq!(told[2], Told::Absent);
 }

@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796566719771,
+  "expires": null,
+  "frame": [],
+  "id": "01a24bb8-d6f3-77c4-aeb7-0e124da1846d",
+  "kind": "decision",
+  "reason": "The code before #262 shows it: a class built on a base class of the project was read as one that may be a test class, its header counted as something that may make a test, and its file was listed as a part; the listing read one text at a time and the judgement of a base was a yes or no. The tests of the index and of the listing at that commit hold this",
+  "revision": "c52aa4e7b968128b0ffbcd9b5852f1818602aaae",
+  "seen": "sha256:8766f2019ace3777d89610131b7b962b479c2ffeb2e0de91b8aaa65ce296cf8c",
+  "seen_address": "b6962c6db34feaf6c03aec759bfcbf0552cf7482",
+  "subject": "01a24baf-7919-75d6-ac40-ba42c4babdb7",
+  "v": 1,
+  "verb": "approve"
+}
