@@ -138,6 +138,50 @@ and this project adheres to
   `domain::shelf::stored` (`StoredContent`, `StoredAt`), `ContrastGate`, the
   ports `ShelfCommits`, `CommitsRead` and `ChangeWriters`, and
   `ContrastReport::committed` and `gate`.
+- `judge reinterpret` migrates the pins of a space that keeps the version of its
+  interpretation before its current one (`js-test` keeps version 1): it reads the
+  content now under the version a pin was made under, and raises the pin when the
+  hash that version makes is the one pinned, or one a `judge same` joined to it,
+  since the content did not change since the approval. Any other such pin stays
+  stale, and the answer lists it under `kept_stale` with `why`
+  (`earlier_differs`, `earlier_absent`, `earlier_untold`, `not_kept`,
+  `comparison_changed` or `untold_now`). No other command reads under an earlier
+  version (#259).
+- `judge reinterpret --dry-run`: the same run, which asks who acts (`--actor`,
+  `WHYSHELF_ACTOR` or `git config user.name`) and makes the same records, and
+  writes none. The ids and the time of the records it shows are not those a later
+  run that writes uses (#259).
+- New fields of the answer of `judge reinterpret`, whose other fields (`doc`,
+  `approval`, `pins`, `record`) and version are unchanged: `mode` (`written` or
+  `dry_run`), `kept_stale`, and for each declaration `raised`, each pin by `kind`
+  (`own`, `upstream` or `artifact`, an artifact with its `raise` by `why`: `same`,
+  `same_under_earlier` or `kept_meaning_under_earlier`, the last two with the hash
+  under the new version), and `hashes_record` (#259).
+- A record of a new kind, `reinterpreted_hashes`, which `judge reinterpret` writes
+  in the same run as the declaration it names, and before it: for each pin whose
+  space it raises, the hash under the version raised to and where that content is
+  read back (`now`), or that the hash is the one pinned (`pinned`). The declaration
+  keeps the form it always had. A step that raises an artifact pin's space applies
+  only when its pair is whole, and of two whole declarations of one step the later
+  applies. The rule of `.whyshelf/commits.toml` reads a record of the new kind as
+  of the kind `reinterpret`, as the admission of the ledger does. A whyshelf of 0.3.0 reads the
+  kind as of a newer form, and its `judge` refuses to write (#259).
+- `get <doc>` answers `settled`, left out when empty: the declarations of a
+  reinterpretation of its approvals that another declaration of the step settles
+  (`superseded`), the records of hashes no declaration that stands uses (`unused`),
+  and the entries of a record that name no pin raised (`entry_ignored`), each by
+  `how`. `get --approved` and `doctor` do not answer it, and no cause carries it
+  (#259).
+- In the library (#259): `SpaceEarlier`, `NoEarlier` and `EarlierWay`, the port
+  `EarlierSource`, `ReinterpretMode` and `ReinterpretAnswer`; in the domain
+  `EarlierAsks`, `EarlierAnswer`, `EarlierReadings`, `KeptInterpretations`,
+  `drift::WayOut`, `drift::EarlierCheck`, `ReinterpretedHashes`, `RaisedEntry`,
+  `RaisedHash`, `RaisedStep`, `SettledReinterpretation`,
+  `ReinterpretationWarning`, `PinRaise`, `SpaceRaise`, `KeptPin`, `KeptStale`,
+  `Reinterpretation`, `Candidates`, `Declared`, `EffectiveArtifact`,
+  `ApprovalView::effective_artifact`, `ReadPin::seen`, and `Ledger::raised_step`,
+  `settled_of`, `reinterpretation_warnings`, `earlier_asks`, `reinterpretation`
+  and `reinterpret_candidates`.
 
 ### Changed
 
@@ -284,6 +328,35 @@ and this project adheres to
   `Git` (`blob_names`, `work_tree_files`, `renames_since`, `read_blob`,
   `read_blob_within`) and `Listing`, `RenamesSince`, `Rename` are no longer public.
   New: the module `domain::shelf::store`.
+- `js-test` (its interpretation goes to version 2: "Interpretations" below): the
+  text of a test holds, after its call, what runs with it from the test side of
+  the project. That is the context of its file (its imports, helpers, constants,
+  hooks and `vi.mock` / `jest.mock`, and the head and the hooks of each
+  `describe` around it, the other tests and the `describe`s off its way cut), the
+  files of the test side it loads by a literal relative specifier (by their
+  context, followed in turn), a file js-test does not lex by the sha256 of its
+  bytes, a relative path of the test side that holds no file by its absence, and
+  the manual mock under `__mocks__` of a module it mocks. A test lives in each
+  file whose tokens or bytes it holds. A `require` or `import()` of no literal, a
+  file held that cannot be read and a walk past its bound (128 files, 16 MiB) make
+  it cannot tell. The rules and the limits are on the page of
+  `whyshelf_infra::shelf::artifact::js_test` (#259).
+- The cause `artifact_reinterpreted` of a pin whose space keeps the version it was
+  made under says so in its `detail` and points at `judge reinterpret --dry-run`,
+  and so does the refusal of `judge same` for such a pin (#259).
+- `check`'s warning on stderr counts the pins `judge reinterpret` raises in two
+  numbers, those that hold as they are and those it checks under the version
+  kept, and names each raise that is not whole, of an approval that stands, with
+  `judge reinterpret` as the way out. The answer of `check` is unchanged (#259).
+- In the library, breaking (#259): `SpaceAdapter` has `type Earlier` (`NoEarlier`
+  for an adapter that keeps no earlier version) and `ShelfRead` has
+  `type Earlier: EarlierSource` with `fn earlier()`; `Interpretations::new` takes
+  the versions kept; `ReinterpretRequest` has `mode` and `ShelfApp::reinterpret`
+  answers a `ReinterpretAnswer`; `Ledger::reinterpretable` is replaced by
+  `Ledger::reinterpretation` and `Ledger::reinterpret_candidates`, and
+  `Reinterpretable::pins` holds `PinRaise`; `Record` has `ReinterpretedHashes`. A
+  type of your own that implements these traits does not build until it names
+  them.
 
 ### Fixed
 
@@ -313,6 +386,38 @@ and this project adheres to
   `test*` function of its own, and one whose bases reach no test case or hold
   `__test__ = False` are read as before; the page of `py_test` lists these
   limits (#262).
+
+### Interpretations
+
+- `js-test` goes from version 1 to version 2: the text of a test holds what runs
+  with it from the test side of the project ("Changed" above), so that an edit of
+  a hook, a helper, a module of helpers, a fixture file or a manual mock a test
+  runs with makes it stale. Nearly every approval of the text of a test (`bytes`,
+  `lines`) gets another hash; one of `presence` does not (#259).
+- Migrate with `whyshelf judge reinterpret --dry-run`, to see what it raises, then
+  `whyshelf judge reinterpret`. It reads each such pin under version 1, which this
+  release keeps, and raises the pins whose content did not change since the
+  approval; a test whose content changed stays stale, listed under `kept_stale`,
+  to be read (`diff`) and approved again. The migration takes in, unseen, what a
+  test holds beyond its call as it is now (a helper or a hook changed since the
+  approval), since version 1 did not read it (#259).
+- Upgrade the team and CI before the migration is run. On a migrated ledger a
+  whyshelf of 0.3.0 reads the declaration of version 2 and refuses every command
+  that reads the shelf (exit 2, naming the whyshelf to install), and its `judge`
+  refuses to write while a record of kind `reinterpreted_hashes` is there. If a
+  declaration is withdrawn and no earlier whole one is left, the pin is of
+  version 1 again: 0.3.0 may then answer it fresh, where this release answers
+  `artifact_reinterpreted` (#259).
+- A run that stopped before writing both records leaves one of them: `check` warns
+  of a declaration alone, and a record of hashes alone raises nothing; run
+  `judge reinterpret` again (#259).
+- Two branches that each ran `judge reinterpret` and are merged: the later raise
+  applies. A test that then reads changed is shown with the earlier raise as
+  `superseded` under `settled` in `get <doc>`. When the content the earlier
+  branch raised is the one meant, read it and approve it again (#259).
+- Version 1 of `js-test` is kept for the migration alone. It is removed at the
+  next raise of `js-test` or before 1.0, whichever comes first, and the
+  changelog of the release before its removal says what to run first (#259).
 
 ## [0.3.0] - 2026-12-04
 
