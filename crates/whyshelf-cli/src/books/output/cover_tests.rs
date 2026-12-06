@@ -152,6 +152,7 @@ fn check_with(severity: CoverSeverity) -> BooksCheck {
     BooksCheck::Checked {
         books: Vec::new(),
         health: Health::default(),
+        notice: whyshelf_core::domain::shelf::store::StoreNotice::Quiet,
         unresolved: Vec::new(),
         uncovered: vec![Uncovered {
             doc: docid(2),

@@ -25,6 +25,7 @@
 use crate::domain::shelf::artifact::{ArtifactReadings, SelectionCheck};
 use crate::domain::shelf::doctor::{FileListing, FileListings, ListingAsks, PartsTaken, findings};
 use crate::domain::shelf::ledger::PinnedNames;
+use crate::domain::shelf::store::Noticed;
 
 use super::ShelfApp;
 use super::error::ShelfError;
@@ -50,11 +51,14 @@ impl<P: ShelfRead> ShelfApp<P> {
     /// ([`Schema::parts_cover_selections`](crate::domain::shelf::schema::Schema::parts_cover_selections)).
     /// Nothing is written. A port that fails is the error of the use case.
     pub async fn doctor(&self) -> Result<DoctorReport, ShelfError> {
-        let loaded = load(&self.ports).await?;
+        let Noticed {
+            answer: loaded,
+            mut notice,
+        } = load(&self.ports).await?;
         let pinned = PinnedNames::of(&loaded.ledger);
         let asks = pinned.asks();
         let readings = if asks.is_empty() {
-            ArtifactReadings::new()
+            Noticed::quiet(ArtifactReadings::new())
         } else {
             self.ports
                 .artifacts()
@@ -62,7 +66,8 @@ impl<P: ShelfRead> ShelfApp<P> {
                 .await
                 .map_err(port(ShelfPort::Artifacts))?
         };
-        let gone = pinned.gone(&readings);
+        notice = notice.merge(readings.notice);
+        let gone = pinned.gone(&readings.answer);
 
         let artifacts = self.ports.artifacts();
         let files = ListingAsks::of(&loaded.shelf, &artifacts.spaces());
@@ -73,12 +78,14 @@ impl<P: ShelfRead> ShelfApp<P> {
                     .select(space, selection)
                     .map_err(port(ShelfPort::Artifacts))?;
                 let listing = match check {
-                    SelectionCheck::Ok => FileListing::Listed(
-                        artifacts
+                    SelectionCheck::Ok => {
+                        let listing = artifacts
                             .list(Side::After, space, selection)
                             .await
-                            .map_err(port(ShelfPort::Artifacts))?,
-                    ),
+                            .map_err(port(ShelfPort::Artifacts))?;
+                        notice = notice.merge(listing.notice);
+                        FileListing::Listed(listing.answer)
+                    }
                     SelectionCheck::NotASelection(why) => FileListing::NotASelection(why),
                     SelectionCheck::CannotList(_) => {
                         listed.not_asked(space.clone());
@@ -99,7 +106,8 @@ impl<P: ShelfRead> ShelfApp<P> {
             loaded.shelf.schema().parts_cover_selections(),
         )
         .await?;
-        let assessment = loaded.assess(&covers);
+        notice = notice.merge(covers.notice);
+        let assessment = loaded.assess(&covers.answer);
         let taken = PartsTaken::of(assessment.cover());
         let view = View {
             loaded: &loaded,
@@ -109,6 +117,7 @@ impl<P: ShelfRead> ShelfApp<P> {
             findings: findings(&loaded.shelf, &loaded.ledger, &gone, &listed, &taken),
             names: loaded.names(),
             health: view.health(),
+            notice,
         })
     }
 }

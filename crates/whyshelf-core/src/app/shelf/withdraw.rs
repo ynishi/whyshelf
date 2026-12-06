@@ -42,7 +42,8 @@ impl<P: ShelfWrite> ShelfApp<P> {
     /// withdrawn, by a name they admit to revoke. An empty list is
     /// [`ShelfError::NothingRequested`].
     pub async fn withdraw(&mut self, request: WithdrawRequest) -> Result<Record, ShelfError> {
-        let mut loaded = load(&self.ports).await?;
+        // A write: what the load told is not carried.
+        let mut loaded = load(&self.ports).await?.answer;
         for id in &request.records {
             loaded.ledger.check_withdraw(*id)?;
         }

@@ -1,0 +1,154 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:725050a91bad86d8d1b538492e8661ce79e95af8f425745da1ba7e898c955b28",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/cover_tests.rs::a_not_covered_notice_serializes_with_its_kind_link_and_severity",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:419151fc668e42d01d8d288631f283b7511c4b225d8a31e7144cd5b3b971973e",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/cover_tests.rs::a_notice_of_another_kind_has_no_severity",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a8ce4aa125b034272db35d862c1cf5b878962b478153529eceb31964dc7782ed",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/cover_tests.rs::a_warn_gap_is_listed_and_the_check_is_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e3c7e6e868590a135caebcf45321866fe4838287e50736eadc316a0126824efa",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/cover_tests.rs::an_uncovered_document_is_listed_and_the_check_is_not_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b229c1565d77dc404b776f5f66aaa8c3802cd09e9398878a2af46216c833ed91",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/cover_tests.rs::only_a_warn_gap_is_a_warning_line",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:251f2bab872c4a6e9857430ec8af1a58118ed97cffc443ae4c9e06b7631e629d",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/map_tests.rs::a_link_to_artifacts_that_covers_shows_its_selection_in_the_json_and_the_drawing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d3773a9999861f539b52edf3d5fe4a1d7669f491dcab952b556c2a1f5c0403f0",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/map_tests.rs::the_json_holds_the_books_and_links_as_data",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c2d5fd6741afab96264072a3bd9b8f34317e99c16cd503dbf9680d9aa08baa53",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/cover_tests.rs::a_warn_gap_is_listed_with_its_strength_and_leaves_the_check_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:aeb96bb1ed88894b777846030445d2e82fe14038ce278343c442b4c8c6b314a1",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/cover_tests.rs::an_error_gap_fails_the_check",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0b1f21fe7b148434597e17eabe5f39489d3beded8b674c5136f048afaf98d4c6",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/cover_tests.rs::books_check_lists_an_uncovered_document_and_is_not_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a126ed37dcb00774355f31adf2c58413170f708f9560579c5439eab869f747af",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/cover_tests.rs::each_notice_carries_the_strength_its_link_declares",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:51529d5ccd70c9e54e02a19ec4a841dddcb6cb09ca25c33c6f92472ee5726d4b",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::a_cover_word_that_is_no_strength_is_refused_and_named",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d415ac3ba1db1dcdbd7e983b566723ef657984d845eceb7c08850fd7a37e1632",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::an_unknown_cover_word_on_a_link_to_artifacts_is_refused_and_named",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:81b8b0961248e1aa3e95c5547353eca3e7242f05e2b590c929ec17519d47f760",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::cover_is_none_unless_declared",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b3643b5ec72ccd5024dda652937a0c788414f3fd7c2da3aa9247ec484574b989",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::each_accepted_cover_is_read_to_its_strength",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "9878a4de9b4f87478d732d37302e12461b385aca",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:adac2b449b62a6e2182c8ca9e9c4c8cf16bc516b2f0ac2e5b8dad889d0f7e389",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/books.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796539705009,
+  "expires": null,
+  "frame": [
+    {
+      "address": "a4859815fc2b37be622353353e4ea36acbc4a976",
+      "hash": "sha256:72dd64ce99e864a8c58bfcf2eb7cb51aed910794cc9b9c949fa6ca3650a6383f",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "50"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c690-6834-77b2-8c4a-bd554e7eb233"
+    }
+  ],
+  "id": "01a24a1c-c3a1-753c-a552-6706f8950791",
+  "kind": "decision",
+  "reason": "For #261: the files these approvals pin changed only by the #261 change (the Git adapter and its readers, the ports and use cases that now carry the notice, the CLI warnings, DEC-132's paragraph on the reading commands, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "3264166d3861a2350bb755966cd196e9ab1102f6",
+  "seen": "sha256:b19f15118eb521cdb2bda9a472dcded6103faa244512f79c08e8c953640965e8",
+  "seen_address": "c811212b7ff0044c341e4c916260935bd3bb2239",
+  "subject": "01a1c690-6934-715f-b849-9529ca617d8a",
+  "v": 1,
+  "verb": "approve"
+}

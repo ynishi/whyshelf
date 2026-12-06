@@ -45,6 +45,7 @@ use crate::domain::shelf::settle::{Settlement, Withheld};
 use crate::domain::shelf::sharing::SharingCheck;
 use crate::domain::shelf::snapshot::{ItemCompared, Retrieval, Snapshot, SnapshotItem};
 use crate::domain::shelf::stats::Stats;
+use crate::domain::shelf::store::StoreNotice;
 use crate::domain::shelf::units::Units;
 use crate::domain::shelf::untold::UntoldName;
 use crate::domain::shelf::within::Within;
@@ -171,6 +172,10 @@ pub enum BooksCheck {
         books: Vec<BookCount>,
         /// What is wrong around them.
         health: Health,
+        /// What the run tells beside the answer ([`StoreNotice`]): not a fault, and
+        /// not in `health`. It is the load's and the listings': a gate that fails the
+        /// run makes no report at all.
+        notice: StoreNotice,
         /// Every link of a valid document that cannot be followed, whatever it means,
         /// as [`Assessment::link_faults`](crate::domain::shelf::freshness::Assessment::link_faults) made them, copied in the order it gives
         /// ([`is_clean`](BooksCheck::is_clean) says which fail the check).
@@ -554,6 +559,9 @@ pub enum CoverReport {
         names: Names,
         /// What is wrong around them.
         health: Health,
+        /// What the run tells beside the answer ([`StoreNotice`]): not a fault, and
+        /// not in `health`.
+        notice: StoreNotice,
     },
 }
 
@@ -620,6 +628,9 @@ pub enum UnlinkedReport {
         names: Names,
         /// What is wrong around them.
         health: Health,
+        /// What the run tells beside the answer ([`StoreNotice`]): not a fault, and
+        /// not in `health`.
+        notice: StoreNotice,
     },
 }
 
@@ -637,6 +648,9 @@ pub struct StatusReport {
     pub names: Names,
     /// What is wrong around the documents, of the whole project and not of the rows.
     pub health: Health,
+    /// What the run tells beside the answer ([`StoreNotice`]): not a fault, and not in
+    /// `health`.
+    pub notice: StoreNotice,
 }
 
 /// The result of `get`: one document in full.
@@ -652,6 +666,9 @@ pub struct GetReport {
     pub names: Names,
     /// What is wrong around them.
     pub health: Health,
+    /// What the run tells beside the answer ([`StoreNotice`]): not a fault, and not in
+    /// `health`.
+    pub notice: StoreNotice,
 }
 
 /// The result of [`book_links`](super::ShelfApp::book_links): what each document of
@@ -665,6 +682,8 @@ pub struct BookLinksReport {
     /// ([`Shelf::invalid_files_in`](crate::domain::shelf::build::Shelf::invalid_files_in)):
     /// what they name cannot be told, and `check` says why.
     pub not_valid: Vec<RelPath>,
+    /// What the run tells beside the answer ([`StoreNotice`]): not a fault.
+    pub notice: StoreNotice,
 }
 
 /// What one valid document of a book names in its links to artifacts.
@@ -734,6 +753,9 @@ pub struct TraceReport {
     pub names: Names,
     /// What is wrong around them.
     pub health: Health,
+    /// What the run tells beside the answer ([`StoreNotice`]): not a fault, and not in
+    /// `health`.
+    pub notice: StoreNotice,
 }
 
 /// One document a reach reached ([`ReachReport`]).
@@ -786,6 +808,9 @@ pub struct ReachReport {
     pub names: Names,
     /// What is wrong around them.
     pub health: Health,
+    /// What the run tells beside the answer ([`StoreNotice`]): not a fault, and not in
+    /// `health`.
+    pub notice: StoreNotice,
 }
 
 impl ReachReport {
@@ -812,6 +837,9 @@ pub struct UnitsReport {
     pub names: Names,
     /// What is wrong around them.
     pub health: Health,
+    /// What the run tells beside the answer ([`StoreNotice`]): not a fault, and not in
+    /// `health`.
+    pub notice: StoreNotice,
 }
 
 /// The result of `contrast`: two revisions of the project, read the one way the run
@@ -839,6 +867,9 @@ pub struct ContrastReport {
     pub health_before: Option<Health>,
     /// What is wrong around the documents after; none when the side was not read.
     pub health_after: Option<Health>,
+    /// What the run tells beside the answer ([`StoreNotice`]), of both sides merged,
+    /// the side before first: not a fault, and not in either health.
+    pub notice: StoreNotice,
 }
 
 /// The result of `impact`: the two ends of a change, read the one way the run names,
@@ -861,6 +892,9 @@ pub struct ImpactReport {
     pub health_before: Health,
     /// What is wrong around them after it.
     pub health_after: Health,
+    /// What the run tells beside the answer ([`StoreNotice`]), of both ends merged,
+    /// the end before first: not a fault, and not in either health.
+    pub notice: StoreNotice,
     /// Whether the change stays inside the reach of the named documents before it,
     /// when documents were named ([`ShelfApp::impact_within`]); none otherwise.
     ///
@@ -921,6 +955,9 @@ pub struct StaleReport {
     pub names: Names,
     /// What is wrong around them.
     pub health: Health,
+    /// What the run tells beside the answer ([`StoreNotice`]): not a fault, and not in
+    /// `health`.
+    pub notice: StoreNotice,
 }
 
 impl StaleReport {
@@ -999,6 +1036,9 @@ pub struct StatsReport {
     pub names: Names,
     /// What is wrong around the documents.
     pub health: Health,
+    /// What the run tells beside the answer ([`StoreNotice`]): not a fault, and not in
+    /// `health`.
+    pub notice: StoreNotice,
 }
 
 /// The result of `moves`: the names approvals pinned something at that have nothing
@@ -1013,6 +1053,9 @@ pub struct MovesReport {
     pub names: Names,
     /// What is wrong around the documents.
     pub health: Health,
+    /// What the run tells beside the answer ([`StoreNotice`]): not a fault, and not in
+    /// `health`.
+    pub notice: StoreNotice,
 }
 
 /// The result of `doctor`: the signs of what the shelf costs to keep.
@@ -1026,6 +1069,9 @@ pub struct DoctorReport {
     pub names: Names,
     /// What is wrong around the documents.
     pub health: Health,
+    /// What the run tells beside the answer ([`StoreNotice`]): not a fault, and not in
+    /// `health`.
+    pub notice: StoreNotice,
 }
 
 /// One item of what an approval saw, with what reading its content back came to.
@@ -1050,6 +1096,9 @@ pub struct ApprovedReport {
     pub names: Names,
     /// What is wrong around them.
     pub health: Health,
+    /// What the run tells beside the answer ([`StoreNotice`]): not a fault, and not in
+    /// `health`.
+    pub notice: StoreNotice,
 }
 
 /// One item of an approval set beside what it is now: values, not a text (the text
@@ -1080,6 +1129,9 @@ pub struct DiffReport {
     pub names: Names,
     /// What is wrong around them.
     pub health: Health,
+    /// What the run tells beside the answer ([`StoreNotice`]): not a fault, and not in
+    /// `health`.
+    pub notice: StoreNotice,
 }
 
 /// What `judge` wrote.

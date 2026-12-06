@@ -498,7 +498,8 @@ pub struct UncoveredOut {
     pub severity: SeverityOut,
 }
 
-/// The lines `check` writes on stderr: one per document a covering link of
+/// The lines `check` writes on stderr: first the run's notice of the store of content
+/// by address ([`super::store_warnings`]), then one per document a covering link of
 /// strength `warn` does not reach, in the order of `uncovered`, then one per link that
 /// cannot be followed and counts at `warn` (none while every meaning is `error`), in the
 /// order of `unresolved`, then one per cause
@@ -531,6 +532,7 @@ pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
         cover,
         artifacts,
         reinterpretable,
+        notice,
         ..
     } = check
     else {
@@ -614,7 +616,10 @@ pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
             if *reinterpretable == 1 { "was" } else { "were" }
         )
     });
-    gaps.chain(faults)
+    super::store_warnings(notice)
+        .into_iter()
+        .chain(gaps)
+        .chain(faults)
         .chain(untold)
         .chain(nothing)
         .chain(moved_away)
@@ -787,6 +792,8 @@ pub fn books_check(check: &BooksCheck) -> BooksCheckOut {
             sharing,
             // Said on stderr only (`check_warnings`); the answer does not list it.
             reinterpretable: _,
+            // Said on stderr only (`check_warnings`, through `store_warnings`).
+            notice: _,
         } => {
             let namer = Namer(names);
             let of_artifacts = artifact_lists(artifacts, &namer);

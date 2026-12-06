@@ -164,7 +164,7 @@ fn the_gate_is_the_fold_of_each_documents_holding() {
         .cannot_tell(&file_space(), "tests/b.rs", "the tree is not mounted");
 
     let report = block_on(app.stale()).unwrap();
-    let loaded = block_on(load(app.ports())).unwrap();
+    let loaded = block_on(load(app.ports())).unwrap().answer;
     let assessment = loaded.assess(&Listings::NotAsked);
     let holdings: BTreeMap<DocId, Holding> = assessment
         .standings()

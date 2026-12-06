@@ -15,7 +15,7 @@
 //!
 //! | ask | answer for a space with no adapter |
 //! |---|---|
-//! | [`resolve`](ArtifactSource::resolve) | cannot tell, each name, with why |
+//! | [`resolve`](ArtifactSource::resolve) | cannot tell, each name, with why; nothing told beside |
 //! | [`current`](ArtifactSource::current) | none |
 //! | [`renamed`](ArtifactSource::renamed) | the answer of [`NoPrefixes`] |
 //! | [`suggest`](MoveSource::suggest) | the answer of [`CannotSuggest`] |
@@ -39,6 +39,7 @@ use crate::domain::shelf::artifact::{
 use crate::domain::shelf::ledger::{GoneName, SpaceSuggestions};
 use crate::domain::shelf::placement::Placement;
 use crate::domain::shelf::schema::{BuiltinPresets, PresetName};
+use crate::domain::shelf::store::{Noticed, StoreAnswer, StoreNotice};
 
 use super::adapter::{
     AsyncVisit, CannotSuggest, ListWay, NoPrefixes, NoReadBack, PlacesWay, PrefixesWay,
@@ -189,14 +190,15 @@ impl<R: SpaceRegistry> Spaces<R> {
     }
 
     /// The content of an artifact of `space` at `address`, read back by the adapter of
-    /// the space: none when no adapter names the space, its adapter reads nothing back
-    /// ([`NoReadBack`]), or its store holds nothing at the address; an error when the
-    /// adapter could not ask its store.
+    /// the space: nothing kept when no adapter names the space, its adapter reads
+    /// nothing back ([`NoReadBack`]), or its store holds nothing at the address; the
+    /// adapter's answer as it gave it otherwise; an error when the adapter could not ask
+    /// its store.
     pub async fn read_back(
         &self,
         space: &Space,
         address: &ContentAddress,
-    ) -> Result<Option<Vec<u8>>, R::Error> {
+    ) -> Result<StoreAnswer<Vec<u8>>, R::Error> {
         match self.ask_reading(space, ReadBack { address }).await {
             Some(content) => content,
             None => Ok(NoReadBack::answer()),
@@ -219,22 +221,33 @@ impl<R: SpaceRegistry> ArtifactSource for Spaces<R> {
         self.interpretations.clone()
     }
 
-    async fn resolve(&self, side: Side, asks: &ArtifactAsks) -> Result<ArtifactReadings, R::Error> {
+    async fn resolve(
+        &self,
+        side: Side,
+        asks: &ArtifactAsks,
+    ) -> Result<Noticed<ArtifactReadings>, R::Error> {
         let mut readings = ArtifactReadings::new();
+        let mut notice = StoreNotice::Quiet;
         for (space, names) in asks.spaces() {
             let found = match self.ask_reading(space, Resolve { side, asks: names }).await {
                 Some(found) => found?,
                 None => {
                     let why = NonBlank::new(format!("no adapter offers the space `{space}`"))?;
-                    names
-                        .keys()
-                        .map(|name| (name.clone(), ArtifactReading::cannot_tell(why.clone())))
-                        .collect()
+                    Noticed::quiet(
+                        names
+                            .keys()
+                            .map(|name| (name.clone(), ArtifactReading::cannot_tell(why.clone())))
+                            .collect(),
+                    )
                 }
             };
-            readings.extend_space(space.clone(), found);
+            readings.extend_space(space.clone(), found.answer);
+            notice = notice.merge(found.notice);
         }
-        Ok(readings)
+        Ok(Noticed {
+            answer: readings,
+            notice,
+        })
     }
 
     fn renamed(&self, asks: &PrefixAsks, of: &PrefixMove) -> Result<PrefixAnswers, R::Error> {
@@ -276,10 +289,12 @@ impl<R: SpaceRegistry> ArtifactSource for Spaces<R> {
         side: Side,
         space: &Space,
         selection: &Selection,
-    ) -> Result<NameListing, R::Error> {
+    ) -> Result<Noticed<NameListing>, R::Error> {
         match self.ask_reading(space, ListNames { side, selection }).await {
             Some(listing) => listing,
-            None => Ok(NameListing::CannotList(NonBlank::from(NO_ADAPTER))),
+            None => Ok(Noticed::quiet(NameListing::CannotList(NonBlank::from(
+                NO_ADAPTER,
+            )))),
         }
     }
 
@@ -337,10 +352,10 @@ impl<R: SpaceRegistry> MoveSource for Spaces<R> {
         &self,
         space: &Space,
         gone: &[GoneName],
-    ) -> Result<SpaceSuggestions, R::Error> {
+    ) -> Result<Noticed<SpaceSuggestions>, R::Error> {
         match self.ask_reading(space, Suggest { gone }).await {
             Some(suggestions) => suggestions,
-            None => Ok(CannotSuggest::answer()),
+            None => Ok(Noticed::quiet(CannotSuggest::answer())),
         }
     }
 }
@@ -388,7 +403,7 @@ struct Resolve<'a> {
 }
 
 impl<E: Send> AsyncVisit<E> for Resolve<'_> {
-    type Output = Result<SpaceReadings, E>;
+    type Output = Result<Noticed<SpaceReadings>, E>;
 
     async fn visit<A: SpaceAdapter>(self, adapter: &A) -> Self::Output
     where
@@ -421,7 +436,7 @@ struct Suggest<'a> {
 }
 
 impl<E: Send> AsyncVisit<E> for Suggest<'_> {
-    type Output = Result<SpaceSuggestions, E>;
+    type Output = Result<Noticed<SpaceSuggestions>, E>;
 
     async fn visit<A: SpaceAdapter>(self, adapter: &A) -> Self::Output
     where
@@ -456,7 +471,7 @@ struct ListNames<'a> {
 }
 
 impl<E: Send> AsyncVisit<E> for ListNames<'_> {
-    type Output = Result<NameListing, E>;
+    type Output = Result<Noticed<NameListing>, E>;
 
     async fn visit<A: SpaceAdapter>(self, adapter: &A) -> Self::Output
     where
@@ -493,7 +508,7 @@ struct ReadBack<'a> {
 }
 
 impl<E: Send> AsyncVisit<E> for ReadBack<'_> {
-    type Output = Result<Option<Vec<u8>>, E>;
+    type Output = Result<StoreAnswer<Vec<u8>>, E>;
 
     async fn visit<A: SpaceAdapter>(self, adapter: &A) -> Self::Output
     where
@@ -504,6 +519,10 @@ impl<E: Send> AsyncVisit<E> for ReadBack<'_> {
             .map_err(E::from)
     }
 }
+
+#[cfg(test)]
+#[path = "dispatch_notice_tests.rs"]
+mod notice_tests;
 
 #[cfg(test)]
 mod tests {
@@ -518,15 +537,16 @@ mod tests {
     };
     use crate::domain::shelf::ledger::NameSuggestions;
     use crate::domain::shelf::schema::{PresetValues, Propagation};
+    use crate::domain::shelf::store::StoreRefusal;
 
     use super::super::fake_tests::{FakeError, block_on};
     use super::*;
 
-    fn space(text: &str) -> Space {
+    pub(super) fn space(text: &str) -> Space {
         Space::new(text).unwrap()
     }
 
-    fn name(text: &str) -> ArtifactName {
+    pub(super) fn name(text: &str) -> ArtifactName {
         ArtifactName::new(text).unwrap()
     }
 
@@ -579,10 +599,12 @@ mod tests {
     /// An adapter that answers every ask: a name is there with its text as content,
     /// every name is outside a prefix, no name moved, every address reads back, a
     /// selection takes the name "a.rs" (but for [`NOT_A_PATTERN`], which no selection is),
-    /// and a name lives in the file of its own text.
-    struct Answering {
+    /// and a name lives in the file of its own text. Its readings tell `notice`
+    /// beside them.
+    pub(super) struct Answering {
         space: &'static str,
         presets: Vec<(&'static str, Option<&'static str>)>,
+        notice: StoreNotice,
     }
 
     impl SpaceAdapter for Answering {
@@ -605,8 +627,15 @@ mod tests {
             InterpretationVersion::FIRST
         }
 
-        async fn resolve(&self, _: Side, asks: &SpaceAsks) -> Result<SpaceReadings, FakeError> {
-            Ok(there(asks))
+        async fn resolve(
+            &self,
+            _: Side,
+            asks: &SpaceAsks,
+        ) -> Result<Noticed<SpaceReadings>, FakeError> {
+            Ok(Noticed {
+                answer: there(asks),
+                notice: self.notice.clone(),
+            })
         }
 
         async fn current(
@@ -636,14 +665,14 @@ mod tests {
         async fn suggest(
             &self,
             _: &[GoneName],
-        ) -> Result<BTreeMap<ArtifactName, NameSuggestions>, FakeError> {
-            Ok(BTreeMap::new())
+        ) -> Result<Noticed<BTreeMap<ArtifactName, NameSuggestions>>, FakeError> {
+            Ok(Noticed::quiet(BTreeMap::new()))
         }
     }
 
     impl SpaceReadBack for Answering {
-        async fn read_back(&self, _: &ContentAddress) -> Result<Option<Vec<u8>>, FakeError> {
-            Ok(Some(b"kept".to_vec()))
+        async fn read_back(&self, _: &ContentAddress) -> Result<StoreAnswer<Vec<u8>>, FakeError> {
+            Ok(StoreAnswer::Found(b"kept".to_vec()))
         }
     }
 
@@ -657,11 +686,15 @@ mod tests {
             }
         }
 
-        async fn list(&self, _: Side, selection: &Selection) -> Result<NameListing, FakeError> {
-            Ok(match self.select(selection) {
+        async fn list(
+            &self,
+            _: Side,
+            selection: &Selection,
+        ) -> Result<Noticed<NameListing>, FakeError> {
+            Ok(Noticed::quiet(match self.select(selection) {
                 Ok(()) => NameListing::All(BTreeSet::from([name("a.rs")])),
                 Err(not) => NameListing::CannotList(not.why().clone()),
-            })
+            }))
         }
     }
 
@@ -693,7 +726,7 @@ mod tests {
 
     /// An adapter that names the not-answering type of each ask it may answer, and
     /// still has a way to answer each, which must never be called.
-    struct Silent;
+    pub(super) struct Silent;
 
     impl SpaceAdapter for Silent {
         type Error = FakeError;
@@ -715,8 +748,12 @@ mod tests {
             BuiltinPresets::new()
         }
 
-        async fn resolve(&self, _: Side, asks: &SpaceAsks) -> Result<SpaceReadings, FakeError> {
-            Ok(there(asks))
+        async fn resolve(
+            &self,
+            _: Side,
+            asks: &SpaceAsks,
+        ) -> Result<Noticed<SpaceReadings>, FakeError> {
+            Ok(Noticed::quiet(there(asks)))
         }
 
         async fn current(&self, _: Side, _: &ArtifactName) -> Result<Option<Vec<u8>>, FakeError> {
@@ -738,13 +775,13 @@ mod tests {
         async fn suggest(
             &self,
             _: &[GoneName],
-        ) -> Result<BTreeMap<ArtifactName, NameSuggestions>, FakeError> {
+        ) -> Result<Noticed<BTreeMap<ArtifactName, NameSuggestions>>, FakeError> {
             panic!("an adapter that names CannotSuggest is asked to suggest")
         }
     }
 
     impl SpaceReadBack for Silent {
-        async fn read_back(&self, _: &ContentAddress) -> Result<Option<Vec<u8>>, FakeError> {
+        async fn read_back(&self, _: &ContentAddress) -> Result<StoreAnswer<Vec<u8>>, FakeError> {
             panic!("an adapter that names NoReadBack is asked to read back")
         }
     }
@@ -754,7 +791,7 @@ mod tests {
             panic!("an adapter that names CannotList is asked whether it reads a selection")
         }
 
-        async fn list(&self, _: Side, _: &Selection) -> Result<NameListing, FakeError> {
+        async fn list(&self, _: Side, _: &Selection) -> Result<Noticed<NameListing>, FakeError> {
             panic!("an adapter that names CannotList is asked to list")
         }
     }
@@ -770,14 +807,14 @@ mod tests {
     }
 
     /// One adapter of the fake registry.
-    enum Fake {
+    pub(super) enum Fake {
         Answering(Answering),
         Silent(Silent),
     }
 
     /// Why the fake registry failed: an adapter's error, or a reason of the dispatch.
     #[derive(Debug, thiserror::Error)]
-    enum Fault {
+    pub(super) enum Fault {
         #[error(transparent)]
         Adapter(#[from] FakeError),
         #[error(transparent)]
@@ -785,7 +822,7 @@ mod tests {
     }
 
     /// The fake registry: the adapters in a list, and the two matches.
-    struct Registry(Vec<Fake>);
+    pub(super) struct Registry(Vec<Fake>);
 
     impl SpaceRegistry for Registry {
         type Error = Fault;
@@ -809,14 +846,32 @@ mod tests {
         }
     }
 
-    fn answering(space: &'static str, presets: &[(&'static str, Option<&'static str>)]) -> Fake {
+    pub(super) fn answering(
+        space: &'static str,
+        presets: &[(&'static str, Option<&'static str>)],
+    ) -> Fake {
         Fake::Answering(Answering {
             space,
             presets: presets.to_vec(),
+            notice: StoreNotice::Quiet,
         })
     }
 
-    fn dispatch(adapters: Vec<Fake>) -> Spaces<Registry> {
+    /// An adapter that answers as [`answering`] and tells that its store refused, in
+    /// `said`, beside every reading.
+    pub(super) fn refusing(space: &'static str, said: &str) -> Fake {
+        Fake::Answering(Answering {
+            space,
+            presets: Vec::new(),
+            notice: refusal(said),
+        })
+    }
+
+    pub(super) fn refusal(said: &str) -> StoreNotice {
+        StoreNotice::Refused(StoreRefusal::new(NonBlank::new(said).unwrap()))
+    }
+
+    pub(super) fn dispatch(adapters: Vec<Fake>) -> Spaces<Registry> {
         Spaces::new(Registry(adapters)).unwrap()
     }
 
@@ -864,7 +919,7 @@ mod tests {
         let mut asks = ArtifactAsks::new();
         asks.ask(space("file"), name("a.rs"), Comparison::Bytes);
         asks.ask(other.clone(), name("a.rs"), Comparison::Bytes);
-        let found = block_on(spaces.resolve(Side::After, &asks)).unwrap();
+        let found = block_on(spaces.resolve(Side::After, &asks)).unwrap().answer;
         assert!(
             found
                 .get(&space("file"), &name("a.rs"))
@@ -882,11 +937,11 @@ mod tests {
         assert_eq!(block_on(spaces.current(Side::After, &key)).unwrap(), None);
         assert_eq!(
             block_on(spaces.suggest(&other, &[])).unwrap(),
-            SpaceSuggestions::CannotSuggest
+            Noticed::quiet(SpaceSuggestions::CannotSuggest)
         );
         assert_eq!(
             block_on(spaces.read_back(&other, &address())).unwrap(),
-            None
+            StoreAnswer::NotKept
         );
         let why = NonBlank::new("no adapter offers the space").unwrap();
         assert_eq!(
@@ -895,7 +950,7 @@ mod tests {
         );
         assert_eq!(
             block_on(spaces.list(Side::After, &other, &selecting("*.rs"))).unwrap(),
-            NameListing::CannotList(why)
+            Noticed::quiet(NameListing::CannotList(why))
         );
         let placed = block_on(spaces.places(
             Side::After,
@@ -934,11 +989,11 @@ mod tests {
         );
         assert_eq!(
             block_on(spaces.suggest(&file, &[])).unwrap(),
-            SpaceSuggestions::Suggested(BTreeMap::new())
+            Noticed::quiet(SpaceSuggestions::Suggested(BTreeMap::new()))
         );
         assert_eq!(
             block_on(spaces.read_back(&file, &address())).unwrap(),
-            Some(b"kept".to_vec())
+            StoreAnswer::Found(b"kept".to_vec())
         );
         assert_eq!(
             spaces.select(&file, &selecting("*.rs")).unwrap(),
@@ -950,7 +1005,7 @@ mod tests {
         );
         assert_eq!(
             block_on(spaces.list(Side::After, &file, &selecting("*.rs"))).unwrap(),
-            NameListing::All(BTreeSet::from([name("a.rs")]))
+            Noticed::quiet(NameListing::All(BTreeSet::from([name("a.rs")])))
         );
         assert_eq!(
             block_on(spaces.places(Side::After, &BTreeSet::from([key.clone()]))).unwrap(),
@@ -972,11 +1027,11 @@ mod tests {
         assert_eq!(answers.renamed(&quiet, &name("a")), None);
         assert_eq!(
             block_on(spaces.suggest(&quiet, &[])).unwrap(),
-            SpaceSuggestions::CannotSuggest
+            Noticed::quiet(SpaceSuggestions::CannotSuggest)
         );
         assert_eq!(
             block_on(spaces.read_back(&quiet, &address())).unwrap(),
-            None
+            StoreAnswer::NotKept
         );
         // The fixed answers of the not-answering type, with no call of the adapter.
         assert_eq!(
@@ -985,7 +1040,7 @@ mod tests {
         );
         assert_eq!(
             block_on(spaces.list(Side::After, &quiet, &selecting("*.rs"))).unwrap(),
-            CannotList::listing()
+            Noticed::quiet(CannotList::listing())
         );
         let names = BTreeSet::from([name("a")]);
         let key = ArtifactKey::new(quiet.clone(), name("a"));
@@ -996,7 +1051,7 @@ mod tests {
         // The asks every adapter answers still reach it.
         let mut asks = ArtifactAsks::new();
         asks.ask(quiet.clone(), name("a"), Comparison::Bytes);
-        let found = block_on(spaces.resolve(Side::After, &asks)).unwrap();
+        let found = block_on(spaces.resolve(Side::After, &asks)).unwrap().answer;
         assert!(found.get(&quiet, &name("a")).unwrap().is_present());
     }
 

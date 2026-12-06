@@ -21,6 +21,7 @@ use whyshelf_core::domain::shelf::artifact::{
     ArtifactName, ArtifactReading, ListingPart, NameListing, PartRead, Selection, SpaceAsks,
     SpaceReadings, Untold,
 };
+use whyshelf_core::domain::shelf::store::{Noticed, StoreAnswer, StoreNotice, StoreRefusal};
 
 use super::super::super::state::paths::{
     DirNames, Followed, Leave, follow, look_through, look_through_links, named_as_written,
@@ -39,9 +40,12 @@ impl FileSpace {
     /// content can be read back, no file, or cannot tell (a link out of the root, a
     /// file too large or that cannot be read, a kind of file that is neither a file, a
     /// directory nor a link). Every name asked about has an answer: an error is for
-    /// Git, which is asked once for every file.
+    /// Git, which is asked once for every file. The readings alone: what the store of
+    /// content by address told beside them (an address held back, a store that cannot
+    /// be read) is dropped here, and is told through the adapter's `resolve`
+    /// ([`SpaceAdapter`](whyshelf_core::app::shelf::SpaceAdapter)).
     pub async fn resolve(&self, asks: &SpaceAsks) -> Result<SpaceReadings, ArtifactError> {
-        self.resolve_at(Side::After, asks).await
+        Ok(self.resolve_at(Side::After, asks).await?.answer)
     }
 
     /// The bytes of the file a name is, as the project is ([`Side::After`]): the bytes
@@ -53,9 +57,12 @@ impl FileSpace {
 
     /// The files a selection takes that are there, as the project is ([`Side::After`]),
     /// or why no listing can be made, by the rules on the module page ("Listing the
-    /// names of a selection").
+    /// names of a selection"). The listing alone: the store's refusal, when Git cannot
+    /// read the repository to list them, is dropped here (the listing's why says it)
+    /// and is told through the adapter's `list`
+    /// ([`NameList`](whyshelf_core::app::shelf::NameList)).
     pub async fn list(&self, selection: &Selection) -> Result<NameListing, ArtifactError> {
-        self.list_at(Side::After, selection).await
+        Ok(self.list_at(Side::After, selection).await?.answer)
     }
 
     /// [`resolve`](Self::resolve), at `side`.
@@ -63,7 +70,7 @@ impl FileSpace {
         &self,
         side: Side,
         asks: &SpaceAsks,
-    ) -> Result<SpaceReadings, ArtifactError> {
+    ) -> Result<Noticed<SpaceReadings>, ArtifactError> {
         self.state.reads(side)?;
         let mut readings = SpaceReadings::new();
         let mut present = Vec::new();
@@ -110,17 +117,26 @@ impl FileSpace {
             readings.insert(name.clone(), reading);
         }
         let paths: BTreeSet<RelPath> = present.iter().map(|(_, path)| path.clone()).collect();
+        let mut notice = StoreNotice::Quiet;
         if !paths.is_empty() {
-            let addresses = self.state.addresses(side, &paths).await?;
-            for (name, path) in &present {
-                if let (Some(reading), Some(address)) =
-                    (readings.get_mut(*name), addresses.get(path))
-                {
-                    reading.set_address(address.clone());
+            // Nothing kept, held back, or refused: no reading has an address, and the
+            // last two are what the run tells.
+            let answer = self.state.addresses(side, &paths).await?;
+            notice = answer.notice();
+            if let StoreAnswer::Found(addresses) = answer {
+                for (name, path) in &present {
+                    if let (Some(reading), Some(address)) =
+                        (readings.get_mut(*name), addresses.get(path))
+                    {
+                        reading.set_address(address.clone());
+                    }
                 }
             }
         }
-        Ok(readings)
+        Ok(Noticed {
+            answer: readings,
+            notice,
+        })
     }
 
     /// [`current`](Self::current), at `side`.
@@ -146,15 +162,17 @@ impl FileSpace {
     /// page, "Listing the names of a selection"), or why no listing can be made: a text
     /// of the selection that is no pattern, a project outside a Git repository, a Git
     /// that cannot list. Those are told as [`NameListing::CannotList`], never as an
-    /// error; an error is for the reading of the state that stops the whole ask.
+    /// error; an error is for the reading of the state that stops the whole ask. Where
+    /// Git cannot read the repository, the listing says so with Git's words
+    /// ([`refused_listing`]), and the refusal is told beside it.
     pub(super) async fn list_at(
         &self,
         side: Side,
         selection: &Selection,
-    ) -> Result<NameListing, ArtifactError> {
+    ) -> Result<Noticed<NameListing>, ArtifactError> {
         let chosen = match FileSelection::read(selection) {
             Ok(chosen) => chosen,
-            Err(not) => return Ok(NameListing::CannotList(not.why().clone())),
+            Err(not) => return Ok(Noticed::quiet(NameListing::CannotList(not.why().clone()))),
         };
         let takes = |path: &RelPath| {
             if !chosen.takes(path.as_str()) {
@@ -167,7 +185,8 @@ impl FileSpace {
         };
         let most = Some(self.lister.limits().names);
         let (found, causes) = match self.lister.taken(side, takes, most).await? {
-            Taken::CannotList(why) => return Ok(NameListing::CannotList(why)),
+            Taken::CannotList(why) => return Ok(Noticed::quiet(NameListing::CannotList(why))),
+            Taken::Refused(refusal) => return Ok(refused_listing(refusal)),
             Taken::All(found) => (found, Vec::new()),
             Taken::Some { found, short } => (
                 found,
@@ -175,7 +194,24 @@ impl FileSpace {
             ),
         };
         // A file is listed whole, or not at all: this space has no part.
-        listing(found.into_iter().collect(), causes, Vec::new()).map_err(ArtifactError::Reason)
+        listing(found.into_iter().collect(), causes, Vec::new())
+            .map(Noticed::quiet)
+            .map_err(ArtifactError::Reason)
+    }
+}
+
+/// The listing where Git is there and cannot read the repository: none, with Git's
+/// words, and the refusal told beside it. The one place its sentence is written, for
+/// every adapter whose listing is the state's ([`Lister::taken`]).
+pub(in super::super) fn refused_listing(refusal: StoreRefusal) -> Noticed<NameListing> {
+    let why = NonBlank::new(format!(
+        "the files of the project cannot be listed: git cannot read the repository: {}",
+        refusal.said()
+    ))
+    .unwrap_or_else(|_| refusal.said().clone());
+    Noticed {
+        answer: NameListing::CannotList(why),
+        notice: StoreNotice::Refused(refusal),
     }
 }
 
@@ -204,6 +240,8 @@ pub(in super::super) enum Taken<T> {
     /// The state cannot list the files (outside a repository, a Git that cannot be
     /// run), with its why as it gives it.
     CannotList(NonBlank),
+    /// The store that lists the files is there and cannot be read, in its words.
+    Refused(StoreRefusal),
 }
 
 /// What kept a listing of files from being all of them.
@@ -293,6 +331,7 @@ impl Lister {
             TreeFiles::All(files) => (files, None),
             TreeFiles::Cut { names, why } => (names, Some(why)),
             TreeFiles::CannotList(why) => return Ok(Taken::CannotList(why)),
+            TreeFiles::Refused(refusal) => return Ok(Taken::Refused(refusal)),
         };
         let mut found = Vec::new();
         let mut past = None;

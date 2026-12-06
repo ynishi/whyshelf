@@ -22,7 +22,7 @@ fn rel(text: &str) -> RelPath {
 }
 
 /// Whether `git` can be run here; a case that needs it passes without it.
-async fn git_runs() -> bool {
+pub(super) async fn git_runs() -> bool {
     tokio::process::Command::new("git")
         .arg("--version")
         .output()
@@ -32,16 +32,16 @@ async fn git_runs() -> bool {
 
 /// A place apart for one test: the project's root `root` (a directory under it, not
 /// yet a repository), and the environment every Git of the test runs with.
-struct Isolated {
-    tmp: tempfile::TempDir,
-    root: PathBuf,
-    env: Vec<(String, String)>,
+pub(super) struct Isolated {
+    pub(super) tmp: tempfile::TempDir,
+    pub(super) root: PathBuf,
+    pub(super) env: Vec<(String, String)>,
 }
 
 /// The place apart: a global configuration whose excludes file is an empty one of the
 /// test's, no system configuration, a home and a configuration directory of the
 /// test's, and no repository looked for above the place.
-async fn isolated_git() -> Isolated {
+pub(super) async fn isolated_git() -> Isolated {
     let tmp = tempfile::tempdir().unwrap();
     let base = tmp.path().to_path_buf();
     let no_ignore = base.join("no-ignore");
@@ -66,7 +66,7 @@ async fn isolated_git() -> Isolated {
 }
 
 impl Isolated {
-    fn env(&self) -> Vec<(&str, &str)> {
+    pub(super) fn env(&self) -> Vec<(&str, &str)> {
         self.env
             .iter()
             .map(|(k, v)| (k.as_str(), v.as_str()))
@@ -74,17 +74,17 @@ impl Isolated {
     }
 
     /// The adapter's Git at `root`.
-    fn git_at(&self, root: &Path) -> Git {
+    pub(super) fn git_at(&self, root: &Path) -> Git {
         Git::new(root.to_path_buf()).with_env(&self.env())
     }
 
     /// The adapter's Git at the project's root.
-    fn git(&self) -> Git {
+    pub(super) fn git(&self) -> Git {
         self.git_at(&self.root)
     }
 
     /// What the version control leaves out of the project at `root`, asked of `git`.
-    fn sharing_at(&self, root: &Path, git: Git) -> GitSharing {
+    pub(super) fn sharing_at(&self, root: &Path, git: Git) -> GitSharing {
         GitSharing::on(
             ProjectTree::files(FileStates::new(root.to_path_buf())),
             git,
@@ -93,13 +93,13 @@ impl Isolated {
         )
     }
 
-    fn sharing(&self) -> GitSharing {
+    pub(super) fn sharing(&self) -> GitSharing {
         self.sharing_at(&self.root, self.git())
     }
 
     /// Git run on `dir` for the fixture, with no `GIT_*` variable of the caller and
     /// the test's environment: its stdout. It must succeed.
-    async fn run(&self, dir: &Path, args: &[&str]) -> String {
+    pub(super) async fn run(&self, dir: &Path, args: &[&str]) -> String {
         let mut command = tokio::process::Command::new("git");
         for (name, _) in std::env::vars_os() {
             if name.to_string_lossy().starts_with("GIT_") {
@@ -121,7 +121,7 @@ impl Isolated {
     }
 
     /// A repository at the project's root.
-    async fn init(&self) {
+    pub(super) async fn init(&self) {
         self.run(&self.root, &["init", "-q"]).await;
     }
 
@@ -142,7 +142,7 @@ impl Isolated {
     }
 
     /// `text` written at `at` under the project's root, its directories made.
-    async fn write(&self, at: &str, text: &str) {
+    pub(super) async fn write(&self, at: &str, text: &str) {
         write_at(&self.root, at, text).await;
     }
 }
@@ -182,7 +182,7 @@ async fn real_git() -> Option<PathBuf> {
 
 /// A script at `dir` that stands in for Git: `body` after the line of the shell.
 #[cfg(unix)]
-async fn stand_in(dir: &Path, body: &str) -> PathBuf {
+pub(super) async fn stand_in(dir: &Path, body: &str) -> PathBuf {
     use std::os::unix::fs::PermissionsExt;
     let script = dir.join("git-stand-in");
     tokio::fs::write(&script, format!("#!/bin/sh\n{body}"))
@@ -305,7 +305,7 @@ async fn inside_the_git_dir_is_unasked_not_a_repository() {
 
 /// A `.git` file naming a directory that is not there: Git says it is no repository,
 /// without the words of a search that found none.
-async fn broken_gitdir(iso: &Isolated) {
+pub(super) async fn broken_gitdir(iso: &Isolated) {
     let nowhere = iso.tmp.path().join("nowhere");
     iso.write(".git", &format!("gitdir: {}\n", nowhere.display()))
         .await;

@@ -1,0 +1,161 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:bb5834616626cf0d1638449470813b441fd54119eb2ba21f5d98e3b9ae81ee1f",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::the_commands_after_init_parse_and_are_the_ones_meant",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a52a4184f1721a16ec2862cb08d823e22fb9ab60183a3bd4d1f1896d6a912ee6",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_book_directory_that_is_no_directory_is_in_the_way_though_no_document_goes_there",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c70578f8447f73f83ec651bf5e29550e5dedfb95b66b8ee5aa4751a474254d4f",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_declaration_in_the_way_refuses_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:018f1f2815a6a1bce78811c32274abbc9c08cc87b0e80fc4e8b8b5014062a54d",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_declaration_that_is_not_sound_is_refused_before_anything_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:191e90d4707652cca355176423feff323d45add7470a800a7b6de0b95ed5f9df",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_document_its_book_refuses_is_refused_before_anything_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6be033a300027cbc292796a6e62417b5db27a87a1524d75eef8a4ef13a4c0196",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_document_path_in_the_way_refuses_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7557b233817a6328654d9071d944dd9593330df9fe13ea6fa8f82940dd8bcc1b",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_file_that_appears_before_its_write_is_a_request_error_part_way",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9198142e5bff8f2168c8a314b806c80a8b8bbcf0e8a9f3605db165d717271c5c",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_parent_that_is_no_directory_is_in_the_way_and_named",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:993b2e143b5a750f6ac6c48e0e0f0f79b51ebdba47071c28ee997e7a739b1f8f",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_text_that_is_no_declaration_is_refused_before_anything_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1f4d60f299d44484b6636f912cae9d0977055893d349d3f6201d07f03fea26aa",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_write_that_fails_part_way_says_what_was_written_and_what_was_not",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:82ce568368c21458c5b1a7d07069d2ebd7497499846d1d7c9586bde1efc44e09",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::every_file_elsewhere_in_a_book_that_writes_a_key_is_named_and_nothing_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:adbb8489e0c4e846b957eb426e4807f9bb672108764d7590be8c69f16a8802a4",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::everything_in_the_way_is_named_the_declaration_first",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:57f8c81d2e7e9c388c20684044191900778b2247271760c29351c1d14b01b16d",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::init_with_no_document_writes_the_declaration_alone",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4344f7000a950d9bb951e2127c513e755ddf27e6f83f4b86487d99d0cf521ba9",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::init_writes_the_declaration_and_then_each_document_linked_to_the_one_before",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "4d92db33e38617bd5254f7448a6369595c18612a",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d2635da08b0134817369f20e89c4a9abea941e1be1b8e19ed47e61ce346271a7",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/create.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "379cf38173bf406090c9bf9e93b12417f5a8e657",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:a63ee924f04e7348a29ca7f919d02a04f895666803a466f6b893b10fb3d88b16",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init/tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796539705009,
+  "expires": null,
+  "frame": [
+    {
+      "address": "652117b2bcbaf65e10b97f61d197b37a8286b644",
+      "hash": "sha256:f684b6ce8347df2fed8cf21d7aecc2d348ec47a54050e7a404e27880493f319d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "61"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c9b4-0443-7020-ab73-b9e48af448eb"
+    }
+  ],
+  "id": "01a24a1c-ea21-7649-a041-de51c93808e6",
+  "kind": "decision",
+  "reason": "For #261: the files these approvals pin changed only by the #261 change (the Git adapter and its readers, the ports and use cases that now carry the notice, the CLI warnings, DEC-132's paragraph on the reading commands, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "3264166d3861a2350bb755966cd196e9ab1102f6",
+  "seen": "sha256:aaa47885532206abc54bafb434edf588ef181933dced685e17103d255ec54e5a",
+  "seen_address": "658e268c9b05fbe7a22e1997903fa56b62548296",
+  "subject": "01a1c9b4-060d-759a-83f7-41d99d7c5f62",
+  "v": 1,
+  "verb": "approve"
+}

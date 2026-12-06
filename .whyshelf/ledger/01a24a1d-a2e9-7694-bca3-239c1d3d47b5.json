@@ -1,0 +1,126 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:ec5c55e28bfcde9e8d3a787294df544be34059e785d993f6e0003dbdcbd5297d",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/doctor_tests.rs::a_file_named_whole_that_never_changed_under_an_approval_made_again_is_told_without_the_cost",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:11e8c19acb9282b943fedd23faccde75b8b5d008ada0fca83cdee9a9989b9b35",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/doctor_tests.rs::a_kind_of_exactly_twenty_is_not_cut_and_a_root_that_is_no_text_gives_no_command",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:54f63f18f629f08570ff0a2312b91198fd89ba847fbc54073a32c70021ce3368",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/doctor_tests.rs::all_shows_every_finding_and_cuts_none",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f4d7ff85a0ae62f3cc2fef725af69ecc20ddba83224bf445ccf53dc23e1e4802",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/doctor_tests.rs::the_text_says_what_was_cut_of_each_kind_by_the_word_of_its_tag",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9a2995e684c948b10c624aee4d0daa7c4eb9c8db8099b5fed53f16ca31d6a7d4",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/doctor_tests.rs::the_word_of_each_kind_is_the_kind_its_finding_is_written_with",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:65826d32f4b857437100202784610d49e845d305db134866589d5bdfa1b027fb",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/doctor_tests.rs::twenty_one_findings_of_a_kind_show_twenty_with_a_total_of_twenty_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4e05bf1e99d64b5ae7500da3d5ec2073c23ee3c2c3c3f40097d173c0732fe0aa",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::the_commands_of_each_finding_of_doctor_parse_and_none_when_the_root_is_no_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0d5173dabcc35a85839cda6d783f7bfb6a7f231091cf9e40fa8db72411b14c1d",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/doctor_tests.rs::a_part_the_cover_lists_and_takes_whole_through_the_link_that_names_it_is_not_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d06d69e3b104156775eb4ee1fd51604d7db6a0afc4871fe2868cdbc3fc952e27",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/doctor_tests.rs::a_shelf_held_at_a_cost_tells_each_sign_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f5670bf498d403df1dda699b7ae9cd0848a9a401e1c58bcfc3510bb978c90c26",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/doctor_tests.rs::a_shelf_that_names_its_tests_by_function_tells_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:945b6e64e76fca1b51082a8a19a0a414bae53076c6955fdfc092ba0f7baacf56",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/doctor_tests.rs::a_space_that_reads_no_selection_is_named_and_asked_about_no_file",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "5ea5250eb7fe05d213f42a533db352c3341495c2",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:8ed934db6a130bf66d1179c91088d60d7e2ddd675418d52bd215cf087615056d",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/output/doctor.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796539705009,
+  "expires": null,
+  "frame": [
+    {
+      "address": "86c5f2c9890bea7995b7a1bb2ca13f32a82d5711",
+      "hash": "sha256:e273173b5d25803c38e17a5314bdc08e2e61feb8070c25c6c1832ec49ec301e7",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "126"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b30-4102-7232-8b03-6d2e3f4a5b03"
+    }
+  ],
+  "id": "01a24a1d-a2e9-7694-bca3-239c1d3d47b5",
+  "kind": "decision",
+  "reason": "For #261: the files these approvals pin changed only by the #261 change (the Git adapter and its readers, the ports and use cases that now carry the notice, the CLI warnings, DEC-132's paragraph on the reading commands, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "3264166d3861a2350bb755966cd196e9ab1102f6",
+  "seen": "sha256:849fbd55f3e82e7a709092a9ae53b0edfcbff18db6f6969a2ef9fed762d480ba",
+  "seen_address": "cf67fe093bbb5ec7261095fa22ef0be25bd53c8f",
+  "subject": "01a24b30-4104-7232-8b05-6d2e3f4a5b05",
+  "v": 1,
+  "verb": "approve"
+}

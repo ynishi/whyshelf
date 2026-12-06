@@ -1,0 +1,49 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:1200ddbd530977d396fa01bf0a7fa02b55faa7312bc834f6728898a8184f7b99",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/git_unreadable.rs::in_a_repository_git_cannot_read_reading_commands_tell_it_once_and_answer_as_before",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:372aaec88246b409bcce841b099fbbdba20f1fa376fd479c2ec80d5ab5e11c7d",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/git_unreadable.rs::outside_a_repository_no_warning_is_written",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796539686087,
+  "expires": null,
+  "frame": [
+    {
+      "address": "2df66dbbf6e1a7a2a46813b107f269d6aed5a79f",
+      "hash": "sha256:a4ffe7530bcb2082023b015176622cb77c0c14c675e866929d6fffceb4fe5a43",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "133"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2f261-0000-7000-8000-000000000133"
+    }
+  ],
+  "id": "01a24a1c-633b-7738-955a-b94dab479df4",
+  "kind": "decision",
+  "reason": "For #261: the reading commands tell once, on stderr with Git's words, when Git is there and cannot read the repository or an object in it, and answer as before; reviewed against the code by an independent design review (no anti-pattern at its last round), an architecture check (no violation) and a code review whose findings were fixed, with fmt, clippy, rustdoc and every test passing",
+  "revision": "3264166d3861a2350bb755966cd196e9ab1102f6",
+  "seen": "sha256:59043f1ceed6a0b7f2586291432fb19e2f9b407fb50005df62cf2715206089ce",
+  "seen_address": "c9075ad1a5446a155f0dde616bb043d27085b28a",
+  "subject": "01a2f261-0000-7000-8000-000000000180",
+  "v": 1,
+  "verb": "approve"
+}

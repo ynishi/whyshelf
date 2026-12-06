@@ -528,7 +528,10 @@ async fn neither_side_reads_what_the_system_resolves() {
             states.list_outside(side, &rel("up")).await.unwrap(),
             DirListing::NotADir(NotADir::Untold(Untold::Said(LEAVES.into())))
         );
-        assert!(states.addresses(side, &names).await.unwrap().is_empty());
+        assert!(matches!(
+            states.addresses(side, &names).await.unwrap(),
+            whyshelf_core::domain::shelf::store::StoreAnswer::NotKept
+        ));
     }
     assert_eq!(states.system_read(), SystemRead::Untold(leaves_untold()));
 }
@@ -601,6 +604,7 @@ async fn the_docs_a_commit_holds_are_held_against_the_sources_of_that_commit() {
         )
         .await
         .unwrap()
+        .answer
     };
     let found = read(ProjectTree::git(open(&r.repo, "HEAD", head()).await)).await;
     assert!(found[&item].is_present(), "{:?}", found[&item]);
@@ -760,7 +764,8 @@ async fn the_spaces_read_a_run_through_git() {
     let file = FileSpace::on(tree.clone(), r.repo.clone());
     let found = SpaceAdapter::resolve(&file, Side::Before, &asks(&["a.txt"], Comparison::Bytes))
         .await
-        .unwrap();
+        .unwrap()
+        .answer;
     assert_eq!(
         found[&ArtifactName::new("a.txt").unwrap()].state(&Comparison::Bytes),
         ArtifactState::Present(Comparison::Bytes.fingerprint(b"one\n"))
@@ -772,7 +777,8 @@ async fn the_spaces_read_a_run_through_git() {
         &asks(&["src/t.rs::top"], Comparison::Bytes),
     )
     .await
-    .unwrap();
+    .unwrap()
+    .answer;
     assert!(found[&ArtifactName::new("src/t.rs::top").unwrap()].is_present());
     let js = JsTestSpace::on(tree.clone());
     let found = SpaceAdapter::resolve(
@@ -781,7 +787,8 @@ async fn the_spaces_read_a_run_through_git() {
         &asks(&["web/a.test.ts::one"], Comparison::Bytes),
     )
     .await
-    .unwrap();
+    .unwrap()
+    .answer;
     assert!(found[&ArtifactName::new("web/a.test.ts::one").unwrap()].is_present());
     let py = PyTestSpace::on(tree.clone());
     let found = SpaceAdapter::resolve(
@@ -790,7 +797,8 @@ async fn the_spaces_read_a_run_through_git() {
         &asks(&["py/test_a.py::test_one"], Comparison::Bytes),
     )
     .await
-    .unwrap();
+    .unwrap()
+    .answer;
     assert!(found[&ArtifactName::new("py/test_a.py::test_one").unwrap()].is_present());
 
     // The built docs: none in a commit (nothing is built there), and none outside it
@@ -803,7 +811,8 @@ async fn the_spaces_read_a_run_through_git() {
         &asks(&["demo::Shelf"], Comparison::Presence),
     )
     .await
-    .unwrap();
+    .unwrap()
+    .answer;
     let why = untold_why(&found[&item]);
     assert_ne!(why, NonBlank::from(LEAVES).as_str());
     let outside = RustItemSpace::on(tree, Some(r.repo.join("target")));
@@ -813,6 +822,7 @@ async fn the_spaces_read_a_run_through_git() {
         &asks(&["demo::Shelf"], Comparison::Presence),
     )
     .await
-    .unwrap();
+    .unwrap()
+    .answer;
     assert_eq!(untold_why(&found[&item]), NonBlank::from(LEAVES).as_str());
 }

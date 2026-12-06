@@ -26,6 +26,7 @@ use crate::domain::shelf::artifact::{ArtifactReadings, Listings};
 use crate::domain::shelf::ledger::PinnedNames;
 #[cfg(doc)]
 use crate::domain::shelf::ledger::{GoneNames, MoveSuggestions};
+use crate::domain::shelf::store::Noticed;
 
 use super::ShelfApp;
 use super::error::ShelfError;
@@ -52,11 +53,14 @@ impl<P: ShelfRead> ShelfApp<P> {
     /// none. Nothing is declared: a person reads the answer and runs `judge moved`. A
     /// port that fails is the error of the use case.
     pub async fn moves(&self) -> Result<MovesReport, ShelfError> {
-        let loaded = load(&self.ports).await?;
+        let Noticed {
+            answer: loaded,
+            mut notice,
+        } = load(&self.ports).await?;
         let pinned = PinnedNames::of(&loaded.ledger);
         let asks = pinned.asks();
         let readings = if asks.is_empty() {
-            ArtifactReadings::new()
+            Noticed::quiet(ArtifactReadings::new())
         } else {
             self.ports
                 .artifacts()
@@ -64,7 +68,8 @@ impl<P: ShelfRead> ShelfApp<P> {
                 .await
                 .map_err(port(ShelfPort::Artifacts))?
         };
-        let gone = pinned.gone(&readings);
+        notice = notice.merge(readings.notice);
+        let gone = pinned.gone(&readings.answer);
         let mut answers = BTreeMap::new();
         for (space, names) in gone.spaces() {
             let answer = self
@@ -73,11 +78,14 @@ impl<P: ShelfRead> ShelfApp<P> {
                 .suggest(space, &names)
                 .await
                 .map_err(port(ShelfPort::Moves))?;
-            answers.insert(space.clone(), answer);
+            notice = notice.merge(answer.notice);
+            answers.insert(space.clone(), answer.answer);
         }
         let mut suggestions = gone.suggest(answers);
         let trials = suggestions.prefix_trials();
-        for tried in self.frame_prefixes(&pinned, &trials).await? {
+        let tried = self.frame_prefixes(&pinned, &trials).await?;
+        notice = notice.merge(tried.notice);
+        for tried in tried.answer {
             suggestions.offer(tried.of, tried.framed, tried.not_asked);
         }
         let assessment = loaded.assess(&Listings::NotAsked);
@@ -89,6 +97,7 @@ impl<P: ShelfRead> ShelfApp<P> {
             suggestions,
             names: loaded.names(),
             health: view.health(),
+            notice,
         })
     }
 }

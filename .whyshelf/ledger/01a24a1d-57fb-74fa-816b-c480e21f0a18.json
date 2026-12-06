@@ -1,0 +1,239 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:2255e5545c7534c02d34bfdcc25344a5a89601e5e752515806566c4b0533dd1a",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/cause_tests.rs::an_exemption_of_a_document_decided_against_is_told_the_same_whichever_decision",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e6552d1920704e3d991dfeff7634444718fbcd509ef0a8ed6de58e75013c4fc4",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::a_hold_the_runs_own_approval_makes_is_not_foreseen",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:af73e46b5aadb786bdb161c02a67b4f6aa90bfffbea4865fd2b643be71e5fef5",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::an_upstream_the_frame_refuses_does_not_end_the_search_for_one_that_holds_back",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e155b3ead284e6bd4e4f497fbae22c82b10c9096d090d54beba8a816e6c0877c",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::what_a_run_is_foreseen_to_approve_again_on_a_deprecated_upstream_is_what_it_approves",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0b34305b4ae965ea7927ca2f6e4de55b29b282fdd0f2fd8098f9f77a6230539f",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::what_a_run_is_foreseen_to_approve_again_on_an_artifact_not_told_is_what_it_approves",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5f25b53e4ddc36f190985b16b1b6fbf41e3a47ec950c6ec39d69a1195091e5be",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/tests.rs::a_cycle_an_approval_would_close_among_the_frames_is_not_foreseen",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:54739674628f72f4f2350f257cf24a6eb21d8a6570a2e619c1b5f33f7b061ce8",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/tests.rs::a_new_approval_may_stand_on_an_upstream_unless_a_decision_against_it_stands",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:80e88bef0064f3d6d8fee7e37db8e9812da4df81bf653c243d3fb688c04db7cc",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/tests.rs::an_approval_on_a_pending_upstream_is_taken",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:549b75a5d90b2d9a2db0c5f87fa26593efa86c86d40fea6ea2af4ed5a30f3172",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/tests.rs::what_the_shelf_and_the_declared_statuses_refuse_is_foreseen_as_the_frame_refuses_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "89ef8f2c7f8b33d2d906f59a9ae8782dd87fc785",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d6e7730dadf679dff61a67f778c9ca800fac59dd78df9cd3499073bc2c6de682",
+      "link": "tests",
+      "name": "arch-lint.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "fb4386cd385464a020d84101c7b0cba189e9c4b0",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:9bde8bd27da2bdcf26d6ea77102c2bdda1162002916ec2c32012f912276e05fc",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/output/cause.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "30f1b64ab1bea1667bacc46efe6f564ff045656b",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:267bd6840e7ed88cc0291dee15754cfe928435f8f5f253064c72793f1ac990fb",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/upstream_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "e6fab0d26ae95daf85195a93a58bd2fa8f46d03e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6a6b93763ff2d9365c884a4215016e44862bf4988af1cee7aa10e61ed5db1965",
+      "link": "tests",
+      "name": "crates/whyshelf-core/tests/architecture.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796539705009,
+  "expires": null,
+  "frame": [
+    {
+      "address": "525343890867ccef51b5ad13d2cbb8bd114c090d",
+      "hash": "sha256:95ddf2961bb70764cb66bf788e055d497050b669b6c6f2ccd3e7dbab9f6ede02",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "5"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c333-d435-7f4d-abb6-036e89451d8b"
+    },
+    {
+      "address": "56d14a79192f6a254551c86a1d3832ac79361bba",
+      "hash": "sha256:07622dcbe7f5d6b212e1eee0b7c6389ea29b214ce3272b38c3415482d1c4d1ab",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "15"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c4ba-131c-70e3-ae5e-e8e75931bc90"
+    },
+    {
+      "address": "b9f7bf18c2f806edf8706eb024654596741e2927",
+      "hash": "sha256:8d5c07353d2285bcbe95f0fa4f772221dd3ad68c3d8b51cb99429bd1e8e0957f",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "51"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c6a9-7880-7658-9fdc-915180d46b03"
+    },
+    {
+      "address": "0193bc7e0f490080a21a47519cfd26a1388f514f",
+      "hash": "sha256:bd05152ccc1cab0cfdc1d0db1b9144f80253ee8e034ab3a1a13fbc8f99d8d75b",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "65"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1cae7-17e9-7631-bef0-e6d4c9095984"
+    },
+    {
+      "address": "013b686360d50d678797cb31d05b6a8bdd09f327",
+      "hash": "sha256:5d50ad7d65f6701af822daa5d562237f7a590e5683349a719a359bc7f69fdf97",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "71"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1db32-2c6f-7019-be31-9436bee5c856"
+    },
+    {
+      "address": "b4b58bc6542fbffd22bd8339bed96d34bc7fe992",
+      "hash": "sha256:4440a5a7c3bfffe0a910a409dc57df30f4801f6480f4300af0cb512b932df532",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "97"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2018b-8730-7780-ae0d-cbfe389fed66"
+    }
+  ],
+  "id": "01a24a1d-57fb-74fa-816b-c480e21f0a18",
+  "kind": "decision",
+  "reason": "For #261: the files these approvals pin changed only by the #261 change (the Git adapter and its readers, the ports and use cases that now carry the notice, the CLI warnings, DEC-132's paragraph on the reading commands, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "3264166d3861a2350bb755966cd196e9ab1102f6",
+  "seen": "sha256:07156c01bc7864a377677d4d578ab1440d6230a0dd94f8340e9b0b54eac1f5bc",
+  "seen_address": "c9c469f82d97c54a6d49d041d172833440f02595",
+  "subject": "01a2018b-cea2-707b-891b-8a7e19cacd2e",
+  "v": 1,
+  "verb": "approve"
+}

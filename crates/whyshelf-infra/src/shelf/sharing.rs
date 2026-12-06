@@ -240,6 +240,9 @@ impl SharingSource for GitSharing {
             Repository::Inside => {}
             Repository::Outside => return Ok(SharingReading::Unasked(Unasked::NotARepository)),
             Repository::NoGit => return Ok(SharingReading::Unasked(Unasked::NoVersionControl)),
+            Repository::Refused(refusal) => {
+                return Err(SharingError::Git(GitError::from(refusal)));
+            }
         }
         let mut asks: Vec<(Asked, Walked)> = Vec::new();
         for part in parts {

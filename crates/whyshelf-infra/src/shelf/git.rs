@@ -9,10 +9,10 @@
 //! | `Git::repository`: whether the root is in a work tree, outside one, or in one Git cannot read | `git rev-parse --is-inside-work-tree` (with `LC_ALL=C`) |
 //! | `Git::ignored`: whether an ignore rule leaves each path out, and which | `git check-ignore -v -n -z --stdin` (the index read, as by default: a tracked path is not ignored) |
 //! | `Git::ignored_untracked`: the files under a directory that no commit tracks and an ignore rule leaves out | `git ls-files -z --others --ignored --exclude-standard -- <dir>` |
-//! | [`Git::blob_names`]: the blob each file's content is (or would be) in, converted as Git converts it on the way in | `git config -z --name-only --list` (the keys `filter.<driver>.clean`, `process`, `smudge`, `required` picked out as bytes), then `git -c filter.<driver>.clean= … hash-object -- <paths>` (no `-w`: only the name, nothing is written) |
-//! | [`Git::read_blob`], [`Git::read_blob_within`]: the content of a blob, by its name, the second within a bound of bytes | `git cat-file blob <name>` |
-//! | [`Git::work_tree_files`]: the files of the work tree Git lists | `git ls-files -z --cached --others --exclude-standard` |
-//! | [`Git::renames_since`]: the renames between a commit and the index | `git rev-parse --verify --quiet <commit>^{commit}`, then `git diff-index --cached --no-ext-diff --no-textconv --ignore-submodules=all --relative --find-renames --name-status -z <commit> --` |
+//! | `Git::blob_names`: the blob each file's content is (or would be) in, converted as Git converts it on the way in | `Git::repository` first; then `git config -z --name-only --list` (the keys `filter.<driver>.clean`, `process`, `smudge`, `required` picked out as bytes), then `git -c filter.<driver>.clean= … hash-object -- <paths>` (no `-w`: only the name, nothing is written) |
+//! | `Git::read_blob`, `Git::read_blob_within`: the content of a blob, by its name, the second within a bound of bytes | one `git cat-file --batch` that asks for that one object, its name on a line (with `LC_ALL=C`; a tree, a commit or a tag is not there); `Git::repository` only when it fails |
+//! | `Git::work_tree_files`: the files of the work tree Git lists | `Git::repository` first; then `git ls-files -z --cached --others --exclude-standard` |
+//! | `Git::renames_since`: the renames between a commit and the index | `Git::repository` first; then `git rev-parse --verify --quiet <commit>^{commit}`, then `git diff-index --cached --no-ext-diff --no-textconv --ignore-submodules=all --relative --find-renames --name-status -z <commit> --` |
 //! | [`Git::user_name`]: who the project's settings say the user is | `git config --get user.name` |
 //! | the tree of a commit, for [`GitStates`] | `git rev-parse --verify --quiet <rev>^{commit}`, `git rev-parse --show-prefix`, then `git ls-tree -r -t -z --full-tree <commit>` |
 //! | the index, for [`GitStates`] | `git ls-files -s -z`, and `git diff-index --cached --quiet --no-ext-diff --no-textconv HEAD -- ':(top,glob)**/.gitattributes'` (whether its attributes are `HEAD`'s) |
@@ -59,7 +59,7 @@
 //!   other calls
 //!   read no work tree through attributes: the renames compare the commit with the
 //!   index, which holds blobs (`diff-index --cached`, with `--no-ext-diff` and
-//!   `--no-textconv`), and `ls-files` and `cat-file blob` read no content through
+//!   `--no-textconv`), and `ls-files` and `cat-file --batch` read no content through
 //!   them. Submodules are not entered (`--ignore-submodules=all`).
 //! - **A reading writes nothing.** No call writes an object (`hash-object` without
 //!   `-w`), the index is never refreshed (`GIT_OPTIONAL_LOCKS=0`, and the plumbing
@@ -94,15 +94,19 @@
 //!
 //! # Inside, outside, or a repository Git cannot read
 //!
-//! `Git::repository` tells three answers apart, and the gate and the revision of an
-//! approval read it: the root is in a work tree; it is outside one (`rev-parse` says
+//! `Git::repository` is the one place that tells where the root is, and it tells four
+//! answers apart: the root is in a work tree; it is outside one (`rev-parse` says
 //! `false`, in a `.git` directory, or fails with a line of stderr saying
 //! `fatal: not a git repository (or any` ..., read with `LC_ALL=C`, after a warning
-//! line too), or no `git` runs; or Git is there and cannot read the
-//! repository (an owner it does not trust, a broken `.git` file, a place it may not
-//! look), which is [`GitError::Unusable`] with Git's words, never "outside". The
-//! readers of content by address and of the files of the work tree ask
-//! `Git::in_repository`, which reads the last as outside too.
+//! line too); no `git` runs; or Git is there and cannot read the repository (an owner
+//! it does not trust, a broken `.git` file, a place it may not look), which is a
+//! refusal with Git's words (`GitRefusal`), never "outside". The words are one line
+//! of Git's stderr: the last that starts with `fatal: `, the prefix Git dies with, or,
+//! with none, the last that is not empty; a hint Git writes after its reason, or a
+//! warning before it, is not carried. Every reader asks it, and maps its answer to its
+//! own: the gate and the revision fail the run where Git cannot read the repository;
+//! the readers of content by address, of the files of the work tree and of renames
+//! answer what they could not read, with Git's words (`InRepo`).
 //!
 //! The revision is the project's, not a space's or the documents': it is the one
 //! [`RevisionSource`] of a project. The blob names and contents are used by the
@@ -127,6 +131,17 @@
 //! address. Content that was approved and never committed has a name Git does not
 //! hold: it reads back as not readable, which is the truth.
 //!
+//! Where Git is there and cannot read the repository, the readers answer so, with
+//! Git's words, and the adapters hand that on as the store's refusal: no blob is
+//! named, no file listed, no rename looked for, and nothing read back, and the run
+//! says why. Where a filter driver the settings define cannot be shut out, no blob is
+//! named either, and the adapters hand on that an address is held back. A blob read
+//! back is told apart three ways inside a work tree: Git holds no such object (it
+//! answers `<oid> missing` and says nothing of that object on stderr); it holds one
+//! it cannot read (a damaged object, one it may not open: `<oid> missing` with a line
+//! on stderr that names the object asked for, or a call that fails inside a work
+//! tree); or the blob is larger than the bound it is read within.
+//!
 //! # What crosses into the domain
 //!
 //! A blob name and a commit are checked here to be what Git writes (40 or 64
@@ -141,6 +156,7 @@ use std::collections::BTreeSet;
 use std::future::Future;
 use std::io;
 use std::num::NonZeroU32;
+use std::ops::ControlFlow;
 use std::path::PathBuf;
 use std::process::{ExitStatus, Stdio};
 use std::time::Duration;
@@ -149,9 +165,10 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::process::{ChildStdout, Command};
 use whyshelf_core::app::shelf::RevisionSource;
 use whyshelf_core::domain::location::RelPath;
-use whyshelf_core::domain::nonempty::NonBlank;
+use whyshelf_core::domain::nonempty::{NonBlank, TextLiteral};
 use whyshelf_core::domain::shelf::artifact::{ContentAddress, OpaqueProblem, Revision};
 use whyshelf_core::domain::shelf::sharing::IgnoreRule;
+use whyshelf_core::domain::shelf::store::{StoreAnswer, StoreRefusal, StoreWithheld};
 
 /// How long one call of Git may take before it is killed and fails: long enough for
 /// a listing or a rename detection of a large repository, short enough that a call
@@ -320,6 +337,19 @@ impl Fed {
         Ok(Self(bytes))
     }
 
+    /// One object name, checked again to be one, ended by a newline: what a batch
+    /// without `-Z` reads ([`ONE_STORED`]). A name is hex alone, so holds no newline.
+    fn oid_line(oid: &str) -> Result<Self, GitError> {
+        if !is_object_name(oid) {
+            return Err(GitError::BadName {
+                text: oid.to_owned(),
+            });
+        }
+        let mut bytes = oid.as_bytes().to_vec();
+        bytes.push(b'\n');
+        Ok(Self(bytes))
+    }
+
     /// Paths of the project, each written as [`fed_path`] writes it and ended by NUL
     /// (a [`RelPath`] holds no control character, so no NUL).
     fn paths(paths: &[&RelPath]) -> Self {
@@ -355,7 +385,7 @@ fn take_out_git_variables(
 
 /// The files of the work tree [`Git::work_tree_files`] lists.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Listing {
+pub(crate) struct Listing {
     /// The files, sorted, each once.
     pub files: Vec<RelPath>,
     /// Whether the listing was cut at the bound it was read with, so files are
@@ -553,23 +583,30 @@ impl Git {
     /// As [`Git::run`], for a call that converts the work tree on the way in (the one
     /// such call is `hash-object`; any other must come here too): every filter
     /// driver the settings define is shut out first, on the command line, and Git's
-    /// own conversions are kept (the module page). `None` too when a driver's name
-    /// cannot be written in a `-c`, so it could not be shut out.
-    async fn run_converting(&self, args: &[&str]) -> Result<Option<Ran>, GitError> {
-        let Some(shut) = self.drivers_shut_out().await? else {
-            return Ok(None);
+    /// own conversions are kept (the module page). Nothing runs when a driver's name
+    /// cannot be written in a `-c`, so it could not be shut out, and that is told
+    /// apart from no `git` to run.
+    async fn run_converting(&self, args: &[&str]) -> Result<RunConverting, GitError> {
+        let shut = match self.drivers_shut_out().await? {
+            Drivers::Named(shut) => shut,
+            Drivers::Unnameable => return Ok(RunConverting::DriverUnshut),
+            Drivers::NoGit => return Ok(RunConverting::NoGit),
         };
-        self.run_bounded(args, None, &shut).await
+        Ok(match self.run_bounded(args, None, &shut).await? {
+            Some(ran) => RunConverting::Ran(ran),
+            None => RunConverting::NoGit,
+        })
     }
 
-    /// The settings that shut out every filter driver the settings define, or none
-    /// when one cannot be named in a `-c` (or no `git` can run): what a converting
-    /// call runs with.
-    async fn drivers_shut_out(&self) -> Result<Option<Vec<String>>, GitError> {
-        let Some(drivers) = self.filter_drivers().await? else {
-            return Ok(None);
+    /// The settings that shut out every filter driver the settings define: what a
+    /// converting call runs with. Unnameable when one cannot be named in a `-c`.
+    async fn drivers_shut_out(&self) -> Result<Drivers<Vec<String>>, GitError> {
+        let drivers = match self.filter_drivers().await? {
+            Drivers::Named(drivers) => drivers,
+            Drivers::Unnameable => return Ok(Drivers::Unnameable),
+            Drivers::NoGit => return Ok(Drivers::NoGit),
         };
-        Ok(Some(
+        Ok(Drivers::Named(
             drivers
                 .iter()
                 .flat_map(|driver| {
@@ -616,15 +653,15 @@ impl Git {
         command
     }
 
-    /// The names of the filter drivers the settings define, or none when one of them
-    /// cannot be named exactly in a `-c` (not UTF-8, or holding a `=`, which a `-c`
-    /// would read as the end of the key), or no `git` can run.
-    async fn filter_drivers(&self) -> Result<Option<BTreeSet<String>>, GitError> {
+    /// The names of the filter drivers the settings define; unnameable when one of
+    /// them cannot be named exactly in a `-c` (not UTF-8, or holding a `=`, which a
+    /// `-c` would read as the end of the key).
+    async fn filter_drivers(&self) -> Result<Drivers<BTreeSet<String>>, GitError> {
         // Every key, matched here as bytes: Git's own regular expression does not
         // match a key that is not valid text in its locale, and would let its driver
         // through unseen.
         let Some(out) = self.run(&["config", "-z", "--name-only", "--list"]).await? else {
-            return Ok(None);
+            return Ok(Drivers::NoGit);
         };
         if !out.ok() {
             return Err(GitError::Failed {
@@ -649,14 +686,14 @@ impl Git {
                 continue;
             }
             let Ok(driver) = std::str::from_utf8(driver) else {
-                return Ok(None);
+                return Ok(Drivers::Unnameable);
             };
             if driver.is_empty() || driver.contains('=') {
-                return Ok(None);
+                return Ok(Drivers::Unnameable);
             }
             drivers.insert(driver.to_owned());
         }
-        Ok(Some(drivers))
+        Ok(Drivers::Named(drivers))
     }
 
     /// As [`Git::run`], with `extra` settings before the command, reading at most
@@ -672,9 +709,11 @@ impl Git {
     }
 
     /// Where the root is (the module page, "Inside, outside, or a repository Git
-    /// cannot read"): in a work tree, outside one, or with no `git` to run; a Git
-    /// that is there and fails otherwise is [`GitError::Unusable`], with its words.
-    /// Asked with `LC_ALL=C`, since "outside" is read from Git's words.
+    /// cannot read"): in a work tree, outside one, with no `git` to run, or in one
+    /// Git is there and cannot read, with its words ([`GitRefusal::of`]). The one place
+    /// that tells it: every reader asks it. Asked with `LC_ALL=C`, since "outside" and
+    /// the line of Git's reason are read from Git's words. An error only when the call
+    /// itself cannot be made or read.
     pub(crate) async fn repository(&self) -> Result<Repository, GitError> {
         let Some(out) = self
             .run_in_c(&["rev-parse", "--is-inside-work-tree"])
@@ -684,14 +723,20 @@ impl Git {
         };
         if out.ok() {
             // `false`: inside the `.git` directory, or a bare repository, where no
-            // work tree is there to commit from.
-            return match out.stdout.trim_ascii() {
-                b"true" => Ok(Repository::Inside),
-                b"false" => Ok(Repository::Outside),
-                _ => Err(GitError::Unreadable {
-                    command: "rev-parse",
-                }),
-            };
+            // work tree is there to commit from. Any other answer is a repository
+            // Git did not answer for as it does: the gate stops on it, and a reader
+            // tells it, with what Git answered.
+            return Ok(match out.stdout.trim_ascii() {
+                b"true" => Repository::Inside,
+                b"false" => Repository::Outside,
+                other => Repository::Refused(GitRefusal::of(
+                    b"",
+                    &format!(
+                        "git rev-parse --is-inside-work-tree answered {:?}",
+                        String::from_utf8_lossy(other)
+                    ),
+                )),
+            });
         }
         // Only the words of a search that found no repository are "outside" (the
         // form with parentheses: a broken `gitdir:` says `not a git repository:
@@ -705,34 +750,35 @@ impl Git {
         {
             return Ok(Repository::Outside);
         }
-        Err(unusable(&out, "rev-parse --is-inside-work-tree failed"))
-    }
-
-    /// Whether the root is in a Git work tree that `git` can be run in.
-    async fn in_repository(&self) -> Result<bool, GitError> {
-        Ok(
-            match self.run(&["rev-parse", "--is-inside-work-tree"]).await? {
-                Some(out) => out.ok() && out.stdout.trim_ascii() == b"true",
-                None => false,
-            },
-        )
+        Ok(Repository::Refused(GitRefusal::of(
+            &out.stderr,
+            "rev-parse --is-inside-work-tree failed",
+        )))
     }
 
     /// The blob names of these files (relative to the root, each there), in order:
     /// the blob Git would store for each, its line endings converted as Git converts
-    /// them and no filter driver run; none outside a repository, or when a driver
-    /// could not be shut out (the module page, "Running Git").
-    pub async fn blob_names(
+    /// them and no filter driver run, or that none is named because a driver could
+    /// not be shut out (the module page, "Running Git"); outside a work tree, with no
+    /// `git`, or where Git cannot read the repository, what [`Git::repository`] said.
+    pub(crate) async fn blob_names(
         &self,
         paths: &[&RelPath],
-    ) -> Result<Option<Vec<ContentAddress>>, GitError> {
-        if paths.is_empty() || !self.in_repository().await? {
-            return Ok(None);
+    ) -> Result<InRepo<BlobNames>, GitError> {
+        if let ControlFlow::Break(other) = self.repository().await?.inside() {
+            return Ok(other);
+        }
+        if paths.is_empty() {
+            return Ok(InRepo::Read(BlobNames::Named(Vec::new())));
         }
         let mut args = vec!["hash-object", "--"];
         args.extend(paths.iter().map(|p| p.as_str()));
-        let Some(out) = self.run_converting(&args).await? else {
-            return Ok(None);
+        let out = match self.run_converting(&args).await? {
+            RunConverting::Ran(out) => out,
+            RunConverting::DriverUnshut => return Ok(InRepo::Read(BlobNames::DriverUnshut)),
+            // Git was there a moment ago: a call that cannot start now is read as no
+            // git to run, which is true of that call.
+            RunConverting::NoGit => return Ok(InRepo::NoGit),
         };
         if !out.ok() {
             return Err(GitError::HashObject { stderr: out.said() });
@@ -751,18 +797,19 @@ impl Git {
                 text: text.into_owned(),
             });
         }
-        Ok(Some(names))
+        Ok(InRepo::Read(BlobNames::Named(names)))
     }
 
     /// The files of the work tree Git lists, relative to the root: those it tracks
     /// and those it does not that no ignore rule leaves out (`git ls-files --cached
-    /// --others --exclude-standard`), each once, or none outside a repository. A file
+    /// --others --exclude-standard`), each once; outside a work tree, with no `git`,
+    /// or where Git cannot read the repository, what [`Git::repository`] said. A file
     /// tracked and deleted is among them; a name that is no path of the root
     /// ([`RelPath`]) or not UTF-8 is not. At most `cap` bytes of the listing are
     /// read: past them it is cut, and says so.
-    pub async fn work_tree_files(&self, cap: usize) -> Result<Option<Listing>, GitError> {
-        if !self.in_repository().await? {
-            return Ok(None);
+    pub(crate) async fn work_tree_files(&self, cap: usize) -> Result<InRepo<Listing>, GitError> {
+        if let ControlFlow::Break(other) = self.repository().await?.inside() {
+            return Ok(other);
         }
         let args = [
             "ls-files",
@@ -773,7 +820,7 @@ impl Git {
             "--",
         ];
         let Some(out) = self.run_bounded(&args, Some(cap), &[]).await? else {
-            return Ok(None);
+            return Ok(InRepo::NoGit);
         };
         // A listing cut short was stopped on purpose; its status says nothing.
         if !out.cut && !out.ok() {
@@ -791,7 +838,7 @@ impl Git {
                 command: "ls-files",
                 why: e.to_string(),
             })?;
-        Ok(Some(Listing {
+        Ok(InRepo::Read(Listing {
             files,
             cut,
             unnamed,
@@ -941,23 +988,24 @@ impl Git {
     /// relative to the root): each old path with its new one and how alike they are.
     /// It compares blobs and reads nothing of the work tree, so a file moved is seen
     /// once Git has it in the index (`git mv`, or moved and `git add`ed), with its
-    /// content as added. Outside a repository, and for a revision that is no commit
-    /// of it, nothing is looked at, and that is the answer. At most `cap` bytes of
-    /// Git's answer are read: past them it is [`GitError::Cut`], never the renames of a
-    /// part of it.
-    pub async fn renames_since(
+    /// content as added. For a revision that is no commit of it, nothing is looked
+    /// at, and that is the answer; outside a work tree, with no `git`, or where Git
+    /// cannot read the repository, the answer is what [`Git::repository`] said. At
+    /// most `cap` bytes of Git's answer are read: past them it is [`GitError::Cut`],
+    /// never the renames of a part of it.
+    pub(crate) async fn renames_since(
         &self,
         revision: &Revision,
         cap: usize,
-    ) -> Result<RenamesSince, GitError> {
-        if !self.in_repository().await? {
-            return Ok(RenamesSince::NotARepository);
+    ) -> Result<InRepo<RenamesSince>, GitError> {
+        if let ControlFlow::Break(other) = self.repository().await?.inside() {
+            return Ok(other);
         }
         // A revision read from a record is checked again before it reaches Git, so it
         // cannot pass an option.
         let rev = revision.as_str();
         if !is_object_name(rev) {
-            return Ok(RenamesSince::UnknownRevision);
+            return Ok(InRepo::Read(RenamesSince::UnknownRevision));
         }
         let commit = format!("{rev}^{{commit}}");
         match self
@@ -965,7 +1013,8 @@ impl Git {
             .await?
         {
             Some(out) if out.ok() => {}
-            Some(_) | None => return Ok(RenamesSince::UnknownRevision),
+            Some(_) => return Ok(InRepo::Read(RenamesSince::UnknownRevision)),
+            None => return Ok(InRepo::NoGit),
         }
         let args = [
             "diff-index",
@@ -981,7 +1030,7 @@ impl Git {
             "--",
         ];
         let Some(out) = self.run_bounded(&args, Some(cap), &[]).await? else {
-            return Ok(RenamesSince::NotARepository);
+            return Ok(InRepo::NoGit);
         };
         if out.cut {
             return Err(GitError::Cut {
@@ -1003,39 +1052,99 @@ impl Git {
                 command: "diff-index",
                 why: e.to_string(),
             })?;
-        Ok(RenamesSince::Found(renames))
+        Ok(InRepo::Read(RenamesSince::Found(renames)))
     }
 
-    /// The content of the blob `address` names, or none when it is no name of Git's
-    /// or Git holds no such blob (in a partial clone, one not fetched yet).
-    pub async fn read_blob(&self, address: &ContentAddress) -> Result<Option<Vec<u8>>, GitError> {
+    /// The content of the blob `address` names, or why it is not given: no name of
+    /// Git's, or no such blob (in a partial clone, one not fetched yet), is not there;
+    /// one Git holds and cannot read is unreadable, with Git's words (the module page,
+    /// "Outside Git").
+    pub(crate) async fn read_blob(
+        &self,
+        address: &ContentAddress,
+    ) -> Result<InRepo<BlobRead>, GitError> {
         self.blob(address, None).await
     }
 
     /// As [`Git::read_blob`], reading at most `cap` bytes: a blob larger than that is
-    /// none, as it cannot be read back whole.
-    pub async fn read_blob_within(
+    /// past its bound, its body not read, as it cannot be read back whole.
+    pub(crate) async fn read_blob_within(
         &self,
         address: &ContentAddress,
         cap: usize,
-    ) -> Result<Option<Vec<u8>>, GitError> {
+    ) -> Result<InRepo<BlobRead>, GitError> {
         self.blob(address, Some(cap)).await
     }
 
-    /// The content of the blob `address` names, within `cap` bytes when given.
+    /// The content of the blob `address` names, within `cap` bytes when given: one
+    /// `cat-file --batch` (with `LC_ALL=C`, the name on a line: [`ONE_STORED`]) that
+    /// asks for that one object, its header read as [`blob_header`] reads it.
+    ///
+    /// - An object of another kind than a blob (a tree, a commit, a tag) is not there,
+    ///   as `cat-file blob` refused it: its body is not read.
+    /// - `<oid> missing` (exit 0): Git opened the repository and looked. A line of
+    ///   stderr that names the object asked for ([`GitRefusal::naming`]) makes it an
+    ///   object Git holds and cannot read, with that line; with none, it is not there.
+    ///   A line that names no object (a warning of a settings file) changes nothing.
+    ///   This reads stderr as the object's only because the call asks for one object:
+    ///   a call that asks for more must not read it so.
+    /// - A size past `cap`: its body is not read, and the pipe is closed (stopped on
+    ///   purpose, so its status is not read).
+    /// - A size within it: the content.
+    /// - Anything else (a failure, an answer that cannot be read): only then is
+    ///   [`Git::repository`] asked, the one place that tells outside, no git and a
+    ///   repository Git cannot read apart; inside a work tree, the object is
+    ///   unreadable, with Git's words ([`GitRefusal::of`]).
     async fn blob(
         &self,
         address: &ContentAddress,
         cap: Option<usize>,
-    ) -> Result<Option<Vec<u8>>, GitError> {
+    ) -> Result<InRepo<BlobRead>, GitError> {
         // A name that is not Git's is nothing Git can read, and is never passed on.
-        if !is_object_name(address.as_str()) {
-            return Ok(None);
+        let oid = address.as_str();
+        if !is_object_name(oid) {
+            return Ok(InRepo::Read(BlobRead::NotThere));
         }
-        let args = ["cat-file", "blob", address.as_str()];
-        Ok(match self.run_bounded(&args, cap, &[]).await? {
-            Some(out) if out.ok() && !out.cut => Some(out.stdout),
-            Some(_) | None => None,
+        // An answer that cannot be read is told by the status and stderr below, not
+        // as an error of the pipes.
+        let read = move |stdout: ChildStdout| async move {
+            let mut out = tokio::io::BufReader::new(stdout);
+            Ok::<_, io::Error>(fetch_one(&mut out, cap).await.unwrap_or(Fetched::Unread))
+        };
+        let Some(ran) = self
+            .run_fed(
+                &[],
+                &ONE_STORED,
+                &[("LC_ALL", "C")],
+                Fed::oid_line(oid)?,
+                read,
+            )
+            .await?
+        else {
+            return Ok(InRepo::NoGit);
+        };
+        let ok = ran.status.success();
+        match ran.out {
+            Fetched::Past { len, cap } => {
+                return Ok(InRepo::Read(BlobRead::PastBound { len, cap }));
+            }
+            // A tree, a commit or a tag is no content of a file: no blob is there.
+            Fetched::NotABlob => return Ok(InRepo::Read(BlobRead::NotThere)),
+            Fetched::Missing if ok => {
+                return Ok(InRepo::Read(match GitRefusal::naming(&ran.stderr, oid) {
+                    Some(refusal) => BlobRead::Unreadable(refusal),
+                    None => BlobRead::NotThere,
+                }));
+            }
+            Fetched::Content(content) if ok => return Ok(InRepo::Read(BlobRead::Content(content))),
+            Fetched::Missing | Fetched::Content(_) | Fetched::Unread => {}
+        }
+        Ok(match self.repository().await?.inside() {
+            ControlFlow::Break(other) => other,
+            ControlFlow::Continue(()) => InRepo::Read(BlobRead::Unreadable(GitRefusal::of(
+                &ran.stderr,
+                "cat-file --batch failed",
+            ))),
         })
     }
 
@@ -1239,7 +1348,7 @@ impl Git {
                 text: source.to_owned(),
             });
         }
-        let Some(mut extra) = self.drivers_shut_out().await? else {
+        let Drivers::Named(mut extra) = self.drivers_shut_out().await? else {
             return Ok(None);
         };
         extra.push(format!("{ATTR_SOURCE}={source}"));
@@ -1327,8 +1436,78 @@ const USAGE: i32 = 129;
 /// mount point ...)`).
 const NOT_A_REPOSITORY: &str = "fatal: not a git repository (or any";
 
+/// How Git starts the line of the reason it stops for (its `die`), with `LC_ALL=C`.
+const FATAL: &str = "fatal: ";
+
+/// The words of a refusal when neither Git nor the call gave any.
+const SAID_NOTHING: TextLiteral = TextLiteral::new("git failed and said nothing");
+
+/// What Git said when it was there and could not read the repository, or an object
+/// in it: the one line of its stderr that says why, or the words of the call when it
+/// said nothing. Made by [`GitRefusal::of`] or [`GitRefusal::naming`], the only two
+/// places a line is chosen.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct GitRefusal(NonBlank);
+
+impl GitRefusal {
+    /// What Git said when a call run with `LC_ALL=C` failed: the last line that starts
+    /// with `fatal: `, the prefix Git dies with; with none, the last non-empty line;
+    /// `otherwise` when stderr is empty. One line: the lines Git writes after its fatal
+    /// line (a hint on how to add an exception) are not carried, nor any warning before
+    /// it. Asked only of a call that ran with `LC_ALL=C`: another locale translates the
+    /// prefix, and the last line would be carried in its place.
+    fn of(stderr: &[u8], otherwise: &str) -> Self {
+        let said = String::from_utf8_lossy(stderr);
+        let lines: Vec<&str> = said
+            .lines()
+            .map(str::trim)
+            .filter(|line| !line.is_empty())
+            .collect();
+        let line = lines
+            .iter()
+            .rev()
+            .find(|line| line.starts_with(FATAL))
+            .or(lines.last());
+        Self(
+            line.and_then(|line| NonBlank::new(*line).ok())
+                .or_else(|| NonBlank::new(otherwise).ok())
+                .unwrap_or_else(|| SAID_NOTHING.into()),
+        )
+    }
+
+    /// What Git said of the object `oid` names: the first line of `stderr` that holds
+    /// `oid`. None means Git said nothing about that object: the call is read as Git
+    /// not holding it. The one place a line of an object is chosen; asked only of a call
+    /// that asked for `oid` alone. `oid` is the asker's own name (checked by
+    /// `is_object_name`), so Git's wording is not read.
+    fn naming(stderr: &[u8], oid: &str) -> Option<Self> {
+        String::from_utf8_lossy(stderr)
+            .lines()
+            .map(str::trim)
+            .find(|line| line.contains(oid))
+            .and_then(|line| NonBlank::new(line).ok())
+            .map(Self)
+    }
+
+    /// The store's refusal, in Git's words.
+    pub(crate) fn into_store(self) -> StoreRefusal {
+        StoreRefusal::new(self.0)
+    }
+}
+
+/// A refusal where the run fails (the gate, the revision): the error that carries
+/// Git's words. The one place [`GitError::Unusable`] is made; its words are chosen by
+/// [`GitRefusal`].
+impl From<GitRefusal> for GitError {
+    fn from(refusal: GitRefusal) -> Self {
+        GitError::Unusable {
+            stderr: refusal.0.into_string(),
+        }
+    }
+}
+
 /// Where a project root is, as [`Git::repository`] tells it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Repository {
     /// In a work tree of a repository Git reads.
     Inside,
@@ -1337,19 +1516,144 @@ pub(crate) enum Repository {
     Outside,
     /// No `git` can be found to start.
     NoGit,
+    /// Git is there and cannot read the repository the root is in, in its words.
+    Refused(GitRefusal),
+}
+
+impl Repository {
+    /// Go on inside a work tree; otherwise, what a reader answers instead.
+    pub(crate) fn inside<T>(self) -> ControlFlow<InRepo<T>> {
+        match self {
+            Self::Inside => ControlFlow::Continue(()),
+            Self::Outside => ControlFlow::Break(InRepo::Outside),
+            Self::NoGit => ControlFlow::Break(InRepo::NoGit),
+            Self::Refused(refusal) => ControlFlow::Break(InRepo::Refused(refusal)),
+        }
+    }
+}
+
+/// What one reader of the repository answers: what it read inside a work tree, or
+/// why it read nothing there.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum InRepo<T> {
+    /// What was read, inside a work tree.
+    Read(T),
+    /// The root is in no work tree.
+    Outside,
+    /// No `git` can be found to start.
+    NoGit,
+    /// Git is there and cannot read the repository, in its words.
+    Refused(GitRefusal),
+}
+
+impl<T> InRepo<T> {
+    /// The one mapping of a reader's answer to the store's: outside, or no git, is
+    /// nothing kept; a refusal is the store's; what was read is `f`'s. (Named apart
+    /// from the `into_store` of the readers whose `f` is fixed, which an inherent
+    /// method of the same name would overlap.)
+    pub(crate) fn into_store_with<U>(self, f: impl FnOnce(T) -> StoreAnswer<U>) -> StoreAnswer<U> {
+        match self {
+            Self::Read(read) => f(read),
+            Self::Outside | Self::NoGit => StoreAnswer::NotKept,
+            Self::Refused(refusal) => StoreAnswer::Refused(refusal.into_store()),
+        }
+    }
+}
+
+/// Why no blob is named when a filter driver cannot be shut out.
+const DRIVER_UNSHUT: TextLiteral = TextLiteral::new(
+    "a filter driver the settings define cannot be shut out (its name is not UTF-8, or holds `=`), so no content is named by address",
+);
+
+/// What [`Git::blob_names`] named, inside a work tree.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum BlobNames {
+    /// The blob of each file, in the order asked.
+    Named(Vec<ContentAddress>),
+    /// A filter driver the settings define cannot be shut out, so no converting call
+    /// ran and no blob is named.
+    DriverUnshut,
+}
+
+impl InRepo<BlobNames> {
+    /// The store's answer: an address held back where a driver cannot be shut out.
+    pub(crate) fn into_store(self) -> StoreAnswer<Vec<ContentAddress>> {
+        self.into_store_with(|names| match names {
+            BlobNames::Named(names) => StoreAnswer::Found(names),
+            BlobNames::DriverUnshut => {
+                StoreAnswer::Withheld(StoreWithheld::new(DRIVER_UNSHUT.into()))
+            }
+        })
+    }
+}
+
+/// What one read of a blob by its address was, inside a work tree.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum BlobRead {
+    /// Its content.
+    Content(Vec<u8>),
+    /// Git answered `<oid> missing` and said nothing of that object on stderr: it
+    /// holds no such object.
+    NotThere,
+    /// Larger than the bound it was read within: its body was not read.
+    PastBound {
+        /// Its length, as Git wrote it.
+        len: u64,
+        /// The bound.
+        cap: usize,
+    },
+    /// Git is inside a work tree and failed to give it (a damaged object, a file it
+    /// may not read): `<oid> missing` with words on stderr, or a call that failed
+    /// inside.
+    Unreadable(GitRefusal),
+}
+
+impl InRepo<BlobRead> {
+    /// The store's answer: content not there is nothing kept, content past the bound
+    /// is held back, and an object Git cannot read is the store's refusal.
+    pub(crate) fn into_store(self) -> StoreAnswer<Vec<u8>> {
+        self.into_store_with(|read| match read {
+            BlobRead::Content(content) => StoreAnswer::Found(content),
+            BlobRead::NotThere => StoreAnswer::NotKept,
+            BlobRead::PastBound { len, cap } => {
+                let why = format!(
+                    "the content at this address is {len} bytes, more than the {cap} a reading reads back"
+                );
+                // A sentence with words is never blank, so the other arm is not met.
+                NonBlank::new(why).map_or(StoreAnswer::NotKept, |why| {
+                    StoreAnswer::Withheld(StoreWithheld::new(why))
+                })
+            }
+            BlobRead::Unreadable(refusal) => StoreAnswer::Refused(refusal.into_store()),
+        })
+    }
+}
+
+/// What a call that converts the work tree on the way in gave.
+#[derive(Debug)]
+enum RunConverting {
+    /// It ran, every filter driver shut out.
+    Ran(Ran),
+    /// No `git` can be found to start.
+    NoGit,
+    /// A filter driver the settings define cannot be named in a `-c`, so it could not
+    /// be shut out, and nothing ran.
+    DriverUnshut,
+}
+
+/// The filter drivers the settings define, as a converting call reads them: each
+/// named (as `T`), one that cannot be named in a `-c`, or no `git` to ask.
+#[derive(Debug)]
+enum Drivers<T> {
+    Named(T),
+    Unnameable,
+    NoGit,
 }
 
 /// A repository Git cannot read, with what Git said (`otherwise` when it said
-/// nothing).
+/// nothing), where the run fails.
 fn unusable(ran: &Ran, otherwise: &str) -> GitError {
-    let said = ran.said();
-    GitError::Unusable {
-        stderr: if said.is_empty() {
-            otherwise.to_owned()
-        } else {
-            said
-        },
-    }
+    GitError::from(GitRefusal::of(&ran.stderr, otherwise))
 }
 
 /// The global option a call converts by the attributes of a tree with.
@@ -1377,6 +1681,11 @@ const CONVERTED: [&str; 2] = ["cat-file", "--filters"];
 
 /// The reading of blobs as stored, their names on stdin.
 const STORED: [&str; 3] = ["cat-file", "--batch", "-Z"];
+
+/// The reading of one object by its name on a line ([`Git::read_blob`]): without `-Z`,
+/// which a Git older than the one installed may not know, since a name is hex alone
+/// and holds no newline; every Git knows this form.
+const ONE_STORED: [&str; 2] = ["cat-file", "--batch"];
 
 /// The listing of the tree of a commit, before the commit.
 const TREE_LISTING: [&str; 5] = ["ls-tree", "-r", "-t", "-z", "--full-tree"];
@@ -1502,27 +1811,103 @@ pub(crate) enum Blob {
     Missing,
 }
 
+/// What `cat-file --batch` wrote that was not an answer it writes.
+fn cat_file_wrote(what: &str) -> io::Error {
+    io::Error::other(format!("cat-file wrote {what}"))
+}
+
+/// The header of one answer of `cat-file --batch`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Header {
+    /// `<oid> missing`.
+    Missing,
+    /// `<oid> <type> <size>`: whether the object is a blob, and the size of the
+    /// content that follows.
+    Sized { blob: bool, len: u64 },
+}
+
+/// The header of one answer of `cat-file --batch`, ended by `end` (NUL with `-Z`, a
+/// newline without it): the one reading of it, which [`read_blob_answer`] and the
+/// reading of one blob share.
+async fn blob_header<R: tokio::io::AsyncBufRead + Unpin>(
+    out: &mut R,
+    end: u8,
+) -> io::Result<Header> {
+    use tokio::io::AsyncBufReadExt;
+    let mut header = Vec::new();
+    out.read_until(end, &mut header).await?;
+    if header.pop() != Some(end) {
+        return Err(cat_file_wrote("less than an answer"));
+    }
+    let header = String::from_utf8_lossy(&header);
+    let words: Vec<&str> = header.split(' ').collect();
+    match words.as_slice() {
+        [_, "missing"] => Ok(Header::Missing),
+        [_, kind, size] => size
+            .parse::<u64>()
+            .map(|len| Header::Sized {
+                blob: *kind == "blob",
+                len,
+            })
+            .map_err(|_| cat_file_wrote("a header with no size")),
+        _ => Err(cat_file_wrote("a header it does not write")),
+    }
+}
+
+/// What the one answer of a `cat-file --batch` that asked for one object was, as
+/// read: its status and stderr are read after it.
+#[derive(Debug)]
+enum Fetched {
+    /// `<oid> missing`.
+    Missing,
+    /// An object of another kind than a blob: its body was not read.
+    NotABlob,
+    /// Larger than the bound: its body was not read.
+    Past { len: u64, cap: usize },
+    /// The content.
+    Content(Vec<u8>),
+    /// Less than an answer, or one in a form Git does not write.
+    Unread,
+}
+
+/// The one answer of a `cat-file --batch` without `-Z` ([`ONE_STORED`]) that asked for
+/// one object, its body read only within `cap` when given.
+async fn fetch_one<R: tokio::io::AsyncBufRead + Unpin>(
+    out: &mut R,
+    cap: Option<usize>,
+) -> io::Result<Fetched> {
+    let len = match blob_header(out, b'\n').await? {
+        Header::Missing => return Ok(Fetched::Missing),
+        // Stopped on purpose: the pipe is closed as `out` is dropped.
+        Header::Sized { blob: false, .. } => return Ok(Fetched::NotABlob),
+        Header::Sized { blob: true, len } => len,
+    };
+    if let Some(cap) = cap.filter(|cap| len > u64::try_from(*cap).unwrap_or(u64::MAX)) {
+        // Stopped on purpose: the pipe is closed as `out` is dropped.
+        return Ok(Fetched::Past { len, cap });
+    }
+    let mut bytes = Vec::new();
+    (&mut *out).take(len).read_to_end(&mut bytes).await?;
+    if u64::try_from(bytes.len()).ok() != Some(len) {
+        return Err(cat_file_wrote("less than its header says"));
+    }
+    let mut end = [0u8; 1];
+    out.read_exact(&mut end).await?;
+    if end[0] != b'\n' {
+        return Err(cat_file_wrote("an answer longer than its header says"));
+    }
+    Ok(Fetched::Content(bytes))
+}
+
 /// One answer of `cat-file --batch -Z`: a header ended by NUL (`<oid> <type> <size>`,
 /// or `<oid> missing`), then that many bytes and a NUL.
 async fn read_blob_answer<R: tokio::io::AsyncBufRead + Unpin>(
     out: &mut R,
     keep: u64,
 ) -> io::Result<Blob> {
-    use tokio::io::AsyncBufReadExt;
-    let unreadable = |what: &str| io::Error::other(format!("cat-file wrote {what}"));
-    let mut header = Vec::new();
-    out.read_until(0, &mut header).await?;
-    if header.pop() != Some(0) {
-        return Err(unreadable("less than an answer"));
-    }
-    let header = String::from_utf8_lossy(&header);
-    let words: Vec<&str> = header.split(' ').collect();
-    let size = match words.as_slice() {
-        [_, "missing"] => return Ok(Blob::Missing),
-        [_, _, size] => size
-            .parse::<u64>()
-            .map_err(|_| unreadable("a header with no size"))?,
-        _ => return Err(unreadable("a header it does not write")),
+    let size = match blob_header(out, 0).await? {
+        Header::Missing => return Ok(Blob::Missing),
+        Header::Sized { len, .. } => len,
     };
     let mut bytes = Vec::new();
     (&mut *out)
@@ -1534,16 +1919,14 @@ async fn read_blob_answer<R: tokio::io::AsyncBufRead + Unpin>(
     let mut end = [0u8; 1];
     out.read_exact(&mut end).await?;
     if end[0] != 0 {
-        return Err(unreadable("an answer longer than its header says"));
+        return Err(cat_file_wrote("an answer longer than its header says"));
     }
     Ok(Blob::There { len: size, bytes })
 }
 
-/// What [`Git::renames_since`] found.
+/// What [`Git::renames_since`] found, inside a work tree.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum RenamesSince {
-    /// The root is in no Git work tree (or `git` cannot be run).
-    NotARepository,
+pub(crate) enum RenamesSince {
     /// The revision is no commit of the repository.
     UnknownRevision,
     /// The pairs Git's rename detection gave, in its order.
@@ -1552,7 +1935,7 @@ pub enum RenamesSince {
 
 /// One rename Git detected: an old path, the new one, and how alike they are.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Rename {
+pub(crate) struct Rename {
     /// The path at the revision.
     pub from: RelPath,
     /// The path in the index.
@@ -1686,6 +2069,8 @@ impl RevisionSource for Git {
     async fn revision(&self) -> Result<Option<Revision>, GitError> {
         match self.repository().await? {
             Repository::Outside | Repository::NoGit => return Ok(None),
+            // An approval never loses its revision in silence.
+            Repository::Refused(refusal) => return Err(GitError::from(refusal)),
             Repository::Inside => {}
         }
         let Some(out) = self
@@ -1737,6 +2122,10 @@ impl RevisionSource for Git {
         ))
     }
 }
+
+#[cfg(test)]
+#[path = "git_refusal_tests.rs"]
+mod refusal_tests;
 
 #[cfg(test)]
 mod tests {
@@ -1855,11 +2244,16 @@ mod tests {
     async fn outside_a_repository_nothing_is_listed_and_no_rename_is_looked_for() {
         let dir = tempfile::tempdir().unwrap();
         let git = Git::new(dir.path().to_path_buf());
-        assert_eq!(git.work_tree_files(1 << 20).await.unwrap(), None);
+        let listed = git.work_tree_files(1 << 20).await.unwrap();
+        assert!(
+            matches!(listed, InRepo::Outside | InRepo::NoGit),
+            "{listed:?}"
+        );
         let revision = Revision::from_validated("a".repeat(40)).unwrap();
-        assert_eq!(
-            git.renames_since(&revision, 1 << 20).await.unwrap(),
-            RenamesSince::NotARepository
+        let renames = git.renames_since(&revision, 1 << 20).await.unwrap();
+        assert!(
+            matches!(renames, InRepo::Outside | InRepo::NoGit),
+            "{renames:?}"
         );
     }
 
@@ -1869,10 +2263,18 @@ mod tests {
         let git = Git::new(dir.path().to_path_buf());
         assert_eq!(git.revision().await.unwrap(), None);
         let file: RelPath = "a".parse().unwrap();
-        assert_eq!(git.blob_names(&[&file]).await.unwrap(), None);
+        let named = git.blob_names(&[&file]).await.unwrap();
+        assert!(
+            matches!(named, InRepo::Outside | InRepo::NoGit),
+            "{named:?}"
+        );
+        // A name that is no object name is never passed to Git: it is not there.
         for text in ["--output=/tmp/x", "abc", &"g".repeat(40)] {
             let address = ContentAddress::from_validated(text.to_owned()).unwrap();
-            assert_eq!(git.read_blob(&address).await.unwrap(), None);
+            assert_eq!(
+                git.read_blob(&address).await.unwrap(),
+                InRepo::Read(BlobRead::NotThere)
+            );
         }
     }
 

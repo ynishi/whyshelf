@@ -1,0 +1,202 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:8cc59c07c60166922bbf83d64eac31167cd80791cbc378f476b19ea9ad75a5eb",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/side_tests.rs::a_load_reads_the_side_after_and_the_clock_once",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1cb4635bde442dac5bf8ccb64834923ec9de264b6f536c16912faf2a313faab4",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/side_tests.rs::a_side_the_run_does_not_read_is_an_error_of_a_port_never_the_other_side",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:410010f80ed08b6e63dca9b335e77c954dd8885ee02707718f53cba6f0a2f39c",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/side_tests.rs::each_side_is_read_from_its_own_state_at_the_one_time_given",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:30e1abc822d090ea7e9afabd81401abb798dc21810b7784141f9fa014a2c2d6d",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/state.rs::tests::a_bound_of_none_is_read_as_one_and_the_whole_is_past_any_file",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:866528dbf891ff31863073d8d9ca3c8c927e6caad2363c92d27e96e9b829f0ba",
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item/docs_path.rs::tests::a_place_is_parts_each_a_part_of_a_path_and_the_top_has_none",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "89ef8f2c7f8b33d2d906f59a9ae8782dd87fc785",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d6e7730dadf679dff61a67f778c9ca800fac59dd78df9cd3499073bc2c6de682",
+      "link": "tests",
+      "name": "arch-lint.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "e6fab0d26ae95daf85195a93a58bd2fa8f46d03e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6a6b93763ff2d9365c884a4215016e44862bf4988af1cee7aa10e61ed5db1965",
+      "link": "tests",
+      "name": "crates/whyshelf-core/tests/architecture.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "344522d8d7da428e3e3b90a1c31c5301456d0f56",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:cb1ca03f8d2ef75ff84b27324b5b693057e441453b35e5434b2da3c09a0ba32b",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/file/read_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "09dcfdbd0f1744c8a9ac7415e9770a13e185e8d5",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5e4a30f24ed4aa988bdae42815b2b3faed8d8f4c322c6101889fe2ffd9701bc4",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/readers_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "f0e9f8134f4fb0e480442f6a5e781dee34773c03",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:de6616670c2d2a2b890987e72e3c426c3f0cca9c6750bfdb390e63e4a19ce84e",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/state/files_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "ac008920cf265392267debb0a15a29659f5a9ed0",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:ab5d18c8428abbc09793e804d75ad67fb448543d60c404986d6d5ed42d3847c2",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/state/paths_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "aea99f69b14b05ce7f02d5f9742e28186182a94d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:a87cca64c098f0d3d592b806caa6fcb561ce75b7c249f9b0c7b4eb86c93aa1c7",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/tree_fixtures_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796539705009,
+  "expires": null,
+  "frame": [
+    {
+      "address": "7ef23531ecfd2899ee23b0a1d1778c241fe847ed",
+      "hash": "sha256:792dd8ed24c027ce004a78def3c55c380d6c6478a73359465f8c7320c7f93d1f",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "101"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a207dc-7f20-73bc-8120-bdeba2c06f55"
+    },
+    {
+      "address": "6d2b8d7ceaeecde8994c74dc01d4d3f3abea180f",
+      "hash": "sha256:fd8c39576469f8ee570a5d2dcf633e653e6d7c1ebfe134053fb307fcd7c77188",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "102"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a207dc-7f20-73bc-8120-bdecf13534a3"
+    },
+    {
+      "address": "8fe51bdfb5f986fbbae5c383608da1789305a6b0",
+      "hash": "sha256:0269489336085167c42afaa04abe8d1e3f181b33263cc927a6a0d9477e8c3309",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "105"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a207dc-7f20-73bc-8120-bded052d50a0"
+    }
+  ],
+  "id": "01a24a1d-61cd-71b7-a5bf-58b5eef8eb93",
+  "kind": "decision",
+  "reason": "For #261: the files these approvals pin changed only by the #261 change (the Git adapter and its readers, the ports and use cases that now carry the notice, the CLI warnings, DEC-132's paragraph on the reading commands, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "3264166d3861a2350bb755966cd196e9ab1102f6",
+  "seen": "sha256:71634b41d5be677f7b24e88ffd0d97d0426a69e9e3c53dba7b787b1edfd1983c",
+  "seen_address": "a15edde35318923bff688e1eb005e669e4ec9cf7",
+  "subject": "01a207dc-7f20-73bc-8120-bdeedc62c6e9",
+  "v": 1,
+  "verb": "approve"
+}

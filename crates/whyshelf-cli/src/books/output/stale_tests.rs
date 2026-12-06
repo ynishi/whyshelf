@@ -78,6 +78,7 @@ fn report() -> StaleReport {
         held: Gate::Holds,
         names: Names::default(),
         health: Health::default(),
+        notice: whyshelf_core::domain::shelf::store::StoreNotice::Quiet,
     }
 }
 

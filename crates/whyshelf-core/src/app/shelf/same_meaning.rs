@@ -107,7 +107,8 @@ impl<P: ShelfWrite> ShelfApp<P> {
         if requests.is_empty() {
             return Err(ShelfError::NothingRequested);
         }
-        let mut loaded = load(&self.ports).await?;
+        // A write: what the load told is not carried.
+        let mut loaded = load(&self.ports).await?.answer;
         let mut declared = Vec::with_capacity(requests.len());
         let mut admitted = Vec::with_capacity(requests.len());
         for request in requests {

@@ -226,13 +226,19 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
         }
         BooksCommand::Read(ReadCommand::Cover { link }) => {
             let ask = link.map(|args::BookLink { book, link }| CoverLinkAsk { book, link });
-            ShelfApp::new(project)
-                .cover(ask)
-                .await
-                .map(|r| match print(&output::cover(&r)) {
+            ShelfApp::new(project).cover(ask).await.map(|r| {
+                let exit = print(&output::cover(&r));
+                // A declaration that cannot be used reads nothing, so tells nothing.
+                if let CoverReport::Covered { notice, .. } = &r {
+                    for warning in output::store_warnings(notice) {
+                        eprintln!("{warning}");
+                    }
+                }
+                match exit {
                     Exit::Ok => cover_exit(&r),
                     failed => failed,
-                })
+                }
+            })
         }
         BooksCommand::Read(ReadCommand::Status {
             books,
@@ -242,10 +248,13 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
             withouts,
             withs,
         }) => match status_ask(&books, &standings, &readers, &wheres, &withouts, &withs) {
-            Ok(ask) => ShelfApp::new(project)
-                .status_filtered(&ask)
-                .await
-                .map(|r| print(&output::status(&r))),
+            Ok(ask) => ShelfApp::new(project).status_filtered(&ask).await.map(|r| {
+                let exit = print(&output::status(&r));
+                for warning in output::store_warnings(&r.notice) {
+                    eprintln!("{warning}");
+                }
+                exit
+            }),
             Err(message) => {
                 eprintln!("error: {message}");
                 print(&output::usage(message));
@@ -255,21 +264,35 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
         BooksCommand::Read(ReadCommand::Get {
             reference,
             approved: false,
-        }) => ShelfApp::new(project)
-            .get(&reference)
-            .await
-            .map(|r| print(&output::get(&r))),
+        }) => ShelfApp::new(project).get(&reference).await.map(|r| {
+            let exit = print(&output::get(&r));
+            for warning in output::store_warnings(&r.notice) {
+                eprintln!("{warning}");
+            }
+            exit
+        }),
         BooksCommand::Read(ReadCommand::Get {
             reference,
             approved: true,
         }) => ShelfApp::new(project)
             .show_approved(&reference)
             .await
-            .map(|r| print(&output::approved(&r))),
-        BooksCommand::Read(ReadCommand::Trace { reference }) => ShelfApp::new(project)
-            .trace(&reference)
-            .await
-            .map(|r| print(&output::trace(&r))),
+            .map(|r| {
+                let exit = print(&output::approved(&r));
+                for warning in output::store_warnings(&r.notice) {
+                    eprintln!("{warning}");
+                }
+                exit
+            }),
+        BooksCommand::Read(ReadCommand::Trace { reference }) => {
+            ShelfApp::new(project).trace(&reference).await.map(|r| {
+                let exit = print(&output::trace(&r));
+                for warning in output::store_warnings(&r.notice) {
+                    eprintln!("{warning}");
+                }
+                exit
+            })
+        }
         // clap requires one reference or more; a list with none is the domain's refusal.
         BooksCommand::Read(ReadCommand::Reach { references }) => {
             match NonEmptyVec::from_vec(references).map_err(|e| e.to_string()) {
@@ -311,7 +334,14 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
             no_outgoing,
         }) => match unlinked_filter(book.as_deref(), no_incoming, no_outgoing) {
             Ok(filter) => ShelfApp::new(project).unlinked(&filter).await.map(|r| {
-                match print(&output::unlinked(&r)) {
+                let exit = print(&output::unlinked(&r));
+                // A declaration that cannot be used reads nothing, so tells nothing.
+                if let UnlinkedReport::Answered { notice, .. } = &r {
+                    for warning in output::store_warnings(notice) {
+                        eprintln!("{warning}");
+                    }
+                }
+                match exit {
                     Exit::Ok => unlinked_exit(&r),
                     failed => failed,
                 }
@@ -355,10 +385,13 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
                 .map(|t| parse_time(t).map_err(|e| format!("--since `{t}`: {e}")))
                 .transpose()
             {
-                Ok(at) => ShelfApp::new(project)
-                    .stats(at)
-                    .await
-                    .map(|r| print(&output::stats(&r, since.as_deref()))),
+                Ok(at) => ShelfApp::new(project).stats(at).await.map(|r| {
+                    let exit = print(&output::stats(&r, since.as_deref()));
+                    for warning in output::store_warnings(&r.notice) {
+                        eprintln!("{warning}");
+                    }
+                    exit
+                }),
                 Err(message) => {
                     eprintln!("error: {message}");
                     print(&output::usage(message));
@@ -371,17 +404,30 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
                 let root = next_root(typed_root.as_deref());
                 let exit = print(&output::doctor(&r, root, all));
                 warn_no_next(root, typed_root.as_deref());
+                for warning in output::store_warnings(&r.notice) {
+                    eprintln!("{warning}");
+                }
                 exit
             })
         }
-        BooksCommand::AfterChange(AfterChangeCommand::Moves) => ShelfApp::new(project)
-            .moves()
-            .await
-            .map(|r| print(&output::moves(&r))),
-        BooksCommand::AfterChange(AfterChangeCommand::Diff { reference }) => ShelfApp::new(project)
-            .diff(&reference)
-            .await
-            .map(|r| print(&output::diff(&r))),
+        BooksCommand::AfterChange(AfterChangeCommand::Moves) => {
+            ShelfApp::new(project).moves().await.map(|r| {
+                let exit = print(&output::moves(&r));
+                for warning in output::store_warnings(&r.notice) {
+                    eprintln!("{warning}");
+                }
+                exit
+            })
+        }
+        BooksCommand::AfterChange(AfterChangeCommand::Diff { reference }) => {
+            ShelfApp::new(project).diff(&reference).await.map(|r| {
+                let exit = print(&output::diff(&r));
+                for warning in output::store_warnings(&r.notice) {
+                    eprintln!("{warning}");
+                }
+                exit
+            })
+        }
         BooksCommand::Repair(RepairCommand::Fmt { check, drops }) => {
             let ask = match drop_ask(&drops) {
                 Ok(ask) => ask,
@@ -1136,7 +1182,13 @@ async fn contrast(root: Option<PathBuf>, ask: ChangeAsk, all: bool) -> ExitCode 
         Err(refused) => return refused,
     };
     let exit = match ShelfApp::new(project).contrast().await {
-        Ok(answer) => print(&output::contrast(&answer, all)),
+        Ok(answer) => {
+            let exit = print(&output::contrast(&answer, all));
+            for warning in output::store_warnings(&answer.notice) {
+                eprintln!("{warning}");
+            }
+            exit
+        }
         Err(error) => report(&error),
     };
     ExitCode::from(exit as u8)
@@ -1163,10 +1215,16 @@ async fn impact(
         Err(_) => app.impact().await,
     };
     let exit = match answered {
-        Ok(answer) => match print(&output::impact(&answer)) {
-            Exit::Ok => impact_exit(&answer, exit_code),
-            failed => failed,
-        },
+        Ok(answer) => {
+            let exit = print(&output::impact(&answer));
+            for warning in output::store_warnings(&answer.notice) {
+                eprintln!("{warning}");
+            }
+            match exit {
+                Exit::Ok => impact_exit(&answer, exit_code),
+                failed => failed,
+            }
+        }
         Err(error) => report(&error),
     };
     ExitCode::from(exit as u8)

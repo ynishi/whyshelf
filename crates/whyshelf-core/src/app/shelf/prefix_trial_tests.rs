@@ -83,7 +83,7 @@ fn move_file(app: &ShelfApp<FakeShelf>, from: &str, to: &str) {
 }
 
 fn pinned(app: &ShelfApp<FakeShelf>) -> PinnedNames {
-    PinnedNames::of(&block_on(load(app.ports())).unwrap().ledger)
+    PinnedNames::of(&block_on(load(app.ports())).unwrap().answer.ledger)
 }
 
 #[test]
@@ -100,7 +100,9 @@ fn each_move_is_tried_in_order_and_every_name_of_every_plan_is_read_once() {
     );
     let (first, second) = (moving("src/m", "src/n"), moving("lib", "lib2"));
 
-    let tried = block_on(app.frame_prefixes(&pinned, &[first.clone(), second.clone()])).unwrap();
+    let tried = block_on(app.frame_prefixes(&pinned, &[first.clone(), second.clone()]))
+        .unwrap()
+        .answer;
 
     assert_eq!(tried.len(), 2);
     assert_eq!((&tried[0].of, &tried[1].of), (&first, &second));
@@ -166,7 +168,9 @@ fn a_move_with_nothing_under_it_is_refused_and_when_every_move_is_so_no_name_is_
     let pinned = pinned(&app);
     let reads = app.ports().artifact_read_count();
 
-    let tried = block_on(app.frame_prefixes(&pinned, &[moving("docs", "doc")])).unwrap();
+    let tried = block_on(app.frame_prefixes(&pinned, &[moving("docs", "doc")]))
+        .unwrap()
+        .answer;
 
     assert_eq!(tried.len(), 1);
     assert!(matches!(
@@ -179,6 +183,7 @@ fn a_move_with_nothing_under_it_is_refused_and_when_every_move_is_so_no_name_is_
     assert!(
         block_on(app.frame_prefixes(&pinned, &[]))
             .unwrap()
+            .answer
             .is_empty()
     );
     assert_eq!(app.ports().artifact_read_count(), reads);
@@ -190,7 +195,9 @@ fn the_spaces_whose_adapter_takes_no_prefix_are_told_with_each_move_that_was_pla
     move_file(&app, "src/m/a.rs", "src/n/a.rs");
     let pinned = pinned(&app);
 
-    let tried = block_on(app.frame_prefixes(&pinned, &[moving("src/m", "src/n")])).unwrap();
+    let tried = block_on(app.frame_prefixes(&pinned, &[moving("src/m", "src/n")]))
+        .unwrap()
+        .answer;
 
     assert!(tried[0].framed.is_ok());
     assert_eq!(tried[0].not_asked, [other_space()]);

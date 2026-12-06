@@ -206,7 +206,7 @@ mod tests {
         let mut asks = ArtifactAsks::new();
         asks.ask(space("file"), name("a.rs"), Comparison::Bytes);
         asks.ask(space("rust-test"), name("a.rs"), Comparison::Bytes);
-        let found = source.resolve(Side::After, &asks).await.unwrap();
+        let found = source.resolve(Side::After, &asks).await.unwrap().answer;
         assert!(
             found
                 .get(&space("file"), &name("a.rs"))

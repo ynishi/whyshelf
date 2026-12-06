@@ -25,6 +25,7 @@ use crate::domain::shelf::artifact::{ArtifactAsks, ArtifactReadings, PrefixMove,
 use crate::domain::shelf::ledger::{
     MovedOf, PinnedNames, PrefixRefusal, frame_prefix_moves, plan_prefix_moves,
 };
+use crate::domain::shelf::store::Noticed;
 
 use super::ShelfApp;
 use super::error::ShelfError;
@@ -52,12 +53,12 @@ impl<P: ShelfRead> ShelfApp<P> {
     /// refusal is in its result, and a port that fails is the error of the use case.
     ///
     /// Nothing is asked of the adapters for the names when every move is refused
-    /// before that.
+    /// before that. Beside the results, what the reading of the names told.
     pub(super) async fn frame_prefixes(
         &self,
         pinned: &PinnedNames,
         moves: &[PrefixMove],
-    ) -> Result<Vec<FramedPrefix>, ShelfError> {
+    ) -> Result<Noticed<Vec<FramedPrefix>>, ShelfError> {
         let prefix_asks = pinned.prefix_asks();
         let mut asks = ArtifactAsks::new();
         let mut planned = Vec::with_capacity(moves.len());
@@ -76,29 +77,35 @@ impl<P: ShelfRead> ShelfApp<P> {
             }
             planned.push((of, plan));
         }
-        let readings = if planned.iter().any(|(_, plan)| plan.is_ok()) {
+        let Noticed {
+            answer: readings,
+            notice,
+        } = if planned.iter().any(|(_, plan)| plan.is_ok()) {
             self.ports
                 .artifacts()
                 .resolve(Side::After, &asks)
                 .await
                 .map_err(port(ShelfPort::Artifacts))?
         } else {
-            ArtifactReadings::new()
+            Noticed::quiet(ArtifactReadings::new())
         };
-        Ok(planned
-            .into_iter()
-            .map(|(of, plan)| match plan {
-                Ok(plan) => FramedPrefix {
-                    of: of.clone(),
-                    not_asked: plan.not_asked.clone(),
-                    framed: frame_prefix_moves(plan, &readings),
-                },
-                Err(refusal) => FramedPrefix {
-                    of: of.clone(),
-                    framed: Err(refusal),
-                    not_asked: Vec::new(),
-                },
-            })
-            .collect())
+        Ok(Noticed {
+            answer: planned
+                .into_iter()
+                .map(|(of, plan)| match plan {
+                    Ok(plan) => FramedPrefix {
+                        of: of.clone(),
+                        not_asked: plan.not_asked.clone(),
+                        framed: frame_prefix_moves(plan, &readings),
+                    },
+                    Err(refusal) => FramedPrefix {
+                        of: of.clone(),
+                        framed: Err(refusal),
+                        not_asked: Vec::new(),
+                    },
+                })
+                .collect(),
+            notice,
+        })
     }
 }

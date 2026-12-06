@@ -852,7 +852,9 @@
 //! In a Git repository an approval also records, for the approved document, each
 //! upstream it pinned and each file, the Git blob its content is in, and the commit
 //! `HEAD` names (a hint). Freshness never reads either: it is decided by hashes, so a
-//! directory outside Git works the same, with nothing recorded to read back. The
+//! directory outside Git works the same, with nothing recorded to read back. Where Git
+//! is there and cannot read the repository, nothing is recorded to read back either,
+//! and the reading commands say so once on stderr, with what Git said. The
 //! records of the ledger written before these were kept read back unchanged, and so
 //! do those written before spaces were declared: a pin that names its file by `path`
 //! alone is a name in the space `file`.
@@ -1135,7 +1137,9 @@
 //! document, its upstreams and its files), each with its content as it was approved,
 //! read back from Git, or why it cannot be: `no_address` (made outside Git, by an
 //! older version, or no file was there) or `address_not_readable` (the content was
-//! never committed, or is not in this clone). `diff <ref>` sets each beside
+//! never committed, or is not in this clone, or Git cannot read the repository or the
+//! object (a warning on stderr says what Git said), or it is larger than a reading
+//! reads back (a warning says it is held back)). `diff <ref>` sets each beside
 //! the file now: the approved and current hash, whether it changed, and a unified
 //! line diff when both are text. Both only read; putting a file back as it was is
 //! Git's work (`git checkout`) and yours. A release is a Git tag: check it out and
@@ -1815,6 +1819,20 @@
 //! or cannot be read, and `book_dirs`: each book whose directory is not there). The
 //! answers of the writes, of `map` and of `schema` carry none.
 //!
+//! Where Git is there and cannot read the repository (an owner it does not trust, a
+//! broken `.git` file, a place it may not look) or an object in it, a reading command
+//! answers as it would, with the same exit code and the same JSON, and says so in one
+//! line on stderr, with the line Git stopped with: `warning: git cannot read the
+//! repository, or an object in it, so what this run reads through it is left out (an
+//! address to read content back by, a listing of files, content read back); the answer
+//! is otherwise whole: <what Git said>`. Where content is held back, the line is
+//! `warning: content is held back, and the answer is otherwise whole: <why>`: a filter
+//! driver the settings define cannot be shut out, so no address is named, or the
+//! content at an address is larger than a reading reads back. A run writes at most one
+//! such line, the first refusal it met, or else the first content held back. Outside
+//! a repository, and where no `git` can be run, nothing is written. The JSON answers
+//! do not carry it.
+//!
 //! | status | meaning |
 //! |---|---|
 //! | 0 | the answer was given |
@@ -2087,7 +2105,9 @@
 //! `unreadable_skipped`, `too_large_skipped`, `candidates_cut`,
 //! `no_content` (every pin of it compares presence only, as the preset `code` does:
 //! there is no content to search for, and only Git's renames can suggest), in that
-//! order, each once, with a `detail` sentence; `cannot_suggest` the spaces
+//! order, each once, with a `detail` sentence (`history_unreadable` also where Git is
+//! there and cannot read the repository, its `detail` what Git said; the files are
+//! then looked through without Git); `cannot_suggest` the spaces
 //! of gone names whose adapter cannot suggest, sorted; `prefixes` and
 //! `refused_prefixes` the moves of a prefix that gone names share, those that stand
 //! against what is there now (with the names each moves, as they are now, and

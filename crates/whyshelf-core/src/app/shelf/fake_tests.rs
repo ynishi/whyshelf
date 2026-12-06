@@ -45,6 +45,7 @@ use crate::domain::shelf::artifact::{
 use crate::domain::shelf::ledger::{GoneName, SpaceSuggestions};
 use crate::domain::shelf::placement::Placement;
 use crate::domain::shelf::sharing::{SharedPart, SharingReading};
+use crate::domain::shelf::store::{Noticed, StoreAnswer, StoreNotice};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Drive a future to completion on the current thread. The fakes never wait.
@@ -348,6 +349,19 @@ pub(super) struct FakeShelf {
     /// The version of the interpretation each space says, where a test sets one;
     /// every other space it offers says the first.
     pub(super) interpretations: Mutex<BTreeMap<Space, InterpretationVersion>>,
+    /// What the n-th reading of the artifacts (from 1) tells of the store beside its
+    /// readings, where a test sets it; every other reading tells nothing.
+    pub(super) resolve_told: Mutex<BTreeMap<usize, StoreNotice>>,
+    /// What the store answers for the addresses of the documents' files in the place
+    /// of the addresses, where a test sets it (never `Found`); none: the addresses.
+    pub(super) doc_addresses_told: Mutex<Option<StoreAnswer<BTreeMap<RelPath, ContentAddress>>>>,
+    /// What the listing of each space tells beside it, where a test sets it.
+    pub(super) list_told: Mutex<BTreeMap<Space, StoreNotice>>,
+    /// What the suggestions of each space tell beside them, where a test sets it.
+    pub(super) suggest_told: Mutex<BTreeMap<Space, StoreNotice>>,
+    /// What the store answers for any content read back by address, where a test sets
+    /// it; none: what was committed.
+    pub(super) read_back_told: Mutex<Option<StoreAnswer<Vec<u8>>>>,
 }
 
 /// The world a [`FakeShelf`] shows at the side before a change.
@@ -465,7 +479,41 @@ impl FakeShelf {
             listed: Mutex::new(Vec::new()),
             before: Mutex::new(None),
             interpretations: Mutex::new(BTreeMap::new()),
+            resolve_told: Mutex::new(BTreeMap::new()),
+            doc_addresses_told: Mutex::new(None),
+            list_told: Mutex::new(BTreeMap::new()),
+            suggest_told: Mutex::new(BTreeMap::new()),
+            read_back_told: Mutex::new(None),
         }
+    }
+
+    /// From now on the `nth` reading of the artifacts (from 1, counted as
+    /// [`FakeShelf::artifact_read_count`] counts) tells `notice` beside its readings.
+    pub(super) fn tell_at_resolve(&self, nth: usize, notice: StoreNotice) {
+        lock(&self.resolve_told).insert(nth, notice);
+    }
+
+    /// From now on the addresses of the documents' files are answered as `answer`.
+    pub(super) fn answer_doc_addresses(
+        &self,
+        answer: StoreAnswer<BTreeMap<RelPath, ContentAddress>>,
+    ) {
+        *lock(&self.doc_addresses_told) = Some(answer);
+    }
+
+    /// From now on the listing of `space` tells `notice` beside it.
+    pub(super) fn tell_at_list(&self, space: &Space, notice: StoreNotice) {
+        lock(&self.list_told).insert(space.clone(), notice);
+    }
+
+    /// From now on the suggestions of `space` tell `notice` beside them.
+    pub(super) fn tell_at_suggest(&self, space: &Space, notice: StoreNotice) {
+        lock(&self.suggest_told).insert(space.clone(), notice);
+    }
+
+    /// From now on every content read back by address is answered as `answer`.
+    pub(super) fn answer_read_back(&self, answer: StoreAnswer<Vec<u8>>) {
+        *lock(&self.read_back_told) = Some(answer);
     }
 
     /// From now on the space reads every selection and lists `listing` for it.
@@ -893,20 +941,26 @@ impl DocSource for FakeShelf {
         Ok(lock(&self.files).get(file).cloned())
     }
 
-    /// Only the side after makes addresses, as a run that reads one side does.
+    /// Only the side after makes addresses, as a run that reads one side does; what a
+    /// test set ([`FakeShelf::answer_doc_addresses`]) in their place.
     async fn addresses(
         &self,
         side: Side,
         files: &BTreeSet<RelPath>,
-    ) -> Result<BTreeMap<RelPath, ContentAddress>, FakeError> {
+    ) -> Result<StoreAnswer<BTreeMap<RelPath, ContentAddress>>, FakeError> {
         if !self.versioned || self.before_at(side)?.is_some() {
-            return Ok(BTreeMap::new());
+            return Ok(StoreAnswer::NotKept);
+        }
+        if let Some(answer) = lock(&self.doc_addresses_told).clone() {
+            return Ok(answer);
         }
         let there = lock(&self.files);
-        Ok(files
-            .iter()
-            .filter_map(|f| there.get(f).map(|bytes| (f.clone(), fake_address(bytes))))
-            .collect())
+        Ok(StoreAnswer::Found(
+            files
+                .iter()
+                .filter_map(|f| there.get(f).map(|bytes| (f.clone(), fake_address(bytes))))
+                .collect(),
+        ))
     }
 
     /// Each reading, with the bytes of its file in `files` (none: empty) and the line
@@ -1387,18 +1441,28 @@ impl ArtifactSource for FakeShelf {
         &self,
         side: Side,
         asks: &ArtifactAsks,
-    ) -> Result<ArtifactReadings, FakeError> {
+    ) -> Result<Noticed<ArtifactReadings>, FakeError> {
         let before = self.before_at(side)?;
-        *lock(&self.artifact_reads) += 1;
+        let nth = {
+            let mut reads = lock(&self.artifact_reads);
+            *reads += 1;
+            *reads
+        };
         lock(&self.asked).push(asks.clone());
-        Ok(asks
-            .iter()
-            .map(|(space, name, comparisons)| {
-                let artifact = ArtifactKey::new(space.clone(), name.clone());
-                let reading = self.answer(before.as_ref(), &artifact, comparisons);
-                (space.clone(), name.clone(), reading)
-            })
-            .collect())
+        Ok(Noticed {
+            answer: asks
+                .iter()
+                .map(|(space, name, comparisons)| {
+                    let artifact = ArtifactKey::new(space.clone(), name.clone());
+                    let reading = self.answer(before.as_ref(), &artifact, comparisons);
+                    (space.clone(), name.clone(), reading)
+                })
+                .collect(),
+            notice: lock(&self.resolve_told)
+                .get(&nth)
+                .cloned()
+                .unwrap_or_default(),
+        })
     }
 
     /// A name is under a prefix when the prefix is all of it or is followed by one of
@@ -1464,13 +1528,19 @@ impl ArtifactSource for FakeShelf {
         side: Side,
         space: &Space,
         selection: &Selection,
-    ) -> Result<NameListing, FakeError> {
+    ) -> Result<Noticed<NameListing>, FakeError> {
         self.before_at(side)?;
         lock(&self.listed).push((space.clone(), selection.clone()));
-        Ok(lock(&self.listings)
-            .get(space)
-            .cloned()
-            .unwrap_or_else(CannotList::listing))
+        Ok(Noticed {
+            answer: lock(&self.listings)
+                .get(space)
+                .cloned()
+                .unwrap_or_else(CannotList::listing),
+            notice: lock(&self.list_told)
+                .get(space)
+                .cloned()
+                .unwrap_or_default(),
+        })
     }
 
     /// A name of the space `file` lives in the path it writes, when it is one; every
@@ -1503,22 +1573,29 @@ impl ContentStore for FakeShelf {
     type Error = FakeError;
 
     /// What was committed, for a document or a space the fake offers; nothing for
-    /// any other space.
+    /// any other space; what a test set ([`FakeShelf::answer_read_back`]) in their
+    /// place.
     async fn read_back(
         &self,
         of: &ContentOf,
         address: &ContentAddress,
-    ) -> Result<Option<Vec<u8>>, FakeError> {
+    ) -> Result<StoreAnswer<Vec<u8>>, FakeError> {
         self.check()?;
+        if let Some(answer) = lock(&self.read_back_told).clone() {
+            return Ok(answer);
+        }
         if let Some(content) = lock(&self.kept_by).get(&(of.clone(), address.clone())) {
-            return Ok(Some(content.clone()));
+            return Ok(StoreAnswer::Found(content.clone()));
         }
         if let ContentOf::Artifact(space) = of
             && !lock(&self.spaces).contains(space)
         {
-            return Ok(None);
+            return Ok(StoreAnswer::NotKept);
         }
-        Ok(lock(&self.committed).get(address).cloned())
+        Ok(match lock(&self.committed).get(address).cloned() {
+            Some(content) => StoreAnswer::Found(content),
+            None => StoreAnswer::NotKept,
+        })
     }
 }
 
@@ -1564,16 +1641,22 @@ impl MoveSource for FakeShelf {
         &self,
         space: &Space,
         gone: &[GoneName],
-    ) -> Result<SpaceSuggestions, FakeError> {
+    ) -> Result<Noticed<SpaceSuggestions>, FakeError> {
         self.check()?;
         lock(&self.suggest_asked).push((
             space.clone(),
             gone.iter().map(|g| g.name().clone()).collect(),
         ));
-        Ok(lock(&self.move_answers)
-            .get(space)
-            .cloned()
-            .unwrap_or_else(|| SpaceSuggestions::Suggested(BTreeMap::new())))
+        Ok(Noticed {
+            answer: lock(&self.move_answers)
+                .get(space)
+                .cloned()
+                .unwrap_or_else(|| SpaceSuggestions::Suggested(BTreeMap::new())),
+            notice: lock(&self.suggest_told)
+                .get(space)
+                .cloned()
+                .unwrap_or_default(),
+        })
     }
 }
 

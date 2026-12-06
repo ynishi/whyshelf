@@ -231,21 +231,23 @@ impl<P: ShelfWrite> ShelfApp<P> {
         &mut self,
         request: ApproveChosenRequest,
     ) -> Result<ChosenApproved, ShelfError> {
+        // Kept with what the load told: an approval stops where the store refused
+        // (`decide`).
         let mut loaded = load(&self.ports).await?;
-        expires_after_now(&loaded, request.until)?;
-        let assessment = loaded.assess(&Listings::NotAsked);
-        let names = loaded.names();
+        expires_after_now(&loaded.answer, request.until)?;
+        let assessment = loaded.answer.assess(&Listings::NotAsked);
+        let names = loaded.answer.names();
         let key_of = |id: DocId| names.key_of(id).cloned();
 
         let mut rules: BTreeMap<DocId, Rule> = BTreeMap::new();
         if let Some(scope) = request.choose.pending() {
             let chosen = match scope {
-                PendingScope::All => pending(&loaded.shelf, &assessment),
+                PendingScope::All => pending(&loaded.answer.shelf, &assessment),
                 PendingScope::UpstreamOf(references) => {
                     let mut named = BTreeSet::new();
                     for reference in references.iter() {
-                        let id = identity(&loaded, reference)?;
-                        pending_of(&loaded.shelf, &assessment, id).map_err(|why| {
+                        let id = identity(&loaded.answer, reference)?;
+                        pending_of(&loaded.answer.shelf, &assessment, id).map_err(|why| {
                             ShelfError::NotPending {
                                 reference: reference.clone(),
                                 subject: id,
@@ -254,7 +256,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
                         })?;
                         named.insert(id);
                     }
-                    pending_upstream(&loaded.shelf, &assessment, &named)
+                    pending_upstream(&loaded.answer.shelf, &assessment, &named)
                 }
             };
             rules.extend(chosen.into_iter().map(|id| (id, Rule::Pending)));
@@ -281,10 +283,11 @@ impl<P: ShelfWrite> ShelfApp<P> {
         let run: BTreeSet<DocId> = rules.keys().copied().collect();
         // upstream_first orders exactly the members of `run`, the keys of `rules`, so
         // each comes with its rule.
-        let order: Vec<(DocId, Rule)> = upstream_first(&loaded.shelf, &loaded.ledger, &run)
-            .into_iter()
-            .filter_map(|id| rules.get(&id).map(|rule| (id, *rule)))
-            .collect();
+        let order: Vec<(DocId, Rule)> =
+            upstream_first(&loaded.answer.shelf, &loaded.answer.ledger, &run)
+                .into_iter()
+                .filter_map(|id| rules.get(&id).map(|rule| (id, *rule)))
+                .collect();
 
         // Hold-back reads standings as the run has left them: the assessment is made
         // again of the ledger each approval decided leaves, the ledger the frame and
@@ -315,7 +318,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
                     why,
                 },
             };
-            if let Some(held) = held_back(&loaded.shelf, &now, id, &run, &left) {
+            if let Some(held) = held_back(&loaded.answer.shelf, &now, id, &run, &left) {
                 left_out.push(leave(LeftOutWhy::StandsOn {
                     key: key_of(held.upstream),
                     held,
@@ -343,9 +346,9 @@ impl<P: ShelfWrite> ShelfApp<P> {
                 )
                 .await;
             match decided {
-                Ok(Decided::Judged(one)) => match loaded.take(one.record.clone()) {
+                Ok(Decided::Judged(one)) => match loaded.answer.take(one.record.clone()) {
                     Ok(record) => {
-                        now = loaded.assess(&Listings::NotAsked);
+                        now = loaded.answer.assess(&Listings::NotAsked);
                         admitted.push(record);
                         judged.push(ChosenJudged { rule, judged: one });
                     }

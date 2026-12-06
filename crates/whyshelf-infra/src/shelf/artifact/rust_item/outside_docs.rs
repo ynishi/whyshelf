@@ -20,6 +20,7 @@ use whyshelf_core::app::shelf::{
 };
 use whyshelf_core::domain::nonempty::{NonBlank, TextLiteral};
 use whyshelf_core::domain::shelf::artifact::ContentAddress;
+use whyshelf_core::domain::shelf::store::StoreAnswer;
 
 use super::super::super::state::StateError;
 use super::super::super::state::files::{other_kind_of, read_entries, read_path};
@@ -175,8 +176,8 @@ impl StateRead<DocsPath> for OutsideDocs {
         &self,
         _: Side,
         _: &BTreeSet<DocsPath>,
-    ) -> Result<BTreeMap<DocsPath, ContentAddress>, StateError> {
-        Ok(BTreeMap::new())
+    ) -> Result<StoreAnswer<BTreeMap<DocsPath, ContentAddress>>, StateError> {
+        Ok(StoreAnswer::NotKept)
     }
 }
 

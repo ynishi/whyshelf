@@ -1365,7 +1365,10 @@ mod tests {
         assert_eq!(gone.len(), 2);
         // The source edited after the docs were built.
         write(world.root(), "crates/demo/src/lib.rs", "//! Edited.\n").await;
-        let said = SpaceSuggest::suggest(&world.space(), &gone).await.unwrap();
+        let said = SpaceSuggest::suggest(&world.space(), &gone)
+            .await
+            .unwrap()
+            .answer;
         assert_eq!(said.len(), 2);
         for one in said.values() {
             assert!(one.candidates.is_empty(), "{one:?}");
@@ -1405,7 +1408,10 @@ mod tests {
             .item("dep/old/struct.Foo.html", "pub struct Foo;", "A foo.", &[])
             .await;
         let gone = world.gone().await;
-        let said = SpaceSuggest::suggest(&world.space(), &gone).await.unwrap();
+        let said = SpaceSuggest::suggest(&world.space(), &gone)
+            .await
+            .unwrap()
+            .answer;
         let candidates: Vec<String> = said[&name("demo::old::Foo")]
             .candidates
             .iter()
@@ -1438,12 +1444,15 @@ mod tests {
         // As the adapter is asked, through the trait the dispatch calls.
         let nothing = tempfile::tempdir().unwrap();
         let space = RustItemSpace::new(nothing.path().to_path_buf(), None);
-        let said = SpaceSuggest::suggest(&space, &gone).await.unwrap();
+        let said = SpaceSuggest::suggest(&space, &gone).await.unwrap().answer;
         assert!(said.values().all(|one| one.notes.len() == 1
             && matches!(&one.notes[0], MoveNote::SearchUnavailable { detail }
                         if detail.as_str().contains("is not known"))));
         // And with docs, the same trait answers every name.
-        let said = SpaceSuggest::suggest(&world.space(), &gone).await.unwrap();
+        let said = SpaceSuggest::suggest(&world.space(), &gone)
+            .await
+            .unwrap()
+            .answer;
         assert_eq!(said.len(), 2);
     }
 

@@ -282,7 +282,7 @@ pub use cause::{
 pub use check::{BooksCheckOut, books_check, check_notes, check_warnings};
 pub use contrast::{ContrastOut, contrast};
 pub use cover::{CoverOut, cover};
-pub use doc::{HealthOut, LinkOut, LinkTargetOut, RootOut, RowOut};
+pub use doc::{HealthOut, LinkOut, LinkTargetOut, RootOut, RowOut, store_warnings};
 pub use doctor::{DoctorOut, doctor};
 pub use error::{ErrorOut, error, failure, lines_refused, usage};
 pub use fmt::{FmtOut, fmt, fmt_warnings};
@@ -347,6 +347,8 @@ mod same_meaning_tests;
 mod stale_tests;
 #[cfg(test)]
 mod stats_tests;
+#[cfg(test)]
+mod store_tests;
 #[cfg(test)]
 mod untold_tests;
 

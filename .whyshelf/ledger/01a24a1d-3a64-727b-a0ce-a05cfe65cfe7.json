@@ -1,0 +1,139 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:3eb5b7d9e6c0cd33de3edc4263b59c9eb6bcbe51120e10475482e0b023b44557",
+      "link": "cases",
+      "name": "crates/whyshelf/tests/doc_lists.rs::the_lists_of_spaces_and_presets_in_the_docs_are_generated_from_the_registry",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2635f089626be9e94e3f0a28725a5bf3a9ead3b7902efcd778d8506f0a6d0f56",
+      "link": "cases",
+      "name": "crates/whyshelf/tests/doc_lists.rs::the_spaces_the_prose_names_are_the_registered_ones",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "89ef8f2c7f8b33d2d906f59a9ae8782dd87fc785",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d6e7730dadf679dff61a67f778c9ca800fac59dd78df9cd3499073bc2c6de682",
+      "link": "tests",
+      "name": "arch-lint.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "12131285445196a46a340bbeed085dab9bb5ffdd",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:55692bf0a8364a6322d15133b2ebce45d3a900f2f5a753e1cd73a050b3e75ac1",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/app/shelf/dispatch.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "e6fab0d26ae95daf85195a93a58bd2fa8f46d03e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6a6b93763ff2d9365c884a4215016e44862bf4988af1cee7aa10e61ed5db1965",
+      "link": "tests",
+      "name": "crates/whyshelf-core/tests/architecture.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "cdd1f15922baedaf84d92ec95fe8a1915227a334",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:a7e42390a5eae6c71372af9fd824e4e629952d153763541da2a9560310d0e733",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/registry.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796539705009,
+  "expires": null,
+  "frame": [
+    {
+      "address": "d4f4667ce722f906cbee4737c592b6b74f9552a6",
+      "hash": "sha256:c5e223cede5a4afc2f9a0c5dea69774e4122a9b46eede08701ac6bf2eb140aa9",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "84"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f3c4-16db-7158-a8f3-5fb875ef9cb6"
+    },
+    {
+      "address": "4a0eee9736f3aa2e091eff98eee22ecb509d9409",
+      "hash": "sha256:3005006e18997f519c125ea6a61a6889e15b2ec50afe75176be736a24329d282",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "86"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f44e-7ea5-700b-90ca-49a9faa991ca"
+    },
+    {
+      "address": "4fa926beff24e050f0d5e31301f6412b283a20ec",
+      "hash": "sha256:2f520a98f3505e617beafc299267bb7abba5e10c11a4dbb4591da994119275c4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "129"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e13-7a04-9c04-4c5d6e7f8a04"
+    }
+  ],
+  "id": "01a24a1d-3a64-727b-a0ce-a05cfe65cfe7",
+  "kind": "decision",
+  "reason": "For #261: the files these approvals pin changed only by the #261 change (the Git adapter and its readers, the ports and use cases that now carry the notice, the CLI warnings, DEC-132's paragraph on the reading commands, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "3264166d3861a2350bb755966cd196e9ab1102f6",
+  "seen": "sha256:a0fd7cc6a7356e69a549e3da6e0d2b786b58358c39d3d7616167c4e7f0528abd",
+  "seen_address": "44a7a5e4b7a317561cc120ed9b17ef45cd370d9d",
+  "subject": "01a1f44e-ba3e-7339-a475-d1d5a9a24315",
+  "v": 1,
+  "verb": "approve"
+}

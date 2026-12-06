@@ -70,7 +70,8 @@ impl<P: ShelfWrite> ShelfApp<P> {
         &mut self,
         request: ReinterpretRequest,
     ) -> Result<Vec<ReinterpretedOne>, ShelfError> {
-        let mut loaded = load(&self.ports).await?;
+        // A write: what the load told is not carried.
+        let mut loaded = load(&self.ports).await?.answer;
         let mut named: BTreeSet<DocId> = BTreeSet::new();
         for reference in &request.references {
             named.insert(identity(&loaded, reference)?);

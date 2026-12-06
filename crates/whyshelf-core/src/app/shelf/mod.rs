@@ -183,6 +183,8 @@ mod stale_gate_tests;
 #[cfg(test)]
 mod status_filter_tests;
 #[cfg(test)]
+mod store_notice_tests;
+#[cfg(test)]
 mod successor_tests;
 #[cfg(test)]
 mod tests;

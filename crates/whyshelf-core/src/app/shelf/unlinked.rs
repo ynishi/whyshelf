@@ -25,6 +25,7 @@
 
 use crate::domain::shelf::artifact::Listings;
 use crate::domain::shelf::schema::BookName;
+use crate::domain::shelf::store::Noticed;
 use crate::domain::shelf::trace::{Linkage, linkage};
 
 use super::ShelfApp;
@@ -122,7 +123,10 @@ impl<P: ShelfRead> ShelfApp<P> {
                 book: book.clone(),
             });
         }
-        let loaded = load_with(&self.ports, Side::After, &schema, now(&self.ports).await?).await?;
+        let Noticed {
+            answer: loaded,
+            notice,
+        } = load_with(&self.ports, Side::After, &schema, now(&self.ports).await?).await?;
         let assessment = loaded.assess(&Listings::NotAsked);
         let view = View {
             loaded: &loaded,
@@ -160,6 +164,7 @@ impl<P: ShelfRead> ShelfApp<P> {
             decided_against,
             names: loaded.names(),
             health: view.health(),
+            notice,
         })
     }
 }

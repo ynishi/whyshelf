@@ -4521,7 +4521,7 @@ mod tests {
     async fn alike_over(space: &RustTestSpace, alike: &mut Alike) {
         use whyshelf_core::domain::shelf::artifact::{NameListing, Selection};
         let every = Selection::new(vec!["**/*.rs".to_owned()], vec![]).unwrap();
-        let names = match space.list_at(Side::After, &every).await.unwrap() {
+        let names = match space.list_at(Side::After, &every).await.unwrap().answer {
             NameListing::All(found)
             | NameListing::Some { found, .. }
             | NameListing::Parted { found, .. } => found,

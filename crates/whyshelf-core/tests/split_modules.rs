@@ -577,6 +577,7 @@ const SPLITS: &[Split] = &[
             "standing",
             "stats",
             "status",
+            "store_warnings",
             "trace",
             "units",
             "units_warnings",

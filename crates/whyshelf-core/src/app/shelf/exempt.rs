@@ -120,7 +120,8 @@ impl<P: ShelfWrite> ShelfApp<P> {
         if requests.is_empty() {
             return Err(ShelfError::NothingRequested);
         }
-        let mut loaded = load(&self.ports).await?;
+        // A write: what the load told is not carried.
+        let mut loaded = load(&self.ports).await?.answer;
         let listed = self.listed_for(&loaded, &requests).await?;
         let mut exempted = Vec::with_capacity(requests.len());
         let mut admitted = Vec::with_capacity(requests.len());
@@ -167,7 +168,9 @@ impl<P: ShelfWrite> ShelfApp<P> {
         if asks.is_empty() {
             return Ok(ListedNames::of(&Listings::NotAsked));
         }
-        let listings = listings_of(self.ports.artifacts(), Side::After, asks).await?;
+        let listings = listings_of(self.ports.artifacts(), Side::After, asks)
+            .await?
+            .answer;
         Ok(ListedNames::of(&listings))
     }
 

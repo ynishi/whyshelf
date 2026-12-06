@@ -187,7 +187,8 @@ impl<P: ShelfWrite> ShelfApp<P> {
     /// [`ShelfError::NoFreeKey`], [`ShelfError::NextKey`] and [`ShelfError::Stuck`],
     /// each as [`ShelfError::PartWay`] when a file of the run was written before it.
     pub async fn new_docs(&mut self, requests: Vec<NewDocRequest>) -> Result<NewMany, ShelfError> {
-        let loaded = load(&self.ports).await?;
+        // A write: what the load told is not carried.
+        let loaded = load(&self.ports).await?.answer;
         let shelf = &loaded.shelf;
         let plan = plan_of(&self.ports, shelf, requests).await?;
         RunWrites::run(&self.ports, |writes| {
@@ -318,6 +319,7 @@ pub(super) async fn plan_of<P: ShelfWrite>(
             .resolve(Side::After, &asks)
             .await
             .map_err(port(ShelfPort::Artifacts))?
+            .answer
     };
     shelf
         .plan_new(rows.into_iter().zip(ids).collect(), &artifacts)

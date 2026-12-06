@@ -514,6 +514,7 @@ use whyshelf_core::domain::shelf::artifact::{
 };
 use whyshelf_core::domain::shelf::placement::Placement;
 use whyshelf_core::domain::shelf::schema::{BuiltinPresets, PresetName, PresetValues, Propagation};
+use whyshelf_core::domain::shelf::store::Noticed;
 
 use super::super::state::ProjectTree;
 use super::super::state::StateError;
@@ -731,8 +732,13 @@ impl SpaceAdapter for RustTestSpace {
         INTERPRETATION
     }
 
-    async fn resolve(&self, side: Side, asks: &SpaceAsks) -> Result<SpaceReadings, RustTestError> {
-        self.resolve_at(side, asks).await
+    /// Its readings make no address, so they tell nothing of the store.
+    async fn resolve(
+        &self,
+        side: Side,
+        asks: &SpaceAsks,
+    ) -> Result<Noticed<SpaceReadings>, RustTestError> {
+        self.resolve_at(side, asks).await.map(Noticed::quiet)
     }
 
     async fn current(
@@ -761,8 +767,13 @@ impl NameList for RustTestSpace {
     }
 
     /// The tests of the `.rs` files the selection takes at `side`: the module page,
-    /// "Listing the names of a selection".
-    async fn list(&self, side: Side, selection: &Selection) -> Result<NameListing, RustTestError> {
+    /// "Listing the names of a selection". Where Git cannot read the repository to
+    /// list the files, its refusal is told beside the listing.
+    async fn list(
+        &self,
+        side: Side,
+        selection: &Selection,
+    ) -> Result<Noticed<NameListing>, RustTestError> {
         self.list_at(side, selection).await
     }
 }
@@ -1136,12 +1147,12 @@ impl RustTestSpace {
     /// them, reads each within the bounds, and says the listing is all of them only
     /// when nothing kept it from being so; what a text holds is [`RustTexts`]'s. A
     /// selection that is none, and a state that cannot list, give no listing, and no
-    /// error.
+    /// error; where Git cannot read the repository, its refusal is told beside it.
     async fn list_at(
         &self,
         side: Side,
         selection: &Selection,
-    ) -> Result<NameListing, RustTestError> {
+    ) -> Result<Noticed<NameListing>, RustTestError> {
         self.state.reads(side)?;
         list_tests(
             &self.lister,
@@ -4169,7 +4180,11 @@ mod tests {
     }
 
     async fn listing_of(space: &RustTestSpace, include: &[&str]) -> NameListing {
-        space.list(Side::After, &select(include)).await.unwrap()
+        space
+            .list(Side::After, &select(include))
+            .await
+            .unwrap()
+            .answer
     }
 
     /// Why a listing is not all: its why, or each part's, after the part's name.
@@ -4535,7 +4550,7 @@ mod tests {
         let bad = select(&["/a.rs"]);
         let why = space.select(&bad).unwrap_err().why().clone();
         assert_eq!(
-            space.list(Side::After, &bad).await.unwrap(),
+            space.list(Side::After, &bad).await.unwrap().answer,
             NameListing::CannotList(why)
         );
         assert!(space.select(&select(&["src/**/*.rs"])).is_ok());
@@ -4574,11 +4589,11 @@ mod tests {
         let space = RustTestSpace::on(ProjectTree::git(states));
         let selection = select(&["src/**/*.rs"]);
         assert_eq!(
-            space.list(Side::Before, &selection).await.unwrap(),
+            space.list(Side::Before, &selection).await.unwrap().answer,
             NameListing::All(names(&["src/a.rs::first"]))
         );
         assert_eq!(
-            space.list(Side::After, &selection).await.unwrap(),
+            space.list(Side::After, &selection).await.unwrap().answer,
             NameListing::All(names(&["src/a.rs::second"]))
         );
     }

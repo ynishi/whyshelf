@@ -77,7 +77,7 @@ fn held_of(done: &ChosenApproved, n: u128) -> (crate::domain::id::DocId, Hold) {
 /// What `stale` foresees a run of `--stale` approving again, read before the run as
 /// the use case `stale` reads it.
 fn foreseen(app: &ShelfApp<FakeShelf>) -> BTreeSet<DocId> {
-    let loaded = block_on(load(app.ports())).unwrap();
+    let loaded = block_on(load(app.ports())).unwrap().answer;
     let assessment = loaded.assess(&Listings::NotAsked);
     order::stale_taken(&loaded.shelf, &loaded.ledger, &assessment)
 }

@@ -192,7 +192,9 @@ async fn listing(app: &App, space: &Space, selection: &Selection) -> Result<List
         .artifacts()
         .list(Side::After, space, selection)
         .await
-        .map_err(|e| format!("the space {space} cannot be asked to list: {e}"))?;
+        .map_err(|e| format!("the space {space} cannot be asked to list: {e}"))?
+        // What the store told beside the listing is not what this test reads.
+        .answer;
     let listings = Listings::Asked(BTreeMap::from([(
         (space.clone(), selection.clone()),
         listing,

@@ -55,6 +55,7 @@ fn check_of(unknown: Vec<Unknown>) -> BooksCheck {
     BooksCheck::Checked {
         books: Vec::new(),
         health: Health::default(),
+        notice: whyshelf_core::domain::shelf::store::StoreNotice::Quiet,
         unresolved: Vec::new(),
         uncovered: Vec::new(),
         absent: Vec::new(),
@@ -82,6 +83,7 @@ fn stale_of(unknown: Vec<Unknown>) -> StaleReport {
         held: whyshelf_core::app::shelf::Gate::CannotTell,
         names: Names::default(),
         health: Health::default(),
+        notice: whyshelf_core::domain::shelf::store::StoreNotice::Quiet,
     }
 }
 
