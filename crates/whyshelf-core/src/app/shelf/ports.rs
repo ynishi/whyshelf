@@ -78,6 +78,7 @@ use crate::domain::shelf::artifact::{
 #[cfg(doc)]
 use crate::domain::shelf::build::Shelf;
 use crate::domain::shelf::build::{DocReading, FormEntries, NamedRange, RangeReading};
+use crate::domain::shelf::kept::UnreadFile;
 #[cfg(doc)]
 use crate::domain::shelf::ledger::GoneNames;
 use crate::domain::shelf::ledger::{
@@ -377,6 +378,21 @@ pub struct UnreadableRecord {
     pub file: RelPath,
     /// Why.
     pub why: UnreadableWhy,
+}
+
+impl UnreadableRecord {
+    /// The file as the domain's question of a ledger kept whole reads it
+    /// ([`kept`](crate::domain::shelf::kept)): a record of a newer form is a record
+    /// there, unread; every other reason is a file that is no record.
+    pub fn unread_file(&self) -> UnreadFile {
+        match self.why {
+            UnreadableWhy::NewerForm(_) => UnreadFile::NewerRecord(self.file.clone()),
+            UnreadableWhy::NotText
+            | UnreadableWhy::NotJson { .. }
+            | UnreadableWhy::NotWhole { .. }
+            | UnreadableWhy::NotARecord(_) => UnreadFile::NoRecord(self.file.clone()),
+        }
+    }
 }
 
 /// The ledger as the adapter read it.

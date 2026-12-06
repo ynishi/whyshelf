@@ -222,6 +222,8 @@ const SPLITS: &[Split] = &[
             ("reinterpreted", "decision"),
             ("reinterpreted", "judgement"),
             ("reinterpreted", "pin"),
+            ("changes", "judgement"),
+            ("changes", "record"),
         ],
         widest: &[
             ("admit", 5),

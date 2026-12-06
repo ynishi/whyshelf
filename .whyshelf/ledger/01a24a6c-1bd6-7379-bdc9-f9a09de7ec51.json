@@ -1,0 +1,91 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:ddd3f509602daeb02c26fdfa80981d6848716aa40763be682182025b1c7e0c39",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/contrast_kept.rs::a_side_before_init_has_no_ledger_and_loses_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c080b1637de5be0f77890189299b6915bbc6b29b8be4c40127d1305db68bc4fe",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/contrast_kept.rs::deleting_every_record_of_the_ledger_fails_the_gate_and_names_the_documents",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:836d0f9ff00e4af48687f85b287c1550c9ef1b37602a4076ec19b0f559b59a11",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/contrast_kept.rs::deleting_the_whole_whyshelf_directory_fails_the_gate",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:206557c1d5faf1773a4b76db09e8e46ed57e247a77bc92ca67a99792f5b151c6",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/contrast_kept.rs::rewriting_a_record_fails_the_gate_as_rewritten",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4fe9e4e40fc1dc09dacf85b2275cb269b2c0b7ff96c58781326afe211b0e0cde",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/contrast_kept.rs::withdrawing_an_approval_adds_a_record_and_passes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:65ed93804ca4a38f60112568ee0d2a29d07fc33695912ef3e1e35c07bfa30260",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/contrast_kept.rs::without_the_flag_the_answer_is_the_same_and_the_exit_is_0",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "1bbe99fcc3c078a6271a52defe82d81a81f48d81",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:8bad6d669cb3d52c3bc57f1f8081025a678daef6cf85deb8d807d62bc8030e20",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/output/contrast.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796544918993,
+  "expires": null,
+  "frame": [
+    {
+      "address": "1a74a0a6f4614ab35a505dd905c821ba0a868296",
+      "hash": "sha256:08b3875bf609eb768615f1712070790a30b5d3692454ccfec4516f47e44ccc62",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "134"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2f261-0000-7000-8000-000000000134"
+    }
+  ],
+  "id": "01a24a6c-1bd6-7379-bdc9-f9a09de7ec51",
+  "kind": "decision",
+  "reason": "For #247: contrast --exit-code fails a change that takes away or rewrites a record of the ledger before, naming the records and the documents they are about; reviewed against the code by an independent design review (no anti-pattern at its last round), an architecture check (no violation) and a code review whose findings were fixed, with fmt, clippy, rustdoc and every test passing",
+  "revision": "ccbbf1a93e9ec3f250af91a200a3060d4c093223",
+  "seen": "sha256:6b2c2c7c34ae3f3342a9caf043038404128f6385180b2cb2650528d9a4137a25",
+  "seen_address": "aa9347356cade09acc9e4ef37936ef18c0964e2b",
+  "subject": "01a2f261-0000-7000-8000-000000000182",
+  "v": 1,
+  "verb": "approve"
+}

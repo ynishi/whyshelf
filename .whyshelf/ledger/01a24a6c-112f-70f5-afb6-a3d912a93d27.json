@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796544918993,
+  "expires": null,
+  "frame": [],
+  "id": "01a24a6c-112f-70f5-afb6-a3d912a93d27",
+  "kind": "decision",
+  "reason": "For #247: contrast --exit-code fails a change that takes away or rewrites a record of the ledger before, naming the records and the documents they are about; reviewed against the code by an independent design review (no anti-pattern at its last round), an architecture check (no violation) and a code review whose findings were fixed, with fmt, clippy, rustdoc and every test passing",
+  "revision": "ccbbf1a93e9ec3f250af91a200a3060d4c093223",
+  "seen": "sha256:da7c066273c770ad6420ccc4639383d1dd5d256b9ab3f3a96881a4700f9c6a9e",
+  "seen_address": "e6a458ad1f2477428657ee23b220c69c354108c7",
+  "subject": "01a2f261-0000-7000-8000-000000000106",
+  "v": 1,
+  "verb": "approve"
+}

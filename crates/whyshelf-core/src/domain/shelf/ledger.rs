@@ -1335,6 +1335,7 @@ pub enum WithdrawRefusal {
 
 mod admit;
 mod canon;
+pub mod changes;
 mod compared;
 mod decision;
 mod exempt;

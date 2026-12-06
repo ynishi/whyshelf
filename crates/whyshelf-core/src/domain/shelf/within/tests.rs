@@ -712,6 +712,27 @@ mod recorded {
         assert_eq!(same.claim(4), Claim::NotClaimed);
     }
 
+    /// W6: the same record twice is one record, as the ledger reads it, so taking away
+    /// or adding a copy of a record that is already there reaches nothing.
+    #[test]
+    fn a_copy_of_a_record_already_there_taken_away_or_added_reaches_nothing() {
+        let s = || shelf(vec![fr(1, &[]), fr(4, &[])]);
+        let (once, twice) = (
+            vec![exempt(3001, 4)],
+            vec![exempt(3001, 4), exempt(3001, 4)],
+        );
+        let taken = Change::of_records((s(), twice.clone()), (s(), once.clone()));
+        let added = Change::of_records((s(), once), (s(), twice));
+        for change in [&taken, &added] {
+            assert_eq!(change.claim(4), Claim::NotClaimed);
+            assert_eq!(
+                Recorded::of(&change.records.0, &change.records.1),
+                Recorded::default()
+            );
+            assert!(change.within(&[1]).passes());
+        }
+    }
+
     /// A record the change adds about a document `impact` has no row for (on the shelf
     /// at neither end, and no decision about it) gets a verdict all the same, by the
     /// one table: not before the change, so it does not pass unless named.

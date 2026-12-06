@@ -419,9 +419,14 @@ pub enum AfterChangeCommand {
     /// only told). A side with no declaration, or one that cannot be used, is that
     /// side's answer. By default a document that is the same at both sides is counted
     /// in `hidden` and not listed. It compares the two ends as given: for what a
-    /// branch changed since it left another, give `--since $(git merge-base A B) --until B`. It
-    /// writes nothing; the exit is 0 whenever it answers, whatever differs, 2 for an
-    /// end that cannot be opened and 3 when Git fails.
+    /// branch changed since it left another, give `--since $(git merge-base A B) --until B`.
+    /// It also says whether the ledger before is kept whole after (`ledger`): the
+    /// ledger only grows, a decision is taken back by a record that withdraws it, so
+    /// every record of the side before is expected in the side after, and one that is
+    /// gone or rewritten is told with the documents it is about. It writes nothing; the
+    /// exit is 0 whenever it answers, whatever differs, unless `--exit-code` is given;
+    /// 2 for an end that cannot be opened and 3 when Git fails, or when the ledger of a
+    /// side with no declaration cannot be read.
     Contrast {
         /// How the two sides are read.
         #[command(flatten)]
@@ -429,6 +434,12 @@ pub enum AfterChangeCommand {
         /// List every document, the same at both sides too.
         #[arg(long)]
         all: bool,
+        /// Exit 1 when the ledger before is not kept whole after (`ledger.kept` is
+        /// `lost`, or `cannot_tell` because a file of the ledger cannot be read),
+        /// otherwise 0. What differs in the documents does not change the exit. The
+        /// rule is on the page of the library's `domain::shelf::kept`.
+        #[arg(long)]
+        exit_code: bool,
     },
     /// The approvals that no longer hold, with where each starts to fail.
     ///
