@@ -72,6 +72,7 @@ fn mark(command: GuideCommand) -> String {
         GuideCommand::Units => "units",
         GuideCommand::Stats => "stats",
         GuideCommand::Cover => "cover",
+        GuideCommand::Gate => "gate",
         GuideCommand::Guide(topic) => return format!("guide-{}", topic.name()),
     };
     fixed.to_owned()

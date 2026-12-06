@@ -50,7 +50,7 @@ use whyshelf_core::domain::shelf::artifact::{ContentAddress, Untold};
 use whyshelf_core::domain::shelf::store::StoreAnswer;
 
 use super::super::OpenError;
-use super::super::git::{Blob, BlobAsk, Git, TreeCall, TreeEntry, TreeListing};
+use super::super::git::{Blob, BlobAsk, Git, ObjectName, TreeCall, TreeEntry, TreeListing};
 use super::files::{leaves, list_beyond_by, list_outside_by, read_beyond_by, read_outside_by};
 use super::paths::MOST_LINKS;
 use super::{GitAfter, StateError, SystemRead};
@@ -103,18 +103,23 @@ struct SideTree {
 #[derive(Debug, Clone)]
 enum At {
     /// A commit, by its object name and the revision as written.
-    Commit { oid: String, written: String },
+    Commit { oid: ObjectName, written: String },
     /// The index, its attributes read from `HEAD`, by its object name.
-    Index { head: String },
+    Index { head: ObjectName },
 }
 
 impl At {
-    /// The commit whose attributes convert the blobs of the side.
-    fn attributes(&self) -> &str {
+    /// The commit of the side: the commit itself, or `HEAD` for the index.
+    fn object(&self) -> &ObjectName {
         match self {
             Self::Commit { oid, .. } => oid,
             Self::Index { head } => head,
         }
+    }
+
+    /// The commit whose attributes convert the blobs of the side.
+    fn attributes(&self) -> &str {
+        self.object().as_str()
     }
 }
 
@@ -282,6 +287,13 @@ impl GitStates {
         }
     }
 
+    /// The commits of the two ends, as opening resolved them: the commit before, and
+    /// the commit after (`HEAD`'s, when the side after is the index). Object names Git
+    /// answered, not the revisions as written.
+    pub(crate) fn ends(&self) -> (&ObjectName, &ObjectName) {
+        (self.0.before.at.object(), self.0.after.at.object())
+    }
+
     /// How `name` at `side` is written in what a reader says: `<rev>:<path>` of a
     /// commit, `:<path>` of the index.
     pub(crate) fn path_of(&self, side: Side, name: &RelPath) -> PathBuf {
@@ -329,7 +341,7 @@ impl GitStates {
         let git = &self.0.git;
         let bound = self.0.list_bound;
         let listing = match at {
-            At::Commit { oid, .. } => git.tree_entries(oid, bound).await?,
+            At::Commit { oid, .. } => git.tree_entries(oid.as_str(), bound).await?,
             At::Index { .. } => git.index_entries(bound).await?,
         };
         let TreeListing::Entries(listed) = listing else {

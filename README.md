@@ -87,6 +87,7 @@ How a verification names its tests, and how a shelf that names test files whole 
 | `impact (--since <rev> [--until <rev> \| --index] \| --before <dir> [--after <dir>])` | whether a change makes approvals not hold: `yes` with where it starts, `no`, or `cannot_tell` with what cannot be told |
 | `impact ... --within <ref>... [--exit-code]` | and whether the change stays inside the documents it was meant for |
 | `contrast (--since <rev> [--until <rev> \| --index] \| --before <dir> [--after <dir>]) [--all] [--exit-code]` | two revisions side by side, each read by its own declaration and ledger: every document on the sides it is on, with its standing and whether its content differs, each book and covering link with the gaps at one side only, and whether the ledger before is kept whole after; `--exit-code` exits 1 unless it is |
+| `gate [--since <rev> ... \| --before <dir> ...] [--within <ref>...]` | the gate on a change in one answer: check, the form, the approvals, the ledger against the base and, when the change names the documents it is meant for, whether it stays inside them; exit 1 unless it passes, with the answer in words in `text` (`jq -r .text`) |
 | `unlinked` | the documents no link reaches, or that hold none |
 | `doctor [--all]` | the signs of what the shelf costs to keep, the costliest first and the first of each kind unless `--all`: files named whole where test functions could be named, what changed under approvals made again with no declaration naming it, artifacts many documents stand on, and pinned names that are gone |
 | `stats`, `moves` | how the work went, from the ledger; and where pinned files may have moved |
@@ -115,12 +116,32 @@ Every command prints one JSON document on stdout (`--help` and `--version` aside
 
 ## In CI
 
-```sh
-whyshelf check && whyshelf fmt --check && whyshelf stale --exit-code &&
-  whyshelf contrast --since "$(git merge-base origin/main HEAD)" --exit-code
+On GitHub, the step `ynishi/whyshelf@v<version>` (with `version:`) installs whyshelf, finds the base of the pull request (the first parent of the merge GitHub checks out), fetches the history it needs, runs `whyshelf gate`, writes the answer in words to the job summary, and fails when the gate does not pass:
+
+```yaml
+permissions:
+  contents: read
+on: [pull_request, merge_group]
+jobs:
+  whyshelf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Build the docs here first if a book pins `rust-item`.
+      - uses: ynishi/whyshelf@v0.4.0
+        with:
+          version: 0.4.0
 ```
 
-The last command compares the ledger with the one the pull request is based on, so that an approval deleted from the ledger does not pass as a document that was never approved. The base to compare with is the base of the pull request; the checkout of the CI has to reach that commit (`actions/checkout` takes one commit by default: give it `fetch-depth: 0`). Where it runs on a push to the main branch, compare with the head before the push (on GitHub Actions, `github.event.before`; for a push of one merge commit, `HEAD^` is the same).
+Anywhere else, run it by hand; `jq -r .text` prints the answer in words:
+
+```sh
+whyshelf gate --since "$(git merge-base origin/main HEAD)"
+```
+
+The gate passes or fails as `check`, `fmt --check`, `stale --exit-code`, `contrast --exit-code` and, when the change names documents, `impact --within --exit-code` would, each run on its own. `contrast` compares the ledger with the one the change is based on, so that an approval deleted from the ledger does not pass as a document that was never approved. Where it runs on a push to the main branch, the base is the head before the push; the step fetches the history it needs.
+
+Name the documents a change is meant for with a trailer in one of its commits, `Whyshelf-Within: DEC-3, REQ-4` (`git commit --trailer "Whyshelf-Within: DEC-3"`), the references split at white space or commas. The gate reads the trailers of every commit from the base to the change, those of a merged branch too. `--within` (the input `within` of the step, written with white space, commas or one reference a line: `--within "DEC-3, REQ-4"` is `--within DEC-3 REQ-4`) is used in place of them. With neither, whether the change stays inside is not asked, and the answer says so.
 
 This fails in any of these cases:
 
@@ -131,7 +152,10 @@ This fails in any of these cases:
 - a file is not in the one form;
 - an approval no longer holds;
 - an approval stands on a name that cannot be told now. For `rust-item`, build the docs first (`cargo doc --no-deps`);
-- a record of the ledger at the base is gone or rewritten (withdraw an approval with `judge withdraw` instead of deleting it), or a file of the ledger that cannot be read stands where it may be.
+- a record of the ledger at the base is gone or rewritten (withdraw an approval with `judge withdraw` instead of deleting it), or a file of the ledger that cannot be read stands where it may be;
+- the change reaches a document outside the reach of the documents it names;
+- a `Whyshelf-Within` trailer writes a word that is no reference, or a reference that names no document;
+- the base of the change cannot be fetched (a push that rewrote the branch can remove it).
 
 Run it on pull requests as well as on the main branch, on the result of merging the pull request into the main branch (what a GitHub workflow on `pull_request` checks out), so that a key two branches took in files of different names is reported before the merge rather than after it. Two runs of `new` that took one key write one file, and that merge conflicts: there is no result to check until the conflict is resolved. The result is made from the main branch of the time: once the main branch moves, run the check again, or require a branch to be up to date before it is merged, or merge through a merge queue (on GitHub, give the workflow the `merge_group` trigger), so that what lands was checked against what it lands on.
 

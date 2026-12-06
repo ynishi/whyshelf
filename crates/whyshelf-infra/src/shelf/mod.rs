@@ -23,6 +23,7 @@
 //!   an address of an approval          --docs / artifact-->  content read back, by the
 //!                                                    adapter that named it
 //!   Git: HEAD                          --git---->  Revision
+//!   Git: trailers of a change's commits --git---->  Declarations
 //!   system clock, UUID v7, actor       --system->  JudgedAt, JudgementId, Actor
 //! ```
 //!
@@ -39,6 +40,7 @@
 //! | content kept by address, read back by the adapter of the documents or of the space | [`ContentStore`] | [`Project`], to [`docs`] or [`artifact`] |
 //! | the project's version control | [`RevisionSource`] | [`git`] |
 //! | whether the version control leaves out the declaration or the ledger | [`SharingSource`] | [`sharing`] |
+//! | the trailers of the commits of a change | [`ChangeDeclarations`] | [`Project`], through [`git`] |
 //! | the tree of the project at one side of a change, which every reader above reads its files through | [`StateRead`], [`StateList`] | [`state`] |
 //! | none | [`Clock`], [`IdSource`], [`ActorSource`] | [`system`] |
 //!
@@ -51,6 +53,7 @@
 //! [`ContentStore`]: whyshelf_core::app::shelf::ContentStore
 //! [`RevisionSource`]: whyshelf_core::app::shelf::RevisionSource
 //! [`SharingSource`]: whyshelf_core::app::shelf::SharingSource
+//! [`ChangeDeclarations`]: whyshelf_core::app::shelf::ChangeDeclarations
 //! [`StateRead`]: whyshelf_core::app::shelf::StateRead
 //! [`StateList`]: whyshelf_core::app::shelf::StateList
 //! [`ContentAddress`]: whyshelf_core::domain::shelf::artifact::ContentAddress
@@ -115,19 +118,20 @@ use std::path::{Path, PathBuf};
 
 pub use create::PersistFailed;
 use whyshelf_core::app::shelf::{
-    ContentOf, ContentStore, DispatchError, FileSync, ReadWay, ShelfRead, ShelfSharing, ShelfWrite,
-    Spaces,
+    ChangeDeclarations, ContentOf, ContentStore, DispatchError, FileSync, ReadWay, ShelfChange,
+    ShelfRead, ShelfSharing, ShelfWrite, Spaces,
 };
 use whyshelf_core::domain::location::{PathLiteral, RelPath};
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec, TextLiteral};
 use whyshelf_core::domain::shelf::artifact::ContentAddress;
+use whyshelf_core::domain::shelf::change_gate::{CommitDeclaration, CommitName, Declarations};
 use whyshelf_core::domain::shelf::store::StoreAnswer;
 
 use artifact::file::FileSpace;
 use artifact::{ArtifactSpaces, Registry};
 use books::BooksToml;
 use docs::MarkdownDocs;
-use git::Git;
+use git::{Git, GitError};
 use ledger::JsonLedger;
 use sharing::GitSharing;
 use state::files::FileStates;
@@ -162,6 +166,9 @@ pub struct Project {
     files: FileSpace,
     git: Git,
     sharing: GitSharing,
+    /// The tree every reader holds a clone of: kept to ask it the range of commits of
+    /// a change ([`ProjectTree::commits`]).
+    tree: ProjectTree,
     /// How the run reads, as named here.
     way: ReadWay,
 }
@@ -294,9 +301,10 @@ impl Project {
                 BOOKS_FILE.into(),
                 LEDGER_DIR.into(),
             ),
-            files: FileSpace::on(tree, root.clone()),
+            files: FileSpace::on(tree.clone(), root.clone()),
             git: Git::new(root.clone()),
             actor: ProjectActor::new(root.clone(), actor, ran_by),
+            tree,
             way,
             root,
         })
@@ -445,6 +453,36 @@ impl ShelfSharing for Project {
 
     fn sharing(&self) -> &GitSharing {
         &self.sharing
+    }
+}
+
+/// The declarations the commits of a change carry: read through Git
+/// (`Git::trailer_values`) between the two commits the tree resolved, when the tree is
+/// read through Git (with the index after, up to `HEAD`); none, for a tree of
+/// directories (`--before`) and for the work tree ([`Project::new`]), which have no
+/// history.
+impl ChangeDeclarations for Project {
+    type Error = GitError;
+
+    async fn declarations(&self, key: &str) -> Result<Declarations, GitError> {
+        let Some((since, until)) = self.tree.commits() else {
+            return Ok(Declarations::NoHistory);
+        };
+        let mut commits = Vec::new();
+        for (oid, values) in self.git.trailer_values(since, until, key).await? {
+            let commit =
+                CommitName::new(oid.clone()).map_err(|_| GitError::BadName { text: oid })?;
+            commits.push(CommitDeclaration { commit, values });
+        }
+        Ok(Declarations::Commits(commits))
+    }
+}
+
+impl ShelfChange for Project {
+    type Declarations = Self;
+
+    fn declarations(&self) -> &Self {
+        self
     }
 }
 

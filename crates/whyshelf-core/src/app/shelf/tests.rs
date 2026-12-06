@@ -833,3 +833,44 @@ fn a_failing_port_is_an_error_of_the_run_not_an_answer() {
     assert!(matches!(err, ShelfError::Port { .. }));
     assert_eq!(err.class(), ErrorClass::Failed);
 }
+
+#[test]
+fn a_run_that_failed_is_heavier_than_a_request_and_a_request_than_a_refusal() {
+    let (failed, request, refused) = (ErrorClass::Failed, ErrorClass::Request, ErrorClass::Refused);
+    assert!(failed.severity() > request.severity() && request.severity() > refused.severity());
+    assert!(failed > request && request > refused && failed > refused);
+    assert_eq!([refused, failed, request].into_iter().max(), Some(failed));
+}
+
+#[test]
+fn an_error_that_names_nothing_gives_the_reference_and_any_other_gives_none() {
+    use crate::domain::shelf::schema::{BookName, KeyProblem};
+    let reference = r("FR-99");
+    let book = || BookName::new("spec").unwrap();
+    let names_nothing = [
+        ShelfError::NotFound {
+            reference: reference.clone(),
+        },
+        ShelfError::UnknownBook {
+            reference: Some(reference.clone()),
+            book: book(),
+        },
+        ShelfError::NotAKeyOf {
+            reference: reference.clone(),
+            book: book(),
+            problem: KeyProblem::NoSeparator,
+        },
+        ShelfError::NotAKeyOfAnyBook {
+            reference: reference.clone(),
+        },
+    ];
+    for error in &names_nothing {
+        assert_eq!(error.reference(), Some(&reference), "{error:?}");
+    }
+    let by_name = ShelfError::UnknownBook {
+        reference: None,
+        book: book(),
+    };
+    assert_eq!(by_name.reference(), None);
+    assert_eq!(ShelfError::NothingRequested.reference(), None);
+}

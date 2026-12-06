@@ -1,7 +1,8 @@
 //! The project's version control, Git: the revision the work is at, the names and
 //! contents of blobs, for the adapters that keep content by address, the files of
-//! the work tree and the renames since a commit, for `moves`, and the `user.name` of
-//! the project, for who judges.
+//! the work tree and the renames since a commit, for `moves`, the `user.name` of
+//! the project, for who judges, and the values of a trailer in the commits of a
+//! change, for the gate.
 //!
 //! | what | with |
 //! |---|---|
@@ -18,6 +19,7 @@
 //! | the index, for [`GitStates`] | `git ls-files -s -z`, and `git diff-index --cached --quiet --no-ext-diff --no-textconv HEAD -- ':(top,glob)**/.gitattributes'` (whether its attributes are `HEAD`'s) |
 //! | the blobs of either, for [`GitStates`] | `git --attr-source=<commit> cat-file --filters --path=<path> <oid>` for each file (converted by the attributes of that commit: a batch with `--filters` writes the size of the blob as stored before the content converted, so its answers cannot be read apart), and one `git cat-file --batch -Z` for the texts of the links |
 //! | whether this Git knows each of the forms above, tried once when such a tree is opened | the form itself ([`TreeCall`]): a usage it does not know exits 129 |
+//! | `Git::trailer_values`: the values of a trailer in each commit of a change, between the two commits a [`GitStates`] resolved (`ObjectName`) | `git log --no-show-signature --format=%H%x00%(trailers:key=<key>,valueonly,unfold,separator=%x1f)%x1e <since>..<until>` (every parent followed) |
 //!
 //! [`GitStates`]: super::state::git::GitStates
 //!
@@ -394,6 +396,18 @@ pub(crate) struct Listing {
     /// How many entries Git listed that are no path of the project (not UTF-8, or
     /// refused by [`RelPath`]): files that are there and are left out of `files`.
     pub unnamed: usize,
+}
+
+/// A commit's object name as Git answered it: made only by [`Git::commit`] from the
+/// answer of `rev-parse --verify`, so what holds one names a commit, and is no option.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ObjectName(String);
+
+impl ObjectName {
+    /// The object name, as Git wrote it.
+    pub(crate) fn as_str(&self) -> &str {
+        &self.0
+    }
 }
 
 /// The Git repository a project root is in, if it is in one.
@@ -1161,8 +1175,9 @@ impl Git {
 
     /// The commit `rev` names, as its object name, or none when it names no commit
     /// (or the root is in no repository, or no `git` runs). A revision that starts
-    /// with `-` is none: it is never passed, so it cannot pass an option.
-    pub(crate) async fn commit(&self, rev: &str) -> Result<Option<String>, GitError> {
+    /// with `-` is none: it is never passed, so it cannot pass an option. The one maker
+    /// of an [`ObjectName`].
+    pub(crate) async fn commit(&self, rev: &str) -> Result<Option<ObjectName>, GitError> {
         if rev.is_empty() || rev.starts_with('-') {
             return Ok(None);
         }
@@ -1176,7 +1191,72 @@ impl Git {
         if !out.ok() {
             return Ok(None);
         }
-        object_name(&String::from_utf8_lossy(&out.stdout)).map(Some)
+        object_name(&String::from_utf8_lossy(&out.stdout)).map(|name| Some(ObjectName(name)))
+    }
+
+    /// The values of the trailer `key` in each commit `until` reaches and `since` does
+    /// not, through any parent (a branch merged in counts): one entry per commit, its
+    /// full object name and the values of its trailers of that key, in their order;
+    /// none for a commit with no such trailer. The commits come in the order
+    /// `git log` gives them, the newest first. The key is matched as Git matches a
+    /// trailer's, whatever its case, and a value written over several lines is one.
+    ///
+    /// The ends are object names Git answered ([`ObjectName`]), so neither can pass an
+    /// option. The one place the output of `git log` is read.
+    pub(crate) async fn trailer_values(
+        &self,
+        since: &ObjectName,
+        until: &ObjectName,
+        key: &str,
+    ) -> Result<Vec<(String, Vec<String>)>, GitError> {
+        let format =
+            format!("--format=%H%x00%(trailers:key={key},valueonly,unfold,separator=%x1f)%x1e");
+        let range = format!("{}..{}", since.as_str(), until.as_str());
+        let args = [
+            "log",
+            "--no-show-signature",
+            format.as_str(),
+            range.as_str(),
+        ];
+        let Some(out) = self.run(&args).await? else {
+            return Err(GitError::Run {
+                command: "log".to_owned(),
+                source: io::Error::from(io::ErrorKind::NotFound),
+            });
+        };
+        if !out.ok() {
+            return Err(GitError::Failed {
+                command: "log",
+                stderr: out.said(),
+            });
+        }
+        let text = std::str::from_utf8(&out.stdout)
+            .map_err(|_| GitError::Unreadable { command: "log" })?;
+        let mut commits = Vec::new();
+        // Each commit is `<oid> NUL <values, each ended by US but the last> RS`, and
+        // `git log` writes a line break after each.
+        for record in text.split('\x1e') {
+            let record = record.trim_matches('\n');
+            if record.is_empty() {
+                continue;
+            }
+            let Some((oid, values)) = record.split_once('\0') else {
+                return Err(GitError::Unreadable { command: "log" });
+            };
+            if !is_object_name(oid) {
+                return Err(GitError::BadName {
+                    text: oid.to_owned(),
+                });
+            }
+            let values = values
+                .split('\x1f')
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .map(str::to_owned)
+                .collect();
+            commits.push((oid.to_owned(), values));
+        }
+        Ok(commits)
     }
 
     /// Whether a `git` can be started at all (`git --version`).
@@ -2127,6 +2207,10 @@ impl RevisionSource for Git {
 #[cfg(test)]
 #[path = "git_refusal_tests.rs"]
 mod refusal_tests;
+
+#[cfg(test)]
+#[path = "git_trailer_tests.rs"]
+mod trailer_tests;
 
 #[cfg(test)]
 mod tests {

@@ -28,6 +28,8 @@
 //! | [`approve_chosen`](ShelfApp::approve_chosen) | **yes** | [`ChosenApproved`]: the approvals made, upstream first and in one run, of every document the rules chosen take (expired or stale, pending, or both) that would hold once made, each with the rule that took it, and those left out, each with why |
 //! | [`approve_stale`](ShelfApp::approve_stale) | **yes** | [`ChosenApproved`]: `approve_chosen` with the stale rule alone |
 //! | [`same_meaning`](ShelfApp::same_meaning) | **yes** | [`Declared`]: the declaration that an edit keeps the meaning, with the earlier hashes it covers |
+//! | [`gate_tree`](ShelfApp::gate_tree) | no | [`GateReport`]: the three parts of the work tree, with no base; what is named is the caller's own references, or no declarations (no history is read) |
+//! | [`gate_change`](ShelfApp::gate_change) | no | [`GateReport`]: the three parts of the work tree, and the change between the two ends asked, with the documents it names read from the references the caller gives or from what the commits declare |
 //! | [`doctor`](ShelfApp::doctor) | no | [`DoctorReport`]: the signs of what the shelf costs to keep, each a fact of the ledger, the declaration or a listing: files named whole where another space lists names in them, files no listing could be made of, origins of approvals made again that no declaration names, artifacts several documents stand on that changed under them, pinned names with nothing behind them now; and the spaces that read no selection |
 //! | [`moves`](ShelfApp::moves) | no | [`MovesReport`]: the names approvals that stand pinned something at that have nothing behind them now, each with the documents that pin it and the names its space's adapter suggests it moved to (by the same content, by a rename in the space's history, or by the end of the name), the spaces that cannot suggest, and the moves of a prefix that several gone names share, each tried as `judge moved --prefix` would take it: those that stand, those refused, and how many were not tried |
 //! | [`moved`](ShelfApp::moved) | **yes** | [`Moved`](crate::domain::shelf::ledger::Moved): the declarations that an artifact moved from one name to another, after the space's adapter said the old name has nothing and the new one has something |
@@ -47,7 +49,10 @@
 //! A use case that reads takes `&self` and is generic over [`ShelfRead`], which has no
 //! way to write ([`books_check`](ShelfApp::books_check) over [`ShelfSharing`], a
 //! [`ShelfRead`] that can ask what the version control leaves out, which
-//! [`init`](ShelfApp::init) asks too). [`judge`](ShelfApp::judge),
+//! [`init`](ShelfApp::init) asks too; [`gate_tree`](ShelfApp::gate_tree) and
+//! [`gate_change`](ShelfApp::gate_change) are over [`ShelfSharing`] as well, and
+//! `gate_change` reads the change with a second app over [`ShelfChange`], a
+//! [`ShelfRead`] that can read what the commits declare). [`judge`](ShelfApp::judge),
 //! [`approve_chosen`](ShelfApp::approve_chosen), [`approve_stale`](ShelfApp::approve_stale),
 //! [`same_meaning`](ShelfApp::same_meaning),
 //! [`moved`](ShelfApp::moved), [`moved_prefix`](ShelfApp::moved_prefix), [`exempt`](ShelfApp::exempt), [`withdraw`](ShelfApp::withdraw), [`new_doc`](ShelfApp::new_doc),
@@ -98,6 +103,7 @@ mod ends;
 mod error;
 mod exempt;
 mod fmt;
+mod gate;
 mod init;
 mod judge;
 mod load;
@@ -131,6 +137,8 @@ mod artifact_tests;
 #[cfg(test)]
 mod book_links_tests;
 #[cfg(test)]
+mod check_faults_tests;
+#[cfg(test)]
 mod comparison_tests;
 #[cfg(test)]
 mod cover_tests;
@@ -142,6 +150,8 @@ mod exempt_tests;
 mod fake_tests;
 #[cfg(test)]
 mod fmt_tests;
+#[cfg(test)]
+mod gate_tests;
 #[cfg(test)]
 mod init_tests;
 #[cfg(test)]
@@ -212,34 +222,35 @@ pub use error::{
 };
 pub use exempt::{ExemptAsk, ExemptRequest, Exempted};
 pub use fmt::{Dropped, FmtReport, LeftAlone, LeftAloneWhy};
+pub use gate::{ChangeFault, GateChange, GateExit, GateReport, PartError, PartView};
 pub use init::{InitFile, InitRequest, Initialized};
 pub use judge::{JudgeRequest, Judgement};
 pub use moved::{MovedPrefix, MovedRequest, PrefixMovedRequest};
 pub use new_doc::{Created, EntryInput, ItemInput, NewDocRequest, NewMany, UnresolvedIn};
 pub use ports::{
-    ActorSource, ArtifactSource, BookSchemaSource, Clock, ContentOf, ContentStore, Creation,
-    DeclarationText, DeclarationWrite, DocRemove, DocReplace, DocSource, DocWrite, FileRead,
-    FileSync, FileWrite, IdSource, LedgerAppend, LedgerContents, LedgerRead, MoveSource, Removal,
-    Rendered, Replaceable, Replacement, RevisionSource, SharingSource, ShelfPort, ShelfRead,
-    ShelfSharing, ShelfWrite, UnreadableRecord, UnreadableWhy,
+    ActorSource, ArtifactSource, BookSchemaSource, ChangeDeclarations, Clock, ContentOf,
+    ContentStore, Creation, DeclarationText, DeclarationWrite, DocRemove, DocReplace, DocSource,
+    DocWrite, FileRead, FileSync, FileWrite, IdSource, LedgerAppend, LedgerContents, LedgerRead,
+    MoveSource, Removal, Rendered, Replaceable, Replacement, RevisionSource, SharingSource,
+    ShelfChange, ShelfPort, ShelfRead, ShelfSharing, ShelfWrite, UnreadableRecord, UnreadableWhy,
 };
 pub use reinterpret::{ReinterpretRequest, ReinterpretedOne};
 pub use rekey::{RekeyReport, RekeyRequest, Rekeyed};
 pub use report::{
     Absent, ApprovedItem, ApprovedReport, ArtifactCoverLists, Awaiting, BookCount, BookLinks,
-    BookLinksReport, BooksCheck, ContrastReport, CoverReport, DiffItem, DiffReport, DoctorReport,
-    DownstreamEdge, ExemptArtifact, ExemptEntry, Gate, GetReport, Health, ImpactReport, Judged,
-    JudgedAll, LeftOut, LeftOutWhy, MapReport, MovedAway, MovesReport, Names, ReachReport,
-    ReachedArtifact, ReachedDoc, RepeatedArtifact, RepeatedExemption, Row, SettledOrigin,
-    StaleEntry, StaleReport, StatsReport, StatusReport, TraceReport, Uncovered, UncoveredArtifact,
-    UncoveredOf, UnitsReport, Unknown, UnlinkedEntry, UnlinkedLists, UnlinkedReport,
-    UnneededArtifact, UnneededExemption, UpstreamEdge, UpstreamEnd,
+    BookLinksReport, BooksCheck, CheckFault, ContrastReport, CoverReport, DiffItem, DiffReport,
+    DoctorReport, DownstreamEdge, ExemptArtifact, ExemptEntry, Gate, GetReport, Health,
+    HealthFault, ImpactReport, Judged, JudgedAll, LeftOut, LeftOutWhy, MapReport, MovedAway,
+    MovesReport, Names, ReachReport, ReachedArtifact, ReachedDoc, RepeatedArtifact,
+    RepeatedExemption, Row, SettledOrigin, StaleEntry, StaleReport, StatsReport, StatusReport,
+    TraceReport, Uncovered, UncoveredArtifact, UncoveredOf, UnitsReport, Unknown, UnlinkedEntry,
+    UnlinkedLists, UnlinkedReport, UnneededArtifact, UnneededExemption, UpstreamEdge, UpstreamEnd,
 };
 pub use run_writes::Edited;
 pub use same_meaning::{Declared, DeclaredAbout, SameMeaningAbout, SameMeaningRequest};
 pub use state::{
-    AtSide, Beyond, ByteBound, DirListing, Entries, EntryKind, Leads, NameAnswers, NotADir,
-    RawPart, ReadWay, Side, StateList, StateRead, TreeFiles, Unnamed,
+    AtSide, Beyond, ByteBound, ChangeAsk, DirListing, Entries, EntryKind, GitAfter, Leads,
+    NameAnswers, NotADir, RawPart, ReadWay, Side, StateList, StateRead, TreeFiles, Unnamed,
 };
 pub use unlinked::{UnlinkedAsk, UnlinkedFilter};
 pub use withdraw::WithdrawRequest;

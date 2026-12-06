@@ -39,6 +39,7 @@ use std::error::Error;
 use std::ffi::{OsStr, OsString};
 use std::future::Future;
 use std::num::NonZeroU64;
+use std::path::PathBuf;
 
 use crate::domain::nonempty::{NonBlank, TextLiteral};
 use crate::domain::shelf::artifact::{ContentAddress, Untold};
@@ -72,6 +73,37 @@ impl ReadWay {
     pub fn as_str(&self) -> &str {
         self.0.as_str()
     }
+}
+
+/// How a run that compares two ends of a change reads them, as the command line
+/// asks: the argument of the composition root (`Project::for_change` of the
+/// infrastructure), which turns it into the one tree of the run. The core carries it
+/// as the ends a caller named, and reads nothing through it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ChangeAsk {
+    /// Through Git: the commit `since` names before, and `until` after.
+    Git {
+        /// The revision of the side before, as written.
+        since: String,
+        /// The side after.
+        until: GitAfter,
+    },
+    /// Through two directories: `before`, and `after` (none: the project root).
+    Files {
+        /// The directory of the side before, as written.
+        before: PathBuf,
+        /// The directory of the side after, as written.
+        after: Option<PathBuf>,
+    },
+}
+
+/// The side after of a change read through Git.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum GitAfter {
+    /// The commit this revision names, as written.
+    Commit(String),
+    /// The index: what is staged.
+    Index,
 }
 
 /// The most bytes a reader reads of one name: the reader's own bound, given so that

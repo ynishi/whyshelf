@@ -317,6 +317,79 @@ async fn a_directory_of_a_side_is_no_directory_only_when_nothing_or_a_file_is_th
     }
 }
 
+/// The declarations a change carries: none for the work tree and for two
+/// directories, which have no history; through Git, those of the commits between
+/// the two commits the ends resolved to, whatever revision named them.
+#[tokio::test]
+async fn the_declarations_of_a_change_are_read_only_through_git_and_by_the_resolved_commits() {
+    use super::state::{ChangeAsk, GitAfter};
+
+    use whyshelf_core::app::shelf::ChangeDeclarations;
+    use whyshelf_core::domain::shelf::change_gate::{Declarations, WITHIN_KEY};
+
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("root");
+    tokio::fs::create_dir_all(&root).await.unwrap();
+    let declarations = |project: Project| async move {
+        ChangeDeclarations::declarations(&project, WITHIN_KEY)
+            .await
+            .unwrap()
+    };
+
+    // The work tree, and a change between two directories.
+    let work = Project::new(&root, None, None, None).unwrap();
+    assert_eq!(declarations(work).await, Declarations::NoHistory);
+    let ask = ChangeAsk::Files {
+        before: root.clone(),
+        after: None,
+    };
+    let files = Project::for_change(&root, ask, None, None, None)
+        .await
+        .unwrap();
+    assert_eq!(declarations(files).await, Declarations::NoHistory);
+
+    // Through Git: the commit of the change, by its full object name, and not the
+    // commit before it, though `HEAD~1` named that end.
+    if git_runs().await {
+        git(&root, &["init", "-q"]).await;
+        git(&root, &["commit", "-q", "--allow-empty", "-m", "base"]).await;
+        git(
+            &root,
+            &[
+                "commit",
+                "-q",
+                "--allow-empty",
+                "-m",
+                "change",
+                "-m",
+                "Whyshelf-Within: DEC-3",
+            ],
+        )
+        .await;
+        let head = tokio::process::Command::new("git")
+            .arg("-C")
+            .arg(&root)
+            .args(["rev-parse", "HEAD"])
+            .output()
+            .await
+            .unwrap();
+        let head = String::from_utf8_lossy(&head.stdout).trim().to_owned();
+        let ask = ChangeAsk::Git {
+            since: "HEAD~1".to_owned(),
+            until: GitAfter::Commit("HEAD".to_owned()),
+        };
+        let project = Project::for_change(&root, ask, None, None, None)
+            .await
+            .unwrap();
+        let Declarations::Commits(commits) = declarations(project).await else {
+            panic!("a change read through Git has a history");
+        };
+        assert_eq!(commits.len(), 1, "{commits:?}");
+        assert_eq!(commits[0].commit.as_str(), head);
+        assert_eq!(commits[0].values, ["DEC-3"]);
+    }
+}
+
 #[tokio::test]
 async fn a_run_of_init_through_the_project_puts_its_files_on_disk_and_each_is_whole() {
     let dir = tempfile::tempdir().unwrap();

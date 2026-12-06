@@ -18,7 +18,7 @@ use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec, TwoOrMore};
 use crate::domain::shelf::artifact::{Artifact, ArtifactKey, Untold};
 use crate::domain::shelf::build::{BookTally, DocPresence, InvalidDoc, NowNamed, SkippedFile};
 use crate::domain::shelf::contrast::{BookContrast, ContrastRow, LinkContrast};
-use crate::domain::shelf::coverage::{Assessed, CoverAssessment, LinkCover};
+use crate::domain::shelf::coverage::{CoverAssessment, CoverGap, LinkCover, LinkProblem};
 use crate::domain::shelf::doc::{Doc, DocKey, KeyCollision, UnresolvedLink};
 use crate::domain::shelf::doctor::Findings;
 use crate::domain::shelf::exemption::Unneeded;
@@ -43,7 +43,7 @@ use crate::domain::shelf::schema::{
     SchemaProblem, Undeclared,
 };
 use crate::domain::shelf::settle::{Settlement, Withheld};
-use crate::domain::shelf::sharing::SharingCheck;
+use crate::domain::shelf::sharing::{SharingCheck, Unshared};
 use crate::domain::shelf::snapshot::{ItemCompared, Retrieval, Snapshot, SnapshotItem};
 use crate::domain::shelf::stats::Stats;
 use crate::domain::shelf::store::StoreNotice;
@@ -103,14 +103,40 @@ pub struct Health {
     pub unreadable_records: Vec<UnreadableRecord>,
 }
 
+/// One thing that keeps the health from being clean: an entry of one of its lists.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HealthFault<'a> {
+    /// The directory of a book that is not there ([`Health::dirs`]).
+    BookDir(&'a DirFaultTold),
+    /// A file that could not be made a valid document ([`Health::invalid`]).
+    Invalid(&'a InvalidDoc),
+    /// A cycle ([`Health::cycles`]).
+    Cycle(&'a Cycle),
+    /// Records of the ledger that contradict one another ([`Health::ledger_problems`]).
+    LedgerProblem(&'a LedgerProblem),
+    /// A file of the ledger that is not a record ([`Health::unreadable_records`]).
+    UnreadableRecord(&'a UnreadableRecord),
+}
+
 impl Health {
-    /// Whether there is nothing wrong.
+    /// Every entry that keeps it from being clean, list by list in the order of the
+    /// fields: the one place that says which lists count.
+    pub fn faults(&self) -> Vec<HealthFault<'_>> {
+        let mut faults: Vec<HealthFault<'_>> = self.dirs.iter().map(HealthFault::BookDir).collect();
+        faults.extend(self.invalid.iter().map(HealthFault::Invalid));
+        faults.extend(self.cycles.iter().map(HealthFault::Cycle));
+        faults.extend(self.ledger_problems.iter().map(HealthFault::LedgerProblem));
+        faults.extend(
+            self.unreadable_records
+                .iter()
+                .map(HealthFault::UnreadableRecord),
+        );
+        faults
+    }
+
+    /// Whether there is nothing wrong: no fault.
     pub fn is_clean(&self) -> bool {
-        self.dirs.is_empty()
-            && self.invalid.is_empty()
-            && self.cycles.is_empty()
-            && self.ledger_problems.is_empty()
-            && self.unreadable_records.is_empty()
+        self.faults().is_empty()
     }
 }
 
@@ -486,7 +512,7 @@ impl BooksCheck {
     /// | of names of artifacts | no part of its listing is a gap of it: a part, whatever was read of it, that no document reaches through the link of `parts` and no exemption keeps out |
     /// | of names of artifacts | its selection takes at least one name or part: one that takes none expects nothing, which is a mistake of the declaration more than a fulfilled one |
     ///
-    /// A covering link to artifacts with a problem ([`Assessed::Unsound`]: a part in
+    /// A covering link to artifacts with a problem ([`Assessed::Unsound`](crate::domain::shelf::coverage::Assessed::Unsound): a part in
     /// another space than the link of `parts`) fails it whatever its strength. A
     /// document, a name or a part a link of strength [`Warn`](CoverSeverity::Warn)
     /// fails to reach is listed in `uncovered` (`artifacts.uncovered` for a name or a
@@ -507,10 +533,27 @@ impl BooksCheck {
     /// and that is clean; one whose version control is there and cannot be asked has
     /// no check at all, as the run failed.
     ///
+    /// It is clean exactly when it has no fault ([`faults`](Self::faults)), which says
+    /// each of the above.
+    ///
     /// [`LinkCover::is_whole`]: crate::domain::shelf::coverage::LinkCover::is_whole
     pub fn is_clean(&self) -> bool {
+        self.faults().is_empty()
+    }
+
+    /// Every fault that keeps the check from being clean, one for each, in this order:
+    /// each problem of a declaration that is not sound; each part the version control
+    /// leaves out; each fault of the health ([`Health::faults`]); each link that cannot
+    /// be followed at strength [`Error`](FaultSeverity::Error); each gap of a cover of
+    /// strength [`Error`](CoverSeverity::Error); and each covering link to artifacts
+    /// with a problem ([`LinkCover::problem`]) that fails the check: unsound at any
+    /// strength, not whole or selecting nothing at strength `error`. The one place the
+    /// check is told clean or not ([`is_clean`](Self::is_clean) reads it).
+    ///
+    /// [`LinkCover::problem`]: crate::domain::shelf::coverage::LinkCover::problem
+    pub fn faults(&self) -> Vec<CheckFault<'_>> {
         match self {
-            Self::SchemaInvalid(_) => false,
+            Self::SchemaInvalid(problems) => problems.iter().map(CheckFault::Schema).collect(),
             Self::Checked {
                 health,
                 cover,
@@ -518,26 +561,63 @@ impl BooksCheck {
                 sharing,
                 ..
             } => {
-                sharing.is_clean()
-                    && health.is_clean()
-                    && unresolved
+                let mut faults: Vec<CheckFault<'_>> =
+                    sharing.unshared().iter().map(CheckFault::LeftOut).collect();
+                faults.extend(health.faults().into_iter().map(CheckFault::Health));
+                faults.extend(
+                    unresolved
                         .iter()
-                        .all(|told| told.fault.count != LinkFaultCount::Fails(FaultSeverity::Error))
-                    && cover
+                        .filter(|told| {
+                            told.fault.count == LinkFaultCount::Fails(FaultSeverity::Error)
+                        })
+                        .map(CheckFault::Unresolved),
+                );
+                faults.extend(
+                    cover
                         .gaps()
-                        .all(|gap| gap.severity() != CoverSeverity::Error)
-                    && cover
-                        .links()
-                        .iter()
-                        .all(|link| !matches!(link.assessed(), Assessed::Unsound(_)))
-                    && cover
-                        .links()
-                        .iter()
-                        .filter(|link| link.severity() == CoverSeverity::Error)
-                        .all(|link| link.is_whole() && !link.selects_nothing())
+                        .filter(|gap| gap.severity() == CoverSeverity::Error)
+                        .map(CheckFault::Gap),
+                );
+                faults.extend(cover.links().iter().filter_map(|link| {
+                    let problem = link.problem()?;
+                    let fails = match problem {
+                        LinkProblem::Unsound => true,
+                        LinkProblem::NotWhole | LinkProblem::SelectsNothing => {
+                            link.severity() == CoverSeverity::Error
+                        }
+                    };
+                    fails.then_some(CheckFault::Link { link, problem })
+                }));
+                faults
             }
         }
     }
+}
+
+/// One fault that keeps a check from being clean ([`BooksCheck::faults`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CheckFault<'a> {
+    /// A problem of the declaration that is not sound (each of
+    /// [`BooksCheck::SchemaInvalid`]).
+    Schema(&'a SchemaProblem),
+    /// A part a clone must have that the version control leaves out, for one reason.
+    LeftOut(&'a Unshared),
+    /// A fault of the health ([`Health::faults`]), in its order.
+    Health(HealthFault<'a>),
+    /// A link of a document that counts that cannot be followed at strength
+    /// [`Error`](FaultSeverity::Error).
+    Unresolved(&'a ToldFault),
+    /// A target a cover of strength [`Error`](CoverSeverity::Error) expects and
+    /// nobody reaches.
+    Gap(&'a CoverGap),
+    /// A covering link to artifacts with a problem that fails the check: unsound at
+    /// any strength, not whole or selecting nothing at strength `error`.
+    Link {
+        /// The link.
+        link: &'a LinkCover,
+        /// Its problem ([`LinkCover::problem`]).
+        problem: LinkProblem,
+    },
 }
 
 /// The result of `cover`: what the covering links to artifacts expect, and how each

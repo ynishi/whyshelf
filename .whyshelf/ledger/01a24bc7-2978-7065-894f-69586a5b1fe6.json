@@ -1,0 +1,57 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::init::SAMPLE",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::init::VERIFICATION_TESTS",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796567665425,
+  "expires": null,
+  "frame": [
+    {
+      "address": "db6f51fe2d99e9409767716429df85cbe2bcc3de",
+      "hash": "sha256:785f2463798582b47dbc3a8d8fd00009f4506de4edb516f3e5c5dab58391d8b8",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "24"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1c9b4-0262-74b9-b0c8-d15f578bcdf5"
+    }
+  ],
+  "id": "01a24bc7-2978-7065-894f-69586a5b1fe6",
+  "kind": "decision",
+  "reason": "After the independent design review and code review of #270 and the run of the tests: these documents say the gate on a change as one command with its answer in words, the trailer that names the documents a change is meant for, and the action at the root; the tests the verifications name pass",
+  "revision": "c52aa4e7b968128b0ffbcd9b5852f1818602aaae",
+  "seen": "sha256:781df3668260b284371909a2cfc4a045e668aab20db1196801c41173409f143e",
+  "seen_address": "0c2e4c1ac377209b9ccae3ec4e4656a06931c749",
+  "subject": "01a24a10-2301-7230-9119-4b2e6f8a2302",
+  "v": 1,
+  "verb": "approve"
+}

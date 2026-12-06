@@ -1,0 +1,164 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:573d0492974cdbb7b04c4b53e4202deb29616b6d8c6d765b64e73e116bc6667a",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::a_directory_of_the_change_that_is_no_utf8_text_is_read_and_cannot_be_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ef1022d895f37f48cbbf2073b4455d78264a3dc9065b221a7f656d5f1b0dc3fa",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::a_file_no_approval_stands_on_passes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cbfddd568d4df2d1a2cd26d1711e0a593c6a498b1028b52b40e49c6121626d5b",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::a_flag_that_names_nothing_could_not_be_answered_as_impact_answers_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8e67e35e8b5444916551f2c12aa79be682dfdaba201a13d1bf86cb91d85174ec",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::a_ledger_deleted_fails_the_ledger_with_its_records_in_words",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9678ec4a54c4b3073ebae9cc7e8be9146c63bddeeb6da3916920122a9d7e5bf6",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::a_root_that_is_no_utf8_text_gives_no_command_to_run_it_again",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0168017243bb50431e4dca2b79e1526eb2e07c38b6e079ba915da7aa64adc4c9",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::a_trailer_names_the_documents_and_an_edit_outside_their_reach_fails",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7b24bb2adcdd8daabd2048cf2fe26bbf8191dd5734a5dcc7d6cbc9c384f7fb39",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::a_trailer_reference_that_names_nothing_is_a_fault_of_the_change_with_its_commit",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ad347885b0eb1210f494d1fd96bf2b157a6905d98de6723aa807c9cd963927d3",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::a_trailer_word_that_is_no_reference_is_a_fault_of_the_change",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:12a1b0a32c6a84892b13a3eba9b225e6f48d21d487d16db82d5ca8927c221e87",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::check_answers_a_cover_that_selects_nothing_as_its_fault_and_warns_of_it_at_warn",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4d3bff8708c8d11da84f9d4276782cb1947439049182ad7a4eb7d70d3788c506",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::each_part_answers_as_its_own_command_does",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9f5661a246b5ba38773d07bd5bea6ed9371b9b1070c8801dac661ee3bf17d85b",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::editing_a_file_an_approval_stands_on_fails_the_approvals_with_the_commands_in_words",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:46ee2e59dd6f4ec577289a5c64cc88697b328e6a14f6f8bc8e7f2007894b3e30",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::the_flag_is_split_at_white_space_and_commas_and_holds_a_reference",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4ae51805c4e777d983e46f40529ffaed41d68ec8c6de96d39d565c6c85a6d039",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::the_flag_wins_over_the_trailers",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2bcf54bbb6c332b422fde75584ae81ec1afe8fb8c200c5125a99928ac77d3c50",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::the_same_answer_is_the_same_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7f2e2c6402858bc257a996e7c2c2293fab72ed17e9cce3ae1b97b60a8c0291ae",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::the_schema_has_gate_with_each_part_of_its_own_type_and_the_ends_and_again",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:76d106ad2a465ac41dc8112e5cc4e819097164996ab9a9d7ae5e2736077c5e4e",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::with_no_base_the_ledger_and_the_documents_named_are_not_asked",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796567665425,
+  "expires": null,
+  "frame": [
+    {
+      "address": "d8405adc8f8428b4ff4d5dff5d87376675f8e28e",
+      "hash": "sha256:9a9ee6f86ee72a1426615c186a9a25e3c6899294488098fba148462144528739",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "135"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24bae-cf54-778b-9c3b-6d69fb9c0c0b"
+    },
+    {
+      "address": "f2bd454a75196f5c96a182b266922064c54f40b7",
+      "hash": "sha256:ce0dbe6f0ca77a2d597329b6f2fa2d0d69fb5e46b66f3215324193a2fe1679b3",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "136"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24bae-cf54-778b-9c3b-6d6ad0e42e2c"
+    }
+  ],
+  "id": "01a24bc7-4e53-74dc-8fa3-3e24f72e28e5",
+  "kind": "decision",
+  "reason": "After the independent design review and code review of #270 and the run of the tests: these documents say the gate on a change as one command with its answer in words, the trailer that names the documents a change is meant for, and the action at the root; the tests the verifications name pass",
+  "revision": "c52aa4e7b968128b0ffbcd9b5852f1818602aaae",
+  "seen": "sha256:2e718836fbb75a9e89c983b21ca770163bec9d8d4db3da1a945a40d8e722419a",
+  "seen_address": "55b21b055037904acbfa2496131eeb2034739055",
+  "subject": "01a24bae-cf54-778b-9c3b-6d6ced1880e8",
+  "v": 1,
+  "verb": "approve"
+}

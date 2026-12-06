@@ -36,6 +36,7 @@
 //! | [`RevisionSource`] | the point of the project's history now, if there is one |
 //! | [`MoveSource`] | for the names of a space with nothing behind them now, the names each may have moved to, each with how it was found, or that the space cannot suggest |
 //! | [`SharingSource`] | for each part of the project a clone must have, what was asked of the version control and whether it leaves each out, and why; or that nothing was asked (no repository, no version control) |
+//! | [`ChangeDeclarations`] | the declarations the commits of a change make: the values of a trailer, commit by commit, read for the gate on a change; or that the run reads no history |
 //!
 //! A method that reads the state of the project takes the [`Side`] of a change it
 //! reads ([`BookSchemaSource::declarations`], the readings of [`DocSource`],
@@ -45,8 +46,9 @@
 //! or reads nothing does not. [`ShelfRead::way`] names how the run reads.
 //!
 //! The ports are bundled in two traits, so that a use case that only reads is generic
-//! over a type that has nothing to write with, and a third beside them for the one
-//! port only `check` and `init` ask:
+//! over a type that has nothing to write with, and two more beside them: one for the
+//! port only `check` and `init` ask, and one for the port only the gate on a change
+//! asks:
 //!
 //! ```text
 //!   ShelfRead   BookSchemaSource  DocSource  LedgerRead  Clock  ArtifactSource  ContentStore
@@ -55,6 +57,8 @@
 //!        |      `diff`, `moves` and `fmt --check` are generic over
 //!        +---- ShelfSharing  + SharingSource
 //!        |                    what `check` is generic over (and `init`, with ShelfWrite)
+//!        +---- ShelfChange   + ChangeDeclarations
+//!        |                    what `gate_change` reads the change with
 //!   ShelfWrite  + LedgerAppend  IdSource  ActorSource  RevisionSource  DocWrite  DocReplace
 //!               DocRemove  DeclarationWrite  FileWrite  FileSync
 //!               what `judge`, `new_doc`, `init`, `fmt` and `rekey` are generic over
@@ -78,6 +82,7 @@ use crate::domain::shelf::artifact::{
 #[cfg(doc)]
 use crate::domain::shelf::build::Shelf;
 use crate::domain::shelf::build::{DocReading, FormEntries, NamedRange, RangeReading};
+use crate::domain::shelf::change_gate::Declarations;
 use crate::domain::shelf::kept::UnreadFile;
 #[cfg(doc)]
 use crate::domain::shelf::ledger::GoneNames;
@@ -136,6 +141,8 @@ pub enum ShelfPort {
     FileSync,
     /// [`SharingSource`].
     Sharing,
+    /// [`ChangeDeclarations`].
+    Declarations,
 }
 
 impl fmt::Display for ShelfPort {
@@ -159,6 +166,7 @@ impl fmt::Display for ShelfPort {
             Self::FileWrite => "file write",
             Self::FileSync => "file sync",
             Self::Sharing => "version control",
+            Self::Declarations => "change declarations",
         })
     }
 }
@@ -931,6 +939,33 @@ pub trait ShelfSharing: ShelfRead {
 
     /// The source of what the version control leaves out.
     fn sharing(&self) -> &Self::Sharing;
+}
+
+/// What the commits of a change declare: the values of a trailer, commit by commit.
+pub trait ChangeDeclarations: Send + Sync {
+    /// The adapter's error.
+    type Error: Error + Send + Sync + 'static;
+
+    /// The values of the trailer `key` in each commit of the change the run reads,
+    /// as written; [`Declarations::NoHistory`] when the run reads no history (two
+    /// directories, or the work tree alone). An error is for a history that is there
+    /// and cannot be read. What the values name is
+    /// [`Named::of_declarations`](crate::domain::shelf::change_gate::Named::of_declarations)'s
+    /// answer.
+    fn declarations(
+        &self,
+        key: &str,
+    ) -> impl Future<Output = Result<Declarations, Self::Error>> + Send;
+}
+
+/// The ports of the side after a change, with the one that reads what its commits
+/// declare: what [`gate_change`](super::ShelfApp::gate_change) reads the change with.
+pub trait ShelfChange: ShelfRead {
+    /// What the commits of the change declare.
+    type Declarations: ChangeDeclarations;
+
+    /// The source of the declarations.
+    fn declarations(&self) -> &Self::Declarations;
 }
 
 /// The ports that a use case that only reads is generic over.

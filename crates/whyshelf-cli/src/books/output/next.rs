@@ -1,8 +1,8 @@
 //! The commands an answer gives, as they are typed: those that can settle an origin
 //! of `stale`, each with what it does ([`steps`]), those to run after `init`
 //! ([`after_init`]), those to look further into a finding of `doctor`
-//! ([`after_doctor`]) and the one that shows all of them ([`after_doctor_cut`]), and
-//! those of the guide ([`guide_command`]).
+//! ([`after_doctor`]) and the one that shows all of them ([`after_doctor_cut`]), those
+//! of the guide ([`guide_command`]), and those of `gate` ([`gate_words`]).
 //!
 //! What can settle an origin is decided once, by the model
 //! ([`settle_all`](whyshelf_core::domain::shelf::settle::settle_all)), and so is what
@@ -265,6 +265,75 @@ fn doc_command(program: &str, path: &[&str], doc: &str) -> String {
     format!("{program} {} {doc}", word(path, None))
 }
 
+/// The path of `gate`.
+const GATE: [&str; 1] = ["gate"];
+
+/// The ends of a change as the command of `gate` writes them.
+pub(super) enum GateEnds<'a> {
+    /// No base.
+    None,
+    /// Through Git: the revision before, and the end after.
+    Git {
+        /// The revision before the change.
+        since: &'a str,
+        /// The end after the change.
+        until: GateUntil<'a>,
+    },
+    /// Through two directories: the one before, and the one after when it is not the
+    /// project root.
+    Files {
+        /// The directory before the change.
+        before: &'a str,
+        /// The directory after the change; none for the project root.
+        after: Option<&'a str>,
+    },
+}
+
+/// The end after a change read through Git, as the command of `gate` writes it.
+pub(super) enum GateUntil<'a> {
+    /// The default (`HEAD`), which is not written.
+    Default,
+    /// Another revision.
+    Commit(&'a str),
+    /// The index.
+    Index,
+}
+
+/// `gate` on the ends `ends`, with the documents `within` named: the one place the
+/// words of a command of `gate` are written, for the command that runs it again and
+/// for the guide.
+pub(super) fn gate_words(program: &str, ends: &GateEnds<'_>, within: &[&str]) -> String {
+    let mut words = vec![program.to_owned(), word(&GATE, None)];
+    match ends {
+        GateEnds::None => {}
+        GateEnds::Git { since, until } => {
+            words.push(word(&GATE, Some("since")));
+            words.push(shell_word(since));
+            match until {
+                GateUntil::Default => {}
+                GateUntil::Commit(rev) => {
+                    words.push(word(&GATE, Some("until")));
+                    words.push(shell_word(rev));
+                }
+                GateUntil::Index => words.push(word(&GATE, Some("index"))),
+            }
+        }
+        GateEnds::Files { before, after } => {
+            words.push(word(&GATE, Some("before")));
+            words.push(shell_word(before));
+            if let Some(after) = after {
+                words.push(word(&GATE, Some("after")));
+                words.push(shell_word(after));
+            }
+        }
+    }
+    if !within.is_empty() {
+        words.push(word(&GATE, Some("within")));
+        words.extend(within.iter().map(|reference| shell_word(reference)));
+    }
+    words.join(" ")
+}
+
 /// `guide` of a topic.
 fn guide_topic_command(program: &str, topic: GuideTopic) -> String {
     format!("{program} {} {}", word(&["guide"], None), topic.name())
@@ -361,6 +430,14 @@ pub(super) fn guide_command(command: &GuideCommand, program: &str) -> String {
         GuideCommand::Units => bare_command(program, &["units"]),
         GuideCommand::Stats => bare_command(program, &["stats"]),
         GuideCommand::Cover => bare_command(program, &["cover"]),
+        GuideCommand::Gate => gate_words(
+            program,
+            &GateEnds::Git {
+                since: REV,
+                until: GateUntil::Default,
+            },
+            &[],
+        ),
         GuideCommand::Guide(topic) => guide_topic_command(program, *topic),
     }
 }
@@ -459,9 +536,12 @@ mod tests {
     use whyshelf_core::domain::shelf::artifact::{ArtifactKey, ArtifactName, Space};
     use whyshelf_core::domain::shelf::schema::{BookName, KeyPattern};
 
+    use super::super::gate::{
+        AfterOut, BeforeOut, ChangeOut, DirEnd, GateUnwritable, UntilOut, gate_command,
+    };
     use super::*;
     use crate::books::BooksCommand;
-    use crate::books::args::{AfterChangeCommand, JudgeCommand, ReadCommand, Verb};
+    use crate::books::args::{AfterChangeCommand, DEFAULT_UNTIL, JudgeCommand, ReadCommand, Verb};
 
     fn docid(n: u8) -> DocId {
         DocId::new(
@@ -897,6 +977,170 @@ mod tests {
             assert!(origin.next.is_empty() && origin.steps.is_empty());
         }
         assert!(not_text.guide.is_empty());
+    }
+
+    /// The ends of a change through Git, with the end after.
+    fn git(since: &str, until: UntilOut) -> ChangeOut {
+        ChangeOut::Git {
+            since: since.to_owned(),
+            until,
+            way: "git".to_owned(),
+        }
+    }
+
+    /// The ends of a change through two directories.
+    fn files(before: BeforeOut, after: AfterOut) -> ChangeOut {
+        ChangeOut::Files {
+            before,
+            after,
+            way: "files".to_owned(),
+        }
+    }
+
+    fn text(path: &str) -> BeforeOut {
+        BeforeOut::Text {
+            path: path.to_owned(),
+        }
+    }
+
+    fn head() -> UntilOut {
+        UntilOut::Commit {
+            rev: DEFAULT_UNTIL.to_owned(),
+        }
+    }
+
+    #[test]
+    fn the_command_of_gate_again_writes_what_differs_from_the_defaults() {
+        let none: &[String] = &[];
+        let again = |change: &ChangeOut, root| gate_command(Some(change), none, root);
+        assert_eq!(
+            again(&git("3f2a91c", head()), NextRoot::Current),
+            Ok("whyshelf gate --since 3f2a91c".to_owned())
+        );
+        let v2 = UntilOut::Commit {
+            rev: "v2".to_owned(),
+        };
+        assert_eq!(
+            again(&git("3f2a91c", v2), NextRoot::Current),
+            Ok("whyshelf gate --since 3f2a91c --until v2".to_owned())
+        );
+        assert_eq!(
+            again(&git("3f2a91c", UntilOut::Index), NextRoot::Current),
+            Ok("whyshelf gate --since 3f2a91c --index".to_owned())
+        );
+        assert_eq!(
+            again(&git("HEAD~1", head()), NextRoot::Given("p")),
+            Ok("whyshelf --root=p gate --since 'HEAD~1'".to_owned())
+        );
+        assert_eq!(
+            gate_command(None, none, NextRoot::Current),
+            Ok("whyshelf gate".to_owned())
+        );
+        // The project root after is not written; another directory is.
+        assert_eq!(
+            again(
+                &files(text("old"), AfterOut::ProjectRoot),
+                NextRoot::Current
+            ),
+            Ok("whyshelf gate --before old".to_owned())
+        );
+        assert_eq!(
+            again(
+                &files(text("old"), text("new dir").into()),
+                NextRoot::Current
+            ),
+            Ok("whyshelf gate --before old --after 'new dir'".to_owned())
+        );
+        // The references given are written, one word each.
+        let within = ["DEC-3".to_owned(), "REQ-4".to_owned()];
+        assert_eq!(
+            gate_command(Some(&git("a", head())), &within, NextRoot::Current),
+            Ok("whyshelf gate --since a --within DEC-3 REQ-4".to_owned())
+        );
+    }
+
+    #[test]
+    fn the_command_of_gate_again_cannot_be_written_for_the_root_first_then_each_directory() {
+        let none: &[String] = &[];
+        assert_eq!(
+            gate_command(Some(&git("a", head())), none, NextRoot::NotText),
+            Err(GateUnwritable::Root)
+        );
+        assert_eq!(
+            gate_command(None, none, NextRoot::NotText),
+            Err(GateUnwritable::Root)
+        );
+        let before = files(BeforeOut::NotUtf8, AfterOut::ProjectRoot);
+        assert_eq!(
+            gate_command(Some(&before), none, NextRoot::Current),
+            Err(GateUnwritable::Directory(DirEnd::Before))
+        );
+        let both = files(BeforeOut::NotUtf8, AfterOut::NotUtf8);
+        assert_eq!(
+            gate_command(Some(&both), none, NextRoot::Current),
+            Err(GateUnwritable::Directory(DirEnd::Before))
+        );
+        let after = files(text("old"), AfterOut::NotUtf8);
+        assert_eq!(
+            gate_command(Some(&after), none, NextRoot::Current),
+            Err(GateUnwritable::Directory(DirEnd::After))
+        );
+        // The root is said before a directory.
+        assert_eq!(
+            gate_command(Some(&both), none, NextRoot::NotText),
+            Err(GateUnwritable::Root)
+        );
+    }
+
+    #[test]
+    fn every_command_of_gate_again_parses_as_gate_with_its_ends() {
+        let within = ["DEC-3".to_owned()];
+        for root in [NextRoot::Current, NextRoot::Given("my dir")] {
+            for change in [
+                git("HEAD~1", head()),
+                git("a b", UntilOut::Index),
+                git(
+                    "a",
+                    UntilOut::Commit {
+                        rev: "v2".to_owned(),
+                    },
+                ),
+                files(text("old dir"), AfterOut::ProjectRoot),
+                files(text("old"), text("new").into()),
+            ] {
+                let line = gate_command(Some(&change), &within, root).unwrap();
+                let cli = Cli::try_parse_from(shell_words(&line))
+                    .unwrap_or_else(|error| panic!("{line} does not parse: {error}"));
+                match cli.command {
+                    BooksCommand::AfterChange(AfterChangeCommand::Gate { flags, within }) => {
+                        assert_eq!(within, ["DEC-3"], "{line}");
+                        let parsed = match (flags.since, flags.before) {
+                            (Some(since), None) => since,
+                            (None, Some(before)) => before.display().to_string(),
+                            other => panic!("{line}: {other:?}"),
+                        };
+                        match &change {
+                            ChangeOut::Git { since, .. } => assert_eq!(&parsed, since),
+                            ChangeOut::Files {
+                                before: BeforeOut::Text { path },
+                                ..
+                            } => assert_eq!(&parsed, path),
+                            ChangeOut::Files { .. } => panic!("{line}"),
+                        }
+                    }
+                    other => panic!("{line} parsed as {other:?}"),
+                }
+                assert_eq!(cli.root.is_some(), matches!(root, NextRoot::Given(_)));
+            }
+        }
+    }
+
+    #[test]
+    fn the_guide_gives_gate_since_a_revision() {
+        assert_eq!(
+            guide_command(&GuideCommand::Gate, "whyshelf"),
+            "whyshelf gate --since '<rev>'"
+        );
     }
 
     #[test]

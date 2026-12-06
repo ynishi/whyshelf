@@ -20,9 +20,9 @@
 //! | exit | meaning |
 //! |---|---|
 //! | 0 | the answer was given |
-//! | 1 | `check` found something wrong (or `map`, `cover` or `unlinked` a declaration that cannot be used), `stale --exit-code` found an approval that does not hold, `contrast --exit-code` found the ledger before not kept whole after, `fmt --check` found a file not in the form (one it would write, or one it would leave alone), or a rule of the model refused the judgement (nothing was written; for `judge same`, a document that is not valid, an edit pinned under a link that no longer writes the name or by a document that is not valid, or a pinned hash with nothing behind it now or that cannot be told now; for `judge moved`, something still at the old name, nothing at the new one, or a name that cannot be told now (with `--prefix`, any name under the prefix of that kind, each listed in `refused`, and a name an adapter gave no answer for); for `judge exempt`, a document whose file is invalid, or an artifact when the names its link's selection takes cannot all be listed; one no file carries is a reference that names no document, exit 2; for `rekey`, files that could not be read and may write the key or link to it, a file `fmt` would leave alone, or files that would not read as planned, each listed in `problems`) |
-//! | 2 | the request is wrong (for every command that reads the ledger, a pin made under a version of whyshelf's interpretation newer than this whyshelf knows, and for every `judge`, a record of the ledger of a newer form than it reads: install a newer whyshelf; a reference that names nothing or several documents, a declaration that cannot be used, a `--book` of `unlinked` that is not declared, a filter of `status` that is not a request (a `--book` that is no name or not declared, a `--standing` that is no standing, a `--readers` that is no count of readers, a `--where` with no `=`, a field no book declares, or a value no book that declares the field reads), `get --approved` or `diff` of a document no approval stands about; for `new`, an unknown book, a key that is taken or malformed, a book of slugs with no `--key`, entries the book refuses, each listed in `problems`, or a file already at the path; for `new --from`, the same for every line of the file at once (each problem says its line), a line that is no JSON object of the shape of `schema`'s `inputs."new --from"`, a name that stands for no line, or a file with no line to write, with nothing written; for `init`, anything at the declaration's path or a document's, or a file that already writes a key the template gives, each listed in `problems`, a declaration template that is not sound, or a file that came to be at a path between the look and the write (the files written before are listed); for `judge same`, a path no valid document links (one only a document not valid links, or whose link dropped it, among them), a `--from` hash nothing pinned, several earlier hashes and none named, a pin whose comparison changed or whose hash was made under an older version of whyshelf's interpretation, nothing to declare (no pin of the name holds a hash, whatever is there now), or an edit the actor already declared, which awaits another name; for `judge moved`, two names that are one, an old name no pin of an approval that stands is read as now (one only a link writes, or one already moved away), or pins read as it in two spaces (with `--prefix`, two prefixes that are one, a prefix no pinned name of any space is under, or only names no space can write under the new prefix, each listed in `refused`); for `judge exempt`, a `--from` that is no covering link into the document's book (not declared, declared with no cover, or into another book), a document the link reaches now or one decided against (an exemption unneeded at once), or a document an exemption already exempts from it (with `--artifact`, a `--from` that is no link to artifacts with a cover, a name its selection does not take now, or one a document reaches); for `cover`, a `--link` that is no covering link to artifacts; for `judge withdraw`, an id that is no decision or declaration, or one already withdrawn; for `rekey`, a document no file carries or that is not one file with an identity and a key that read, a new key that is taken or that the book refuses, a word for a document that writes no key in a link or two words for one, a document that writes the old key in a link and that no approval and no word decides, or whose word is against its approval (every one listed in `problems`), a file already at the new file, or a file no longer what was read) |
-//! | 3 | the run failed (no declaration of the books where a command reads one, at either end of a change for `impact` (for `contrast`, that side's answer, whose ledger is read all the same); a file could not be read or written, the file of `new --from` among them (missing, unreadable, not UTF-8) with nothing written; for `init` and `rekey`, part way too, with the files written (for `rekey`, those not put back) listed in `problems`; or a template `init` ships cannot be read) |
+//! | 1 | `check` found something wrong (or `map`, `cover` or `unlinked` a declaration that cannot be used), `gate` found a part that does not pass (when no part failed to answer), `stale --exit-code` found an approval that does not hold, `contrast --exit-code` found the ledger before not kept whole after, `fmt --check` found a file not in the form (one it would write, or one it would leave alone), or a rule of the model refused the judgement (nothing was written; for `judge same`, a document that is not valid, an edit pinned under a link that no longer writes the name or by a document that is not valid, or a pinned hash with nothing behind it now or that cannot be told now; for `judge moved`, something still at the old name, nothing at the new one, or a name that cannot be told now (with `--prefix`, any name under the prefix of that kind, each listed in `refused`, and a name an adapter gave no answer for); for `judge exempt`, a document whose file is invalid, or an artifact when the names its link's selection takes cannot all be listed; one no file carries is a reference that names no document, exit 2; for `rekey`, files that could not be read and may write the key or link to it, a file `fmt` would leave alone, or files that would not read as planned, each listed in `problems`) |
+//! | 2 | the request is wrong (for `gate`, a part that could not answer for a wrong request, when none failed the run, or a `--within` that holds no reference or a word that is none; for every command that reads the ledger, a pin made under a version of whyshelf's interpretation newer than this whyshelf knows, and for every `judge`, a record of the ledger of a newer form than it reads: install a newer whyshelf; a reference that names nothing or several documents, a declaration that cannot be used, a `--book` of `unlinked` that is not declared, a filter of `status` that is not a request (a `--book` that is no name or not declared, a `--standing` that is no standing, a `--readers` that is no count of readers, a `--where` with no `=`, a field no book declares, or a value no book that declares the field reads), `get --approved` or `diff` of a document no approval stands about; for `new`, an unknown book, a key that is taken or malformed, a book of slugs with no `--key`, entries the book refuses, each listed in `problems`, or a file already at the path; for `new --from`, the same for every line of the file at once (each problem says its line), a line that is no JSON object of the shape of `schema`'s `inputs."new --from"`, a name that stands for no line, or a file with no line to write, with nothing written; for `init`, anything at the declaration's path or a document's, or a file that already writes a key the template gives, each listed in `problems`, a declaration template that is not sound, or a file that came to be at a path between the look and the write (the files written before are listed); for `judge same`, a path no valid document links (one only a document not valid links, or whose link dropped it, among them), a `--from` hash nothing pinned, several earlier hashes and none named, a pin whose comparison changed or whose hash was made under an older version of whyshelf's interpretation, nothing to declare (no pin of the name holds a hash, whatever is there now), or an edit the actor already declared, which awaits another name; for `judge moved`, two names that are one, an old name no pin of an approval that stands is read as now (one only a link writes, or one already moved away), or pins read as it in two spaces (with `--prefix`, two prefixes that are one, a prefix no pinned name of any space is under, or only names no space can write under the new prefix, each listed in `refused`); for `judge exempt`, a `--from` that is no covering link into the document's book (not declared, declared with no cover, or into another book), a document the link reaches now or one decided against (an exemption unneeded at once), or a document an exemption already exempts from it (with `--artifact`, a `--from` that is no link to artifacts with a cover, a name its selection does not take now, or one a document reaches); for `cover`, a `--link` that is no covering link to artifacts; for `judge withdraw`, an id that is no decision or declaration, or one already withdrawn; for `rekey`, a document no file carries or that is not one file with an identity and a key that read, a new key that is taken or that the book refuses, a word for a document that writes no key in a link or two words for one, a document that writes the old key in a link and that no approval and no word decides, or whose word is against its approval (every one listed in `problems`), a file already at the new file, or a file no longer what was read) |
+//! | 3 | the run failed (for `gate`, a part that could not answer because its run failed, the trailers of the change among them; no declaration of the books where a command reads one, at either end of a change for `impact` (for `contrast`, that side's answer, whose ledger is read all the same); a file could not be read or written, the file of `new --from` among them (missing, unreadable, not UTF-8) with nothing written; for `init` and `rekey`, part way too, with the files written (for `rekey`, those not put back) listed in `problems`; or a template `init` ships cannot be read) |
 //!
 //! `init` writes the declaration and the documents of a template of
 //! `whyshelf_infra::shelf::init`, each where nothing is, or nothing at all.
@@ -61,10 +61,10 @@ use std::process::ExitCode;
 
 use whyshelf_core::app::shelf::{
     ApproveChosenRequest, AttributionAsk, Choose, ContrastReport, CoverLinkAsk, CoverReport,
-    EntryInput, ErrorClass, ExemptAsk, ExemptRequest, ImpactReport, JudgeRequest, Judgement,
-    MapReport, MovedRequest, NewDocRequest, PendingScope, PrefixMovedRequest, ReinterpretRequest,
-    RekeyRequest, SameMeaningAbout, SameMeaningRequest, ShelfApp, ShelfError, StaleReport,
-    UnlinkedAsk, UnlinkedFilter, UnlinkedReport, WithdrawRequest,
+    EntryInput, ErrorClass, ExemptAsk, ExemptRequest, GateExit, ImpactReport, JudgeRequest,
+    Judgement, MapReport, MovedRequest, NewDocRequest, PendingScope, PrefixMovedRequest,
+    ReinterpretRequest, RekeyRequest, SameMeaningAbout, SameMeaningRequest, ShelfApp, ShelfError,
+    StaleReport, UnlinkedAsk, UnlinkedFilter, UnlinkedReport, WithdrawRequest,
 };
 use whyshelf_core::domain::actor::Actor;
 use whyshelf_core::domain::hash::ContentHash;
@@ -72,6 +72,7 @@ use whyshelf_core::domain::id::EntityId;
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec};
 use whyshelf_core::domain::shelf::artifact::{ArtifactName, NamePrefix, PrefixMove};
 use whyshelf_core::domain::shelf::build::DropAsk;
+use whyshelf_core::domain::shelf::change_gate::Named;
 use whyshelf_core::domain::shelf::filter::{FieldAsk, FieldWant, StatusFilterAsk};
 use whyshelf_core::domain::shelf::freshness::StandingKind;
 use whyshelf_core::domain::shelf::ledger::{JudgementId, ReaderCount};
@@ -79,7 +80,7 @@ use whyshelf_core::domain::shelf::lookup::Reference;
 use whyshelf_core::domain::shelf::schema::{BookName, EntryName};
 use whyshelf_core::domain::shelf::units::UnitsOf;
 use whyshelf_infra::shelf::init;
-use whyshelf_infra::shelf::state::{ChangeAsk, GitAfter};
+use whyshelf_infra::shelf::state::ChangeAsk;
 use whyshelf_infra::shelf::system::parse_time;
 use whyshelf_infra::shelf::{OpenError, Project};
 
@@ -331,6 +332,9 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
                 Ok(ask) => contrast(typed_root, ask, all, exit_code).await,
                 Err(refused) => refused,
             };
+        }
+        BooksCommand::AfterChange(AfterChangeCommand::Gate { flags, within }) => {
+            return gate(project, typed_root, flags, within).await;
         }
         BooksCommand::Read(ReadCommand::Unlinked {
             book,
@@ -1121,12 +1125,7 @@ fn print<T: serde::Serialize>(value: &T) -> Exit {
 /// read and cannot (not there, not readable, not UTF-8). A failed run, told as every
 /// failed run is.
 fn failed_run(error: &dyn std::error::Error) -> ExitCode {
-    let mut chain = vec![error.to_string()];
-    let mut source = error.source();
-    while let Some(cause) = source {
-        chain.push(cause.to_string());
-        source = cause.source();
-    }
+    let chain = output::messages_of(error);
     eprintln!("error: {}", chain.join(": "));
     print(&output::failure(chain));
     ExitCode::from(Exit::Failed as u8)
@@ -1135,29 +1134,73 @@ fn failed_run(error: &dyn std::error::Error) -> ExitCode {
 /// The way the flags name to read the two ends of a change, or the end of a request
 /// that names none.
 fn change_ask(way: args::ChangeWay) -> Result<ChangeAsk, ExitCode> {
-    let args::ChangeWay {
-        since,
-        until,
-        index,
-        before,
-        after,
-    } = way;
-    match (since, before) {
-        (Some(since), _) => Ok(ChangeAsk::Git {
-            since,
-            until: match (index, until) {
-                (true, _) => GitAfter::Index,
-                (false, until) => GitAfter::Commit(until.unwrap_or_else(|| "HEAD".to_owned())),
-            },
-        }),
-        (None, Some(before)) => Ok(ChangeAsk::Files { before, after }),
+    match way.flags.ask() {
+        Some(ask) => Ok(ask),
         // The flags' group asks for one of them; clap refuses neither first.
-        (None, None) => {
+        None => {
             let message = "name the change: --since or --before".to_owned();
             eprintln!("error: {message}");
             print(&output::usage(message));
             Err(ExitCode::from(Exit::Request as u8))
         }
+    }
+}
+
+/// `gate` on `project`: with a base the flags name, its two ends opened as they ask
+/// ([`open_change`]) and the gate on the change; without one, the gate on the work
+/// tree. The documents named are read from `within` first (a value that holds no
+/// reference, or a word that is none, is refused before any end is opened, as a
+/// request error). Once the answer is printed, with the warnings of each part that
+/// answered on stderr, the exit is [`gate_exit`]'s.
+async fn gate(
+    project: Project,
+    typed_root: Option<PathBuf>,
+    flags: args::ChangeFlags,
+    within: Vec<String>,
+) -> ExitCode {
+    let root = next_root(typed_root.as_deref());
+    let flag = match Named::of_flag(&within) {
+        Ok(flag) => flag,
+        Err(fault) => {
+            let message = fault.to_string();
+            eprintln!("error: {message}");
+            print(&output::usage(message));
+            return ExitCode::from(Exit::Request as u8);
+        }
+    };
+    let app = ShelfApp::new(project);
+    let report = match flags.ask() {
+        Some(ask) => {
+            let change = match open_change(typed_root.clone(), ask.clone()).await {
+                Ok(change) => change,
+                Err(refused) => return refused,
+            };
+            app.gate_change(&ShelfApp::new(change), ask, flag).await
+        }
+        // clap refuses `--within` with no base, so there is no flag here.
+        None => app.gate_tree(flag).await,
+    };
+    let answer = output::gate(&report, root);
+    let exit = print(&answer);
+    warn_no_next(root, typed_root.as_deref());
+    for warning in output::gate::gate_warnings(&report, &answer) {
+        eprintln!("{warning}");
+    }
+    let exit = match exit {
+        Exit::Ok => gate_exit(report.exit()),
+        failed => failed,
+    };
+    ExitCode::from(exit as u8)
+}
+
+/// The exit of `gate` once its answer is printed: 0 when it passes, 1 when a part does
+/// not pass, and the exit of the class of error ([`exit_of`]) when a part could not
+/// answer.
+fn gate_exit(exit: GateExit) -> Exit {
+    match exit {
+        GateExit::Passes => Exit::Ok,
+        GateExit::Fails => Exit::Stopped,
+        GateExit::Run(class) => exit_of(class),
     }
 }
 
@@ -1252,12 +1295,7 @@ async fn impact(
 
 /// Print an error as JSON on stdout and its chain on stderr, and give its exit.
 fn report(error: &ShelfError) -> Exit {
-    let mut chain = vec![error.to_string()];
-    let mut source = std::error::Error::source(error);
-    while let Some(cause) = source {
-        chain.push(cause.to_string());
-        source = cause.source();
-    }
+    let chain = output::messages_of(error);
     eprintln!("error: {}", chain.join(": "));
     print(&output::error(error, chain));
     exit_of(error.class())
