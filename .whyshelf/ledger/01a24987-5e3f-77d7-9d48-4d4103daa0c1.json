@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:9c1c50272b6adc1f44984e69431ca02827fff81ab476edc3e388be03e9dc45bb",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/moves.rs::a_pinned_file_moved_unchanged_is_named_with_its_new_name",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c9012d9d20473dd329e1a06226fc5d605edceadf9afdbe8d35422c61b27ecaa6",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/moves.rs::a_pinned_file_moved_with_an_edit_is_named_by_gits_rename_detection",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5a9aa490cd5274e577c753c897d62a50d84c1159bf98d1970ce5a71618f9643c",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/moves.rs::nothing_gone_is_an_empty_answer",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7afa268a4dd2ca1bd5f2cced567645fdaaddb57262df40780ac52e562b8cbbaa",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/moves.rs::outside_git_the_content_is_found_and_the_note_says_why_renames_were_not",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796529897364,
+  "expires": null,
+  "frame": [
+    {
+      "address": "a62ae7682e25304886acc68cd237b34b358453ec",
+      "hash": "sha256:ca489565a7c7318de8e62eeca652efad4af7d092e73feac3582753b85dfd058b",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "60"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c952-5f6d-7754-a742-eed2ac8ed9c6"
+    }
+  ],
+  "id": "01a24987-5e3f-77d7-9d48-4d4103daa0c1",
+  "kind": "decision",
+  "reason": "For #248: the files these approvals pin changed only by the #248 change (the Git adapter, the shared test helpers, the gate and init, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "ef189a9d05111c76f7a814d8acfe20351801187e",
+  "seen": "sha256:1568324a75741b09215ea0c93c1a24f91dfe2df9b1a5ed77e30039c36899d376",
+  "seen_address": "a1e43da01a02e8f26f3eb8e1828716c65631fb3a",
+  "subject": "01a1c952-62b7-758a-a32f-5b59538e7dfa",
+  "v": 1,
+  "verb": "approve"
+}

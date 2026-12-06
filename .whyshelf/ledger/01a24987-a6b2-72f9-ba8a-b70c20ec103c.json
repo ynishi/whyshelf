@@ -1,0 +1,84 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:734a97c1aa95cc442db1401eb6ce2c3030c3f1433a5649150416790298542a32",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::a_chosen_key_chosen_again_asks_the_artifact_source_once",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b9070906cd2c4eb50f81e636c4359c4b5c3c3485442bf2f8a981f413fb48f533",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::a_chosen_key_whose_file_appears_before_the_write_is_followed_by_the_next_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:78c80504d133de5000564bbb1377a2e6a927640c4ab76610754af1fcacd3799b",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::a_file_whose_front_matter_cannot_be_read_does_not_stop_a_new_document",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f7614dd28c4287fb1cd43a35bb1547a759be4b437f6ceeae1eff16a41826df40",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::a_given_key_whose_file_appears_before_the_write_is_refused_and_not_moved",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:932b19d10525a695ce6d3b7912880ee63e7505b800f7440fc886d52d32538d0f",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::a_key_chosen_again_that_has_no_next_is_the_error_of_the_next_key",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a80bae9eb6d600e5364ab67cf743d73204865dfb29643293ef3d760d5cc36087",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::after_sixty_four_keys_with_a_file_each_nothing_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6479257595f3030df015347645fcf3b97132bc77a2aad533764262af6e2f0042",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/new_tests.rs::the_number_after_the_longest_is_refused_by_the_grammar",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796529897364,
+  "expires": null,
+  "frame": [
+    {
+      "address": "6435d5a6b20e37fee75a605ed4b3ab33aa3b3095",
+      "hash": "sha256:a166c621a3f56d49226550e2ea032d1f19420c217245e5fe4a269f66fe9c1209",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "74"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1e20f-84aa-7350-905c-6c3af70e7219"
+    }
+  ],
+  "id": "01a24987-a6b2-72f9-ba8a-b70c20ec103c",
+  "kind": "decision",
+  "reason": "For #248: the files these approvals pin changed only by the #248 change (the Git adapter, the shared test helpers, the gate and init, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "ef189a9d05111c76f7a814d8acfe20351801187e",
+  "seen": "sha256:9bf9c80301cce82b111e4d744f2c1b9b58d199f55993813d5b6f682f27e1f07a",
+  "seen_address": "1c19160152d0aef4faa173339842ca7c344f1990",
+  "subject": "01a1e20f-a71c-759a-bb2c-533dd2e9c8cd",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,77 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:991fc9af8be39a6df53b29913c2a5d5669d5b70c63fee8449ff6c71b534b9ef5",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/contrast.rs::a_change_not_named_as_one_way_is_a_request_error",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ac80094c4070642b3722fe57e7813d17621b67597ceadb07950acbc2a0bd34ea",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/contrast.rs::a_root_with_no_declaration_still_stops_a_command_of_one_side",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:56a03152e26940bcfbbd6357a2dd84a3080a666281bf7e643aa7d1f656f16729",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/contrast.rs::two_branches_read_through_git_are_told_side_by_side",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7a4b948597c3abb02f85bca78686a37850d45b4149d53a6335b78279d3c2961f",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/contrast.rs::two_directories_are_told_side_by_side",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "99693b9b4a20decdf2890a3790255ef282298160",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:09b5b555b62bd249e9d4c695c71dcfdd87f633dc0816bdf59c703d33b0e9ee52",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/output/contrast.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796529897364,
+  "expires": null,
+  "frame": [
+    {
+      "address": "1bfff105acabce2d7c96bc93bd5db18973ad57ac",
+      "hash": "sha256:32535d918bf685b23a02b476917416f41b085726f6009f6f8b62ea9d84364e50",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "118"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a23b00-5c12-7115-9b18-4e1d3fa07b22"
+    }
+  ],
+  "id": "01a24988-5318-7417-ae42-04c95ae43759",
+  "kind": "decision",
+  "reason": "For #248: the files these approvals pin changed only by the #248 change (the Git adapter, the shared test helpers, the gate and init, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "ef189a9d05111c76f7a814d8acfe20351801187e",
+  "seen": "sha256:21621ad83da5962f8c97bd0a9b34f8c692032a7035c7bbe82341350e62cfe851",
+  "seen_address": "f748567e4b8b23f231bcbfe2db71fa3af52623f4",
+  "subject": "01a23b00-5c14-7115-b150-603f51c29d44",
+  "v": 1,
+  "verb": "approve"
+}

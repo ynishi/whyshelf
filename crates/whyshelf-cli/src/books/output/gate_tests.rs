@@ -1,7 +1,8 @@
-//! The words of the gate's answers (DEC-130, DEC-131): the strengths of a cover and of a
-//! fault in one vocabulary from serde renames, `counts` as one tagged sum whose other
-//! variant's field is absent, and the entries of `check.unresolved` and
-//! `health.book_dirs`.
+//! The words of the gate's answers (DEC-130, DEC-131, DEC-132): the strengths of a
+//! cover and of a fault in one vocabulary from serde renames, `counts` as one tagged
+//! sum whose other variant's field is absent, the entries of `check.unresolved` and
+//! `health.book_dirs`, and what the version control leaves out (`ignored`), one of two
+//! shapes by `why`.
 
 use serde_json::{Value, json};
 use whyshelf_core::domain::shelf::build::DirAbsent;
@@ -10,7 +11,10 @@ use whyshelf_core::domain::shelf::ledger::NotStanding;
 use whyshelf_core::domain::shelf::schema::{CoverSeverity, FaultSeverity};
 
 use super::cause::{AsideOut, CountOut, RowTellerOut, SeverityOut};
-use super::check::UnresolvedWhyOut;
+use super::check::{
+    AskedKindOut, AskedOut, BeyondLinkOut, IgnoredFaultOut, LinkLeadsOut, PartOut, RuleOut,
+    UnresolvedWhyOut,
+};
 use super::doc::DirWhyOut;
 
 fn word<T: serde::Serialize>(value: T) -> Value {
@@ -104,4 +108,118 @@ fn the_schema_of_check_has_the_new_fields_and_the_two_variants_of_counts() {
     for word in ["fails", "aside", "no_book_dir", "not_a_directory"] {
         assert!(check.contains(&format!("\"{word}\"")), "{word}");
     }
+}
+
+#[test]
+fn the_schema_of_check_and_init_has_ignored() {
+    let schemas = super::schemas();
+    for command in ["check", "init"] {
+        let schema = &schemas.outputs[command];
+        assert!(
+            schema["properties"].get("ignored").is_some(),
+            "{command}: {schema}"
+        );
+        let text = serde_json::to_string(schema).unwrap();
+        for word in [
+            "asked",
+            "not_a_repository",
+            "no_git",
+            "ignored",
+            "beyond_link",
+            "declaration",
+            "new_records",
+            "record",
+            "outside",
+            "nowhere",
+        ] {
+            assert!(text.contains(&format!("\"{word}\"")), "{command}: {word}");
+        }
+    }
+    let init = &schemas.outputs["init"]["properties"];
+    for field in ["commit", "ledger"] {
+        assert!(init.get(field).is_some(), "{field}");
+    }
+}
+
+#[test]
+fn a_fault_entry_is_one_of_two_shapes_by_why() {
+    let schemas = super::schemas();
+    let fault = &schemas.outputs["check"]["$defs"]["IgnoredFaultOut"];
+    let shapes = fault["oneOf"]
+        .as_array()
+        .unwrap_or_else(|| panic!("{fault}"));
+    assert_eq!(shapes.len(), 2, "{fault}");
+    let mut tags = Vec::new();
+    for shape in shapes {
+        let why = &shape["properties"]["why"];
+        let tag = why
+            .get("const")
+            .or_else(|| why["enum"].get(0))
+            .and_then(Value::as_str)
+            .unwrap_or_else(|| panic!("{shape}"));
+        let required: Vec<&str> = shape["required"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(Value::as_str)
+            .collect();
+        let (has, lacks) = match tag {
+            "ignored" => ("rule", "link"),
+            "beyond_link" => ("link", "rule"),
+            other => panic!("{other}"),
+        };
+        assert!(required.contains(&has), "{shape}");
+        assert!(shape["properties"].get(lacks).is_none(), "{shape}");
+        tags.push(tag);
+    }
+    tags.sort_unstable();
+    assert_eq!(tags, ["beyond_link", "ignored"]);
+
+    let ignored = word(IgnoredFaultOut::Ignored {
+        part: PartOut::Declaration,
+        asked: vec![AskedOut {
+            kind: AskedKindOut::Declaration,
+            path: ".whyshelf/books.toml".to_owned(),
+            at: None,
+        }],
+        rule: RuleOut {
+            file: ".gitignore".to_owned(),
+            line: 1,
+            pattern: ".whyshelf/".to_owned(),
+        },
+        detail: "d".to_owned(),
+    });
+    assert_eq!(
+        ignored,
+        json!({
+            "why": "ignored",
+            "part": "declaration",
+            "asked": [{"kind": "declaration", "path": ".whyshelf/books.toml"}],
+            "rule": {"file": ".gitignore", "line": 1, "pattern": ".whyshelf/"},
+            "detail": "d"
+        })
+    );
+    let beyond = word(IgnoredFaultOut::BeyondLink {
+        part: PartOut::Ledger,
+        asked: vec![AskedOut {
+            kind: AskedKindOut::NewRecords,
+            path: ".whyshelf/ledger".to_owned(),
+            at: Some("conf/ws/ledger".to_owned()),
+        }],
+        link: BeyondLinkOut {
+            path: ".whyshelf".to_owned(),
+            leads: LinkLeadsOut::Outside,
+        },
+        detail: "d".to_owned(),
+    });
+    assert_eq!(
+        beyond,
+        json!({
+            "why": "beyond_link",
+            "part": "ledger",
+            "asked": [{"kind": "new_records", "path": ".whyshelf/ledger", "at": "conf/ws/ledger"}],
+            "link": {"path": ".whyshelf", "leads": "outside"},
+            "detail": "d"
+        })
+    );
 }

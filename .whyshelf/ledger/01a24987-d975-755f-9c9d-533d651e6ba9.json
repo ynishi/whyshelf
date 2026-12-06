@@ -1,0 +1,49 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:a1a6ab74b1237638fe9ab573ffb5aad7e3a99d89455c015507c91ffd038a83e4",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/rust_item_promise.rs::a_link_that_changes_from_the_preset_rustdoc_to_rustdoc_promise_changes_its_comparison",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:47bb4d05834ae7d5610026754f8b7ad0aadb09a6e749cbac616612ab0209d915",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/rust_item_promise.rs::an_approval_stands_on_what_an_item_promises_in_the_docs_cargo_doc_writes",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796529897364,
+  "expires": null,
+  "frame": [
+    {
+      "address": "6fe10e2167766012ce32da4666a6f4c8125f788a",
+      "hash": "sha256:bb4c185cc7a9f4359f2fbf4aef4552b18dd870935791be542f85f25ba525b3e9",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "83"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f2a3-70f9-7184-8e59-6b255b74caf0"
+    }
+  ],
+  "id": "01a24987-d975-755f-9c9d-533d651e6ba9",
+  "kind": "decision",
+  "reason": "For #248: the files these approvals pin changed only by the #248 change (the Git adapter, the shared test helpers, the gate and init, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "ef189a9d05111c76f7a814d8acfe20351801187e",
+  "seen": "sha256:a7ca9f695200fd188a57dbd9aac376eefcfc575998c860fee4c68f90adb6984c",
+  "seen_address": "c76936df90d8c388a15ea848f59c03851f05ed98",
+  "subject": "01a1f2a3-70f9-7184-8e59-6b27a3ca8978",
+  "v": 1,
+  "verb": "approve"
+}

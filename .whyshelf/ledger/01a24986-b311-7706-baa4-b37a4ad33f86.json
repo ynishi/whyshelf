@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796529888116,
+  "expires": null,
+  "frame": [],
+  "id": "01a24986-b311-7706-baa4-b37a4ad33f86",
+  "kind": "decision",
+  "reason": "For #248: check fails when Git leaves the declaration or the ledger out of what a clone gets, naming the path and the rule or the link, and judge approve stops before writing where Git cannot read the repository; reviewed against the code by an independent design review (version 7, no anti-pattern), an architecture check (no violation) and a code review whose five findings were fixed, with fmt, clippy, rustdoc and every test passing",
+  "revision": "ef189a9d05111c76f7a814d8acfe20351801187e",
+  "seen": "sha256:adaf0168dfec10bf4777fda11770940ee3fb64dc60e47335922639c09a0998aa",
+  "seen_address": "b9e69ca3447533fd23e5f2f7c83333cd499bbd4d",
+  "subject": "01a2f248-0000-7000-8000-000000000104",
+  "v": 1,
+  "verb": "approve"
+}

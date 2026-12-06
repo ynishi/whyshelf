@@ -1,0 +1,70 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:71e89a0ff491bf2488ead898a5d69979180c613023f149da90f95b19fd297f03",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/units.rs::two_chains_on_one_upstream_decided_against_are_one_unit_that_waits_on_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0c658ec96e72d4861b552459bf704da5dc947cce15b430c4317e76ad9113f563",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/units.rs::two_chains_that_share_nothing_are_two_units_each_upstream_first",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1a12c677a634b038c1d3711513b2b74f72daafebc520c1bb0902f67e3c094a02",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/units.rs::two_chains_whose_artifacts_live_in_one_file_are_one_unit",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:54d8b4d640eea479114919d1528d897be078b43ee0ac3e03da1d0324b9ba7bc0",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/units.rs::two_chains_whose_links_name_one_document_not_valid_are_one_unit_that_waits_on_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4e4e2732d486a3424806f8ab94ae9e5f17e494cab19f7bced70571dacbced12f",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/units.rs::what_could_join_units_unseen_is_counted_and_said",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796529897364,
+  "expires": null,
+  "frame": [
+    {
+      "address": "0d38e2c9259670d183304863d8d780e987a9b0d3",
+      "hash": "sha256:302492aefe6fb9a5a3a129958aca352d250378b2bfeb12850504213c374e475d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "107"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a208d2-0bb9-75d2-8714-adc41b7c187b"
+    }
+  ],
+  "id": "01a24988-1fbb-75ff-aa5b-3314f4e7ed57",
+  "kind": "decision",
+  "reason": "For #248: the files these approvals pin changed only by the #248 change (the Git adapter, the shared test helpers, the gate and init, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "ef189a9d05111c76f7a814d8acfe20351801187e",
+  "seen": "sha256:fe504bb960cfefab75537cab9eac338e9dd1aeca571c1040a7002782d8ea11ca",
+  "seen_address": "3002a6e371f1843eade56a27b1407f6195f18b19",
+  "subject": "01a208d2-0bb9-75d2-8714-adc6c7eb06c6",
+  "v": 1,
+  "verb": "approve"
+}

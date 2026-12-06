@@ -8,7 +8,7 @@
 //!
 //! | use case | writes? | answer |
 //! |---|---|---|
-//! | [`books_check`](ShelfApp::books_check) | no | [`BooksCheck`]: the problems of the declaration, or the faults around the documents |
+//! | [`books_check`](ShelfApp::books_check) | no | [`BooksCheck`]: the problems of the declaration, or the faults around the documents, and what the version control leaves out of the declaration and the ledger |
 //! | [`map`](ShelfApp::map) | no | [`MapReport`]: the problems of the declaration, or its books and links (nothing else is read) |
 //! | [`status`](ShelfApp::status) | no | [`StatusReport`]: every document's declared status and standing |
 //! | [`status_filtered`](ShelfApp::status_filtered) | no | [`StatusReport`]: the documents that pass a filter by book, standing and field, with the filter as given; a filter that does not fit the declaration is [`ShelfError::Filter`] |
@@ -37,7 +37,7 @@
 //! | [`withdraw`](ShelfApp::withdraw) | **yes** | [`Record`](crate::domain::shelf::ledger::Record): the revocation that withdraws the records named by their identity |
 //! | [`new_doc`](ShelfApp::new_doc) | **yes** | [`Created`]: the new document's identity, key and file, with the links of it that cannot be followed yet |
 //! | [`new_docs`](ShelfApp::new_docs) | **yes** | [`NewMany`]: the documents of a run written, each as `new_doc` makes one, in the order they were written, and the ones no other stands on |
-//! | [`init`](ShelfApp::init) | **yes** | [`Initialized`]: the file of the declaration it wrote, and the documents it made beside it, each as `new_doc` makes one |
+//! | [`init`](ShelfApp::init) | **yes** | [`Initialized`]: the file of the declaration it wrote, and the documents it made beside it, each as `new_doc` makes one; the files to commit, the directory of the ledger, and what the version control leaves out |
 //! | [`fmt_check`](ShelfApp::fmt_check) | no | [`FmtReport`]: the documents' files not in the one form, those in it, and those `fmt` would leave as they are, each with why, and the names it would drop from each file it would write (those asked in a [`DropAsk`](crate::domain::shelf::build::DropAsk)); names that do not fit the declaration are [`ShelfError::Drop`] |
 //! | [`fmt`](ShelfApp::fmt) | **yes** | [`FmtReport`]: the files written over in the one form, those in it already, and those left as they are, each with why, and the names dropped from each file written; names that do not fit the declaration are [`ShelfError::Drop`], and nothing is written |
 //! | [`rekey`](ShelfApp::rekey) | **yes** | [`RekeyReport`]: the document that took a new key, the documents whose links were rewritten, those that stayed with the old key and those that keep both, the documents whose body names the old key, whether each approval holds after the write, and the files written (all or none); a link that is not decided is [`ShelfError::Rekey`], every one listed, and nothing is written |
@@ -45,7 +45,9 @@
 //! # Reading and writing
 //!
 //! A use case that reads takes `&self` and is generic over [`ShelfRead`], which has no
-//! way to write. [`judge`](ShelfApp::judge),
+//! way to write ([`books_check`](ShelfApp::books_check) over [`ShelfSharing`], a
+//! [`ShelfRead`] that can ask what the version control leaves out, which
+//! [`init`](ShelfApp::init) asks too). [`judge`](ShelfApp::judge),
 //! [`approve_chosen`](ShelfApp::approve_chosen), [`approve_stale`](ShelfApp::approve_stale),
 //! [`same_meaning`](ShelfApp::same_meaning),
 //! [`moved`](ShelfApp::moved), [`moved_prefix`](ShelfApp::moved_prefix), [`exempt`](ShelfApp::exempt), [`withdraw`](ShelfApp::withdraw), [`new_doc`](ShelfApp::new_doc),
@@ -216,8 +218,8 @@ pub use ports::{
     ActorSource, ArtifactSource, BookSchemaSource, Clock, ContentOf, ContentStore, Creation,
     DeclarationText, DeclarationWrite, DocRemove, DocReplace, DocSource, DocWrite, FileRead,
     FileSync, FileWrite, IdSource, LedgerAppend, LedgerContents, LedgerRead, MoveSource, Removal,
-    Rendered, Replaceable, Replacement, RevisionSource, ShelfPort, ShelfRead, ShelfWrite,
-    UnreadableRecord, UnreadableWhy,
+    Rendered, Replaceable, Replacement, RevisionSource, SharingSource, ShelfPort, ShelfRead,
+    ShelfSharing, ShelfWrite, UnreadableRecord, UnreadableWhy,
 };
 pub use reinterpret::{ReinterpretRequest, ReinterpretedOne};
 pub use rekey::{RekeyReport, RekeyRequest, Rekeyed};

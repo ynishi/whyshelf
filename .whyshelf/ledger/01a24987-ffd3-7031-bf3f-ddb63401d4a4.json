@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:69edda12cfd3c4e04c7c99fdc902fe3fccefa1aa5bae41e5e44e0a0aa1fcf6eb",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/read_by.rs::a_repeated_word_is_either_and_the_filters_are_carried_as_given",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:55770ea1b832502c342e941aa9115048c80882922d2f4c502ce52888d9571d28",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/read_by.rs::a_word_that_is_no_count_is_a_request_error_with_the_words_there_are",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2e49ad5fac6e19c5d9c9d4a5df9e9b9b1d3765a382be2cdaf9b279e9ba39cb64",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/read_by.rs::an_approval_every_reading_of_which_lapsed_is_read_by_nobody",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:150c787114383103ee51a325602ef684bf467f7cc401f84e97f0c42317d90891",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/read_by.rs::an_approval_is_read_by_one_then_by_several_and_by_one_again_after_an_edit",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796529897364,
+  "expires": null,
+  "frame": [
+    {
+      "address": "90747d92b8360fa7dc4f064c890706f6e8e2ec27",
+      "hash": "sha256:c10d93847e5782b68ece8109b8d09fdd6594f5524f60279c046f6ef5f7ff9659",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "95"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1fca1-7324-77ae-ade6-30bb419c262e"
+    }
+  ],
+  "id": "01a24987-ffd3-7031-bf3f-ddb63401d4a4",
+  "kind": "decision",
+  "reason": "For #248: the files these approvals pin changed only by the #248 change (the Git adapter, the shared test helpers, the gate and init, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "ef189a9d05111c76f7a814d8acfe20351801187e",
+  "seen": "sha256:be2616114c7ce5d8c93d0c6d19f13f7f0b07532956dfb725e5d41401c35f262b",
+  "seen_address": "21600439be084e6ae59db237bfe9603a63ec4ff3",
+  "subject": "01a1fca1-cd62-7167-ad7f-9402fd9635fc",
+  "v": 1,
+  "verb": "approve"
+}

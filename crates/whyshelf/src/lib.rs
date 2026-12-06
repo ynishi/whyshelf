@@ -1265,10 +1265,11 @@
 //!                             decisions) or `experiment` (the four, for measurements planned
 //!                             first, with the table its plan names); it writes nothing when
 //!                             one of those files is there already
-//!   check                     the declaration, the documents and the ledger, the books whose
-//!                             directory is not there, the links that cannot be followed, what
-//!                             no covering link reaches, the names with nothing there and those
-//!                             that cannot be told now; exit 1 if anything is wrong (neither of those is;
+//!   check                     the declaration, the documents and the ledger, whether Git leaves
+//!                             out the declaration or the ledger, the books whose directory is
+//!                             not there, the links that cannot be followed, what no covering
+//!                             link reaches, the names with nothing there and those that cannot
+//!                             be told now; exit 1 if anything is wrong (neither of those is;
 //!                             for what a covering link does not reach, see "Books" above)
 //!   cover [--link <book>.<link>]
 //!                             what the covering links to artifacts expect and how each stands:
@@ -1664,9 +1665,17 @@
 //!   files a run of `init` or `new` writes are put on disk together when it ends;
 //!   when that fails, they are left whole and each is listed, and it exits 3. `new`
 //!   removes a file it made and could not write
-//!   too. The answer is `{"declaration": <file>, "files": [<file>], "documents":
-//!   [{"key", "path"}], "next": [...]}`, `files` the other files written (none but
-//!   for `experiment`), `next` the commands to run after it, as they are typed
+//!   too. Before it writes, and when nothing is in the way, it asks Git whether it
+//!   leaves out the declaration or the ledger, as `check` does: where Git is there
+//!   and cannot read the repository it writes nothing and exits 3. The answer is
+//!   `{"declaration": <file>, "files": [<file>], "documents": [{"key", "path"}],
+//!   "commit": [<file>], "ledger": <dir>, "ignored": {...}, "next": [...]}`, `files`
+//!   the other files written (none but for `experiment`), `commit` every file it
+//!   wrote, to be committed (the declaration, the other files and the documents, in
+//!   the order written, each once), `ledger` the directory the records `judge`
+//!   writes go to, each to be committed, `ignored` what Git leaves out of a clone,
+//!   as `check` answers it (each of its `faults` is also a `warning: <detail>` line
+//!   on stderr, and none changes the exit), `next` the commands to run after it, as they are typed
 //!   (`check`, `map`, the approval of what it made or a first document, and last
 //!   `guide project`, the section a project puts in its own guide), each
 //!   with `--root=<dir>` when it ran with one (in single quotes when a shell would
@@ -1809,9 +1818,9 @@
 //! | status | meaning |
 //! |---|---|
 //! | 0 | the answer was given |
-//! | 1 | `check` found something wrong (a book whose directory is not there or is no directory, or a link of a document that counts that cannot be followed, among the rest), `map`, `cover` or `unlinked` was given a declaration that cannot be used, `stale --exit-code` found an approval that does not hold or one that stands on a name that cannot be told now, the gate of `impact --within --exit-code` did not pass (its rule is on the page of `whyshelf_core::domain::shelf::within`), `fmt --check` found a file not in the form (one it would write, or one it would leave alone), or a rule of the model refused the judgement (nothing was written; for `judge same`, a document that is not valid, an edit pinned under a link that no longer writes the name or by a document that is not valid, or a pinned hash with nothing behind it now or that cannot be told now; for `judge moved`, something still at the old name, nothing at the new one, or a name that cannot be told now (with `--prefix`, any name under the prefix of that kind, each listed in `refused`, and a name an adapter gave no answer for); for `judge exempt`, a document whose file is invalid, or an artifact when the names its link's selection takes cannot all be listed; a document no file carries is a reference that names no document, exit 2, even when an exemption of it stands; for `rekey`, files that could not be read and may write the key or link to it, a file whose identity cannot be told, a file `fmt` would leave alone, or files that would not read as planned, a file changed since the first reading among them, each listed in `problems`) |
+//! | 1 | `check` found something wrong (a book whose directory is not there or is no directory, a link of a document that counts that cannot be followed, or Git leaves out the declaration or the ledger, among the rest), `map`, `cover` or `unlinked` was given a declaration that cannot be used, `stale --exit-code` found an approval that does not hold or one that stands on a name that cannot be told now, the gate of `impact --within --exit-code` did not pass (its rule is on the page of `whyshelf_core::domain::shelf::within`), `fmt --check` found a file not in the form (one it would write, or one it would leave alone), or a rule of the model refused the judgement (nothing was written; for `judge same`, a document that is not valid, an edit pinned under a link that no longer writes the name or by a document that is not valid, or a pinned hash with nothing behind it now or that cannot be told now; for `judge moved`, something still at the old name, nothing at the new one, or a name that cannot be told now (with `--prefix`, any name under the prefix of that kind, each listed in `refused`, and a name an adapter gave no answer for); for `judge exempt`, a document whose file is invalid, or an artifact when the names its link's selection takes cannot all be listed; a document no file carries is a reference that names no document, exit 2, even when an exemption of it stands; for `rekey`, files that could not be read and may write the key or link to it, a file whose identity cannot be told, a file `fmt` would leave alone, or files that would not read as planned, a file changed since the first reading among them, each listed in `problems`) |
 //! | 2 | the request is wrong: for every command that reads the ledger, a pin made under a version of whyshelf's interpretation newer than this whyshelf knows, and for every `judge`, a record of the ledger of a newer form than it reads (install a newer whyshelf; see "Compatibility"); bad arguments, a reference that names nothing, more than one document, an unknown book (in a reference, `unlinked --book` or `status --book`) or a key its grammar refuses, a `status` filter that is no request (a `--standing` that is no standing, a `--readers` that is no count of readers, a `--where` with no `=` or with an empty value, a field no book declares, a value no book that declares the field reads, a field asked with `--where` or `--with` and with `--without`, or a `--without` of a field that every book declaring it requires, of the books asked when any are and one of them declares it), an `fmt --drop` with an empty name, with `id` or `key`, or with a name every book declares, a declaration that cannot be used, `get --approved` / `diff` of a document no approval stands about, a `--successor` that does not take the place of the document deprecated, for `new` a key that is taken, a book of slugs with no `--key`, entries the book refuses, a file already at the path, or a path the range of the book does not take (`include`, `exclude`), for `init` anything at the declaration's path, another file's of the template or a document's, a file that already writes a key the template gives, a declaration template that is not sound, or a file that came to be at a path between the look and the write, for `judge same` a name no valid document links (one only a document not valid links, or whose link dropped it, among them) or one linked in two spaces, a `--from` hash nothing pinned, several earlier hashes and none named, a pin whose comparison changed or whose hash was made under an older version of whyshelf's interpretation, nothing to declare (no pin of the name holds a hash, whatever is there now), or an edit the actor already declared, which awaits another name, for `judge moved` two names that are one, an old name no pin of an approval that stands is read as now (one only a link writes, or one already moved away), or pins read as it in two spaces (with `--prefix`, two prefixes that are one, a prefix no pinned name of any space is under, or only names no space can write under the new prefix, each listed in `refused`), for `judge exempt` a `--from` that is no `<book>.<link>` or no covering link into the document's book (not declared, declared with no cover, or into another book), a document the link reaches now or one decided against (an exemption unneeded at once), or a document an exemption already exempts from it (with `--artifact`: a `--from` that is no link to artifacts with a `cover`, a name its selection does not take now, or one a document reaches or already exempt, and, with `--artifact` together with document references, bad arguments), for `cover` a `--link` that is no covering link to artifacts, for `judge withdraw` an id that is no decision or declaration, or one already withdrawn, and for `rekey` a document no file carries or that is not one file with an identity and a key that read, a new key that is taken or that the book refuses, a book with no next key, a new file the range of the book does not take, a word for a document that writes no key in a link or two words for one, a document that writes the old key in a link and that no approval and no word decides, or whose word is against its approval (every one is listed in `problems`), a file already at the new file, or a file that is no longer what was read when it is written over (one changed before, between the two readings, is exit 1) |
-//! | 3 | the run failed: no declaration of the books is there (for `impact`, at either end; `contrast` tells it as that side's answer), a file could not be read, written or put on disk (for `new`, `init` and `rekey`, part way too: the files written, or for `rekey` those not put back, are listed), or a template `init` ships cannot be read |
+//! | 3 | the run failed: no declaration of the books is there (for `impact`, at either end; `contrast` tells it as that side's answer), a file could not be read, written or put on disk (for `new`, `init` and `rekey`, part way too: the files written, or for `rekey` those not put back, are listed), a template `init` ships cannot be read, or Git is there and cannot read the repository (`check`, `init` and `judge approve`, which write nothing then) or, for `judge approve`, cannot read a HEAD that was born (a broken or unreadable branch ref) |
 //!
 //! `status` answers `{"docs", "filters", "health"}`: the documents that pass the
 //! filters (all of them when none is given), the filters as given (`books` by
@@ -1909,6 +1918,38 @@
 //! join `informs_unresolved`, with `severity`, `counts` and `aside` as above; the answer of
 //! `new` lists each `unresolved_links` entry with its `means`. The answer's version stays
 //! 1: fields and words are only added.
+//!
+//! `check` also answers `ignored`: whether Git leaves out of a clone the declaration or
+//! the ledger, which a clone needs to check as this tree does, as `{"state", "faults"}`
+//! (null when the declaration cannot be used). `state` is `asked`, or why nothing was
+//! asked, which is clean: `not_a_repository` (the project is in no Git repository) or
+//! `no_git` (no `git` can be run here; `check` says so in a `note:` line on stderr).
+//! Each entry of `faults` is one reason one part is left out, the declaration's first,
+//! as `{"part", "why", "asked", "rule" or "link", "detail"}`: `part` `declaration` or
+//! `ledger`; `why` `ignored` (a rule of Git, with `rule`: `{"file", "line",
+//! "pattern"}`) or `beyond_link` (a symbolic link on the way, with `link`: `{"path",
+//! "leads"}`, `leads` `outside` for a link out of the project or `nowhere` for one that
+//! is broken or cannot be followed), the field of the other being absent; `asked` each
+//! path the reason leaves out, in the order asked, as `{"kind", "path", "at"}`, `kind`
+//! `declaration` (its file), `new_records` (the ledger's directory, as the place the
+//! records `judge` writes go) or `record` (a record there that is not committed, or
+//! one that is a symbolic link, committed or not), and
+//! `at`, only where a rule met the path past a symbolic link inside the project, the
+//! path it met (where the link led, or the link itself); and `detail` the sentence,
+//! which names the path, the rule and the mend. A link that stays inside the project
+//! is followed, and where it leads is asked about with the link itself; one out of the
+//! project is a fault though the repository holds where it leads (where the project
+//! root is a subdirectory of it), as Git keeps the link and not what it points to. A
+//! committed record is never left out by a rule, though one that is a link is followed
+//! like any link (out of the project, or to a path a rule leaves out, it is a fault),
+//! and a record neither ignored nor committed yet
+//! is no fault. `rule.file` is as Git names it: an ignore file of the work tree from the
+//! top of the repository (not from the project root), `.git/info/exclude`, or the
+//! global excludes file by the path the settings give it, often an absolute path in
+//! the home directory, so the answer may hold a path of the machine it ran on. Any entry
+//! makes `clean` false (exit 1). Where Git is there and cannot read the repository (an
+//! owner it does not trust, a broken `.git` file), `check` fails the run (exit 3) with
+//! Git's words, and never passes.
 //!
 //! Beside them `check` answers, for the covering links to artifacts, five more lists
 //! (the answer's version stays 1: fields are only added). `artifact_uncovered` lists

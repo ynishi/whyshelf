@@ -5,7 +5,10 @@
 //!
 //! | what | with |
 //! |---|---|
-//! | [`RevisionSource`]: the commit `HEAD` names | `git rev-parse --verify HEAD` |
+//! | [`RevisionSource`]: the commit `HEAD` names | `Git::repository` first; then `git rev-parse --verify --quiet HEAD`, and where it cannot verify `HEAD`, `git symbolic-ref -q HEAD` and `git for-each-ref --format=%(refname) <ref>` (all with `LC_ALL=C`) |
+//! | `Git::repository`: whether the root is in a work tree, outside one, or in one Git cannot read | `git rev-parse --is-inside-work-tree` (with `LC_ALL=C`) |
+//! | `Git::ignored`: whether an ignore rule leaves each path out, and which | `git check-ignore -v -n -z --stdin` (the index read, as by default: a tracked path is not ignored) |
+//! | `Git::ignored_untracked`: the files under a directory that no commit tracks and an ignore rule leaves out | `git ls-files -z --others --ignored --exclude-standard -- <dir>` |
 //! | [`Git::blob_names`]: the blob each file's content is (or would be) in, converted as Git converts it on the way in | `git config -z --name-only --list` (the keys `filter.<driver>.clean`, `process`, `smudge`, `required` picked out as bytes), then `git -c filter.<driver>.clean= … hash-object -- <paths>` (no `-w`: only the name, nothing is written) |
 //! | [`Git::read_blob`], [`Git::read_blob_within`]: the content of a blob, by its name, the second within a bound of bytes | `git cat-file blob <name>` |
 //! | [`Git::work_tree_files`]: the files of the work tree Git lists | `git ls-files -z --cached --others --exclude-standard` |
@@ -20,14 +23,19 @@
 //!
 //! # Running Git: what a call may and may not do
 //!
-//! Every call goes through one function, `Git::run`, and the promise is kept there,
-//! for every call, not by each command:
+//! Every call goes through one function, `Git::run_fed`, and the promise is kept
+//! there, for every call, not by each command (`Git::run` and the others are thin
+//! wraps of it):
 //!
 //! - **What runs.** The `git` on the path, with an argument list and no shell, at the
-//!   root (`-C`), with stdin closed and no prompt (`GIT_TERMINAL_PROMPT=0`). One call
-//!   is given a stdin, `cat-file --batch -Z` (`Git::blobs`, blobs as stored): what
-//!   flows into it is only the lines this module writes, an oid ended by NUL, each
-//!   checked to be an object name a listing gave. A call that converts a blob of a
+//!   root (`-C`), with stdin closed and no prompt (`GIT_TERMINAL_PROMPT=0`). Two calls
+//!   are given a stdin, `cat-file --batch -Z` (`Git::blobs`, blobs as stored) and
+//!   `check-ignore --stdin -z` (`Git::ignored`): what flows into each is only what
+//!   this module made (`Fed`): object names a listing gave, or paths of the project
+//!   ([`RelPath`]), each ended by NUL. The writing of it, the reading of stdout and
+//!   the reading of stderr run together, never one after another: Git that fills the
+//!   pipe of its stdout stops until it is read, and a writer that waited for it to
+//!   take all of its stdin first would wait for good. A call that converts a blob of a
 //!   commit (`cat-file --filters`) shuts out the filter drivers as
 //!   `Git::run_converting` does, and reads the attributes of a commit
 //!   (`--attr-source`), not of the work tree. Only a test runs another program than
@@ -64,11 +72,37 @@
 //!   (`-c core.quotepath=off`) and read from `-z` output as [`RelPath`]s, or left out;
 //!   a commit or a blob name is checked to be an object name before it is passed,
 //!   so a record cannot pass an option.
+//! - **A path asked about is read as written.** `ls-files -- <dir>` runs with
+//!   `--literal-pathspecs`. `check-ignore` refuses that option and the variable
+//!   `GIT_LITERAL_PATHSPECS` (`fatal: <path>: pathspec magic not supported by this
+//!   command: 'literal'`, exit 128, Git 2.50), so it runs without it, and each path
+//!   is fed with `./` before it. As measured: a path holding `*`, `?` or `[...]` is
+//!   matched against the ignore rules as itself, prefix or not (a rule `ab` does not
+//!   leave out `a*`); a bare path starting with `:` is read as a pathspec magic
+//!   (`:ab` is answered as `ab`, `:(top)ab` too), and with `./` before it is read as
+//!   itself. Git writes each path back as it was fed, `./` included, and the answer
+//!   is matched by it. The caller's variables that change how every path is read
+//!   (`GIT_LITERAL_PATHSPECS`, `GIT_GLOB_PATHSPECS`, `GIT_NOGLOB_PATHSPECS`,
+//!   `GIT_ICASE_PATHSPECS`) are taken out of every call.
 //!
 //! What the promise does not cover: Git reads the repository's settings and its
 //! ignore rules (`--exclude-standard`), and `config --get user.name` reads the
-//! settings it is asked about. The caller's own environment (`GIT_*` variables, the
-//! person's global settings) is the caller's.
+//! settings it is asked about. `check-ignore` and `ls-files --ignored` read every
+//! ignore rule, the person's global excludes file among them. The caller's own
+//! environment (the other `GIT_*` variables, the person's global settings) is the
+//! caller's.
+//!
+//! # Inside, outside, or a repository Git cannot read
+//!
+//! `Git::repository` tells three answers apart, and the gate and the revision of an
+//! approval read it: the root is in a work tree; it is outside one (`rev-parse` says
+//! `false`, in a `.git` directory, or fails with a line of stderr saying
+//! `fatal: not a git repository (or any` ..., read with `LC_ALL=C`, after a warning
+//! line too), or no `git` runs; or Git is there and cannot read the
+//! repository (an owner it does not trust, a broken `.git` file, a place it may not
+//! look), which is [`GitError::Unusable`] with Git's words, never "outside". The
+//! readers of content by address and of the files of the work tree ask
+//! `Git::in_repository`, which reads the last as outside too.
 //!
 //! The revision is the project's, not a space's or the documents': it is the one
 //! [`RevisionSource`] of a project. The blob names and contents are used by the
@@ -104,16 +138,20 @@
 //! [`RevisionSource`]: whyshelf_core::app::shelf::RevisionSource
 
 use std::collections::BTreeSet;
+use std::future::Future;
 use std::io;
+use std::num::NonZeroU32;
 use std::path::PathBuf;
 use std::process::{ExitStatus, Stdio};
 use std::time::Duration;
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::process::Command;
+use tokio::process::{ChildStdout, Command};
 use whyshelf_core::app::shelf::RevisionSource;
 use whyshelf_core::domain::location::RelPath;
+use whyshelf_core::domain::nonempty::NonBlank;
 use whyshelf_core::domain::shelf::artifact::{ContentAddress, OpaqueProblem, Revision};
+use whyshelf_core::domain::shelf::sharing::IgnoreRule;
 
 /// How long one call of Git may take before it is killed and fails: long enough for
 /// a listing or a rename detection of a large repository, short enough that a call
@@ -208,6 +246,21 @@ pub enum GitError {
         #[source]
         source: io::Error,
     },
+    /// Git is there and cannot read the repository the root is in (an owner it does
+    /// not trust, a broken `.git` file, a place it may not look), or cannot read the
+    /// `HEAD` of one that has a commit: never read as outside a repository.
+    #[error("git cannot read the repository: {stderr}")]
+    Unusable {
+        /// What Git said.
+        stderr: String,
+    },
+    /// Git answered in a form this module does not read (a line it does not write,
+    /// or the paths of the answers not the ones asked, in their order).
+    #[error("git {command} answered in a form that cannot be read")]
+    Unreadable {
+        /// The command.
+        command: &'static str,
+    },
 }
 
 /// What one call gave.
@@ -232,6 +285,74 @@ impl Ran {
     }
 }
 
+/// What one call gave, its stdout as the reader it was given made it.
+#[derive(Debug)]
+struct FedRan<T> {
+    status: ExitStatus,
+    out: T,
+    stderr: Vec<u8>,
+}
+
+/// What flows into the stdin of a call: only what this module made, and nothing else
+/// can be made one (its maker functions are this module's). Each entry is ended by
+/// NUL; none at all is a stdin closed.
+#[derive(Debug, Clone, Default)]
+struct Fed(Vec<u8>);
+
+impl Fed {
+    /// No stdin: the call reads none.
+    fn none() -> Self {
+        Self::default()
+    }
+
+    /// The object names of `asks`, each checked again to be one, each ended by NUL.
+    fn oids(asks: &[BlobAsk]) -> Result<Self, GitError> {
+        let mut bytes = Vec::new();
+        for ask in asks {
+            if !is_object_name(&ask.oid) {
+                return Err(GitError::BadName {
+                    text: ask.oid.clone(),
+                });
+            }
+            bytes.extend_from_slice(ask.oid.as_bytes());
+            bytes.push(0);
+        }
+        Ok(Self(bytes))
+    }
+
+    /// Paths of the project, each written as [`fed_path`] writes it and ended by NUL
+    /// (a [`RelPath`] holds no control character, so no NUL).
+    fn paths(paths: &[&RelPath]) -> Self {
+        let mut bytes = Vec::new();
+        for path in paths {
+            bytes.extend_from_slice(fed_path(path).as_bytes());
+            bytes.push(0);
+        }
+        Self(bytes)
+    }
+}
+
+/// A path of the project as it is fed to `check-ignore --stdin`, and as Git writes
+/// it back: `./` before it, so that one starting with `:` is not read as a pathspec
+/// magic (the module page).
+fn fed_path(path: &RelPath) -> String {
+    format!("./{}", path.as_str())
+}
+
+/// Each of `names` that is a `GIT_*` variable taken out of `command`'s environment:
+/// what a test's Git does with the caller's variables before its own are given.
+#[cfg(test)]
+fn take_out_git_variables(
+    command: &mut Command,
+    names: impl IntoIterator<Item = std::ffi::OsString>,
+) {
+    for name in names {
+        if name.to_string_lossy().starts_with("GIT_") {
+            command.env_remove(&name);
+        }
+    }
+}
+
 /// The files of the work tree [`Git::work_tree_files`] lists.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Listing {
@@ -252,6 +373,10 @@ pub struct Git {
     timeout: Duration,
     /// The program run: `git` on the path, and nothing else outside a test.
     program: PathBuf,
+    /// The environment a test gives every call, beside the caller's: there is no such
+    /// field outside a test, so a `Git` is no bigger for it.
+    #[cfg(test)]
+    env: Vec<(String, String)>,
 }
 
 impl Git {
@@ -261,6 +386,8 @@ impl Git {
             root,
             timeout: TIMEOUT,
             program: PathBuf::from("git"),
+            #[cfg(test)]
+            env: Vec::new(),
         }
     }
 
@@ -278,11 +405,149 @@ impl Git {
         self
     }
 
-    /// The one place Git is run: `args` (a command and its arguments) at the root,
-    /// keeping the promise of the module page for every call. `None` when no `git`
-    /// can be found to start.
+    /// The same, every call given `env` beside the caller's environment: what a test
+    /// keeps its Git apart from the person's settings with.
+    #[cfg(test)]
+    pub(crate) fn with_env(mut self, env: &[(&str, &str)]) -> Self {
+        self.env = env
+            .iter()
+            .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+            .collect();
+        self
+    }
+
+    /// `args` (a command and its arguments) at the root, its stdin closed and its
+    /// stdout read whole. `None` when no `git` can be found to start.
     async fn run(&self, args: &[&str]) -> Result<Option<Ran>, GitError> {
         self.run_bounded(args, None, &[]).await
+    }
+
+    /// As [`Git::run`], with `LC_ALL=C`: for a call whose failure is read from the
+    /// words of Git, which another locale would translate.
+    async fn run_in_c(&self, args: &[&str]) -> Result<Option<Ran>, GitError> {
+        self.ran(&[], args, &[("LC_ALL", "C")], None).await
+    }
+
+    /// The one place Git is run: `args` (a command and its arguments) at the root,
+    /// keeping the promise of the module page for every call, with `extra` settings
+    /// before the command and `env` beside the environment every call runs with.
+    /// What `fed` holds is written to its stdin (closed when it holds nothing), and
+    /// its stdout is handed to `read`; the writing, `read` and the reading of stderr
+    /// run together (`try_join!`), never one after another, so a Git whose stdout
+    /// fills its pipe before it has read all of its stdin is read meanwhile. A Git
+    /// that stops reading its stdin (it failed, or needs no more) is no error of the
+    /// writing: its status and stderr say what it did. The whole is bounded by
+    /// [`TIMEOUT`] (the bound this `Git` was made with), past which the process is
+    /// killed (`kill_on_drop`). `None` when no `git` can be found to start.
+    async fn run_fed<T, F, Fut>(
+        &self,
+        extra: &[String],
+        args: &[&str],
+        env: &[(&str, &str)],
+        fed: Fed,
+        read: F,
+    ) -> Result<Option<FedRan<T>>, GitError>
+    where
+        F: FnOnce(ChildStdout) -> Fut + Send,
+        Fut: Future<Output = io::Result<T>> + Send,
+        T: Send,
+    {
+        let command_word = args.first().copied().unwrap_or("").to_owned();
+        let failed = |source: io::Error| GitError::Run {
+            command: command_word.clone(),
+            source,
+        };
+        let input = fed.0;
+        let mut command = self.command(extra, args, env);
+        command.stdin(if input.is_empty() {
+            Stdio::null()
+        } else {
+            Stdio::piped()
+        });
+        let mut child = match command.spawn() {
+            Ok(child) => child,
+            // No `git` to run: the same as outside a repository.
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(source) => return Err(failed(source)),
+        };
+        let (Some(stdout), Some(mut stderr)) = (child.stdout.take(), child.stderr.take()) else {
+            return Err(failed(io::Error::other("git was started with no pipes")));
+        };
+        let stdin = child.stdin.take();
+        if !input.is_empty() && stdin.is_none() {
+            return Err(failed(io::Error::other("git was started with no stdin")));
+        }
+        let work = async {
+            let write = async move {
+                if let Some(mut stdin) = stdin {
+                    match stdin.write_all(&input).await {
+                        Ok(()) => {}
+                        // Git stopped reading: what it did is its status and stderr.
+                        Err(e) if e.kind() == io::ErrorKind::BrokenPipe => {}
+                        Err(e) => return Err(e),
+                    }
+                    // `stdin` is dropped here: Git reads to its end and stops.
+                }
+                Ok::<_, io::Error>(())
+            };
+            let read_err = async move {
+                let mut err = Vec::new();
+                stderr.read_to_end(&mut err).await?;
+                Ok::<_, io::Error>(err)
+            };
+            let ((), out, err) = tokio::try_join!(write, read(stdout), read_err)?;
+            let status = child.wait().await?;
+            Ok::<_, io::Error>((status, out, err))
+        };
+        match bounded(self.timeout, command_word.clone(), work).await {
+            // The child is dropped with this function, and killed (`kill_on_drop`).
+            Err(timed_out) => Err(timed_out),
+            Ok(Err(source)) => Err(failed(source)),
+            Ok(Ok((status, out, stderr))) => Ok(Some(FedRan {
+                status,
+                out,
+                stderr,
+            })),
+        }
+    }
+
+    /// A call with no stdin whose stdout is read, at most `cap` bytes of it when
+    /// given (past them the pipe is closed, and Git stops on its next write).
+    async fn ran(
+        &self,
+        extra: &[String],
+        args: &[&str],
+        env: &[(&str, &str)],
+        cap: Option<usize>,
+    ) -> Result<Option<Ran>, GitError> {
+        let read = move |mut stdout: ChildStdout| async move {
+            let mut out = Vec::new();
+            match cap {
+                Some(cap) => {
+                    let limit = u64::try_from(cap).unwrap_or(u64::MAX).saturating_add(1);
+                    (&mut stdout).take(limit).read_to_end(&mut out).await?;
+                }
+                None => {
+                    stdout.read_to_end(&mut out).await?;
+                }
+            }
+            // `stdout` is dropped here: a command cut short ends on its next write.
+            Ok::<_, io::Error>(out)
+        };
+        let Some(ran) = self.run_fed(extra, args, env, Fed::none(), read).await? else {
+            return Ok(None);
+        };
+        let mut stdout = ran.out;
+        let cut = cap.is_some_and(|cap| stdout.len() > cap);
+        if let Some(cap) = cap.filter(|_| cut) {
+            stdout.truncate(cap);
+        }
+        Ok(Some(Ran {
+            status: ran.status,
+            stdout,
+            stderr: ran.stderr,
+            cut,
+        }))
     }
 
     /// As [`Git::run`], for a call that converts the work tree on the way in (the one
@@ -318,17 +583,33 @@ impl Git {
 
     /// The command of one call, as the promise of the module page has it, but for its
     /// stdin: the program, at the root, with the settings and the environment every
-    /// call runs with, `extra` before the command `args`, stdout and stderr piped, and
-    /// killed when dropped.
-    fn command(&self, extra: &[String], args: &[&str]) -> Command {
+    /// call runs with (and a test's), `env` beside them, `extra` before the command
+    /// `args`, stdout and stderr piped, and killed when dropped.
+    fn command(&self, extra: &[String], args: &[&str], env: &[(&str, &str)]) -> Command {
         let mut command = Command::new(&self.program);
         command
             .arg("-C")
             .arg(&self.root)
             .args(SETTINGS)
             .args(extra)
-            .args(args)
-            .envs(ENVIRONMENT)
+            .args(args);
+        for name in PATHSPEC_ENVIRONMENT {
+            command.env_remove(name);
+        }
+        // A test that keeps its Git apart takes no `GIT_*` variable of the caller
+        // (`GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_CONFIG_PARAMETERS`, ...):
+        // its own environment alone says where Git looks.
+        #[cfg(test)]
+        {
+            if !self.env.is_empty() {
+                take_out_git_variables(&mut command, std::env::vars_os().map(|(name, _)| name));
+            }
+        }
+        command.envs(ENVIRONMENT);
+        #[cfg(test)]
+        command.envs(self.env.iter().map(|(k, v)| (k.as_str(), v.as_str())));
+        command
+            .envs(env.iter().copied())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .kill_on_drop(true);
@@ -387,64 +668,44 @@ impl Git {
         cap: Option<usize>,
         extra: &[String],
     ) -> Result<Option<Ran>, GitError> {
-        let command_word = args.first().copied().unwrap_or("").to_owned();
-        let failed = |source: io::Error| GitError::Run {
-            command: command_word.clone(),
-            source,
-        };
-        let mut command = self.command(extra, args);
-        command.stdin(Stdio::null());
-        let mut child = match command.spawn() {
-            Ok(child) => child,
-            // No `git` to run: the same as outside a repository.
-            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
-            Err(source) => return Err(failed(source)),
-        };
-        let (Some(mut stdout), Some(mut stderr)) = (child.stdout.take(), child.stderr.take())
+        self.ran(extra, args, &[], cap).await
+    }
+
+    /// Where the root is (the module page, "Inside, outside, or a repository Git
+    /// cannot read"): in a work tree, outside one, or with no `git` to run; a Git
+    /// that is there and fails otherwise is [`GitError::Unusable`], with its words.
+    /// Asked with `LC_ALL=C`, since "outside" is read from Git's words.
+    pub(crate) async fn repository(&self) -> Result<Repository, GitError> {
+        let Some(out) = self
+            .run_in_c(&["rev-parse", "--is-inside-work-tree"])
+            .await?
         else {
-            return Err(failed(io::Error::other("git was started with no pipes")));
+            return Ok(Repository::NoGit);
         };
-        let work = async {
-            let read_out = async move {
-                let mut out = Vec::new();
-                match cap {
-                    Some(cap) => {
-                        let limit = u64::try_from(cap).unwrap_or(u64::MAX).saturating_add(1);
-                        (&mut stdout).take(limit).read_to_end(&mut out).await?;
-                    }
-                    None => {
-                        stdout.read_to_end(&mut out).await?;
-                    }
-                }
-                // `stdout` is dropped here: a command cut short ends on its next write.
-                Ok::<_, io::Error>(out)
+        if out.ok() {
+            // `false`: inside the `.git` directory, or a bare repository, where no
+            // work tree is there to commit from.
+            return match out.stdout.trim_ascii() {
+                b"true" => Ok(Repository::Inside),
+                b"false" => Ok(Repository::Outside),
+                _ => Err(GitError::Unreadable {
+                    command: "rev-parse",
+                }),
             };
-            let read_err = async move {
-                let mut err = Vec::new();
-                stderr.read_to_end(&mut err).await?;
-                Ok::<_, io::Error>(err)
-            };
-            let (out, err) = tokio::try_join!(read_out, read_err)?;
-            let status = child.wait().await?;
-            Ok::<_, io::Error>((status, out, err))
-        };
-        match bounded(self.timeout, command_word.clone(), work).await {
-            // The child is dropped with this function, and killed (`kill_on_drop`).
-            Err(timed_out) => Err(timed_out),
-            Ok(Err(source)) => Err(failed(source)),
-            Ok(Ok((status, mut stdout, stderr))) => {
-                let cut = cap.is_some_and(|cap| stdout.len() > cap);
-                if let Some(cap) = cap.filter(|_| cut) {
-                    stdout.truncate(cap);
-                }
-                Ok(Some(Ran {
-                    status,
-                    stdout,
-                    stderr,
-                    cut,
-                }))
-            }
         }
+        // Only the words of a search that found no repository are "outside" (the
+        // form with parentheses: a broken `gitdir:` says `not a git repository:
+        // <path>`, which is a repository Git cannot read). They may come after other
+        // lines (a `warning: unable to access ...` of a settings file), so any line
+        // that starts with them is read.
+        let said = String::from_utf8_lossy(&out.stderr);
+        if said
+            .lines()
+            .any(|line| line.trim_start().starts_with(NOT_A_REPOSITORY))
+        {
+            return Ok(Repository::Outside);
+        }
+        Err(unusable(&out, "rev-parse --is-inside-work-tree failed"))
     }
 
     /// Whether the root is in a Git work tree that `git` can be run in.
@@ -535,6 +796,144 @@ impl Git {
             cut,
             unnamed,
         }))
+    }
+
+    /// The files under `dir` (relative to the root, a path in the tree with no link on
+    /// it) that no commit or index tracks and an ignore rule leaves out (`git ls-files
+    /// -z --others --ignored --exclude-standard -- <dir>`, the path read literally),
+    /// each once; none when no `git` runs. At most `cap` bytes of the listing are
+    /// read: past them it is [`GitError::Cut`], never the files of a part of it. A
+    /// name that is no path of the root is counted in `unnamed`, not listed.
+    pub(crate) async fn ignored_untracked(
+        &self,
+        dir: &RelPath,
+        cap: usize,
+    ) -> Result<Option<Listing>, GitError> {
+        let args = [
+            "ls-files",
+            "-z",
+            "--others",
+            "--ignored",
+            "--exclude-standard",
+            "--",
+            dir.as_str(),
+        ];
+        let Some(out) = self
+            .run_bounded(&args, Some(cap), &[LITERAL_PATHSPECS.to_owned()])
+            .await?
+        else {
+            return Ok(None);
+        };
+        if out.cut {
+            return Err(GitError::Cut {
+                command: "ls-files",
+                cap,
+            });
+        }
+        if !out.ok() {
+            return Err(GitError::Failed {
+                command: "ls-files",
+                stderr: out.said(),
+            });
+        }
+        let (files, unnamed) = tokio::task::spawn_blocking(move || listed(&out.stdout, false))
+            .await
+            .map_err(|e| GitError::Stopped {
+                command: "ls-files",
+                why: e.to_string(),
+            })?;
+        Ok(Some(Listing {
+            files,
+            cut: false,
+            unnamed,
+        }))
+    }
+
+    /// For each of `paths` (relative to the root, each with no link on it), in order,
+    /// the ignore rule that leaves it out, or none when no rule does or the last rule
+    /// that matches is a negation (`!`), which keeps it: `git check-ignore -v -n -z
+    /// --stdin`, the paths fed on its stdin with `./` before each, so each is read as
+    /// written (the module page). The
+    /// index is read, as by default, so a tracked path is never left out. Its exit
+    /// status (0 when a pattern matched, a negation too, 1 when none did) is no
+    /// verdict: the pattern of each answer is. A path needs not be there: a rule of a
+    /// directory above it answers for it. None when no `git` runs; an error when Git
+    /// fails ([`GitError::Failed`]) or answers in another form, or for other paths than
+    /// those asked ([`GitError::Unreadable`]).
+    pub(crate) async fn ignored(
+        &self,
+        paths: &[&RelPath],
+    ) -> Result<Option<Vec<(RelPath, Option<IgnoreRule>)>>, GitError> {
+        if paths.is_empty() {
+            return Ok(Some(Vec::new()));
+        }
+        let read = |mut stdout: ChildStdout| async move {
+            let mut out = Vec::new();
+            stdout.read_to_end(&mut out).await?;
+            Ok::<_, io::Error>(out)
+        };
+        // No `--literal-pathspecs`: `check-ignore` refuses it (the module page).
+        let Some(ran) = self
+            .run_fed(
+                &[],
+                &["check-ignore", "-v", "-n", "-z", "--stdin"],
+                &[],
+                Fed::paths(paths),
+                read,
+            )
+            .await?
+        else {
+            return Ok(None);
+        };
+        if !matches!(ran.status.code(), Some(0 | 1)) {
+            return Err(GitError::Failed {
+                command: "check-ignore",
+                stderr: first_line(&String::from_utf8_lossy(&ran.stderr)),
+            });
+        }
+        let unreadable = || GitError::Unreadable {
+            command: "check-ignore",
+        };
+        let mut fields = ran.out.split(|b| *b == 0);
+        let mut answers = Vec::with_capacity(paths.len());
+        for asked in paths {
+            let (Some(source), Some(line), Some(pattern), Some(path)) =
+                (fields.next(), fields.next(), fields.next(), fields.next())
+            else {
+                return Err(unreadable());
+            };
+            // Git writes each path back as it was fed (`./` before it).
+            if path != fed_path(asked).as_bytes() {
+                return Err(unreadable());
+            }
+            let rule = match pattern {
+                // No rule matched, or the last that did keeps the path.
+                [] | [b'!', ..] => None,
+                _ => {
+                    let text = |bytes: &[u8]| {
+                        std::str::from_utf8(bytes)
+                            .ok()
+                            .and_then(|text| NonBlank::new(text).ok())
+                    };
+                    let line = std::str::from_utf8(line)
+                        .ok()
+                        .and_then(|digits| digits.parse::<u32>().ok())
+                        .and_then(NonZeroU32::new);
+                    match (text(source), line, text(pattern)) {
+                        (Some(file), Some(line), Some(pattern)) => {
+                            Some(IgnoreRule::new(file, line, pattern))
+                        }
+                        _ => return Err(unreadable()),
+                    }
+                }
+            };
+            answers.push(((*asked).clone(), rule));
+        }
+        // What follows the last answer is the empty field after its NUL, and nothing.
+        if fields.any(|field| !field.is_empty()) {
+            return Err(unreadable());
+        }
+        Ok(Some(answers))
     }
 
     /// What Git's rename detection pairs between the commit `revision` and the index
@@ -865,106 +1264,57 @@ impl Git {
         args: &[&str],
         keep: u64,
     ) -> Result<Option<Blob>, GitError> {
-        let command_word = args.first().copied().unwrap_or("").to_owned();
-        let failed = |source: io::Error| GitError::Run {
-            command: command_word.clone(),
-            source,
+        let read = move |mut stdout: ChildStdout| async move {
+            let mut bytes = Vec::new();
+            (&mut stdout).take(keep).read_to_end(&mut bytes).await?;
+            let rest = tokio::io::copy(&mut stdout, &mut tokio::io::sink()).await?;
+            let len = u64::try_from(bytes.len())
+                .unwrap_or(u64::MAX)
+                .saturating_add(rest);
+            Ok::<_, io::Error>((len, bytes))
         };
-        let mut command = self.command(extra, args);
-        command.stdin(Stdio::null());
-        let mut child = match command.spawn() {
-            Ok(child) => child,
-            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
-            Err(source) => return Err(failed(source)),
+        let Some(ran) = self.run_fed(extra, args, &[], Fed::none(), read).await? else {
+            return Ok(None);
         };
-        let (Some(mut stdout), Some(mut stderr)) = (child.stdout.take(), child.stderr.take())
-        else {
-            return Err(failed(io::Error::other("git was started with no pipes")));
-        };
-        let work = async {
-            let read_out = async move {
-                let mut bytes = Vec::new();
-                (&mut stdout).take(keep).read_to_end(&mut bytes).await?;
-                let rest = tokio::io::copy(&mut stdout, &mut tokio::io::sink()).await?;
-                let len = u64::try_from(bytes.len())
-                    .unwrap_or(u64::MAX)
-                    .saturating_add(rest);
-                Ok::<_, io::Error>((len, bytes))
-            };
-            let read_err = async move {
-                let mut err = Vec::new();
-                stderr.read_to_end(&mut err).await?;
-                Ok::<_, io::Error>(err)
-            };
-            let ((len, bytes), _) = tokio::try_join!(read_out, read_err)?;
-            let status = child.wait().await?;
-            Ok::<_, io::Error>((status, len, bytes))
-        };
-        match bounded(self.timeout, command_word.clone(), work).await? {
-            Err(source) => Err(failed(source)),
-            Ok((status, _, _)) if !status.success() => Ok(Some(Blob::Missing)),
-            Ok((_, len, bytes)) => Ok(Some(Blob::There { len, bytes })),
+        if !ran.status.success() {
+            return Ok(Some(Blob::Missing));
         }
+        let (len, bytes) = ran.out;
+        Ok(Some(Blob::There { len, bytes }))
     }
 
     /// The blobs `asks` name, as stored, by one `cat-file --batch -Z`.
     async fn stored(&self, asks: &[BlobAsk], keep: u64) -> Result<Option<Vec<Blob>>, GitError> {
-        let (extra, args): (Vec<String>, &[&str]) = (Vec::new(), &STORED);
-        let mut input = Vec::new();
-        for ask in asks {
-            input.extend_from_slice(ask.oid.as_bytes());
-            input.push(0);
-        }
-        let failed = |source: io::Error| GitError::Run {
-            command: "cat-file".to_owned(),
-            source,
-        };
-        let mut command = self.command(&extra, args);
-        command.stdin(Stdio::piped());
-        let mut child = match command.spawn() {
-            Ok(child) => child,
-            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
-            Err(source) => return Err(failed(source)),
-        };
-        let (Some(mut stdin), Some(stdout), Some(mut stderr)) =
-            (child.stdin.take(), child.stdout.take(), child.stderr.take())
-        else {
-            return Err(failed(io::Error::other("git was started with no pipes")));
-        };
         let count = asks.len();
-        let work = async {
-            let write = async move {
-                stdin.write_all(&input).await?;
-                // stdin is dropped here: Git reads to its end and stops.
-                Ok::<_, io::Error>(())
-            };
-            let read = async move {
-                let mut out = tokio::io::BufReader::new(stdout);
-                let mut blobs = Vec::with_capacity(count);
-                for _ in 0..count {
-                    blobs.push(read_blob_answer(&mut out, keep).await?);
+        // An answer that cannot be read is kept apart from an error of the pipes, so
+        // it is told as a failure of `cat-file`, with what was wrong.
+        let read = move |stdout: ChildStdout| async move {
+            let mut out = tokio::io::BufReader::new(stdout);
+            let mut blobs = Vec::with_capacity(count);
+            for _ in 0..count {
+                match read_blob_answer(&mut out, keep).await {
+                    Ok(blob) => blobs.push(blob),
+                    Err(unread) => return Ok(Err(unread)),
                 }
-                Ok::<_, io::Error>(blobs)
-            };
-            let read_err = async move {
-                let mut err = Vec::new();
-                stderr.read_to_end(&mut err).await?;
-                Ok::<_, io::Error>(err)
-            };
-            let ((), blobs, err) = tokio::try_join!(write, read, read_err)?;
-            let status = child.wait().await?;
-            Ok::<_, io::Error>((status, blobs, err))
+            }
+            Ok::<_, io::Error>(Ok(blobs))
         };
-        match bounded(self.timeout, "cat-file".to_owned(), work).await? {
-            Err(source) => Err(GitError::Failed {
+        let Some(ran) = self
+            .run_fed(&[], &STORED, &[], Fed::oids(asks)?, read)
+            .await?
+        else {
+            return Ok(None);
+        };
+        match ran.out {
+            Err(unread) => Err(GitError::Failed {
                 command: "cat-file",
-                stderr: source.to_string(),
+                stderr: unread.to_string(),
             }),
-            Ok((status, _, err)) if !status.success() => Err(GitError::Failed {
+            Ok(_) if !ran.status.success() => Err(GitError::Failed {
                 command: "cat-file",
-                stderr: first_line(&String::from_utf8_lossy(&err)),
+                stderr: first_line(&String::from_utf8_lossy(&ran.stderr)),
             }),
-            Ok((_, blobs, _)) => Ok(Some(blobs)),
+            Ok(blobs) => Ok(Some(blobs)),
         }
     }
 }
@@ -972,8 +1322,54 @@ impl Git {
 /// The exit status of Git for a usage it does not know (an option, a command).
 const USAGE: i32 = 129;
 
+/// How Git, with `LC_ALL=C`, starts to say it searched for a repository and found
+/// none (`... (or any of the parent directories): .git`, or `... (or any parent up to
+/// mount point ...)`).
+const NOT_A_REPOSITORY: &str = "fatal: not a git repository (or any";
+
+/// Where a project root is, as [`Git::repository`] tells it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Repository {
+    /// In a work tree of a repository Git reads.
+    Inside,
+    /// In no work tree: no repository is there, or the root is inside a `.git`
+    /// directory or a bare repository.
+    Outside,
+    /// No `git` can be found to start.
+    NoGit,
+}
+
+/// A repository Git cannot read, with what Git said (`otherwise` when it said
+/// nothing).
+fn unusable(ran: &Ran, otherwise: &str) -> GitError {
+    let said = ran.said();
+    GitError::Unusable {
+        stderr: if said.is_empty() {
+            otherwise.to_owned()
+        } else {
+            said
+        },
+    }
+}
+
 /// The global option a call converts by the attributes of a tree with.
 const ATTR_SOURCE: &str = "--attr-source";
+
+/// The global option that reads every path a call is given as written, never as a
+/// pattern or with a magic (`:(top)`, `*`): for `ls-files`, which takes it.
+/// `check-ignore` refuses it (the module page).
+const LITERAL_PATHSPECS: &str = "--literal-pathspecs";
+
+/// The caller's variables that would read the paths of every call otherwise than
+/// the call says: each is taken out of a call's environment. With
+/// `GIT_LITERAL_PATHSPECS=1`, `check-ignore` refuses every path; with
+/// `GIT_GLOB_PATHSPECS=1`, `--literal-pathspecs` is refused.
+const PATHSPEC_ENVIRONMENT: [&str; 4] = [
+    "GIT_LITERAL_PATHSPECS",
+    "GIT_GLOB_PATHSPECS",
+    "GIT_NOGLOB_PATHSPECS",
+    "GIT_ICASE_PATHSPECS",
+];
 
 /// The reading of a blob converted by the attributes of a path (`--path=<path>
 /// <oid>` after it).
@@ -1271,30 +1667,122 @@ fn object_name(line: &str) -> Result<String, GitError> {
     }
 }
 
+/// The commit `HEAD` names. None outside a repository, with no `git`, and before the
+/// first commit; an error ([`GitError::Unusable`]) in a repository Git cannot read,
+/// and where `HEAD` was born and cannot be read, so an approval never loses its
+/// revision in silence.
+///
+/// `rev-parse --verify --quiet HEAD` exits 1 and says nothing both before the first
+/// commit and when the branch `HEAD` names has a ref that is broken or cannot be read,
+/// so that alone tells them not apart. Before the first commit is read only when the
+/// three agree: `rev-parse` exits 1 with nothing on stderr, `symbolic-ref -q HEAD`
+/// names a ref (`refs/...`), and `for-each-ref` succeeds, says nothing on stderr and
+/// lists no line that is that name (it lists the refs under the name too, which an
+/// unborn branch may have). Anything else is
+/// [`GitError::Unusable`].
 impl RevisionSource for Git {
     type Error = GitError;
 
     async fn revision(&self) -> Result<Option<Revision>, GitError> {
+        match self.repository().await? {
+            Repository::Outside | Repository::NoGit => return Ok(None),
+            Repository::Inside => {}
+        }
         let Some(out) = self
-            .run(&["rev-parse", "--verify", "--quiet", "HEAD"])
+            .run_in_c(&["rev-parse", "--verify", "--quiet", "HEAD"])
             .await?
         else {
             return Ok(None);
         };
-        if !out.ok() {
-            // Outside a repository, or before the first commit.
+        if out.ok() {
+            let text = object_name(&String::from_utf8_lossy(&out.stdout))?;
+            return Revision::from_validated(text.clone())
+                .map(Some)
+                .map_err(|source| GitError::Refused { text, source });
+        }
+        if out.status.code() != Some(1) || !out.stderr.trim_ascii().is_empty() {
+            return Err(unusable(&out, "rev-parse --verify HEAD failed"));
+        }
+        // HEAD could not be verified: before the first commit only when it names a ref
+        // that is not there.
+        let Some(head) = self.run_in_c(&["symbolic-ref", "-q", "HEAD"]).await? else {
+            return Ok(None);
+        };
+        let named = String::from_utf8_lossy(&head.stdout);
+        let named = named.trim();
+        if !head.ok() || !named.starts_with("refs/") || named.lines().count() != 1 {
+            return Err(unusable(
+                &head,
+                "HEAD names no branch, and cannot be verified",
+            ));
+        }
+        // A name that starts with `refs/` passes no option.
+        let Some(refs) = self
+            .run_in_c(&["for-each-ref", "--format=%(refname)", named])
+            .await?
+        else {
+            return Ok(None);
+        };
+        // `for-each-ref <ref>` lists the refs under it too (`refs/heads/main/x` for
+        // `refs/heads/main`), which an unborn branch may have: only a line that is the
+        // name itself says it is there.
+        let refs_listed = String::from_utf8_lossy(&refs.stdout);
+        let there = refs_listed.lines().any(|line| line == named);
+        if refs.ok() && refs.stderr.trim_ascii().is_empty() && !there {
             return Ok(None);
         }
-        let text = object_name(&String::from_utf8_lossy(&out.stdout))?;
-        Revision::from_validated(text.clone())
-            .map(Some)
-            .map_err(|source| GitError::Refused { text, source })
+        Err(unusable(
+            &refs,
+            &format!("HEAD names {named}, which is there and cannot be read"),
+        ))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    use std::collections::BTreeMap;
+    use std::ffi::OsString;
+
+    /// The variables a command sets (`Some`) or takes out (`None`), by name.
+    fn set_and_taken_out(command: &Command) -> BTreeMap<String, Option<String>> {
+        command
+            .as_std()
+            .get_envs()
+            .map(|(name, value)| {
+                (
+                    name.to_string_lossy().into_owned(),
+                    value.map(|value| value.to_string_lossy().into_owned()),
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_test_git_takes_out_the_callers_git_variables_and_no_other() {
+        let mut command = Command::new("git");
+        let names = ["GIT_DIR", "HOME", "GIT_CONFIG_PARAMETERS", "PATH"];
+        take_out_git_variables(&mut command, names.map(OsString::from));
+        assert_eq!(
+            set_and_taken_out(&command),
+            BTreeMap::from([
+                ("GIT_CONFIG_PARAMETERS".to_owned(), None),
+                ("GIT_DIR".to_owned(), None),
+            ])
+        );
+    }
+
+    #[test]
+    fn a_call_sets_its_environment_and_the_tests_after_taking_variables_out() {
+        let env = [("GIT_CONFIG_NOSYSTEM", "1")];
+        let git = Git::new(PathBuf::from("root")).with_env(&env);
+        let envs = set_and_taken_out(&git.command(&[], &["status"], &[("LC_ALL", "C")]));
+        assert_eq!(envs.get("GIT_LITERAL_PATHSPECS"), Some(&None));
+        assert_eq!(envs.get("GIT_OPTIONAL_LOCKS"), Some(&Some("0".to_owned())));
+        assert_eq!(envs.get("GIT_CONFIG_NOSYSTEM"), Some(&Some("1".to_owned())));
+        assert_eq!(envs.get("LC_ALL"), Some(&Some("C".to_owned())));
+    }
 
     #[test]
     fn a_listed_entry_that_is_no_path_is_counted_not_dropped_in_silence() {

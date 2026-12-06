@@ -8,7 +8,7 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
 
-use common::{BOOKS, NOTE, Project, json, succeeded};
+use common::{BOOKS, NOTE, Project, apart_from_git, json, succeeded};
 
 /// The declaration of the one book `note` with its three links into itself: `base`
 /// (depends), `see` (informs) and `after` (replaces).
@@ -32,15 +32,11 @@ fn stderr(output: &Output) -> String {
     String::from_utf8_lossy(&output.stderr).into_owned()
 }
 
-/// Git run in `dir` with no `GIT_*` variable of the caller.
+/// Git run in the project `dir`, kept apart from the person's settings as the binary
+/// is ([`apart_from_git`]), so both read the same rules.
 fn git(dir: &Path, args: &[&str]) {
     let mut command = Command::new("git");
-    for (name, _) in std::env::vars_os() {
-        if name.to_string_lossy().starts_with("GIT_") {
-            command.env_remove(&name);
-        }
-    }
-    let out = command
+    let out = apart_from_git(&mut command, dir)
         .arg("-C")
         .arg(dir)
         .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])

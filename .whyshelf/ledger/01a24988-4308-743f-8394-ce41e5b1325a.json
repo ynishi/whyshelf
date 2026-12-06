@@ -1,0 +1,98 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:725e163f431e8fd269529f6b50c0f5da1131a142da7178a2ace64953b4da7b20",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/conflict_markers.rs::a_document_no_side_shows_whose_file_is_gone_is_gone_while_a_conflict_is_there",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b78065dfed50ef382d4c1af386a60ce33b4bca2ef3de7c0ed0b647b265f74716",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/conflict_markers.rs::a_document_of_a_side_with_no_record_is_found_by_its_id_and_told_unknown_in_the_file",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ddd1d9fb3523b93a92f86c0827e2b96fd2a73fb4d8a6119952ece371d924543e",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/conflict_markers.rs::a_record_of_a_side_that_names_no_book_is_read_with_the_rule_of_the_book_of_the_file",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fb0eb125baca2bb7c3f084015d1b7af748faf919e5fe76db271ef34c2289d325",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/conflict_markers.rs::another_file_of_the_identity_of_a_side_and_the_file_of_the_conflict_are_both_invalid",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:68acd8f4cbc3d4266420f8d5bb53c21250fe91b53c29fdb57a88e6575f8cc80a",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/conflict_markers.rs::check_tells_the_identities_the_sides_of_the_file_show",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e7bebb04cdc17a36b29134d4ba20489b740dcfe022c8d12144b171ce16aa346f",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/conflict_markers.rs::impact_within_does_not_pass_while_a_file_is_left_in_a_conflict",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7ca6456748def2f454d1029301e750a13977be4f64cf575aae7bd8f6ff61f106",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/conflict_markers.rs::status_of_a_book_lists_the_documents_of_both_sides_with_their_records",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b3c24092fb207e333be2b7a40400c7ef434865b3a0edd6c4218bf18bc581aaac",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/reach.rs::a_file_left_in_a_merge_conflict_whose_sides_are_not_reached_is_counted_and_said",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2999f4e48d7e2091ae15011f851d7b64ab959e625b30f10849200b328f77098b",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/units.rs::a_file_left_in_a_merge_conflict_whose_side_is_divided_is_counted_and_said",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796529897364,
+  "expires": null,
+  "frame": [
+    {
+      "address": "3175d920edc27f300f70db581a479b0d80a3924f",
+      "hash": "sha256:baa66d9c33d1c41d44ccc9e4f6a27f378cd443ccd5040e05987989218d6a08b3",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "115"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a22124-cc85-770f-a545-bfdbd5f53974"
+    }
+  ],
+  "id": "01a24988-4308-743f-8394-ce41e5b1325a",
+  "kind": "decision",
+  "reason": "For #248: the files these approvals pin changed only by the #248 change (the Git adapter, the shared test helpers, the gate and init, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "ef189a9d05111c76f7a814d8acfe20351801187e",
+  "seen": "sha256:a1bd46b32c84416c8d5d8cf5c627a087b80cc059b981b9b1748945b6e55acc31",
+  "seen_address": "687a32f435ba702df457e425404061fc49e096a0",
+  "subject": "01a22125-2876-752b-8a78-b21833a93ac5",
+  "v": 1,
+  "verb": "approve"
+}

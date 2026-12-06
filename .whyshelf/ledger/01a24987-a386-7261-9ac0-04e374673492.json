@@ -1,0 +1,49 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:89b037035b42bbfb26bb18af6915da4b11d1d9ea266424ce3f9e96cbe7eb0a7e",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/problem_wording.rs::a_problem_says_the_count_the_type_and_the_book_as_the_declaration_writes_them",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e540f514f17f197d62764b3a36a927b3864ff1476c06cc8770a027cf99e96d9c",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/problem_wording.rs::a_word_of_a_count_the_declaration_does_not_have_is_a_problem_of_the_declaration",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796529897364,
+  "expires": null,
+  "frame": [
+    {
+      "address": "8819b57b4637e9fa5d39561a09e0405a9fa1b0f5",
+      "hash": "sha256:080d007ba972da3b5fe236cd9e15973593256727f2efb10cc06aa39008ff2986",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "73"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1e170-61cb-728f-adea-c80c24e72315"
+    }
+  ],
+  "id": "01a24987-a386-7261-9ac0-04e374673492",
+  "kind": "decision",
+  "reason": "For #248: the files these approvals pin changed only by the #248 change (the Git adapter, the shared test helpers, the gate and init, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "ef189a9d05111c76f7a814d8acfe20351801187e",
+  "seen": "sha256:406c9a55d06b5b1a62022dbdc450ec4418d389cbac8bd3571417c2ca083f3c07",
+  "seen_address": "8df519af620463bb755a74acefa6db9ea51c117e",
+  "subject": "01a1e170-8222-77d2-8161-48b6af0ec0f1",
+  "v": 1,
+  "verb": "approve"
+}

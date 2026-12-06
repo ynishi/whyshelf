@@ -1,0 +1,80 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:c48cb330eb2f15acd86b29a25dd11de329113f3068841b02d41e834f4deb7cd8",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_cover_of_cases_lists_each_python_test_no_verification_names",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:aa05872f3523a4acaefab4c8a8db3848f00132b96c556118119fbba8375766a8",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_test_in_a_file_that_does_not_lex_is_unknown_and_no_approval_stands_on_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2442c1e522d107824ebdf5126a863678d1530141be5e014324915dd2fc96815b",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_text_out_of_the_grammar_or_with_a_parameter_id_makes_the_verification_invalid",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0ae53fe2447eec5c1a59c618477355650382c1a9b5a53ec1e4839776d294ae1b",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_verification_stands_on_the_text_of_the_python_tests_it_names",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796529897364,
+  "expires": null,
+  "frame": [
+    {
+      "address": "9e8b19f7389416e82ee5a2fa4f76acd69ccba97b",
+      "hash": "sha256:f886ae836880c79b5375a7c1fd2a5f10630ed9381a6390060feed31e5d139f55",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "127"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e11-7a02-9c02-2a3b4c5d6e02"
+    },
+    {
+      "address": "b0d087187bf472b68b4cd9f97e6578d1a9e7780f",
+      "hash": "sha256:269635dd401e66baef6576a368be6b7034ecd61e965df293d17a52c85c179a3b",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "128"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e12-7a03-9c03-3b4c5d6e7f03"
+    }
+  ],
+  "id": "01a24988-5ff9-7316-a38e-5ed4b0ace778",
+  "kind": "decision",
+  "reason": "For #248: the files these approvals pin changed only by the #248 change (the Git adapter, the shared test helpers, the gate and init, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "ef189a9d05111c76f7a814d8acfe20351801187e",
+  "seen": "sha256:8ae2b5c254bfd35f05d9957919f750fc7db88958de1976d84f24883cfc07ae93",
+  "seen_address": "d5c34593987b3ad636bdbc942d6c0896adeab1b9",
+  "subject": "01a24c80-5e16-7a07-9c07-7f8a9b0c1d07",
+  "v": 1,
+  "verb": "approve"
+}

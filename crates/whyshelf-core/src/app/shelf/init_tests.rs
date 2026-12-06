@@ -579,3 +579,60 @@ fn several_documents_refused_are_told_together_with_their_rows() {
     assert_eq!(rows, ["row 1", "row 2"]);
     assert_nothing_written(&app, None);
 }
+
+// ---- what to commit, and what the version control leaves out --------------------------
+
+#[test]
+fn init_answers_every_file_it_wrote_and_the_ledger_dir_from_ledger_append() {
+    // A finding only, and a table: the declaration, the table, the keep file of the
+    // spec book and the finding, in the order written.
+    let mut app = ShelfApp::new(fake());
+    let done = block_on(app.init(InitRequest {
+        declaration: DeclarationText::new(TEXT),
+        files: vec![InitFile {
+            path: path("data/table.csv"),
+            bytes: b"a,b\n".to_vec(),
+        }],
+        docs: vec![doc("finding", "FR-1", &[("title", "a finding")])],
+    }))
+    .unwrap();
+    assert_eq!(
+        done.commit,
+        [
+            path(".whyshelf/books.toml"),
+            path("data/table.csv"),
+            path("specs/.gitkeep"),
+            path("findings/FR-1.md"),
+        ]
+    );
+    assert_eq!(done.ledger, path(".whyshelf/ledger"));
+}
+
+#[test]
+fn init_carries_what_version_control_leaves_out() {
+    use crate::domain::nonempty::NonBlank;
+    use crate::domain::shelf::sharing::{
+        Asked, IgnoreRule, LeftOut, PathFound, PathReading, Reached, SharingCheck, SharingReading,
+    };
+    let fake = fake();
+    let reading = SharingReading::Read(vec![PathReading {
+        asked: Asked::Declaration(path(".whyshelf/books.toml")),
+        found: PathFound::LeftOut(LeftOut::Ignored {
+            rule: IgnoreRule::new(
+                NonBlank::new(".gitignore").unwrap(),
+                std::num::NonZeroU32::new(1).unwrap(),
+                NonBlank::new(".whyshelf/").unwrap(),
+            ),
+            reached: Reached::Itself,
+        }),
+    }]);
+    fake.share(reading.clone());
+    let mut app = ShelfApp::new(fake);
+    let done = block_on(app.init(request(TEXT))).unwrap();
+    // Written all the same: the rule is the person's to change.
+    assert_eq!(app.ports().declaration_file().as_deref(), Some(TEXT));
+    assert_eq!(app.ports().created_count(), 2);
+    assert_eq!(done.sharing, SharingCheck::of(reading));
+    assert!(!done.sharing.is_clean());
+    assert_eq!(app.ports().sharing_ask_count(), 1);
+}

@@ -1,0 +1,118 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:1673bec6ed8e1403524761da310d8f684445ff99e7eaaaa2347fbe6c1a365313",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/impact.rs::a_change_not_named_as_one_way_is_a_request_error",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:333a21ab56d503ff5ff8b8ea4227b93640a370f6a3d3e7f95f97944b568d7f0c",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/impact.rs::a_declaration_the_end_before_cannot_use_stops_the_run_before_the_end_after",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:889026dbccd5bfaf887e50cca3d06d8d666667deace4cba9bbfe34a73202aead",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/impact.rs::a_declaration_two_sides_cannot_read_alike_stops_the_reading",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2af6c1f9043b33e0e9dd4309fb76bd30803193766d12b1a47a435e2b139a0b3a",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/impact.rs::a_git_that_cannot_be_run_is_a_failed_run_and_no_request_error",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a462de260ff1849cc02354f8be7d868a2e96e00b8826dfecced37561f3da1650",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/impact.rs::a_name_the_side_after_cannot_tell_cannot_tell_whether_the_change_made_it_not_hold",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c6f03559538ef1c1a9e5b93d2f14207a3a602fbb29959383f5bc912735882a89",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/impact.rs::an_edit_read_through_git_makes_the_approval_on_it_not_hold",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6268a97cec6c2453f4d892a4240f15a745bd5587d30e15d6a829f75b0953be27",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/impact.rs::an_edit_read_through_two_directories_makes_the_approval_on_it_not_hold",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796529897364,
+  "expires": null,
+  "frame": [
+    {
+      "address": "4972900f40504da70ced14a02dc16b149d6aadf5",
+      "hash": "sha256:406a73ec920cdbe93f363c889e98f124f257fc91109f8100359f79c620be5a79",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "103"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a20baa-2bf0-764d-88ea-9a7e48255413"
+    },
+    {
+      "address": "d6d06750effaf90c904119631b302dbf6452d682",
+      "hash": "sha256:978c35e2c845f1a1791067667a6693eea9cf58224d65e7233623496043c99e2d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "104"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a20baa-2bf0-764d-88ea-9a7fbb63b84f"
+    },
+    {
+      "address": "c65b8b87be9f420383a4a4e2853a0ba6fb9336b5",
+      "hash": "sha256:1208bb19bf59cb5ef943f50b87fff742097e4dc3f4b062cc4951327c414ae88c",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "106"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a20baa-2bf0-764d-88ea-9a803bf4e2cc"
+    }
+  ],
+  "id": "01a24988-2622-7669-a739-28d381a3bcd8",
+  "kind": "decision",
+  "reason": "For #248: the files these approvals pin changed only by the #248 change (the Git adapter, the shared test helpers, the gate and init, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "ef189a9d05111c76f7a814d8acfe20351801187e",
+  "seen": "sha256:bd175318ac9571856fa3f9328840d59a2e84980a9bef025a83762d5e7c5cbdb2",
+  "seen_address": "b12e0ea6df3342008ae77d4c403e18a95e3c4d86",
+  "subject": "01a20baa-2bf0-764d-88ea-9a82af53666d",
+  "v": 1,
+  "verb": "approve"
+}

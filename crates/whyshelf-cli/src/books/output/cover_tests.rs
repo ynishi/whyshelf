@@ -17,6 +17,7 @@ use whyshelf_core::domain::shelf::schema::{
     BookName, BookSchemaDecl, Cardinality, CoverDecl, CoverSeverity, EntryName, KeyPatternDecl,
     LinkEntryDecl, LinkTargetDecl, Propagation, Schema,
 };
+use whyshelf_core::domain::shelf::sharing::SharingCheck;
 
 use super::*;
 
@@ -172,6 +173,7 @@ fn check_with(severity: CoverSeverity) -> BooksCheck {
         cover: assessed(severity),
         artifacts: Default::default(),
         names: Default::default(),
+        sharing: SharingCheck::Asked(Vec::new()),
     }
 }
 

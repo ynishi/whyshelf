@@ -8,6 +8,7 @@ use whyshelf_core::domain::nonempty::NonBlank;
 use whyshelf_core::domain::shelf::artifact::{ArtifactKey, ArtifactName, Space, Untold};
 use whyshelf_core::domain::shelf::doc::DocKey;
 use whyshelf_core::domain::shelf::schema::EntryName;
+use whyshelf_core::domain::shelf::sharing::SharingCheck;
 
 use super::*;
 
@@ -69,6 +70,7 @@ fn check_of(unknown: Vec<Unknown>) -> BooksCheck {
         cover: Default::default(),
         artifacts: Default::default(),
         names: Names::default(),
+        sharing: SharingCheck::Asked(Vec::new()),
     }
 }
 

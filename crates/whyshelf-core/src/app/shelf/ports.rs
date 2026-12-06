@@ -21,7 +21,7 @@
 //! | [`BookSchemaSource`] | the declaration of the project, as an adapter read it: the books, the presets and the defaults; and the declaration a text of its format holds, read by the same reader |
 //! | [`DocSource`] | one [`RangeReading`] per book (the range it was asked, and the [`DocReading`] of every Markdown file under its directory, or that the directory is not there or is no directory), the bytes and the [`ContentAddress`] of a document's file now, each file with its bytes and the line of a comment in it ([`FileRead`]), the text of the one form documents are written in from entries ([`Rendered`]), and whether a file may be replaced ([`Replaceable`]) |
 //! | [`LedgerRead`] | the records of the ledger, and the files of it that could not be read as one |
-//! | [`LedgerAppend`] | one record added as a file of its own, never in place of another, with the file's path |
+//! | [`LedgerAppend`] | one record added as a file of its own, never in place of another, with the file's path; and the directory the records are in |
 //! | [`Clock`] | now, as a [`JudgedAt`] |
 //! | [`IdSource`] | the identity of a new record, and of a new document |
 //! | [`DocWrite`] | a new document's file, from its entries and body, never in place of a file that is there; and what is in the way of one at a path |
@@ -35,6 +35,7 @@
 //! | [`ContentStore`] | content read back by its [`ContentAddress`], by the adapter of the document or the space it is of, or "not readable" |
 //! | [`RevisionSource`] | the point of the project's history now, if there is one |
 //! | [`MoveSource`] | for the names of a space with nothing behind them now, the names each may have moved to, each with how it was found, or that the space cannot suggest |
+//! | [`SharingSource`] | for each part of the project a clone must have, what was asked of the version control and whether it leaves each out, and why; or that nothing was asked (no repository, no version control) |
 //!
 //! A method that reads the state of the project takes the [`Side`] of a change it
 //! reads ([`BookSchemaSource::declarations`], the readings of [`DocSource`],
@@ -44,13 +45,16 @@
 //! or reads nothing does not. [`ShelfRead::way`] names how the run reads.
 //!
 //! The ports are bundled in two traits, so that a use case that only reads is generic
-//! over a type that has nothing to write with:
+//! over a type that has nothing to write with, and a third beside them for the one
+//! port only `check` and `init` ask:
 //!
 //! ```text
 //!   ShelfRead   BookSchemaSource  DocSource  LedgerRead  Clock  ArtifactSource  ContentStore
 //!        ^      MoveSource
-//!        |      what `check`, `status`, `get`, `trace`, `stale`, `get --approved`,
+//!        |      what `status`, `get`, `trace`, `stale`, `get --approved`,
 //!        |      `diff`, `moves` and `fmt --check` are generic over
+//!        +---- ShelfSharing  + SharingSource
+//!        |                    what `check` is generic over (and `init`, with ShelfWrite)
 //!   ShelfWrite  + LedgerAppend  IdSource  ActorSource  RevisionSource  DocWrite  DocReplace
 //!               DocRemove  DeclarationWrite  FileWrite  FileSync
 //!               what `judge`, `new_doc`, `init`, `fmt` and `rekey` are generic over
@@ -84,6 +88,9 @@ use crate::domain::shelf::placement::Placement;
 #[cfg(doc)]
 use crate::domain::shelf::schema::BookRange;
 use crate::domain::shelf::schema::{BuiltinPresets, ShelfDecl};
+#[cfg(doc)]
+use crate::domain::shelf::sharing::Asked;
+use crate::domain::shelf::sharing::{SharedPart, SharingReading};
 
 use super::error::ShelfError;
 use super::state::{ReadWay, Side};
@@ -125,6 +132,8 @@ pub enum ShelfPort {
     FileWrite,
     /// [`FileSync`].
     FileSync,
+    /// [`SharingSource`].
+    Sharing,
 }
 
 impl fmt::Display for ShelfPort {
@@ -147,6 +156,7 @@ impl fmt::Display for ShelfPort {
             Self::DeclarationWrite => "declaration write",
             Self::FileWrite => "file write",
             Self::FileSync => "file sync",
+            Self::Sharing => "version control",
         })
     }
 }
@@ -394,6 +404,10 @@ pub trait LedgerAppend: Send + Sync {
     /// [`append`](Self::append) gives for it, told before it is called, so that a
     /// write that fails can name the file it was at.
     fn path_of(&self, record: &Record) -> RelPath;
+
+    /// The directory the records are written in, relative to the project root: what a
+    /// project commits for a clone to read the decisions this tree reads.
+    fn dir(&self) -> RelPath;
 
     /// Add a record, as a file of its own, and give the file's path (relative to
     /// the project root, from the same root as the paths [`DocWrite`],
@@ -863,6 +877,33 @@ pub trait RevisionSource: Send + Sync {
     /// The revision now, or none when the project has no history the adapter can
     /// name (outside version control, or before it has any history).
     fn revision(&self) -> impl Future<Output = Result<Option<Revision>, Self::Error>> + Send;
+}
+
+/// Whether the version control leaves out a part a clone must have.
+pub trait SharingSource: Send + Sync {
+    /// The adapter's error.
+    type Error: Error + Send + Sync + 'static;
+
+    /// For each part, what was asked of it ([`Asked`]) and whether it is left out and
+    /// why, in the order asked: [`SharingReading::Unasked`] outside a repository or
+    /// with no version control to ask. A version control that is there and cannot be
+    /// asked is an error, never `Unasked`.
+    fn ignored(
+        &self,
+        parts: &[SharedPart],
+    ) -> impl Future<Output = Result<SharingReading, Self::Error>> + Send;
+}
+
+/// The ports of a shelf, with the one that says what the version control leaves out:
+/// what [`books_check`](super::ShelfApp::books_check) and
+/// [`init`](super::ShelfApp::init) need beside the readers. A type that implements
+/// [`ShelfRead`] alone serves every other reading.
+pub trait ShelfSharing: ShelfRead {
+    /// What the version control leaves out.
+    type Sharing: SharingSource;
+
+    /// The source of what the version control leaves out.
+    fn sharing(&self) -> &Self::Sharing;
 }
 
 /// The ports that a use case that only reads is generic over.

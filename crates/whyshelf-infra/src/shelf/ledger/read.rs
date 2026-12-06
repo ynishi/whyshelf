@@ -21,7 +21,7 @@ use whyshelf_core::domain::location::RelPath;
 use super::super::state::paths::{
     Failure, Listed, Read, list_allowed, read_allowed, read_beyond_allowed,
 };
-use super::{JsonLedger, LedgerError, decode};
+use super::{JsonLedger, LedgerError, decode, is_record};
 
 /// An entry of the directory that names a record: by its name in the project, or by
 /// where it is when its name is no path of the project.
@@ -121,11 +121,6 @@ impl LedgerRead for JsonLedger {
         }
         Ok(contents)
     }
-}
-
-/// Whether an entry of the directory names a record: its extension is `json`.
-fn is_record(name: &str) -> bool {
-    Path::new(name).extension().is_some_and(|e| e == "json")
 }
 
 fn io_error(path: &Path, source: io::Error) -> LedgerError {

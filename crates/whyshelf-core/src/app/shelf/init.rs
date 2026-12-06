@@ -12,6 +12,8 @@
 //!                      DocWrite::in_the_way of each file,
 //!                      DocWrite::dir_in_the_way of each book,
 //!                      Shelf::files_writing each key ---------> refused, nothing written
+//!   left out? -------- SharingSource::ignored (SharedPart::GATE),
+//!                      SharingCheck::of ----------------------> carried in the answer
 //!   all of them, as one run (RunWrites::run):
 //!   text ------------- RunWrites::declaration (create-only) ---> the declaration
 //!   each InitFile ---- RunWrites::file (create-only) -----------> the file, as it is
@@ -61,14 +63,15 @@ use crate::domain::shelf::artifact::ArtifactReadings;
 use crate::domain::shelf::build::{NewDoc, Shelf};
 use crate::domain::shelf::doc::DocKey;
 use crate::domain::shelf::schema::Schema;
+use crate::domain::shelf::sharing::{SharedPart, SharingCheck};
 
 use super::ShelfApp;
 use super::error::{Obstacle, ShelfError};
 use super::load::declared_schema;
 use super::new_doc::{Created, NewDocRequest, plan_of, single_refusal};
 use super::ports::{
-    BookSchemaSource, DeclarationText, DeclarationWrite, DocSource, DocWrite, FileWrite, ShelfPort,
-    ShelfWrite, port,
+    BookSchemaSource, DeclarationText, DeclarationWrite, DocSource, DocWrite, FileWrite,
+    LedgerAppend, SharingSource, ShelfPort, ShelfSharing, ShelfWrite, port,
 };
 use super::run_writes::{RunWrites, Stop, Wrote};
 use super::state::Side;
@@ -112,9 +115,18 @@ pub struct Initialized {
     ///
     /// [`NewPlan::heads`]: crate::domain::shelf::build::NewPlan::heads
     pub heads: Vec<DocKey>,
+    /// The files `init` wrote, to be committed: the declaration, the other files and
+    /// the documents, in the order they were written, each once.
+    pub commit: Vec<RelPath>,
+    /// The directory the records `judge` writes go in ([`LedgerAppend::dir`]), each
+    /// record of which is to be committed.
+    pub ledger: RelPath,
+    /// What the version control leaves out of the declaration and the ledger, asked
+    /// before anything was written ([`SharingCheck::of`]).
+    pub sharing: SharingCheck,
 }
 
-impl<P: ShelfWrite> ShelfApp<P> {
+impl<P: ShelfWrite + ShelfSharing> ShelfApp<P> {
     /// Write a declaration of books, the other files given, and these documents of
     /// the books, where none is.
     ///
@@ -126,6 +138,12 @@ impl<P: ShelfWrite> ShelfApp<P> {
     /// document would take, is [`ShelfError::InTheWay`], with every such thing;
     /// nothing is written then either. No file is ever replaced. A write that fails
     /// after the first is [`ShelfError::PartWay`], with the files written.
+    ///
+    /// Before anything is written, the version control is asked whether it leaves out
+    /// the declaration or the ledger ([`SharingSource`]), and the answer is carried
+    /// ([`Initialized::sharing`]): what it leaves out is written all the same, as the
+    /// rule is the person's to change. A version control that is there and cannot be
+    /// asked is [`ShelfError::Port`], and nothing is written.
     pub async fn init(&mut self, request: InitRequest) -> Result<Initialized, ShelfError> {
         let ports = &self.ports;
         let decl = ports
@@ -160,6 +178,16 @@ impl<P: ShelfWrite> ShelfApp<P> {
         if let Ok(obstacles) = NonEmptyVec::from_vec(obstacles) {
             return Err(ShelfError::InTheWay { obstacles });
         }
+        // Asked before anything is written: a path need not be there for the version
+        // control to say whether it leaves it out, and one that cannot be asked stops
+        // the run with nothing written.
+        let sharing = SharingCheck::of(
+            ports
+                .sharing()
+                .ignored(&SharedPart::GATE)
+                .await
+                .map_err(port(ShelfPort::Sharing))?,
+        );
 
         // Every write is made inside one run, which keeps what was written and puts it
         // on disk together at the end, so what failed after the declaration says what
@@ -168,11 +196,23 @@ impl<P: ShelfWrite> ShelfApp<P> {
             Box::pin(write_all(writes, &request.declaration, &files, &planned))
         })
         .await?;
+        let mut commit: Vec<RelPath> = Vec::with_capacity(1 + files.len() + docs.len());
+        for path in std::iter::once(&declaration)
+            .chain(&files)
+            .chain(docs.iter().map(|doc| &doc.file))
+        {
+            if !commit.contains(path) {
+                commit.push(path.clone());
+            }
+        }
         Ok(Initialized {
             declaration,
             files,
             docs,
             heads,
+            commit,
+            ledger: ports.append().dir(),
+            sharing,
         })
     }
 }

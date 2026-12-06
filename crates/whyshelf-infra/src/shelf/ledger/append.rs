@@ -17,6 +17,11 @@ impl LedgerAppend for JsonLedger {
         self.file_of(record).unwrap_or_else(|_| self.rel.clone())
     }
 
+    /// The directory as the project names it (`.whyshelf/ledger`).
+    fn dir(&self) -> RelPath {
+        self.rel.clone()
+    }
+
     /// The record is written to a new file by `create_new` (with the
     /// directory made first): whole, or removed, and not put on disk, which is
     /// [`FileSync::persist`]'s, for every record of a run at once.

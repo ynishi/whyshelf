@@ -1,11 +1,13 @@
 //! The answer of `init`: the declaration and the files and documents written beside
-//! it, and the commands to run next.
+//! it, what to commit, what the version control leaves out, and the commands to run
+//! next; and the lines it writes on stderr beside it ([`init_warnings`]).
 
 use schemars::JsonSchema;
 use serde::Serialize;
 use whyshelf_core::app::shelf::Initialized;
 
 use super::NextRoot;
+use super::check::{IgnoredOut, ignored_out};
 
 /// The answer of `init`: what was written, and what to run next.
 #[derive(Debug, Serialize, JsonSchema)]
@@ -19,6 +21,17 @@ pub struct InitOut {
     /// The documents made beside it, in the order they were written; none for
     /// the template `minimal`.
     pub documents: Vec<InitDocOut>,
+    /// The files init wrote, to be committed: the declaration, the other files and
+    /// the documents, relative to the project root, in the order they were written,
+    /// each once.
+    pub commit: Vec<String>,
+    /// The ledger's directory, relative to the project root: the records `judge`
+    /// writes go there, and each is to be committed.
+    pub ledger: String,
+    /// What the version control leaves out of a clone, as `check` answers it, asked
+    /// before anything was written; each entry is also written on stderr. It changes
+    /// no exit.
+    pub ignored: IgnoredOut,
     /// The commands to run next, in order, as they are typed: `check`, `map`, the
     /// approval of the documents it made (or a first document of its book), and
     /// last `guide project`, the section a project puts in its own guide; each
@@ -59,6 +72,20 @@ pub fn initialized(done: &Initialized, book: Option<&str>, root: NextRoot<'_>) -
                 path: d.file.to_string(),
             })
             .collect(),
+        commit: done.commit.iter().map(ToString::to_string).collect(),
+        ledger: done.ledger.to_string(),
+        ignored: ignored_out(&done.sharing),
         next,
     }
+}
+
+/// The lines `init` writes on stderr: one per part the version control leaves out, in
+/// the order of `ignored.faults`, each `warning: <detail>`. They change no exit: the
+/// files are written, and the rule or the link is for the person to mend.
+pub fn init_warnings(done: &Initialized) -> Vec<String> {
+    done.sharing
+        .unshared()
+        .iter()
+        .map(|unshared| format!("warning: {unshared}"))
+        .collect()
 }

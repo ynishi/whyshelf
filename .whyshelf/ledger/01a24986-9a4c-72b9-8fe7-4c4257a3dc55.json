@@ -1,0 +1,14 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796529882327,
+  "book": "verification",
+  "id": "01a24986-9a4c-72b9-8fe7-4c4257a3dc55",
+  "kind": "exempt",
+  "link": "cases",
+  "reason": "The adapter of what version control leaves out (infra/shelf/sharing.rs) holds no test: its tests are in sharing_tests.rs, which V-177 names, and rust-test cannot list it whole for the derive of thiserror's Error on its error, which it does not expand; the exemption stands only while no test is found in it (DEC-112)",
+  "subject": {
+    "name": "crates/whyshelf-infra/src/shelf/sharing.rs",
+    "space": "file"
+  },
+  "v": 1
+}
