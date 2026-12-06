@@ -34,6 +34,16 @@ make possible, written apart from the means its text proposes (DEC-87).
 | `refactor`    | behaviour unchanged                                  |
 | `chore`       | production code untouched — CI, tests, tooling, docs |
 
+### A way past the gate
+
+A change that could pass `whyshelf gate` while an approval no longer holds is
+reported as a new entry of `ENTRIES` in
+`crates/whyshelf-cli/tests/gate_scenarios.rs`, the one list of those ways. Add
+the entry first, with the answer the gate should give, so that its test fails;
+then close it. A way the project leaves open is an entry that passes, with the
+decision that says why. Rewrite the site's files with
+`WHYSHELF_BLESS_DOC_LISTS=1 cargo test -p whyshelf-cli --test gate_scenarios`.
+
 ## Branches
 
 Never work on `main`. One branch per issue, cut from `origin/main` after a fetch

@@ -170,9 +170,10 @@ site-build $base_url="": (site-tools-check "hugo")
         hugo --gc --minify
     fi
 
-# Vale on the site's pages and on the writing rules.
+# Vale on the site's pages and on the writing rules,
+# and the words of the ways past the gate, which the site shows from the list's data.
 site-lint: (site-tools-check "vale")
-    cd site && vale sync && vale content WRITING.md
+    cd site && vale sync && vale content WRITING.md ../crates/whyshelf-cli/tests/gate/scenarios.md
 
 # The site's gate: it builds, and its words pass Vale.
 site-check: site-build site-lint
@@ -183,12 +184,13 @@ site-check: site-build site-lint
 # the job `changes` of the workflow `check` and `pre-push` both ask this recipe.
 # `check` runs unless every changed file is in `skip`; `site-check` runs unless
 # no changed file is in `site_files`. An empty base, a base that cannot be
-# read or an empty change runs both.
+# read or an empty change runs both. The site reads the list's data and Vale its
+# words under crates/whyshelf-cli/tests/gate/.
 changes $base="":
     #!/usr/bin/env bash
     set -euo pipefail
     skip='^(\.claude/|docs/|site/|AGENTS\.md$|CHANGELOG\.md$|CONTRIBUTING\.md$|LICENSE-APACHE$|LICENSE-MIT$|PUBLIC_DEVELOPMENT\.md$|README\.md$|SECURITY\.md$)'
-    site_files='^(site/|Justfile$|\.github/workflows/|\.github/actions/)'
+    site_files='^(site/|crates/whyshelf-cli/tests/gate/|Justfile$|\.github/workflows/|\.github/actions/)'
     code=true
     site=true
     changed=''

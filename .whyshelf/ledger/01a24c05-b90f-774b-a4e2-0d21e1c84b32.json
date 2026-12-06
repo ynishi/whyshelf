@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796571763711,
+  "expires": null,
+  "frame": [],
+  "id": "01a24c05-b90f-774b-a4e2-0d21e1c84b32",
+  "kind": "decision",
+  "reason": "After the independent design review and code review of #268 and the run of the tests: these documents say the list of the ways past the gate, each run through the gate with its answer, and the page made from it; the test file they name passes",
+  "revision": "0b0218eec9075777a8b9714d7ecf65c7def31e66",
+  "seen": "sha256:444c5ba3e34d809dc8eeb4710f028af2255c6b076f5effbb13a9a248f1143332",
+  "seen_address": "958ecd5236a620da6ac5a5b5dfbab31bf8e1f8fd",
+  "subject": "01a24bbd-ac42-775d-b09c-63652fdd6178",
+  "v": 1,
+  "verb": "approve"
+}

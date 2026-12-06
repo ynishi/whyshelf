@@ -167,6 +167,8 @@ Run it on pull requests as well as on the main branch, on the result of merging 
 
 Where `.whyshelf/commits.toml` is there, the runs on a push to the main branch and in a merge queue are for a project that merges or rebases. A project that lands by squashing runs the gate on the result of merging the pull request only, and requires a branch to be up to date before it is merged. When the main branch and a pull request both changed `commits.toml`, no commit wrote the result of their merge: rebase the pull request onto the main branch. `whyshelf guide commits | jq -r .text` says the map, what it protects, and what to do when it fails.
 
+Each known way a change could pass this gate, and whether it is closed or left open by a decision, is an entry of one list in `crates/whyshelf-cli/tests/gate_scenarios.rs`: `just check` runs `whyshelf gate` on each, and the site shows the list on the page Ways past the gate.
+
 ## whyshelf's own books
 
 The findings, requirements, decisions and verifications of whyshelf itself are books under `books/`, approved in `.whyshelf/ledger/`. `just check` builds the docs and runs the gate above on them. `whyshelf status` lists them.

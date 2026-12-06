@@ -1,0 +1,40 @@
+{{- /*
+  The known ways a change could pass the gate, as a table. The data is made from
+  the list ENTRIES in crates/whyshelf-cli/tests/gate_scenarios.rs, whose test
+  checks every entry, and is mounted at data/gate in hugo.yaml. Each word is shown
+  as the data writes it. The build fails when the data is missing, or when the
+  menu in hugo.yaml has no address of GitHub, so no row and no link is lost.
+*/ -}}
+{{- $data := site.Data.gate.scenarios -}}
+{{- if not $data -}}
+  {{- errorf "gate-scenarios: no data at data/gate/scenarios.json; see the mount in hugo.yaml (used in %s)" .Position -}}
+{{- end -}}
+{{- $github := "" -}}
+{{- range site.Menus.main -}}
+  {{- if eq .Identifier "github" -}}{{- $github = .URL -}}{{- end -}}
+{{- end -}}
+{{- if not $github -}}
+  {{- errorf "gate-scenarios: hugo.yaml has no main menu entry with the identifier %q and a url (used in %s)" "github" .Position -}}
+{{- end -}}
+<table>
+  <thead>
+    <tr>
+      <th>Change</th>
+      <th>Answer</th>
+      <th>Parts that fail</th>
+      <th>Why</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{- range $data.entries }}
+    <tr>
+      <td>{{ .change | markdownify }}</td>
+      <td>{{ .answer }}</td>
+      <td>{{ range $i, $part := .caught_by }}{{ if $i }}, {{ end }}<code>{{ $part }}</code>{{ end }}</td>
+      <td><a href="{{ $github }}/blob/main/books/decision/{{ .decision }}.md">{{ .decision }}</a>
+        {{- with .issue }} (<a href="{{ $github }}/issues/{{ strings.TrimPrefix "#" . }}">{{ . }}</a>){{ end }}
+        {{- with .note }}<br>{{ . | markdownify }}{{ end }}</td>
+    </tr>
+    {{- end }}
+  </tbody>
+</table>
