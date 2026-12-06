@@ -226,12 +226,12 @@ async fn a_listing_is_not_all_where_something_may_make_a_test() {
         (
             "base.py",
             vec!["base.py::TestA::test_a"],
-            "`class TestA ( Base )` at 1:1 may make a test, and the file is read, not run",
+            "`class TestA ( Base )` at 1:1 may make a test, as a base is bound to nothing on the module level, and the file is read, not run",
         ),
         (
             "maybe.py",
             vec!["maybe.py::Cart::test_a"],
-            "`class Cart ( Base )` at 1:1 may make a test, and the file is read, not run",
+            "`class Cart ( Base )` at 1:1 may make a test, as a base is bound to nothing on the module level, and the file is read, not run",
         ),
         (
             "meta.py",
@@ -395,7 +395,10 @@ fn a_file_that_could_not_be_read_is_told_in_the_words_of_this_adapter() {
             "the reading of t/a.py stopped: gone",
         ),
     ] {
-        assert_eq!(PyTexts.unread_why(&path, &fault).as_str(), why);
+        assert_eq!(
+            PyTexts { bases: BASES }.unread_why(&path, &fault).as_str(),
+            why
+        );
     }
 }
 
@@ -447,4 +450,115 @@ async fn a_test_listed_lives_where_the_file_it_is_listed_of_is_placed() {
     let placed = space.places(Side::After, &listed).await.unwrap();
     assert_eq!(placed.len(), 1);
     assert!(placed.values().all(|p| matches!(p, Placement::Only(_))));
+}
+
+/// A base of the project that reaches a test case and adds nothing.
+const APP: &str = "import unittest\n\n\nclass AppCase(unittest.TestCase):\n    pass\n";
+
+/// A class built on [`APP`], imported from `support`.
+const RUN_APP: &str = "from support import AppCase\n\n\nclass RunAppTest(AppCase):\n    def test_runs(self):\n        pass\n";
+
+#[tokio::test]
+async fn a_listing_stops_before_a_file_whose_bases_pass_the_bytes_left() {
+    let a = "def test_a():\n    pass\n";
+    let support = format!("{APP}# {}\n", "x".repeat(400));
+    let Some(dir) = in_git(&[
+        ("a.py", a),
+        ("b.py", RUN_APP),
+        ("support.py", support.as_str()),
+    ])
+    .await
+    else {
+        return;
+    };
+    let read = u64::try_from(a.len() + RUN_APP.len()).unwrap();
+    // The two files fit, and the module the bases of the second are read from does
+    // not.
+    let space = PyTestSpace::new(dir.path().to_path_buf()).with_limits(ScanLimits {
+        total_bytes: read + 10,
+        ..ScanLimits::default()
+    });
+    let listing = listing_of(&space, &["*.py"]).await;
+    let NameListing::Some { found, why } = &listing else {
+        panic!("{listing:?}");
+    };
+    assert_eq!(found, &names(&["a.py::test_a"]));
+    assert!(
+        why.as_str().starts_with(&format!(
+            "the listing stops after reading 1 file(s) of {read} bytes in all"
+        )),
+        "{why}"
+    );
+}
+
+#[tokio::test]
+async fn a_part_becomes_whole_when_its_only_maker_was_a_base_that_reaches_test_case() {
+    let Some(dir) = in_git(&[
+        ("tests/support.py", APP),
+        ("tests/mixins.py", "class Mixin:\n    pass\n"),
+        ("tests/test_app.py", RUN_APP),
+        (
+            "tests/test_d.py",
+            "import unittest\n\nfrom mixins import Mixin\n\n\nclass DTest(unittest.TestCase, Mixin):\n    def test_a(self):\n        pass\n",
+        ),
+        (
+            "tests/test_unread.py",
+            "import unittest\n\nfrom bad import Mixin\n\n\nclass DTest(unittest.TestCase, Mixin):\n    def test_a(self):\n        pass\n",
+        ),
+    ])
+    .await
+    else {
+        return;
+    };
+    tokio::fs::write(dir.path().join("tests/bad.py"), [0x64u8, 0xff, 0x0a])
+        .await
+        .unwrap();
+    let space = PyTestSpace::new(dir.path().to_path_buf());
+    // The one maker of each was a base: the bases add nothing, and the file is whole.
+    assert_eq!(
+        listing_of(&space, &["tests/test_app.py"]).await,
+        NameListing::All(names(&["tests/test_app.py::RunAppTest::test_runs"]))
+    );
+    assert_eq!(
+        listing_of(&space, &["tests/test_d.py"]).await,
+        NameListing::All(names(&["tests/test_d.py::DTest::test_a"]))
+    );
+    // A file whole without its bases stays whole.
+    assert_eq!(
+        listing_of(&space, &["tests/support.py"]).await,
+        NameListing::All(BTreeSet::new())
+    );
+    // A base that cannot be read leaves the file the part it was, with why.
+    let listing = listing_of(&space, &["tests/test_unread.py"]).await;
+    let (read, why) = one_part(&listing, "tests/test_unread.py");
+    assert_eq!(
+        read,
+        PartRead::Found(names(&["tests/test_unread.py::DTest::test_a"]))
+    );
+    assert!(
+        why.contains("tests/bad.py is not UTF-8, so it is no Python source read here"),
+        "{why}"
+    );
+}
+
+#[test]
+fn a_walk_that_does_not_settle_is_a_part_with_py_tests_why() {
+    let path: RelPath = "tests/test_app.py".parse().unwrap();
+    let Step::Reads { pending, .. } = (PyTexts { bases: BASES }).tests_of(&path, RUN_APP) else {
+        panic!("the walk asks for the files of its bases");
+    };
+    let Ok(FileTests::MayHoldMore { found, why }) = pending.unsettled() else {
+        panic!("a walk given up is a part");
+    };
+    assert_eq!(
+        why.as_str(),
+        "`class RunAppTest ( AppCase )` at 4:1 may make a test, as the reading of the bases did not settle, and the file is read, not run"
+    );
+    assert!(
+        matches!(
+            found.as_slice(),
+            [ListedTest::Named(name)] if *name == n("tests/test_app.py::RunAppTest::test_runs")
+        ),
+        "the test found is listed in the part"
+    );
 }

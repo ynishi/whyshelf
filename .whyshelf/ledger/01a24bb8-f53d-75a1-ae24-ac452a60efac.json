@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796566735076,
+  "expires": null,
+  "frame": [
+    {
+      "address": "b9f9e56f4caeba0fa6ab50648eb3a1986c97c42a",
+      "hash": "sha256:da4400e50c4645fbb1ed3c9028302053e58da039407d2a8e91d092ebc33f2f00",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "27"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1cad2-34df-74f6-b9c7-64f09ffc1dd4"
+    },
+    {
+      "address": "da6f779c4b17bcbcc3a61c9245763f6edb1eee96",
+      "hash": "sha256:b46560fec898e7deffa76683965adb2424fe4687ace26c296ce6a2d0bbf2a4a2",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "40"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1fbcb-ad29-72b5-abcc-3f913aa58d51"
+    }
+  ],
+  "id": "01a24bb8-f53d-75a1-ae24-ac452a60efac",
+  "kind": "decision",
+  "reason": "After the independent design review (passed at the fourth version of the design) and the code review of #262: the decisions say what the code now does. The bases of a class are followed through the modules of the project within bounds, a class is only promoted, every case that cannot be told is said with its cause, no answer that a pin can hold changes for an unchanged content, and an adapter reads other files only through the listing's one reader. The table of cases was checked row by row against the code, and the tests of each row pass",
+  "revision": "c52aa4e7b968128b0ffbcd9b5852f1818602aaae",
+  "seen": "sha256:fe1c4fb426feac88239f62f48ac13830c6536b58988f600648028bd8e38953e4",
+  "seen_address": "b580cc628d5744d83e80911c1619f7598fc8d4f7",
+  "subject": "01a24c80-5e12-7a03-9c03-3b4c5d6e7f03",
+  "v": 1,
+  "verb": "approve"
+}

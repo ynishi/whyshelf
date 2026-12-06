@@ -13,35 +13,50 @@ use super::*;
 
 /// An adapter whose text says what it holds, a line each: `test NAME` is a test of the
 /// name `<file>::NAME`, `unwritable` a test that has no name, `more` that the file may
-/// hold more, and `fail` that the text cannot be walked.
+/// hold more, and `fail` that the text cannot be walked. It asks for no other file.
 #[derive(Debug, Clone, Copy)]
 struct Fake;
 
-impl TestsOfText for Fake {
-    fn tests_of(&self, path: &RelPath, text: &str) -> Result<FileTests, NonBlank> {
-        if text.lines().any(|line| line == "fail") {
-            return Err(said(format!("fake cannot walk {path}")));
-        }
-        let found = text
-            .lines()
-            .filter_map(|line| {
-                if line == "unwritable" {
-                    Some(ListedTest::Unwritable)
-                } else {
-                    line.strip_prefix("test ").map(|name| {
-                        ListedTest::Named(ArtifactName::new(&format!("{path}::{name}")).unwrap())
-                    })
-                }
-            })
-            .collect();
-        Ok(if text.lines().any(|line| line == "more") {
-            FileTests::MayHoldMore {
-                found,
-                why: said(format!("fake: {path} may hold more")),
+/// What the text of a file of [`Fake`] holds.
+fn fake_tests(path: &RelPath, text: &str) -> Result<FileTests, NonBlank> {
+    if text.lines().any(|line| line == "fail") {
+        return Err(said(format!("fake cannot walk {path}")));
+    }
+    let found = text
+        .lines()
+        .filter_map(|line| {
+            if line == "unwritable" {
+                Some(ListedTest::Unwritable)
+            } else {
+                line.strip_prefix("test ").map(|name| {
+                    ListedTest::Named(ArtifactName::new(&format!("{path}::{name}")).unwrap())
+                })
             }
-        } else {
-            FileTests::Whole(found)
         })
+        .collect();
+    Ok(if text.lines().any(|line| line == "more") {
+        FileTests::MayHoldMore {
+            found,
+            why: said(format!("fake: {path} may hold more")),
+        }
+    } else {
+        FileTests::Whole(found)
+    })
+}
+
+impl TestsOfText for Fake {
+    type Pending = Never;
+
+    fn tests_of(&self, path: &RelPath, text: &str) -> Step<Never> {
+        Step::Done(fake_tests(path, text))
+    }
+
+    fn resume(&self, pending: Never, _: Reached) -> Step<Never> {
+        match pending {}
+    }
+
+    fn walk_bounds(&self) -> WalkBounds {
+        WalkBounds::NONE
     }
 
     fn unread_why(&self, path: &RelPath, fault: &ReadFault) -> NonBlank {
@@ -290,4 +305,271 @@ async fn a_test_that_has_no_name_is_counted_and_a_name_listed_twice_is_one() {
         why.as_str(),
         "2 test(s) whose name cannot be written as a name of the space"
     );
+}
+
+/// An adapter whose text says what it holds and what other files it reads, a line
+/// each: `test NAME` is a test of the name `<file>::NAME`, and `read PATH` a file it
+/// asks for before it answers.
+#[derive(Debug, Clone, Copy)]
+struct Reader;
+
+/// A walk of [`Reader`] waiting for the files it asked for: the names it found.
+struct ReadPending {
+    names: Vec<String>,
+}
+
+impl Unsettle for ReadPending {
+    type Answer = Result<FileTests, NonBlank>;
+
+    fn unsettled(self) -> Self::Answer {
+        Err(said("reader: the walk did not settle".to_owned()))
+    }
+}
+
+/// The names `names`, every test of a file.
+fn whole(names: &[String]) -> FileTests {
+    FileTests::Whole(
+        names
+            .iter()
+            .map(|name| ListedTest::Named(n(name)))
+            .collect(),
+    )
+}
+
+impl TestsOfText for Reader {
+    type Pending = ReadPending;
+
+    fn tests_of(&self, path: &RelPath, text: &str) -> Step<ReadPending> {
+        let names: Vec<String> = text
+            .lines()
+            .filter_map(|line| line.strip_prefix("test "))
+            .map(|name| format!("{path}::{name}"))
+            .collect();
+        let reads: Vec<RelPath> = text
+            .lines()
+            .filter_map(|line| line.strip_prefix("read "))
+            .map(|at| at.parse().unwrap())
+            .collect();
+        match NonEmptyVec::from_vec(reads) {
+            Ok(paths) => Step::Reads {
+                paths,
+                pending: ReadPending { names },
+            },
+            Err(_) => Step::Done(Ok(whole(&names))),
+        }
+    }
+
+    fn resume(&self, pending: ReadPending, _: Reached) -> Step<ReadPending> {
+        Step::Done(Ok(whole(&pending.names)))
+    }
+
+    fn walk_bounds(&self) -> WalkBounds {
+        WalkBounds {
+            fetches: 8,
+            bytes: 1024,
+        }
+    }
+
+    fn unread_why(&self, path: &RelPath, _: &ReadFault) -> NonBlank {
+        said(format!("reader: {path} is not read"))
+    }
+}
+
+async fn read_listing(lister: &Lister, tree: &ProjectTree) -> NameListing {
+    list_tests::<_, Failed>(lister, tree, Side::After, &select(&["**"]), ".t", &Reader)
+        .await
+        .unwrap()
+        .answer
+}
+
+#[tokio::test]
+async fn the_bytes_in_all_are_counted_once_in_the_reader() {
+    // `a.t` and `b.t` are 20 bytes each, `c.t` 11, and the file both read 11.
+    let Some(dir) = in_git(&[
+        ("a.t", b"read m.mod\ntest one\n"),
+        ("b.t", b"read m.mod\ntest two\n"),
+        ("c.t", b"test three\n"),
+        ("m.mod", b"0123456789\n"),
+    ])
+    .await
+    else {
+        return;
+    };
+    let (base, tree) = lister(dir.path());
+    assert_eq!(
+        read_listing(&base, &tree).await,
+        NameListing::All(names(&["a.t::one", "b.t::two", "c.t::three"]))
+    );
+    // The file both read is counted once: 20, 11 and 20.
+    let files = base.clone().with_limits(ScanLimits {
+        files: 2,
+        ..ScanLimits::default()
+    });
+    let listing = read_listing(&files, &tree).await;
+    let NameListing::Some { found, why } = &listing else {
+        panic!("{listing:?}");
+    };
+    assert_eq!(found, &names(&["a.t::one", "b.t::two"]));
+    assert!(
+        why.as_str()
+            .starts_with("the listing stops after reading 2 file(s) of 51 bytes in all"),
+        "{why}"
+    );
+    // A file past the bytes left stops the listing as before, the bytes of the file
+    // read for the walk among those read.
+    let bytes = base.clone().with_limits(ScanLimits {
+        total_bytes: 50,
+        ..ScanLimits::default()
+    });
+    let listing = read_listing(&bytes, &tree).await;
+    let NameListing::Some { found, why } = &listing else {
+        panic!("{listing:?}");
+    };
+    assert_eq!(found, &names(&["a.t::one"]));
+    assert!(
+        why.as_str()
+            .starts_with("the listing stops after reading 1 file(s) of 31 bytes in all"),
+        "{why}"
+    );
+    // A file a walk asks for past the bytes left stops the listing before the file
+    // walked, in the same words.
+    let walked = base.with_limits(ScanLimits {
+        total_bytes: 25,
+        ..ScanLimits::default()
+    });
+    let listing = read_listing(&walked, &tree).await;
+    let NameListing::Some { found, why } = &listing else {
+        panic!("{listing:?}");
+    };
+    assert!(found.is_empty(), "{found:?}");
+    assert!(
+        why.as_str()
+            .starts_with("the listing stops after reading 0 file(s) of 20 bytes in all"),
+        "{why}"
+    );
+}
+
+#[tokio::test]
+async fn an_adapter_that_reaches_nothing_lists_as_before() {
+    // `Fake` asks for no other file: its walk is never pending, and the listing reads
+    // and counts the files taken alone.
+    assert_eq!(Fake.walk_bounds(), WalkBounds::NONE);
+    let Some(dir) = in_git(&[("a.t", b"test one\n"), ("b.t", b"test two\n")]).await else {
+        return;
+    };
+    let (base, tree) = lister(dir.path());
+    assert_eq!(
+        list(&base, &tree, &["**"]).await.unwrap(),
+        NameListing::All(names(&["a.t::one", "b.t::two"]))
+    );
+    let bound = base.with_limits(ScanLimits {
+        total_bytes: 12,
+        ..ScanLimits::default()
+    });
+    let listing = list(&bound, &tree, &["**"]).await.unwrap();
+    let NameListing::Some { found, why } = &listing else {
+        panic!("{listing:?}");
+    };
+    assert_eq!(found, &names(&["a.t::one"]));
+    assert!(
+        why.as_str()
+            .starts_with("the listing stops after reading 1 file(s) of 9 bytes in all"),
+        "{why}"
+    );
+}
+
+/// A walk that asks for one path each round, the same one or a new one, and counts
+/// how often it was resumed; when `done_on_past`, it answers once every path it was
+/// given is past the bound.
+struct Walk {
+    resumed: usize,
+    new_each_round: bool,
+    done_on_past: bool,
+}
+
+impl Unsettle for Walk {
+    type Answer = (usize, &'static str);
+
+    fn unsettled(self) -> Self::Answer {
+        (self.resumed, "unsettled")
+    }
+}
+
+/// The next round of `walk`.
+fn asks(walk: Walk) -> Step<Walk> {
+    let path = if walk.new_each_round {
+        format!("f{}.t", walk.resumed)
+    } else {
+        "a.t".to_owned()
+    };
+    Step::Reads {
+        paths: NonEmptyVec::new(path.parse().unwrap(), Vec::new()),
+        pending: walk,
+    }
+}
+
+/// `walk`, resumed with `read`.
+fn resumed(mut walk: Walk, read: Reached) -> Step<Walk> {
+    walk.resumed += 1;
+    let past = read
+        .0
+        .iter()
+        .all(|(_, fetched)| matches!(fetched, Fetched::PastBound(_)));
+    if past && walk.done_on_past {
+        return Step::Done((walk.resumed, "done"));
+    }
+    asks(walk)
+}
+
+/// What the asking of `walk` comes to, over an empty tree, held to 128 paths.
+async fn settled(walk: Walk) -> Settled<(usize, &'static str)> {
+    let dir = tempfile::tempdir().unwrap();
+    let tree = ProjectTree::files(FileStates::new(dir.path().to_path_buf()));
+    let mut sources = Sources::for_ask(&tree, Side::After, 1024);
+    let mut budget = WalkBudget::new(WalkBounds {
+        fetches: 128,
+        bytes: 1024,
+    });
+    settle(&mut sources, &mut budget, asks(walk), resumed).await
+}
+
+#[tokio::test]
+async fn settle_ends_by_itself_when_an_adapter_asks_for_nothing_new() {
+    // The same path again: the second round names nothing new, its path is given past
+    // the bound, the walk is resumed once, and still asking it is given up.
+    let Settled::Done(again) = settled(Walk {
+        resumed: 0,
+        new_each_round: false,
+        done_on_past: false,
+    })
+    .await
+    else {
+        panic!("the asking ends");
+    };
+    assert_eq!(again, (2, "unsettled"));
+    // A new path each round: the round after the bound of paths ends it the same way.
+    let Settled::Done(new) = settled(Walk {
+        resumed: 0,
+        new_each_round: true,
+        done_on_past: false,
+    })
+    .await
+    else {
+        panic!("the asking ends");
+    };
+    assert_eq!(new, (129, "unsettled"));
+}
+
+#[tokio::test]
+async fn receiving_past_bound_in_the_129th_round_ends_as_done() {
+    let Settled::Done(done) = settled(Walk {
+        resumed: 0,
+        new_each_round: true,
+        done_on_past: true,
+    })
+    .await
+    else {
+        panic!("the asking ends");
+    };
+    assert_eq!(done, (129, "done"));
 }

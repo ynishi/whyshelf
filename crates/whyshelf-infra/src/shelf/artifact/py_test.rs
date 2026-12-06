@@ -4,7 +4,7 @@
 //!
 //! | what | what it does | with |
 //! |---|---|---|
-//! | [`PyTestSpace::resolve`] | reads each file named, by the rules of the space `file`, lexes it once with the lexer of this module, indexes its levels once, and finds each test named in the index; the text of a test is what is compared | [`file`](mod@file) |
+//! | [`PyTestSpace::resolve`] | reads each file named, by the rules of the space `file`, lexes it once with the lexer of this module, indexes its levels once, reads the bases of its classes through the modules of the project where what they are may change an answer (bounded), and finds each test named in the index; the text of a test is what is compared | [`file`](mod@file) |
 //! | [`PyTestSpace::current`] | the text of a named test now | the same |
 //! | [`presets`] | the preset `py-test`: the space, `compare = "bytes"`, `means = "depends"` | values |
 //! | the listing | the tests of the `.py` files a selection takes, through the one listing of the spaces of tests | `test_listing` |
@@ -19,6 +19,8 @@
 //!          ├─ does not lex, or nests too deep ──► cannot tell
 //!          └─ indexed once: the module body, and the body of each class read as a test
 //!             class, with the blocks of their compound statements
+//!               ├─ the bases of a class whose role or header they may change, read
+//!               │  through the modules of the project (bounded) ──► promote only
 //!               ├─ found: the decorators, the `def` and the suite ──► there (its text)
 //!               ├─ not found, and something on the way may make it ──► cannot tell
 //!               └─ not found ──► absent
@@ -113,7 +115,7 @@
 //! | `python_classes = Test` (a prefix) | a `class` whose name starts with [`CLASS_PREFIX`] on a level; its body is a level; classes nest | the default |
 //! | a class with `__init__` or `__new__` is skipped | its own `def __init__` or `def __new__`, with no trusted `TestCase` base, makes it no test class: a name through it is absent | the default |
 //! | `@staticmethod` and `@classmethod` methods are collected | a `test*` method stays a test under them | the default |
-//! | `unittest.TestCase` subclasses are collected whatever their name | a class with a base of [`TRUSTED_BASES`] (`unittest.TestCase`, `unittest.IsolatedAsyncioTestCase`, or `TestCase` and `IsolatedAsyncioTestCase` bound by `from unittest import …`, on the module level) is a test class | a spelling alone is not trusted |
+//! | `unittest.TestCase` subclasses are collected whatever their name | a class with a base of [`TRUSTED_BASES`] (`unittest.TestCase`, `unittest.IsolatedAsyncioTestCase`, or `TestCase` and `IsolatedAsyncioTestCase` bound by `from unittest import …`, on the module level) is a test class; so is a class with `test*` methods whose bases reach one through the classes of the project and add nothing ("The bases of a class") | a spelling alone is not trusted |
 //! | `__test__ = False` | on a level, it makes nothing a test there; `True` changes nothing; any other value may make or unmake tests | it can be told when literal |
 //!
 //! A *level* is the module body or the body of a test class, together with the
@@ -148,8 +150,9 @@
 //!   are harmless, and `sys.modules[__name__].__dict__["test_x"] = f`,
 //!   `setattr(sys.modules[__name__], "test_y", f)`, `globals()["test_z"] = f` and
 //!   `vars()[n] = f` may make tests;
-//! - for a test class on the way: a base that is not trusted, a decorator on the class,
-//!   a `metaclass=` keyword, a `__test__` that is no literal, or a chain store in its
+//! - for a test class on the way: a base that is not trusted, unless its bases are read
+//!   and add nothing ("The bases of a class"), a decorator on the class, a
+//!   `metaclass=` keyword, a `__test__` that is no literal, or a chain store in its
 //!   body. A base of `object` adds nothing, and is no such base; the bases of a generic
 //!   class are read after its parameters (`class TestBox[T](Base):`).
 //!
@@ -159,9 +162,58 @@
 //! in the part.
 //!
 //! The reason names the first statement that may make the test with its line and
-//! column, and how many more there are. Calls inside an expression (`x = f()`), inside
+//! column, and how many more there are; when that is the header of a class whose bases
+//! were read, it says what they came to. Calls inside an expression (`x = f()`), inside
 //! a function body, or in a decorator do not count: a helper that makes tests is seen
 //! where it is called on a level, not where it is defined.
+//!
+//! # The bases of a class
+//!
+//! The bases of a class are read only where what they are may change an answer: a
+//! class on a level that is read, read as a test class or as one that may be without
+//! them, with a base that is neither trusted nor `object`. Its other bases are trusted
+//! by the rule above. What they come to only promotes, so nothing that is there or
+//! absent without them changes, and no file a listing lists whole becomes a part:
+//!
+//! | the class | without its bases | they reach a test case and add nothing | they reach none and add nothing | otherwise |
+//! |---|---|---|---|---|
+//! | `__test__ = False` in its body | no test class | not read | not read | not read |
+//! | a trusted base, or a name that starts with `Test` and no `__init__` or `__new__` | a test class, its header may make a test | a test class | a test class | a test class, its header may make a test |
+//! | a name that starts with `Test`, an `__init__` or `__new__`, no trusted base | no test class | not read | not read | not read |
+//! | another name, `test*` methods | may be one, its header may make a test | a test class | may be one, its header may make a test | may be one, its header may make a test |
+//! | another name, no `test*` method | no test class | not read | not read | not read |
+//!
+//! A base is followed through the classes of the same file and the modules of the
+//! project it is imported from, by the module level of each file it reaches:
+//!
+//! - a name is followed when the module level binds it once, by `class` or an import:
+//!   `from a.b import C [as D]`, `import a.b` and then `a.b.C`, `import a.b as m` and
+//!   then `m.C`, `from a import b` and then `b.C` (the name `b` of the package `a`, or
+//!   its module `a.b`), a relative import, and a name an `__init__.py` imports from
+//!   another module and so hands on;
+//! - an absolute module `a.b` is the file `a/b.py` or `a/b/__init__.py` under the
+//!   basedir of the test file (the first directory upward from its own that holds no
+//!   `__init__.py`) or under the root of the project; a relative one is found from the
+//!   directory of the file that imports it;
+//! - a base reaches a test case when one of its bases is trusted by the rule above, in
+//!   its own file, and its verdict is a test case when one of the bases followed
+//!   reaches one; the classes read on the way add a test when one of them has a
+//!   `test*` function, a class in its body (pytest collects a test class nested in a
+//!   base), a statement that may make a test, a decorator, a `metaclass=` or a
+//!   `__test__` that is no literal, and a class read with `__test__ = False` is never
+//!   promoted.
+//!
+//! A base cannot be told, and the header of its class may make a test, with why, when
+//! it is no name (a call, a subscript); when its name is bound more than once, or
+//! otherwise than by `class` or an import, or by nothing (beside `from … import *` or
+//! not); when the body of the class just around a nested class binds it; when its
+//! module is no file of the project, is more than one, is above the root, or cannot be
+//! read as Python; when it goes more than [`MAX_BASE_HOPS`] steps deep or comes back to
+//! itself; and when the walk of the test file would ask for more than
+//! [`MAX_BASE_FETCHES`] files or use more than [`MAX_BASE_BYTES`] bytes of them. The
+//! bounds are of each test file alone, so what a class comes to never depends on the
+//! other files read beside it; a listing counts the bytes of the modules among its
+//! bytes in all, so it may stop before a file whose bases would pass them.
 //!
 //! # Listing the names of a selection
 //!
@@ -208,14 +260,15 @@
 //! # Where it reads
 //!
 //! The files under the root of the project, by the rules of the space `file` (through
-//! a symbolic link only while it stays inside the root). It declares no build
-//! directory, and runs no program.
+//! a symbolic link only while it stays inside the root): the file of tests, and the
+//! modules of the project the bases of its classes are imported from, each read once
+//! for an ask or a listing. It declares no build directory, and runs no program.
 //!
 //! # What it stands on
 //!
 //! The file of tests a name names, read by the rules of the space `file`: a source,
-//! read as it is. It reads nothing derived from it, so there is nothing to hold
-//! against it.
+//! read as it is. The modules its bases are read from are sources too, read the same
+//! way. It reads nothing derived from them, so there is nothing to hold against them.
 //!
 //! # Where a name lives
 //!
@@ -226,6 +279,12 @@
 //! kind of file that cannot be told, and a text that is not of the grammar place it
 //! nowhere ([`Placement::Unplaced`]), with the reason `resolve` gives.
 //!
+//! The modules the bases of its class are read from are no place of it: they hold none
+//! of its text, and a test found is found whatever they are, so an edit of them alone
+//! makes no approval stale or broken. What they may change is whether a test not found
+//! is absent or cannot be told, and a test that cannot be told is no answer an approval
+//! stands on.
+//!
 //! # Known limits
 //!
 //! - The text is the test alone. An edit of a fixture (`conftest.py`), a helper, an
@@ -235,8 +294,22 @@
 //! - Parameter ids are not names; a parametrized test is named by its function.
 //! - The configuration of pytest is not read (above): a project that collects other
 //!   files, prefixes or classes has tests this space reads as it reads any other.
-//! - Inheritance is not followed: a test a class takes from a base that is not
-//!   trusted cannot be told, and a listing makes the file a part.
+//! - The bases of a class only promote it ("The bases of a class"), so pytest collects
+//!   more than is read here: a class whose name starts with `Test` and that has an
+//!   `__init__` or `__new__` stays no test class though its bases reach a test case; a
+//!   class whose bases reach none, or one of whose bases holds `__test__ = False`, is
+//!   read as it is without them; a class with no `test*` function of its own stays no
+//!   test class though its bases reach a test case, and so does a test class nested in
+//!   it. Reading any of them otherwise changes what is absent, and is a raise of the
+//!   interpretation.
+//! - A test a class takes from its bases is not listed by its name: a name through the
+//!   class that is not found cannot be told, and a listing makes the file a part.
+//! - An import that binds a name starting with `Test` stays a statement that may make
+//!   a test, also when the name is a base that was read to a class of the project: a
+//!   file that imports its base under such a name stays a part, and a name not found
+//!   in it cannot be told, though its bases reach a test case and add nothing.
+//! - A module name maps to a file by the basedir of the test file and the root of the
+//!   project only; the configuration of pytest that moves either is not read.
 //! - Tests a helper makes are not followed into the helper: a test not found where a
 //!   helper is called on the way cannot be told.
 //! - The file is lexed, not parsed: one that lexes but is no valid program is read as
@@ -253,6 +326,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use whyshelf_core::app::shelf::{
     Answers, CannotSuggest, NameList, NamePlaces, NamePrefixes, NoReadBack, Side, SpaceAdapter,
@@ -271,16 +345,22 @@ use whyshelf_core::domain::shelf::store::Noticed;
 use super::super::state::ProjectTree;
 use super::super::state::StateError;
 use super::super::state::files::FileStates;
-use super::file::{self, Bounded, FileSelection, Lister};
-use super::test_listing::{FileTests, ListedTest, ReadFault, TestsOfText, list_tests, said};
+use super::file::{self, FileSelection, Lister};
+use super::test_listing::{
+    FileTests, ListedTest, Reached, ReadFault, Settled, Sources, Step, TakenFile, TestsOfText,
+    Unsettle, WalkBounds, WalkBudget, list_tests, said, settle,
+};
 
 mod index;
 mod lex;
+mod lineage;
+mod module;
 mod name;
 mod text;
 
 use index::{Found, Index, Makers};
 use lex::lex;
+use lineage::{BaseVerdict, Inherits, Lineage, Lineages};
 use name::{TestName, Wanted};
 
 /// The name of the space this adapter resolves names in.
@@ -305,6 +385,30 @@ pub const SHOWN: usize = 5;
 
 /// The most characters of a statement a reason shows.
 pub const MAKER_TEXT: usize = 80;
+
+/// The most steps the bases of one class are followed through: from a class to a base
+/// of it, and from a module to the module a name is imported from (a name an
+/// `__init__.py` hands on is one step). A base deeper than this cannot be told.
+pub const MAX_BASE_HOPS: usize = 16;
+
+/// The most files the walk of one test file asks for while it reads the bases of its
+/// classes: each path counted once, the `__init__.py` files looked for to find the
+/// basedir among them, and a file read for another walk counted again, so that what a
+/// file comes to never depends on the other files read beside it. A base past this
+/// cannot be told.
+pub const MAX_BASE_FETCHES: usize = 128;
+
+/// The most bytes of other files the walk of one test file uses while it reads the
+/// bases of its classes, counted as [`MAX_BASE_FETCHES`] counts the files. A base past
+/// this cannot be told.
+pub const MAX_BASE_BYTES: u64 = 16 * 1024 * 1024;
+
+/// The bounds of the walk of one test file: [`MAX_BASE_FETCHES`] and
+/// [`MAX_BASE_BYTES`].
+const BASES: WalkBounds = WalkBounds {
+    fetches: MAX_BASE_FETCHES,
+    bytes: MAX_BASE_BYTES,
+};
 
 /// What the name of a test function starts with (pytest's default `python_functions`).
 pub const TEST_PREFIX: &str = "test";
@@ -441,7 +545,8 @@ impl NameList for PyTestSpace {
         selection: &Selection,
     ) -> Result<Noticed<NameListing>, PyTestError> {
         self.state.reads(side)?;
-        list_tests(&self.lister, &self.state, side, selection, ".py", &PyTexts).await
+        let texts = PyTexts { bases: self.bases };
+        list_tests(&self.lister, &self.state, side, selection, ".py", &texts).await
     }
 }
 
@@ -483,15 +588,95 @@ enum Untellable {
     #[error("{0}")]
     NotLexed(String),
     #[error(
-        "{path} has no such test as written, but {by} may make one{more}, and the file is read, not run"
+        "{path} has no such test as written, but {}, and the file is read, not run",
+        .made.said("one")
     )]
-    MayBeMade {
-        path: RelPath,
-        by: String,
-        more: String,
-    },
+    MayBeMade { path: RelPath, made: MayMake },
+    /// A test found only once the bases of its classes are read: the bases only
+    /// promote (the module page, "The bases of a class"), so this is never met.
+    #[error(
+        "{0} holds the test only once the bases of its classes are read, which the reading does not expect, so its text is not told"
+    )]
+    FoundLate(RelPath),
     #[error("the reading of {path} stopped: {why}")]
     Stopped { path: RelPath, why: String },
+}
+
+/// What is said of a reading stopped for want of bytes, which an ask never runs out
+/// of.
+const NO_BYTES_LEFT: &str = "no bytes are left to read";
+
+/// What may make a test a reading did not find, by the first statement that may: the
+/// one choice of its words, for the reading of a name and for the listing alike.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum MayMake {
+    /// A statement, with its place, and how many more there are.
+    Statement { by: String, more: String },
+    /// The header of a class, with its place, kept for what its bases came to; and how
+    /// many more there are.
+    Bases {
+        class: String,
+        verdict: Box<BaseVerdict>,
+        more: String,
+    },
+}
+
+impl MayMake {
+    /// What `makers` says first.
+    fn of(makers: &Makers) -> Self {
+        match makers.first_base() {
+            Some(verdict) => Self::Bases {
+                class: makers.first_said(),
+                verdict: Box::new(verdict.clone()),
+                more: makers.and_more(),
+            },
+            None => Self::Statement {
+                by: makers.first_said(),
+                more: makers.and_more(),
+            },
+        }
+    }
+
+    /// Its words: what may make `what` (`one`, `a test`), and, for the bases of a
+    /// class, what they came to.
+    fn said(&self, what: &str) -> String {
+        match self {
+            Self::Statement { by, more } => format!("{by} may make {what}{more}"),
+            Self::Bases {
+                class,
+                verdict,
+                more,
+            } => format!(
+                "{class} may make {what}, as {}{more}",
+                verdict_said(verdict)
+            ),
+        }
+    }
+}
+
+/// Why the bases of a class may make a test, in a reason's words.
+fn verdict_said(verdict: &BaseVerdict) -> String {
+    match verdict {
+        BaseVerdict::TestCase {
+            switched_off: true, ..
+        }
+        | BaseVerdict::Plain {
+            switched_off: true, ..
+        } => "a base it is built on holds `__test__ = False`".to_owned(),
+        BaseVerdict::TestCase {
+            inherits: Inherits::MayAdd,
+            ..
+        }
+        | BaseVerdict::Plain {
+            inherits: Inherits::MayAdd,
+            ..
+        } => "a base it is built on may add a test".to_owned(),
+        BaseVerdict::TestCase { .. } => {
+            "its bases reach a test case of `unittest` and add no test".to_owned()
+        }
+        BaseVerdict::Plain { .. } => "its bases reach no test case of `unittest`".to_owned(),
+        BaseVerdict::Untold(why) => why.to_string(),
+    }
 }
 
 impl Untellable {
@@ -504,10 +689,39 @@ impl Untellable {
     fn of_makers(path: &RelPath, makers: &Makers) -> Self {
         Self::MayBeMade {
             path: path.clone(),
-            by: makers.first_said(),
-            more: makers.and_more(),
+            made: MayMake::of(makers),
         }
     }
+
+    /// Why the file at `path` could not be read, as the shared reading tells it.
+    fn of_fault(path: &RelPath, fault: &ReadFault) -> Self {
+        let path = path.clone();
+        match fault {
+            ReadFault::TooLarge { max } => Self::TooLarge { path, max: *max },
+            ReadFault::Gone => Self::Unreadable {
+                path,
+                why: "no file is there now".to_owned(),
+            },
+            ReadFault::Outside => Self::Outside(path),
+            ReadFault::Unreadable(why) => Self::Unreadable {
+                path,
+                why: why.clone(),
+            },
+            ReadFault::NotUtf8 => Self::NotUtf8(path),
+            ReadFault::Stopped(why) => Self::Stopped {
+                path,
+                why: why.clone(),
+            },
+        }
+    }
+}
+
+/// Why a file may hold more tests than it lists, for `makers`.
+fn may_hold_more(makers: &Makers) -> String {
+    format!(
+        "{}, and the file is read, not run",
+        MayMake::of(makers).said("a test")
+    )
 }
 
 /// What a name comes to in a file.
@@ -530,6 +744,10 @@ pub struct PyTestSpace {
     /// file read ([`MAX_FILE_BYTES`]): one value for each, for the listing and the
     /// reading alike.
     lister: Lister,
+    /// The bounds of the walk of one test file through the bases of its classes
+    /// ([`MAX_BASE_FETCHES`], [`MAX_BASE_BYTES`]), for the listing and the reading
+    /// alike.
+    bases: WalkBounds,
 }
 
 impl PyTestSpace {
@@ -543,7 +761,16 @@ impl PyTestSpace {
         Self {
             lister: Lister::on(state.clone(), MAX_FILE_BYTES),
             state,
+            bases: BASES,
         }
+    }
+
+    /// The same, each walk through the bases of the classes of a test file held to
+    /// `bases`.
+    #[cfg(test)]
+    fn with_base_bounds(mut self, bases: WalkBounds) -> Self {
+        self.bases = bases;
+        self
     }
 
     /// The same, listing within `limits`.
@@ -576,6 +803,8 @@ impl PyTestSpace {
     /// [`resolve`](Self::resolve), at `side`.
     async fn resolve_at(&self, side: Side, asks: &SpaceAsks) -> Result<SpaceReadings, PyTestError> {
         self.state.reads(side)?;
+        // One reader for the ask: a module the walks of two files reach is read once.
+        let mut sources = Sources::for_ask(&self.state, side, self.lister.max_file());
         let mut readings = SpaceReadings::new();
         let mut by_file: BTreeMap<RelPath, Vec<Asked<'_>>> = BTreeMap::new();
         for (name, comparisons) in asks {
@@ -600,7 +829,7 @@ impl PyTestSpace {
         }
         for (path, tests) in by_file {
             let wanted: Vec<Wanted> = tests.iter().map(|(_, _, w)| w.clone()).collect();
-            let found = self.find_in(side, &path, wanted).await;
+            let found = self.find_in(&mut sources, &path, wanted).await;
             // The texts may be as large as the file: large ones are hashed on a
             // blocking thread.
             let asked: Vec<BTreeSet<Comparison>> =
@@ -660,134 +889,284 @@ impl PyTestSpace {
         let Ok(wanted) = test.wanted() else {
             return Ok(None);
         };
-        let found = self.find_in(side, &test.file, vec![wanted]).await;
+        let mut sources = Sources::for_ask(&self.state, side, self.lister.max_file());
+        let found = self.find_in(&mut sources, &test.file, vec![wanted]).await;
         Ok(match found.into_iter().next() {
             Some(Told::Text(text)) => Some(text.into_bytes()),
             Some(Told::Absent | Told::CannotTell(_)) | None => None,
         })
     }
 
-    /// What each of `wanted` comes to in the file at `path`, in their order.
-    async fn find_in(&self, side: Side, path: &RelPath, wanted: Vec<Wanted>) -> Vec<Told> {
-        let every = |found: Told| vec![found; wanted.len()];
-        let max = self.lister.max_file();
-        let bytes = match file::read_within(&self.state, side, path, max).await {
-            Ok(Bounded::Bytes(bytes)) => bytes,
-            Ok(Bounded::NoFile) => return every(Told::Absent),
-            Ok(Bounded::Outside) => {
-                return every(Told::CannotTell(Untellable::Outside(path.clone())));
+    /// What each of `wanted` comes to in the file at `path`, in their order: the file
+    /// read by `sources`, and the modules the bases of its classes are imported from
+    /// read by the same, within the bounds of one walk.
+    async fn find_in(
+        &self,
+        sources: &mut Sources<'_>,
+        path: &RelPath,
+        wanted: Vec<Wanted>,
+    ) -> Vec<Told> {
+        let count = wanted.len();
+        let every = |found: Told| vec![found; count];
+        let bytes = match sources.taken(path).await {
+            TakenFile::Bytes(bytes) => bytes,
+            TakenFile::NoFile => return every(Told::Absent),
+            TakenFile::Unread(fault) => {
+                return every(Told::CannotTell(Untellable::of_fault(path, &fault)));
             }
-            Ok(Bounded::TooLarge) => {
-                return every(Told::CannotTell(Untellable::TooLarge {
+            TakenFile::PastBytes => {
+                return every(Told::CannotTell(Untellable::Stopped {
                     path: path.clone(),
-                    max,
-                }));
-            }
-            Ok(Bounded::Untold(why)) => {
-                return every(Told::CannotTell(Untellable::Unreadable {
-                    path: path.clone(),
-                    why: why.as_str().to_owned(),
-                }));
-            }
-            Err(e) => {
-                return every(Told::CannotTell(Untellable::Unreadable {
-                    path: path.clone(),
-                    why: e.to_string(),
+                    why: NO_BYTES_LEFT.to_owned(),
                 }));
             }
         };
-        let count = wanted.len();
         let at = path.clone();
         // The file may be as large as the bound: it is lexed on a blocking thread
         // when it is over 1 MiB.
         let len = bytes.len();
-        match super::on_blocking(len, move || look_up(&at, bytes, &wanted)).await {
-            Ok(found) => found,
-            Err(why) => vec![
-                Told::CannotTell(Untellable::Stopped {
+        let first = super::on_blocking(len, move || look_up_start(&at, &bytes, wanted)).await;
+        let reads = match first {
+            Ok(Step::Done(found)) => return found,
+            Ok(reads @ Step::Reads { .. }) => reads,
+            Err(why) => {
+                return every(Told::CannotTell(Untellable::Stopped {
                     path: path.clone(),
                     why,
-                });
-                count
-            ],
+                }));
+            }
+        };
+        let mut budget = WalkBudget::new(self.bases);
+        match settle(sources, &mut budget, reads, look_up_resume).await {
+            Settled::Done(found) => found,
+            // The walk stopped: no name of the file is told, as for a file not read to
+            // its end.
+            Settled::Stopped(why) => every(Told::CannotTell(Untellable::Stopped {
+                path: path.clone(),
+                why,
+            })),
+            Settled::PastListingBytes => every(Told::CannotTell(Untellable::Stopped {
+                path: path.clone(),
+                why: NO_BYTES_LEFT.to_owned(),
+            })),
         }
     }
 }
 
-/// What each of `wanted` comes to in the file at `path` whose bytes are given: the
-/// file is decoded, lexed and indexed once.
-fn look_up(path: &RelPath, bytes: Vec<u8>, wanted: &[Wanted]) -> Vec<Told> {
+/// What the names asked of one file come to, once the bases of its classes are read:
+/// the file, its index, the names, and the text of each name found, made while its
+/// tokens were there (a name found is found whatever its bases are).
+struct Look {
+    path: RelPath,
+    index: Arc<Index>,
+    wanted: Vec<Wanted>,
+    texts: Vec<Option<String>>,
+}
+
+impl Look {
+    /// What each name comes to, given what the bases of the classes came to.
+    fn told(self, lineages: &Lineages) -> Vec<Told> {
+        let Look {
+            path,
+            index,
+            wanted,
+            texts,
+        } = self;
+        wanted
+            .iter()
+            .zip(texts)
+            .map(|(wanted, text)| match text {
+                Some(text) => Told::Text(text),
+                None => match index.find(wanted, lineages) {
+                    Found::Absent => Told::Absent,
+                    Found::CannotTell(makers) => {
+                        Told::CannotTell(Untellable::of_makers(&path, &makers))
+                    }
+                    // The bases only promote, and a promoted class holds no test it did
+                    // not: what is not found before they are read is not found after.
+                    Found::Text(_) => Told::CannotTell(Untellable::FoundLate(path.clone())),
+                },
+            })
+            .collect()
+    }
+}
+
+/// An ask of one file whose walk through the bases of its classes is pending.
+struct LookPending {
+    look: Look,
+    lineage: Lineage,
+}
+
+impl Unsettle for LookPending {
+    type Answer = Vec<Told>;
+
+    /// A class whose bases did not settle cannot be told; a name that does not go
+    /// through one is answered as before.
+    fn unsettled(self) -> Vec<Told> {
+        let lineages = self.lineage.unsettled();
+        self.look.told(&lineages)
+    }
+}
+
+/// What each of `wanted` comes to in the file at `path` whose bytes are given, or the
+/// files the bases of its classes need read first: the file is decoded, lexed and
+/// indexed once, and the text of each name found made then.
+fn look_up_start(path: &RelPath, bytes: &[u8], wanted: Vec<Wanted>) -> Step<LookPending> {
     let every = |found: Told| vec![found; wanted.len()];
-    let Ok(source) = String::from_utf8(bytes) else {
-        return every(Told::CannotTell(Untellable::NotUtf8(path.clone())));
+    let Ok(source) = std::str::from_utf8(bytes) else {
+        return Step::Done(every(Told::CannotTell(Untellable::NotUtf8(path.clone()))));
     };
-    let tokens = match lex(&source) {
+    let tokens = match lex(source) {
         Ok(tokens) => tokens,
-        Err(fault) => return every(Told::CannotTell(Untellable::of_lex(path, &fault))),
+        Err(fault) => {
+            return Step::Done(every(Told::CannotTell(Untellable::of_lex(path, &fault))));
+        }
     };
     let index = Index::of(&tokens);
-    wanted
+    let none = Lineages::default();
+    let texts: Vec<Option<String>> = wanted
         .iter()
-        .map(|wanted| match index.find(wanted) {
-            Found::Text(spans) => Told::Text(text::of(&tokens, &spans)),
-            Found::Absent => Told::Absent,
-            Found::CannotTell(makers) => Told::CannotTell(Untellable::of_makers(path, &makers)),
+        .map(|wanted| match index.find(wanted, &none) {
+            Found::Text(spans) => Some(text::of(&tokens, &spans)),
+            Found::Absent | Found::CannotTell(_) => None,
         })
-        .collect()
+        .collect();
+    let all_found = texts.iter().all(Option::is_some);
+    let look = Look {
+        path: path.clone(),
+        index: Arc::new(index),
+        wanted,
+        texts,
+    };
+    // A name found is there whatever the bases are: nothing to read.
+    if all_found {
+        return Step::Done(look.told(&none));
+    }
+    match lineage::start(Arc::clone(&look.index), path) {
+        Step::Done(lineages) => Step::Done(look.told(&lineages)),
+        Step::Reads { paths, pending } => Step::Reads {
+            paths,
+            pending: LookPending {
+                look,
+                lineage: pending,
+            },
+        },
+    }
+}
+
+/// The same, once given what the files asked for came to.
+fn look_up_resume(pending: LookPending, read: Reached) -> Step<LookPending> {
+    let LookPending { look, lineage } = pending;
+    match lineage.resume(read) {
+        Step::Done(lineages) => Step::Done(look.told(&lineages)),
+        Step::Reads { paths, pending } => Step::Reads {
+            paths,
+            pending: LookPending {
+                look,
+                lineage: pending,
+            },
+        },
+    }
 }
 
 /// What the one listing of the spaces of tests ([`list_tests`]) asks of this adapter:
-/// the tests of a text, and its words for a file it could not read. Pure.
+/// the tests of a text, the files the bases of its classes need read first, and its
+/// words for a file it could not read. Pure.
 #[derive(Debug, Clone, Copy)]
-struct PyTexts;
+struct PyTexts {
+    /// The bounds of one walk.
+    bases: WalkBounds,
+}
+
+/// A listing of one file whose walk through the bases of its classes is pending.
+struct PyListPending {
+    path: RelPath,
+    index: Arc<Index>,
+    lineage: Lineage,
+}
+
+impl Unsettle for PyListPending {
+    type Answer = Result<FileTests, NonBlank>;
+
+    /// A class whose bases did not settle keeps the maker of its header, with why:
+    /// the file is a part.
+    fn unsettled(self) -> Self::Answer {
+        let lineages = self.lineage.unsettled();
+        listed(&self.path, &self.index, &lineages)
+    }
+}
+
+/// The tests of the file at `path` indexed as `index`, given what the bases of its
+/// classes came to.
+fn listed(path: &RelPath, index: &Index, lineages: &Lineages) -> Result<FileTests, NonBlank> {
+    let listed = index.tests(lineages);
+    let found = listed
+        .names
+        .iter()
+        .map(|segments| match TestName::of(path, segments) {
+            Ok(name) => ListedTest::Named(name),
+            Err(_) => ListedTest::Unwritable,
+        })
+        .collect();
+    Ok(if listed.makers.is_empty() {
+        FileTests::Whole(found)
+    } else {
+        FileTests::MayHoldMore {
+            found,
+            why: said(may_hold_more(&listed.makers)),
+        }
+    })
+}
 
 impl TestsOfText for PyTexts {
-    fn tests_of(&self, path: &RelPath, text: &str) -> Result<FileTests, NonBlank> {
-        let tokens =
-            lex(text).map_err(|fault| said(Untellable::of_lex(path, &fault).to_string()))?;
-        let listed = Index::of(&tokens).tests();
-        let found = listed
-            .names
-            .iter()
-            .map(|segments| match TestName::of(path, segments) {
-                Ok(name) => ListedTest::Named(name),
-                Err(_) => ListedTest::Unwritable,
-            })
-            .collect();
-        Ok(if listed.makers.is_empty() {
-            FileTests::Whole(found)
-        } else {
-            FileTests::MayHoldMore {
-                found,
-                why: said(format!(
-                    "{} may make a test{}, and the file is read, not run",
-                    listed.makers.first_said(),
-                    listed.makers.and_more()
-                )),
+    type Pending = PyListPending;
+
+    fn tests_of(&self, path: &RelPath, text: &str) -> Step<PyListPending> {
+        let tokens = match lex(text) {
+            Ok(tokens) => tokens,
+            Err(fault) => {
+                return Step::Done(Err(said(Untellable::of_lex(path, &fault).to_string())));
             }
-        })
+        };
+        let index = Arc::new(Index::of(&tokens));
+        match lineage::start(Arc::clone(&index), path) {
+            Step::Done(lineages) => Step::Done(listed(path, &index, &lineages)),
+            Step::Reads { paths, pending } => Step::Reads {
+                paths,
+                pending: PyListPending {
+                    path: path.clone(),
+                    index,
+                    lineage: pending,
+                },
+            },
+        }
+    }
+
+    fn resume(&self, pending: PyListPending, read: Reached) -> Step<PyListPending> {
+        let PyListPending {
+            path,
+            index,
+            lineage,
+        } = pending;
+        match lineage.resume(read) {
+            Step::Done(lineages) => Step::Done(listed(&path, &index, &lineages)),
+            Step::Reads { paths, pending } => Step::Reads {
+                paths,
+                pending: PyListPending {
+                    path,
+                    index,
+                    lineage: pending,
+                },
+            },
+        }
     }
 
     fn unread_why(&self, path: &RelPath, fault: &ReadFault) -> NonBlank {
-        let path = path.clone();
-        let why = match fault {
-            ReadFault::TooLarge { max } => Untellable::TooLarge { path, max: *max },
-            ReadFault::Gone => Untellable::Unreadable {
-                path,
-                why: "no file is there now".to_owned(),
-            },
-            ReadFault::Outside => Untellable::Outside(path),
-            ReadFault::Unreadable(why) => Untellable::Unreadable {
-                path,
-                why: why.clone(),
-            },
-            ReadFault::NotUtf8 => Untellable::NotUtf8(path),
-            ReadFault::Stopped(why) => Untellable::Stopped {
-                path,
-                why: why.clone(),
-            },
-        };
-        said(why.to_string())
+        said(Untellable::of_fault(path, fault).to_string())
+    }
+
+    fn walk_bounds(&self) -> WalkBounds {
+        self.bases
     }
 }
 

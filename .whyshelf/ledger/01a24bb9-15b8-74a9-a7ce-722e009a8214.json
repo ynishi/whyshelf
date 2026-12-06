@@ -1,0 +1,94 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:9599a669b52c14826879d2712d5512082d54e51ff9fa917c5de9b06212109aa8",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_class_on_a_base_outside_the_project_stays_a_part_with_why",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b8cf82049940e47a689c4062f9c703c80f15e368075a3c741ac86fcffa9756c6",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_cover_of_cases_lists_each_python_test_no_verification_names",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fca82001061c74a5eaa3ed81b36ad1bba2cfc46cdce9a7c72c3ccc6a8922afa4",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_cover_of_cases_reaches_a_class_built_on_a_helper_base_of_the_project",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c332d3ad4b8a1bc959f78a531cf0c4296f93e4fd66ff57b2f41a6adc412ed73e",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_test_in_a_file_that_does_not_lex_is_unknown_and_no_approval_stands_on_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:35d8a06171d140ff15d97a099b47c50274701adf5a4a0767c73b542234ebd380",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_text_out_of_the_grammar_or_with_a_parameter_id_makes_the_verification_invalid",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8088d3088dea69a6f9bb61687ed51e1af0edbb8d529086298923ab1ff5cbfb3e",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_verification_stands_on_the_text_of_the_python_tests_it_names",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796566742794,
+  "expires": null,
+  "frame": [
+    {
+      "address": "e0332292adaf33854f397a84dbca2ee719ced678",
+      "hash": "sha256:22aaf600a340a2052e35bd6137c2c4f773817ac6d52fc59c3de34d9db97cfde3",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "127"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e11-7a02-9c02-2a3b4c5d6e02"
+    },
+    {
+      "address": "b580cc628d5744d83e80911c1619f7598fc8d4f7",
+      "hash": "sha256:fe1c4fb426feac88239f62f48ac13830c6536b58988f600648028bd8e38953e4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "128"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e12-7a03-9c03-3b4c5d6e7f03"
+    }
+  ],
+  "id": "01a24bb9-15b8-74a9-a7ce-722e009a8214",
+  "kind": "decision",
+  "reason": "The verifications name the tests added for #262 by function or by file, each sentence is shown by a test that passes (2688 tests pass in the workspace), and whyshelf check is clean on them",
+  "revision": "c52aa4e7b968128b0ffbcd9b5852f1818602aaae",
+  "seen": "sha256:c5c9dbaee655e92d367fdb3bc47dbadec00a9a94e3a512d75ba09c748bf86dfb",
+  "seen_address": "a7388b4eab3a1102e39018e2a001de89f73634f7",
+  "subject": "01a24c80-5e16-7a07-9c07-7f8a9b0c1d07",
+  "v": 1,
+  "verb": "approve"
+}

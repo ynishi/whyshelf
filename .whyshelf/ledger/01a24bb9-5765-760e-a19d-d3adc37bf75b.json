@@ -1,0 +1,119 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "fe09d739fe6546a76f52562e8076a2581a193658",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:066f555f13be01deb570785da388bdd14a9961d6feb3106c84c70a5aba2af238",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/conformance.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "344522d8d7da428e3e3b90a1c31c5301456d0f56",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:cb1ca03f8d2ef75ff84b27324b5b693057e441453b35e5434b2da3c09a0ba32b",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/file/read_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "9f1d76a26f8c42e7c2709724ec7e18d90e1c5c8c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f670ec0697a962acd2a4560aaa658fd965d375c38c62b59150344cfab028bc8a",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/mod.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "e47e6394534eaf4d74503468ae4d1682c280f8eb",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d561c3f79e481c65fa3ca7eead49fffdd9aa0158a59b014be51104a7247adb6e",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "c37c8176a6a6406b3af4a920f2864965d0c3590e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:0b906ecb38fd5f7c45469eccc869f9719db341bb5b100bb2a6cbd90b8d5b522a",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/test_listing.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "cfe9dc06004271ea8714d6d2ac08b9c0c96c31a8",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:e837852f1cb10c6798569377523013ded89e51f216c8dc96c4416366299c38d5",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/test_listing_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796566751352,
+  "expires": null,
+  "frame": [
+    {
+      "address": "98eaa1c566332db1255524053636afa7b70e846e",
+      "hash": "sha256:5dd636fd5a6b1f6fe765602fc71f59b4b4aad3f8f6c392b91e5f1e51ea8a47b6",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "111"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a20e06-b79e-7071-b438-62a7fe44a70c"
+    }
+  ],
+  "id": "01a24bb9-5765-760e-a19d-d3adc37bf75b",
+  "kind": "decision",
+  "reason": "The files these verifications name changed for #262 (the listing's contract and reader, the py-test index, the rust-test adapter's place in the listing). What they verify holds as before: rust-test lists and answers as it did, which the unchanged tests of the listing and of rust-test hold, and the workspace's tests pass",
+  "revision": "c52aa4e7b968128b0ffbcd9b5852f1818602aaae",
+  "seen": "sha256:bd963518f55d2430d8391226123e578026738ef56d62b9996ad63cdd30c04c80",
+  "seen_address": "0170661df200e38e241c622d21d75bd67b04c7ff",
+  "subject": "01a20e06-b79e-7071-b438-62a87fc86be8",
+  "v": 1,
+  "verb": "approve"
+}
