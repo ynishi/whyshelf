@@ -1,7 +1,7 @@
 ---
 id: "01a221c7-6b1b-7014-bd12-a2c01b6d2e48"
 key: "REQ-46"
-grounds: ["F-95"]
+grounds: ["F-95", "F-112"]
 issues: ["#231"]
 title: "After an upgrade, old shelves and ledgers are still read, an answer changed by whyshelf's own interpretation is told apart from an edit, and an older binary stops before what is newer than it"
 ---

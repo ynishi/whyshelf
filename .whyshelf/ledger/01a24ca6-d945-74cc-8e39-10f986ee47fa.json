@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:4df14656fdc6c1fb4a582dd021aa3a672aeedcf08b85db40c4fc925a987866ac",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/answers.rs::a_pin_of_a_newer_interpretation_is_refused_by_check_stale_and_judge_with_exit_2",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:969c8335dea2dda7be90fa940b4162a6b2ca872792ef839513b1319941efb0d2",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/answers.rs::a_record_of_a_newer_form_stops_judge_with_exit_2_and_stale_still_answers",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4a8c055df25d391a43018532a7df795e31f899f1e6020fe574663aad4d21a7ce",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/answers.rs::an_approval_of_the_first_interpretation_writes_no_interpretation_key",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5b8654faf1ac9e20576ac4bf01b46a7574afd154815d3077162d8f5cd1e64b19",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/answers.rs::judge_reinterpret_with_nothing_to_raise_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796582251144,
+  "expires": null,
+  "frame": [
+    {
+      "address": "8293115b72454bd12a4bccb9c01c9d981318aef8",
+      "hash": "sha256:2ca55d211d2dae0ac88ff0d61f62b6a442739f72ad40887d4754da1ece131246",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "117"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a221c7-6b1b-7014-bd12-a2c1a4f7093b"
+    }
+  ],
+  "id": "01a24ca6-d945-74cc-8e39-10f986ee47fa",
+  "kind": "decision",
+  "reason": "For #259 the decisions were revised to say what the code now does (the migration of a raise, the record of its hashes, what js-test holds from version 2), and the files the verifications name changed with it. What each verifies holds as written: the reviews checked the code against the design, the merge with main was reviewed against both sides with no test lost, and the tests of the workspace pass",
+  "revision": "c7fb9004c551e36f0bc75e6940bc1796cb8c885b",
+  "seen": "sha256:e49d48f2acf58c859c2e3e9b6c799588ec7b65db33baaecb34218f713438d751",
+  "seen_address": "dee8286fc5c332cf33c47fd31f5d5a7a4b3e8425",
+  "subject": "01a221c7-6b1b-7014-bd12-a2c25d8e1f06",
+  "v": 1,
+  "verb": "approve"
+}

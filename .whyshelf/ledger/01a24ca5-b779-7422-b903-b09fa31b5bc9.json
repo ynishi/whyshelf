@@ -1,0 +1,70 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:9135c6f291f630434030b2d2cab2b56ecaba6de2787b42e03d71a54ddc8c56a2",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/merge_tests.rs::of_two_decisions_at_one_time_the_larger_id_stands",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:18709f126209020c4f36f8ba27435dd964a8c765858cea308fd0389f0305eb37",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/merge_tests.rs::the_same_record_written_on_both_branches_is_one_record_not_a_conflict",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9cf5610cd8b0e4ac3691be6e5045d0f4d65dbd1ffce6fb7430694347e5828657",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/merge_tests.rs::two_branches_that_judged_separately_merge_with_every_record_and_no_problem",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "80ad90f5821a8ae9724e9275877ee9ed0c32570e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:b6ae8ddb3ca766642a6539abe86be82246e5ef78a6a6d47fb1719a8d0f502ab1",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/ledger.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796582251144,
+  "expires": null,
+  "frame": [
+    {
+      "address": "94cca80b8f3d3641d2919034ae935d7ef1ca846d",
+      "hash": "sha256:eee898b1ea79b00ed9be51fbef4d0e0f32cb1f8bde2177db71374eb0a5bf484a",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "1"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c332-3ad8-7753-b9e1-a7cd0b06ed77"
+    }
+  ],
+  "id": "01a24ca5-b779-7422-b903-b09fa31b5bc9",
+  "kind": "decision",
+  "reason": "For #259 the decisions were revised to say what the code now does (the migration of a raise, the record of its hashes, what js-test holds from version 2), and the files the verifications name changed with it. What each verifies holds as written: the reviews checked the code against the design, the merge with main was reviewed against both sides with no test lost, and the tests of the workspace pass",
+  "revision": "c7fb9004c551e36f0bc75e6940bc1796cb8c885b",
+  "seen": "sha256:ab008e8850607393c0ffcfca446c479e88ade7c077c62a5eb3e4a93dcc918add",
+  "seen_address": "5290a398d6d9760d3ea952cdbf60484ec2da64d8",
+  "subject": "01a1c332-3e2b-7840-9c1e-c6aebdf917a0",
+  "v": 1,
+  "verb": "approve"
+}
