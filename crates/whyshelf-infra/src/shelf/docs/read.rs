@@ -21,6 +21,7 @@ use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::shelf::artifact::ContentAddress;
 use whyshelf_core::domain::shelf::build::{DirFound, FormEntries, NamedRange, RangeReading};
 use whyshelf_core::domain::shelf::schema::BookRange;
+use whyshelf_core::domain::shelf::store::StoreAnswer;
 
 use super::super::state::StateError;
 use super::super::state::paths::{
@@ -110,11 +111,12 @@ impl DocSource for MarkdownDocs {
         }
     }
 
+    /// No file there is an answer of none found; otherwise the state's answer, carried.
     async fn addresses(
         &self,
         side: Side,
         files: &BTreeSet<RelPath>,
-    ) -> Result<BTreeMap<RelPath, ContentAddress>, DocsError> {
+    ) -> Result<StoreAnswer<BTreeMap<RelPath, ContentAddress>>, DocsError> {
         let mut there = BTreeSet::new();
         for file in files {
             if self.current(side, file).await?.is_some() {
@@ -122,7 +124,7 @@ impl DocSource for MarkdownDocs {
             }
         }
         if there.is_empty() {
-            return Ok(BTreeMap::new());
+            return Ok(StoreAnswer::Found(BTreeMap::new()));
         }
         self.state
             .addresses(side, &there)

@@ -5,8 +5,8 @@
 //! |---|---|---|
 //! | [`FileSpace::resolve`] | reads each named file's bytes at a side, up to [`MAX_FILE_BYTES`], and hashes them; names the blob its content is (or would be) in Git | [`FileStates`] (its reading and its addresses) |
 //! | [`FileSpace::current`] | the bytes of a named file at a side, the ones `resolve` hashes | [`FileStates`] |
-//! | [`FileSpace::read_back`] | the content of a blob, by its name, up to [`MAX_FILE_BYTES`] | [`Git::read_blob_within`] |
-//! | [`FileSpace::suggest`] | for each gone file, the files it may have moved to | [`Git::work_tree_files`], `tokio::fs`, [`Git::renames_since`], [`FileStates`] |
+//! | [`FileSpace::read_back`] | the content of a blob, by its name, up to [`MAX_FILE_BYTES`], or why not (not kept, held back past the bound, or a store Git cannot read) | `Git::read_blob_within` |
+//! | [`FileSpace::suggest`] | for each gone file, the files it may have moved to | `Git::work_tree_files`, `tokio::fs`, `Git::renames_since`, [`FileStates`] |
 //! | [`FileSpace::list`] | the files a selection takes that are there at a side (what `resolve` answers as there), or why none can be listed | [`FileStates`] (its files, as Git lists them), [`PathGlob`] |
 //! | [`NamePlaces`] for [`FileSpace`] | where a name lives: the files its content is read from at a side (its path, or each link entry inside the root and where it leads), or why none | [`FileStates`] (`placed_within`, which opens nothing) |
 //! | [`presets`] | the preset `file`: the space, `compare = "bytes"`, `means = "depends"`; and the preset `code`: the space, `compare = "presence"`, `means = "depends"` | values |
@@ -20,7 +20,7 @@
 //!                               └──git hash-object──► blob name ──► ContentAddress (in a repository)
 //!        ├─ no file there, or one named in another case only ──► absent
 //!        └─ a link out of the root, too large, cannot be read ──► cannot tell
-//!   ContentAddress ──git cat-file blob──► bytes, or not readable
+//!   ContentAddress ──git cat-file --batch──► bytes, or not readable
 //! ```
 //!
 //! # The names of the space
@@ -66,9 +66,11 @@
 //! The content of a name is every byte of the file, read up to [`MAX_FILE_BYTES`];
 //! what of them counts is the link's comparison. The address is the name of the blob
 //! Git would store for the file, its line endings converted as Git converts them and
-//! no filter driver run ([`Git::blob_names`]); it is never compared. It is read back,
+//! no filter driver run (`Git::blob_names`); it is never compared. It is read back,
 //! up to the same bound, only while Git holds that blob: a file never added has an
-//! address and reads nothing back.
+//! address and reads nothing back. Where Git is there and cannot read the
+//! repository, no file has an address, the listing says so with Git's words, and the
+//! adapter tells the refusal beside its answer, once for the run.
 //!
 //! # Where it reads
 //!
@@ -247,6 +249,7 @@ use whyshelf_core::domain::shelf::artifact::{
 use whyshelf_core::domain::shelf::ledger::{GoneName, NameSuggestions, PATH_ONLY_SPACE};
 use whyshelf_core::domain::shelf::placement::Placement;
 use whyshelf_core::domain::shelf::schema::{BuiltinPresets, PresetName, PresetValues, Propagation};
+use whyshelf_core::domain::shelf::store::{Noticed, StoreAnswer};
 
 use super::super::git::{Git, GitError};
 use super::super::state::files::FileStates;
@@ -255,6 +258,7 @@ use super::super::state::{ProjectTree, StateError};
 pub(super) use read::OUTSIDE;
 pub(super) use read::{
     Bounded, Cause, Lister, Placed, Take, Taken, Unit, listing, placed_within, read_within,
+    refused_listing,
 };
 
 /// The name of the space this adapter resolves names in: the space a record written
@@ -357,7 +361,11 @@ impl SpaceAdapter for FileSpace {
         INTERPRETATION
     }
 
-    async fn resolve(&self, side: Side, asks: &SpaceAsks) -> Result<SpaceReadings, ArtifactError> {
+    async fn resolve(
+        &self,
+        side: Side,
+        asks: &SpaceAsks,
+    ) -> Result<Noticed<SpaceReadings>, ArtifactError> {
         self.resolve_at(side, asks).await
     }
 
@@ -384,13 +392,16 @@ impl SpaceSuggest for FileSpace {
     async fn suggest(
         &self,
         gone: &[GoneName],
-    ) -> Result<BTreeMap<ArtifactName, NameSuggestions>, ArtifactError> {
-        FileSpace::suggest(self, gone).await
+    ) -> Result<Noticed<BTreeMap<ArtifactName, NameSuggestions>>, ArtifactError> {
+        self.suggest_noticed(gone).await
     }
 }
 
 impl SpaceReadBack for FileSpace {
-    async fn read_back(&self, address: &ContentAddress) -> Result<Option<Vec<u8>>, ArtifactError> {
+    async fn read_back(
+        &self,
+        address: &ContentAddress,
+    ) -> Result<StoreAnswer<Vec<u8>>, ArtifactError> {
         FileSpace::read_back(self, address).await
     }
 }
@@ -400,7 +411,11 @@ impl NameList for FileSpace {
         FileSelection::read(selection).map(|_| ())
     }
 
-    async fn list(&self, side: Side, selection: &Selection) -> Result<NameListing, ArtifactError> {
+    async fn list(
+        &self,
+        side: Side,
+        selection: &Selection,
+    ) -> Result<Noticed<NameListing>, ArtifactError> {
         self.list_at(side, selection).await
     }
 }
@@ -740,7 +755,7 @@ mod tests {
 
     use whyshelf_core::domain::nonempty::NonEmptySet;
 
-    use super::super::super::git::RenamesSince;
+    use super::super::super::git::{BlobNames, BlobRead, InRepo, RenamesSince};
     use super::super::conformance::{self, isolated_git};
     use super::*;
 
@@ -1458,7 +1473,11 @@ mod tests {
         let expected = run(dir.path(), &["hash-object", "tests/a.rs"]).await;
         assert_eq!(address.as_str(), expected);
         assert_eq!(git.revision().await.unwrap(), None);
-        assert_eq!(source.read_back(address).await.unwrap(), None);
+        // Git holds no such blob, and says nothing of it: nothing is kept there.
+        assert_eq!(
+            source.read_back(address).await.unwrap(),
+            StoreAnswer::NotKept
+        );
 
         run(dir.path(), &["add", "."]).await;
         run(dir.path(), &["commit", "-q", "-m", "start"]).await;
@@ -1471,8 +1490,8 @@ mod tests {
         // Edited after: the old content still reads back by its name.
         write(dir.path(), "tests/a.rs", "two\n").await;
         assert_eq!(
-            source.read_back(address).await.unwrap().as_deref(),
-            Some(&b"one\n"[..])
+            source.read_back(address).await.unwrap(),
+            StoreAnswer::Found(b"one\n".to_vec())
         );
     }
 
@@ -1703,11 +1722,11 @@ mod tests {
         // filter, and `required=false` lets the call go on.
         let git = Git::new(dir.path().to_path_buf());
         let named: [RelPath; 2] = ["notes/N-1.md".parse().unwrap(), "src/b.rs".parse().unwrap()];
-        let blobs = git
-            .blob_names(&[&named[0], &named[1]])
-            .await
-            .unwrap()
-            .unwrap();
+        let InRepo::Read(BlobNames::Named(blobs)) =
+            git.blob_names(&[&named[0], &named[1]]).await.unwrap()
+        else {
+            panic!("the files of a repository are named");
+        };
         for (path, blob) in named.iter().zip(&blobs) {
             let expected = run(dir.path(), &["hash-object", "--no-filters", path.as_str()]).await;
             assert_eq!(blob.as_str(), expected, "{path:?}");
@@ -1753,7 +1772,10 @@ mod tests {
         assert_eq!(found[&p("src/a.rs")].address(), None);
         let named: RelPath = "src/a.rs".parse().unwrap();
         let git = Git::new(dir.path().to_path_buf());
-        assert_eq!(git.blob_names(&[&named]).await.unwrap(), None);
+        assert_eq!(
+            git.blob_names(&[&named]).await.unwrap(),
+            InRepo::Read(BlobNames::DriverUnshut)
+        );
         assert!(tokio::fs::metadata(&marker).await.is_err(), "a filter ran");
         // The filter is real: a `hash-object` that does not shut it out runs it.
         run(dir.path(), &["hash-object", "src/a.rs"]).await;
@@ -1923,7 +1945,7 @@ mod tests {
         ));
         assert!(matches!(
             git.renames_since(&revision, 1 << 20).await,
-            Ok(RenamesSince::Found(renames)) if !renames.is_empty()
+            Ok(InRepo::Read(RenamesSince::Found(renames))) if !renames.is_empty()
         ));
         let gone = gone_at(dir.path()).await;
         let found = FileSpace::new(dir.path().to_path_buf())
@@ -1951,8 +1973,8 @@ mod tests {
         );
     }
 
-    /// A blob is read back only within the bound of a file: one past it reads back
-    /// none, as it cannot be read back whole.
+    /// A blob is read back only within the bound of a file: one past it is held back,
+    /// as it cannot be read back whole.
     #[tokio::test]
     async fn a_blob_past_the_bound_of_a_file_reads_back_none() {
         if !git_installed().await {
@@ -1961,23 +1983,36 @@ mod tests {
         let dir = approved(true).await;
         let path: RelPath = "src/a.rs".parse().unwrap();
         let git = Git::new(dir.path().to_path_buf());
-        let address = git.blob_names(&[&path]).await.unwrap().unwrap().remove(0);
+        let InRepo::Read(BlobNames::Named(mut names)) = git.blob_names(&[&path]).await.unwrap()
+        else {
+            panic!("a file of a repository is named");
+        };
+        let address = names.remove(0);
         let len = CODE.len();
         assert_eq!(
             git.read_blob_within(&address, len).await.unwrap(),
-            Some(CODE.as_bytes().to_vec())
+            InRepo::Read(BlobRead::Content(CODE.as_bytes().to_vec()))
         );
-        assert_eq!(git.read_blob_within(&address, len - 1).await.unwrap(), None);
+        assert_eq!(
+            git.read_blob_within(&address, len - 1).await.unwrap(),
+            InRepo::Read(BlobRead::PastBound {
+                len: u64::try_from(len).unwrap(),
+                cap: len - 1
+            })
+        );
         let small =
             FileSpace::new(dir.path().to_path_buf()).with_max_file(u64::try_from(len - 1).unwrap());
-        assert_eq!(small.read_back(&address).await.unwrap(), None);
-        assert!(
+        assert!(matches!(
+            small.read_back(&address).await.unwrap(),
+            StoreAnswer::Withheld(_)
+        ));
+        assert!(matches!(
             FileSpace::new(dir.path().to_path_buf())
                 .read_back(&address)
                 .await
-                .unwrap()
-                .is_some()
-        );
+                .unwrap(),
+            StoreAnswer::Found(_)
+        ));
     }
 
     #[cfg(unix)]

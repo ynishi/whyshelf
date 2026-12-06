@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "465413ab3ef0aff89b1dc7b33deba9474da08c8f",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f1b47360f1a31a846f6e830e15953af53a2ca3e49476ba09cfa6744d1b2c4f15",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test_list_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "37c9e1144f88ee44ceb1c4b61e003b6b5b6296b3",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:58812cd73330601215ed58d0fc891eaaeee49745b6a6d35c1ab0ad2cc20f5b35",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/test_listing_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796539705009,
+  "expires": null,
+  "frame": [
+    {
+      "address": "b0d087187bf472b68b4cd9f97e6578d1a9e7780f",
+      "hash": "sha256:269635dd401e66baef6576a368be6b7034ecd61e965df293d17a52c85c179a3b",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "128"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e12-7a03-9c03-3b4c5d6e7f03"
+    }
+  ],
+  "id": "01a24a1d-acb4-71e0-b28d-2e03b5995336",
+  "kind": "decision",
+  "reason": "For #261: the files these approvals pin changed only by the #261 change (the Git adapter and its readers, the ports and use cases that now carry the notice, the CLI warnings, DEC-132's paragraph on the reading commands, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "3264166d3861a2350bb755966cd196e9ab1102f6",
+  "seen": "sha256:d12fbff1032dcc65a468903b9818c9a74fc3c00ec891a0f99f93c538de5e9cba",
+  "seen_address": "8cf2347799b888372d885a7e86e9d2bbb0ed0898",
+  "subject": "01a24c80-5e15-7a06-9c06-6e7f8a9b0c06",
+  "v": 1,
+  "verb": "approve"
+}

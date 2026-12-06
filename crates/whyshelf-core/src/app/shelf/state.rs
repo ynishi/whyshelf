@@ -42,6 +42,7 @@ use std::num::NonZeroU64;
 
 use crate::domain::nonempty::{NonBlank, TextLiteral};
 use crate::domain::shelf::artifact::{ContentAddress, Untold};
+use crate::domain::shelf::store::{StoreAnswer, StoreRefusal};
 
 /// Which end of one change a reading is of. Every command but one that compares two
 /// ends reads [`Side::After`].
@@ -275,6 +276,8 @@ pub enum TreeFiles<N: Ord> {
     },
     /// The files cannot be listed, and why.
     CannotList(NonBlank),
+    /// The store that lists the files is there and cannot be read, in its words.
+    Refused(StoreRefusal),
 }
 
 /// For each name asked, its answer of content `C`, or the adapter's error of that name
@@ -348,13 +351,16 @@ pub trait StateRead<N: Ord>: Send + Sync {
     /// Where the content of each name, as [`read`](Self::read) reads it at `side`, can
     /// be read back later, for those the state can say. Only a run that reads one
     /// side, at [`Side::After`], makes addresses; every other side and run answers
-    /// none, which an address may always be, so an address and a hash are always of
-    /// one reading.
+    /// [`StoreAnswer::NotKept`], which an address may always be, so an address and a
+    /// hash are always of one reading. A store that is there and cannot be read is
+    /// [`StoreAnswer::Refused`], with its words, and one that could be read and would
+    /// not name an address without running a program the project's settings name is
+    /// [`StoreAnswer::Withheld`]: neither is an error, since an address is a hint only.
     fn addresses(
         &self,
         side: Side,
         names: &BTreeSet<N>,
-    ) -> impl Future<Output = Result<BTreeMap<N, ContentAddress>, Self::Error>> + Send;
+    ) -> impl Future<Output = Result<StoreAnswer<BTreeMap<N, ContentAddress>>, Self::Error>> + Send;
 }
 
 /// The directories and the files of one tree at either side of one change, read the

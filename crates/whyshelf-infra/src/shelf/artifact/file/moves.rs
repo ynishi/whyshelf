@@ -16,8 +16,9 @@ use whyshelf_core::domain::shelf::artifact::{ArtifactHash, ArtifactName, Compari
 use whyshelf_core::domain::shelf::ledger::{
     FoundBy, GoneName, MoveCandidate, MoveNote, NameSuggestions, PinnedThere, Similarity,
 };
+use whyshelf_core::domain::shelf::store::{Noticed, StoreNotice};
 
-use super::super::super::git::{RenamesSince, first_line};
+use super::super::super::git::{InRepo, RenamesSince, first_line};
 use super::super::super::state::paths::{Followed, Leave, follow, look_through, named_as_written};
 use super::super::super::state::{ProjectTree, StateError, SystemRead};
 use super::read::is_absent;
@@ -107,11 +108,24 @@ impl FileSpace {
     /// For each gone name, the files it may have moved to (the rules on the module
     /// page, "Suggesting moves"): the files there now with the content pinned, then
     /// the renames Git detects since each approval's revision; with a note of what
-    /// could not be looked at. Every name asked about has an entry.
+    /// could not be looked at. Every name asked about has an entry. The suggestions
+    /// alone: the refusal of a Git that cannot read the repository is dropped here
+    /// (each name's note says it) and is told through the adapter's `suggest`.
     pub async fn suggest(
         &self,
         gone: &[GoneName],
     ) -> Result<BTreeMap<ArtifactName, NameSuggestions>, ArtifactError> {
+        Ok(self.suggest_noticed(gone).await?.answer)
+    }
+
+    /// [`suggest`](Self::suggest), with what the store told beside it: where Git
+    /// cannot read the repository, the files are found by a walk of the work tree and a
+    /// rename note says Git's words (`history_unreadable`), and the first refusal met,
+    /// in the order asked (the listing, then the renames), is told.
+    pub(super) async fn suggest_noticed(
+        &self,
+        gone: &[GoneName],
+    ) -> Result<Noticed<BTreeMap<ArtifactName, NameSuggestions>>, ArtifactError> {
         let mut found: BTreeMap<ArtifactName, Vec<MoveCandidate>> = gone
             .iter()
             .map(|g| (g.name().clone(), Vec::new()))
@@ -119,11 +133,14 @@ impl FileSpace {
         // The work tree and Git's history are read where the system holds the project:
         // a run that cannot read what the system resolves has no candidate.
         if let SystemRead::Untold(_) = self.state.system_read(Side::After)? {
-            return Ok(found
-                .into_keys()
-                .map(|name| (name, NameSuggestions::default()))
-                .collect());
+            return Ok(Noticed::quiet(
+                found
+                    .into_keys()
+                    .map(|name| (name, NameSuggestions::default()))
+                    .collect(),
+            ));
         }
+        let mut notice = StoreNotice::Quiet;
         let mut notes: BTreeMap<ArtifactName, Vec<MoveNote>> = BTreeMap::new();
 
         // 1. The same content, in the hash the pin used.
@@ -151,11 +168,19 @@ impl FileSpace {
                 .work_tree_files(self.lister.limits().listing_bytes)
                 .await?
             {
-                Some(listing) => {
+                InRepo::Read(listing) => {
                     tally.truncated |= listing.cut;
                     listing.files
                 }
-                None => walk(&self.root, self.lister.limits(), &mut tally).await,
+                InRepo::Outside | InRepo::NoGit => {
+                    walk(&self.root, self.lister.limits(), &mut tally).await
+                }
+                // Git is there and cannot list: the files are walked, and the run
+                // says why.
+                InRepo::Refused(refusal) => {
+                    notice = notice.merge(StoreNotice::Refused(refusal.into_store()));
+                    walk(&self.root, self.lister.limits(), &mut tally).await
+                }
             };
             for path in &files {
                 let Some(bytes) =
@@ -256,7 +281,30 @@ impl FileSpace {
                 .renames_since(revision, self.lister.limits().listing_bytes)
                 .await
             {
-                Ok(found_since) => found_since,
+                Ok(InRepo::Read(found_since)) => found_since,
+                Ok(InRepo::Outside | InRepo::NoGit) => {
+                    for name in names.keys() {
+                        notes
+                            .entry((*name).clone())
+                            .or_default()
+                            .push(MoveNote::NoRepository);
+                    }
+                    continue;
+                }
+                // Git is there and cannot read the repository: its history is
+                // unreadable, in its words, and the run says why.
+                Ok(InRepo::Refused(refusal)) => {
+                    let refusal = refusal.into_store();
+                    for name in names.keys() {
+                        notes.entry((*name).clone()).or_default().push(
+                            MoveNote::HistoryUnreadable {
+                                detail: refusal.said().clone(),
+                            },
+                        );
+                    }
+                    notice = notice.merge(StoreNotice::Refused(refusal));
+                    continue;
+                }
                 // A history that cannot be read stops this way of looking, not the
                 // answer.
                 Err(error) => {
@@ -302,14 +350,6 @@ impl FileSpace {
                         }
                     }
                 }
-                RenamesSince::NotARepository => {
-                    for name in names.keys() {
-                        notes
-                            .entry((*name).clone())
-                            .or_default()
-                            .push(MoveNote::NoRepository);
-                    }
-                }
                 RenamesSince::UnknownRevision => {
                     for name in names.keys() {
                         unknown.entry(name).or_default().insert(revision.clone());
@@ -324,7 +364,7 @@ impl FileSpace {
                 .push(MoveNote::UnknownRevision { revisions });
         }
 
-        Ok(found
+        let answer = found
             .into_iter()
             .map(|(name, candidates)| {
                 let mut notes = notes.remove(&name).unwrap_or_default();
@@ -332,7 +372,8 @@ impl FileSpace {
                 notes.dedup_by_key(|n| n.kind());
                 (name, NameSuggestions { candidates, notes })
             })
-            .collect())
+            .collect();
+        Ok(Noticed { answer, notice })
     }
 }
 

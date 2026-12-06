@@ -44,6 +44,7 @@ fn report(findings: Vec<Finding>) -> DoctorReport {
         },
         names: Names::default(),
         health: Health::default(),
+        notice: whyshelf_core::domain::shelf::store::StoreNotice::Quiet,
     }
 }
 

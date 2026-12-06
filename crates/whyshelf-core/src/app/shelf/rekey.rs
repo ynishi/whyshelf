@@ -123,7 +123,8 @@ impl<P: ShelfWrite> ShelfApp<P> {
     /// [`ShelfError::NotDurable`] are the ways that is not so, told with the files they
     /// leave). A document named in two words is [`ShelfError::SaidTwice`].
     pub async fn rekey(&mut self, request: RekeyRequest) -> Result<RekeyReport, ShelfError> {
-        let loaded = load(&self.ports).await?;
+        // A write: what the load told is not carried.
+        let loaded = load(&self.ports).await?.answer;
         let target = identity(&loaded, &request.target)?;
         let mut words = BTreeMap::new();
         for (side, references) in [
@@ -257,7 +258,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
         )
         .await?;
 
-        let after = load(&self.ports).await?;
+        let after = load(&self.ports).await?.answer;
         // The answer tells approvals, not covers over artifacts: no listing is asked.
         let assessment = after.assess(&crate::domain::shelf::artifact::Listings::NotAsked);
         let view = View {

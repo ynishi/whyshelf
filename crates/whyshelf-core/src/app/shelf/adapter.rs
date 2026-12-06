@@ -53,6 +53,7 @@ use crate::domain::shelf::artifact::{
 use crate::domain::shelf::ledger::{GoneName, NameSuggestions, SpaceSuggestions};
 use crate::domain::shelf::placement::Placement;
 use crate::domain::shelf::schema::BuiltinPresets;
+use crate::domain::shelf::store::{Noticed, StoreAnswer};
 
 use super::state::Side;
 
@@ -143,11 +144,17 @@ pub trait SpaceAdapter: Send + Sync {
     /// build directory it declares. Every name is read at `side`, through the state of
     /// the tree it reads ([`StateRead`](super::state::StateRead)); a side the run does
     /// not read is an error.
+    ///
+    /// Beside the readings, what the ask tells of the store of content by address
+    /// ([`Noticed`]): a store that is there and cannot be read, or an address held
+    /// back, leaves the address out of the readings and is told once here, never as an
+    /// answer of a name. An adapter that gives no address answers
+    /// [`Noticed::quiet`].
     fn resolve(
         &self,
         side: Side,
         asks: &SpaceAsks,
-    ) -> impl Future<Output = Result<SpaceReadings, Self::Error>> + Send;
+    ) -> impl Future<Output = Result<Noticed<SpaceReadings>, Self::Error>> + Send;
 
     /// The bytes of `name` as they are at `side`: the bytes [`resolve`](Self::resolve)
     /// hashes under the comparison of bytes, or none when the name is no name, has
@@ -186,23 +193,27 @@ pub trait SpaceSuggest: SpaceAdapter {
     /// was found and whether something is there now; every name asked has an entry.
     /// What could not be looked at is a note of the name, never an error. The
     /// suggestions are never pinned, so they are outside the promise of
-    /// reproducibility.
+    /// reproducibility. A store of content by address that is there and cannot be read
+    /// is told beside them ([`Noticed`]), once, however many names it held back.
     fn suggest(
         &self,
         gone: &[GoneName],
-    ) -> impl Future<Output = Result<BTreeMap<ArtifactName, NameSuggestions>, Self::Error>> + Send;
+    ) -> impl Future<Output = Result<Noticed<BTreeMap<ArtifactName, NameSuggestions>>, Self::Error>> + Send;
 }
 
 /// The content an adapter kept by an address it gave, read back.
 pub trait SpaceReadBack: SpaceAdapter {
     /// The content at `address`, an address its [`resolve`](SpaceAdapter::resolve)
     /// gave, as its store holds it (not always the bytes hashed: the store may keep
-    /// another form of the line endings), or none when its store holds no such
-    /// content.
+    /// another form of the line endings): [`StoreAnswer::Found`];
+    /// [`StoreAnswer::NotKept`] when its store holds no such content (or there is no
+    /// store); [`StoreAnswer::Withheld`] when it holds it and the adapter does not hand
+    /// it over (past the most it reads back); [`StoreAnswer::Refused`] when the store is
+    /// there and cannot read it.
     fn read_back(
         &self,
         address: &ContentAddress,
-    ) -> impl Future<Output = Result<Option<Vec<u8>>, Self::Error>> + Send;
+    ) -> impl Future<Output = Result<StoreAnswer<Vec<u8>>, Self::Error>> + Send;
 }
 
 /// The names of a space that a selection takes, as its adapter lists them: a listing
@@ -234,11 +245,16 @@ pub trait NameList: SpaceAdapter {
     /// adapter's, it may be) that the adapter of that space answers as there at the
     /// same side. What keeps the whole selection from being listed is
     /// [`NameListing::Some`], never parts.
+    ///
+    /// A listing that cannot be made because the store that lists the files is there
+    /// and cannot be read is [`NameListing::CannotList`], with the store's words, and is
+    /// told beside the listing ([`Noticed`]); every other listing is
+    /// [`Noticed::quiet`].
     fn list(
         &self,
         side: Side,
         selection: &Selection,
-    ) -> impl Future<Output = Result<NameListing, Self::Error>> + Send;
+    ) -> impl Future<Output = Result<Noticed<NameListing>, Self::Error>> + Send;
 }
 
 /// Where the names of a space live in the files of the project, as its adapter can
@@ -303,8 +319,8 @@ pub enum NoReadBack {}
 
 impl NoReadBack {
     /// The answer of a space that reads nothing back.
-    pub fn answer() -> Option<Vec<u8>> {
-        None
+    pub fn answer() -> StoreAnswer<Vec<u8>> {
+        StoreAnswer::NotKept
     }
 }
 
@@ -396,18 +412,24 @@ pub trait SuggestWay<A: SpaceAdapter + ?Sized>: sealed::Sealed {
     fn suggest(
         adapter: &A,
         gone: &[GoneName],
-    ) -> impl Future<Output = Result<SpaceSuggestions, A::Error>> + Send;
+    ) -> impl Future<Output = Result<Noticed<SpaceSuggestions>, A::Error>> + Send;
 }
 
 impl<A: SpaceSuggest + ?Sized> SuggestWay<A> for Answers {
-    async fn suggest(adapter: &A, gone: &[GoneName]) -> Result<SpaceSuggestions, A::Error> {
-        adapter.suggest(gone).await.map(SpaceSuggestions::Suggested)
+    async fn suggest(
+        adapter: &A,
+        gone: &[GoneName],
+    ) -> Result<Noticed<SpaceSuggestions>, A::Error> {
+        Ok(adapter
+            .suggest(gone)
+            .await?
+            .map(SpaceSuggestions::Suggested))
     }
 }
 
 impl<A: SpaceAdapter + ?Sized> SuggestWay<A> for CannotSuggest {
-    async fn suggest(_: &A, _: &[GoneName]) -> Result<SpaceSuggestions, A::Error> {
-        Ok(Self::answer())
+    async fn suggest(_: &A, _: &[GoneName]) -> Result<Noticed<SpaceSuggestions>, A::Error> {
+        Ok(Noticed::quiet(Self::answer()))
     }
 }
 
@@ -418,17 +440,20 @@ pub trait ReadBackWay<A: SpaceAdapter + ?Sized>: sealed::Sealed {
     fn read_back(
         adapter: &A,
         address: &ContentAddress,
-    ) -> impl Future<Output = Result<Option<Vec<u8>>, A::Error>> + Send;
+    ) -> impl Future<Output = Result<StoreAnswer<Vec<u8>>, A::Error>> + Send;
 }
 
 impl<A: SpaceReadBack + ?Sized> ReadBackWay<A> for Answers {
-    async fn read_back(adapter: &A, address: &ContentAddress) -> Result<Option<Vec<u8>>, A::Error> {
+    async fn read_back(
+        adapter: &A,
+        address: &ContentAddress,
+    ) -> Result<StoreAnswer<Vec<u8>>, A::Error> {
         adapter.read_back(address).await
     }
 }
 
 impl<A: SpaceAdapter + ?Sized> ReadBackWay<A> for NoReadBack {
-    async fn read_back(_: &A, _: &ContentAddress) -> Result<Option<Vec<u8>>, A::Error> {
+    async fn read_back(_: &A, _: &ContentAddress) -> Result<StoreAnswer<Vec<u8>>, A::Error> {
         Ok(Self::answer())
     }
 }
@@ -444,7 +469,7 @@ pub trait ListWay<A: SpaceAdapter + ?Sized>: sealed::Sealed {
         adapter: &A,
         side: Side,
         selection: &Selection,
-    ) -> impl Future<Output = Result<NameListing, A::Error>> + Send;
+    ) -> impl Future<Output = Result<Noticed<NameListing>, A::Error>> + Send;
 }
 
 impl<A: NameList + ?Sized> ListWay<A> for Answers {
@@ -455,7 +480,11 @@ impl<A: NameList + ?Sized> ListWay<A> for Answers {
         }
     }
 
-    async fn list(adapter: &A, side: Side, selection: &Selection) -> Result<NameListing, A::Error> {
+    async fn list(
+        adapter: &A,
+        side: Side,
+        selection: &Selection,
+    ) -> Result<Noticed<NameListing>, A::Error> {
         adapter.list(side, selection).await
     }
 }
@@ -465,8 +494,8 @@ impl<A: SpaceAdapter + ?Sized> ListWay<A> for CannotList {
         Self::selection()
     }
 
-    async fn list(_: &A, _: Side, _: &Selection) -> Result<NameListing, A::Error> {
-        Ok(Self::listing())
+    async fn list(_: &A, _: Side, _: &Selection) -> Result<Noticed<NameListing>, A::Error> {
+        Ok(Noticed::quiet(Self::listing()))
     }
 }
 

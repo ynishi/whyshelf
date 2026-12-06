@@ -121,8 +121,11 @@ impl StateRead<RelPath> for Tree {
         &self,
         _: Side,
         _: &BTreeSet<RelPath>,
-    ) -> Result<BTreeMap<RelPath, ContentAddress>, Infallible> {
-        Ok(BTreeMap::new())
+    ) -> Result<
+        whyshelf_core::domain::shelf::store::StoreAnswer<BTreeMap<RelPath, ContentAddress>>,
+        Infallible,
+    > {
+        Ok(whyshelf_core::domain::shelf::store::StoreAnswer::NotKept)
     }
 }
 

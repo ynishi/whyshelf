@@ -59,6 +59,7 @@ use crate::domain::shelf::schema::BookName;
 use crate::domain::shelf::settle::{origins_asked, settle_all};
 use crate::domain::shelf::sharing::{SharedPart, SharingCheck};
 use crate::domain::shelf::stats;
+use crate::domain::shelf::store::Noticed;
 use crate::domain::shelf::trace::{LinkEnd, trace};
 use crate::domain::shelf::units::{self, UnitsOf};
 use crate::domain::shelf::within::End;
@@ -170,7 +171,10 @@ impl<P: ShelfSharing> ShelfApp<P> {
             Ok(schema) => schema,
             Err(problems) => return Ok(BooksCheck::SchemaInvalid(problems)),
         };
-        let loaded = load_with(&self.ports, Side::After, &schema, now(&self.ports).await?).await?;
+        let Noticed {
+            answer: loaded,
+            notice,
+        } = load_with(&self.ports, Side::After, &schema, now(&self.ports).await?).await?;
         let sharing = SharingCheck::of(
             self.ports
                 .sharing()
@@ -180,12 +184,16 @@ impl<P: ShelfSharing> ShelfApp<P> {
         );
         // `check` is the gate on a cover of artifacts, so it always asks the adapters
         // for the names the selections take.
-        let listings = listings_of(
+        let Noticed {
+            answer: listings,
+            notice: listed,
+        } = listings_of(
             self.ports.artifacts(),
             Side::After,
             schema.cover_selections(),
         )
         .await?;
+        let notice = notice.merge(listed);
         let assessment = loaded.assess(&listings);
         let view = View {
             loaded: &loaded,
@@ -363,6 +371,7 @@ impl<P: ShelfSharing> ShelfApp<P> {
         Ok(BooksCheck::Checked {
             books,
             health: view.health(),
+            notice,
             unresolved: assessment.link_faults().to_vec(),
             uncovered,
             absent,
@@ -423,7 +432,10 @@ impl<P: ShelfRead> ShelfApp<P> {
             .await?
             .map_err(ShelfError::Schema)?;
         let filter = StatusFilter::new(&schema, ask.clone()).map_err(ShelfError::Filter)?;
-        let loaded = load_with(&self.ports, Side::After, &schema, now(&self.ports).await?).await?;
+        let Noticed {
+            answer: loaded,
+            notice,
+        } = load_with(&self.ports, Side::After, &schema, now(&self.ports).await?).await?;
         let assessment = loaded.assess(&Listings::NotAsked);
         let view = View {
             loaded: &loaded,
@@ -440,13 +452,17 @@ impl<P: ShelfRead> ShelfApp<P> {
             filters: filter.ask().clone(),
             names: loaded.names(),
             health: view.health(),
+            notice,
         })
     }
 
     /// One document: what the reference names, with its standing, its notices and
     /// where the degradation of its approval starts.
     pub async fn get(&self, reference: &Reference) -> Result<GetReport, ShelfError> {
-        let loaded = load(&self.ports).await?;
+        let Noticed {
+            answer: loaded,
+            notice,
+        } = load(&self.ports).await?;
         let id = identity(&loaded, reference)?;
         let assessment = loaded.assess(&Listings::NotAsked);
         let view = View {
@@ -459,6 +475,7 @@ impl<P: ShelfRead> ShelfApp<P> {
             roots: assessment.roots_of(id),
             names: loaded.names(),
             health: view.health(),
+            notice,
         })
     }
 
@@ -477,7 +494,10 @@ impl<P: ShelfRead> ShelfApp<P> {
     /// [`Doc::links_named`]: crate::domain::shelf::doc::Doc::links_named
     /// [`Shelf::invalid_files_in`]: crate::domain::shelf::build::Shelf::invalid_files_in
     pub async fn book_links(&self, book: &BookName) -> Result<BookLinksReport, ShelfError> {
-        let loaded = load(&self.ports).await?;
+        let Noticed {
+            answer: loaded,
+            notice,
+        } = load(&self.ports).await?;
         let shelf = &loaded.shelf;
         if shelf.schema().book(book).is_none() {
             return Err(ShelfError::UnknownBook {
@@ -513,14 +533,21 @@ impl<P: ShelfRead> ShelfApp<P> {
             .iter()
             .map(|file| file.origin().clone())
             .collect();
-        Ok(BookLinksReport { docs, not_valid })
+        Ok(BookLinksReport {
+            docs,
+            not_valid,
+            notice,
+        })
     }
 
     /// What a document is linked to, and what is linked to it, each node with where
     /// it stands. The walk is the domain's ([`trace`]); this shows each document it
     /// reaches as a row.
     pub async fn trace(&self, reference: &Reference) -> Result<TraceReport, ShelfError> {
-        let loaded = load(&self.ports).await?;
+        let Noticed {
+            answer: loaded,
+            notice,
+        } = load(&self.ports).await?;
         let id = identity(&loaded, reference)?;
         let assessment = loaded.assess(&Listings::NotAsked);
         let view = View {
@@ -564,6 +591,7 @@ impl<P: ShelfRead> ShelfApp<P> {
             downstream,
             names: loaded.names(),
             health: view.health(),
+            notice,
         })
     }
 
@@ -582,7 +610,10 @@ impl<P: ShelfRead> ShelfApp<P> {
         &self,
         references: &NonEmptyVec<Reference>,
     ) -> Result<ReachReport, ShelfError> {
-        let loaded = load(&self.ports).await?;
+        let Noticed {
+            answer: loaded,
+            notice,
+        } = load(&self.ports).await?;
         let first = identity(&loaded, references.first())?;
         let mut named = NonEmptySet::new(first, []);
         for reference in references.iter().skip(1) {
@@ -631,6 +662,7 @@ impl<P: ShelfRead> ShelfApp<P> {
             untold: reach.untold().copied(),
             names: loaded.names(),
             health: view.health(),
+            notice,
         })
     }
 
@@ -667,7 +699,16 @@ impl<P: ShelfRead> ShelfApp<P> {
         &self,
         within: Option<&NonEmptyVec<Reference>>,
     ) -> Result<ImpactReport, ShelfError> {
-        let ((before, was), (after, is)) = self.both_ends(EndAsks::NotAsked).await?;
+        let (
+            Noticed {
+                answer: (before, was),
+                notice: told_before,
+            },
+            Noticed {
+                answer: (after, is),
+                notice: told_after,
+            },
+        ) = self.both_ends(EndAsks::NotAsked).await?;
         let named = match within {
             Some(references) => Some(named_across(&before, &after, references)?),
             None => None,
@@ -701,6 +742,7 @@ impl<P: ShelfRead> ShelfApp<P> {
             names_after: after.names(),
             health_before: health(&before, &was),
             health_after: health(&after, &is),
+            notice: told_before.merge(told_after),
             within,
         })
     }
@@ -708,7 +750,10 @@ impl<P: ShelfRead> ShelfApp<P> {
     /// The approvals that no longer hold, the strongest degradation first, each with
     /// where it starts to fail.
     pub async fn stale(&self) -> Result<StaleReport, ShelfError> {
-        let loaded = load(&self.ports).await?;
+        let Noticed {
+            answer: loaded,
+            notice,
+        } = load(&self.ports).await?;
         let assessment = loaded.assess(&Listings::NotAsked);
         let view = View {
             loaded: &loaded,
@@ -773,6 +818,7 @@ impl<P: ShelfRead> ShelfApp<P> {
             held: Gate::fold(gates),
             names: loaded.names(),
             health: view.health(),
+            notice,
         })
     }
 
@@ -786,7 +832,10 @@ impl<P: ShelfRead> ShelfApp<P> {
     /// adapter that cannot say where a name lives answers so for that name; an error
     /// of the ask as a whole is [`ShelfError::Port`].
     pub async fn units(&self, of: UnitsOf) -> Result<UnitsReport, ShelfError> {
-        let loaded = load(&self.ports).await?;
+        let Noticed {
+            answer: loaded,
+            notice,
+        } = load(&self.ports).await?;
         let assessment = loaded.assess(&Listings::NotAsked);
         let view = View {
             loaded: &loaded,
@@ -807,6 +856,7 @@ impl<P: ShelfRead> ShelfApp<P> {
             units: units::divide(plan, &placements),
             names: loaded.names(),
             health: view.health(),
+            notice,
         })
     }
 
@@ -819,7 +869,10 @@ impl<P: ShelfRead> ShelfApp<P> {
     /// read as every answer's is (the load reads the clock for the assessment it
     /// comes from, which changes no measure).
     pub async fn stats(&self, since: Option<JudgedAt>) -> Result<StatsReport, ShelfError> {
-        let loaded = load(&self.ports).await?;
+        let Noticed {
+            answer: loaded,
+            notice,
+        } = load(&self.ports).await?;
         let assessment = loaded.assess(&Listings::NotAsked);
         let view = View {
             loaded: &loaded,
@@ -829,6 +882,7 @@ impl<P: ShelfRead> ShelfApp<P> {
             stats: stats::of(&loaded.ledger, &loaded.shelf, since),
             names: loaded.names(),
             health: view.health(),
+            notice,
         })
     }
 }

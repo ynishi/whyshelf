@@ -1,0 +1,161 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:6a9ba81b3813b98c50694aa4c435cccc89d181772430c4728418cb63aedac1bc",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::a_book_and_a_covering_link_one_side_declares_are_on_that_side_only",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:dec3c868b11da2a8a56550e6b7104fa3e172217b4b38d0df34edb5ce8b6bf6e8",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::a_cover_of_artifacts_carries_how_complete_each_sides_listing_is",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:43c5ff9809734b09046c0199242a8c2126c5c03094a182a247bbc3779f1ac83a",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::a_document_a_side_of_a_merge_conflict_shows_is_on_that_side_and_cannot_be_compared",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e1ca3af887c4e2b9e3dab76fa755f25995ac148605452a55e7d5c52b39d173bd",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::a_document_invalid_at_one_side_is_there_and_its_content_cannot_be_compared",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9b2342fa228bc02c640a85c906a687c92dec58d6e67998eb175263e297fb1708",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::a_document_on_a_name_that_cannot_be_told_cannot_be_told_and_is_counted",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c49809009d9fa133076353afad23c423ccf9c8ef87b67231c9895e2128dce460",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::a_document_on_one_side_only_is_on_that_side_and_has_no_content_to_compare",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a8b14b1ff89014bd36067f30c16e8ee6562077f273087a19dae03a39a6d26799",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::a_document_renamed_or_moved_with_the_same_content_is_not_the_same_at_both_sides",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3432becd59b59fc1aba72e925e82cf18401ee5f9ef8fea2f6e66585294d96c8c",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::a_document_that_does_not_hold_on_a_name_that_cannot_be_told_is_not_counted_as_untold",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:aef38a144ef6cc320169017c551c50e45fdee1acd4360c6cc88f7cd94235c884",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::a_document_valid_at_both_sides_has_the_same_content_or_a_different_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:da21c7f7f6a54a91b5530235d68fdd3081824ccb94a8c9fa8194c377cc38be8c",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::a_side_whose_declaration_cannot_be_used_has_no_row_book_or_link",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8b9f65ee07c800f89ef35e3e36fbc701c8b8f43073361884904f6851dc2473b0",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::an_identity_gone_at_a_side_is_not_on_it_and_one_gone_at_both_is_no_row",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:909c52878de874140017abdec97c3786c7d295d7e4796e6b75c47a71a02802be",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::each_side_stands_by_its_own_ledger_and_its_book_counts_the_kinds",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:127dae20e8e33300bc3d0f8ed5af4a108f37df07beb4ceb999bac5a0dcf89f65",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::the_gaps_at_one_side_only_are_told_for_a_link_both_sides_declare",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ed0dcf6e4c4c5eb5350dfaa23f672b785adc06af34f5635912d542bee60c2249",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::the_gaps_of_a_cover_of_artifacts_are_compared_only_when_both_sides_list_every_name",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "9878a4de9b4f87478d732d37302e12461b385aca",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:adac2b449b62a6e2182c8ca9e9c4c8cf16bc516b2f0ac2e5b8dad889d0f7e389",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/books.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "09dcfdbd0f1744c8a9ac7415e9770a13e185e8d5",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5e4a30f24ed4aa988bdae42815b2b3faed8d8f4c322c6101889fe2ffd9701bc4",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/readers_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796539705009,
+  "expires": null,
+  "frame": [
+    {
+      "address": "1bfff105acabce2d7c96bc93bd5db18973ad57ac",
+      "hash": "sha256:32535d918bf685b23a02b476917416f41b085726f6009f6f8b62ea9d84364e50",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "118"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a23b00-5c12-7115-9b18-4e1d3fa07b22"
+    }
+  ],
+  "id": "01a24a1d-94ab-7443-a287-65c999c0d071",
+  "kind": "decision",
+  "reason": "For #261: the files these approvals pin changed only by the #261 change (the Git adapter and its readers, the ports and use cases that now carry the notice, the CLI warnings, DEC-132's paragraph on the reading commands, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "3264166d3861a2350bb755966cd196e9ab1102f6",
+  "seen": "sha256:77613d6cfc93ae727268af22dda4d9f3d568b0a1575e1f9f0873a4935d74c283",
+  "seen_address": "dc0d6cfbf21e9509d53d6e1b5f0a7d3cdb65eb3c",
+  "subject": "01a23b00-5c13-7115-a149-5f2e40b18c33",
+  "v": 1,
+  "verb": "approve"
+}

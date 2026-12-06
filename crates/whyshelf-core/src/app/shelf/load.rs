@@ -39,6 +39,10 @@
 //! use case, before it ([`now`]): [`load_at`] is the one reading of a side, with that
 //! time, and [`load`] is the reading of [`Side::After`] with a time read for it. A use
 //! case that reads both sides of a change reads the time once, and both sides with it.
+//!
+//! A load, and the listings, answer a [`Noticed`]: beside what was read, what the
+//! reading of the artifacts told of the store of content by address. A use case that
+//! reads merges it into its report; one that writes takes `.answer` and says so.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -57,6 +61,7 @@ use crate::domain::shelf::ledger::{
     Admit, AdmittedRecord, JudgedAt, Ledger, PinnedInterpretation, Record,
 };
 use crate::domain::shelf::schema::{Schema, SchemaProblem, ShelfDecl, Undeclared};
+use crate::domain::shelf::store::{Noticed, StoreNotice};
 
 use super::error::{Interpreter, NewerInterpretation, ShelfError};
 use super::ports::{
@@ -93,7 +98,7 @@ pub(super) struct Loaded {
 /// documents are read, as `check`,
 /// `status` with a filter, `cover` and `unlinked` do, reads the schema itself with
 /// [`schema_of`] and the rest with [`load_with`], at the side and the time it gives.)
-pub(super) async fn load<P: ShelfRead>(ports: &P) -> Result<Loaded, ShelfError> {
+pub(super) async fn load<P: ShelfRead>(ports: &P) -> Result<Noticed<Loaded>, ShelfError> {
     let now = now(ports).await?;
     load_at(ports, Side::After, now).await
 }
@@ -105,7 +110,7 @@ pub(super) async fn load_at<P: ShelfRead>(
     ports: &P,
     side: Side,
     now: JudgedAt,
-) -> Result<Loaded, ShelfError> {
+) -> Result<Noticed<Loaded>, ShelfError> {
     let schema = schema_of(ports, side).await?.map_err(ShelfError::Schema)?;
     load_with(ports, side, &schema, now).await
 }
@@ -200,39 +205,49 @@ pub(super) fn declared_schema<A: ArtifactSource>(
 /// each: the listings a command that reads an artifact cover reads it with. `check`
 /// asks every selection the `cover` of a link to artifacts declares
 /// ([`Schema::cover_selections`]); a command about some links asks theirs only. A
-/// command that reads none passes [`Listings::NotAsked`] and asks no adapter.
+/// command that reads none passes [`Listings::NotAsked`] and asks no adapter. Beside
+/// them, the notices of the listings, merged in the order they were asked.
 pub(super) async fn listings_of<A: ArtifactSource>(
     artifacts: &A,
     side: Side,
     asks: BTreeSet<(Space, Selection)>,
-) -> Result<Listings, ShelfError> {
+) -> Result<Noticed<Listings>, ShelfError> {
     let mut asked = BTreeMap::new();
+    let mut notice = StoreNotice::Quiet;
     for (space, selection) in asks {
         let listing = artifacts
             .list(side, &space, &selection)
             .await
             .map_err(port(ShelfPort::Artifacts))?;
-        asked.insert((space, selection), listing);
+        notice = notice.merge(listing.notice);
+        asked.insert((space, selection), listing.answer);
     }
-    Ok(Listings::Asked(asked))
+    Ok(Noticed {
+        answer: Listings::Asked(asked),
+        notice,
+    })
 }
 
 /// Read the documents and the ledger at `side` and build the shelf and the ledger,
-/// judged at `now`, which the caller read once ([`now`]).
+/// judged at `now`, which the caller read once ([`now`]). Beside it, what the reading
+/// of the artifacts told ([`ArtifactSource::resolve`]); nothing when no name was asked.
 pub(super) async fn load_with<P: ShelfRead>(
     ports: &P,
     side: Side,
     schema: &Schema,
     now: JudgedAt,
-) -> Result<Loaded, ShelfError> {
+) -> Result<Noticed<Loaded>, ShelfError> {
     let ranges = ports
         .docs()
         .read_docs(side, &schema.ranges())
         .await
         .map_err(port(ShelfPort::Docs))?;
     let asks = Shelf::artifact_asks(schema, &ranges);
-    let artifacts = if asks.is_empty() {
-        ArtifactReadings::new()
+    let Noticed {
+        answer: artifacts,
+        notice,
+    } = if asks.is_empty() {
+        Noticed::quiet(ArtifactReadings::new())
     } else {
         ports
             .artifacts()
@@ -252,14 +267,17 @@ pub(super) async fn load_with<P: ShelfRead>(
     if let Ok(newer) = NonEmptyVec::from_vec(newer_interpretations(&ledger, &shelf)) {
         return Err(ShelfError::NewerInterpretation(newer));
     }
-    Ok(Loaded {
-        shelf,
-        ledger,
-        admit,
-        records: contents.records,
-        unreadable: contents.unreadable,
-        artifacts,
-        now,
+    Ok(Noticed {
+        answer: Loaded {
+            shelf,
+            ledger,
+            admit,
+            records: contents.records,
+            unreadable: contents.unreadable,
+            artifacts,
+            now,
+        },
+        notice,
     })
 }
 

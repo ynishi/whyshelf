@@ -91,6 +91,7 @@ use crate::domain::shelf::schema::{BuiltinPresets, ShelfDecl};
 #[cfg(doc)]
 use crate::domain::shelf::sharing::Asked;
 use crate::domain::shelf::sharing::{SharedPart, SharingReading};
+use crate::domain::shelf::store::{Noticed, StoreAnswer};
 
 use super::error::ShelfError;
 use super::state::{ReadWay, Side};
@@ -247,13 +248,15 @@ pub trait DocSource: Send + Sync {
 
     /// Where the content of each of these files of documents, as it is at `side`, can
     /// be read back later ([`ContentStore::read_back`] of [`ContentOf::Doc`]), for those
-    /// it can say (outside version control it cannot, nor at a side the state makes
-    /// no address of, and that is no error).
+    /// it can say: [`StoreAnswer::Found`]. Outside version control it cannot, nor at a
+    /// side the state makes no address of ([`StoreAnswer::NotKept`]); an address held
+    /// back is [`StoreAnswer::Withheld`], and a store that is there and cannot be read
+    /// is [`StoreAnswer::Refused`], with its words. None of them is an error.
     fn addresses(
         &self,
         side: Side,
         files: &BTreeSet<RelPath>,
-    ) -> impl Future<Output = Result<BTreeMap<RelPath, ContentAddress>, Self::Error>> + Send;
+    ) -> impl Future<Output = Result<StoreAnswer<BTreeMap<RelPath, ContentAddress>>, Self::Error>> + Send;
 
     /// For every Markdown file the ranges take, as
     /// [`read_docs`](Self::read_docs) finds them at `side`: its reading, its bytes, and
@@ -740,11 +743,15 @@ pub trait ArtifactSource: Send + Sync {
     /// call of it past its bound of time), and then no name is answered. What a
     /// space's names are is each adapter's own rule, on its page. Every name is read
     /// at `side`.
+    ///
+    /// Beside the readings, what the reading tells of the store of content by address
+    /// ([`Noticed`]): the notices of the spaces, merged in the order of the spaces by
+    /// [`StoreNotice::merge`](crate::domain::shelf::store::StoreNotice::merge).
     fn resolve(
         &self,
         side: Side,
         asks: &ArtifactAsks,
-    ) -> impl Future<Output = Result<ArtifactReadings, Self::Error>> + Send;
+    ) -> impl Future<Output = Result<Noticed<ArtifactReadings>, Self::Error>> + Send;
 
     /// What each space's adapter says of a move of a prefix (`of`): for each space in
     /// `asks`, whether `from` is a prefix of its names ([`SpacePrefixes`]) and, for
@@ -789,13 +796,14 @@ pub trait ArtifactSource: Send + Sync {
     /// with why: never counted as all of them), or that none can be listed (the space
     /// lists nothing, no adapter names it, or nothing here to list from, with why).
     /// Every name of a listing is one [`resolve`](Self::resolve) answers as there at the
-    /// same `side`. An error is for what stops the whole ask.
+    /// same `side`. An error is for what stops the whole ask. A store that lists the
+    /// files and is there and cannot be read is told beside the listing ([`Noticed`]).
     fn list(
         &self,
         side: Side,
         space: &Space,
         selection: &Selection,
-    ) -> impl Future<Output = Result<NameListing, Self::Error>> + Send;
+    ) -> impl Future<Output = Result<Noticed<NameListing>, Self::Error>> + Send;
 
     /// For each artifact asked, where it lives in the files of the project at `side`,
     /// as the adapter of its space says ([`Placement`]): these files only, these files
@@ -834,12 +842,13 @@ pub trait MoveSource: Send + Sync {
     /// each with how it was found and whether something is there now; or that the
     /// space cannot suggest. What could not be looked at (a history the adapter
     /// cannot read) is a note of the name, never an error: an error is for what
-    /// stops the looking itself.
+    /// stops the looking itself. A store of content by address that is there and
+    /// cannot be read is told beside the suggestions ([`Noticed`]).
     fn suggest(
         &self,
         space: &Space,
         gone: &[GoneName],
-    ) -> impl Future<Output = Result<SpaceSuggestions, Self::Error>> + Send;
+    ) -> impl Future<Output = Result<Noticed<SpaceSuggestions>, Self::Error>> + Send;
 }
 
 /// Whose content an address is of: a document's file, or an artifact of a space. The
@@ -858,15 +867,17 @@ pub trait ContentStore: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
 
-    /// The content at `address`, an address of `of`, or none when nothing can be
-    /// read through it: it was never kept, is kept no longer, or the adapter of `of`
-    /// cannot read back (a space with no such adapter is one). An error is for a
-    /// store that cannot be asked at all.
+    /// The content at `address`, an address of `of` ([`StoreAnswer::Found`]), or why
+    /// nothing is handed over: [`StoreAnswer::NotKept`] when it was never kept, is kept
+    /// no longer, or the adapter of `of` cannot read back (a space with no such adapter
+    /// is one); [`StoreAnswer::Withheld`] when the adapter holds it back (past the most
+    /// it reads back); [`StoreAnswer::Refused`] when the store is there and cannot read
+    /// it. An error is for a store that cannot be asked at all.
     fn read_back(
         &self,
         of: &ContentOf,
         address: &ContentAddress,
-    ) -> impl Future<Output = Result<Option<Vec<u8>>, Self::Error>> + Send;
+    ) -> impl Future<Output = Result<StoreAnswer<Vec<u8>>, Self::Error>> + Send;
 }
 
 /// The point of the project's history the work is at, as a hint for a record.

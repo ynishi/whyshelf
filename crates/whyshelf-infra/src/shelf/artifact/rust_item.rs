@@ -497,6 +497,7 @@ use whyshelf_core::domain::shelf::artifact::{
 use whyshelf_core::domain::shelf::ledger::{GoneName, NameSuggestions};
 use whyshelf_core::domain::shelf::placement::Placement;
 use whyshelf_core::domain::shelf::schema::{BuiltinPresets, PresetName, PresetValues, Propagation};
+use whyshelf_core::domain::shelf::store::Noticed;
 
 use super::super::state::files::FileStates;
 use super::super::state::{ProjectTree, StateError};
@@ -609,8 +610,13 @@ impl SpaceAdapter for RustItemSpace {
         INTERPRETATION
     }
 
-    async fn resolve(&self, side: Side, asks: &SpaceAsks) -> Result<SpaceReadings, RustItemError> {
-        self.resolve_at(side, asks).await
+    /// Its readings make no address, so they tell nothing of the store.
+    async fn resolve(
+        &self,
+        side: Side,
+        asks: &SpaceAsks,
+    ) -> Result<Noticed<SpaceReadings>, RustItemError> {
+        self.resolve_at(side, asks).await.map(Noticed::quiet)
     }
 
     async fn current(
@@ -643,10 +649,12 @@ impl NamePlaces for RustItemSpace {
 }
 
 impl SpaceSuggest for RustItemSpace {
+    /// The search reads the built docs, not the store of content by address: it tells
+    /// nothing of the store.
     async fn suggest(
         &self,
         gone: &[GoneName],
-    ) -> Result<BTreeMap<ArtifactName, NameSuggestions>, RustItemError> {
+    ) -> Result<Noticed<BTreeMap<ArtifactName, NameSuggestions>>, RustItemError> {
         let limits = CatalogLimits {
             page_bytes: self.max_page,
             ..CatalogLimits::default()
@@ -660,6 +668,7 @@ impl SpaceSuggest for RustItemSpace {
             .map_err(|none| none.to_string());
         moves::suggest(lookup, &limits, gone)
             .await
+            .map(Noticed::quiet)
             .map_err(RustItemError::Reason)
     }
 }

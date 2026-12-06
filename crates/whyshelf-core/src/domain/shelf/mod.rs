@@ -104,6 +104,10 @@
 //!   sharing   ──► (none)                               SharingCheck::of ──► SharingCheck (the
 //!                                                        parts a clone must have that the
 //!                                                        version control leaves out, and why)
+//!   store     ──► (none)                               StoreAnswer (what the store of content by
+//!                                                        address answered of one ask);
+//!                                                      StoreNotice::merge ──► the one notice a
+//!                                                        run tells; Noticed (an answer with it)
 //!   sides     ──► (none)                               OnSides (on one side, the other, or both)
 //!   ends      ──► freshness                            rows_of ──► the identities of the rows of
 //!                                                        an answer about two ends
@@ -226,6 +230,7 @@
 //! | where a name of a space lives in the files of the project | the adapter of the space, through the port of the application | a [`Placement`](placement::Placement): only these files, partly these files, or cannot say (why) |
 //! | which names that cannot be told now share a cause, whether a cause holds back one (document, name) or many, and whether one document or many writes the names of such a cause | [`untold_causes`](untold::untold_causes), by the space and the [`Untold`](artifact::Untold) (`Eq`), once | [`UntoldCause`](untold::UntoldCause) with its [`Held`](untold::Held) and [`Writers`](untold::Writers) |
 //! | which parts of a project a clone must have for the gate to read what this tree reads, and what the version control leaving one out comes to | [`SharedPart::GATE`](sharing::SharedPart::GATE); [`SharingCheck::of`](sharing::SharingCheck::of), from what the adapter of the version control asked and found, with how a rule reached each ask as the adapter said it | a [`SharingCheck`](sharing::SharingCheck): why nothing was asked, or each part left out for one reason ([`Unshared`](sharing::Unshared)) |
+//! | which notice a run tells of the store of content by address (one that cannot be read, an address held back, or nothing) | [`StoreNotice::merge`](store::StoreNotice::merge): the stronger, and of two as strong, the first read; every answer that tells something is folded into one by it | a [`StoreNotice`](store::StoreNotice), carried beside the answer in a [`Noticed`](store::Noticed) |
 //!
 //! Two of these cannot be enforced by visibility alone: `DocHash::restore` and
 //! `ArtifactHash::restore` are visible to the whole module (the hash is made in
@@ -460,6 +465,7 @@ pub mod sharing;
 pub mod sides;
 pub mod snapshot;
 pub mod stats;
+pub mod store;
 pub mod trace;
 pub mod units;
 pub mod untold;

@@ -156,7 +156,8 @@ pub enum Retrieval {
     /// The content, read back through its address.
     Read(Vec<u8>),
     /// There is an address, and nothing could be read through it: the content was
-    /// never kept where the address points, or is no longer there.
+    /// never kept where the address points, is no longer there, or the store that
+    /// keeps it could not be read (the run tells why).
     AddressNotReadable(ContentAddress),
     /// The record keeps no address: it was made outside version control, by a
     /// version that kept none, the adapter could name none, or the item was not

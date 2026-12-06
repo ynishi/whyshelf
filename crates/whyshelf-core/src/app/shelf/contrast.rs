@@ -6,6 +6,7 @@
 //! a side whose declaration cannot be used is that side's answer, and stops nothing.
 
 use crate::domain::shelf::contrast::{EndView, contrast};
+use crate::domain::shelf::store::StoreNotice;
 
 use super::ShelfApp;
 use super::ends::{End, EndAsks};
@@ -17,7 +18,9 @@ use super::report::{ContrastReport, Health, Names};
 /// One end as the domain reads it.
 fn view(end: &End) -> EndView<'_> {
     match end {
-        End::Read { loaded, assessment } => EndView::Read {
+        End::Read {
+            loaded, assessment, ..
+        } => EndView::Read {
             shelf: &loaded.shelf,
             assessment,
         },
@@ -28,10 +31,18 @@ fn view(end: &End) -> EndView<'_> {
 /// The names and the health of an end that was read; none of either otherwise.
 fn names_and_health(end: &End) -> (Names, Option<Health>) {
     match end {
-        End::Read { loaded, assessment } => {
-            (loaded.names(), Some(View { loaded, assessment }.health()))
-        }
+        End::Read {
+            loaded, assessment, ..
+        } => (loaded.names(), Some(View { loaded, assessment }.health())),
         End::Undeclared(_) => (Names::default(), None),
+    }
+}
+
+/// What the reading of an end told; nothing of an end that was not read.
+fn notice_of(end: &End) -> StoreNotice {
+    match end {
+        End::Read { notice, .. } => notice.clone(),
+        End::Undeclared(_) => StoreNotice::Quiet,
     }
 }
 
@@ -49,6 +60,7 @@ impl<P: ShelfRead> ShelfApp<P> {
         let sides = contrast(view(&ends.before), view(&ends.after));
         let (names_before, health_before) = names_and_health(&ends.before);
         let (names_after, health_after) = names_and_health(&ends.after);
+        let notice = notice_of(&ends.before).merge(notice_of(&ends.after));
         let undeclared = |end: End| match end {
             End::Read { .. } => None,
             End::Undeclared(undeclared) => Some(undeclared),
@@ -64,6 +76,7 @@ impl<P: ShelfRead> ShelfApp<P> {
             names_after,
             health_before,
             health_after,
+            notice,
         })
     }
 }

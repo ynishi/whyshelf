@@ -1,0 +1,91 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:891440df6249b35f321fe77c7b42a0b057a80e78a85792f0e230c46faa60385d",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stale_tests.rs::each_approval_the_frame_refuses_is_told_with_its_document_kind_and_sentence",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:dc7c3c37293d0681b6514ca7f6d3978b23d87d74da39dd395406476420478955",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stale_tests.rs::each_withheld_approval_is_one_line_with_its_kind_and_the_same_document_twice_is_two_lines",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cf25cfb262f52dc96b9daad23b46c608b842e2d31460fbbb88979aa86acb1920",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stale_tests.rs::nothing_withheld_is_no_line",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fd4fcdafc6dd651d91645bb2bba7213b89f5a43e2b793d881cb1ddd7ac3b407b",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stale_tests.rs::what_is_withheld_is_told_when_the_root_is_no_text_and_no_command_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:dea4314a888e64b1f062b6db969a306ae71783825a7b4c3a2c9643491d8c1764",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::a_pending_upstream_the_frame_refuses_is_withheld_whatever_the_refusal",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6afdd4f237a2127f4de034c1ddd8593bfbea8e5a46f828c28c7fa07baeea1856",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::an_approval_the_frame_takes_is_listed_and_nothing_is_withheld",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:281739bdfa548fb460aa887c839ea29e9e000a7506a84a694a6d5c12305ee5f1",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::by_name_is_the_approval_of_each_kind_and_none_of_the_other_settlements",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3a93994c201d3671e78c83d9032c901a00e74a92597e28099dbbd393bc2e1fd7",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::two_approvals_of_one_document_the_frame_refuses_are_two_withheld_in_the_order_of_the_list",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796539705009,
+  "expires": null,
+  "frame": [
+    {
+      "address": "d92405f6833b15f00c30e2451a7d9bbf09874421",
+      "hash": "sha256:ac1ae1dfec2f4142f6ddfda1b0527bc5163ded12d41f2c7f2566d6e3a15cdbb7",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "114"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a21d4b-86b5-7116-a322-e10c714d1c2d"
+    }
+  ],
+  "id": "01a24a1d-8228-7450-86eb-6f7c4d6d11d6",
+  "kind": "decision",
+  "reason": "For #261: the files these approvals pin changed only by the #261 change (the Git adapter and its readers, the ports and use cases that now carry the notice, the CLI warnings, DEC-132's paragraph on the reading commands, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "3264166d3861a2350bb755966cd196e9ab1102f6",
+  "seen": "sha256:538a3959e554c08c9ff019bf8569f708ffba1150696aa8100c9382051eebbc79",
+  "seen_address": "0317f54b7da0b6f40c565a87a903d61db23ed80b",
+  "subject": "01a21d4b-9962-772f-a34b-385acaeb1c07",
+  "v": 1,
+  "verb": "approve"
+}

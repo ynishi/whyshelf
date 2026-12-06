@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796539686087,
+  "expires": null,
+  "frame": [],
+  "id": "01a24a1c-592b-72d6-9b61-0844858f1606",
+  "kind": "decision",
+  "reason": "For #261: the reading commands tell once, on stderr with Git's words, when Git is there and cannot read the repository or an object in it, and answer as before; reviewed against the code by an independent design review (no anti-pattern at its last round), an architecture check (no violation) and a code review whose findings were fixed, with fmt, clippy, rustdoc and every test passing",
+  "revision": "3264166d3861a2350bb755966cd196e9ab1102f6",
+  "seen": "sha256:f3b6cbb7fdd2b0bc76be1fb8c5518122d4cb35f1d11f070fe37299e86cab4ec9",
+  "seen_address": "570051a1fd53f78d3ec66d669e2051c126b03654",
+  "subject": "01a2f261-0000-7000-8000-000000000105",
+  "v": 1,
+  "verb": "approve"
+}

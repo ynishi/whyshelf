@@ -1,0 +1,280 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:e67b76a8847686a0b86168aceda5b62f7ca452b55c03429cda4dee05fde6fe16",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/comparison_tests.rs::a_change_of_comparison_is_written_with_the_file_the_link_and_both_comparisons",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2dccbcdc2829264885317302bdf8aa2401d4a28afbbfcda5455460f8f8b2fd74",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/comparison_tests.rs::the_diff_of_a_file_whose_lines_are_the_same_is_empty",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bc983e7231869d5f859562b6212831c0636f3b23379dbbe36e403e0cd14085f7",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/comparison_tests.rs::a_comment_added_keeps_the_approval_fresh_and_diff_says_unchanged",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:83c5a520e6735b70da8e98f9a6cc469c73d75772fcd6b847ca575ec98d1f8991",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/comparison_tests.rs::diff_compares_by_the_pin_s_comparison_after_the_declaration_changed",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7c47ba0424d22bd25716daf0dd80746044aa2ef27512af403721cac95055efc5",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/comparison_tests.rs::the_load_asks_each_path_under_the_comparison_of_its_link",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a73d69d64eb2bda0a676dfe2edc0935a67d51bf99842a1fe960f2baa49b7b224",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/artifact/comparison_tests.rs::a_comparison_is_read_from_its_words_and_writes_them_back",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2aa24c3b062c3888cff7c43740e49641553f42e0711dad0e701ec378f6c1ca16",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/artifact/comparison_tests.rs::a_comparison_that_is_none_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2dff45f4a8f6c16137891cd320d85f538cdbc739e709ea61902693c0aeee2ca4",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/artifact/comparison_tests.rs::a_lone_carriage_return_ends_a_line",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6c59d82ff3dd6c6ef022155dbf695a134cfd1e4f3757060c447215cb56e02c31",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/artifact/comparison_tests.rs::a_reading_has_the_hash_of_each_comparison_asked_and_of_its_bytes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4f92ebd586722e2c626d0f9afecf9f47b051a888fb25e6094240b47a378e1db3",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/artifact/comparison_tests.rs::an_invalid_byte_is_not_the_text_that_names_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9a62b3f0891a3531fe296ca62df63b72eac2e816e6303bd0e1ddfdb86047d72c",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/artifact/comparison_tests.rs::bytes_is_the_hash_of_the_content",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f20f7e81d404a91088bb1d0cdd4b0a9bfce314d991cf6a0c6eac9f5cb7c5ae58",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/artifact/comparison_tests.rs::bytes_that_are_not_utf8_have_one_lines_hash_and_each_byte_counts",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c2d7164270b2cc071308ebf2ce3d3601fafe9322da7a850c5944dd83ad3d54fa",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/artifact/comparison_tests.rs::hashes_made_with_other_prefixes_or_of_the_bytes_never_meet",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:eac39936501c1e6355b1fcc17735a094a8ce98e189f8838c66b1162b34a43d67",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/artifact/comparison_tests.rs::lines_does_not_see_white_space_indentation_blank_lines_or_line_ends",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:50babd6697023582bd89dc51a5336b719555f98a2d9ad74068f37cabf323d95b",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/artifact/comparison_tests.rs::lines_leaves_out_the_lines_an_ignored_prefix_starts_after_white_space",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:887043ba5c7de3c14f76b514c491b328feaff7ad1385499bd7634162fe04329b",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/artifact/comparison_tests.rs::lines_sees_a_line_of_code_and_a_comment_after_code",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c482f122ee7e4c6bb09d5d269a30a152404fff83eba17b3bdcc78b2307e249bb",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/comparison_tests.rs::each_link_takes_the_hash_of_its_own_comparison_of_one_file",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:71c280a856ffb90fc3988680d123a9af0ed30de1933c2965692d7e62829e89c3",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/comparison_tests.rs::each_path_is_asked_with_the_comparisons_of_the_links_that_write_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3c843563a6370f75190b49576c7a36c582bbeb09935b353489c542ee6906f677",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/comparison_tests.rs::a_code_edit_under_two_comparisons_needs_the_earlier_hash_named_and_takes_its_comparison",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1738ac5c6d6837e2dfe863a3abe0e598381364645c3539f7e5156bff46779455",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/comparison_tests.rs::a_comparison_declared_since_the_approval_is_a_cause_and_no_hash_is_compared",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c8af48a6fbd8336d1ab040425f5cfdd773a43755dcd45e1ee27a438b3ebd4d1d",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/comparison_tests.rs::a_declaration_about_a_file_under_two_comparisons_keeps_each_link_s_edit",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3388e8f11df7650c0e0ca5c1e8bcbb1418aa50bb19a22a97b2842f28cbb02bbd",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/comparison_tests.rs::a_declaration_of_the_same_meaning_holds_under_lines",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3d5f4a59558396ba7f0be1ee5346552293aee945f63863d00510351b5e4c98f7",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/comparison_tests.rs::one_file_under_two_comparisons_is_judged_by_each_link_s_own",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:06dda514085603abe0355900a7c2c0637251e7e5f11ddba97c22d7eaa5c7d51c",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/comparison_tests.rs::under_lines_a_change_of_code_is_a_change",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e7f19e6c3c5016fd470a25c13485c77a267715a215bd20093135cc5bad8db8c0",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/comparison_tests.rs::under_lines_a_comment_white_space_or_a_blank_line_keeps_the_approval_fresh",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1c792539131420129c095561b63218df24ba514a699e36be9f5165f9527b9052",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/comparison_tests.rs::a_pin_keeps_the_comparison_of_its_link_and_reads_back_with_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e05d562b5a7b5d952d50fbbba5fe43fc85990b0101c09556289e832d4993d539",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/comparison_tests.rs::a_pin_of_bytes_has_the_form_and_the_record_hash_it_had_before_comparisons",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c155636028835d884dd8e6af6473f208f1dc293d793a1884541b970e1a995b2a",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/comparison_tests.rs::a_pin_that_writes_bytes_or_no_comparison_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fe237e914bc8c96d2a538956acc95d40682e8dd52d403158786af079149089e1",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/comparison_tests.rs::a_compare_that_is_no_comparison_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cea9f0bd3050ffaac67bb414d432f6016352e366ad0f75251cd392aa668b6cac",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/comparison_tests.rs::a_link_to_artifacts_compares_bytes_unless_it_says_otherwise",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:21046cd25f858f84ea97b361d9f20b4b0ea791ab5ade6442a50d6bb82000987f",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/comparison_tests.rs::compare_on_a_link_into_a_book_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "16a6f22078a3e5503c6ba5eea162000cb25b83a1",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:1ca985d170ba6a1e6e2d445181a95e16dc0ad0bff4ddc6377fd0205c486037a5",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/file.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "9878a4de9b4f87478d732d37302e12461b385aca",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:adac2b449b62a6e2182c8ca9e9c4c8cf16bc516b2f0ac2e5b8dad889d0f7e389",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/books.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796539705009,
+  "expires": null,
+  "frame": [
+    {
+      "address": "bd2cb361c7dc2e8576e9788b7eae46b3a37ef60e",
+      "hash": "sha256:f0028d96ca442176994534e36d91a44f1225aa8fce85c264bacb716530160398",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "10"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c45a-279c-7672-ac87-9afd9c344dc8"
+    }
+  ],
+  "id": "01a24a1c-8981-73a4-b1e5-fbaa9a762892",
+  "kind": "decision",
+  "reason": "For #261: the files these approvals pin changed only by the #261 change (the Git adapter and its readers, the ports and use cases that now carry the notice, the CLI warnings, DEC-132's paragraph on the reading commands, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "3264166d3861a2350bb755966cd196e9ab1102f6",
+  "seen": "sha256:c87bcdd00a77523a70b092d237e2abdb36aee809e108632ef9e5d4225d244b12",
+  "seen_address": "01aa95217e74bd7e7f28be0bdb129350a3725d6f",
+  "subject": "01a1c45a-27fd-75bc-a433-f3e0233f0f72",
+  "v": 1,
+  "verb": "approve"
+}

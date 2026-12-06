@@ -108,7 +108,9 @@ async fn list(
     tree: &ProjectTree,
     include: &[&str],
 ) -> Result<NameListing, Failed> {
-    list_tests(lister, tree, Side::After, &select(include), ".t", &Fake).await
+    list_tests(lister, tree, Side::After, &select(include), ".t", &Fake)
+        .await
+        .map(|listed| listed.answer)
 }
 
 #[tokio::test]

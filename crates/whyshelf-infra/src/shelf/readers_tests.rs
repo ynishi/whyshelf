@@ -1062,16 +1062,18 @@ async fn t20_the_address_of_a_document_is_its_blob_in_the_work_tree() {
     write(&t.root, "docs/a.md", DOC).await;
     let docs = MarkdownDocs::new(t.root.clone());
     let asked = BTreeSet::from([rel("docs/a.md"), rel("docs/gone.md")]);
-    assert!(
-        docs.addresses(Side::After, &asked)
-            .await
-            .unwrap()
-            .is_empty()
-    );
+    assert!(matches!(
+        docs.addresses(Side::After, &asked).await.unwrap(),
+        whyshelf_core::domain::shelf::store::StoreAnswer::NotKept
+    ));
     git(&t.root, &["init", "-q"]).await;
     git(&t.root, &["add", "docs/a.md"]).await;
     write(&t.root, "docs/a.md", &format!("{DOC}More.\n")).await;
-    let addresses = docs.addresses(Side::After, &asked).await.unwrap();
+    let whyshelf_core::domain::shelf::store::StoreAnswer::Found(addresses) =
+        docs.addresses(Side::After, &asked).await.unwrap()
+    else {
+        panic!("inside a work tree, the addresses are found");
+    };
     assert_eq!(
         addresses
             .iter()
@@ -1179,7 +1181,8 @@ async fn built_at(space: &RustItemSpace, side: Side, crates: &[&'static str]) ->
     use whyshelf_core::app::shelf::SpaceAdapter;
     let found = SpaceAdapter::resolve(space, side, &asks(crates, Comparison::Presence))
         .await
-        .unwrap();
+        .unwrap()
+        .answer;
     crates
         .iter()
         .copied()
@@ -1237,7 +1240,8 @@ async fn t33_built_docs_outside_the_side_before_are_untold_there_and_read_at_the
     use whyshelf_core::app::shelf::SpaceAdapter;
     let found = SpaceAdapter::resolve(&space, Side::Before, &asks(&["demo"], Comparison::Presence))
         .await
-        .unwrap();
+        .unwrap()
+        .answer;
     let why = untold_why(&found[&n("demo")], &Comparison::Presence).unwrap();
     assert_eq!(why, leaves_text());
 }
@@ -1341,7 +1345,8 @@ async fn t42_two_sides_tell_a_file_through_a_link_out_of_the_root_as_untold() {
         &asks(&["data/a.txt"], Comparison::Bytes),
     )
     .await
-    .unwrap();
+    .unwrap()
+    .answer;
     assert!(
         matches!(
             found[&n("data/a.txt")].state(&Comparison::Bytes),

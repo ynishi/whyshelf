@@ -68,6 +68,8 @@ pub fn unlinked(report: &UnlinkedReport) -> UnlinkedOut {
             decided_against,
             names,
             health,
+            // Said on stderr only (`store_warnings`); the answer does not carry it.
+            notice: _,
         } => (Vec::new(), standing, decided_against, names, Some(health)),
     };
     let namer = Namer(names);

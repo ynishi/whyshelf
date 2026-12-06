@@ -29,6 +29,7 @@ use whyshelf_core::app::shelf::{
 };
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::shelf::artifact::{ContentAddress, Untold};
+use whyshelf_core::domain::shelf::store::StoreAnswer;
 
 use super::git::GitError;
 use files::FileStates;
@@ -241,7 +242,7 @@ impl StateRead<RelPath> for ProjectTree {
         &self,
         side: Side,
         names: &BTreeSet<RelPath>,
-    ) -> Result<BTreeMap<RelPath, ContentAddress>, StateError> {
+    ) -> Result<StoreAnswer<BTreeMap<RelPath, ContentAddress>>, StateError> {
         match &self.0 {
             Arm::Files(state) => state.addresses(side, names).await,
             Arm::Git(state) => state.addresses(side, names).await,

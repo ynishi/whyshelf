@@ -27,6 +27,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::domain::location::RelPath;
 use crate::domain::shelf::artifact::{ArtifactAsks, ArtifactReadings, ContentAddress, Listings};
 use crate::domain::shelf::snapshot::{ItemKind, ItemView, Retrieval, Snapshot, SnapshotItem};
+use crate::domain::shelf::store::{Noticed, StoreAnswer, StoreNotice};
 
 use super::ShelfApp;
 use super::error::ShelfError;
@@ -45,8 +46,15 @@ impl<P: ShelfRead> ShelfApp<P> {
     ///
     /// A document no approval stands about is [`ShelfError::NotApproved`].
     pub async fn show_approved(&self, reference: &Reference) -> Result<ApprovedReport, ShelfError> {
-        let (loaded, snapshot) = self.approved(reference).await?;
-        let readable = self.read_back(&snapshot).await?;
+        let Noticed {
+            answer: (loaded, snapshot),
+            notice,
+        } = self.approved(reference).await?;
+        let Noticed {
+            answer: readable,
+            notice: read_back,
+        } = self.read_back(&snapshot).await?;
+        let notice = notice.merge(read_back);
         let items = snapshot
             .items()
             .iter()
@@ -65,6 +73,7 @@ impl<P: ShelfRead> ShelfApp<P> {
             items,
             names: loaded.names(),
             health: view.health(),
+            notice,
             snapshot,
         })
     }
@@ -73,8 +82,15 @@ impl<P: ShelfRead> ShelfApp<P> {
     /// as it is now: the contents as values and whether the hash changed. Writing the
     /// difference as text is the surface's work.
     pub async fn diff(&self, reference: &Reference) -> Result<DiffReport, ShelfError> {
-        let (loaded, snapshot) = self.approved(reference).await?;
-        let readable = self.read_back(&snapshot).await?;
+        let Noticed {
+            answer: (loaded, snapshot),
+            notice,
+        } = self.approved(reference).await?;
+        let Noticed {
+            answer: readable,
+            notice: read_back,
+        } = self.read_back(&snapshot).await?;
+        let notice = notice.merge(read_back);
 
         // An artifact is asked by the name it is read as (the one a declared move
         // took it to), as freshness compares it.
@@ -86,8 +102,11 @@ impl<P: ShelfRead> ShelfApp<P> {
                 ask.comparison.clone(),
             );
         }
-        let artifacts_now = if asks.is_empty() {
-            ArtifactReadings::new()
+        let Noticed {
+            answer: artifacts_now,
+            notice: read_now,
+        } = if asks.is_empty() {
+            Noticed::quiet(ArtifactReadings::new())
         } else {
             self.ports
                 .artifacts()
@@ -95,6 +114,7 @@ impl<P: ShelfRead> ShelfApp<P> {
                 .await
                 .map_err(port(ShelfPort::Artifacts))?
         };
+        let notice = notice.merge(read_now);
 
         let mut items = Vec::with_capacity(snapshot.items().len());
         for item in snapshot.items() {
@@ -132,6 +152,7 @@ impl<P: ShelfRead> ShelfApp<P> {
             items,
             names: loaded.names(),
             health: view.health(),
+            notice,
             snapshot,
         })
     }
@@ -146,27 +167,38 @@ impl<P: ShelfRead> ShelfApp<P> {
     }
 
     /// The project, loaded, and the snapshot of the approval that stands about what
-    /// the reference names.
-    async fn approved(&self, reference: &Reference) -> Result<(Loaded, Snapshot), ShelfError> {
-        let loaded = load(&self.ports).await?;
+    /// the reference names, with what the load told.
+    async fn approved(
+        &self,
+        reference: &Reference,
+    ) -> Result<Noticed<(Loaded, Snapshot)>, ShelfError> {
+        let Noticed {
+            answer: loaded,
+            notice,
+        } = load(&self.ports).await?;
         let id = identity(&loaded, reference)?;
         let snapshot =
             Snapshot::of(&loaded.ledger, id).ok_or(ShelfError::NotApproved { subject: id })?;
-        Ok((loaded, snapshot))
+        Ok(Noticed {
+            answer: (loaded, snapshot),
+            notice,
+        })
     }
 
     /// The contents the store gives back for the addresses the snapshot keeps, each
     /// asked of the adapter that named it (an address is one adapter's: the same
     /// address from the documents and from a space, or from two spaces, is two
-    /// contents); an address it cannot read is left out, which the domain reads as
-    /// not readable.
-    async fn read_back(&self, snapshot: &Snapshot) -> Result<Readable, ShelfError> {
+    /// contents); an address it gives nothing for is left out, which the domain reads
+    /// as not readable. Beside them, what each answer told, merged in the order of the
+    /// addresses.
+    async fn read_back(&self, snapshot: &Snapshot) -> Result<Noticed<Readable>, ShelfError> {
         let asked: BTreeSet<(ContentOf, ContentAddress)> = snapshot
             .items()
             .iter()
             .filter_map(|item| Some((content_of(item), item.address()?.clone())))
             .collect();
         let mut readable = Readable::new();
+        let mut notice = StoreNotice::Quiet;
         for (of, address) in asked {
             let content = self
                 .ports
@@ -174,11 +206,15 @@ impl<P: ShelfRead> ShelfApp<P> {
                 .read_back(&of, &address)
                 .await
                 .map_err(port(ShelfPort::Store))?;
-            if let Some(content) = content {
+            notice = notice.merge(content.notice());
+            if let StoreAnswer::Found(content) = content {
                 readable.insert((of, address), content);
             }
         }
-        Ok(readable)
+        Ok(Noticed {
+            answer: readable,
+            notice,
+        })
     }
 }
 

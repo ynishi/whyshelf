@@ -187,13 +187,18 @@ impl From<Unwalked> for UntoldOut {
     }
 }
 
-/// The warning lines of `reach`, for stderr: one when the walk could not follow
-/// everything, in the words of [`Untold`].
+/// The warning lines of `reach`, for stderr: first the run's notice of the store of
+/// content by address ([`super::store_warnings`]), then one when the walk could not
+/// follow everything, in the words of [`Untold`].
 pub fn reach_warnings(report: &ReachReport) -> Vec<String> {
-    report
-        .untold
-        .iter()
-        .map(|untold| format!("warning: {}", Untold(*untold)))
+    super::store_warnings(&report.notice)
+        .into_iter()
+        .chain(
+            report
+                .untold
+                .iter()
+                .map(|untold| format!("warning: {}", Untold(*untold))),
+        )
         .collect()
 }
 

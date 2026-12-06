@@ -16,6 +16,7 @@ use whyshelf_core::domain::shelf::freshness::{
     Against, Freshness, RootCause, Standing, StandingKind, Successors,
 };
 use whyshelf_core::domain::shelf::ledger::{DeclaredStatus, Quorum};
+use whyshelf_core::domain::shelf::store::StoreNotice;
 
 use super::words::{ran_by, state_word};
 use super::{CauseOut, DocRef, Namer, NoticeOut, readers, standing};
@@ -436,5 +437,24 @@ pub(super) fn artifact_target(artifact: &Artifact) -> LinkTargetOut {
         space: artifact.space().to_string(),
         now: state_word(artifact.state()),
         hash: artifact.state().hash().map(ToString::to_string),
+    }
+}
+
+/// The line a reading command writes on stderr for what its run told of the store of
+/// content by address: none when there is nothing to tell, else one. Which notice a
+/// run tells is chosen before it comes here
+/// ([`StoreNotice::merge`](whyshelf_core::domain::shelf::store::StoreNotice::merge)); this
+/// only words it. The answer on stdout and the exit are as they would be without it.
+pub fn store_warnings(notice: &StoreNotice) -> Vec<String> {
+    match notice {
+        StoreNotice::Quiet => Vec::new(),
+        StoreNotice::Refused(refusal) => vec![format!(
+            "warning: git cannot read the repository, or an object in it, so what this run reads through it is left out (an address to read content back by, a listing of files, content read back); the answer is otherwise whole: {}",
+            refusal.said()
+        )],
+        StoreNotice::Withheld(withheld) => vec![format!(
+            "warning: content is held back, and the answer is otherwise whole: {}",
+            withheld.why()
+        )],
     }
 }

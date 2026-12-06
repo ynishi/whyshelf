@@ -29,6 +29,7 @@ use crate::domain::shelf::coverage::{Assessed, CoverAssessment, NameCover, PartC
 use crate::domain::shelf::exemption::{ExemptionReading, artifact_cover_of, artifact_space_of};
 use crate::domain::shelf::ledger::Ledger;
 use crate::domain::shelf::schema::{BookName, EntryName};
+use crate::domain::shelf::store::Noticed;
 
 use super::ShelfApp;
 use super::error::ShelfError;
@@ -171,8 +172,14 @@ impl<P: ShelfRead> ShelfApp<P> {
             }
             None => schema.cover_selections(),
         };
-        let loaded = load_with(&self.ports, Side::After, &schema, now(&self.ports).await?).await?;
-        let listings = listings_of(self.ports.artifacts(), Side::After, asks).await?;
+        let Noticed {
+            answer: loaded,
+            notice,
+        } = load_with(&self.ports, Side::After, &schema, now(&self.ports).await?).await?;
+        let Noticed {
+            answer: listings,
+            notice: listed,
+        } = listings_of(self.ports.artifacts(), Side::After, asks).await?;
         let assessment = loaded.assess(&listings);
         let view = View {
             loaded: &loaded,
@@ -189,6 +196,7 @@ impl<P: ShelfRead> ShelfApp<P> {
             lists: artifact_lists(&loaded.ledger, cover, link.as_ref()),
             names: loaded.names(),
             health: view.health(),
+            notice: notice.merge(listed),
         })
     }
 }

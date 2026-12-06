@@ -17,6 +17,7 @@ use crate::domain::shelf::artifact::Listings;
 use crate::domain::shelf::freshness::Assessment;
 use crate::domain::shelf::ledger::JudgedAt;
 use crate::domain::shelf::schema::Undeclared;
+use crate::domain::shelf::store::{Noticed, StoreNotice};
 
 use super::ShelfApp;
 use super::error::ShelfError;
@@ -46,6 +47,8 @@ pub(super) enum End {
         loaded: Loaded,
         /// Their assessment, at the time of the run.
         assessment: Assessment,
+        /// What the reading of this end told: its load's and its listings', merged.
+        notice: StoreNotice,
     },
     /// Its declaration has problems, or there is none.
     Undeclared(Undeclared),
@@ -80,7 +83,7 @@ impl<P: ShelfRead> ShelfApp<P> {
     pub(super) async fn both_ends(
         &self,
         asks: EndAsks,
-    ) -> Result<((Loaded, Assessment), (Loaded, Assessment)), ShelfError> {
+    ) -> Result<(Noticed<(Loaded, Assessment)>, Noticed<(Loaded, Assessment)>), ShelfError> {
         let now = now(&self.ports).await?;
         let before = self
             .end(Side::Before, now, asks)
@@ -96,27 +99,41 @@ impl<P: ShelfRead> ShelfApp<P> {
             Declared::Sound(schema) => schema,
             Declared::Undeclared(undeclared) => return Ok(End::Undeclared(undeclared)),
         };
-        let loaded = load_with(&self.ports, side, &schema, now).await?;
+        let Noticed {
+            answer: loaded,
+            notice,
+        } = load_with(&self.ports, side, &schema, now).await?;
         let listings = match asks {
-            EndAsks::NotAsked => Listings::NotAsked,
+            EndAsks::NotAsked => Noticed::quiet(Listings::NotAsked),
             EndAsks::CoverSelections => {
                 listings_of(self.ports.artifacts(), side, schema.cover_selections()).await?
             }
         };
-        let assessment = loaded.assess(&listings);
-        Ok(End::Read { loaded, assessment })
+        let assessment = loaded.assess(&listings.answer);
+        Ok(End::Read {
+            loaded,
+            assessment,
+            notice: notice.merge(listings.notice),
+        })
     }
 }
 
 impl End {
     /// The reading of a use case that needs this end: its shelf and ledger with their
-    /// assessment, or the error of a declaration that cannot be used
-    /// ([`Undeclared::into_error`]).
+    /// assessment, with what its reading told, or the error of a declaration that
+    /// cannot be used ([`Undeclared::into_error`]).
     // The error is read once and ends the use case; it is not a hot path.
     #[allow(clippy::result_large_err)]
-    pub(super) fn read(self, side: Side) -> Result<(Loaded, Assessment), ShelfError> {
+    pub(super) fn read(self, side: Side) -> Result<Noticed<(Loaded, Assessment)>, ShelfError> {
         match self {
-            Self::Read { loaded, assessment } => Ok((loaded, assessment)),
+            Self::Read {
+                loaded,
+                assessment,
+                notice,
+            } => Ok(Noticed {
+                answer: (loaded, assessment),
+                notice,
+            }),
             Self::Undeclared(undeclared) => Err(undeclared.into_error(side)),
         }
     }

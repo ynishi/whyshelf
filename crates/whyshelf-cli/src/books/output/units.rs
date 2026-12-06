@@ -237,18 +237,17 @@ pub fn units(report: &UnitsReport) -> UnitsOut {
     }
 }
 
-/// The warning lines of `units`, for stderr: one when something could join units
-/// without being seen, its counts in the words `reach` says them in.
+/// The warning lines of `units`, for stderr: first the run's notice of the store of
+/// content by address ([`super::store_warnings`]), then one when something could join
+/// units without being seen, its counts in the words `reach` says them in.
 pub fn units_warnings(report: &UnitsReport) -> Vec<String> {
-    report
-        .units
-        .untold()
-        .iter()
-        .map(|u| {
+    super::store_warnings(&report.notice)
+        .into_iter()
+        .chain(report.units.untold().iter().map(|u| {
             format!(
                 "warning: {} may join units told apart",
                 unread(u.invalid(), u.sided(), u.unreadable())
             )
-        })
+        }))
         .collect()
 }

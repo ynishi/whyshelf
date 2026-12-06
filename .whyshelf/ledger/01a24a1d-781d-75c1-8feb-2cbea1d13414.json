@@ -1,0 +1,119 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "fe09d739fe6546a76f52562e8076a2581a193658",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:066f555f13be01deb570785da388bdd14a9961d6feb3106c84c70a5aba2af238",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/conformance.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "344522d8d7da428e3e3b90a1c31c5301456d0f56",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:cb1ca03f8d2ef75ff84b27324b5b693057e441453b35e5434b2da3c09a0ba32b",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/file/read_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "9f1d76a26f8c42e7c2709724ec7e18d90e1c5c8c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f670ec0697a962acd2a4560aaa658fd965d375c38c62b59150344cfab028bc8a",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/mod.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "57ec53d9fbf53dec2a1eb9d98c4c096a9251405e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:3568d825afff56d534929f0721e926391388aca391aa05e9b91dfe01fee99ba8",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "fd3014632bc6b4d1cbc87f975ef7c9144ff8aaf2",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6d7c46f2b425a63abb343ac7de3fd967d95759bb8817b1b455386aa64adb4bf9",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/test_listing.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "37c9e1144f88ee44ceb1c4b61e003b6b5b6296b3",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:58812cd73330601215ed58d0fc891eaaeee49745b6a6d35c1ab0ad2cc20f5b35",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/test_listing_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796539705009,
+  "expires": null,
+  "frame": [
+    {
+      "address": "98eaa1c566332db1255524053636afa7b70e846e",
+      "hash": "sha256:5dd636fd5a6b1f6fe765602fc71f59b4b4aad3f8f6c392b91e5f1e51ea8a47b6",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "111"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a20e06-b79e-7071-b438-62a7fe44a70c"
+    }
+  ],
+  "id": "01a24a1d-781d-75c1-8feb-2cbea1d13414",
+  "kind": "decision",
+  "reason": "For #261: the files these approvals pin changed only by the #261 change (the Git adapter and its readers, the ports and use cases that now carry the notice, the CLI warnings, DEC-132's paragraph on the reading commands, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "3264166d3861a2350bb755966cd196e9ab1102f6",
+  "seen": "sha256:bd963518f55d2430d8391226123e578026738ef56d62b9996ad63cdd30c04c80",
+  "seen_address": "0170661df200e38e241c622d21d75bd67b04c7ff",
+  "subject": "01a20e06-b79e-7071-b438-62a87fc86be8",
+  "v": 1,
+  "verb": "approve"
+}

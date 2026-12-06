@@ -1,0 +1,77 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:579c26060d6a8bc62ad386340b2d68f27e327011e7c3c974054be134314c76c7",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/gate_ignored.rs::a_project_whose_gitignore_holds_whyshelf_fails_check_naming_path_and_rule_and_passes_once_the_rule_is_gone",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a9d557b5f8e8bd5636d396bfbac68588ff737e9d402b66c3f66cdfbf67d09652",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/gate_ignored.rs::a_whyshelf_dir_linked_out_of_the_project_fails_check_with_beyond_link_and_one_linked_inside_passes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4c42badc4d25b9a145cb6249897760ead106b33d1d52f5146712fcff3a087adc",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/gate_ignored.rs::in_a_repository_git_cannot_read_judge_check_and_init_fail_the_run_and_write_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:82a55eb64e2f579ddb3922c4591f44907d625e1b301eb014aa1a568c17ca569c",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/gate_ignored.rs::init_in_a_repository_that_ignores_whyshelf_warns_and_answers_what_to_commit",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f4262fdc6626f95e813f14adb96e5ecdf1db21f18766cd3de0072e6be678a221",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/gate_ignored.rs::only_the_ledger_ignored_fails_check_with_the_ledger_alone",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2f78fc8d06667102a0d138db5314cec3617d3964eeea0d2e77313d0013e67d01",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/gate_ignored.rs::outside_git_check_passes_and_says_not_a_repository",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796539705009,
+  "expires": null,
+  "frame": [
+    {
+      "address": "75782ffc88eb792af0d9875d6a5435df1eede7f5",
+      "hash": "sha256:959f605866111395c30796016393b5011802de105d02bd903e6b60371e5e7ec1",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "132"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2f248-0000-7000-8000-000000000132"
+    }
+  ],
+  "id": "01a24a1d-bf19-757a-82e2-15bd08490c6a",
+  "kind": "decision",
+  "reason": "For #261: the files these approvals pin changed only by the #261 change (the Git adapter and its readers, the ports and use cases that now carry the notice, the CLI warnings, DEC-132's paragraph on the reading commands, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "3264166d3861a2350bb755966cd196e9ab1102f6",
+  "seen": "sha256:4ec750d56f1a8410f6b233b24d7d70b7aa75cac36bc3cd72887bc4ee7cc80676",
+  "seen_address": "687ecf31dd358261b2e8079ab09c14362f21bf48",
+  "subject": "01a2f248-0000-7000-8000-000000000178",
+  "v": 1,
+  "verb": "approve"
+}

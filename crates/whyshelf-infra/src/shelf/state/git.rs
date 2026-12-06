@@ -47,6 +47,7 @@ use whyshelf_core::app::shelf::{
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::nonempty::{NonBlank, TextLiteral};
 use whyshelf_core::domain::shelf::artifact::{ContentAddress, Untold};
+use whyshelf_core::domain::shelf::store::StoreAnswer;
 
 use super::super::OpenError;
 use super::super::git::{Blob, BlobAsk, Git, TreeCall, TreeEntry, TreeListing};
@@ -690,8 +691,8 @@ impl StateRead<RelPath> for GitStates {
         &self,
         _: Side,
         _: &BTreeSet<RelPath>,
-    ) -> Result<BTreeMap<RelPath, ContentAddress>, StateError> {
-        Ok(BTreeMap::new())
+    ) -> Result<StoreAnswer<BTreeMap<RelPath, ContentAddress>>, StateError> {
+        Ok(StoreAnswer::NotKept)
     }
 }
 

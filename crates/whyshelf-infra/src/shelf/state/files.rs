@@ -17,8 +17,8 @@
 //! Each name of `read`, `look` and `read_outside` has its own answer or its own error:
 //! the system's error of one name (a file on its way, a place that may not be looked
 //! at) is that name's, and every other name is answered.
-//! | `addresses` | the blob Git would store for each file in the work tree (`git hash-object`); one side only, at [`Side::After`]: a run of two, and the side before, make none |
-//! | `files` | the files Git lists of the work tree of the side's directory (tracked, and not tracked and not ignored); none outside a repository |
+//! | `addresses` | the blob Git would store for each file in the work tree (`git hash-object`); one side only, at [`Side::After`]: a run of two, and the side before, make none; where Git cannot read the repository, its refusal, and where a filter driver cannot be shut out, an address held back |
+//! | `files` | the files Git lists of the work tree of the side's directory (tracked, and not tracked and not ignored); none outside a repository; where Git cannot read the repository, its refusal ([`TreeFiles::Refused`]) |
 //!
 //! A part of a name on the way that is no directory is the system's own error, as it
 //! is for a reading of the path: a reader tells it as it tells that error. Nothing is
@@ -39,8 +39,9 @@ use whyshelf_core::app::shelf::{
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::nonempty::{NonBlank, TextLiteral};
 use whyshelf_core::domain::shelf::artifact::{ContentAddress, Untold};
+use whyshelf_core::domain::shelf::store::StoreAnswer;
 
-use super::super::git::{Git, first_line};
+use super::super::git::{Git, InRepo, first_line};
 use super::{StateError, SystemRead};
 
 /// Why a run of two sides cannot read what the system resolves: a link out of the
@@ -302,20 +303,25 @@ impl StateRead<RelPath> for FileStates {
         read_beyond_by(&self.system_read(side)?, at, bound).await
     }
 
+    /// A run of two sides, and the side before, make no address: nothing is kept.
+    /// Otherwise what Git answers (`Git::blob_names`), mapped by its one mapping to
+    /// the store's.
     async fn addresses(
         &self,
         side: Side,
         names: &BTreeSet<RelPath>,
-    ) -> Result<BTreeMap<RelPath, ContentAddress>, StateError> {
+    ) -> Result<StoreAnswer<BTreeMap<RelPath, ContentAddress>>, StateError> {
         let at = self.side(side)?;
         if !matches!(self.system_read(side)?, SystemRead::At(_)) || side != Side::After {
-            return Ok(BTreeMap::new());
+            return Ok(StoreAnswer::NotKept);
         }
         let paths: Vec<&RelPath> = names.iter().collect();
-        let Some(addresses) = at.git.blob_names(&paths).await? else {
-            return Ok(BTreeMap::new());
-        };
-        Ok(names.iter().cloned().zip(addresses).collect())
+        Ok(at
+            .git
+            .blob_names(&paths)
+            .await?
+            .into_store()
+            .map(|addresses| names.iter().cloned().zip(addresses).collect()))
     }
 }
 
@@ -367,13 +373,14 @@ impl StateList<RelPath> for FileStates {
         let cap = usize::try_from(bound.get()).unwrap_or(usize::MAX);
         let said = |why: String| NonBlank::new(why).unwrap_or_else(|_| NonBlank::from(UNLISTED));
         let listing = match at.git.work_tree_files(cap).await {
-            Ok(Some(listing)) => listing,
-            Ok(None) => {
+            Ok(InRepo::Read(listing)) => listing,
+            Ok(InRepo::Outside | InRepo::NoGit) => {
                 return Ok(TreeFiles::CannotList(said(
                     "the files of the project cannot be listed: it is not in a Git repository, or no Git can be run"
                         .to_owned(),
                 )));
             }
+            Ok(InRepo::Refused(refusal)) => return Ok(TreeFiles::Refused(refusal.into_store())),
             Err(error) => {
                 return Ok(TreeFiles::CannotList(said(format!(
                     "the files of the project cannot be listed: {}",

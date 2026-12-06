@@ -104,7 +104,8 @@ impl<P: ShelfWrite> ShelfApp<P> {
         if requests.is_empty() {
             return Err(ShelfError::NothingRequested);
         }
-        let mut loaded = load(&self.ports).await?;
+        // A write: what the load told is not carried.
+        let mut loaded = load(&self.ports).await?.answer;
         let mut declared = Vec::with_capacity(requests.len());
         let mut admitted = Vec::with_capacity(requests.len());
         for request in requests {
@@ -137,11 +138,13 @@ impl<P: ShelfWrite> ShelfApp<P> {
         &mut self,
         request: PrefixMovedRequest,
     ) -> Result<MovedPrefix, ShelfError> {
-        let mut loaded = load(&self.ports).await?;
+        // A write: what the load and the trial told is not carried.
+        let mut loaded = load(&self.ports).await?.answer;
         let pinned = PinnedNames::of(&loaded.ledger);
         let mut tried = self
             .frame_prefixes(&pinned, std::slice::from_ref(&request.of))
-            .await?;
+            .await?
+            .answer;
         // One result for the one move; no result is no name under the prefix.
         let FramedPrefix {
             framed, not_asked, ..
@@ -188,7 +191,8 @@ impl<P: ShelfWrite> ShelfApp<P> {
             .artifacts()
             .resolve(Side::After, &asks)
             .await
-            .map_err(port(ShelfPort::Artifacts))?;
+            .map_err(port(ShelfPort::Artifacts))?
+            .answer;
         let of = frame_moved(of, &readings)?;
         let by = self.attribution(request.by).await?;
         let id = self

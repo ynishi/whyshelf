@@ -872,6 +872,7 @@ mod tests {
             held: whyshelf_core::app::shelf::Gate::Holds,
             names: Names::default(),
             health: Health::default(),
+            notice: whyshelf_core::domain::shelf::store::StoreNotice::Quiet,
         };
         let given = super::super::stale(&report, NextRoot::Given("books"));
         let nexts: Vec<Vec<String>> = given.origins.iter().map(|o| o.next.clone()).collect();

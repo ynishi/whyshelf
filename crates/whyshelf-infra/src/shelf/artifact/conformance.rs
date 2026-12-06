@@ -73,6 +73,7 @@ use whyshelf_core::domain::shelf::artifact::{
 };
 use whyshelf_core::domain::shelf::placement::Placement;
 use whyshelf_core::domain::shelf::schema::BuiltinPresets;
+use whyshelf_core::domain::shelf::store::StoreAnswer;
 
 use super::Adapter;
 
@@ -427,8 +428,10 @@ mod ask {
                 asks.ask(space.clone(), name.clone(), comparison);
             }
         }
+        // What the store told beside the readings is not what this suite checks.
         match spaces.resolve(Side::After, &asks).await {
             Ok(readings) => readings
+                .answer
                 .iter()
                 .map(|(_, name, reading)| (name.clone(), reading.clone()))
                 .collect(),
@@ -471,10 +474,12 @@ mod ask {
         (prefixes, renamed)
     }
 
+    /// The content read back, or none when the store gave none (for whatever reason).
     pub(super) async fn read_back(adapter: &Adapter, address: &ContentAddress) -> Option<Vec<u8>> {
         let (spaces, space) = dispatch(adapter);
         match spaces.read_back(&space, address).await {
-            Ok(bytes) => bytes,
+            Ok(StoreAnswer::Found(bytes)) => Some(bytes),
+            Ok(StoreAnswer::NotKept | StoreAnswer::Withheld(_) | StoreAnswer::Refused(_)) => None,
             Err(e) => panic!("reading {address} back is an error: {e:?}"),
         }
     }
@@ -490,7 +495,7 @@ mod ask {
     pub(super) async fn list(adapter: &Adapter, selection: &Selection) -> NameListing {
         let (spaces, space) = dispatch(adapter);
         match spaces.list(Side::After, &space, selection).await {
-            Ok(listing) => listing,
+            Ok(listing) => listing.answer,
             Err(e) => panic!("the listing of {selection:?} is an error: {e:?}"),
         }
     }

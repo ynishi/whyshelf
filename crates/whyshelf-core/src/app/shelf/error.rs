@@ -30,6 +30,7 @@ use crate::domain::shelf::lookup::Reference;
 use crate::domain::shelf::order::NotPending;
 use crate::domain::shelf::rekey::{PlanDiffers, RekeyProblem};
 use crate::domain::shelf::schema::{BookName, EntryName, KeyProblem, SchemaProblem};
+use crate::domain::shelf::store::StoreRefusal;
 use crate::domain::words::{Join, Mark, listed};
 
 use super::fmt::LeftAloneWhy;
@@ -102,6 +103,11 @@ pub enum ShelfError {
         #[source]
         source: Box<dyn std::error::Error + Send + Sync>,
     },
+    /// The store of content by address is there and cannot be read, where an approval
+    /// was to carry addresses: the approval is not written, since it would lose the
+    /// addresses it can carry. A failed run, as a port that could not do its work.
+    #[error("the store of content by address cannot be read: {}", .0.said())]
+    StoreRefused(StoreRefusal),
     /// The declaration of the books is not sound, so nothing can be read through it.
     /// Every problem is listed.
     #[error("the declaration of the books has {} problem(s)", .0.len())]
@@ -714,6 +720,7 @@ impl ShelfError {
             Self::MovedRefused(refusal) => moved_class(refusal),
             Self::MovedPrefixRefused(refusal) => prefix_class(refusal),
             Self::Port { .. }
+            | Self::StoreRefused(_)
             | Self::NoDeclaration { .. }
             | Self::Value(_)
             | Self::NotDurable { .. } => ErrorClass::Failed,

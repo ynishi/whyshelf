@@ -373,6 +373,7 @@ use whyshelf_core::domain::shelf::artifact::{
 };
 use whyshelf_core::domain::shelf::placement::Placement;
 use whyshelf_core::domain::shelf::schema::{BuiltinPresets, PresetName, PresetValues, Propagation};
+use whyshelf_core::domain::shelf::store::Noticed;
 
 use super::super::state::ProjectTree;
 use super::super::state::StateError;
@@ -609,8 +610,13 @@ impl SpaceAdapter for JsTestSpace {
         INTERPRETATION
     }
 
-    async fn resolve(&self, side: Side, asks: &SpaceAsks) -> Result<SpaceReadings, JsTestError> {
-        self.resolve_at(side, asks).await
+    /// Its readings make no address, so they tell nothing of the store.
+    async fn resolve(
+        &self,
+        side: Side,
+        asks: &SpaceAsks,
+    ) -> Result<Noticed<SpaceReadings>, JsTestError> {
+        self.resolve_at(side, asks).await.map(Noticed::quiet)
     }
 
     async fn current(

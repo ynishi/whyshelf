@@ -303,13 +303,13 @@ async fn a_run_of_one_side_reads_no_side_before_and_one_of_two_reads_each_direct
     );
     // Only a run of one side, at the side after, names addresses.
     for side in [Side::Before, Side::After] {
-        assert!(
+        assert!(matches!(
             two_sides
                 .addresses(side, &[rel("a.txt")].into())
                 .await
-                .unwrap()
-                .is_empty()
-        );
+                .unwrap(),
+            whyshelf_core::domain::shelf::store::StoreAnswer::NotKept
+        ));
     }
 }
 

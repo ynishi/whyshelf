@@ -266,6 +266,7 @@ use whyshelf_core::domain::shelf::artifact::{
 };
 use whyshelf_core::domain::shelf::placement::Placement;
 use whyshelf_core::domain::shelf::schema::{BuiltinPresets, PresetName, PresetValues, Propagation};
+use whyshelf_core::domain::shelf::store::Noticed;
 
 use super::super::state::ProjectTree;
 use super::super::state::StateError;
@@ -397,8 +398,13 @@ impl SpaceAdapter for PyTestSpace {
         INTERPRETATION
     }
 
-    async fn resolve(&self, side: Side, asks: &SpaceAsks) -> Result<SpaceReadings, PyTestError> {
-        self.resolve_at(side, asks).await
+    /// Its readings make no address, so they tell nothing of the store.
+    async fn resolve(
+        &self,
+        side: Side,
+        asks: &SpaceAsks,
+    ) -> Result<Noticed<SpaceReadings>, PyTestError> {
+        self.resolve_at(side, asks).await.map(Noticed::quiet)
     }
 
     async fn current(
@@ -427,8 +433,13 @@ impl NameList for PyTestSpace {
     }
 
     /// The tests of the `.py` files the selection takes at `side`: the module page,
-    /// "Listing the names of a selection".
-    async fn list(&self, side: Side, selection: &Selection) -> Result<NameListing, PyTestError> {
+    /// "Listing the names of a selection". Where Git cannot read the repository to
+    /// list the files, its refusal is told beside the listing.
+    async fn list(
+        &self,
+        side: Side,
+        selection: &Selection,
+    ) -> Result<Noticed<NameListing>, PyTestError> {
         self.state.reads(side)?;
         list_tests(&self.lister, &self.state, side, selection, ".py", &PyTexts).await
     }

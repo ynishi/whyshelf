@@ -524,6 +524,8 @@ pub fn cover(report: &CoverReport) -> CoverOut {
             lists,
             names,
             health,
+            // Said on stderr only (`store_warnings`); the answer does not carry it.
+            notice: _,
         } => {
             let namer = Namer(names);
             let lists = artifact_lists(lists, &namer);

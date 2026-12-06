@@ -71,7 +71,7 @@
 //! [`Ledger::accept`]: crate::domain::shelf::ledger::Ledger::accept
 //! [`ApprovalKind::left_out`]: crate::domain::shelf::ledger::ApprovalKind::left_out
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::domain::actor::Attribution;
 use crate::domain::nonempty::{NonBlank, NonEmptySet};
@@ -83,6 +83,7 @@ use crate::domain::shelf::ledger::{
     frame_retire,
 };
 use crate::domain::shelf::lookup::Reference;
+use crate::domain::shelf::store::{Noticed, StoreAnswer, StoreNotice};
 
 use super::ShelfApp;
 use super::attribution::{AttributionAsk, PortNames};
@@ -235,9 +236,11 @@ impl<P: ShelfWrite> ShelfApp<P> {
         &mut self,
         requests: Vec<JudgeRequest>,
     ) -> Result<JudgedAll, ShelfError> {
+        // Kept with what the load told: an approval stops where the store refused
+        // (`addressed`).
         let mut loaded = load(&self.ports).await?;
         for request in &requests {
-            checked(&loaded, request)?;
+            checked(&loaded.answer, request)?;
         }
         // The port is asked at most once a run for each name, however the requests ask.
         let mut asked = PortNames::default();
@@ -255,7 +258,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
                 .await?
             {
                 Decided::Judged(one) => {
-                    admitted.push(loaded.take(one.record.clone())?);
+                    admitted.push(loaded.answer.take(one.record.clone())?);
                     judged.push(one);
                 }
                 Decided::LeftOut(left) => left_out.push(left),
@@ -287,18 +290,23 @@ impl<P: ShelfWrite> ShelfApp<P> {
     /// One judgement by `by`, decided on what is loaded, of a document the run
     /// took by `taking`; nothing is written. The request's own names are not read:
     /// the run asked for them first. An approval carries the revision of the run
-    /// (`revision`, asked at its first approval).
+    /// (`revision`, asked at its first approval), and is given what the load told
+    /// (`addressed`), so the notice cannot be left behind.
     pub(super) async fn decide(
         &self,
-        loaded: &Loaded,
+        loaded: &Noticed<Loaded>,
         request: JudgeRequest,
         by: Attribution,
         taking: Taking,
         revision: &mut RunRevision,
     ) -> Result<Decided, ShelfError> {
-        let subject = identity(loaded, &request.reference)?;
-        let key = loaded.shelf.doc(subject).map(|doc| doc.key().clone());
-        let now = loaded.now;
+        let subject = identity(&loaded.answer, &request.reference)?;
+        let key = loaded
+            .answer
+            .shelf
+            .doc(subject)
+            .map(|doc| doc.key().clone());
+        let now = loaded.answer.now;
 
         // Every check first: the frame (or what stands to be revoked) and, for a
         // deprecation, the successor.
@@ -319,8 +327,9 @@ impl<P: ShelfWrite> ShelfApp<P> {
                 // The frame first, so what the model refuses stays refused; then
                 // what the approval would be and whether the run leaves it out, which
                 // are the domain's.
-                let frame = frame_approve(&loaded.shelf, &loaded.ledger, subject)?;
+                let frame = frame_approve(&loaded.answer.shelf, &loaded.answer.ledger, subject)?;
                 let kind = loaded
+                    .answer
                     .ledger
                     .kind_of(&Asked::frame(&frame, by.actor(), until, now), Before::Now);
                 if let Some(leave) = kind.left_out(taking, again) {
@@ -332,14 +341,15 @@ impl<P: ShelfWrite> ShelfApp<P> {
                 }
                 (Plan::Approve(frame, until), reason)
             }
-            Judgement::Deny { reason } => {
-                (Plan::Deny(frame_present(&loaded.shelf, subject)?), reason)
-            }
+            Judgement::Deny { reason } => (
+                Plan::Deny(frame_present(&loaded.answer.shelf, subject)?),
+                reason,
+            ),
             Judgement::Deprecate { successor, reason } => {
-                let frame = frame_present(&loaded.shelf, subject)?;
-                let of = Successors::of(&loaded.shelf, &loaded.ledger, subject);
+                let frame = frame_present(&loaded.answer.shelf, subject)?;
+                let of = Successors::of(&loaded.answer.shelf, &loaded.answer.ledger, subject);
                 if let Some(successor) = successor {
-                    let named = identity(loaded, &successor)?;
+                    let named = identity(&loaded.answer, &successor)?;
                     let listed = match &of {
                         Successors::None => false,
                         Successors::Some(ids) => ids.iter().any(|id| *id == named),
@@ -354,11 +364,12 @@ impl<P: ShelfWrite> ShelfApp<P> {
                 successors = Some(of);
                 (Plan::Deprecate(frame), reason)
             }
-            Judgement::Retire { reason } => {
-                (Plan::Retire(frame_retire(&loaded.shelf, subject)), reason)
-            }
+            Judgement::Retire { reason } => (
+                Plan::Retire(frame_retire(&loaded.answer.shelf, subject)),
+                reason,
+            ),
             Judgement::Revoke { reason } => {
-                let standing = match loaded.ledger.status_of(subject) {
+                let standing = match loaded.answer.ledger.status_of(subject) {
                     DeclaredStatus::Pending => return Err(ShelfError::NothingToRevoke { subject }),
                     DeclaredStatus::Approved(approval) => approval.judgement(),
                     DeclaredStatus::Against { judgement, .. } => judgement,
@@ -380,12 +391,16 @@ impl<P: ShelfWrite> ShelfApp<P> {
         let (record, absent) = match plan {
             Plan::Approve(frame, until) => {
                 let frame = self.addressed(loaded, frame, revision).await?;
-                let absent = loaded.shelf.doc(subject).map_or_else(Vec::new, |doc| {
-                    doc.absent_artifacts()
-                        .into_iter()
-                        .map(|(link, artifact)| (link.clone(), artifact.clone()))
-                        .collect()
-                });
+                let absent = loaded
+                    .answer
+                    .shelf
+                    .doc(subject)
+                    .map_or_else(Vec::new, |doc| {
+                        doc.absent_artifacts()
+                            .into_iter()
+                            .map(|(link, artifact)| (link.clone(), artifact.clone()))
+                            .collect()
+                    });
                 (
                     Record::Decision(Decision::approve(id, frame, until, by, now, reason)?),
                     absent,
@@ -424,27 +439,37 @@ impl<P: ShelfWrite> ShelfApp<P> {
     /// The address of an artifact is the one its adapter answered with its hash when
     /// the project was loaded, so the two are of one reading; the files of the
     /// documents are asked of the [`DocSource`] now. Outside version control, or with
-    /// no Git, the adapter names no address and the record is written without one;
-    /// that is no error. When Git is there and cannot read the repository, or HEAD
-    /// cannot be read though it was born, the approval is not written: `revision`
-    /// fails and the run ends with exit 3, so an approval never loses its address
-    /// silently. Only an approval asks this; the other judgements carry no address
-    /// and are written as before. The revision is asked once a run ([`RunRevision`]),
-    /// at its first approval, and every approval of the run carries the same.
+    /// no Git, or where an address is held back, the record is written without one;
+    /// that is no error. Where the store is there and cannot be read (what the load
+    /// read, or the files of the documents), the approval is not written: the run fails
+    /// with exit 3 at that answer ([`ShelfError::StoreRefused`]), before the revision is
+    /// asked, so an approval never loses its address silently. When HEAD cannot be read
+    /// though it was born, `revision` fails the run the same way. Only an approval asks
+    /// this; the other judgements carry no address and are written as before. The
+    /// revision is asked once a run ([`RunRevision`]), at its first approval, and every
+    /// approval of the run carries the same.
     async fn addressed(
         &self,
-        loaded: &Loaded,
+        loaded: &Noticed<Loaded>,
         frame: ApproveFrame,
         revision: &mut RunRevision,
     ) -> Result<ApproveFrame, ShelfError> {
-        let addresses = self
+        if let StoreNotice::Refused(refusal) = &loaded.notice {
+            return Err(ShelfError::StoreRefused(refusal.clone()));
+        }
+        let addresses = match self
             .ports
             .docs()
             .addresses(Side::After, &frame.files())
             .await
-            .map_err(port(ShelfPort::Docs))?;
+            .map_err(port(ShelfPort::Docs))?
+        {
+            StoreAnswer::Found(addresses) => addresses,
+            StoreAnswer::NotKept | StoreAnswer::Withheld(_) => BTreeMap::new(),
+            StoreAnswer::Refused(refusal) => return Err(ShelfError::StoreRefused(refusal)),
+        };
         let revision = revision.of(self.ports.revisions()).await?;
-        Ok(frame.addressed(&addresses, &loaded.artifacts, revision))
+        Ok(frame.addressed(&addresses, &loaded.answer.artifacts, revision))
     }
 }
 

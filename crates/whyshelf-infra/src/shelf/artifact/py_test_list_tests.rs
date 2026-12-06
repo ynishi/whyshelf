@@ -46,7 +46,11 @@ async fn in_git(files: &[(&str, &str)]) -> Option<tempfile::TempDir> {
 }
 
 async fn listing_of(space: &PyTestSpace, include: &[&str]) -> NameListing {
-    space.list(Side::After, &select(include)).await.unwrap()
+    space
+        .list(Side::After, &select(include))
+        .await
+        .unwrap()
+        .answer
 }
 
 /// The one part of the listing of `file` alone: the file whole in the space `file`, with
@@ -423,7 +427,7 @@ async fn a_listing_that_cannot_be_made_is_no_error_and_a_side_not_read_is_one() 
     let space = PyTestSpace::new(dir.path().to_path_buf());
     let bad = select(&["/a.py"]);
     assert!(matches!(
-        space.list(Side::After, &bad).await.unwrap(),
+        space.list(Side::After, &bad).await.unwrap().answer,
         NameListing::CannotList(_)
     ));
     assert!(space.select(&bad).is_err());

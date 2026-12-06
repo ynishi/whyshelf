@@ -23,6 +23,7 @@ use whyshelf_core::app::shelf::{
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::nonempty::{NonBlank, TextLiteral};
 use whyshelf_core::domain::shelf::artifact::{ContentAddress, Untold};
+use whyshelf_core::domain::shelf::store::StoreAnswer;
 
 use super::super::super::state::files::name_of;
 use super::super::super::state::paths::{
@@ -257,8 +258,8 @@ impl<S: StateList<RelPath>> StateRead<DocsPath> for UnderTree<S> {
         &self,
         _: Side,
         _: &BTreeSet<DocsPath>,
-    ) -> Result<BTreeMap<DocsPath, ContentAddress>, S::Error> {
-        Ok(BTreeMap::new())
+    ) -> Result<StoreAnswer<BTreeMap<DocsPath, ContentAddress>>, S::Error> {
+        Ok(StoreAnswer::NotKept)
     }
 }
 
@@ -472,7 +473,7 @@ impl StateRead<DocsPath> for DocsTree {
         &self,
         side: Side,
         names: &BTreeSet<DocsPath>,
-    ) -> Result<BTreeMap<DocsPath, ContentAddress>, StateError> {
+    ) -> Result<StoreAnswer<BTreeMap<DocsPath, ContentAddress>>, StateError> {
         match self {
             Self::Under(docs) => docs.addresses(side, names).await,
             Self::Outside(docs) => docs.addresses(side, names).await,

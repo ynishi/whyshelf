@@ -38,6 +38,7 @@ use whyshelf_core::domain::nonempty::{NonBlank, TextLiteral};
 use whyshelf_core::domain::shelf::artifact::{
     ArtifactName, ListingPart, NameListing, PartRead, Selection,
 };
+use whyshelf_core::domain::shelf::store::Noticed;
 
 use super::super::state::{ProjectTree, StateError};
 use super::file::{self, Bounded, Cause, FileSelection, Lister, Take, Taken, Unit};
@@ -179,7 +180,9 @@ impl Unlisted {
 /// the files are those the state lists, taken as the space `file` takes them; each is
 /// read within the bounds and walked by `tests`; and the listing is all of them only
 /// when nothing kept it from being so ([`file::listing`]). A selection that is none,
-/// and a state that cannot list, give no listing, and no error.
+/// and a state that cannot list, give no listing, and no error; where Git cannot read
+/// the repository to list the files, the listing says so with Git's words and the
+/// refusal is told beside it ([`file::refused_listing`]).
 pub(super) async fn list_tests<T, E>(
     lister: &Lister,
     state: &ProjectTree,
@@ -187,14 +190,14 @@ pub(super) async fn list_tests<T, E>(
     selection: &Selection,
     ending: &str,
     tests: &T,
-) -> Result<NameListing, E>
+) -> Result<Noticed<NameListing>, E>
 where
     T: TestsOfText,
     E: From<ValueError> + From<StateError>,
 {
     let chosen = match FileSelection::read(selection) {
         Ok(chosen) => chosen,
-        Err(not) => return Ok(NameListing::CannotList(not.why().clone())),
+        Err(not) => return Ok(Noticed::quiet(NameListing::CannotList(not.why().clone()))),
     };
     let takes = |path: &RelPath| {
         if path.as_str().ends_with(ending) && chosen.takes(path.as_str()) {
@@ -206,7 +209,8 @@ where
     // The bound of names is of the tests listed, counted where their names are made
     // (below), not of the files.
     let (files, mut causes) = match lister.taken(side, takes, None).await? {
-        Taken::CannotList(why) => return Ok(NameListing::CannotList(why)),
+        Taken::CannotList(why) => return Ok(Noticed::quiet(NameListing::CannotList(why))),
+        Taken::Refused(refusal) => return Ok(file::refused_listing(refusal)),
         Taken::All(files) => (files, Vec::new()),
         Taken::Some { found, short } => (
             found,
@@ -293,7 +297,7 @@ where
             of: Unit::Files,
         });
     }
-    Ok(file::listing(found, causes, parts)?)
+    Ok(Noticed::quiet(file::listing(found, causes, parts)?))
 }
 
 #[cfg(test)]

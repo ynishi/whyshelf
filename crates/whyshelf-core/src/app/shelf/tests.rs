@@ -320,7 +320,7 @@ fn a_document_a_side_of_a_conflict_shows_is_retired_with_the_book_of_the_file_an
     );
     assert_eq!(decision.book().map(|b| b.as_str()), Some("finding"));
     // Then the ledger knows it: named by the ledger, and still unknown in the file.
-    let loaded = block_on(load(app.ports())).unwrap();
+    let loaded = block_on(load(app.ports())).unwrap().answer;
     let Resolution::LedgerOnly {
         id,
         state: Absence::Unknown(may),

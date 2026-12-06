@@ -105,6 +105,8 @@ mod ranges_tests;
 #[cfg(test)]
 mod readers_tests;
 #[cfg(test)]
+mod reading_tests;
+#[cfg(test)]
 mod sharing_tests;
 #[cfg(test)]
 mod tree_fixtures_tests;
@@ -119,6 +121,7 @@ use whyshelf_core::app::shelf::{
 use whyshelf_core::domain::location::{PathLiteral, RelPath};
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec, TextLiteral};
 use whyshelf_core::domain::shelf::artifact::ContentAddress;
+use whyshelf_core::domain::shelf::store::StoreAnswer;
 
 use artifact::file::FileSpace;
 use artifact::{ArtifactSpaces, Registry};
@@ -366,7 +369,7 @@ pub enum OpenError {
 }
 
 /// Content read back by the adapter that named its address: the documents' for a
-/// document's file, the space's for an artifact.
+/// document's file, the space's for an artifact. Its answer is carried as it is.
 impl ContentStore for Project {
     type Error = StoreError;
 
@@ -374,7 +377,7 @@ impl ContentStore for Project {
         &self,
         of: &ContentOf,
         address: &ContentAddress,
-    ) -> Result<Option<Vec<u8>>, StoreError> {
+    ) -> Result<StoreAnswer<Vec<u8>>, StoreError> {
         Ok(match of {
             ContentOf::Doc => self.docs.read_back(address).await?,
             ContentOf::Artifact(space) => self.artifacts.read_back(space, address).await?,
@@ -383,8 +386,8 @@ impl ContentStore for Project {
 }
 
 /// Why content could not be read back: the adapter that named its address could not
-/// ask Git (it could not be run, or took too long). Content that is not there is no
-/// error: it reads back as none.
+/// ask Git (it could not be run, or took too long). Content that is not there, held
+/// back, or kept in a store Git cannot read is no error: it is the answer.
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
     /// The adapter of the documents.

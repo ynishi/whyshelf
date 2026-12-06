@@ -1,0 +1,49 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:02e43fcdea3d0823b0274928897d944dfb4e12eea3f4983812100f1affcc8444",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/git_unreadable.rs::in_a_repository_git_cannot_read_reading_commands_tell_it_once_and_answer_as_before",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:582ba2c426d4bddb145a17e8870a859923404606d0b34413e42e55fd8712090d",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/git_unreadable.rs::outside_a_repository_no_warning_is_written",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796540826326,
+  "expires": null,
+  "frame": [
+    {
+      "address": "2df66dbbf6e1a7a2a46813b107f269d6aed5a79f",
+      "hash": "sha256:a4ffe7530bcb2082023b015176622cb77c0c14c675e866929d6fffceb4fe5a43",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "133"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2f261-0000-7000-8000-000000000133"
+    }
+  ],
+  "id": "01a24a2d-9ca6-7023-afb0-e59cd79f14d3",
+  "kind": "decision",
+  "reason": "For #261: the tests that read Git's words of a broken .git file now ask only for the line Git stops with (fatal: ...), since what follows differs between versions of Git; and a comment in the Git adapter says so. The tests and what each document says of them are otherwise unchanged",
+  "revision": "5f20c2db3642b06e43e81ae6d02b87bad505be10",
+  "seen": "sha256:59043f1ceed6a0b7f2586291432fb19e2f9b407fb50005df62cf2715206089ce",
+  "seen_address": "c9075ad1a5446a155f0dde616bb043d27085b28a",
+  "subject": "01a2f261-0000-7000-8000-000000000180",
+  "v": 1,
+  "verb": "approve"
+}
