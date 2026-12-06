@@ -99,6 +99,37 @@ and this project adheres to
   CLI's `parts` are made; `ShelfApp::gate_tree` and `gate_change` with
   `GateReport`; `BooksCheck::faults`, `Health::faults` and `LinkCover::problem`;
   and, in `whyshelf-infra`, the reading of commit trailers over a range.
+- A project may say who may commit what under which name, in
+  `.whyshelf/commits.toml` (#269): `keepers`, the identities whose commits may
+  change the file, and each `[[identity]]` with its `id`, its `emails` (the
+  author of a commit, compared without case), the actor `names` it writes as
+  itself and, when it may, `ran_for = { names, kinds }`, the actors and the kinds
+  of record it may write for a person, naming itself in `ran_by`. `contrast`
+  answers `committed`, always: for each record the change adds, each file of
+  the ledger it adds or changes that cannot be read, and its change of the map,
+  whether the commits that wrote it are of an identity the map of the base
+  allows. `verdict` is `no_rule` (the base has no map), `admitted`, `refused` or
+  `cannot_tell`; `base` says the state of the base's map; `units` lists each
+  with its commits and what the map says of each. What the rule cannot attribute
+  does not pass: content only the resolution of a merge made, a path through a
+  link, a history cut short, an end in the index or a directory. `contrast
+  --exit-code`, and so the ledger part of `whyshelf gate`, now exits 1 unless the
+  ledger is kept whole and `committed.verdict` is `no_rule` or `admitted`. A
+  project with no `commits.toml` is asked nothing, as before. The rule guards a
+  project whose agents commit under an identity of their own and whose host asks
+  a code owner's review for `.whyshelf/`; an agent that commits under a person's
+  own Git settings is, to Git, that person. The README's "Who may decide" and
+  `whyshelf guide commits` say the promise and the way out of each answer.
+- `check` reads the map (#269): `commits_problems` lists a map that cannot be
+  used or is reached through a link, each a fault of kind `commits`, and a map
+  in the work tree that version control leaves out is a fault of `ignored` with
+  the part `commits`.
+- `whyshelf guide commits` (#269).
+- In the library (#269): `domain::shelf::commits` (the map and its problems),
+  `domain::shelf::committed` (the units of a change and their verdicts),
+  `domain::shelf::stored` (`StoredContent`, `StoredAt`), `ContrastGate`, the
+  ports `ShelfCommits`, `CommitsRead` and `ChangeWriters`, and
+  `ContrastReport::committed` and `gate`.
 
 ### Changed
 
@@ -108,6 +139,11 @@ and this project adheres to
   as that one command.
 - In the library (#270): `ChangeAsk` and `GitAfter` are in `whyshelf-core`
   (`app::shelf`); the old path in `whyshelf-infra` still names them.
+- In the library, breaking (#269): `BooksCheck` is a struct of `commits` and
+  `declaration` (`DeclarationCheck` holds what `BooksCheck` was), `books_check`
+  and the gate ask for `ShelfCommits` too, `LedgerContents` has `files` and
+  `UnreadableRecord` has `stored`. An implementer of the ports adds
+  `ShelfCommits`, `CommitsRead` and `ChangeWriters`.
 
 - The lists of spaces and presets in the README, the manual and the page of the
   artifacts are generated from the registry between markers, and the test
