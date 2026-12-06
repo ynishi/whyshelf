@@ -28,14 +28,38 @@ and this project adheres to
   recursion, no new dependency) and finds the tests by pytest's default discovery
   (`test*` functions, `Test*` classes, `unittest.TestCase` subclasses bound by an
   import, `__test__ = False`, fixtures left out). What is compared is the test's own
-  text, its docstring left out; a test not found where something may make one
-  (`from x import *`, a call or a store through a chain that is not harmless, a
-  name that starts with `test` bound otherwise, a base that is not trusted)
+  text, its docstring left out, and what runs with it (below); a test not found
+  where something may make one (`from x import *`, a call or a store through a
+  chain that is not harmless, a name that starts with `test` bound otherwise, a base that is not trusted)
   cannot be told, with the first statement and its place. It lists the tests of the
   `.py` files a selection takes, so a link to tests may declare a cover, and
   `doctor` asks it. The rules and the limits are on the page of
   `whyshelf_infra::shelf::artifact::py_test` and in the manual. The comment of the
   templates and `whyshelf guide tests` name the preset.
+- The text of a `py-test` test holds, after its own text, what runs with it from
+  the test side of the project (#259). That is the context of its file (its
+  imports, helpers, statements and hooks, and the header, the attributes,
+  `setUp`, `setup_method` and the other methods of each class around it, the
+  other tests, the classes off its way and the fixtures it does not ask for cut),
+  the classes of the project its class is built on, in Python's order, the
+  fixtures it asks for (by its parameters, `usefixtures`, `pytestmark`,
+  `getfixturevalue`, and those that are `autouse`), found as pytest finds them
+  through its classes, its module, each `conftest.py` above it and the modules
+  the root `conftest.py` names in `pytest_plugins`, and the modules of the test
+  side it imports, followed in turn. A file of the test side is held by its
+  context, a file of the code tried by the units held of it alone. A file held
+  that cannot be read, a module or a base that cannot be told, classes Python
+  cannot order, a module loaded by a name that is no literal and a walk past its
+  bound (128 files, 16 MiB) make a test found cannot tell. A test lives in each
+  file whose tokens it holds. No release has shipped `py-test`, so its
+  interpretation stays at version 1 and nothing is migrated: an approval of a
+  `py-test` pin made with an unreleased build, whose test now holds more, reads
+  as changed once, to be read (`diff`) and approved again; a test that now
+  cannot be told for what it holds (a base bound to nothing, classes Python
+  cannot order, a module loaded by no literal, a file it holds that cannot be
+  read, or a walk past its bound) cannot be approved until that is resolved.
+  The rules and the limits are on the page of
+  `whyshelf_infra::shelf::artifact::py_test`.
 - In the library (#238): `whyshelf_infra::shelf::artifact::py_test`
   (`PyTestSpace`, `PyTestError`, `presets`, `PY_TEST_SPACE`, `PY_TEST_PRESET`,
   `MAX_FILE_BYTES`, `MAX_DEPTH`, `SHOWN`, `MAKER_TEXT`, `TEST_PREFIX`,
