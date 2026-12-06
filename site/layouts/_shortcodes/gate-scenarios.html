@@ -5,7 +5,7 @@
   as the data writes it. The build fails when the data is missing, or when the
   menu in hugo.yaml has no address of GitHub, so no row and no link is lost.
 */ -}}
-{{- $data := site.Data.gate.scenarios -}}
+{{- $data := hugo.Data.gate.scenarios -}}
 {{- if not $data -}}
   {{- errorf "gate-scenarios: no data at data/gate/scenarios.json; see the mount in hugo.yaml (used in %s)" .Position -}}
 {{- end -}}
