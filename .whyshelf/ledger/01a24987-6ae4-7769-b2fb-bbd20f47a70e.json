@@ -1,0 +1,84 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:cd2213cc37f8f30711283b275f95c64fa905dd4115abd3d5d0a6803e6be5421c",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/approve_pending.rs::an_upstream_stale_only_through_a_pending_one_the_run_approves_holds_nothing_back",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:405c48f6fe7926d7a596ff8b425b2beb8bf3b2d505a27bfcfb156617d2d11513",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/approve_pending.rs::approve_pending_and_stale_together_are_one_run_upstream_first",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:af182aca5ac5aaf22867d6ab73872872a393247862ef08bd21e28ae0ffa0599b",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/approve_pending.rs::approve_pending_approves_the_sample_upstream_first_and_leaves_nothing_stale",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9a7bb5c703035dbade4c0c4e4583418acfa03e0444ac296c26e031fde729f34c",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/approve_pending.rs::approve_pending_needs_a_reason_and_takes_no_again",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a339d365aea3e6927d28630ed500a35e00897e913166774c0d1acf505e8589b9",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/approve_pending.rs::approve_pending_of_v_1_takes_what_it_stands_on_through_depends_links_only",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9df400082c94730c5718d5a5b8f2d7de67268b9b719e82e378e67105525d560c",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/approve_pending.rs::approve_stale_alone_takes_no_document",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bdfad3482ce7f04f41df2e5b631e5663ff55d21656bddfb58aba5a8f4e81fad8",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/approve_pending.rs::the_command_init_gives_approves_its_four_documents_and_no_other",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796529897364,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ea65505cd15e7247347a1239fbc02e9f0f4c1986",
+      "hash": "sha256:3816927150bad7efa5e8e105e6f178a4a598ca68b6277726b76c540a341c6bef",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "62"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c9f3-aee6-7222-8d82-16fea9ebae6a"
+    }
+  ],
+  "id": "01a24987-6ae4-7769-b2fb-bbd20f47a70e",
+  "kind": "decision",
+  "reason": "For #248: the files these approvals pin changed only by the #248 change (the Git adapter, the shared test helpers, the gate and init, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "ef189a9d05111c76f7a814d8acfe20351801187e",
+  "seen": "sha256:42daea713ac335aaa5fe0e89968b8d063a11410d7cdbd84cae8c638686e78a58",
+  "seen_address": "c8fb27870d9991085f59a1e560860676f0012638",
+  "subject": "01a1c9f3-b3c3-738c-a1ed-412012185ef6",
+  "v": 1,
+  "verb": "approve"
+}

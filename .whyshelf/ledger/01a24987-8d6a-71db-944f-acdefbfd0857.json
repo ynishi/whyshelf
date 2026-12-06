@@ -1,0 +1,126 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:07a1376de0fe3204588ce069d33d7cec83a9760226dc6a8510c12990e9f61959",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/untold_tests.rs::each_cause_is_a_line_in_the_order_it_first_appears",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4a455d8d0785b1b6496364b2885de5f19712c93948ae029ef24011661be8e445",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/untold_tests.rs::four_documents_show_three_keys_and_say_how_many_more",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8935183c13bd672c2d538354f090b55f258dfa3025f6bc0928ae2767bb602b62",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/untold_tests.rs::four_names_show_three_and_say_how_many_more",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:937edecac6f4a9b0e91e6e122146e94cdcd92f8ac515ea3b986e5a0ff43fb9a0",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/untold_tests.rs::no_answer_reads_in_the_plural_form_too",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ce042b378159a84646c7e1f49494cdb9e859882133f68b6369544741ec90aced",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/untold_tests.rs::one_document_writing_one_name_by_two_links_is_the_singular_line",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d79f193be713fffc4213fe7ec40a7a35d041d9f32c2c9d1bb9bfd3ea52c158f9",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/untold_tests.rs::one_name_in_two_documents_is_one_name_and_two_documents",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e5eb4ca5d002a0456aa25eb98332202bc5f63dff4b8f15c6ed86029fdafb214f",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/untold_tests.rs::one_pair_is_the_line_it_always_was",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3ab1741921f3d2c742246b457f8dd3a8487565f0a46c725fef161314fd1c3a01",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/untold_tests.rs::stale_writes_a_cause_once_with_its_own_words",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6e38ca5535fe315868e567f4a86ec6b729f9a2ac4e2a2ce6995c98d1dbcb03d2",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/untold_tests.rs::the_lines_of_causes_stand_between_the_gaps_and_the_names_with_nothing_behind_them",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7e3b154010a470cb1468cf615e811defac8632a7838b0cfe2e1ca29b1ccc5fab",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/untold_tests.rs::two_documents_are_named_by_their_keys",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:80cfc111886effbc6568fa7f3e72908a99983a896112ed1ffb025284c9da5a80",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/untold_tests.rs::two_names_of_one_document_are_one_line",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "5378974f0842e63034bcd91592df32e5fac61607",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:9793e5997369b263042565e5298647743dbf2a63ada0dfa23451d464d048a4c0",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/untold.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796529897364,
+  "expires": null,
+  "frame": [
+    {
+      "address": "72b66d75adbf24c8596bcaabf9a745918d611775",
+      "hash": "sha256:32cb187d100e8eef092018017daa514abc8600501551e6fc3a5010779854e789",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "69"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1d9f7-a611-74b7-88a2-a58381f213dc"
+    }
+  ],
+  "id": "01a24987-8d6a-71db-944f-acdefbfd0857",
+  "kind": "decision",
+  "reason": "For #248: the files these approvals pin changed only by the #248 change (the Git adapter, the shared test helpers, the gate and init, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "ef189a9d05111c76f7a814d8acfe20351801187e",
+  "seen": "sha256:ebdc97821cc4014f565b4a55fb304e1e3533a14d84901ea119d99bcb0d0acc58",
+  "seen_address": "76375b94f5bb8d9a794dfa006b5057616d92dc58",
+  "subject": "01a1d9f7-b95d-734c-b32e-ff3280f1907c",
+  "v": 1,
+  "verb": "approve"
+}

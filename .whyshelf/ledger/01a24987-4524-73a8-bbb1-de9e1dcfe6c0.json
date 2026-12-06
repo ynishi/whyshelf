@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:56f595ed2636868169691b2845db65a4260330b4686e42782ea4c924e4af6d48",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/rust_items.rs::a_crate_whose_docs_are_not_built_is_unknown_and_no_approval_stands_on_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b1d1beb0c5c57d57c33e17e19a1e16403a22f4371ee06665c46731a9292325bf",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/rust_items.rs::a_link_of_the_preset_rustdoc_stands_on_the_items_being_there",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ec85988ae8c8eec314cc955895d7ef74234213bbe6a1e925cfc0512a43336bc7",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/rust_items.rs::a_text_that_is_no_rust_path_makes_the_document_invalid",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2b91b9ead47bf453f097966701e1abedc18443bf3ff30c64f0a2ec464c668f27",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/rust_items.rs::the_gate_fails_while_an_approval_stands_on_a_name_that_cannot_be_told",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796529897364,
+  "expires": null,
+  "frame": [
+    {
+      "address": "da6b7f80d19decb4aaa221ee08a900089ae2b27e",
+      "hash": "sha256:8ba365062086afa6bb84e836ddee30c711abcbc12caa06d085e4d524b0029c54",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "54"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c811-cfe5-739d-9535-559effdfed85"
+    }
+  ],
+  "id": "01a24987-4524-73a8-bbb1-de9e1dcfe6c0",
+  "kind": "decision",
+  "reason": "For #248: the files these approvals pin changed only by the #248 change (the Git adapter, the shared test helpers, the gate and init, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "ef189a9d05111c76f7a814d8acfe20351801187e",
+  "seen": "sha256:539e1fdd15fa96db2070406f94d826b8df4363ef7fb2dc6bfb6d4efebc99b227",
+  "seen_address": "dbac97ab072955fd410a2917e160bd5cc792965d",
+  "subject": "01a1c811-de0a-70c2-aff0-e988ee3e70e0",
+  "v": 1,
+  "verb": "approve"
+}

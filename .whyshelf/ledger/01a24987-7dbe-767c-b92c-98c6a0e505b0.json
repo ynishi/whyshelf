@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:14f6722f6e96386addda9d15644b594a2df878baed4023ea269ea11cdf56a043",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::a_file_where_a_book_directory_goes_that_gets_no_document_is_in_the_way",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1bfa6c253a162f6e38bfd4520465a495fe6be81a9f8b6c6b3897ee83debde65a",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::a_template_named_writes_what_its_shorthand_writes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a7787215bac7c5a1ff11275eb8fff961f2385ae3f3d11029e1d0198af71b802c",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::an_unknown_template_or_one_with_sample_is_refused_with_exit_2_and_nothing_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:976425a3e0119be1d3b6095d56841a3e92cf3c847562c2a861680f2692fa0ad8",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::init_qa_first_checks_clean_with_requirements_listed_and_takes_a_verification_of_no_decision",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796529897364,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ea7e30bbcaf50649554c683c3db697dde11fa469",
+      "hash": "sha256:931ff81615e13c74975c5c62073c3aa2688bf107cb3a557b4d4890d039806b59",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "66"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1cb06-d455-710f-8a4e-5bd7fa7cd3c8"
+    }
+  ],
+  "id": "01a24987-7dbe-767c-b92c-98c6a0e505b0",
+  "kind": "decision",
+  "reason": "For #248: the files these approvals pin changed only by the #248 change (the Git adapter, the shared test helpers, the gate and init, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "ef189a9d05111c76f7a814d8acfe20351801187e",
+  "seen": "sha256:a37de2ce7c4664cae2fd9bf64d85ed61c4d669bf50df57fb1eb97295e5e11303",
+  "seen_address": "75d3f234fd4497b9458250c14707af66bfaa4761",
+  "subject": "01a1cb07-1890-7277-a010-a55ae3658674",
+  "v": 1,
+  "verb": "approve"
+}

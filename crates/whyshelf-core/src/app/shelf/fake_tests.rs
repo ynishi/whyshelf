@@ -1,6 +1,6 @@
 //! In-memory ports for the tests of the use cases of the shelf.
 //!
-//! One struct, [`FakeShelf`], implements every port and both bundles, so a test holds
+//! One struct, [`FakeShelf`], implements every port and every bundle, so a test holds
 //! the world in one place: the declarations, the readings of the files, the records
 //! of the ledger, the files that are no document, the contents that were "committed"
 //! and the revision. It counts what was written, so a test of a read can say that
@@ -32,7 +32,8 @@ use super::ports::{
     ActorSource, ArtifactSource, BookSchemaSource, Clock, ContentOf, ContentStore, Creation,
     DeclarationText, DeclarationWrite, DocRemove, DocReplace, DocSource, DocWrite, FileRead,
     FileSync, FileWrite, IdSource, LedgerAppend, LedgerContents, LedgerRead, MoveSource, Removal,
-    Rendered, Replaceable, Replacement, RevisionSource, ShelfRead, ShelfWrite, UnreadableRecord,
+    Rendered, Replaceable, Replacement, RevisionSource, SharingSource, ShelfRead, ShelfSharing,
+    ShelfWrite, UnreadableRecord,
 };
 use super::state::{ReadWay, Side};
 use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
@@ -43,6 +44,7 @@ use crate::domain::shelf::artifact::{
 };
 use crate::domain::shelf::ledger::{GoneName, SpaceSuggestions};
 use crate::domain::shelf::placement::Placement;
+use crate::domain::shelf::sharing::{SharedPart, SharingReading};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Drive a future to completion on the current thread. The fakes never wait.
@@ -240,6 +242,16 @@ pub(super) struct FakeShelf {
     pub(super) committed: Mutex<BTreeMap<ContentAddress, Vec<u8>>>,
     /// The revision now.
     pub(super) revision: Mutex<Option<Revision>>,
+    /// Why asking for the revision fails, when it does (none: it does not): a
+    /// repository the version control cannot read.
+    pub(super) revision_failing: Mutex<Option<&'static str>>,
+    /// How many times the revision was asked.
+    pub(super) revision_asks: Mutex<usize>,
+    /// What the version control says it leaves out, or why it cannot be asked: by
+    /// default asked, with nothing left out.
+    pub(super) sharing: Mutex<Result<SharingReading, &'static str>>,
+    /// How many times what the version control leaves out was asked.
+    pub(super) sharing_asks: Mutex<usize>,
     /// Whether the fake can name addresses (false is a project outside version
     /// control).
     pub(super) versioned: bool,
@@ -410,6 +422,10 @@ impl FakeShelf {
             files: Mutex::new(BTreeMap::new()),
             committed: Mutex::new(BTreeMap::new()),
             revision: Mutex::new(None),
+            revision_failing: Mutex::new(None),
+            revision_asks: Mutex::new(0),
+            sharing: Mutex::new(Ok(SharingReading::Read(Vec::new()))),
+            sharing_asks: Mutex::new(0),
             versioned: true,
             artifact_reads: Mutex::new(0),
             places_asked: Mutex::new(0),
@@ -635,6 +651,31 @@ impl FakeShelf {
 
     pub(super) fn artifact_read_count(&self) -> usize {
         *lock(&self.artifact_reads)
+    }
+
+    /// From now on asking for the revision fails, for this reason.
+    pub(super) fn fail_revision(&self, why: &'static str) {
+        *lock(&self.revision_failing) = Some(why);
+    }
+
+    /// How many times the revision was asked.
+    pub(super) fn revision_ask_count(&self) -> usize {
+        *lock(&self.revision_asks)
+    }
+
+    /// From now on the version control answers `reading`.
+    pub(super) fn share(&self, reading: SharingReading) {
+        *lock(&self.sharing) = Ok(reading);
+    }
+
+    /// From now on the version control cannot be asked, for this reason.
+    pub(super) fn fail_sharing(&self, why: &'static str) {
+        *lock(&self.sharing) = Err(why);
+    }
+
+    /// How many times what the version control leaves out was asked.
+    pub(super) fn sharing_ask_count(&self) -> usize {
+        *lock(&self.sharing_asks)
     }
 
     /// How many times where artifacts live was asked ([`ArtifactSource::places`]).
@@ -1056,6 +1097,10 @@ impl LedgerAppend for FakeShelf {
 
     fn path_of(&self, record: &Record) -> RelPath {
         path(&format!(".whyshelf/ledger/{}.json", record.id()))
+    }
+
+    fn dir(&self) -> RelPath {
+        path(".whyshelf/ledger")
     }
 
     /// Keeps the record, and gives the path of its file. Fails, writing nothing, when
@@ -1481,11 +1526,34 @@ impl RevisionSource for FakeShelf {
     type Error = FakeError;
 
     async fn revision(&self) -> Result<Option<Revision>, FakeError> {
+        *lock(&self.revision_asks) += 1;
+        if let Some(why) = *lock(&self.revision_failing) {
+            return Err(FakeError(why));
+        }
         Ok(if self.versioned {
             lock(&self.revision).clone()
         } else {
             None
         })
+    }
+}
+
+impl SharingSource for FakeShelf {
+    type Error = FakeError;
+
+    /// What a test said the version control answers, whatever the parts asked; counts
+    /// each ask.
+    async fn ignored(&self, _parts: &[SharedPart]) -> Result<SharingReading, FakeError> {
+        *lock(&self.sharing_asks) += 1;
+        lock(&self.sharing).clone().map_err(FakeError)
+    }
+}
+
+impl ShelfSharing for FakeShelf {
+    type Sharing = Self;
+
+    fn sharing(&self) -> &Self {
+        self
     }
 }
 

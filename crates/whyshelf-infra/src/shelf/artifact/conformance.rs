@@ -328,7 +328,9 @@ pub(super) enum Basis {
     /// written, and nothing more is checked.
     Sources,
     /// It reads something derived from its sources: a tree where that is not of them.
-    Derived(Shifted),
+    /// Boxed: it holds an adapter, whose size follows the fields of every space, and
+    /// this one value of a test is no reason to keep the other variant that big.
+    Derived(Box<Shifted>),
 }
 
 /// A tree whose derived thing is not of its sources, the adapter over it, and the
@@ -1014,7 +1016,8 @@ pub(super) async fn check(hook: &impl Hook) {
     let shifted = dir();
     match hook.basis(shifted.path()).await {
         Basis::Sources => {}
-        Basis::Derived(Shifted { adapter, names }) => {
+        Basis::Derived(shifted) => {
+            let Shifted { adapter, names } = *shifted;
             assert!(
                 !names.is_empty(),
                 "{space}: a tree of a derived thing not of its sources asks no name"

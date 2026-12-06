@@ -1,0 +1,154 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:e2a2c38e2108a6ccc6eb505165a0136c9bded1e6a89a11c472420dcde5f9b579",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/status_ask_tests.rs::a_book_that_is_no_name_is_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f6968d65a92509034282678f66805967aac98bca3cd56bc35fb1295107075923",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/status_ask_tests.rs::a_condition_with_no_equals_or_a_field_that_is_no_name_is_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9d88967c4dbcbaf45930b4d65d41643fc903415f3a72835a95b0501b71dbba1e",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/status_ask_tests.rs::a_word_that_is_no_standing_is_told_with_the_words_there_are",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f3f7ab068360f225cc37d59f140a9988756dfa6c1d03ff4e8b460eec5ac540fd",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/status_ask_tests.rs::books_standings_and_conditions_are_read_as_given",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8bee18084666617e6d3d93499b39e78963b0dc600d140e67bc69e9c8bd1ddb2c",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/status_ask_tests.rs::every_standing_has_one_word_that_reads_back_as_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3fe0bfcebed19f1a94a972ba2dc02e6ea78da386b43fc6467be842f902154271",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/status_ask_tests.rs::nothing_given_asks_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ad35c9102ca160a997a3950b5599ad484839f39b17865b2d68555b5d7c6540f9",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/status_ask_tests.rs::the_arguments_of_status_are_repeatable",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:478a84425d5177dfff8bade095f2e07e0b78fd9b230f3f481be609dc2d71c541",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/status_ask_tests.rs::the_first_error_is_the_one_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9c76b103f92c47f55328cca57134c3ca0646267d07fe14bc8e87653920110528",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/status_filter_tests.rs::a_declaration_that_cannot_be_used_is_as_it_is_for_status",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2635d76c8a52b845c73d75cad3c2c4ee63666b89433383d7872cc1f9fca708dc",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/status_filter_tests.rs::a_filter_that_does_not_fit_the_declaration_is_every_problem_and_a_request_error",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9fad2bb8a75636f9fc2cf0cdf9dcbb3bedd8fa16f279065edcd5e99ce00d2f18",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/status_filter_tests.rs::a_value_no_book_reads_is_a_problem",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3dd684b9c6c3bd319ad9ccd6008cdf2ca9f324ee563beab056d9e439489a9684",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/status_filter_tests.rs::status_is_status_filtered_with_nothing_asked",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:77faddb744aacbe6567bc1cbefb472f6ae6d025199f15b22f22dd1c5a550d619",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/status_filter_tests.rs::the_health_and_the_names_are_of_the_whole_project",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8aff644090573fa8f11fb9e9b3570d492ed1e1a70ca47f0770185f0379c97638",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/status_filter_tests.rs::the_kinds_of_filter_combine",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9a767a2d354d6637426dd8dfb0797299e4e2a575f9366801e9cb6b13fe65c5a7",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/status_filter_tests.rs::the_rows_are_those_that_pass_and_the_filter_comes_back_as_given",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "b30867274fa958c51c7192a28fe969b0cc5dc32d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d3ec5dea11a106304919339b78be7695665f92b0ae16565bd3c70982d12a11a5",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/filter.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796529897364,
+  "expires": null,
+  "frame": [
+    {
+      "address": "15dfdba4725af3eb8f621da3e306486ff0032390",
+      "hash": "sha256:78bb4bbd2b5111d439eec7a9cc1ca14d83756fd758164f7234c161103a50b1dc",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "70"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1da61-c4da-7651-9e22-b50a80e5726b"
+    }
+  ],
+  "id": "01a24987-93ac-75bb-b749-1edfb3cc9332",
+  "kind": "decision",
+  "reason": "For #248: the files these approvals pin changed only by the #248 change (the Git adapter, the shared test helpers, the gate and init, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "ef189a9d05111c76f7a814d8acfe20351801187e",
+  "seen": "sha256:61a8c6e0c3842f704ec2371b41e76192991d36115239a493ba8d32cd5c23bda1",
+  "seen_address": "78aaa968c27bccc53341eb435d5236e953665c66",
+  "subject": "01a1da61-c7c5-7789-ac4f-8edd5fa71741",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,203 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:122ebee509c13776f256a26cbce33ec7729d2984e9eca34a7b16a397a4897049",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/status_ask_tests.rs::a_without_that_is_no_field_name_is_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cd83a835bc00dba4c557350c2a4b6ca66de69777e1d350a5960c3974482e8798",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/status_ask_tests.rs::each_without_is_a_condition_of_no_value_after_the_wheres",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3c99c3adb86f9bdd7d8ac585391fe43415ae34ae12f499aa7ff1447f53f1fbe0",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/fmt_tests.rs::a_file_that_also_has_a_comment_or_cannot_be_written_is_still_left_alone",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:488827170a6ffbe292e0d2ff868993bbaa88fe88fb91f2664914c717d474b723",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/fmt_tests.rs::a_file_with_an_optional_field_written_empty_is_rewritten_without_it_and_reads_the_same",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:164b89838efe6a7b3297c251cb4bed9cca0783780ffac76cb7293af6c42509c0",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/fmt_tests.rs::a_link_written_empty_that_admits_none_is_rewritten_without_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:17b3631032a2de8ef19eb094bd5722fdfeedc6d8b8f592251ae59e86597f62a2",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/fmt_tests.rs::an_entry_that_says_nothing_and_that_the_build_tells_is_kept",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:490cba3f8655f94a6c56dd8b1605d8e451807abfc10e8f56aa3d52a974892beb",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/status_filter_tests.rs::a_condition_of_no_value_keeps_the_documents_of_a_declaring_book_with_none",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fae632a0f0aab7afb10caf2ae6e29d4da848fbf05cffdc2ef8f1735720727d47",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/form_tests.rs::a_book_the_schema_does_not_declare_leaves_nothing_out",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ebdde0746a37c137a757a0032ed300016bcd9e1345ef9b48f9be87b8db25af15",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/form_tests.rs::a_file_with_nothing_left_out_is_valid_where_the_entries_were",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:96f66c060cb5b3ba17f810f7c7a49e27b3750ad94edd57b3f927c0f51e8280fc",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/form_tests.rs::a_link_that_says_nothing_is_left_out_only_when_its_count_admits_none",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:38f67dd1ad79ec6013441df79d62ec6b21b286ea163d2e9549a4d349098a6102",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/form_tests.rs::a_link_to_artifacts_that_says_nothing_is_left_out_only_when_its_count_admits_none",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c1672b9ebade32e296963e3ab478739f8f94922bc01863b48f7c905ca6c9a386",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/form_tests.rs::a_required_field_that_says_nothing_is_kept",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e76d9cbb1a8aeccaf20550da4d2a3519e5d4f77759aca141008c5a455881f801",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/form_tests.rs::an_optional_field_that_says_nothing_is_left_out_whatever_its_type",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ab23ac6216cd0836dc64d49aff9444c1aae0e92a10fbfa98573e5d8b4793466a",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/form_tests.rs::every_entry_that_says_something_is_kept",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a58a734cbb1a687cee0c072d6af7f77d30e1d8e6386c6a6040422f478aa0fcf5",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/form_tests.rs::the_build_of_the_form_is_the_build_of_the_entries",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2aad4acfa286cafc0c2bfa19ce11d04e43e55e66c7453ec9ab3c915a6ab7bf64",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/form_tests.rs::the_id_the_key_and_an_undeclared_entry_that_say_nothing_are_kept",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6282034a63c454686b7f59490170948f4169ad6e65833152f13aec6e28f4cb8d",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/new_tests.rs::an_entry_that_says_something_is_written_beside_the_ones_that_say_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:70b23d913aa16e1d11c7f9b7032e8487ad16d3caf33babab2055ced1ff2c8322",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/new_tests.rs::an_entry_the_build_reads_as_saying_nothing_is_not_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "24bf54bc494d36118db0a63a3a4810ac689ddd37",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:9d300a07d14eb7682947805912c9c9c2bf865623ca3c4455eb6ce383819ba44c",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/app/shelf/fake_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "b30867274fa958c51c7192a28fe969b0cc5dc32d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d3ec5dea11a106304919339b78be7695665f92b0ae16565bd3c70982d12a11a5",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/filter.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "2f8b1cd16fdc08cc3f400682f3024416bc191d4d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:2b9f4c05f0e90d6c8efb4dbd7ddcfb6b5f2700ccaf62d16d05891921f0a26335",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/docs.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796529897364,
+  "expires": null,
+  "frame": [
+    {
+      "address": "8a417f9aeb881a0f28fe99b100dcfbe46f345e4b",
+      "hash": "sha256:afeb8ba63fbd85982166f075a580c4164d76f1f8a11b963b469acd3cda4dc1f6",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "77"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1e9bf-f4ea-76e3-8c9e-25d40627ad8e"
+    }
+  ],
+  "id": "01a24987-b9bc-7602-abef-49d1d500d647",
+  "kind": "decision",
+  "reason": "For #248: the files these approvals pin changed only by the #248 change (the Git adapter, the shared test helpers, the gate and init, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "ef189a9d05111c76f7a814d8acfe20351801187e",
+  "seen": "sha256:09b70f2642f3a9659901f158fff2f971abb0db01cb3f8b2bba4d6d298266f0a3",
+  "seen_address": "7eb5caece50e06cd19f9d644a8ab53a4f4ef8d8a",
+  "subject": "01a1e9c0-1b5b-7355-b26b-1882069dfcd9",
+  "v": 1,
+  "verb": "approve"
+}

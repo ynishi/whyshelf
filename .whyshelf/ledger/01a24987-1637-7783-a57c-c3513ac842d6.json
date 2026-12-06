@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:3621c60d2ca9f35a5bd51c6066381b4237db375a9b6772dc414d23e0ae5234e0",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/unlinked.rs::unlinked_isolates_a_lone_document_and_lists_a_linked_pair_as_each_fits_and_agrees_with_trace",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:93e60231cea6d883ea4629630ecad494091a31feab53deb3f99f97f42209ad7c",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/unlinked.rs::unlinked_leaves_out_a_book_its_declaration_cuts_off",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:340c8d1a686469f2430705dd5bb56e5d037428c0754ea17ce68f0c10774a8fe2",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/unlinked.rs::unlinked_of_a_declaration_that_cannot_be_used_is_its_problems_with_the_lists_asked_for",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0c16530d4de36975b348c18a0f8b9382745b50ff6b9d8f12552fe371d83def7c",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/unlinked.rs::unlinked_on_this_repository_agrees_with_trace_on_an_isolated_document_and_lists_each_document_once",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796529897364,
+  "expires": null,
+  "frame": [
+    {
+      "address": "573dc5ef3fcd0ec4d1b9d4ef061d37ecf56d23b0",
+      "hash": "sha256:85f4c818721f36f774e93d3e9edf25469f44c19ccc46b4d76040798211c9c323",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "49"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c671-1d95-725c-bd74-8b605650d16c"
+    }
+  ],
+  "id": "01a24987-1637-7783-a57c-c3513ac842d6",
+  "kind": "decision",
+  "reason": "For #248: the files these approvals pin changed only by the #248 change (the Git adapter, the shared test helpers, the gate and init, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "ef189a9d05111c76f7a814d8acfe20351801187e",
+  "seen": "sha256:7073ec2d2536826b7f14a591442c1f6965e94e7634a0d36e9340cd17b7395978",
+  "seen_address": "5b62fdee99ef4fc725c66acc005dbc3d397e8bf4",
+  "subject": "01a1c671-1f9d-76d6-aacd-ed84f9eac803",
+  "v": 1,
+  "verb": "approve"
+}

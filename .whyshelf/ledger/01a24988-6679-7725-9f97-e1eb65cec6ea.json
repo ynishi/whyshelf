@@ -1,0 +1,125 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:7d9a4b67955db53ccc53f467327f0bf99ae0b2b642ea9728fd44e29c1db5f146",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/gate_faults.rs::a_depends_link_to_no_document_fails_check_pending_and_approved",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a41b0c0296a7142752dc3dee25bc7c1f4a93855d948c9b30660370e94a0a5cfe",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/gate_faults.rs::a_directory_that_is_a_file_is_an_answer_not_a_failed_run",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6feb5248d1346060564a557f24bb1aa5c277adc03cefdf47d3d9c386e0481d8f",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/gate_faults.rs::a_mistyped_dir_with_documents_approved_fails_check_once_and_stale_says_the_cause",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b0ac8b1b36b9d944caf94548c26c4f7ab65a78df39f6792c9bd4a75b3d390dc7",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/gate_faults.rs::a_mistyped_dir_with_nothing_approved_fails_check_naming_book_and_dir",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c3de4fe4b8c4fedf78244b36ac40ca4ac28fd460c650ae0cda8c0bb90fc05ef1",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/gate_faults.rs::a_retired_document_s_unresolved_link_is_listed_aside_and_check_stays_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ccf7a35ceb3a27c0e980057405079960a252ebaad25623fe5ea5a6f7e3a606da",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/gate_faults.rs::an_empty_book_dir_passes_locally_and_fails_in_a_clone_with_the_mend",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:38fbfdd2c45ca24eee30f43523c2805c7387cfb8c703f6c53e2ade96d5b10818",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/gate_faults.rs::an_informs_link_to_no_document_fails_check",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ba435a262c7d39a47a02b3889697d8e73f7f721789631e2caf1789d87fdec22d",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/gate_faults.rs::init_alone_and_qa_first_still_check_clean_with_the_keep_file",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796529897364,
+  "expires": null,
+  "frame": [
+    {
+      "address": "652117b2bcbaf65e10b97f61d197b37a8286b644",
+      "hash": "sha256:f684b6ce8347df2fed8cf21d7aecc2d348ec47a54050e7a404e27880493f319d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "61"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c9b4-0443-7020-ab73-b9e48af448eb"
+    },
+    {
+      "address": "4016696a1ae67a6d9a95e3e713907e165f403439",
+      "hash": "sha256:d5164cf5a7e86447f8e0463f5f0c54e33e0e42331cb7b837fef64d3e34ebc799",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "130"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25a10-0000-7000-8000-000000000130"
+    },
+    {
+      "address": "61a06b81c1a5d4101ec22adf55823a6565b21200",
+      "hash": "sha256:4bc1f455ba17eb36f6580053443a6e1e6509cd69825e3428660c3fec0c2024a0",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "131"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25a10-0000-7000-8000-000000000131"
+    }
+  ],
+  "id": "01a24988-6679-7725-9f97-e1eb65cec6ea",
+  "kind": "decision",
+  "reason": "For #248: the files these approvals pin changed only by the #248 change (the Git adapter, the shared test helpers, the gate and init, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "ef189a9d05111c76f7a814d8acfe20351801187e",
+  "seen": "sha256:9ca1c541be51ffebc4b6e54fe15c397e85d2e28168c81ff9d40edf01a27b5d98",
+  "seen_address": "93a4dc93e597945c65dd73c773f1cb1199614691",
+  "subject": "01a25a10-0000-7000-8000-000000000176",
+  "v": 1,
+  "verb": "approve"
+}

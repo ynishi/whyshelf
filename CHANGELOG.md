@@ -91,6 +91,56 @@ and this project adheres to
   `Shelf::dir_faults`, `Shelf::dir_of`, `Doc::unresolved_links`,
   `Assessment::link_faults`, `Assessment::dir_faults`,
   `Propagation::when_unresolved`, `FaultSeverity`.
+- `check` exits 1 when Git leaves out the declaration or the ledger (#248):
+  `ignored` names each part, what was asked, and the rule with its file and line,
+  and says how to mend it. A link on the way is followed as the readers follow
+  it: one that stays inside the project is asked about where it leads (and the
+  link itself), and one that leads out of the project or nowhere is a fault of
+  its own (`why` is `beyond_link`), since Git keeps the link and not what it
+  points to. A record that is itself a link is asked about the same way, committed
+  or not. A record not ignored and not yet committed is no fault, and a
+  project outside a Git repository is not asked (`ignored.state` is
+  `not_a_repository`; `no_git` when no git can be run, with a note on stderr). A
+  repository Git refuses to read (an unsafe owner, a broken `.git` file) is a
+  failed run (exit 3), never a pass. On an existing project this can newly fail
+  `check`: a `.gitignore`, `.git/info/exclude` or global excludes file whose rule
+  matches `.whyshelf/` (change the rule so that the declaration and the ledger
+  are left in, and commit them), or a `.whyshelf` that is a symbolic link out of
+  the project. No approval goes stale on upgrade: no hash, pin or record changes,
+  and no version of the interpretation is raised.
+- In a repository Git is there for and cannot read (an owner it does not trust,
+  a broken `.git` file, a place it may not look), `judge approve` now fails the
+  run (exit 3) and writes nothing, where it wrote an approval with no address and
+  no revision; so does `judge approve` where HEAD was born and cannot be read (a
+  broken or unreadable branch ref), which before was taken as a repository with
+  no commit yet. The other judgements (`deny`, `deprecate`, `retire`, `revoke`)
+  carry no address and are written as before. `check` and `init` fail the run too
+  (nothing written). The reading commands are unchanged. A project outside a
+  repository, or where no git can be run, reads as before.
+- A CI job whose checkout belongs to another user than the one that runs
+  whyshelf (a container, for example) now gets exit 3 from `check` and
+  `judge approve` where Git refuses the repository as unsafe: set
+  `safe.directory` for the checkout
+  (`git config --global --add safe.directory <path>`), as Git asks.
+- `init` answers `commit`, the files it wrote, and `ledger`, the directory whose
+  records `judge` writes, and warns on stderr when Git leaves out the declaration
+  or the ledger.
+- The answers (version 1, fields and words only added): `check.ignored` and
+  `init.ignored` (`state`, `faults` with `part`, `why`, `asked`, `rule` or
+  `link`, and `detail`), `init.commit`, `init.ledger`; an entry of `asked` has
+  `at` where a rule matched past a link inside the project, and `link` has `path`
+  and `leads` (`outside`, or `nowhere` for a link that is broken or cannot be
+  followed). Where the project root is a subdirectory of the repository, a link
+  out of the root is `outside` even when it stays in the repository. `rule.file`
+  is as Git names it: a global excludes file is named by its own path, often an
+  absolute path in the home directory.
+- In the library: `books_check` needs the new trait `ShelfSharing` (a
+  `ShelfRead` with a `SharingSource`), and `init` needs it beside `ShelfWrite`; a
+  type of your own that implements only `ShelfRead` builds as before.
+  `LedgerAppend` has `dir`, so a type of your own that implements it does not
+  build until it gives one. `BooksCheck::Checked` has `sharing`, `Initialized`
+  has `commit`, `ledger` and `sharing`. New: `SharingSource`, `ShelfSharing`, the
+  module `domain::shelf::sharing`.
 
 ### Fixed
 
@@ -100,6 +150,9 @@ and this project adheres to
 - A link to a key no document has passed `check`, and each command told it by a
   filter of its own: `informs` as a notice, `depends` only once approved,
   `replaces` nowhere (#246).
+- `check` passed while Git ignored `.whyshelf/`, so the gate read a declaration
+  and a ledger a clone does not have; it now fails. `fmt --check` and
+  `stale --exit-code` still answer as before and do not ask Git (#248).
 
 ## [0.3.0] - 2026-12-04
 

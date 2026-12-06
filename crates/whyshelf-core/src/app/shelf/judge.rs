@@ -75,6 +75,7 @@ use std::collections::BTreeSet;
 
 use crate::domain::actor::Attribution;
 use crate::domain::nonempty::{NonBlank, NonEmptySet};
+use crate::domain::shelf::artifact::Revision;
 use crate::domain::shelf::freshness::Successors;
 use crate::domain::shelf::ledger::{
     ApproveFrame, Asked, Before, Decision, DecisionProblem, DeclaredStatus, JudgedAt, JudgementId,
@@ -247,8 +248,12 @@ impl<P: ShelfWrite> ShelfApp<P> {
         let mut judged = Vec::with_capacity(requests.len());
         let mut admitted = Vec::with_capacity(requests.len());
         let mut left_out = Vec::new();
+        let mut revision = RunRevision::default();
         for (request, by) in requests.into_iter().zip(attributions) {
-            match self.decide(&loaded, request, by, Taking::Named).await? {
+            match self
+                .decide(&loaded, request, by, Taking::Named, &mut revision)
+                .await?
+            {
                 Decided::Judged(one) => {
                     admitted.push(loaded.take(one.record.clone())?);
                     judged.push(one);
@@ -281,13 +286,15 @@ impl<P: ShelfWrite> ShelfApp<P> {
 
     /// One judgement by `by`, decided on what is loaded, of a document the run
     /// took by `taking`; nothing is written. The request's own names are not read:
-    /// the run asked for them first.
+    /// the run asked for them first. An approval carries the revision of the run
+    /// (`revision`, asked at its first approval).
     pub(super) async fn decide(
         &self,
         loaded: &Loaded,
         request: JudgeRequest,
         by: Attribution,
         taking: Taking,
+        revision: &mut RunRevision,
     ) -> Result<Decided, ShelfError> {
         let subject = identity(loaded, &request.reference)?;
         let key = loaded.shelf.doc(subject).map(|doc| doc.key().clone());
@@ -372,7 +379,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
         // so, since a wrong name is pinned in the same way as evidence not written yet.
         let (record, absent) = match plan {
             Plan::Approve(frame, until) => {
-                let frame = self.addressed(loaded, frame).await?;
+                let frame = self.addressed(loaded, frame, revision).await?;
                 let absent = loaded.shelf.doc(subject).map_or_else(Vec::new, |doc| {
                     doc.absent_artifacts()
                         .into_iter()
@@ -416,13 +423,19 @@ impl<P: ShelfWrite> ShelfApp<P> {
     ///
     /// The address of an artifact is the one its adapter answered with its hash when
     /// the project was loaded, so the two are of one reading; the files of the
-    /// documents are asked of the [`DocSource`] now. An adapter that can say no
-    /// address (outside version control) leaves the record without one, and that is
-    /// no error.
+    /// documents are asked of the [`DocSource`] now. Outside version control, or with
+    /// no Git, the adapter names no address and the record is written without one;
+    /// that is no error. When Git is there and cannot read the repository, or HEAD
+    /// cannot be read though it was born, the approval is not written: `revision`
+    /// fails and the run ends with exit 3, so an approval never loses its address
+    /// silently. Only an approval asks this; the other judgements carry no address
+    /// and are written as before. The revision is asked once a run ([`RunRevision`]),
+    /// at its first approval, and every approval of the run carries the same.
     async fn addressed(
         &self,
         loaded: &Loaded,
         frame: ApproveFrame,
+        revision: &mut RunRevision,
     ) -> Result<ApproveFrame, ShelfError> {
         let addresses = self
             .ports
@@ -430,12 +443,27 @@ impl<P: ShelfWrite> ShelfApp<P> {
             .addresses(Side::After, &frame.files())
             .await
             .map_err(port(ShelfPort::Docs))?;
-        let revision = self
-            .ports
-            .revisions()
-            .revision()
-            .await
-            .map_err(port(ShelfPort::Revision))?;
+        let revision = revision.of(self.ports.revisions()).await?;
         Ok(frame.addressed(&addresses, &loaded.artifacts, revision))
+    }
+}
+
+/// The revision of one run of judgements: asked of the [`RevisionSource`] at the first
+/// approval that needs it, and kept for every other approval of the run, so the run
+/// asks once and its approvals agree. A run that approves nothing never asks.
+#[derive(Debug, Default)]
+pub(super) struct RunRevision(Option<Option<Revision>>);
+
+impl RunRevision {
+    /// The revision of the run, asked of `source` the first time. A source that fails
+    /// is [`ShelfError::Port`], and is asked again by the next approval of the run, if
+    /// the run goes on.
+    async fn of<R: RevisionSource>(&mut self, source: &R) -> Result<Option<Revision>, ShelfError> {
+        if let Some(asked) = &self.0 {
+            return Ok(asked.clone());
+        }
+        let asked = source.revision().await.map_err(port(ShelfPort::Revision))?;
+        self.0 = Some(asked.clone());
+        Ok(asked)
     }
 }

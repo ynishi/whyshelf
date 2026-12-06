@@ -143,13 +143,33 @@ impl JsonLedger {
 
     /// The path of the file of `record`: `<rel>/<id>.json`.
     fn file_of(&self, record: &Record) -> Result<RelPath, ValueError> {
-        format!("{}/{}.json", self.rel, record.id()).parse()
+        record_file(Some(&self.rel), record.id())
     }
 
     /// The directory.
     pub fn dir(&self) -> &Path {
         &self.dir
     }
+}
+
+/// The file of the record of identity `id` in the ledger whose directory the project
+/// names `dir` (none: the top of the tree): `<dir>/<id>.json`, the one name a record's
+/// file is given (and that a record's place is asked about before one is written).
+pub(crate) fn record_file(
+    dir: Option<&RelPath>,
+    id: impl std::fmt::Display,
+) -> Result<RelPath, ValueError> {
+    match dir {
+        Some(dir) => format!("{dir}/{id}.json").parse(),
+        None => format!("{id}.json").parse(),
+    }
+}
+
+/// Whether an entry of the ledger's directory names a record: its extension is
+/// `json`. Only the entries of the directory itself are records, not what is under a
+/// directory in it.
+pub(crate) fn is_record(name: &str) -> bool {
+    Path::new(name).extension().is_some_and(|e| e == "json")
 }
 
 /// The record a file's bytes hold.

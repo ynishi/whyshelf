@@ -1,6 +1,7 @@
 //! The answer of `check` ([`BooksCheckOut`]): the books counted, what is wrong around
 //! the documents, and the gaps, names and exemptions it lists; and the lines it writes
-//! on stderr beside it ([`check_warnings`], [`check_notes`]).
+//! on stderr beside it ([`check_warnings`], [`check_notes`]). What the version control
+//! leaves out ([`IgnoredOut`]) is written here for `init` too.
 
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -9,6 +10,9 @@ use whyshelf_core::domain::shelf::doc::{KeyCollision, UnresolvedWhy};
 use whyshelf_core::domain::shelf::freshness::LinkFaultCount;
 use whyshelf_core::domain::shelf::ledger::{SameMeaningEdge, ShortSameMeaning};
 use whyshelf_core::domain::shelf::schema::{CoverSeverity, FaultSeverity};
+use whyshelf_core::domain::shelf::sharing::{
+    Asked, LinkLeads, Reached, Reason, SharedPart, SharingCheck, Unasked, Unshared,
+};
 use whyshelf_core::domain::shelf::untold::untold_causes;
 use whyshelf_core::domain::words::{Join, Mark, listed};
 
@@ -69,6 +73,11 @@ pub struct BooksCheckOut {
     pub books: Vec<BookOut>,
     /// What is wrong around the documents.
     pub health: Option<HealthOut>,
+    /// Whether the version control leaves out of a clone the declaration or the
+    /// ledger, which a clone needs to check as this tree does: an entry of `faults`
+    /// makes `clean` false. Null when the declaration is refused (nothing else was
+    /// read).
+    pub ignored: Option<IgnoredOut>,
     /// Every link of a valid document, of any meaning, that cannot be followed, each
     /// with where its row says it (`told_by`) and whether it counts (`counts`:
     /// `fails` at `severity`, or `aside` for a document decided against, as `aside`
@@ -145,6 +154,202 @@ pub struct BooksCheckOut {
     /// said: it is for a person to decide. Left out when there is none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub collisions: Vec<CollisionOut>,
+}
+
+/// What the version control was asked of the declaration and the ledger, and what it
+/// leaves out of a clone.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct IgnoredOut {
+    /// `asked`; or why nothing was asked, which is clean: `not_a_repository` (the
+    /// project is in no Git repository) or `no_git` (no `git` can be run here).
+    pub state: IgnoredStateOut,
+    /// Each reason a part is left out, the declaration's first: one entry for one
+    /// rule or one link, with every path it leaves out. Empty when nothing is left out
+    /// or nothing was asked.
+    pub faults: Vec<IgnoredFaultOut>,
+}
+
+/// Whether the version control was asked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum IgnoredStateOut {
+    /// It was asked.
+    Asked,
+    /// The project is in no Git repository.
+    NotARepository,
+    /// No `git` can be run here.
+    NoGit,
+}
+
+/// One reason a part of the project is not in a clone, by `why`: a rule of Git
+/// (`ignored`, with `rule`), or a symbolic link on the way that leaves the project or
+/// leads nowhere (`beyond_link`, with `link`).
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(tag = "why", rename_all = "snake_case")]
+pub enum IgnoredFaultOut {
+    /// A rule of Git leaves the paths out.
+    Ignored {
+        /// The part: `declaration` or `ledger`.
+        part: PartOut,
+        /// The paths asked that the rule leaves out, in the order asked.
+        asked: Vec<AskedOut>,
+        /// The rule.
+        rule: RuleOut,
+        /// A sentence for a person: what is left out, by what, and the mend.
+        detail: String,
+    },
+    /// A symbolic link on the way leaves the project's tree, or leads nowhere a clone
+    /// can follow: Git keeps the link and not what it points to.
+    BeyondLink {
+        /// The part: `declaration` or `ledger`.
+        part: PartOut,
+        /// The paths asked that are behind the link, in the order asked.
+        asked: Vec<AskedOut>,
+        /// The link.
+        link: BeyondLinkOut,
+        /// A sentence for a person: what is left out, by what, and the mend.
+        detail: String,
+    },
+}
+
+/// A part a clone must have.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum PartOut {
+    /// The declaration of the books.
+    Declaration,
+    /// The ledger.
+    Ledger,
+}
+
+/// A path asked of the version control.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct AskedOut {
+    /// What it is: `declaration` (its file), `new_records` (the ledger's directory,
+    /// as the place a record `judge` writes goes) or `record` (a record there that is
+    /// not committed).
+    pub kind: AskedKindOut,
+    /// The path, relative to the project root.
+    pub path: String,
+    /// Where the rule met it, when that is another path: past a symbolic link inside
+    /// the project, where the link led or the link itself. Absent when the rule met
+    /// the path itself.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub at: Option<String>,
+}
+
+/// What a path asked is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum AskedKindOut {
+    /// The file of the declaration.
+    Declaration,
+    /// The ledger's directory, as the place the records `judge` writes go.
+    NewRecords,
+    /// A record of the ledger that is not committed.
+    Record,
+}
+
+/// A rule of Git that leaves paths out.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct RuleOut {
+    /// The file of the rule, as Git names it: an ignore file of the work tree from
+    /// the top of the repository (not from the project root), `.git/info/exclude`, or
+    /// the excludes file the settings name, as they name it (often an absolute path
+    /// of the home directory: the answer is of the run where it was made).
+    pub file: String,
+    /// Its line, from 1.
+    pub line: u32,
+    /// The pattern, as written.
+    pub pattern: String,
+}
+
+/// A symbolic link a part is behind.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct BeyondLinkOut {
+    /// The link, relative to the project root.
+    pub path: String,
+    /// Where it leads: `outside` (out of the project) or `nowhere` (broken, a loop
+    /// or too long a chain, or a part that is no directory).
+    pub leads: LinkLeadsOut,
+}
+
+/// Where a link leads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum LinkLeadsOut {
+    /// Out of the project.
+    Outside,
+    /// Nowhere a clone can follow.
+    Nowhere,
+}
+
+/// The answer of what the version control leaves out: of `check`, and of `init`.
+pub fn ignored_out(sharing: &SharingCheck) -> IgnoredOut {
+    let state = match sharing {
+        SharingCheck::Asked(_) => IgnoredStateOut::Asked,
+        SharingCheck::Unasked(Unasked::NotARepository) => IgnoredStateOut::NotARepository,
+        SharingCheck::Unasked(Unasked::NoVersionControl) => IgnoredStateOut::NoGit,
+    };
+    IgnoredOut {
+        state,
+        faults: sharing
+            .unshared()
+            .iter()
+            .map(IgnoredFaultOut::from)
+            .collect(),
+    }
+}
+
+/// The one translation of a part left out into its entry.
+impl From<&Unshared> for IgnoredFaultOut {
+    fn from(unshared: &Unshared) -> Self {
+        let part = match unshared.part() {
+            SharedPart::Declaration => PartOut::Declaration,
+            SharedPart::Ledger => PartOut::Ledger,
+        };
+        let asked = unshared
+            .asked()
+            .iter()
+            .map(|(asked, reached)| AskedOut {
+                kind: match asked {
+                    Asked::Declaration(_) => AskedKindOut::Declaration,
+                    Asked::NewRecords(_) => AskedKindOut::NewRecords,
+                    Asked::Record(_) => AskedKindOut::Record,
+                },
+                path: asked.path().to_string(),
+                at: match reached {
+                    Reached::Itself => None,
+                    Reached::At(path) => Some(path.to_string()),
+                },
+            })
+            .collect();
+        let detail = unshared.to_string();
+        match unshared.reason() {
+            Reason::Rule(rule) => Self::Ignored {
+                part,
+                asked,
+                rule: RuleOut {
+                    file: rule.file().as_str().to_owned(),
+                    line: rule.line().get(),
+                    pattern: rule.pattern().as_str().to_owned(),
+                },
+                detail,
+            },
+            Reason::Link { link, leads } => Self::BeyondLink {
+                part,
+                asked,
+                link: BeyondLinkOut {
+                    path: link.to_string(),
+                    leads: match leads {
+                        LinkLeads::Outside => LinkLeadsOut::Outside,
+                        LinkLeads::Nowhere => LinkLeadsOut::Nowhere,
+                    },
+                },
+                detail,
+            },
+        }
+    }
 }
 
 /// Why a link cannot be followed.
@@ -425,15 +630,18 @@ pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
 /// files, in the order of the books: `note: book spec skipped 3 files with no front
 /// matter`; then one per approval that awaits the approvals of other names, in the
 /// order of `awaiting`, and one per edit declared to keep the meaning by too few
-/// names, in the order of `same_meaning_short`, each `note: <detail>`. None of them
-/// is a failure, and the lines change no exit; they are there so that a run that
-/// shows the answer only when it fails still says what was left out or waits.
+/// names, in the order of `same_meaning_short`, each `note: <detail>`; last, when no
+/// `git` can be run, one line that says the version control was not asked (outside a
+/// repository nothing is said). None of them is a failure, and the lines change no
+/// exit; they are there so that a run that shows the answer only when it fails still
+/// says what was left out or waits.
 pub fn check_notes(check: &BooksCheck) -> Vec<String> {
     let BooksCheck::Checked {
         books,
         awaiting,
         same_meaning_short,
         names,
+        sharing,
         ..
     } = check
     else {
@@ -457,8 +665,13 @@ pub fn check_notes(check: &BooksCheck) -> Vec<String> {
     let short = same_meaning_short
         .iter()
         .map(|s| format!("note: {}", namer.same_meaning_short_detail(s)));
-    skipped.chain(waits).chain(short).collect()
+    let no_git = matches!(sharing, SharingCheck::Unasked(Unasked::NoVersionControl));
+    let unasked = no_git.then(|| NO_GIT_NOTE.to_owned());
+    skipped.chain(waits).chain(short).chain(unasked).collect()
 }
+
+/// The note of a run where no `git` can be run.
+const NO_GIT_NOTE: &str = "note: no git can be run here, so whether version control leaves out the declaration and the ledger was not asked";
 
 impl Namer<'_> {
     /// The sentence of an approval that awaits other names.
@@ -536,6 +749,7 @@ pub fn books_check(check: &BooksCheck) -> BooksCheckOut {
             schema_problems: problems.iter().map(schema_problem).collect(),
             books: Vec::new(),
             health: None,
+            ignored: None,
             unresolved: Vec::new(),
             uncovered: Vec::new(),
             absent: Vec::new(),
@@ -570,6 +784,7 @@ pub fn books_check(check: &BooksCheck) -> BooksCheckOut {
             cover,
             artifacts,
             names,
+            sharing,
             // Said on stderr only (`check_warnings`); the answer does not list it.
             reinterpretable: _,
         } => {
@@ -597,6 +812,7 @@ pub fn books_check(check: &BooksCheck) -> BooksCheckOut {
                     })
                     .collect(),
                 health: Some(namer.health(health)),
+                ignored: Some(ignored_out(sharing)),
                 unresolved: unresolved
                     .iter()
                     .map(|told| LinkFaultOut {

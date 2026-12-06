@@ -101,6 +101,9 @@
 //!   rekey     ──► schema, doc, build, ledger           rekey::plan ──► RekeyPlan, or every
 //!                                                        RekeyProblem (a document takes a new key;
 //!                                                        what its old key's links mean)
+//!   sharing   ──► (none)                               SharingCheck::of ──► SharingCheck (the
+//!                                                        parts a clone must have that the
+//!                                                        version control leaves out, and why)
 //!   sides     ──► (none)                               OnSides (on one side, the other, or both)
 //!   ends      ──► freshness                            rows_of ──► the identities of the rows of
 //!                                                        an answer about two ends
@@ -222,6 +225,7 @@
 //! | what each document, book and covering link is on each of two revisions, and whether a document's content is the same at both | [`contrast`](contrast::contrast), from each side's shelf and assessment (or why its declaration cannot be used), and [`ContrastRow::content`](contrast::ContrastRow::content) | a [`Contrast`](contrast::Contrast) of values on [`OnSides`](sides::OnSides), and a [`Content`](contrast::Content) |
 //! | where a name of a space lives in the files of the project | the adapter of the space, through the port of the application | a [`Placement`](placement::Placement): only these files, partly these files, or cannot say (why) |
 //! | which names that cannot be told now share a cause, whether a cause holds back one (document, name) or many, and whether one document or many writes the names of such a cause | [`untold_causes`](untold::untold_causes), by the space and the [`Untold`](artifact::Untold) (`Eq`), once | [`UntoldCause`](untold::UntoldCause) with its [`Held`](untold::Held) and [`Writers`](untold::Writers) |
+//! | which parts of a project a clone must have for the gate to read what this tree reads, and what the version control leaving one out comes to | [`SharedPart::GATE`](sharing::SharedPart::GATE); [`SharingCheck::of`](sharing::SharingCheck::of), from what the adapter of the version control asked and found, with how a rule reached each ask as the adapter said it | a [`SharingCheck`](sharing::SharingCheck): why nothing was asked, or each part left out for one reason ([`Unshared`](sharing::Unshared)) |
 //!
 //! Two of these cannot be enforced by visibility alone: `DocHash::restore` and
 //! `ArtifactHash::restore` are visible to the whole module (the hash is made in
@@ -452,6 +456,7 @@ pub mod reach;
 pub mod rekey;
 pub mod schema;
 pub mod settle;
+pub mod sharing;
 pub mod sides;
 pub mod snapshot;
 pub mod stats;

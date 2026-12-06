@@ -7,7 +7,7 @@
 //!
 //! | use case | asks |
 //! |---|---|
-//! | `books_check` | [`Schema::declared`] (the declaration expanded, then checked), then [`Shelf::tally_by_book`] and [`assess`] for the faults around the documents and the approvals that await other names, and [`Ledger::same_meaning_short`] |
+//! | `books_check` | [`Schema::declared`] (the declaration expanded, then checked), then [`Shelf::tally_by_book`] and [`assess`] for the faults around the documents and the approvals that await other names, and [`Ledger::same_meaning_short`]; and [`SharingCheck::of`] of what the version control leaves out of [`SharedPart::GATE`] |
 //! | `map` | [`Schema::declared`], then [`ShelfMap::of`]; nothing else is read |
 //! | `status` | [`assess`]: every identity's [`Standing`], with [`Ledger::status_of`] beside it; with a filter ([`status_filtered`](ShelfApp::status_filtered)), [`StatusFilter::new`] against the declaration and [`StatusFilter::admits`] per identity |
 //! | `get` | [`resolve`] for the reference, then the same as `status` for the one document, and [`Assessment::roots_of`] |
@@ -57,6 +57,7 @@ use crate::domain::shelf::order::Foreseen;
 use crate::domain::shelf::reach::{Reach, walk};
 use crate::domain::shelf::schema::BookName;
 use crate::domain::shelf::settle::{origins_asked, settle_all};
+use crate::domain::shelf::sharing::{SharedPart, SharingCheck};
 use crate::domain::shelf::stats;
 use crate::domain::shelf::trace::{LinkEnd, trace};
 use crate::domain::shelf::units::{self, UnitsOf};
@@ -67,7 +68,7 @@ use super::cover::artifact_lists;
 use super::ends::EndAsks;
 use super::error::ShelfError;
 use super::load::{Loaded, View, listings_of, load, load_with, now, schema_of};
-use super::ports::{ArtifactSource, ShelfPort, ShelfRead, port};
+use super::ports::{ArtifactSource, SharingSource, ShelfPort, ShelfRead, ShelfSharing, port};
 use super::report::{
     Absent, Awaiting, BookCount, BookLinks, BookLinksReport, BooksCheck, DownstreamEdge,
     ExemptEntry, Gate, GetReport, ImpactReport, MapReport, MovedAway, ReachReport, ReachedArtifact,
@@ -152,20 +153,31 @@ fn end_of<'a>(loaded: &'a Loaded, unreadable_records: &'a [RelPath]) -> End<'a> 
     }
 }
 
-impl<P: ShelfRead> ShelfApp<P> {
+impl<P: ShelfSharing> ShelfApp<P> {
     /// Check the declaration of the books, the documents and the ledger, and say
     /// everything that is wrong: the problems of the declaration, the files that are
     /// not valid documents, the cycles, the records that contradict one another or
-    /// could not be read.
+    /// could not be read, and the parts a clone must have that the version control
+    /// leaves out ([`SharingCheck::of`] of what [`SharingSource`] answers for
+    /// [`SharedPart::GATE`]).
     ///
     /// A declaration that is not sound is an answer, not an error, and then nothing
-    /// else is read: there is no way to tell which files are books without it.
+    /// else is read, the version control not asked: there is no way to tell which
+    /// files are books without it. A version control that is there and cannot be
+    /// asked is [`ShelfError::Port`], a run that failed, never a clean answer.
     pub async fn books_check(&self) -> Result<BooksCheck, ShelfError> {
         let schema = match schema_of(&self.ports, Side::After).await? {
             Ok(schema) => schema,
             Err(problems) => return Ok(BooksCheck::SchemaInvalid(problems)),
         };
         let loaded = load_with(&self.ports, Side::After, &schema, now(&self.ports).await?).await?;
+        let sharing = SharingCheck::of(
+            self.ports
+                .sharing()
+                .ignored(&SharedPart::GATE)
+                .await
+                .map_err(port(ShelfPort::Sharing))?,
+        );
         // `check` is the gate on a cover of artifacts, so it always asks the adapters
         // for the names the selections take.
         let listings = listings_of(
@@ -371,9 +383,12 @@ impl<P: ShelfRead> ShelfApp<P> {
             artifacts: artifact_lists(&loaded.ledger, assessment.cover(), None),
             cover: assessment.cover().clone(),
             names: loaded.names(),
+            sharing,
         })
     }
+}
 
+impl<P: ShelfRead> ShelfApp<P> {
     /// What the declaration of the books says: every book and every link, in its
     /// order ([`ShelfMap::of`]).
     ///

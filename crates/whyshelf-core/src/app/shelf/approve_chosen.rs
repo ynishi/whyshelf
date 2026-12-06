@@ -94,7 +94,7 @@ use crate::domain::shelf::order::{
 use super::ShelfApp;
 use super::attribution::AttributionAsk;
 use super::error::ShelfError;
-use super::judge::{Decided, JudgeRequest, Judgement, expires_after_now};
+use super::judge::{Decided, JudgeRequest, Judgement, RunRevision, expires_after_now};
 use super::load::load;
 use super::ports::ShelfWrite;
 use super::read::identity;
@@ -292,6 +292,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
         let mut now = assessment;
         let mut judged: Vec<ChosenJudged> = Vec::new();
         let mut admitted = Vec::new();
+        let mut revision = RunRevision::default();
         for (id, rule) in order {
             // An upstream left out because an approval would repeat a reading, or be
             // a second one, stands, and holds nothing back: what stands on it is
@@ -338,6 +339,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
                     },
                     by.clone(),
                     Taking::Chosen,
+                    &mut revision,
                 )
                 .await;
             match decided {

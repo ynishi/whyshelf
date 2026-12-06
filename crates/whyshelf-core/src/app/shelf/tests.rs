@@ -687,6 +687,143 @@ fn books_check_of_only_set_aside_faults_is_clean() {
     assert_eq!(unresolved.len(), 1);
 }
 
+// ---- the gate: what the version control leaves out -----------------------------------
+
+#[test]
+fn books_check_with_an_ignored_ledger_is_not_clean_and_carries_it() {
+    use crate::domain::shelf::sharing::{
+        Asked, IgnoreRule, LeftOut, PathFound, PathReading, Reached, SharedPart, SharingCheck,
+        SharingReading,
+    };
+    let app = app(vec![fr(1, "slow", &[])]);
+    let rule = IgnoreRule::new(
+        NonBlank::new(".gitignore").unwrap(),
+        std::num::NonZeroU32::new(1).unwrap(),
+        NonBlank::new(".whyshelf/ledger/").unwrap(),
+    );
+    let reading = SharingReading::Read(vec![
+        PathReading {
+            asked: Asked::Declaration(".whyshelf/books.toml".parse().unwrap()),
+            found: PathFound::Kept,
+        },
+        PathReading {
+            asked: Asked::NewRecords(".whyshelf/ledger".parse().unwrap()),
+            found: PathFound::LeftOut(LeftOut::Ignored {
+                rule,
+                reached: Reached::Itself,
+            }),
+        },
+    ]);
+    app.ports().share(reading.clone());
+    let check = block_on(app.books_check()).unwrap();
+    assert!(!check.is_clean());
+    let BooksCheck::Checked { sharing, .. } = &check else {
+        panic!("the declaration is sound");
+    };
+    // What the domain makes of the reading, as it is.
+    assert_eq!(sharing, &SharingCheck::of(reading));
+    let [one] = sharing.unshared() else {
+        panic!("{sharing:?}");
+    };
+    assert_eq!(one.part(), SharedPart::Ledger);
+    assert_eq!(app.ports().sharing_ask_count(), 1);
+}
+
+#[test]
+fn books_check_outside_a_repository_is_clean_and_says_unasked() {
+    use crate::domain::shelf::sharing::{SharingCheck, SharingReading, Unasked};
+    let app = app(vec![fr(1, "slow", &[])]);
+    app.ports()
+        .share(SharingReading::Unasked(Unasked::NotARepository));
+    let check = block_on(app.books_check()).unwrap();
+    assert!(check.is_clean(), "{check:?}");
+    let BooksCheck::Checked { sharing, .. } = &check else {
+        panic!("the declaration is sound");
+    };
+    assert_eq!(sharing, &SharingCheck::Unasked(Unasked::NotARepository));
+}
+
+#[test]
+fn books_check_of_a_declaration_that_cannot_be_used_asks_nothing() {
+    let app = app(vec![fr(1, "slow", &[])]);
+    let mut twice = decls();
+    twice.push(decls().remove(0));
+    *app.ports().decls.lock().unwrap() = twice;
+    let check = block_on(app.books_check()).unwrap();
+    assert!(matches!(check, BooksCheck::SchemaInvalid(_)));
+    assert_eq!(app.ports().sharing_ask_count(), 0);
+}
+
+#[test]
+fn books_check_fails_the_run_when_the_version_control_cannot_be_asked() {
+    use super::ShelfPort;
+    let app = app(vec![fr(1, "slow", &[])]);
+    app.ports()
+        .fail_sharing("detected dubious ownership in repository");
+    let err = block_on(app.books_check()).unwrap_err();
+    assert!(
+        matches!(
+            err,
+            ShelfError::Port {
+                port: ShelfPort::Sharing,
+                ..
+            }
+        ),
+        "{err:?}"
+    );
+    assert_eq!(err.class(), ErrorClass::Failed);
+}
+
+#[test]
+fn judge_approve_stops_before_writing_when_the_revision_cannot_be_asked() {
+    use super::ShelfPort;
+    let mut app = app(vec![fr(1, "slow", &[]), fr(3, "fast", &[])]);
+    app.ports()
+        .fail_revision("not a git repository: .git/worktrees/gone");
+    let err = block_on(app.judge_all(vec![approve("FR-1"), approve("FR-3")])).unwrap_err();
+    assert!(
+        matches!(
+            err,
+            ShelfError::Port {
+                port: ShelfPort::Revision,
+                ..
+            }
+        ),
+        "{err:?}"
+    );
+    assert_eq!(err.class(), ErrorClass::Failed);
+    assert_eq!(app.ports().append_count(), 0);
+    assert_eq!(app.ports().record_count(), 0);
+
+    // Where it can be asked, a run of two approvals asks it once, and both carry it.
+    let mut app = app_with_revision(vec![fr(1, "slow", &[]), fr(3, "fast", &[])]);
+    let run = block_on(app.judge_all(vec![approve("FR-1"), approve("FR-3")])).unwrap();
+    assert_eq!(run.judged.len(), 2);
+    assert_eq!(app.ports().revision_ask_count(), 1);
+}
+
+#[test]
+fn judge_deny_writes_though_the_revision_cannot_be_asked() {
+    let mut app = app(vec![fr(1, "slow", &[])]);
+    app.ports()
+        .fail_revision("not a git repository: .git/worktrees/gone");
+    block_on(app.judge(JudgeRequest {
+        judgement: Judgement::Deny { reason: None },
+        reference: r("FR-1"),
+        by: Default::default(),
+    }))
+    .unwrap();
+    assert_eq!(app.ports().record_count(), 1);
+    assert_eq!(app.ports().revision_ask_count(), 0);
+}
+
+/// A shelf of `files` whose version control names a revision.
+fn app_with_revision(files: Vec<crate::domain::shelf::build::DocReading>) -> ShelfApp<FakeShelf> {
+    let fake = FakeShelf::new().with_files(files);
+    fake.commit("r1");
+    ShelfApp::new(fake)
+}
+
 #[test]
 fn a_failing_port_is_an_error_of_the_run_not_an_answer() {
     let mut fake = FakeShelf::new().with_files(vec![fr(1, "slow", &[])]);

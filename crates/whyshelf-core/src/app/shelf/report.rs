@@ -42,6 +42,7 @@ use crate::domain::shelf::schema::{
     SchemaProblem, Undeclared,
 };
 use crate::domain::shelf::settle::{Settlement, Withheld};
+use crate::domain::shelf::sharing::SharingCheck;
 use crate::domain::shelf::snapshot::{ItemCompared, Retrieval, Snapshot, SnapshotItem};
 use crate::domain::shelf::stats::Stats;
 use crate::domain::shelf::units::Units;
@@ -244,6 +245,11 @@ pub enum BooksCheck {
         /// The keys of the valid documents, for the documents the entries name
         /// (such as those an unneeded exemption's link reaches it from).
         names: Names,
+        /// The parts a clone must have that the version control leaves out, each for
+        /// one reason, or why it was not asked
+        /// ([`SharingCheck::of`](crate::domain::shelf::sharing::SharingCheck::of)):
+        /// [`is_clean`](BooksCheck::is_clean) reads it.
+        sharing: SharingCheck,
     },
 }
 
@@ -489,6 +495,12 @@ impl BooksCheck {
     /// be followed at strength [`Error`](FaultSeverity::Error) (`unresolved`, DEC-131).
     /// A fault of a document decided against is listed and counts for nothing.
     ///
+    /// Nor is it clean when the version control leaves out the declaration or the
+    /// ledger (`sharing`, DEC-132): the gate would read what a clone does not have. A
+    /// project outside a repository, or with no version control to ask, is not asked,
+    /// and that is clean; one whose version control is there and cannot be asked has
+    /// no check at all, as the run failed.
+    ///
     /// [`LinkCover::is_whole`]: crate::domain::shelf::coverage::LinkCover::is_whole
     pub fn is_clean(&self) -> bool {
         match self {
@@ -497,9 +509,11 @@ impl BooksCheck {
                 health,
                 cover,
                 unresolved,
+                sharing,
                 ..
             } => {
-                health.is_clean()
+                sharing.is_clean()
+                    && health.is_clean()
                     && unresolved
                         .iter()
                         .all(|told| told.fault.count != LinkFaultCount::Fails(FaultSeverity::Error))

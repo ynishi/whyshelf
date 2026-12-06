@@ -178,6 +178,9 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
             let root = next_root(typed_root.as_deref());
             ShelfApp::new(project).init(request).await.map(|done| {
                 let exit = print(&output::initialized(&done, book, root));
+                for warning in output::init_warnings(&done) {
+                    eprintln!("{warning}");
+                }
                 warn_no_next(root, typed_root.as_deref());
                 exit
             })

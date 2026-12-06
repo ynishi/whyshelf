@@ -1,0 +1,98 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:19f3230c316e3ab32187d37fc965e0272b5c11b68e7ab598e7499c3b49b8ed91",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::a_directory_at_a_document_path_is_in_the_way",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b6e3bd30693fe2827f9f7ae64f8c4ec2a69d9ae8efb3ec90d1eff5f158327819",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::a_document_file_in_the_way_refuses_and_writes_no_declaration",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bc8327837f3b0d1a1af76edc8660f7500b5b34b6b49adfb43eec1df5a4949567",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::a_file_where_a_book_directory_goes_is_in_the_way",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:55ef88617da4ea5e936d3e4d6920af07f6c54e5e334093fde83ac3cc4a1d9058",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::a_link_to_nothing_at_a_document_path_is_in_the_way",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:263c6b89d266f65f82c87461e8bb65d7ff3358b0a949b7807b5ada4c51ec8d34",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::a_link_to_nothing_where_a_book_directory_goes_is_in_the_way",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e4a9f5258462f4fb6df6531d39d6d382b439c02cd94a3ffbafec2f136841c61c",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::a_second_init_exits_2_names_what_is_in_the_way_and_changes_no_file",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9b60b0729afdcfe3b578461921ea72bb40bf391a79dab86ccc6ee6d6fd293c1a",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::init_alone_writes_a_declaration_that_checks_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:20cf6294ddcda4275d3d9f1da1e2533b68bade13a5602884f04cc83757ab66f6",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::init_sample_makes_a_project_that_checks_clean_maps_four_books_and_traces_one_chain",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e1dc0cb475364149817fd4f525238239af9b49fe8e918b5565979efc74fccf4c",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init.rs::the_next_commands_carry_a_root_that_starts_with_a_dash",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796529897364,
+  "expires": null,
+  "frame": [
+    {
+      "address": "652117b2bcbaf65e10b97f61d197b37a8286b644",
+      "hash": "sha256:f684b6ce8347df2fed8cf21d7aecc2d348ec47a54050e7a404e27880493f319d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "61"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c9b4-0443-7020-ab73-b9e48af448eb"
+    }
+  ],
+  "id": "01a24987-6488-72da-ba43-82a94fa6c8cd",
+  "kind": "decision",
+  "reason": "For #248: the files these approvals pin changed only by the #248 change (the Git adapter, the shared test helpers, the gate and init, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "ef189a9d05111c76f7a814d8acfe20351801187e",
+  "seen": "sha256:4d402a6f19dd0a09c56f9eac3bbd6f0be5a84064d067e68c28d9154d4c8251d8",
+  "seen_address": "0a38ef6a0895fc494ba85b8ef3ba4e42e7a9c2a1",
+  "subject": "01a1c9b4-0803-7654-8d98-a935c8e024a8",
+  "v": 1,
+  "verb": "approve"
+}

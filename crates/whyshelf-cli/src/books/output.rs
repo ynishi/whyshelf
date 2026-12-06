@@ -289,7 +289,7 @@ pub use fmt::{FmtOut, fmt, fmt_warnings};
 pub use get::{GetOut, get};
 pub use guide::{GuideOut, guide};
 pub use impact::{ImpactOut, impact};
-pub use init::{InitOut, initialized};
+pub use init::{InitOut, init_warnings, initialized};
 pub use judge::{
     ChosenApprovedOut, DeclaredAllOut, ExemptedAllOut, JudgedAllOut, MovedAllOut, MovedPrefixOut,
     ReinterpretedAllOut, WithdrawnOut, chosen_approved, chosen_approved_warnings, exempted, judged,

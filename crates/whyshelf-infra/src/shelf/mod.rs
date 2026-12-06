@@ -38,6 +38,7 @@
 //! | where a pinned artifact that is gone may have moved, by space | [`MoveSource`] | [`artifact`] (for `file`: the same content, Git's renames; for `rust-item`: the names in the docs that end as the gone one does) |
 //! | content kept by address, read back by the adapter of the documents or of the space | [`ContentStore`] | [`Project`], to [`docs`] or [`artifact`] |
 //! | the project's version control | [`RevisionSource`] | [`git`] |
+//! | whether the version control leaves out the declaration or the ledger | [`SharingSource`] | [`sharing`] |
 //! | the tree of the project at one side of a change, which every reader above reads its files through | [`StateRead`], [`StateList`] | [`state`] |
 //! | none | [`Clock`], [`IdSource`], [`ActorSource`] | [`system`] |
 //!
@@ -49,6 +50,7 @@
 //! [`MoveSource`]: whyshelf_core::app::shelf::MoveSource
 //! [`ContentStore`]: whyshelf_core::app::shelf::ContentStore
 //! [`RevisionSource`]: whyshelf_core::app::shelf::RevisionSource
+//! [`SharingSource`]: whyshelf_core::app::shelf::SharingSource
 //! [`StateRead`]: whyshelf_core::app::shelf::StateRead
 //! [`StateList`]: whyshelf_core::app::shelf::StateList
 //! [`ContentAddress`]: whyshelf_core::domain::shelf::artifact::ContentAddress
@@ -92,6 +94,7 @@ pub mod docs;
 pub mod git;
 pub mod init;
 pub mod ledger;
+pub mod sharing;
 pub mod state;
 pub mod system;
 
@@ -102,13 +105,16 @@ mod ranges_tests;
 #[cfg(test)]
 mod readers_tests;
 #[cfg(test)]
+mod sharing_tests;
+#[cfg(test)]
 mod tree_fixtures_tests;
 
 use std::path::{Path, PathBuf};
 
 pub use create::PersistFailed;
 use whyshelf_core::app::shelf::{
-    ContentOf, ContentStore, DispatchError, FileSync, ReadWay, ShelfRead, ShelfWrite, Spaces,
+    ContentOf, ContentStore, DispatchError, FileSync, ReadWay, ShelfRead, ShelfSharing, ShelfWrite,
+    Spaces,
 };
 use whyshelf_core::domain::location::{PathLiteral, RelPath};
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec, TextLiteral};
@@ -120,6 +126,7 @@ use books::BooksToml;
 use docs::MarkdownDocs;
 use git::Git;
 use ledger::JsonLedger;
+use sharing::GitSharing;
 use state::files::FileStates;
 use state::git::GitStates;
 use state::{ChangeAsk, GitAfter, ProjectTree};
@@ -151,6 +158,7 @@ pub struct Project {
     artifacts: ArtifactSpaces,
     files: FileSpace,
     git: Git,
+    sharing: GitSharing,
     /// How the run reads, as named here.
     way: ReadWay,
 }
@@ -277,6 +285,12 @@ impl Project {
                 root.clone(),
                 cargo_target_dir,
             ))?,
+            sharing: GitSharing::on(
+                tree.clone(),
+                Git::new(root.clone()),
+                BOOKS_FILE.into(),
+                LEDGER_DIR.into(),
+            ),
             files: FileSpace::on(tree, root.clone()),
             git: Git::new(root.clone()),
             actor: ProjectActor::new(root.clone(), actor, ran_by),
@@ -420,6 +434,14 @@ impl ShelfRead for Project {
 
     fn way(&self) -> ReadWay {
         self.way.clone()
+    }
+}
+
+impl ShelfSharing for Project {
+    type Sharing = GitSharing;
+
+    fn sharing(&self) -> &GitSharing {
+        &self.sharing
     }
 }
 

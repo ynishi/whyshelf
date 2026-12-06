@@ -2378,10 +2378,10 @@ mod tests {
                 &fixture::source_page("//! The demo crate.\n"),
             )
             .await;
-            conformance::Basis::Derived(conformance::Shifted {
+            conformance::Basis::Derived(Box::new(conformance::Shifted {
                 adapter: self.adapter_at(dir),
                 names: vec![n("demo"), n("demo::Shelf"), n("demo::Missing")],
-            })
+            }))
         }
 
         async fn tree(&self, dir: &Path) -> conformance::Tree {
