@@ -9,7 +9,8 @@ use crate::domain::nonempty::{NonBlank, NonEmptySet};
 use crate::domain::id::DocId;
 
 use super::{
-    Decision, Exempt, JudgedAt, JudgementId, Moved, Reinterpreted, SameMeaning, SameMeaningOf,
+    Decision, Exempt, JudgedAt, JudgementId, Moved, Reinterpreted, ReinterpretedHashes,
+    SameMeaning, SameMeaningOf,
 };
 
 /// The withdrawal of earlier decisions and declarations of the same meaning,
@@ -59,6 +60,9 @@ pub enum Record {
     /// A declaration that the hashes of an approval's pins hold under later versions
     /// of the interpretation.
     Reinterpreted(Reinterpreted),
+    /// What the hashes of the pins a declaration of a reinterpretation raises the space
+    /// of are under the version raised to, written in the same run as the declaration.
+    ReinterpretedHashes(ReinterpretedHashes),
 }
 
 /// The hash of a record's canonical form, which tells two records of one id apart.
@@ -100,6 +104,7 @@ impl Record {
             Self::Moved(m) => m.id,
             Self::Exempt(e) => e.id,
             Self::Reinterpreted(r) => r.id,
+            Self::ReinterpretedHashes(h) => h.id,
         }
     }
 
@@ -115,6 +120,7 @@ impl Record {
             Self::Moved(_) => RecordAbout::Artifact,
             Self::Exempt(e) => e.of().doc().map_or(RecordAbout::Artifact, RecordAbout::Doc),
             Self::Reinterpreted(r) => RecordAbout::Approval(r.approval),
+            Self::ReinterpretedHashes(h) => RecordAbout::Approval(h.approval),
         }
     }
 }

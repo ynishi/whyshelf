@@ -489,6 +489,7 @@ impl SpaceAdapter for PyTestSpace {
     type ReadBack = NoReadBack;
     type List = Answers;
     type Places = Answers;
+    type Earlier = whyshelf_core::app::shelf::NoEarlier;
 
     fn space(&self) -> &str {
         PY_TEST_SPACE

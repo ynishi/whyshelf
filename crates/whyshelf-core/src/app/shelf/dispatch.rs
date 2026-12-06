@@ -2,7 +2,7 @@
 //! answers for a space with no adapter.
 //!
 //! ```text
-//!   use cases ──ArtifactSource, MoveSource──► Spaces ──Visit / AsyncVisit at a number──► SpaceRegistry
+//!   use cases ──ArtifactSource, MoveSource, EarlierSource──► Spaces ──Visit / AsyncVisit at a number──► SpaceRegistry
 //!                                               │                                          └ the adapters
 //!                                               └ a space no adapter names: the fixed answer of each ask
 //! ```
@@ -23,6 +23,7 @@
 //! | [`select`](ArtifactSource::select) | [`SelectionCheck::CannotList`], "no adapter offers the space" |
 //! | [`list`](ArtifactSource::list) | [`NameListing::CannotList`], "no adapter offers the space" |
 //! | [`places`](ArtifactSource::places) | [`Placement::Unplaced`], each name, with why |
+//! | [`resolve_earlier`](EarlierSource::resolve_earlier) | [`EarlierAnswer::NotKept`] (also for a version its adapter does not keep, with no adapter asked) |
 
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
@@ -30,11 +31,12 @@ use std::error::Error;
 use std::future::Future;
 
 use crate::domain::error::ValueError;
-use crate::domain::nonempty::{NonBlank, TextLiteral};
+use crate::domain::nonempty::{NonBlank, NonEmptySet, TextLiteral};
 use crate::domain::shelf::artifact::{
     ArtifactAsks, ArtifactKey, ArtifactName, ArtifactReading, ArtifactReadings, ContentAddress,
-    InterpretationVersion, NameListing, PrefixAnswers, PrefixAsks, PrefixMove, Selection,
-    SelectionCheck, Space, SpaceAsks, SpacePrefixes, SpaceProblem, SpaceReadings, SpaceRenamed,
+    EarlierAnswer, EarlierAsks, EarlierReadings, InterpretationVersion, KeptInterpretations,
+    NameListing, PrefixAnswers, PrefixAsks, PrefixMove, Selection, SelectionCheck, Space,
+    SpaceAsks, SpacePrefixes, SpaceProblem, SpaceReadings, SpaceRenamed,
 };
 use crate::domain::shelf::ledger::{GoneName, SpaceSuggestions};
 use crate::domain::shelf::placement::Placement;
@@ -42,10 +44,10 @@ use crate::domain::shelf::schema::{BuiltinPresets, PresetName};
 use crate::domain::shelf::store::{Noticed, StoreAnswer, StoreNotice};
 
 use super::adapter::{
-    AsyncVisit, CannotSuggest, ListWay, NoPrefixes, NoReadBack, PlacesWay, PrefixesWay,
-    ReadBackWay, SpaceAdapter, SuggestWay, Visit,
+    AsyncVisit, CannotSuggest, EarlierWay, ListWay, NoEarlier, NoPrefixes, NoReadBack, PlacesWay,
+    PrefixesWay, ReadBackWay, SpaceAdapter, SuggestWay, Visit,
 };
-use super::ports::{ArtifactSource, MoveSource};
+use super::ports::{ArtifactSource, EarlierSource, MoveSource};
 use super::state::Side;
 
 /// The adapters of the spaces, as a list: what [`Spaces`] dispatches to. It holds no
@@ -120,25 +122,32 @@ pub struct Spaces<R> {
     presets: BuiltinPresets,
     /// The version of the interpretation of each space, as its adapter says it.
     interpretations: BTreeMap<Space, InterpretationVersion>,
+    /// The earlier versions each space keeps, as its adapter says them.
+    kept: KeptInterpretations,
 }
 
 impl<R: SpaceRegistry> Spaces<R> {
     /// The dispatch over `adapters`: each adapter keyed by the space it names, with
-    /// the presets it offers and the version of its interpretation. A text that is no
-    /// space, a space two adapters name, a preset of one name two adapters offer, and a
-    /// preset an adapter offers for another space than its own are each an error.
+    /// the presets it offers, the version of its interpretation and the earlier
+    /// versions it keeps. A text that is no space, a space two adapters name, a preset
+    /// of one name two adapters offer, and a preset an adapter offers for another space
+    /// than its own are each an error.
     pub fn new(adapters: R) -> Result<Self, DispatchError> {
         let mut at = BTreeMap::new();
         let mut presets = BuiltinPresets::new();
         let mut interpretations = BTreeMap::new();
+        let mut kept = KeptInterpretations::new();
         let mut owner: BTreeMap<PresetName, Space> = BTreeMap::new();
         let mut number = 0;
-        while let Some((text, offered, interpretation)) = adapters.visit(number, Named) {
+        while let Some((text, offered, interpretation, earlier)) = adapters.visit(number, Named) {
             let space = Space::new(&text).map_err(DispatchError::NotASpace)?;
             if at.insert(space.clone(), number).is_some() {
                 return Err(DispatchError::SpaceTwice(space));
             }
             interpretations.insert(space.clone(), interpretation);
+            if let Ok(versions) = NonEmptySet::from_set(earlier) {
+                kept.insert(space.clone(), versions);
+            }
             for (preset, values) in offered {
                 if values.space.as_deref() != Some(space.as_str()) {
                     return Err(DispatchError::PresetOfAnotherSpace {
@@ -168,6 +177,7 @@ impl<R: SpaceRegistry> Spaces<R> {
             at,
             presets,
             interpretations,
+            kept,
         })
     }
 
@@ -360,12 +370,62 @@ impl<R: SpaceRegistry> MoveSource for Spaces<R> {
     }
 }
 
-/// The space an adapter names, as written, the presets it offers, and the version of
-/// its interpretation.
+impl<R: SpaceRegistry> EarlierSource for Spaces<R> {
+    type Error = R::Error;
+
+    fn kept(&self) -> KeptInterpretations {
+        self.kept.clone()
+    }
+
+    async fn resolve_earlier(
+        &self,
+        side: Side,
+        asks: &EarlierAsks,
+    ) -> Result<Noticed<EarlierReadings>, R::Error> {
+        let mut readings = EarlierReadings::new();
+        let mut notice = StoreNotice::Quiet;
+        for (space, version, names) in asks.iter() {
+            // A version the adapter of the space does not keep, or a space no adapter
+            // names: not kept, and no adapter is asked.
+            if !self.kept.keeps(space, version) {
+                readings.insert(space.clone(), version, NoEarlier::answer());
+                continue;
+            }
+            let found = match self
+                .ask_reading(
+                    space,
+                    ResolveEarlier {
+                        version,
+                        side,
+                        asks: names,
+                    },
+                )
+                .await
+            {
+                Some(found) => found?,
+                None => Noticed::quiet(NoEarlier::answer()),
+            };
+            readings.insert(space.clone(), version, found.answer);
+            notice = notice.merge(found.notice);
+        }
+        Ok(Noticed {
+            answer: readings,
+            notice,
+        })
+    }
+}
+
+/// The space an adapter names, as written, the presets it offers, the version of its
+/// interpretation, and the earlier versions it keeps.
 struct Named;
 
 impl<E> Visit<E> for Named {
-    type Output = (String, BuiltinPresets, InterpretationVersion);
+    type Output = (
+        String,
+        BuiltinPresets,
+        InterpretationVersion,
+        BTreeSet<InterpretationVersion>,
+    );
 
     fn visit<A: SpaceAdapter>(self, adapter: &A) -> Self::Output
     where
@@ -375,7 +435,29 @@ impl<E> Visit<E> for Named {
             adapter.space().to_owned(),
             adapter.presets(),
             adapter.interpretation(),
+            A::Earlier::kept(adapter),
         )
+    }
+}
+
+/// The reading of the names of the adapter's space under an earlier version of its
+/// interpretation.
+struct ResolveEarlier<'a> {
+    version: InterpretationVersion,
+    side: Side,
+    asks: &'a SpaceAsks,
+}
+
+impl<E: Send> AsyncVisit<E> for ResolveEarlier<'_> {
+    type Output = Result<Noticed<EarlierAnswer>, E>;
+
+    async fn visit<A: SpaceAdapter>(self, adapter: &A) -> Self::Output
+    where
+        E: From<A::Error>,
+    {
+        A::Earlier::resolve_earlier(adapter, self.version, self.side, self.asks)
+            .await
+            .map_err(E::from)
     }
 }
 
@@ -527,8 +609,8 @@ mod notice_tests;
 #[cfg(test)]
 mod tests {
     use crate::app::shelf::adapter::{
-        Answers, CannotList, CannotPlace, NameList, NamePlaces, NamePrefixes, SpaceReadBack,
-        SpaceSuggest,
+        Answers, CannotList, CannotPlace, NameList, NamePlaces, NamePrefixes, SpaceEarlier,
+        SpaceReadBack, SpaceSuggest,
     };
     use crate::domain::location::RelPath;
     use crate::domain::nonempty::NonEmptySet;
@@ -614,6 +696,7 @@ mod tests {
         type ReadBack = Answers;
         type List = Answers;
         type Places = Answers;
+        type Earlier = Answers;
 
         fn space(&self) -> &str {
             self.space
@@ -711,6 +794,40 @@ mod tests {
         }
     }
 
+    /// The version [`Answering`] keeps beside its own.
+    const KEPT: InterpretationVersion = match InterpretationVersion::new(7) {
+        Some(version) => version,
+        None => panic!("7 is a version"),
+    };
+
+    impl SpaceEarlier for Answering {
+        fn earlier(&self) -> NonEmptySet<InterpretationVersion> {
+            NonEmptySet::new(KEPT, [])
+        }
+
+        /// Every name there, its content its text after the version read under, so a
+        /// reading under it is told from one of `resolve`.
+        async fn resolve_earlier(
+            &self,
+            version: InterpretationVersion,
+            _: Side,
+            asks: &SpaceAsks,
+        ) -> Result<Noticed<SpaceReadings>, FakeError> {
+            Ok(Noticed {
+                answer: asks
+                    .iter()
+                    .map(|(name, comparisons)| {
+                        let content = format!("{version}:{name}");
+                        let reading =
+                            ArtifactReading::of_bytes(content.as_bytes(), comparisons, None);
+                        (name.clone(), reading)
+                    })
+                    .collect(),
+                notice: self.notice.clone(),
+            })
+        }
+    }
+
     /// The placement of a name that lives in the file of its own text.
     fn placed_in(text: &str) -> Placement {
         let file: RelPath = text.parse().unwrap();
@@ -735,6 +852,7 @@ mod tests {
         type ReadBack = NoReadBack;
         type List = CannotList;
         type Places = CannotPlace;
+        type Earlier = NoEarlier;
 
         fn space(&self) -> &str {
             "quiet"
@@ -803,6 +921,21 @@ mod tests {
             _: &BTreeSet<ArtifactName>,
         ) -> Result<BTreeMap<ArtifactName, Placement>, FakeError> {
             panic!("an adapter that names CannotPlace is asked where its names live")
+        }
+    }
+
+    impl SpaceEarlier for Silent {
+        fn earlier(&self) -> NonEmptySet<InterpretationVersion> {
+            panic!("an adapter that names NoEarlier is asked the versions it keeps")
+        }
+
+        async fn resolve_earlier(
+            &self,
+            _: InterpretationVersion,
+            _: Side,
+            _: &SpaceAsks,
+        ) -> Result<Noticed<SpaceReadings>, FakeError> {
+            panic!("an adapter that names NoEarlier is asked to read under an earlier version")
         }
     }
 
@@ -1125,6 +1258,54 @@ mod tests {
                 of: None,
             }
         );
+    }
+
+    #[test]
+    fn only_a_version_an_adapter_keeps_is_asked_of_it_and_every_other_is_not_kept() {
+        let spaces = dispatch(vec![answering("file", &[]), Fake::Silent(Silent)]);
+        // What each adapter keeps, gathered: the one that names NoEarlier keeps none.
+        let kept = spaces.kept();
+        assert!(kept.keeps(&space("file"), KEPT));
+        assert!(!kept.keeps(&space("file"), InterpretationVersion::FIRST));
+        assert_eq!(kept.iter().count(), 1);
+
+        let mut asks = EarlierAsks::new();
+        asks.ask(space("file"), KEPT, name("a.rs"), Comparison::Bytes);
+        // A version the adapter does not keep, a space whose adapter keeps none, and a
+        // space no adapter names: none is asked of an adapter (Silent panics if it is).
+        asks.ask(
+            space("file"),
+            InterpretationVersion::FIRST,
+            name("a.rs"),
+            Comparison::Bytes,
+        );
+        asks.ask(space("quiet"), KEPT, name("a"), Comparison::Bytes);
+        asks.ask(space("other"), KEPT, name("a"), Comparison::Bytes);
+        let read = block_on(spaces.resolve_earlier(Side::After, &asks))
+            .unwrap()
+            .answer;
+        match read.get(&space("file"), KEPT) {
+            Some(EarlierAnswer::Read(readings)) => {
+                let bytes = Comparison::Bytes;
+                assert_eq!(
+                    readings[&name("a.rs")].state(&bytes),
+                    ArtifactReading::of_bytes(b"7:a.rs", &BTreeSet::from([bytes.clone()]), None)
+                        .state(&bytes)
+                );
+            }
+            other => panic!("read under the version kept, got {other:?}"),
+        }
+        for (of, version) in [
+            ("file", InterpretationVersion::FIRST),
+            ("quiet", KEPT),
+            ("other", KEPT),
+        ] {
+            assert_eq!(
+                read.get(&space(of), version),
+                Some(&EarlierAnswer::NotKept),
+                "{of} under {version}"
+            );
+        }
     }
 
     #[test]

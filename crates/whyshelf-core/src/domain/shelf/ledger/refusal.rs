@@ -11,6 +11,7 @@ use crate::domain::words::{Join, Mark, listed};
 
 use super::super::artifact::{ArtifactKey, ArtifactName, Space, Untold};
 use super::super::build::FailureTag;
+use super::super::drift::WayOut;
 
 /// Why a declaration is refused.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -108,7 +109,10 @@ pub enum NotComparedWhy {
     DocumentNotValid,
     /// Its hash was made under an older version of whyshelf's interpretation and
     /// differs now: whether the content changed cannot be told, so no edit is offered.
-    Reinterpreted,
+    Reinterpreted {
+        /// How it is taken out of stale.
+        way_out: WayOut,
+    },
 }
 
 impl std::fmt::Display for NotComparedWhy {
@@ -117,21 +121,33 @@ impl std::fmt::Display for NotComparedWhy {
             Self::ComparisonChanged => "the comparison its link declares changed",
             Self::LinkDropped => "its link no longer writes the name",
             Self::DocumentNotValid => "the document that pinned it is not valid",
-            Self::Reinterpreted => {
+            Self::Reinterpreted { .. } => {
                 "whyshelf's interpretation changed since its hash was made, so an edit cannot be told"
             }
         })
     }
 }
 
-/// The words of [`SameMeaningRefusal::NotComparedNow`].
+/// The words of [`SameMeaningRefusal::NotComparedNow`], with what to do: for a pin of a
+/// version its space keeps, `judge reinterpret`; else mend it, or approve again.
 fn not_compared(hash: Option<&str>, why: &NotComparedWhy) -> String {
+    let next = match why {
+        NotComparedWhy::Reinterpreted {
+            way_out: WayOut::Reinterpret,
+        } => "run `whyshelf judge reinterpret --dry-run` to see whether it raises the pin",
+        NotComparedWhy::Reinterpreted {
+            way_out: WayOut::ApproveAgain,
+        }
+        | NotComparedWhy::ComparisonChanged
+        | NotComparedWhy::LinkDropped
+        | NotComparedWhy::DocumentNotValid => "mend that, or approve again",
+    };
     match hash {
-        Some(hash) => format!(
-            "{hash} is pinned, and stale does not compare that pin now ({why}): mend that, or approve again"
-        ),
+        Some(hash) => {
+            format!("{hash} is pinned, and stale does not compare that pin now ({why}): {next}")
+        }
         None => format!(
-            "an earlier hash of it is pinned, and stale does not compare those pins now ({why}): mend that, or approve again"
+            "an earlier hash of it is pinned, and stale does not compare those pins now ({why}): {next}"
         ),
     }
 }

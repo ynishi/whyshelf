@@ -24,8 +24,11 @@
 //! versions; then the declarations (`KeptMeaning`) or an edit. A document asks the last
 //! two. Two hashes that are the same are the same, whatever the versions
 //! (`Same`, which carries what the versions came to); two that differ under a pin made
-//! by an older version are [`Edit::Reinterpreted`], whatever a declaration says: no
-//! older rule is kept, so whether the content changed too cannot be told.
+//! by an older version are [`Edit::Reinterpreted`], whatever a declaration says: a
+//! reading compares with this build's rule alone, so whether the content changed too
+//! cannot be told here. An earlier version a space keeps is read by `judge reinterpret`
+//! alone, which sets the pinned hash beside what that version makes of the content now
+//! (`earlier_check`, whose answer is an [`EarlierCheck`]).
 //!
 //! # Versions of the interpretation
 //!
@@ -52,8 +55,8 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use super::artifact::{
-    ArtifactHash, ArtifactInterpretation, ArtifactSeen, Comparison, InterpretationVersion, Space,
-    Untold,
+    ArtifactHash, ArtifactInterpretation, ArtifactSeen, Comparison, InterpretationVersion,
+    KeptInterpretations, Space, Untold,
 };
 use super::doc::{DOC_INTERPRETATION, DocHash};
 
@@ -178,29 +181,43 @@ pub fn interpretation_of<I: Interpretation>(pinned: I, now: I) -> Interpretation
 }
 
 /// The versions of the interpretation this build has: the document's, and the one of
-/// each space an adapter offers (each adapter says its own). A comparison's version is
-/// [`Comparison::interpretation`]'s.
+/// each space an adapter offers (each adapter says its own), with the earlier versions
+/// each space keeps. A comparison's version is [`Comparison::interpretation`]'s.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Interpretations {
     doc: InterpretationVersion,
     spaces: BTreeMap<Space, InterpretationVersion>,
+    kept: KeptInterpretations,
 }
 
 impl Default for Interpretations {
     /// The document's version, and no space.
     fn default() -> Self {
-        Self::new(BTreeMap::new())
+        Self::new(BTreeMap::new(), KeptInterpretations::new())
     }
 }
 
 impl Interpretations {
     /// The versions of this build: [`DOC_INTERPRETATION`], and the version of each
-    /// space as its adapter says it.
-    pub fn new(spaces: BTreeMap<Space, InterpretationVersion>) -> Self {
+    /// space as its adapter says it, with the earlier versions each space keeps (values,
+    /// no I/O: what the adapters declare).
+    pub fn new(spaces: BTreeMap<Space, InterpretationVersion>, kept: KeptInterpretations) -> Self {
         Self {
             doc: DOC_INTERPRETATION,
             spaces,
+            kept,
         }
+    }
+
+    /// Whether `space` keeps the earlier version `version` of its interpretation: what
+    /// `WayOut::of` reads, and nothing else.
+    fn keeps(&self, space: &Space, version: InterpretationVersion) -> bool {
+        self.kept.keeps(space, version)
+    }
+
+    /// The earlier versions each space keeps.
+    pub fn kept(&self) -> &KeptInterpretations {
+        &self.kept
     }
 
     /// The same, with another version of a document: for a test of what an older or a
@@ -232,6 +249,41 @@ impl Interpretations {
             space,
             comparison: comparison.interpretation(),
         })
+    }
+}
+
+/// How a pin whose hash was made under an older version of whyshelf's interpretation
+/// is taken out of stale, from whether the space keeps the version the pin was made
+/// under: decided in one place (`WayOut::of`), and carried by the cause of stale, the
+/// refusal of `judge same` and the raise of `judge reinterpret`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WayOut {
+    /// The space keeps the version the pin was made under: `judge reinterpret` checks it.
+    Reinterpret,
+    /// It does not, or the comparison changed: read the content and approve it again.
+    ApproveAgain,
+}
+
+impl WayOut {
+    /// The way out of a pin of `space` whose versions `changed`:
+    /// [`WayOut::Reinterpret`] when only its space's version changed and
+    /// `interpretations` keeps the one it was made under, else [`WayOut::ApproveAgain`].
+    /// The one place it is decided.
+    pub(in crate::domain::shelf) fn of(
+        space: &Space,
+        changed: &ArtifactReinterpretation,
+        interpretations: &Interpretations,
+    ) -> Self {
+        match changed {
+            ArtifactReinterpretation::Space(change)
+                if interpretations.keeps(space, change.pinned) =>
+            {
+                Self::Reinterpret
+            }
+            ArtifactReinterpretation::Space(_)
+            | ArtifactReinterpretation::Comparison(_)
+            | ArtifactReinterpretation::Both { .. } => Self::ApproveAgain,
+        }
     }
 }
 
@@ -278,7 +330,8 @@ pub enum Edit<H, D, I: Interpretation> {
         interpretation: InterpretationCheck<I::Change>,
     },
     /// The hash differs, and the pin was made under an older version: whyshelf's rule
-    /// changed, and whether the content changed too cannot be told.
+    /// changed, and whether the content changed too cannot be told by this reading
+    /// (reading under the earlier version is `judge reinterpret`'s, [`EarlierCheck`]).
     Reinterpreted {
         /// The hash pinned.
         then: H,
@@ -352,6 +405,43 @@ pub(crate) fn edit_of<H: Eq + Copy, D, I: Interpretation>(
             declared,
         },
         None => Edit::Edited { then, now },
+    }
+}
+
+/// What the hash an artifact was pinned with comes to beside the hash an earlier
+/// version of its space's interpretation makes of the content now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EarlierCheck<D> {
+    /// The same hash: the content did not change since the approval.
+    Same,
+    /// Another hash, joined to the pinned one by declarations of the same meaning.
+    KeptMeaning(D),
+    /// Another hash, and nothing joins them.
+    Differs,
+    /// Nothing there under the earlier version.
+    Absent,
+    /// What is there cannot be told under the earlier version.
+    Untold(Untold),
+}
+
+/// What the pinned hash `then` (the pin's hash as the ledger reads it) comes to beside
+/// what the earlier version made of the content now (`earlier`, or why it cannot be
+/// told): the same, kept in its meaning by the declarations `join` finds, different,
+/// absent, or not told. The one place the two are compared; `judge reinterpret` reads
+/// it, and no reading of the shelf does.
+pub(crate) fn earlier_check<D>(
+    then: ArtifactHash,
+    earlier: Result<ArtifactSeen, &Untold>,
+    join: impl FnOnce(&ArtifactHash, &ArtifactHash) -> Option<D>,
+) -> EarlierCheck<D> {
+    match earlier {
+        Err(why) => EarlierCheck::Untold(why.clone()),
+        Ok(ArtifactSeen::Absent) => EarlierCheck::Absent,
+        Ok(ArtifactSeen::Present(now)) if now == then => EarlierCheck::Same,
+        Ok(ArtifactSeen::Present(now)) => match join(&then, &now) {
+            Some(declared) => EarlierCheck::KeptMeaning(declared),
+            None => EarlierCheck::Differs,
+        },
     }
 }
 
@@ -458,6 +548,8 @@ impl<D> ArtifactDrift<D> {
     }
 }
 
+#[cfg(test)]
+mod earlier_tests;
 #[cfg(test)]
 mod interpretation_tests;
 #[cfg(test)]

@@ -269,7 +269,10 @@ fn an_artifact_asks_untold_then_gone_or_arrived_then_remade_then_the_versions() 
 #[test]
 fn this_builds_versions_are_the_documents_and_each_spaces_with_the_comparisons() {
     let space = super::super::fixtures_tests::file_space();
-    let versions = Interpretations::new([(space.clone(), v(3))].into_iter().collect());
+    let versions = Interpretations::new(
+        [(space.clone(), v(3))].into_iter().collect(),
+        super::super::artifact::KeptInterpretations::new(),
+    );
     assert_eq!(versions.doc(), DOC_INTERPRETATION);
     assert_eq!(versions.space(&space), Some(v(3)));
     assert_eq!(

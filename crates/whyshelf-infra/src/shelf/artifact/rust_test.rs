@@ -721,6 +721,7 @@ impl SpaceAdapter for RustTestSpace {
     type ReadBack = NoReadBack;
     type List = Answers;
     type Places = Answers;
+    type Earlier = whyshelf_core::app::shelf::NoEarlier;
 
     fn space(&self) -> &str {
         RUST_TEST_SPACE

@@ -63,7 +63,13 @@ fn unnamed_the_refusal_follows_one_order_over_the_pins_that_pinned_a_hash() {
     let edits = edits();
     let untold = Untold::NoAnswer;
     let rest = |read, rest| Compared::Rest { read, rest };
-    let content = |edit| Compared::Content(Content::Artifact { read: &read, edit });
+    let content = |edit| {
+        Compared::Content(Content::Artifact {
+            read: &read,
+            edit,
+            way_out: None,
+        })
+    };
     let unknown = SameMeaningRefusal::ArtifactUnknown {
         artifact: file_artifact("tests/a.rs"),
         why: Untold::NoAnswer,
@@ -156,7 +162,13 @@ fn named_the_refusal_reads_the_pins_of_that_hash_and_ends_not_pinned() {
     let edits = edits();
     let untold = Untold::NoAnswer;
     let rest = |rest| Compared::Rest { read: &read, rest };
-    let content = |edit| Compared::Content(Content::Artifact { read: &read, edit });
+    let content = |edit| {
+        Compared::Content(Content::Artifact {
+            read: &read,
+            edit,
+            way_out: None,
+        })
+    };
     let not_pinned = |text: &str| SameMeaningRefusal::NotPinned {
         hash: h(text).to_string(),
     };
@@ -282,6 +294,7 @@ fn check_reads_the_pins_stale_reads_now_with_the_hash_each_pinned_in_their_order
             Compared::Content(Content::Artifact {
                 read: &read,
                 edit: &edited,
+                way_out: None,
             }),
             rest(&read, Rest::Gone { then: h("a") }),
             rest(&read, Rest::Untold(&untold)),
@@ -322,4 +335,60 @@ fn check_reads_the_pins_stale_reads_now_with_the_hash_each_pinned_in_their_order
         })
         .collect();
     assert_eq!(documents, [docid(2), docid(1)]);
+}
+
+/// A change of a comparison's version cannot be made on a shelf of this build (every
+/// comparison is of the first version), so what a raise makes of one is read from a
+/// drift answer given by hand.
+#[test]
+fn a_change_of_the_version_of_a_comparison_is_raised_as_it_is_or_left_stale() {
+    let s = shelf_with(
+        vec![fr(1, &[]), sp_testing(2, &["FR-1"], &["tests/a.rs"])],
+        &[("tests/a.rs", Some(h("a")))],
+    );
+    let l = approved(&s, &[1, 2]);
+    let approval = standing(&l, docid(2)).view();
+    let read = read_pins(&l, docid(2)).remove(0);
+    let change = VersionChange {
+        pinned: InterpretationVersion::FIRST,
+        now: InterpretationVersion::new(2).unwrap(),
+    };
+    let kind = |edit: ArtifactEdit| {
+        let now = PinNow::Written(ArtifactDrift::Change(ArtifactChange::Content(edit)));
+        match artifact_step(approval, &s, &read, &now) {
+            ArtifactStep::Same(ArtifactReinterpretation::Comparison(_)) => "raised as it is",
+            ArtifactStep::Same(
+                ArtifactReinterpretation::Space(_) | ArtifactReinterpretation::Both { .. },
+            ) => "raised with its space",
+            ArtifactStep::ComparisonChanged => "comparison changed",
+            ArtifactStep::Earlier { .. } => "read under the earlier version",
+            ArtifactStep::UntoldNow(_) => "untold now",
+            ArtifactStep::Nothing => "nothing",
+        }
+    };
+    assert_eq!(
+        kind(Edit::Same {
+            then: h("a"),
+            interpretation: InterpretationCheck::Older(ArtifactReinterpretation::Comparison(
+                change
+            )),
+        }),
+        "raised as it is"
+    );
+    for changed in [
+        ArtifactReinterpretation::Comparison(change),
+        ArtifactReinterpretation::Both {
+            space: change,
+            comparison: change,
+        },
+    ] {
+        assert_eq!(
+            kind(Edit::Reinterpreted {
+                then: h("a"),
+                now: h("b"),
+                changed,
+            }),
+            "comparison changed"
+        );
+    }
 }

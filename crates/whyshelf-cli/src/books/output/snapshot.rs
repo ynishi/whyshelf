@@ -173,7 +173,7 @@ impl Namer<'_> {
                     // Only a name other than the one pinned: a way back is read as
                     // written.
                     read_as: read.moved_away().map(|a| a.name().to_string()),
-                    approved_hash: pin.seen().state().hash().map(ToString::to_string),
+                    approved_hash: read.seen().state().hash().map(ToString::to_string),
                     address,
                 }
             }

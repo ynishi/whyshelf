@@ -348,6 +348,7 @@ impl SpaceAdapter for FileSpace {
     type ReadBack = Answers;
     type List = Answers;
     type Places = Answers;
+    type Earlier = whyshelf_core::app::shelf::NoEarlier;
 
     fn space(&self) -> &str {
         FILE_SPACE

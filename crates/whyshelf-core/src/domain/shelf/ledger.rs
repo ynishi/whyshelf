@@ -287,8 +287,7 @@ impl<'l> ApprovalView<'l> {
     /// asked, never kept. The one rule of what a pin is read as now, and the one maker
     /// of a [`ReadPin`].
     pub fn read_pins(&self) -> Vec<ReadPin> {
-        self.ledger
-            .read_pins_under(self.artifacts, self.at(), Before::Now)
+        self.ledger.read_pins_under(self, Before::Now)
     }
 
     /// What it stands on, as two approvals are compared.
@@ -299,7 +298,7 @@ impl<'l> ApprovalView<'l> {
     /// Whether a pin of it is read through a move the cut `before` keeps.
     fn read_through_a_move(&self, before: Before) -> bool {
         self.ledger
-            .read_pins_under(self.artifacts, self.at(), before)
+            .read_pins_under(self, before)
             .iter()
             .any(|read| read.moved().is_some())
     }
@@ -478,6 +477,7 @@ struct Grouped {
     moveds: BTreeMap<JudgementId, Moved>,
     exempts: BTreeMap<JudgementId, Exempt>,
     reinterpreteds: BTreeMap<JudgementId, Reinterpreted>,
+    reinterpreted_hashes: BTreeMap<JudgementId, ReinterpretedHashes>,
     conflicted: BTreeSet<JudgementId>,
     /// The book each record but a revocation is read with by who may decide.
     books: BTreeMap<JudgementId, RecordBook>,
@@ -507,6 +507,7 @@ impl Grouped {
             moveds: BTreeMap::new(),
             exempts: BTreeMap::new(),
             reinterpreteds: BTreeMap::new(),
+            reinterpreted_hashes: BTreeMap::new(),
             conflicted: BTreeSet::new(),
             books: BTreeMap::new(),
             not_admitted: BTreeMap::new(),
@@ -544,6 +545,9 @@ impl Grouped {
                 }
                 Count::One(Record::Reinterpreted(r)) => {
                     grouped.reinterpreteds.insert(id, r);
+                }
+                Count::One(Record::ReinterpretedHashes(h)) => {
+                    grouped.reinterpreted_hashes.insert(id, h);
                 }
                 Count::Many(records) => {
                     grouped.conflicted.insert(id);
@@ -721,6 +725,11 @@ pub struct Ledger {
     /// of the records: what `Ledger::reinterpretations_of` reads, made once so that
     /// reading a pin's version does not walk every declaration.
     reinterpreted_by_approval: BTreeMap<JudgementId, Vec<JudgementId>>,
+    /// The records of the hashes of reinterpretations, admitted by the rules.
+    reinterpreted_hashes: BTreeMap<JudgementId, ReinterpretedHashes>,
+    /// What each step that raises an artifact pin's space comes to, with what is
+    /// settled and what is warned of: made once, by the build.
+    raised: RaisedSteps,
     revoked: BTreeSet<JudgementId>,
     subjects: BTreeSet<DocId>,
     problems: Vec<LedgerProblem>,
@@ -755,6 +764,7 @@ impl Ledger {
             mut moveds,
             mut exempts,
             mut reinterpreteds,
+            mut reinterpreted_hashes,
             books,
             not_admitted,
             ..
@@ -771,6 +781,9 @@ impl Ledger {
         moveds.retain(|id, _| !revoked.contains(id) && !set_aside.contains(id));
         exempts.retain(|id, _| !revoked.contains(id) && !set_aside.contains(id));
         reinterpreteds.retain(|id, _| !revoked.contains(id) && !set_aside.contains(id));
+        // A record of hashes is not withdrawn (a revocation of one names no record it
+        // withdraws): it is used while its declaration stands.
+        reinterpreted_hashes.retain(|id, _| !set_aside.contains(id));
         let subjects = decisions.values().map(|d| d.subject()).collect();
         let mut reinterpreted_by_approval: BTreeMap<JudgementId, Vec<JudgementId>> =
             BTreeMap::new();
@@ -790,6 +803,9 @@ impl Ledger {
             exempts,
             reinterpreteds,
             reinterpreted_by_approval,
+            reinterpreted_hashes,
+            // Made below, from the ledger built.
+            raised: RaisedSteps::default(),
             revoked,
             subjects,
             problems,
@@ -797,6 +813,7 @@ impl Ledger {
             books,
             set_aside,
         };
+        ledger.raised = RaisedSteps::of(&ledger);
         let not_applied = ledger.reinterpretations_not_applied();
         ledger.problems.extend(not_applied);
         ledger
@@ -814,12 +831,12 @@ impl Ledger {
             self.reinterpreted_by_approval
                 .contains_key(&view.judgement())
         }) {
-            applied.extend(view.walk(OwnPin).1);
+            applied.extend(view.walk(OwnPin).applied);
             for pin in view.frame() {
-                applied.extend(view.walk(pin).1);
+                applied.extend(view.walk(pin).applied);
             }
             for pin in view.artifacts() {
-                applied.extend(view.walk(pin).1);
+                applied.extend(view.walk(pin).applied);
             }
         }
         self.reinterpreteds
@@ -843,6 +860,82 @@ impl Ledger {
             .into_iter()
             .flatten()
             .filter_map(|id| self.reinterpreteds.get(id))
+    }
+
+    /// What the step `named` (a pin a declaration of a reinterpretation of the approval
+    /// `approval` raises) comes to, when it raises the version of an artifact pin's
+    /// space: whether it applies, by which declaration and with which hash, as the
+    /// declarations of the step and the records of their hashes say ([`RaisedStep`]).
+    /// None for any other step, which applies by its declaration alone. Made once, by
+    /// the build; the walk ([`ApprovalView::effective_interpretation`]), `check` and
+    /// `get` read it.
+    pub fn raised_step(
+        &self,
+        approval: JudgementId,
+        named: &PinReinterpretation,
+    ) -> Option<&RaisedStep> {
+        match named {
+            PinReinterpretation::Artifact {
+                link,
+                artifact,
+                from,
+                to,
+                ..
+            } if named.raises_space() => {
+                self.raised
+                    .steps
+                    .get(&(approval, link.clone(), artifact.clone(), *from, *to))
+            }
+            PinReinterpretation::Artifact { .. }
+            | PinReinterpretation::Own { .. }
+            | PinReinterpretation::Upstream { .. } => None,
+        }
+    }
+
+    /// The declarations of reinterpretations and the records of their hashes that are
+    /// settled, of the approvals of the document `id` (revoked or not), in the order of
+    /// the records: a declaration of a step another one applies for, a record of hashes
+    /// no declaration that stands is paired with, and an entry of a record that names no
+    /// pin its declaration raises. Facts of the ledger, which stay (it is only added
+    /// to): what `get` answers of a document, and never a warning.
+    pub fn settled_of(&self, id: DocId) -> Vec<SettledReinterpretation> {
+        let mut found: Vec<&(RecordOrder, SettledReinterpretation)> = self
+            .decisions
+            .values()
+            .filter(|decision| decision.subject() == id)
+            .filter_map(|decision| self.raised.settled.get(&decision.id()))
+            .flatten()
+            .collect();
+        found.sort_by_key(|(order, _)| *order);
+        found
+            .into_iter()
+            .map(|(_, settled)| settled.clone())
+            .collect()
+    }
+
+    /// The steps that raise an artifact pin's space whose declarations are none of them
+    /// whole, of the approvals that stand ([`Ledger::standing_decision`]), one for each
+    /// declaration, by step: what `check` warns of, as `judge reinterpret` makes a whole
+    /// pair of it. A step of an approval that no longer stands (withdrawn, or followed
+    /// by another decision) is not warned of: no command raises its pins, and it asks
+    /// for nothing.
+    pub fn reinterpretation_warnings(&self) -> Vec<ReinterpretationWarning> {
+        self.raised
+            .warnings
+            .iter()
+            .filter(|warning| match warning {
+                ReinterpretationWarning::Incomplete { approval, .. } => self.stands(*approval),
+            })
+            .cloned()
+            .collect()
+    }
+
+    /// Whether the decision `approval` is the one that stands about its document.
+    fn stands(&self, approval: JudgementId) -> bool {
+        self.decisions.get(&approval).is_some_and(|decision| {
+            self.standing_decision(decision.subject())
+                .is_some_and(|standing| standing.id() == approval)
+        })
     }
 
     /// The version every pin of every approval of the ledger, revoked or not, is read as
@@ -1103,31 +1196,32 @@ impl Ledger {
         self.exempts.get(&id)
     }
 
-    /// The pins `artifacts` of an approval made at `at`, each as it is read now: a pin
-    /// of something that was there, through the moves the cut `before` keeps (in the
-    /// order of the records) that reach it (by time, [`moved_way`]); a pin of a name as
-    /// absent as written. The one rule of a pin read through moves, which the view of
-    /// an approval reads.
-    fn read_pins_under(
-        &self,
-        artifacts: &BTreeSet<ArtifactPin>,
-        at: JudgedAt,
-        before: Before,
-    ) -> Vec<ReadPin> {
-        artifacts
+    /// The artifact pins of the approval `view` (of this ledger), each as it is read
+    /// now: with the versions, hash and address the walk of its declarations gives it
+    /// ([`ApprovalView::effective_artifact`]); a pin of something that was there,
+    /// through the moves the cut `before` keeps (in the order of the records) that reach
+    /// it (by time, [`moved_way`]); a pin of a name as absent as written. The one rule of
+    /// a pin read through moves, which the view of an approval reads.
+    fn read_pins_under(&self, view: &ApprovalView<'_>, before: Before) -> Vec<ReadPin> {
+        view.artifacts()
             .iter()
-            .map(|pin| ReadPin {
-                pin: pin.clone(),
+            .map(|pin| {
+                let effective = view.effective_artifact(pin);
                 // A move is of something that was there: a pin of a name with nothing
                 // behind it held no content to move, and is read as written.
-                moved: match pin.seen {
+                let moved = match effective.seen() {
                     PinnedArtifact::Present { .. } => moved_way(
                         self.moveds.values().filter(|m| before.keeps_move(m)),
                         &pin.artifact,
-                        at,
+                        view.at(),
                     ),
                     PinnedArtifact::Absent => None,
-                },
+                };
+                ReadPin {
+                    pin: pin.clone(),
+                    moved,
+                    effective,
+                }
             })
             .collect()
     }
@@ -1349,11 +1443,286 @@ mod refusal;
 mod reinterpreted;
 mod same_meaning;
 
-pub use compared::Reinterpretable;
+pub use compared::{
+    Candidates, Declared, KeptPin, KeptStale, PinRaise, Reinterpretable, Reinterpretation,
+    SpaceRaise,
+};
 use compared::{ComparedNow, PinsNow, Then};
 pub use reinterpreted::{
-    OwnPin, PinReinterpretation, ReinterpretablePin, Reinterpreted, ReinterpretedProblem,
+    EffectiveArtifact, OwnPin, PinReinterpretation, RaisedEntry, RaisedHash, ReinterpretablePin,
+    Reinterpreted, ReinterpretedHashes, ReinterpretedProblem,
 };
+
+/// What one step that raises the version of an artifact pin's space comes to
+/// ([`Ledger::raised_step`]): a step is one approval, one pin and one `from` → `to`,
+/// and needs its declaration whole, with the record of its hashes.
+///
+/// A declaration of the step is whole when the records of hashes that name it give its
+/// pin exactly one entry (two records of it that differ make it not whole). Of the
+/// declarations of the step that are not withdrawn and are whole, the last in the order
+/// of the records (the time, then the identity) applies, and every other declaration of
+/// the step, whole or not, before it or after it, is settled by it; with none whole,
+/// the step does not apply. The order is the ledger's alone, whatever order its files
+/// are read in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RaisedStep {
+    /// The step applies, with the entry of the declaration that won.
+    Applied {
+        /// The declaration that applies.
+        by: JudgementId,
+        /// What the pin's hash is under the version raised to.
+        hash: RaisedHash,
+        /// The other declarations of the step, settled by it.
+        settled: Vec<SettledReinterpretation>,
+    },
+    /// No declaration of the step is whole: the step does not apply.
+    NotApplied {
+        /// The declarations of the step, none of them whole.
+        incomplete: NonEmptyVec<JudgementId>,
+    },
+}
+
+/// A declaration of a reinterpretation or a record of its hashes that is settled: it
+/// stays in the ledger (which is only added to), applies to nothing, and asks nothing of
+/// anyone. `get` answers it of the document of its approval
+/// ([`Ledger::settled_of`]); no check warns of it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SettledReinterpretation {
+    /// A declaration of the step other than the one that applies, before it or after
+    /// it (whole, short or differing).
+    Superseded {
+        /// The declaration settled.
+        declaration: JudgementId,
+        /// The declaration that applies.
+        by: JudgementId,
+    },
+    /// A hash record whose declaration is not there or is withdrawn.
+    Unused {
+        /// The record.
+        record: JudgementId,
+    },
+    /// An entry that names no pin the declaration raises, or `now` on a pin of absence
+    /// (only when the declaration is there: else the record is `Unused`).
+    EntryIgnored {
+        /// The record of hashes.
+        record: JudgementId,
+        /// Its declaration.
+        declaration: JudgementId,
+        /// The link the entry names.
+        link: EntryName,
+        /// The artifact the entry names.
+        artifact: ArtifactKey,
+    },
+}
+
+/// What `check` warns of in the reinterpretations of a ledger: what a person can mend.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReinterpretationWarning {
+    /// A step whose declarations are none of them whole: `judge reinterpret` makes it whole.
+    Incomplete {
+        /// The approval.
+        approval: JudgementId,
+        /// A declaration of the step.
+        declaration: JudgementId,
+        /// The link of the pin.
+        link: EntryName,
+        /// The artifact of the pin.
+        artifact: ArtifactKey,
+    },
+}
+
+/// A step that raises an artifact pin's space: the approval, the pin (its link and its
+/// artifact) and the versions from and to.
+type StepKey = (
+    JudgementId,
+    EntryName,
+    ArtifactKey,
+    ArtifactInterpretation,
+    ArtifactInterpretation,
+);
+
+/// What the steps that raise an artifact pin's space come to, made once by the build
+/// ([`RaisedSteps::of`]): each step, what is settled by the approval it is of, and the
+/// warnings.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+struct RaisedSteps {
+    steps: BTreeMap<StepKey, RaisedStep>,
+    /// What is settled, by the approval it is of, each with its place in the order of
+    /// the records.
+    settled: BTreeMap<JudgementId, Vec<(RecordOrder, SettledReinterpretation)>>,
+    warnings: Vec<ReinterpretationWarning>,
+}
+
+impl RaisedSteps {
+    /// The steps of the declarations of `ledger` (not withdrawn, admitted), paired with
+    /// its records of hashes (admitted), read against its approvals: the one place the
+    /// pairs are made ([`RaisedStep`] has the rule). It reads nothing of the steps
+    /// `ledger` holds already, so the build makes them once the rest is built.
+    fn of(ledger: &Ledger) -> Self {
+        let declarations = &ledger.reinterpreteds;
+        let records = &ledger.reinterpreted_hashes;
+        let mut out = Self::default();
+        // What the records give each pin of each declaration, each value once.
+        let mut given: BTreeMap<(JudgementId, EntryName, ArtifactKey), Vec<&RaisedHash>> =
+            BTreeMap::new();
+        let mut in_order: Vec<&ReinterpretedHashes> = records.values().collect();
+        in_order.sort_by_key(|record| record.order());
+        for record in in_order {
+            let Some(declared) = declarations
+                .get(&record.declaration)
+                .filter(|declared| declared.approval == record.approval)
+            else {
+                out.settle(
+                    record.approval,
+                    record.order(),
+                    SettledReinterpretation::Unused { record: record.id },
+                );
+                continue;
+            };
+            for entry in record.pins.iter() {
+                let raised = declared.pins.iter().any(|pin| {
+                    pin.raises_space()
+                        && matches!(
+                            pin,
+                            PinReinterpretation::Artifact { link, artifact, .. }
+                                if *link == entry.link && *artifact == entry.artifact
+                        )
+                });
+                let now_on_absence = match &entry.hash {
+                    RaisedHash::Now { .. } => {
+                        pinned_absent(ledger, record.approval, &entry.link, &entry.artifact)
+                    }
+                    RaisedHash::Pinned => false,
+                };
+                if raised && !now_on_absence {
+                    let values = given
+                        .entry((declared.id, entry.link.clone(), entry.artifact.clone()))
+                        .or_default();
+                    if !values.contains(&&entry.hash) {
+                        values.push(&entry.hash);
+                    }
+                } else {
+                    out.settle(
+                        record.approval,
+                        record.order(),
+                        SettledReinterpretation::EntryIgnored {
+                            record: record.id,
+                            declaration: declared.id,
+                            link: entry.link.clone(),
+                            artifact: entry.artifact.clone(),
+                        },
+                    );
+                }
+            }
+        }
+        let mut by_step: BTreeMap<StepKey, Vec<&Reinterpreted>> = BTreeMap::new();
+        for declared in declarations.values() {
+            for pin in declared.pins.iter() {
+                if let PinReinterpretation::Artifact {
+                    link,
+                    artifact,
+                    from,
+                    to,
+                    ..
+                } = pin
+                    && pin.raises_space()
+                {
+                    by_step
+                        .entry((
+                            declared.approval,
+                            link.clone(),
+                            artifact.clone(),
+                            *from,
+                            *to,
+                        ))
+                        .or_default()
+                        .push(declared);
+                }
+            }
+        }
+        for (key, mut declared) in by_step {
+            declared.sort_by_key(|one| one.order());
+            let (approval, link, artifact, ..) = &key;
+            let whole = |one: &Reinterpreted| match given
+                .get(&(one.id, link.clone(), artifact.clone()))
+                .map(Vec::as_slice)
+            {
+                Some([hash]) => Some((*hash).clone()),
+                _ => None,
+            };
+            let winner = declared
+                .iter()
+                .rev()
+                .find_map(|one| whole(one).map(|hash| (one.id, hash)));
+            let step = match winner {
+                Some((by, hash)) => {
+                    let mut settled = Vec::new();
+                    for one in declared.iter().filter(|one| one.id != by) {
+                        let superseded = SettledReinterpretation::Superseded {
+                            declaration: one.id,
+                            by,
+                        };
+                        out.settle(*approval, one.order(), superseded.clone());
+                        settled.push(superseded);
+                    }
+                    RaisedStep::Applied { by, hash, settled }
+                }
+                None => {
+                    out.warnings.extend(declared.iter().map(|one| {
+                        ReinterpretationWarning::Incomplete {
+                            approval: *approval,
+                            declaration: one.id,
+                            link: link.clone(),
+                            artifact: artifact.clone(),
+                        }
+                    }));
+                    let mut ids = declared.iter().map(|one| one.id);
+                    let Some(first) = ids.next() else {
+                        continue;
+                    };
+                    RaisedStep::NotApplied {
+                        incomplete: NonEmptyVec::new(first, ids.collect()),
+                    }
+                }
+            };
+            out.steps.insert(key, step);
+        }
+        out
+    }
+
+    /// `settled`, of the approval `approval`, at `order` in the order of the records.
+    fn settle(
+        &mut self,
+        approval: JudgementId,
+        order: RecordOrder,
+        settled: SettledReinterpretation,
+    ) {
+        self.settled
+            .entry(approval)
+            .or_default()
+            .push((order, settled));
+    }
+}
+
+/// Whether the approval `approval` of `ledger` pinned nothing there for `artifact` under
+/// `link`: a pin of absence, whose hash no record of hashes may give. The approval is
+/// read through its view.
+fn pinned_absent(
+    ledger: &Ledger,
+    approval: JudgementId,
+    link: &EntryName,
+    artifact: &ArtifactKey,
+) -> bool {
+    ledger
+        .decisions
+        .get(&approval)
+        .and_then(|decision| ApprovalView::of(ledger, decision).ok())
+        .is_some_and(|view| {
+            view.artifacts().iter().any(|pin| {
+                pin.link == *link && pin.artifact == *artifact && pin.seen == PinnedArtifact::Absent
+            })
+        })
+}
 
 /// The version one pin of an approval is read as made under
 /// ([`ApprovalView::effective_interpretation`]), with what it is a version of.
@@ -1409,7 +1778,8 @@ use super::artifact::{ArtifactReadings, ComparisonProblem, Untold};
 #[cfg(test)]
 use super::build::{DocFailure, FailureTag};
 #[cfg(test)]
-use super::schema::{BookName, EntryName};
+use super::schema::BookName;
+use super::schema::EntryName;
 #[cfg(test)]
 use crate::domain::hash::{ContentHash, HashKind};
 #[cfg(test)]

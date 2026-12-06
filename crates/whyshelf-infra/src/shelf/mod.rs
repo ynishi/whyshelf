@@ -406,12 +406,17 @@ impl ShelfRead for Project {
     type Artifacts = ArtifactSpaces;
     type Store = Self;
     type Moves = ArtifactSpaces;
+    type Earlier = ArtifactSpaces;
 
     fn artifacts(&self) -> &ArtifactSpaces {
         &self.artifacts
     }
 
     fn moves(&self) -> &ArtifactSpaces {
+        &self.artifacts
+    }
+
+    fn earlier(&self) -> &ArtifactSpaces {
         &self.artifacts
     }
 

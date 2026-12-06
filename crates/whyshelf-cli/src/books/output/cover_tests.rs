@@ -169,7 +169,11 @@ fn check_with(severity: CoverSeverity) -> BooksCheck {
         repeated: Vec::new(),
         awaiting: Vec::new(),
         same_meaning_short: Vec::new(),
-        reinterpretable: 0,
+        reinterpretable: whyshelf_core::domain::shelf::ledger::Candidates {
+            same: 0,
+            to_check: 0,
+        },
+        reinterpretation_warnings: Vec::new(),
         collisions: Vec::new(),
         cover: assessed(severity),
         artifacts: Default::default(),

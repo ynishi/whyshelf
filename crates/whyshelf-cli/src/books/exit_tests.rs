@@ -7,6 +7,7 @@ use whyshelf_core::domain::id::DocId;
 use whyshelf_core::domain::nonempty::TwoOrMore;
 use whyshelf_core::domain::shelf::artifact::{ArtifactKey, Space};
 use whyshelf_core::domain::shelf::build::DocFailure;
+use whyshelf_core::domain::shelf::drift::WayOut;
 use whyshelf_core::domain::shelf::ledger::PrefixRefusal;
 use whyshelf_core::domain::shelf::ledger::{
     DecisionProblem, FrameRefusal, MovedRefusal, NamedRefusal, NamedWhy, NotComparedWhy,
@@ -90,6 +91,24 @@ fn a_pin_stale_does_not_compare_now_ends_by_why() {
             ShelfError::SameMeaningRefused(SameMeaningRefusal::NotComparedNow { hash: None, why });
         assert_eq!(error.class(), class, "{why}");
         assert_eq!(exit_of(error.class()) as u8, exit, "{why}");
+    }
+    // A hash made under an older version: approved again (exit 2), and the words point
+    // at `judge reinterpret` when the space keeps the version it was made under.
+    for (way_out, next) in [
+        (
+            WayOut::Reinterpret,
+            "run `whyshelf judge reinterpret --dry-run`",
+        ),
+        (WayOut::ApproveAgain, "mend that, or approve again"),
+    ] {
+        let refusal = SameMeaningRefusal::NotComparedNow {
+            hash: None,
+            why: NotComparedWhy::Reinterpreted { way_out },
+        };
+        assert!(refusal.to_string().contains(next), "{refusal}");
+        let error = ShelfError::SameMeaningRefused(refusal);
+        assert_eq!(error.class(), ErrorClass::Request);
+        assert_eq!(exit_of(error.class()) as u8, 2);
     }
 }
 

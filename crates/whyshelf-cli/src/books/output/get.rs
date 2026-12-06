@@ -1,12 +1,14 @@
 //! The answer of `get` ([`GetOut`]): a document as every answer shows it, its
 //! content (its fields as JSON values, its links and its body), where the failure of
-//! its approval starts, and what is wrong around the documents.
+//! its approval starts, what is wrong around the documents, and what of the
+//! reinterpretations of its approvals is settled.
 
 use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::Value;
 use whyshelf_core::app::shelf::GetReport;
 use whyshelf_core::domain::shelf::doc::{Doc, FieldValue};
+use whyshelf_core::domain::shelf::ledger::SettledReinterpretation;
 
 use super::doc::artifact_target;
 use super::{HealthOut, LinkOut, Namer, RootOut, RowOut};
@@ -33,6 +35,68 @@ pub struct GetOut {
     pub roots: Vec<RootOut>,
     /// What is wrong around the documents.
     pub health: HealthOut,
+    /// The declarations of reinterpretations and the records of their hashes of its
+    /// approvals that are settled, in the order of the records; none when there is
+    /// none. They stay in the ledger and ask for nothing.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub settled: Vec<SettledOut>,
+}
+
+/// A declaration or a hash record of a reinterpretation that is settled, by `how`.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(tag = "how", rename_all = "snake_case")]
+pub enum SettledOut {
+    /// `record`, a declaration of a step, is settled: `by`, another declaration of the
+    /// step, applies.
+    Superseded {
+        /// The declaration settled.
+        record: String,
+        /// The declaration that applies.
+        by: String,
+    },
+    /// `record`, a hash record, has no declaration that stands.
+    Unused {
+        /// The record of hashes.
+        record: String,
+    },
+    /// An entry of `record`, a hash record of `declaration`, names no pin raised.
+    EntryIgnored {
+        /// The record of hashes.
+        record: String,
+        /// Its declaration.
+        declaration: String,
+        /// The link the entry names.
+        link: String,
+        /// The name of the artifact the entry names.
+        artifact: String,
+        /// Its space.
+        space: String,
+    },
+}
+
+/// What is settled, as the answer says it.
+fn settled(settled: &SettledReinterpretation) -> SettledOut {
+    match settled {
+        SettledReinterpretation::Superseded { declaration, by } => SettledOut::Superseded {
+            record: declaration.to_string(),
+            by: by.to_string(),
+        },
+        SettledReinterpretation::Unused { record } => SettledOut::Unused {
+            record: record.to_string(),
+        },
+        SettledReinterpretation::EntryIgnored {
+            record,
+            declaration,
+            link,
+            artifact,
+        } => SettledOut::EntryIgnored {
+            record: record.to_string(),
+            declaration: declaration.to_string(),
+            link: link.to_string(),
+            artifact: artifact.name().to_string(),
+            space: artifact.space().to_string(),
+        },
+    }
 }
 
 impl Namer<'_> {
@@ -68,6 +132,7 @@ pub fn get(report: &GetReport) -> GetOut {
         content: report.doc.as_ref().map(|d| namer.content(d)),
         roots: report.roots.iter().map(|r| namer.root(r)).collect(),
         health: namer.health(&report.health),
+        settled: report.settled.iter().map(settled).collect(),
     }
 }
 

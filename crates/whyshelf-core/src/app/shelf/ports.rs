@@ -35,6 +35,7 @@
 //! | [`ContentStore`] | content read back by its [`ContentAddress`], by the adapter of the document or the space it is of, or "not readable" |
 //! | [`RevisionSource`] | the point of the project's history now, if there is one |
 //! | [`MoveSource`] | for the names of a space with nothing behind them now, the names each may have moved to, each with how it was found, or that the space cannot suggest |
+//! | [`EarlierSource`] | the earlier versions of its interpretation each space keeps, and, for names of a space under one of them, what that version reads of them now, or that it is not kept |
 //! | [`SharingSource`] | for each part of the project a clone must have, what was asked of the version control and whether it leaves each out, and why; or that nothing was asked (no repository, no version control) |
 //!
 //! A method that reads the state of the project takes the [`Side`] of a change it
@@ -50,7 +51,7 @@
 //!
 //! ```text
 //!   ShelfRead   BookSchemaSource  DocSource  LedgerRead  Clock  ArtifactSource  ContentStore
-//!        ^      MoveSource
+//!        ^      MoveSource  EarlierSource
 //!        |      what `status`, `get`, `trace`, `stale`, `get --approved`,
 //!        |      `diff`, `moves` and `fmt --check` are generic over
 //!        +---- ShelfSharing  + SharingSource
@@ -72,8 +73,9 @@ use crate::domain::id::DocId;
 use crate::domain::location::RelPath;
 use crate::domain::nonempty::NonEmptyVec;
 use crate::domain::shelf::artifact::{
-    ArtifactAsks, ArtifactKey, ArtifactReadings, ContentAddress, InterpretationVersion,
-    NameListing, PrefixAnswers, PrefixAsks, PrefixMove, Revision, Selection, SelectionCheck, Space,
+    ArtifactAsks, ArtifactKey, ArtifactReadings, ContentAddress, EarlierAsks, EarlierReadings,
+    InterpretationVersion, KeptInterpretations, NameListing, PrefixAnswers, PrefixAsks, PrefixMove,
+    Revision, Selection, SelectionCheck, Space,
 };
 #[cfg(doc)]
 use crate::domain::shelf::build::Shelf;
@@ -136,6 +138,8 @@ pub enum ShelfPort {
     FileSync,
     /// [`SharingSource`].
     Sharing,
+    /// [`EarlierSource`].
+    Earlier,
 }
 
 impl fmt::Display for ShelfPort {
@@ -159,6 +163,7 @@ impl fmt::Display for ShelfPort {
             Self::FileWrite => "file write",
             Self::FileSync => "file sync",
             Self::Sharing => "version control",
+            Self::Earlier => "earlier interpretation",
         })
     }
 }
@@ -867,6 +872,31 @@ pub trait MoveSource: Send + Sync {
     ) -> impl Future<Output = Result<Noticed<SpaceSuggestions>, Self::Error>> + Send;
 }
 
+/// The earlier versions of the interpretation each space keeps, and a reading under
+/// one: what `judge reinterpret` asks, and nothing else.
+///
+/// A port of its own, as [`MoveSource`] is: a reading of the shelf compares a pin with
+/// this build's interpretation alone ([`ArtifactSource`]), and only the one use case
+/// that raises pins sets a pin's hash beside what the version it was made under makes
+/// of the content now. Which names are read under which version is the domain's
+/// ([`Ledger::earlier_asks`](crate::domain::shelf::ledger::Ledger::earlier_asks)); the
+/// adapter only reads.
+pub trait EarlierSource: Send + Sync {
+    /// The adapter's error.
+    type Error: Error + Send + Sync + 'static;
+
+    /// The versions each space keeps, as its adapter says, with no I/O.
+    fn kept(&self) -> KeptInterpretations;
+
+    /// The readings under the earlier versions asked; a (space, version) not kept is
+    /// `NotKept` with no adapter asked.
+    fn resolve_earlier(
+        &self,
+        side: Side,
+        asks: &EarlierAsks,
+    ) -> impl Future<Output = Result<Noticed<EarlierReadings>, Self::Error>> + Send;
+}
+
 /// Whose content an address is of: a document's file, or an artifact of a space. The
 /// address is read back by the adapter that named it.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -951,6 +981,8 @@ pub trait ShelfRead: Send + Sync {
     type Store: ContentStore;
     /// Where the artifacts that are gone may have moved to.
     type Moves: MoveSource;
+    /// The earlier versions of the interpretation the spaces keep, read.
+    type Earlier: EarlierSource;
 
     /// The source of the declarations.
     fn schemas(&self) -> &Self::Schemas;
@@ -966,6 +998,8 @@ pub trait ShelfRead: Send + Sync {
     fn store(&self) -> &Self::Store;
     /// The source of suggested moves.
     fn moves(&self) -> &Self::Moves;
+    /// The source of the readings under earlier versions of the interpretation.
+    fn earlier(&self) -> &Self::Earlier;
     /// The way the run reads, as the composition root names it (for a run of the files
     /// of the project, `files: the project root`), which an answer may name. The core
     /// does not read it.

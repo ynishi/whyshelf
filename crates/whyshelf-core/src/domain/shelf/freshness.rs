@@ -135,7 +135,10 @@ use super::build::{DirFault, DocFailure, FailureTag, InvalidDoc, Shelf};
 use super::cover::{Counted, Decided, counts, decided_of};
 use super::coverage::{CoverAssessment, CoverTarget, ExemptionGroup, assess as assess_cover};
 use super::doc::{DependsNow, Doc, DocHash, LinkState, UnresolvedLink, UnresolvedWhy};
-use super::drift::{ArtifactChange, ArtifactDrift, ArtifactReinterpretation, DocDrift, Edit};
+use super::drift::{
+    ArtifactChange, ArtifactDrift, ArtifactReinterpretation, DocDrift, Edit, Interpretations,
+    WayOut,
+};
 use super::exemption::{ExemptionReading, Unneeded};
 use super::graph::{Cycle, CycleId};
 use super::ledger::{
@@ -447,6 +450,8 @@ pub enum Cause {
         pin: ReadPin,
         /// Which versions changed, each from and to.
         changed: ArtifactReinterpretation,
+        /// How it is taken out of stale.
+        way_out: WayOut,
     },
 }
 
@@ -1021,6 +1026,11 @@ pub struct DirFaultTold {
 }
 
 /// Something worth knowing about a document that changes no freshness.
+// `ArtifactSameMeaning` holds a pin as it is read now inline (the enum is as large as
+// that), the others an upstream's pin or less. A notice is made once per edit kept in
+// its meaning and read where it is told: boxing the pin would add an allocation to
+// each and a deref at each reading, for little.
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Notice {
     /// A document it informs of is not an approval that holds.
@@ -1832,7 +1842,7 @@ fn freshness_of(
                 causes: &mut causes,
                 kept,
             };
-            artifact_causes(&depends, &artifacts, found);
+            artifact_causes(&depends, &artifacts, cx.shelf.interpretations(), found);
             if let Some(ids) = cx.in_cycle.get(&doc.id()) {
                 causes.extend(ids.iter().map(|cycle| Cause::InCycle { cycle: *cycle }));
             }
@@ -1911,8 +1921,14 @@ fn valid_causes(
 /// ([`ReadPin::left_behind`]: the name pinned, or one a chain of moves passed) is one
 /// fact, [`Cause::ArtifactMoved`]. What is left, a pinned artifact the link names in
 /// no way, and a name the link writes that no pin accounts for, is an
-/// [`Cause::ArtifactLinksChanged`] of that link.
-fn artifact_causes(depends: &DependsNow<'_>, pinned: &[(ReadPin, PinNow)], found: Found<'_>) {
+/// [`Cause::ArtifactLinksChanged`] of that link. A hash made under an older version is
+/// told with its way out ([`WayOut`]), read from this build's `interpretations`.
+fn artifact_causes(
+    depends: &DependsNow<'_>,
+    pinned: &[(ReadPin, PinNow)],
+    interpretations: &Interpretations,
+    found: Found<'_>,
+) {
     let Found { causes: out, kept } = found;
 
     let mut causes = Vec::new();
@@ -1954,6 +1970,7 @@ fn artifact_causes(depends: &DependsNow<'_>, pinned: &[(ReadPin, PinNow)], found
                     causes.push(Cause::ArtifactReinterpreted {
                         pin: read.clone(),
                         changed: *changed,
+                        way_out: WayOut::of(read.read_as().space(), changed, interpretations),
                     });
                 }
                 ArtifactChange::Content(Edit::KeptMeaning { now, declared, .. }) => {

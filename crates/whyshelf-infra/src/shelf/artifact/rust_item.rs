@@ -597,6 +597,7 @@ impl SpaceAdapter for RustItemSpace {
     type ReadBack = NoReadBack;
     type List = CannotList;
     type Places = Answers;
+    type Earlier = whyshelf_core::app::shelf::NoEarlier;
 
     fn space(&self) -> &str {
         RUST_ITEM_SPACE

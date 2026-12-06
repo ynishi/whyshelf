@@ -130,7 +130,7 @@ fn a_move_of_the_same_millisecond_reaches_the_pins_of_the_approval_whatever_the_
     );
     // Read before the approval, the cut keeps the first move alone, which reaches it.
     assert_eq!(
-        read_as(&l.read_pins_under(view.artifacts(), view.at(), cut)),
+        read_as(&l.read_pins_under(&view, cut)),
         [
             row("tests/a.rs", "tests/b.rs", &[3]),
             row("tests/c.rs", "tests/c.rs", &[])

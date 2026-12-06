@@ -27,8 +27,9 @@ use super::super::schema::{
 use super::{
     ArtifactPin, Decision, DecisionProblem, DecisionVerb, Exempt, ExemptOf, ExemptSubject,
     FramePin, JudgedAt, JudgementId, Moved, MovedOf, MovedProblem, NameForm, PATH_ONLY_SPACE,
-    PinReinterpretation, PinnedArtifact, Record, RecordHash, Reinterpreted, ReinterpretedProblem,
-    Revocation, SameMeaning, SameMeaningOf, SameMeaningProblem, Seen,
+    PinReinterpretation, PinnedArtifact, RaisedEntry, RaisedHash, Record, RecordHash,
+    Reinterpreted, ReinterpretedHashes, ReinterpretedProblem, Revocation, SameMeaning,
+    SameMeaningOf, SameMeaningProblem, Seen,
 };
 
 /// The version of the canonical form of a record.
@@ -187,6 +188,13 @@ pub enum RecordProblem {
     /// reinterpretation.
     #[error("the record breaks an invariant of a declaration of a reinterpretation")]
     Reinterpreted(#[source] ReinterpretedProblem),
+    /// The `as` of an entry of a record of the hashes of a reinterpretation that is
+    /// neither `pinned` nor `now`.
+    #[error("`{found}` is not what a record of the hashes of a reinterpretation says of a pin")]
+    UnknownRaisedAs {
+        /// What was found.
+        found: String,
+    },
 }
 
 /// Why a canonical form is not a record this reader reads, as told by
@@ -220,6 +228,7 @@ impl RecordForm {
             | RecordProblem::UnknownArtifactState { .. }
             | RecordProblem::UnknownSubjectKind { .. }
             | RecordProblem::UnknownPinKind { .. }
+            | RecordProblem::UnknownRaisedAs { .. }
             | RecordProblem::UnknownKey { .. }
             | RecordProblem::BadComparison(ComparisonProblem::UnknownKind { .. })
             | RecordProblem::BadValue {
@@ -496,6 +505,16 @@ tags!(
         Moved => "moved",
         Exempt => "exempt",
         Reinterpreted => "reinterpreted",
+        ReinterpretedHashes => "reinterpreted_hashes",
+    }
+);
+
+tags!(
+    /// What an entry of a record of the hashes of a reinterpretation says of its pin's
+    /// hash under the version raised to.
+    RaisedAs {
+        Pinned => "pinned",
+        Now => "now",
     }
 );
 
@@ -946,6 +965,19 @@ const REINTERPRETED_KEYS: [&str; 8] = [
     "v", "kind", "id", "approval", "pins", "actor", "at", "reason",
 ];
 
+/// The keys a record of the hashes of a reinterpretation has, and no more.
+const REINTERPRETED_HASHES_KEYS: [&str; 9] = [
+    "v",
+    "kind",
+    "id",
+    "declaration",
+    "approval",
+    "pins",
+    "actor",
+    "at",
+    "reason",
+];
+
 impl Record {
     /// The canonical form of the record: the one thing an adapter turns into a wire
     /// format.
@@ -957,6 +989,7 @@ impl Record {
             Self::Moved(m) => moved_canon(m),
             Self::Exempt(e) => exempt_canon(e),
             Self::Reinterpreted(r) => reinterpreted_canon(r),
+            Self::ReinterpretedHashes(h) => reinterpreted_hashes_canon(h),
         }
     }
 
@@ -988,6 +1021,9 @@ impl Record {
             Some(RecordKind::Moved) => moved_from(map).map(Self::Moved),
             Some(RecordKind::Exempt) => exempt_from(map).map(Self::Exempt),
             Some(RecordKind::Reinterpreted) => reinterpreted_from(map).map(Self::Reinterpreted),
+            Some(RecordKind::ReinterpretedHashes) => {
+                reinterpreted_hashes_from(map).map(Self::ReinterpretedHashes)
+            }
             None => Err(RecordProblem::UnknownKind {
                 found: kind.to_owned(),
             }),
@@ -1495,4 +1531,99 @@ fn reinterpreted_from(map: &CanonMap) -> Result<Reinterpreted, RecordProblem> {
     let pins =
         NonEmptyVec::from_vec(pins).map_err(|_| wrong("pins", "a list of one pin or more"))?;
     Reinterpreted::new(id, approval, pins, by, at, reason).map_err(RecordProblem::Reinterpreted)
+}
+
+/// One entry of a record of the hashes of a reinterpretation: the pin, by its link and
+/// its artifact (as the approval's record wrote it), and `as`: `pinned` alone, or `now`
+/// with the `hash` (and the `address`, when there is one) under the version raised to.
+fn raised_entry_canon(entry: &RaisedEntry) -> Canon {
+    let mut entries: Vec<(&str, Canon)> = vec![("link", Canon::str(entry.link.as_str()))];
+    push_artifact(&mut entries, &entry.artifact, entry.form);
+    match &entry.hash {
+        RaisedHash::Pinned => entries.push(("as", Canon::str(RaisedAs::Pinned.as_str()))),
+        RaisedHash::Now { hash, address } => {
+            entries.push(("as", Canon::str(RaisedAs::Now.as_str())));
+            entries.push(("hash", Canon::str(hash.to_string())));
+            push_opaque(
+                &mut entries,
+                ADDRESS,
+                address.as_ref().map(ContentAddress::as_str),
+            );
+        }
+    }
+    Canon::map(entries)
+}
+
+fn raised_entry_from(canon: &Canon) -> Result<RaisedEntry, RecordProblem> {
+    let Canon::Map(map) = canon else {
+        return Err(wrong("pins", "a list of maps"));
+    };
+    let (artifact, form) = artifact_of(map, &["link", "as"], &["hash", ADDRESS])?;
+    let link = EntryName::new(text(map, "link")?).map_err(RecordProblem::BadName)?;
+    let said = text(map, "as")?;
+    let hash = match RaisedAs::parse(said) {
+        Some(RaisedAs::Pinned) => {
+            for key in ["hash", ADDRESS] {
+                if map.contains_key(key) {
+                    return Err(RecordProblem::KeyNotAllowed {
+                        key: key.to_owned(),
+                        why: "the hash of a pin that is the one pinned is not written again",
+                    });
+                }
+            }
+            RaisedHash::Pinned
+        }
+        Some(RaisedAs::Now) => RaisedHash::Now {
+            hash: artifact_hash_of(text(map, "hash")?, "hash")?,
+            address: opaque_of(map, ADDRESS, ContentAddress::from_validated)?,
+        },
+        None => {
+            return Err(RecordProblem::UnknownRaisedAs {
+                found: said.to_owned(),
+            });
+        }
+    };
+    Ok(RaisedEntry {
+        link,
+        artifact,
+        form,
+        hash,
+    })
+}
+
+fn reinterpreted_hashes_canon(h: &ReinterpretedHashes) -> Canon {
+    let mut entries = vec![
+        ("v", Canon::Int(VERSION)),
+        ("kind", Canon::str(RecordKind::ReinterpretedHashes.as_str())),
+        ("id", Canon::str(h.id.to_string())),
+        ("declaration", Canon::str(h.declaration.to_string())),
+        ("approval", Canon::str(h.approval.to_string())),
+        ("pins", Canon::list(h.pins.iter().map(raised_entry_canon))),
+        ("at", Canon::Int(h.at.millis())),
+        ("reason", Canon::str(h.reason.as_str())),
+    ];
+    push_attribution(&mut entries, &h.by);
+    Canon::map(entries)
+}
+
+fn reinterpreted_hashes_from(map: &CanonMap) -> Result<ReinterpretedHashes, RecordProblem> {
+    exact_with(map, &REINTERPRETED_HASHES_KEYS, &ATTRIBUTION_OPTIONAL)?;
+    let Common { id, by, at, reason } = read_common(map, required_reason)?;
+    let declaration = judgement_id_of(text(map, "declaration")?, "declaration")?;
+    let approval = judgement_id_of(text(map, "approval")?, "approval")?;
+    let pins = items(map, "pins")?
+        .iter()
+        .map(raised_entry_from)
+        .collect::<Result<Vec<_>, _>>()?;
+    let pins =
+        NonEmptyVec::from_vec(pins).map_err(|_| wrong("pins", "a list of one entry or more"))?;
+    Ok(ReinterpretedHashes {
+        id,
+        declaration,
+        approval,
+        pins,
+        by,
+        at,
+        reason,
+    })
 }

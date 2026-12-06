@@ -31,8 +31,9 @@ use crate::domain::shelf::graph::Cycle;
 use crate::domain::shelf::impact::ImpactEntry;
 use crate::domain::shelf::kept::Kept;
 use crate::domain::shelf::ledger::{
-    Decision, DeclaredStatus, Exempt, FramePin, FrameRefusal, JudgementId, LeaveOut, LedgerProblem,
-    MoveSuggestions, NotAdmitted, PinName, Record, ShortSameMeaning,
+    Candidates, Decision, DeclaredStatus, Exempt, FramePin, FrameRefusal, JudgementId, LeaveOut,
+    LedgerProblem, MoveSuggestions, NotAdmitted, PinName, Record, ReinterpretationWarning,
+    SettledReinterpretation, ShortSameMeaning,
 };
 use crate::domain::shelf::map::ShelfMap;
 use crate::domain::shelf::order::HeldBack;
@@ -228,11 +229,17 @@ pub enum BooksCheck {
         /// ([`Ledger::same_meaning_short`](crate::domain::shelf::ledger::Ledger::same_meaning_short)).
         /// They leave the check clean too.
         same_meaning_short: Vec<ShortSameMeaning>,
-        /// How many pins of approvals that stand have the hash pinned under this
-        /// build's interpretation and were made under an older version of it
-        /// ([`Ledger::reinterpretable`](crate::domain::shelf::ledger::Ledger::reinterpretable)):
-        /// `judge reinterpret` raises them. They leave the check clean.
-        reinterpretable: usize,
+        /// How many pins of approvals that stand `judge reinterpret` may raise
+        /// ([`Ledger::reinterpret_candidates`](crate::domain::shelf::ledger::Ledger::reinterpret_candidates)):
+        /// those whose hash is the one pinned under this build's interpretation and
+        /// were made under an older version of it, and those it checks under the
+        /// version of their space they were made under. They leave the check clean.
+        reinterpretable: Candidates,
+        /// The raises of an artifact pin's space whose declarations are none of them
+        /// whole
+        /// ([`Ledger::reinterpretation_warnings`](crate::domain::shelf::ledger::Ledger::reinterpretation_warnings)):
+        /// `judge reinterpret` makes them whole. They leave the check clean.
+        reinterpretation_warnings: Vec<ReinterpretationWarning>,
         /// The keys that two or more files write ([`Shelf::collisions`]), one for each
         /// key, with every file and the identity of each that could be read. Each of
         /// the files is invalid (it is in `health`), so they leave the check as it
@@ -670,6 +677,10 @@ pub struct GetReport {
     /// What the run tells beside the answer ([`StoreNotice`]): not a fault, and not in
     /// `health`.
     pub notice: StoreNotice,
+    /// The declarations of reinterpretations and records of their hashes of the
+    /// document's approvals that are settled, in the order of the records
+    /// ([`Ledger::settled_of`](crate::domain::shelf::ledger::Ledger::settled_of)).
+    pub settled: Vec<SettledReinterpretation>,
 }
 
 /// The result of [`book_links`](super::ShelfApp::book_links): what each document of

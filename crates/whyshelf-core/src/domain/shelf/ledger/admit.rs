@@ -115,9 +115,10 @@ impl Admit {
                 SameMeaningOf::Artifact { .. } => RecordBook::Shelf,
             },
             Record::Exempt(e) => self.named(Some(e.of().book()), None),
-            Record::Moved(_) | Record::Revocation(_) | Record::Reinterpreted(_) => {
-                RecordBook::Shelf
-            }
+            Record::Moved(_)
+            | Record::Revocation(_)
+            | Record::Reinterpreted(_)
+            | Record::ReinterpretedHashes(_) => RecordBook::Shelf,
         }
     }
 
@@ -159,6 +160,8 @@ impl Admit {
             Record::Moved(m) => (DecideKind::Moved, m.actor(), m.at),
             Record::Exempt(e) => (DecideKind::Exempt, e.actor(), e.at()),
             Record::Reinterpreted(r) => (DecideKind::Reinterpret, r.actor(), r.at()),
+            // Written with its declaration, by whoever may declare it.
+            Record::ReinterpretedHashes(h) => (DecideKind::Reinterpret, h.actor(), h.at()),
         };
         self.judged(record.id(), kind, actor, at, target, book)
     }
@@ -330,7 +333,8 @@ impl Ledger {
             | Record::SameMeaning(_)
             | Record::Moved(_)
             | Record::Exempt(_)
-            | Record::Reinterpreted(_) => {
+            | Record::Reinterpreted(_)
+            | Record::ReinterpretedHashes(_) => {
                 self.admit
                     .admission(&record, None, &self.admit.book_of(&record))?;
             }

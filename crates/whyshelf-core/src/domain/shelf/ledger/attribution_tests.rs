@@ -198,6 +198,7 @@ fn attribution_of(record: &Record) -> &Attribution {
         Record::Moved(m) => m.attribution(),
         Record::Exempt(e) => e.attribution(),
         Record::Reinterpreted(r) => r.attribution(),
+        Record::ReinterpretedHashes(h) => h.attribution(),
     }
 }
 

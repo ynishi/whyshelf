@@ -4,8 +4,9 @@
 //!
 //! | what | what it does | with |
 //! |---|---|---|
-//! | [`JsTestSpace::resolve`] | reads each file named, by the rules of the space `file`, lexes it once with the lexer of this module, indexes its levels once, and finds each test named in the index; the text of a test call is what is compared | [`file`](mod@file) |
+//! | [`JsTestSpace::resolve`] | reads each file named, by the rules of the space `file`, lexes it once with the lexer of this module, indexes its levels once, and finds each test named in the index; the text of a test call, and what runs with it from the test side of the project, is what is compared | [`file`](mod@file) |
 //! | [`JsTestSpace::current`] | the text of a named test now | the same |
+//! | `resolve_earlier` | each name read under version 1 of the interpretation, the text of the test call alone, for `judge reinterpret` | the same |
 //! | [`presets`] | the preset `js-test`: the space, `compare = "bytes"`, `means = "depends"` | values |
 //!
 //! ```text
@@ -18,7 +19,10 @@
 //!          ├─ does not lex, or nests too deep ──► cannot tell
 //!          └─ indexed once: the top level, and the body of every `describe` with a
 //!             literal title, each scanned once, their calls by title
-//!               ├─ found: the test call's tokens, comments left out ──► there (its text)
+//!               ├─ found: the test call's tokens, comments left out, and what runs
+//!               │  with it from the test side ──► there (its text)
+//!               │    └─ a file it holds cannot be read, a load by no literal, past
+//!               │       the bound of its walk ──► cannot tell
 //!               ├─ not found, and something on the way may make it ──► cannot tell
 //!               └─ not found ──► absent
 //! ```
@@ -263,7 +267,12 @@
 //!
 //! # What is compared
 //!
-//! The text of a test is the test call's own tokens, from its callee to the `)`
+//! The text of a test is the text of its call, then what runs with it from the test
+//! side of the project (below). This is version 2 of the interpretation of the
+//! space; version 1, the text of the call alone, is kept, so that `judge reinterpret`
+//! reads a pin made under it as it was made.
+//!
+//! The text of a call is the test call's own tokens, from its callee to the `)`
 //! that closes its arguments (`test.skipIf(a)("t", () => { … })` whole), each as the
 //! source writes it, comments left out, one space between two tokens: the contents
 //! of strings, templates and regular expressions are kept exactly. A line end
@@ -271,21 +280,93 @@
 //! changes what the code does (where JavaScript inserts `;` whatever comes next):
 //! after `return`, `throw`, `break`, `continue`, `yield` and `async`, and before
 //! `++` and `--`. Elsewhere a line end is white space: an edit that only breaks a
-//! line or joins two (a formatter's) makes nothing stale.
+//! line or joins two (a formatter's) makes nothing stale. Twins, two tests of the
+//! name, are one: the texts of their calls joined by a line end, in the order of the
+//! file.
 //!
-//! So an edit of white space or comments, or of another test, makes nothing stale,
-//! and any other edit of the call (its title, its modifiers, its body) does. The
-//! text is what [`ArtifactReading::of_bytes`] hashes, so every comparison works
-//! over it:
+//! ## What runs with a test
+//!
+//! Beyond its call, a test holds, by units (a test call, a `describe` call, a file),
+//! what runs with it from the test side of the project:
+//!
+//! - **The context of its own file**: every token of the file but the test calls
+//!   (its own and every other, each with the `;` after it) and the `describe` calls
+//!   off its way (each whole, with its `;`). Its way is the `describe`s around its
+//!   call, and, for twins, around each of them: a `describe` of the same title in
+//!   which it is not found is off it. So it holds the `import`s, helpers, constants,
+//!   hooks (`beforeEach`, `afterAll`, …) and `vi.mock` / `jest.mock` of the top of the
+//!   file, and the head, the hooks and the statements of each `describe` on its way; a
+//!   hook of a `describe` off its way does not run with it, and is cut with it.
+//! - **What the text held loads, by a literal specifier** (`import … from '<s>'`,
+//!   `import '<s>'`, `export … from '<s>'`, `require('<s>')`, `import('<s>')`),
+//!   read in the text of its call and in the context held. A specifier that does not
+//!   start with `./` or `../` names a package: outside the project, nothing of it is
+//!   held. A relative one is looked for as written, then with each ending of
+//!   [`EXTENSIONS`] added in that order, then with `/index` and each of them; the
+//!   first file there is the one it loads. When the file found is of the test side, it
+//!   is held:
+//!   - a file of one of [`EXTENSIONS`] by its context (every token but its test calls
+//!     and its `describe` calls), and what that loads in turn, each file once;
+//!   - any other file (`.json`, `.svg`, …) by the sha256 of its bytes;
+//!   - when no file is there, the path as written, by its absence: a test that
+//!     imports a file not there is broken, and a file put there later changes its
+//!     text.
+//!
+//!   A file of the code a test tries, not of the test side, is not held, whether or
+//!   not it is there; a specifier none of whose paths is of the test side is not
+//!   read.
+//! - **The manual mock of a module mocked**: for a literal `jest.mock('<s>')` or
+//!   `vi.mock('<s>')` of a relative specifier, the file it finds (or the path as
+//!   written), and in the directory `__mocks__` beside it the first of its name
+//!   without its last extension with `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts` or `.tsx`,
+//!   held by its context (Jest's manual mock of a module of the project). The paths
+//!   of the module mocked are read to find where its mock is, code tried among them,
+//!   and count against the bound of the walk; the module itself is held only as any
+//!   other module is.
+//!
+//! A file is of the test side when its name is `conftest.py`; when its name without
+//! its last extension, cut into words at `.`, `-`, `_` and where a small letter is
+//! followed by a capital, has the word `test`, `tests`, `testing` or `spec`, in any
+//! case (`cart.test.ts`, `cart.spec.js`, `test-utils.ts`, `testUtils.js`,
+//! `setupTests.ts`; not `latest.ts`); when a directory on its path is `test`,
+//! `tests`, `testing`, `spec`, `__tests__`, `__mocks__` or `fixtures`; or when it is
+//! the test's own file. No setting of a runner is read.
+//!
+//! When it holds nothing beyond its call, the text of a test is the text of its call
+//! alone, as under version 1. Else it is a run of frames, each cut by the lengths it
+//! carries, so that no text and no path can make two runs read alike:
+//!
+//! ```text
+//!   #@ <bytes of the path> <bytes of the text> <path>\n<text>    the tokens held of a file
+//!   #= <bytes of the path> <path> <64 hex>\n                      a file by the sha256 of its bytes
+//!   #! <bytes of the path> <path>\n                               no file there
+//! ```
+//!
+//! The text of its call comes first (its own file), then the context of its own file,
+//! then each other file in the order of the bytes of its path. A file of which no
+//! token is held has no frame (so a file whose every token is a test has none). The
+//! tokens held of one file are printed as one run, by the rule of the text of a call,
+//! each token after the token printed before it: two parts held apart are joined as
+//! two tokens of one part are, never run together. The text depends on what is held
+//! alone, never on the order the walk reached it in.
+//!
+//! So an edit of white space or comments, or of another test, makes nothing stale;
+//! any other edit of the call (its title, its modifiers, its body) does, and so does
+//! an edit of a helper, a hook, an `import` or a constant of its file outside the
+//! tests, of a `describe` on its way, or of a file of the test side it loads. The
+//! text is what [`ArtifactReading::of_bytes`] hashes, so every comparison works over
+//! it:
 //!
 //! - `bytes` (the preset `js-test`): every token.
 //! - `lines`: the lines of the text (the line ends kept above, and those inside a
 //!   template), so it tells what `bytes` tells, under another hash.
 //! - `presence`: only that the test is there.
 //!
-//! There is no address: the text is made, not stored, so nothing is read back. The
+//! There is no address: the text is made, not stored, so nothing is read back. Each
 //! file is read up to [`MAX_FILE_BYTES`] and lexed to [`MAX_DEPTH`] (reading the
-//! file, above).
+//! file, above). The walk of what one test holds asks for at most 128 other files,
+//! and uses at most 16 MiB of them; a file another test's walk read before is
+//! counted again, so what one test holds does not depend on what else is asked.
 //!
 //! # What it costs
 //!
@@ -297,42 +378,86 @@
 //! file of 16 MiB, the largest a reading takes: 296 MB for `f();` repeated (18
 //! times the file), 293 MB for `{}` repeated, 193 MB for `x` on 8 Mi lines.
 //!
+//! What a test holds costs more, and is not measured yet:
+//!
+//! - The file of tests is lexed and indexed once, for all the tests of that file that
+//!   are asked, and what is cut of it is made once for each way. A file a test holds
+//!   is lexed and indexed
+//!   again by the walk of each test that holds it: a module of the test side held by a
+//!   hundred tests is lexed a hundred times in one ask.
+//! - The walk of one test may lex, and keep until its text is printed, up to the
+//!   bound of the bytes it holds (16 MiB of other files) besides its own file.
+//! - The reader of one ask keeps the bytes of each file a walk fetched until the ask
+//!   ends, so that each is read once for the ask.
+//!
 //! # The answers
 //!
 //! | answer | when |
 //! |---|---|
 //! | there | the test is found, with its text |
 //! | absent | no file is there; or it is scanned, and has no `describe` or test of the titles on the way, and nothing on the way may make one |
-//! | cannot tell | a symbolic link on the path leaves the root or is broken; the file cannot be read, is too large, is not UTF-8, does not lex, or nests too deep; or the test is not found, and something on the way may make it |
+//! | cannot tell | a symbolic link on the path leaves the root or is broken; the file cannot be read, is too large, is not UTF-8, does not lex, or nests too deep; the test is not found, and something on the way may make it; or the test is found, and a file it holds cannot be read (as its own file cannot), a `require(…)` or `import(…)` of what it holds names its module by no literal, or what it holds is past the bound of its walk |
 //! | not a name | the text is not of the grammar above |
 //!
 //! # Where it reads
 //!
 //! The files under the root of the project, by the rules of the space `file`
-//! (through a symbolic link only while it stays inside the root). It declares no
-//! build directory, and runs no program.
+//! (through a symbolic link only while it stays inside the root): the file a name
+//! names, and the files of the test side a test found holds. It declares no build
+//! directory, and runs no program.
 //!
 //! # What it stands on
 //!
-//! The file of tests a name names, read by the rules of the space `file`: a source,
-//! read as it is. It reads nothing derived from it, so there is nothing to hold
-//! against it.
+//! The file of tests a name names, and the files of the test side a test found
+//! holds, read by the rules of the space `file`: sources, read as they are. It reads
+//! nothing derived from them, so there is nothing to hold against them.
 //!
 //! # Where a name lives
 //!
-//! A test lives, whole ([`Placement::Only`]), in the files the file its name writes
-//! before `::` is read from, as the space `file` places that path: the path as written
-//! when no link is on it, there or not (a test that is not there lives where it would
+//! A test lives, whole ([`Placement::Only`]), in the files its own file (the file
+//! its name writes before `::`) and each file whose tokens or bytes it holds are read
+//! from, each as the space `file` places that path: the path as written when no link
+//! is on it, there or not (a test that is not there lives where its own file would
 //! be); with links inside the root on its way, each link entry and the name they lead
-//! to. A link that leaves the root or is broken, a kind of file that cannot be told,
-//! and a text that is not of the grammar (by the grammar alone, with nothing read)
-//! place it nowhere ([`Placement::Unplaced`]), with the reason `resolve` gives.
+//! to. A file held by its absence is no place of it. A link that leaves the root or
+//! is broken, a kind of file that cannot be told, and a text that is not of the
+//! grammar (by the grammar alone, with nothing read) place it nowhere
+//! ([`Placement::Unplaced`]), with the reason `resolve` gives; so does any of the
+//! files it holds that the space `file` places nowhere.
 //!
 //! # Known limits
 //!
-//! - The text is the test call alone. An edit of a helper it calls, of a hook
-//!   (`beforeEach`), of an `import`, of a fixture it reads, or of the `describe`
-//!   around it outside the test, leaves an approval of it fresh.
+//! - An edit of a helper, an `import` or a statement of a file of tests, outside its
+//!   tests, makes every test of the file that holds it stale, as `rust-test` does.
+//! - What another test, a `describe` off the way, or the body of either runs when the
+//!   file is loaded is not held: a test that leans on what they change in the state
+//!   of the module does not see an edit of them.
+//! - The test side is a rule of names: a helper of the tests under no such name is
+//!   not held, and code tried that is under one is held.
+//! - No setting of a runner is read: the `setupFiles`, `setupFilesAfterEach` and
+//!   `globalSetup` of Jest or Vitest, the `paths` of `tsconfig.json`. A specifier is
+//!   looked for by the order above alone, so TypeScript's own rule that `./a.js`
+//!   loads `a.ts` is not followed: such a specifier finds no file, and is held by its
+//!   absence when its path is of the test side.
+//! - A package, the files of `node_modules`, and the manual mocks of a package are
+//!   not held. Nor is anything a relative specifier names that leaves the root of the
+//!   project or names no path of it: it is not read. A module loaded by another call
+//!   than those above (`jest.requireActual`, `vi.importActual`, `require.resolve`) is
+//!   not followed.
+//! - A file of the test side that a relative specifier names and that is not there is
+//!   held by its absence: a file made by a build and not tracked, imported by a
+//!   relative path, gives the test another text where it is not there (a commit read
+//!   by `impact --base`, say). Commit such a file, or load it otherwise.
+//! - A file the space does not lex is held by its bytes whole: an edit of any of it
+//!   makes the test stale, though the test reads a part.
+//! - A `lines` comparison reads the frames as lines too. No line end follows the text
+//!   of a `#@` frame, so the header of the frame after it goes on the last line of
+//!   that text; the header of the first frame, of a frame after a `#=` or `#!` frame,
+//!   and the whole of each `#=` and `#!` frame start a line. An `ignore` of `#` drops
+//!   those lines: the first header, each `#=` and `#!` frame (so a file held by its
+//!   bytes or its absence is no longer compared), and each header that starts a line;
+//!   a header that goes on a line of text is compared with that line, or dropped with
+//!   it when the line is ignored.
 //! - Titles are read only as literals: a test whose title is a variable, a
 //!   template with `${}`, or comes from `.each`, cannot be named; when one is on the
 //!   way, a test not found cannot be told.
@@ -357,16 +482,19 @@
 //! - Moves are not suggested: the adapter names [`CannotSuggest`].
 //! - Names are not listed: the adapter names [`CannotList`].
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use whyshelf_core::app::shelf::{
     Answers, CannotList, CannotSuggest, NamePlaces, NamePrefixes, NoReadBack, Side, SpaceAdapter,
+    SpaceEarlier,
 };
 use whyshelf_core::domain::error::ValueError;
 use whyshelf_core::domain::location::RelPath;
-use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec};
+use whyshelf_core::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 use whyshelf_core::domain::shelf::artifact::{
     ArtifactName, ArtifactReading, Comparison, InterpretationVersion, PrefixMove, SpaceAsks,
     SpacePrefixes, SpaceReadings, SpaceRenamed,
@@ -380,6 +508,11 @@ use super::super::state::StateError;
 use super::super::state::files::FileStates;
 use super::Spelled;
 use super::file::{self, Bounded};
+use super::test_held::{TokenRange, hold};
+use super::test_listing::{Settled, Sources, Step};
+
+mod held;
+mod specifier;
 
 /// The name of the space this adapter resolves names in.
 pub const JS_TEST_SPACE: &str = "js-test";
@@ -387,10 +520,30 @@ pub const JS_TEST_SPACE: &str = "js-test";
 /// The name of the preset this adapter offers.
 pub const JS_TEST_PRESET: &str = "js-test";
 
-/// The version of what this space extracts of a name, the text of a test call,
-/// before a comparison makes a hash of it: raised when that changes (the golden test
-/// of this module fixes it).
-const INTERPRETATION: InterpretationVersion = InterpretationVersion::FIRST;
+/// The version of what this space extracts of a name before a comparison makes a
+/// hash of it: raised when that changes (the golden test of this module fixes it).
+/// Version 1 was the text of a test call; version 2 is that and what runs with the
+/// test from the test side of the project (the module page, "What is compared").
+const INTERPRETATION: InterpretationVersion = match InterpretationVersion::new(2) {
+    Some(version) => version,
+    // Two is a version: never taken.
+    None => InterpretationVersion::FIRST,
+};
+
+/// The earlier version of the interpretation this space keeps, so that `judge
+/// reinterpret` reads a pin made under it as it was made: the text of a test call
+/// alone, read by the same finder with nothing held ([`Holding::Own`]).
+const EARLIER: InterpretationVersion = InterpretationVersion::FIRST;
+
+/// Whether the text of a test found holds what runs with it: the one difference of
+/// the versions of the interpretation this space reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Holding {
+    /// The text of its call alone: version 1, which [`EARLIER`] keeps.
+    Own,
+    /// The text of its call, then what runs with it: version 2, the current one.
+    Reached,
+}
 
 /// The most bytes of a file read: the largest file the space `file` reads when it
 /// searches for moves ([`ScanLimits::file_bytes`](super::file::ScanLimits::file_bytes));
@@ -588,8 +741,8 @@ pub enum JsTestError {
 }
 
 /// The space [`JS_TEST_SPACE`]: it answers a move of a prefix, cannot suggest where
-/// a test moved, keeps nothing by address, lists no names, and says where a test lives
-/// (the file it names).
+/// a test moved, keeps nothing by address, lists no names, says where a test lives
+/// (the files its text is read from), and keeps version 1 of its interpretation.
 impl SpaceAdapter for JsTestSpace {
     type Error = JsTestError;
     type Prefixes = Answers;
@@ -597,6 +750,7 @@ impl SpaceAdapter for JsTestSpace {
     type ReadBack = NoReadBack;
     type List = CannotList;
     type Places = Answers;
+    type Earlier = Answers;
 
     fn space(&self) -> &str {
         JS_TEST_SPACE
@@ -616,7 +770,9 @@ impl SpaceAdapter for JsTestSpace {
         side: Side,
         asks: &SpaceAsks,
     ) -> Result<Noticed<SpaceReadings>, JsTestError> {
-        self.resolve_at(side, asks).await.map(Noticed::quiet)
+        self.resolve_at(side, asks, Holding::Reached)
+            .await
+            .map(Noticed::quiet)
     }
 
     async fn current(
@@ -624,7 +780,42 @@ impl SpaceAdapter for JsTestSpace {
         side: Side,
         name: &ArtifactName,
     ) -> Result<Option<Vec<u8>>, JsTestError> {
-        self.current_at(side, name).await
+        self.current_at(side, name, Holding::Reached).await
+    }
+}
+
+/// Version 1 of the interpretation, the text of a test call alone, is kept: the same
+/// finder, with nothing held.
+impl SpaceEarlier for JsTestSpace {
+    fn earlier(&self) -> NonEmptySet<InterpretationVersion> {
+        NonEmptySet::new(EARLIER, [])
+    }
+
+    /// Under version 1, each name as `resolve` answered it before version 2: the
+    /// text of its call alone. A version it does not keep (the dispatch asks none)
+    /// cannot tell, each name.
+    async fn resolve_earlier(
+        &self,
+        version: InterpretationVersion,
+        side: Side,
+        asks: &SpaceAsks,
+    ) -> Result<Noticed<SpaceReadings>, JsTestError> {
+        if version != EARLIER {
+            self.state.reads(side)?;
+            let why = reason(format!(
+                "the space {JS_TEST_SPACE} keeps version {} of its interpretation and no other earlier one, so it cannot read version {}",
+                EARLIER.get(),
+                version.get()
+            ))?;
+            let mut readings = SpaceReadings::new();
+            for name in asks.keys() {
+                readings.insert(name.clone(), ArtifactReading::cannot_tell(why.clone()));
+            }
+            return Ok(Noticed::quiet(readings));
+        }
+        self.resolve_at(side, asks, Holding::Own)
+            .await
+            .map(Noticed::quiet)
     }
 }
 
@@ -639,8 +830,8 @@ impl NamePrefixes for JsTestSpace {
 }
 
 impl NamePlaces for JsTestSpace {
-    /// A test lives in the files of the file its name writes before `::`, whole: the
-    /// module page, "Where a name lives".
+    /// A test lives, whole, in the files of its own file and of each file whose
+    /// tokens or bytes it holds: the module page, "Where a name lives".
     async fn places(
         &self,
         side: Side,
@@ -648,14 +839,29 @@ impl NamePlaces for JsTestSpace {
     ) -> Result<BTreeMap<ArtifactName, Placement>, JsTestError> {
         self.state.reads(side)?;
         let mut placed = BTreeMap::new();
+        let mut by_file: BTreeMap<RelPath, Vec<(&ArtifactName, Wanted)>> = BTreeMap::new();
         for name in names {
-            let placement = match TestName::parse(name.as_str()) {
-                Ok(test) => file::placed_only(&self.state, side, &test.file)
-                    .await
-                    .map_err(JsTestError::Reason)?,
-                Err(why) => Placement::Unplaced(reason(why.reason())?),
-            };
-            placed.insert(name.clone(), placement);
+            match TestName::parse(name.as_str()) {
+                Ok(test) => by_file
+                    .entry(test.file)
+                    .or_default()
+                    .push((name, test.wanted)),
+                Err(why) => {
+                    placed.insert(name.clone(), Placement::Unplaced(reason(why.reason())?));
+                }
+            }
+        }
+        // One reader for the ask: a file the walks of two tests reach is read once.
+        let mut sources = Sources::for_ask(&self.state, side, self.max_file);
+        for (path, tests) in by_file {
+            let wanted: Vec<Wanted> = tests.iter().map(|(_, w)| w.clone()).collect();
+            let told = self
+                .read_in(&mut sources, side, &path, wanted, Holding::Reached)
+                .await;
+            for ((name, _), told) in tests.into_iter().zip(told) {
+                let placement = self.placed(side, &path, &told.files).await?;
+                placed.insert(name.clone(), placement);
+            }
         }
         Ok(placed)
     }
@@ -714,6 +920,16 @@ enum Untellable {
     MayBeMade { path: RelPath, by: String },
     #[error("the reading of {path} stopped: {why}")]
     Stopped { path: RelPath, why: String },
+    #[error("{path}, which the test holds, cannot be read: {why}")]
+    Held { path: RelPath, why: String },
+    #[error(
+        "the walk of what the test holds goes past {path}: past the most files, or bytes of them, the walk of one test reads, so what it holds cannot be told"
+    )]
+    HeldPastBound { path: RelPath },
+    #[error(
+        "{path} loads a module by a name that is not a literal (at {at}), so what the test holds cannot be told"
+    )]
+    Dynamic { path: RelPath, at: String },
 }
 
 /// A line and a column (in characters) of a file, from 1.
@@ -754,20 +970,28 @@ impl JsTestSpace {
 
     /// For each name, as the project is ([`Side::After`]): not a name, the hash of the
     /// test's text under each comparison asked, absent, or cannot tell (with why).
-    /// Every name asked about has an answer; each file is read, lexed and indexed once.
+    /// Every name asked about has an answer; each file of tests is read, lexed and
+    /// indexed once, and each file a test holds is read once for the ask.
     pub async fn resolve(&self, asks: &SpaceAsks) -> Result<SpaceReadings, JsTestError> {
-        self.resolve_at(Side::After, asks).await
+        self.resolve_at(Side::After, asks, Holding::Reached).await
     }
 
     /// The text of a test as the project is ([`Side::After`], what is compared), or
     /// none when the name is none, or the test is not there or cannot be told.
     pub async fn current(&self, name: &ArtifactName) -> Result<Option<Vec<u8>>, JsTestError> {
-        self.current_at(Side::After, name).await
+        self.current_at(Side::After, name, Holding::Reached).await
     }
 
-    /// [`resolve`](Self::resolve), at `side`.
-    async fn resolve_at(&self, side: Side, asks: &SpaceAsks) -> Result<SpaceReadings, JsTestError> {
+    /// [`resolve`](Self::resolve), at `side`, under the version `holding` says.
+    async fn resolve_at(
+        &self,
+        side: Side,
+        asks: &SpaceAsks,
+        holding: Holding,
+    ) -> Result<SpaceReadings, JsTestError> {
         self.state.reads(side)?;
+        // One reader for the ask: a file the walks of two tests reach is read once.
+        let mut sources = Sources::for_ask(&self.state, side, self.max_file);
         let mut readings = SpaceReadings::new();
         let mut by_file: BTreeMap<RelPath, Vec<Asked<'_>>> = BTreeMap::new();
         for (name, comparisons) in asks {
@@ -788,7 +1012,12 @@ impl JsTestSpace {
         }
         for (path, tests) in by_file {
             let wanted: Vec<Wanted> = tests.iter().map(|(_, _, t)| t.wanted.clone()).collect();
-            let found = self.find_in(side, &path, wanted).await;
+            let found: Vec<Found> = self
+                .read_in(&mut sources, side, &path, wanted, holding)
+                .await
+                .into_iter()
+                .map(|told| told.found)
+                .collect();
             // The texts may be as large as the file: large ones are hashed on a
             // blocking thread.
             let asked: Vec<BTreeSet<Comparison>> =
@@ -835,26 +1064,74 @@ impl JsTestSpace {
         Ok(readings)
     }
 
-    /// [`current`](Self::current), at `side`.
+    /// [`current`](Self::current), at `side`, under the version `holding` says.
     async fn current_at(
         &self,
         side: Side,
         name: &ArtifactName,
+        holding: Holding,
     ) -> Result<Option<Vec<u8>>, JsTestError> {
         self.state.reads(side)?;
         let Ok(test) = TestName::parse(name.as_str()) else {
             return Ok(None);
         };
-        let found = self.find_in(side, &test.file, vec![test.wanted]).await;
-        Ok(match found.into_iter().next() {
+        let mut sources = Sources::for_ask(&self.state, side, self.max_file);
+        let told = self
+            .read_in(&mut sources, side, &test.file, vec![test.wanted], holding)
+            .await;
+        Ok(match told.into_iter().next().map(|told| told.found) {
             Some(Found::Text(text)) => Some(text.into_bytes()),
             Some(Found::Absent | Found::CannotTell(_)) | None => None,
         })
     }
 
-    /// What each of `wanted` comes to in the file at `path`, in their order.
-    async fn find_in(&self, side: Side, path: &RelPath, wanted: Vec<Wanted>) -> Vec<Found> {
-        let every = |found: Found| vec![found; wanted.len()];
+    /// Where a test of the file at `path` whose text was read from `files` lives: the
+    /// files of each, as the space `file` places a path; nowhere, with why, when one
+    /// of them is.
+    async fn placed(
+        &self,
+        side: Side,
+        path: &RelPath,
+        files: &BTreeSet<RelPath>,
+    ) -> Result<Placement, JsTestError> {
+        let mut placed = BTreeSet::new();
+        // Its own file first: a test whose own file is placed nowhere is so for the
+        // reason of its own file.
+        let others = files.iter().filter(|held| *held != path);
+        for at in std::iter::once(path).chain(others) {
+            match file::placed_only(&self.state, side, at)
+                .await
+                .map_err(JsTestError::Reason)?
+            {
+                Placement::Only(paths) => placed.extend(paths.iter().cloned()),
+                other @ (Placement::Partly(_) | Placement::Unplaced(_)) => return Ok(other),
+            }
+        }
+        match NonEmptySet::from_set(placed) {
+            Ok(files) => Ok(Placement::Only(files)),
+            // Its own file is among them, so there is one.
+            Err(_) => file::placed_only(&self.state, side, path)
+                .await
+                .map_err(JsTestError::Reason),
+        }
+    }
+
+    /// What each of `wanted` comes to in the file at `path`, in their order, under the
+    /// version `holding` says, and the files its text was read from. The file is read
+    /// as the space `file` reads one; the files a test holds are read by `sources`,
+    /// the walk of each test held to its own bounds.
+    async fn read_in(
+        &self,
+        sources: &mut Sources<'_>,
+        side: Side,
+        path: &RelPath,
+        wanted: Vec<Wanted>,
+        holding: Holding,
+    ) -> Vec<Told> {
+        let count = wanted.len();
+        let every = |found: Found| -> Vec<Told> {
+            (0..count).map(|_| Told::of(path, found.clone())).collect()
+        };
         let untold = |why: Untellable| every(Found::CannotTell(why));
         let bytes = match file::read_within(&self.state, side, path, self.max_file).await {
             Ok(Bounded::Bytes(bytes)) => bytes,
@@ -879,24 +1156,71 @@ impl JsTestSpace {
                 });
             }
         };
-        let count = wanted.len();
         let at = path.clone();
-        match tokio::task::spawn_blocking(move || look_up(&at, bytes, &wanted)).await {
-            Ok(found) => found,
-            Err(e) => vec![
-                Found::CannotTell(Untellable::Stopped {
+        let looked = match tokio::task::spawn_blocking(move || {
+            look_up(&at, bytes, &wanted, holding)
+        })
+        .await
+        {
+            Ok(looked) => looked,
+            Err(e) => {
+                return untold(Untellable::Stopped {
                     path: path.clone(),
                     why: e.to_string(),
                 });
-                count
-            ],
+            }
+        };
+        let mut told = Vec::with_capacity(count);
+        for looked in looked {
+            told.push(match looked {
+                Looked::Found(found) => Told::of(path, found),
+                // The walk of each test, to its end, within its own bounds.
+                Looked::Holding(first) => match hold(sources, *first, held::resume).await {
+                    Settled::Done(held) => held,
+                    Settled::Stopped(why) => Told::untold(
+                        path,
+                        Untellable::Stopped {
+                            path: path.clone(),
+                            why,
+                        },
+                    ),
+                    // An ask holds no bound of bytes in all: never taken.
+                    Settled::PastListingBytes => {
+                        Told::untold(path, Untellable::HeldPastBound { path: path.clone() })
+                    }
+                },
+            });
         }
+        told
     }
 }
 
 /// The domain's reason of a text this adapter wrote.
 fn reason(why: String) -> Result<NonBlank, JsTestError> {
     NonBlank::new(why).map_err(JsTestError::Reason)
+}
+
+/// What a name comes to in its file, and the files its text was read from: its own
+/// file, and, for a test found, each file whose tokens or bytes it holds.
+#[derive(Debug, Clone)]
+struct Told {
+    found: Found,
+    files: BTreeSet<RelPath>,
+}
+
+impl Told {
+    /// `found`, read from the file at `own` alone.
+    fn of(own: &RelPath, found: Found) -> Self {
+        Self {
+            found,
+            files: BTreeSet::from([own.clone()]),
+        }
+    }
+
+    /// Cannot tell, for `why`, read from the file at `own` alone.
+    fn untold(own: &RelPath, why: Untellable) -> Self {
+        Self::of(own, Found::CannotTell(why))
+    }
 }
 
 /// A name of the space, read.
@@ -1145,18 +1469,39 @@ enum Found {
     CannotTell(Untellable),
 }
 
-/// What each of `wanted` comes to in the bytes of the file at `path`: the file is
-/// read as text, lexed once and indexed once; then each name is found in the index,
-/// and the places of what the reasons name are found in one pass over the text.
-fn look_up(path: &RelPath, bytes: Vec<u8>, wanted: &[Wanted]) -> Vec<Found> {
-    let every = |why: Untellable| vec![Found::CannotTell(why); wanted.len()];
+/// What a name comes to in its own file: its answer, or, for a test found while
+/// holding, the first step of the walk of what it holds.
+enum Looked {
+    Found(Found),
+    Holding(Box<Step<held::Walk>>),
+}
+
+/// Whether the file at `path` may hold JSX, by its ending.
+fn may_hold_jsx(path: &RelPath) -> bool {
+    !NO_JSX.iter().any(|e| path.as_str().ends_with(e))
+}
+
+/// What each of `wanted` comes to in the bytes of the file at `path`, under the
+/// version `holding` says: the file is read as text, lexed once and indexed once; then
+/// each name is found in the index, and the places of what the reasons name are found
+/// in one pass over the text. A test found while holding is the first step of the
+/// walk of what it holds, the file lexed once for every test of it.
+fn look_up(path: &RelPath, bytes: Vec<u8>, wanted: &[Wanted], holding: Holding) -> Vec<Looked> {
+    let every = |why: Untellable| -> Vec<Looked> {
+        wanted
+            .iter()
+            .map(|_| Looked::Found(Found::CannotTell(why.clone())))
+            .collect()
+    };
     let Ok(text) = String::from_utf8(bytes) else {
         return every(Untellable::NotUtf8(path.clone()));
     };
-    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
-    let jsx = !NO_JSX.iter().any(|e| path.as_str().ends_with(e));
-    let lexed = match Lexer::run(text, jsx) {
-        Ok(lexed) => lexed,
+    let text = match text.strip_prefix('\u{feff}').map(str::to_owned) {
+        Some(rest) => rest,
+        None => text,
+    };
+    let tokens = match Lexer::run(&text, may_hold_jsx(path)) {
+        Ok(lexed) => lexed.t.into_owned(),
         Err(LexError::TooDeep) => {
             return every(Untellable::TooDeep {
                 path: path.clone(),
@@ -1164,7 +1509,7 @@ fn look_up(path: &RelPath, bytes: Vec<u8>, wanted: &[Wanted]) -> Vec<Found> {
             });
         }
         Err(LexError::Fault { fault, at }) => {
-            let at = places(text, &[at])
+            let at = places(&text, &[at])
                 .first()
                 .copied()
                 .unwrap_or(Place { line: 1, column: 1 });
@@ -1175,6 +1520,12 @@ fn look_up(path: &RelPath, bytes: Vec<u8>, wanted: &[Wanted]) -> Vec<Found> {
             });
         }
     };
+    let file = Arc::new(LexedFile {
+        src: text,
+        t: tokens,
+    });
+    let lexed = file.lexed();
+    let text = file.src.as_str();
     let levels = lexed.index();
     let outcomes: Vec<Outcome> = wanted.iter().map(|w| find(&levels, w)).collect();
     let mut offsets: Vec<usize> = outcomes
@@ -1194,21 +1545,30 @@ fn look_up(path: &RelPath, bytes: Vec<u8>, wanted: &[Wanted]) -> Vec<Found> {
             .ok()
             .and_then(|k| at.get(k).copied())
     };
+    // The units of the file, made once for every test of it that is held.
+    let found = outcomes.iter().any(|o| matches!(o, Outcome::Calls(_)));
+    let mut units = (holding == Holding::Reached && found).then(|| held::Own::of(&levels));
     outcomes
         .into_iter()
         .map(|outcome| match outcome {
-            Outcome::Calls(calls) => Found::Text(
-                calls
+            Outcome::Calls(calls) => {
+                let own = calls
                     .iter()
                     .map(|(start, close)| lexed.print(wide(*start), wide(*close)))
                     .collect::<Vec<_>>()
-                    .join("\n"),
-            ),
-            Outcome::Absent => Found::Absent,
-            Outcome::MayBeMade(shown) => Found::CannotTell(Untellable::MayBeMade {
+                    .join("\n");
+                match units.as_mut() {
+                    Some(units) => {
+                        Looked::Holding(Box::new(held::start(path, &file, units, &calls, own)))
+                    }
+                    None => Looked::Found(Found::Text(own)),
+                }
+            }
+            Outcome::Absent => Looked::Found(Found::Absent),
+            Outcome::MayBeMade(shown) => Looked::Found(Found::CannotTell(Untellable::MayBeMade {
                 path: path.clone(),
                 by: shown.say(&lexed, &place_of),
-            }),
+            })),
         })
         .collect()
 }
@@ -1321,7 +1681,7 @@ struct Token {
 }
 
 /// The tokens of a file, and the partners of the heads of its templates.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 struct Tokens {
     t: Vec<Token>,
     /// Each head of a template (by its index) and its tail, in the order of the
@@ -1514,7 +1874,10 @@ impl<'a> Lexer<'a> {
         };
         match unclosed {
             Some((what, open)) => Err(fault(what, lexer.out.start(open))),
-            None => Ok(Lexed { src, t: lexer.out }),
+            None => Ok(Lexed {
+                src,
+                t: Cow::Owned(lexer.out),
+            }),
         }
     }
 
@@ -2238,7 +2601,8 @@ enum Child {
 }
 
 /// One level, indexed: its `describe`s and tests by title, and what on it may make
-/// a `describe` (by [`Role::slot`]) or a test, and its calls of helpers.
+/// a `describe` (by [`Role::slot`]) or a test, and its calls of helpers; and, for
+/// what a test holds, its units and the level it is in.
 #[derive(Debug, Default)]
 struct Level {
     describes: HashMap<String, Vec<Child>>,
@@ -2246,6 +2610,24 @@ struct Level {
     tests: HashMap<String, Vec<(u32, u32)>>,
     roles: [Seen; 2],
     helpers: Seen,
+    /// Each call on it that is a unit of its own, in the order of the file.
+    units: Vec<Unit>,
+    /// The level it is in: none for the top.
+    parent: Option<usize>,
+}
+
+/// A call of a level that is a unit of its own: a test call, or a `describe` call
+/// (`.each` of either among them), what a test that is not it cuts of the file.
+#[derive(Debug, Clone, Copy)]
+struct Unit {
+    role: Role,
+    /// The token its callee starts at.
+    start: u32,
+    /// One past its last token: its closing `)`, or the `;` after it.
+    end: u32,
+    /// The level of its body, for a `describe` with a literal title whose callback
+    /// has one.
+    body: Option<usize>,
 }
 
 /// What may make a test on the way of a name: the first [`SHOWN`], and how many
@@ -2404,16 +2786,37 @@ struct Chain {
     callee: String,
 }
 
-/// The levels left to index, by their id and their tokens, and the next id.
+/// The levels left to index, by their id and their tokens, and the next id; the
+/// level being indexed, and the level each level found is in.
 struct Queue {
     next_id: usize,
     work: Vec<(usize, usize, usize)>,
+    at: usize,
+    parents: Vec<(usize, usize)>,
 }
 
-/// A file lexed: its source and its tokens.
+/// A file lexed: its source and its tokens, its own or a [`LexedFile`]'s.
 struct Lexed<'a> {
     src: &'a str,
+    t: Cow<'a, Tokens>,
+}
+
+/// A file lexed that keeps its source: what the text of a test is printed from when
+/// the walk of what it holds ends, the test's own file shared by every test of it.
+#[derive(Debug)]
+struct LexedFile {
+    src: String,
     t: Tokens,
+}
+
+impl LexedFile {
+    /// The file, to read.
+    fn lexed(&self) -> Lexed<'_> {
+        Lexed {
+            src: &self.src,
+            t: Cow::Borrowed(&self.t),
+        }
+    }
 }
 
 impl Lexed<'_> {
@@ -2470,6 +2873,35 @@ impl Lexed<'_> {
                 out.push(if kept { '\n' } else { ' ' });
             }
             out.push_str(self.text(k));
+        }
+        out
+    }
+
+    /// The text of the tokens of `ranges` (apart from one another, in the order of
+    /// their positions), printed as one run by the rule of [`print`](Self::print):
+    /// before each token but the first, one space, or a line end where one changes
+    /// what the code does, judged against the token printed before it. So the border
+    /// of two ranges is printed as two tokens of one range are, the tokens between
+    /// them standing for no line end but those they hold; inside a range, it prints
+    /// what `print` prints.
+    fn print_ranges(&self, ranges: &[TokenRange]) -> String {
+        let mut out = String::new();
+        let mut before: Option<usize> = None;
+        for range in ranges {
+            for k in range.start..range.end.min(self.t.len()) {
+                if let Some(p) = before {
+                    let line = (p + 1..=k).any(|j| self.t.line_before(j));
+                    let kept = line
+                        && ((self.kind(p) == Some(Tk::Ident)
+                            && !self.after_dot(p)
+                            && RESTRICTED.contains(&self.text(p)))
+                            || self.is_punct(k, "++")
+                            || self.is_punct(k, "--"));
+                    out.push(if kept { '\n' } else { ' ' });
+                }
+                out.push_str(self.text(k));
+                before = Some(k);
+            }
         }
         out
     }
@@ -2927,16 +3359,34 @@ impl Lexed<'_> {
         let mut queue = Queue {
             next_id: 1,
             work: vec![(0, 0, self.t.len())],
+            at: 0,
+            parents: Vec::new(),
         };
         while let Some((id, lo, hi)) = queue.work.pop() {
             let mut level = Level::default();
+            queue.at = id;
             self.scan(lo, hi, &mut level, &mut queue);
             levels.resize_with(queue.next_id.max(levels.len()), Level::default);
             if let Some(slot) = levels.get_mut(id) {
                 *slot = level;
             }
         }
+        for (id, parent) in queue.parents {
+            if let Some(level) = levels.get_mut(id) {
+                level.parent = Some(parent);
+            }
+        }
         levels
+    }
+
+    /// The token after a unit whose last token is at `last`: past the `;` after it,
+    /// when one is.
+    fn past_unit(&self, last: usize) -> usize {
+        if self.is_punct(last + 1, ";") {
+            last + 2
+        } else {
+            last + 1
+        }
     }
 
     /// Indexes the level of tokens `lo..hi` into `level`, with the blocks of its
@@ -2987,6 +3437,14 @@ impl Lexed<'_> {
         }
         if let Some((call, end)) = self.test_call(i) {
             let at = narrow(i);
+            // A test call or a `describe` call is a unit, with the `;` after it; an
+            // annotation, and a call not read (its type arguments too long), are not.
+            let unit = match &call {
+                Call::Made { role, close, .. } => Some((*role, self.past_unit(*close))),
+                Call::Each(role) => Some((*role, self.past_unit(end.saturating_sub(1)))),
+                Call::Harmless | Call::TooLong(_) => None,
+            };
+            let mut body_level = None;
             match call {
                 Call::Made {
                     role, title: None, ..
@@ -3014,6 +3472,8 @@ impl Lexed<'_> {
                         let id = queue.next_id;
                         queue.next_id += 1;
                         queue.work.push((id, brace + 1, self.t.partner(brace)));
+                        queue.parents.push((id, queue.at));
+                        body_level = Some(id);
                         level
                             .describes
                             .entry(title)
@@ -3036,6 +3496,14 @@ impl Lexed<'_> {
                     at,
                 }),
                 Call::Harmless => {}
+            }
+            if let Some((role, past)) = unit {
+                level.units.push(Unit {
+                    role,
+                    start: at,
+                    end: narrow(past),
+                    body: body_level,
+                });
             }
             return end;
         }
@@ -3070,12 +3538,13 @@ mod tests {
     use std::path::Path;
 
     use sha2::{Digest, Sha256};
-    use whyshelf_core::domain::shelf::artifact::{ArtifactState, NamePrefix, Untold};
+    use whyshelf_core::domain::shelf::artifact::{ArtifactState, LinePrefix, NamePrefix, Untold};
 
     use whyshelf_core::domain::nonempty::NonEmptySet;
 
     use super::super::conformance;
     use super::super::file::ScanLimits;
+    use super::super::test_held::MAX_HELD_FETCHES;
     use super::*;
 
     fn n(text: &str) -> ArtifactName {
@@ -3185,6 +3654,33 @@ mod tests {
                 n("src/a.test.ts::group::inner"),
                 n("src/a.test.ts::suite::inner"),
             ));
+            // The walk of what one test holds has a bound of its own: a chain of helper
+            // modules one past it, which a test reaches from its first, and two tests
+            // that reach its last three, one named before that test and one after it.
+            let chain = MAX_HELD_FETCHES + 1;
+            for i in 0..chain {
+                let next = if i + 1 < chain {
+                    format!("import \"./f{}\";\n", i + 1)
+                } else {
+                    String::new()
+                };
+                write(
+                    &root,
+                    &format!("src/testing/f{i}.ts"),
+                    &format!("{next}export const f{i} = {i};\n"),
+                )
+                .await;
+            }
+            let loads = |first: usize| {
+                format!("import \"../testing/f{first}\";\ntest(\"t\", () => {{}});\n")
+            };
+            write(&root, "src/held/a.test.ts", &loads(chain - 3)).await;
+            write(&root, "src/held/b.test.ts", &loads(0)).await;
+            write(&root, "src/held/c.test.ts", &loads(chain - 3)).await;
+            tree.held = Some(conformance::HeldCase {
+                past: n("src/held/b.test.ts::t"),
+                beside: vec![n("src/held/a.test.ts::t"), n("src/held/c.test.ts::t")],
+            });
             #[cfg(unix)]
             {
                 use std::os::unix::fs::PermissionsExt;
@@ -3269,7 +3765,7 @@ mod tests {
     }
 
     /// What the test of `titles` (the describes, then the test) comes to in the
-    /// source `text` of a file at `file`.
+    /// source `text` of a file at `file`: the text of its call alone (version 1).
     fn in_file(file: &str, text: &str, titles: &[&str]) -> Found {
         let (test, describes) = titles.split_last().unwrap();
         let wanted = [Wanted {
@@ -3277,7 +3773,73 @@ mod tests {
             test: (*test).to_owned(),
         }];
         let path: RelPath = file.parse().unwrap();
-        look_up(&path, text.as_bytes().to_vec(), &wanted).remove(0)
+        match look_up(&path, text.as_bytes().to_vec(), &wanted, Holding::Own).remove(0) {
+            Looked::Found(found) => found,
+            Looked::Holding(_) => panic!("{titles:?}: nothing is held under version 1"),
+        }
+    }
+
+    /// The text of the test call of `name` under version 1 (what is held left out),
+    /// as the project at `root` is.
+    async fn own_text(root: &Path, name: &str) -> Option<String> {
+        JsTestSpace::new(root.to_path_buf())
+            .current_at(Side::After, &n(name), Holding::Own)
+            .await
+            .unwrap()
+            .map(|b| String::from_utf8(b).unwrap())
+    }
+
+    /// The frames of a text that holds more than its call, each as its mark (`@`,
+    /// `=`, `!`), its path, and what it carries (the text, the hex, or nothing), read
+    /// by the lengths they carry.
+    fn frames(text: &str) -> Vec<(char, String, String)> {
+        let mut out = Vec::new();
+        let mut rest = text;
+        while !rest.is_empty() {
+            let mark = rest[..3]
+                .chars()
+                .nth(1)
+                .unwrap_or_else(|| panic!("{rest:?}"));
+            let (count, after) = rest[3..].split_once(' ').unwrap();
+            let path_len: usize = count.parse().unwrap();
+            match mark {
+                '@' => {
+                    let (count, after) = after.split_once(' ').unwrap();
+                    let text_len: usize = count.parse().unwrap();
+                    let path = &after[..path_len];
+                    assert_eq!(&after[path_len..=path_len], "\n", "{rest:?}");
+                    let body = &after[path_len + 1..path_len + 1 + text_len];
+                    out.push(('@', path.to_owned(), body.to_owned()));
+                    rest = &after[path_len + 1 + text_len..];
+                }
+                '=' => {
+                    let path = &after[..path_len];
+                    let hex = &after[path_len + 1..path_len + 65];
+                    out.push(('=', path.to_owned(), hex.to_owned()));
+                    rest = &after[path_len + 66..];
+                }
+                '!' => {
+                    let path = &after[..path_len];
+                    out.push(('!', path.to_owned(), String::new()));
+                    rest = &after[path_len + 1..];
+                }
+                other => panic!("no frame starts with {other:?}: {rest:?}"),
+            }
+        }
+        out
+    }
+
+    /// The marks and paths of the frames of `text`.
+    fn framed(text: &str) -> Vec<(char, String)> {
+        frames(text)
+            .into_iter()
+            .map(|(mark, path, _)| (mark, path))
+            .collect()
+    }
+
+    /// The mark and path of a frame, as [`framed`] gives it.
+    fn f(mark: char, path: &str) -> (char, String) {
+        (mark, path.to_owned())
     }
 
     /// The same, in a `.test.ts` file.
@@ -3419,133 +3981,398 @@ test('a \\ b', () => {});
             .collect()
     }
 
+    /// What a golden row expects a fixture to be extracted as: the SHA-256 of the
+    /// text, or the text itself, which the test hashes and compares, so that a change
+    /// is shown as text.
+    enum Expected {
+        Sha(&'static str),
+        Text(&'static str),
+        /// A text that holds a file by its bytes: `before`, the lower-hex SHA-256 the
+        /// test makes of `bytes` (what it writes the file with), then `after`. Every
+        /// other byte of it is a literal.
+        TextSha {
+            before: &'static str,
+            bytes: &'static str,
+            after: &'static str,
+        },
+    }
+
+    /// The bytes of the fixture a golden row holds by its bytes.
+    const N_JSON: &str = "{\"n\": 1}\n";
+
+    impl Expected {
+        /// The text a row of text expects; none for a row of a hash.
+        fn text(&self) -> Option<String> {
+            match self {
+                Self::Sha(_) => None,
+                Self::Text(text) => Some((*text).to_owned()),
+                Self::TextSha {
+                    before,
+                    bytes,
+                    after,
+                } => Some(format!("{before}{}{after}", sha256_hex(bytes.as_bytes()))),
+            }
+        }
+    }
+
     /// What the space extracted of each fixture, by the version of
-    /// [`INTERPRETATION`] it was fixed at, `(version, fixture, sha256)`. Append only:
-    /// a row of a past version is kept, and a change adds the rows of a new version.
-    const EXTRACTED: &[(u32, &str, &str)] = &[
+    /// [`INTERPRETATION`] it was fixed at, `(version, fixture, expected)`. Append
+    /// only: a row of a past version is kept, and a change adds the rows of a new
+    /// version. The rows of version 1 are checked against version 1 as the space
+    /// keeps it ([`EARLIER`], what `resolve_earlier` reads), on every run.
+    const EXTRACTED: &[(u32, &str, Expected)] = &[
         (
             1,
             "tests/basket.test.ts::basket::adds an item",
-            "30a247a80462546bbb7d26d82378a6dbe571822b871e8cbc33ee6dcdcfe8b454",
+            Expected::Sha("30a247a80462546bbb7d26d82378a6dbe571822b871e8cbc33ee6dcdcfe8b454"),
         ),
         (
             1,
             "tests/basket.test.ts::basket::keeps the order",
-            "653681d48238ca6ee1ed8a9f3b8ebb2f266c350e287a02b4daecbac424fa59e2",
+            Expected::Sha("653681d48238ca6ee1ed8a9f3b8ebb2f266c350e287a02b4daecbac424fa59e2"),
         ),
         (
             1,
             "tests/basket.test.ts::basket::nested::is skipped",
-            "c1309c7c99d1481c7b87b30b4f2ecbaa539beb6c7067def7184f310487ae6a1a",
+            Expected::Sha("c1309c7c99d1481c7b87b30b4f2ecbaa539beb6c7067def7184f310487ae6a1a"),
         ),
         (
             1,
             "tests/basket.test.ts::basket::nested::runs at once",
-            "8f7a743974532df30125e2a9822852d27696c98b2ebd7fed9a1846f2a9dbb56b",
+            Expected::Sha("8f7a743974532df30125e2a9822852d27696c98b2ebd7fed9a1846f2a9dbb56b"),
         ),
         (
             1,
             "tests/basket.test.ts::basket::nested::unless on CI",
-            "9d28d553013b826108f6c6c36b86f78c926a5e193988eab8dab05bd521915105",
+            Expected::Sha("9d28d553013b826108f6c6c36b86f78c926a5e193988eab8dab05bd521915105"),
         ),
         (
             1,
             "tests/basket.test.ts::basket::nested::only when run",
-            "d6d51b6d06a27250ff7cee7bd9dcdc23a6e0c310e3e8459a273e5f4180792b28",
+            Expected::Sha("d6d51b6d06a27250ff7cee7bd9dcdc23a6e0c310e3e8459a273e5f4180792b28"),
         ),
         (
             1,
             "tests/basket.test.ts::basket::nested::is to do",
-            "b7216d4d9d1009a5b87cd0a816866b409000883d83f7c6397e8f2f75daf55e16",
+            Expected::Sha("b7216d4d9d1009a5b87cd0a816866b409000883d83f7c6397e8f2f75daf55e16"),
         ),
         (
             1,
             "tests/basket.test.ts::Cart A B \"q\"",
-            "2cbd4697911b89ebe2f63baa2c90c695b1878557fe511a6babd303e530ba6a3d",
+            Expected::Sha("2cbd4697911b89ebe2f63baa2c90c695b1878557fe511a6babd303e530ba6a3d"),
         ),
         (
             1,
             "tests/basket.test.ts::a \\\\ b",
-            "a425b9bd8c1d20f61af7ddf5caa773582f3730ce1c06ef9a316fe6654d6919e8",
+            Expected::Sha("a425b9bd8c1d20f61af7ddf5caa773582f3730ce1c06ef9a316fe6654d6919e8"),
         ),
         (
             1,
             "src/a.test.ts::one",
-            "00660ece56c2222c4134d03c65b34a8c66dae4c1cce3feec33395d49f9074c1d",
+            Expected::Sha("00660ece56c2222c4134d03c65b34a8c66dae4c1cce3feec33395d49f9074c1d"),
         ),
         (
             1,
             "src/a.test.ts::group::inner",
-            "cca2a0ed14bdcf7fe1c9ebbaee2872917ae697d05eab68a9c8405d0cb314d6e4",
+            Expected::Sha("cca2a0ed14bdcf7fe1c9ebbaee2872917ae697d05eab68a9c8405d0cb314d6e4"),
         ),
         (
             1,
             "src/a.test.ts::twin",
-            "516c5adedd12cf70356649035f8625313d695055a5a1c510297388c2721a92d3",
+            Expected::Sha("516c5adedd12cf70356649035f8625313d695055a5a1c510297388c2721a92d3"),
         ),
         (
             1,
             "src/a.test.ts::a:b",
-            "203ae48216bbf0e8c992859966ed92e7f78e00b1247cee4106262d18ea2a011c",
+            Expected::Sha("203ae48216bbf0e8c992859966ed92e7f78e00b1247cee4106262d18ea2a011c"),
         ),
         (
             1,
             "twins.test.ts::a",
-            "040bd5d33dff5d648da40f12e6ade2f2795529dc1b0765fbb62404fdc0887e62",
+            Expected::Sha("040bd5d33dff5d648da40f12e6ade2f2795529dc1b0765fbb62404fdc0887e62"),
         ),
         (
             1,
             "lines.test.ts::t",
-            "ce4c69d74c822ab10657b36d93868e4a287c98caf470e1f8508ae7390ea273a8",
+            Expected::Sha("ce4c69d74c822ab10657b36d93868e4a287c98caf470e1f8508ae7390ea273a8"),
         ),
         (
             1,
             "t.test.tsx::x",
-            "d9ebd1821cdea9d06d699e05ef628bfa85f1cb3aa1addebd982473a1bb7be92a",
+            Expected::Sha("d9ebd1821cdea9d06d699e05ef628bfa85f1cb3aa1addebd982473a1bb7be92a"),
+        ),
+        (
+            1,
+            "hooks.test.ts::d::t",
+            Expected::Text("it ( \"t\" , ( ) => { } )"),
+        ),
+        (
+            1,
+            "same.test.ts::d::t",
+            Expected::Text("it ( \"t\" , ( ) => { 1 ; } )\nit ( \"t\" , ( ) => { 2 ; } )"),
+        ),
+        (
+            1,
+            "web/cart.test.ts::adds",
+            Expected::Text("it ( \"adds\" , ( ) => { total ( add ( two ) ) ; } )"),
+        ),
+        (
+            1,
+            "web/load.test.ts::loads",
+            Expected::Text("it ( \"loads\" , ( ) => { require ( \"./load.spec.js\" ) ; } )"),
+        ),
+        (
+            1,
+            "web/data.test.ts::reads",
+            Expected::Text("it ( \"reads\" , ( ) => { } )"),
+        ),
+        (
+            2,
+            "tests/basket.test.ts::basket::adds an item",
+            Expected::Text(concat!(
+                "#@ 20 73 tests/basket.test.ts\n",
+                "it ( \"adds an item\" , ( ) => { expect ( helper ( 1 ) ) . toBe ( 2 ) ; } )",
+                "#@ 20 187 tests/basket.test.ts\n",
+                "import { describe , it , test , expect , beforeEach } from \"vitest\" ; const helper = ( x : number ) => x + 1 ; describe ( \"basket\" , ( ) => { beforeEach ( ( ) => { reset ( ) ; } ) ; } ) ;",
+            )),
+        ),
+        (
+            2,
+            "tests/basket.test.ts::basket::keeps the order",
+            Expected::Text(concat!(
+                "#@ 20 114 tests/basket.test.ts\n",
+                "it . only ( 'keeps the order' , async ( ) => { expect ( [ 1 , 2 ] . map ( helper ) ) . toEqual ( [ 2 , 3 ] ) ; } )",
+                "#@ 20 187 tests/basket.test.ts\n",
+                "import { describe , it , test , expect , beforeEach } from \"vitest\" ; const helper = ( x : number ) => x + 1 ; describe ( \"basket\" , ( ) => { beforeEach ( ( ) => { reset ( ) ; } ) ; } ) ;",
+            )),
+        ),
+        (
+            2,
+            "tests/basket.test.ts::basket::nested::is skipped",
+            Expected::Text(concat!(
+                "#@ 20 41 tests/basket.test.ts\n",
+                "test . skip ( \"is skipped\" , ( ) => { } )",
+                "#@ 20 230 tests/basket.test.ts\n",
+                "import { describe , it , test , expect , beforeEach } from \"vitest\" ; const helper = ( x : number ) => x + 1 ; describe ( \"basket\" , ( ) => { beforeEach ( ( ) => { reset ( ) ; } ) ; describe ( `nested` , function ( ) { } ) ; } ) ;",
+            )),
+        ),
+        (
+            2,
+            "tests/basket.test.ts::basket::nested::runs at once",
+            Expected::Text(concat!(
+                "#@ 20 49 tests/basket.test.ts\n",
+                "test . concurrent ( \"runs at once\" , ( ) => { } )",
+                "#@ 20 230 tests/basket.test.ts\n",
+                "import { describe , it , test , expect , beforeEach } from \"vitest\" ; const helper = ( x : number ) => x + 1 ; describe ( \"basket\" , ( ) => { beforeEach ( ( ) => { reset ( ) ; } ) ; describe ( `nested` , function ( ) { } ) ; } ) ;",
+            )),
+        ),
+        (
+            2,
+            "tests/basket.test.ts::basket::nested::unless on CI",
+            Expected::Text(concat!(
+                "#@ 20 68 tests/basket.test.ts\n",
+                "test . skipIf ( process . env . CI ) ( \"unless on CI\" , ( ) => { } )",
+                "#@ 20 230 tests/basket.test.ts\n",
+                "import { describe , it , test , expect , beforeEach } from \"vitest\" ; const helper = ( x : number ) => x + 1 ; describe ( \"basket\" , ( ) => { beforeEach ( ( ) => { reset ( ) ; } ) ; describe ( `nested` , function ( ) { } ) ; } ) ;",
+            )),
+        ),
+        (
+            2,
+            "tests/basket.test.ts::basket::nested::only when run",
+            Expected::Text(concat!(
+                "#@ 20 65 tests/basket.test.ts\n",
+                "it . runIf ( true ) . concurrent ( \"only when run\" , ( ) => { } )",
+                "#@ 20 230 tests/basket.test.ts\n",
+                "import { describe , it , test , expect , beforeEach } from \"vitest\" ; const helper = ( x : number ) => x + 1 ; describe ( \"basket\" , ( ) => { beforeEach ( ( ) => { reset ( ) ; } ) ; describe ( `nested` , function ( ) { } ) ; } ) ;",
+            )),
+        ),
+        (
+            2,
+            "tests/basket.test.ts::basket::nested::is to do",
+            Expected::Text(concat!(
+                "#@ 20 24 tests/basket.test.ts\n",
+                "it . todo ( \"is to do\" )",
+                "#@ 20 230 tests/basket.test.ts\n",
+                "import { describe , it , test , expect , beforeEach } from \"vitest\" ; const helper = ( x : number ) => x + 1 ; describe ( \"basket\" , ( ) => { beforeEach ( ( ) => { reset ( ) ; } ) ; describe ( `nested` , function ( ) { } ) ; } ) ;",
+            )),
+        ),
+        (
+            2,
+            "tests/basket.test.ts::Cart A B \"q\"",
+            Expected::Text(concat!(
+                "#@ 20 85 tests/basket.test.ts\n",
+                "test ( \"Cart A \\x42 \\\"q\\\"\" , ( ) => { expect ( 1 / 2 / 3 ) . toBeLessThan ( 1 ) ; } )",
+                "#@ 20 110 tests/basket.test.ts\n",
+                "import { describe , it , test , expect , beforeEach } from \"vitest\" ; const helper = ( x : number ) => x + 1 ;",
+            )),
+        ),
+        (
+            2,
+            "tests/basket.test.ts::a \\\\ b",
+            Expected::Text(concat!(
+                "#@ 20 30 tests/basket.test.ts\n",
+                "test ( 'a \\\\ b' , ( ) => { } )",
+                "#@ 20 110 tests/basket.test.ts\n",
+                "import { describe , it , test , expect , beforeEach } from \"vitest\" ; const helper = ( x : number ) => x + 1 ;",
+            )),
+        ),
+        // Every token of the file is a test's: its own file holds no frame of context,
+        // and the text is the text of its call alone.
+        (
+            2,
+            "src/a.test.ts::one",
+            Expected::Text("test ( \"one\" , ( ) => { expect ( 1 ) . toBe ( 1 ) ; } )"),
+        ),
+        (
+            2,
+            "src/a.test.ts::group::inner",
+            Expected::Text(concat!(
+                "#@ 13 27 src/a.test.ts\n",
+                "it ( \"inner\" , ( ) => { } )",
+                "#@ 13 35 src/a.test.ts\n",
+                "describe ( \"group\" , ( ) => { } ) ;",
+            )),
+        ),
+        (
+            2,
+            "src/a.test.ts::twin",
+            Expected::Text("test ( \"twin\" , ( ) => { } )\ntest ( \"twin\" , ( ) => { } )"),
+        ),
+        (
+            2,
+            "src/a.test.ts::a:b",
+            Expected::Text("test ( \"a:b\" , ( ) => { } )"),
+        ),
+        (
+            2,
+            "twins.test.ts::a",
+            Expected::Text("test ( 'a' , ( ) => { 1 ; } )\ntest . skip ( 'a' , ( ) => { 2 ; } )"),
+        ),
+        (
+            2,
+            "lines.test.ts::t",
+            Expected::Text("it ( 't' , ( ) => { return\nv ; } )"),
+        ),
+        (
+            2,
+            "t.test.tsx::x",
+            Expected::Text(
+                "it ( 'x' , ( ) => { render ( < Wrap { ... props } / > ) ; expect ( a / b ) . toBe ( 1 ) ; } )",
+            ),
+        ),
+        // The hooks of the file and of the `describe` on the way; the `describe` off
+        // the way cut with its hook.
+        (
+            2,
+            "hooks.test.ts::d::t",
+            Expected::Text(concat!(
+                "#@ 13 23 hooks.test.ts\n",
+                "it ( \"t\" , ( ) => { } )",
+                "#@ 13 122 hooks.test.ts\n",
+                "const seed = 1 ; beforeEach ( ( ) => { seed ; } ) ; describe ( \"d\" , ( ) => { beforeEach ( ( ) => { open ( ) ; } ) ; } ) ;",
+            )),
+        ),
+        // Two `describe`s of one title that hold the test are both on its way; a third,
+        // which does not hold it, is cut.
+        (
+            2,
+            "same.test.ts::d::t",
+            Expected::Text(concat!(
+                "#@ 12 55 same.test.ts\n",
+                "it ( \"t\" , ( ) => { 1 ; } )\nit ( \"t\" , ( ) => { 2 ; } )",
+                "#@ 12 139 same.test.ts\n",
+                "describe ( \"d\" , ( ) => { beforeEach ( ( ) => { one ( ) ; } ) ; } ) ; describe ( \"d\" , ( ) => { beforeEach ( ( ) => { two ( ) ; } ) ; } ) ;",
+            )),
+        ),
+        // A constant of the file, a module of the test side, a package and a module
+        // tried (not held), the manual mock of a module mocked, and a path of the
+        // test side that holds no file; the frames of other files in the order of
+        // their paths.
+        (
+            2,
+            "web/cart.test.ts::adds",
+            Expected::Text(concat!(
+                "#@ 16 50 web/cart.test.ts\n",
+                "it ( \"adds\" , ( ) => { total ( add ( two ) ) ; } )",
+                "#@ 16 181 web/cart.test.ts\n",
+                "import { it } from \"vitest\" ; import { total } from \"./test-utils\" ; import { add } from \"../src/cart\" ; import \"./fixtures/later.css\" ; vi . mock ( \"../src/api\" ) ; const two = 2 ;",
+                "#@ 20 29 src/__mocks__/api.ts\n",
+                "export const get = ( ) => 0 ;",
+                "#! 22 web/fixtures/later.css\n",
+                "#@ 17 42 web/test-utils.ts\n",
+                "export const total = ( n : number ) => n ;",
+            )),
+        ),
+        // No context of its own file (every token is its test's), a file of the test
+        // side by the word `spec`.
+        (
+            2,
+            "web/load.test.ts::loads",
+            Expected::Text(concat!(
+                "#@ 16 58 web/load.test.ts\n",
+                "it ( \"loads\" , ( ) => { require ( \"./load.spec.js\" ) ; } )",
+                "#@ 16 22 web/load.spec.js\n",
+                "module . exports = 1 ;",
+            )),
+        ),
+        // A fixture of the test side that the space does not lex, held by its bytes.
+        (
+            2,
+            "web/data.test.ts::reads",
+            Expected::TextSha {
+                before: concat!(
+                    "#@ 16 27 web/data.test.ts\n",
+                    "it ( \"reads\" , ( ) => { } )",
+                    "#@ 16 28 web/data.test.ts\n",
+                    "import \"./fixtures/n.json\" ;",
+                    "#= 19 web/fixtures/n.json ",
+                ),
+                bytes: N_JSON,
+                after: "\n",
+            },
         ),
     ];
 
-    /// What each fixture is extracted as now, against the rows of [`EXTRACTED`]:
-    /// every mismatch, a row of each version up to the current one, and a row of
-    /// the current one for each fixture. A fixture of which nothing is extracted is
-    /// no fixture of what is extracted.
-    fn golden_wrongs(extracted: &[(&str, Option<Vec<u8>>)]) -> Vec<String> {
-        let current = INTERPRETATION.get();
+    /// What each fixture is extracted as under `version`, against the rows of
+    /// [`EXTRACTED`] of that version: every mismatch (a row of text shown as text), a
+    /// row of the version for each fixture, and a fixture for each row of it. A
+    /// fixture of which nothing is extracted is no fixture of what is extracted.
+    fn golden_wrongs(version: u32, extracted: &[(&str, Option<Vec<u8>>)]) -> Vec<String> {
         let mut wrong = Vec::new();
-        let mut now = Vec::new();
+        for (v, fixture, _) in EXTRACTED {
+            if *v == version && !extracted.iter().any(|(f, _)| f == fixture) {
+                wrong.push(format!(
+                    "a row of version {version} of {fixture:?}, no fixture"
+                ));
+            }
+        }
         for (fixture, bytes) in extracted {
-            match bytes {
-                Some(bytes) => now.push((*fixture, sha256_hex(bytes))),
-                None => wrong.push(format!("{fixture:?}: nothing is extracted of it")),
-            }
-        }
-        for version in 1..=current {
-            if !EXTRACTED.iter().any(|(v, _, _)| *v == version) {
-                wrong.push(format!("no row of version {version}: keep the old rows"));
-            }
-        }
-        for (version, fixture, _) in EXTRACTED {
-            if *version > current {
+            let Some(bytes) = bytes else {
                 wrong.push(format!(
-                    "a row of {fixture:?} of version {version}, past {current}"
+                    "{fixture:?}: nothing is extracted of it under version {version}"
                 ));
-            } else if *version == current && !now.iter().any(|(f, _)| f == fixture) {
-                wrong.push(format!(
-                    "a row of version {current} of {fixture:?}, no fixture"
-                ));
-            }
-        }
-        for (fixture, hex) in &now {
+                continue;
+            };
+            let now = String::from_utf8_lossy(bytes);
             let row = EXTRACTED
                 .iter()
-                .find(|(v, f, _)| *v == current && f == fixture);
+                .find(|(v, f, _)| *v == version && f == fixture);
             match row {
-                Some((_, _, expected)) if *expected == hex.as_str() => {}
-                Some((_, _, expected)) => wrong.push(format!(
-                    "{fixture:?} was {expected}, now: ({current}, {fixture:?}, {hex:?}),"
+                Some((_, _, Expected::Sha(sha))) if *sha == sha256_hex(bytes) => {}
+                Some((_, _, Expected::Sha(sha))) => wrong.push(format!(
+                    "{fixture:?} of version {version} was {sha}, now {} of the text {now:?}",
+                    sha256_hex(bytes)
                 )),
+                Some((_, _, expected @ (Expected::Text(_) | Expected::TextSha { .. }))) => {
+                    let text = expected.text().unwrap_or_default();
+                    if sha256_hex(text.as_bytes()) != sha256_hex(bytes) {
+                        wrong.push(format!(
+                            "{fixture:?} of version {version}:\n  was {text:?}\n  now {now:?}"
+                        ));
+                    }
+                }
                 None => wrong.push(format!(
-                    "{fixture:?} has no row, now: ({current}, {fixture:?}, {hex:?}),"
+                    "{fixture:?} has no row of version {version}, now: ({version}, {fixture:?}, Expected::Text({now:?})),"
                 )),
             }
         }
@@ -3556,8 +4383,13 @@ test('a \\ b', () => {});
     /// space left out; titles from strings and templates with their escapes; the
     /// aliases and modifiers of a callee (`it.only`, `test.skipIf(…)(…)`,
     /// `it.todo`); a `describe` nested; twins joined in the order of the file; a line
-    /// end kept where it changes what the code does; and JSX in a `.tsx` file. Each
-    /// fixture is the name asked.
+    /// end kept where it changes what the code does; and JSX in a `.tsx` file; and
+    /// what runs with a test: the hooks of the file and of a `describe` on its way,
+    /// two `describe`s of one title, a constant of the file, a module of the test
+    /// side, a package and a module tried, a manual mock, a path that holds no file,
+    /// and a file that holds no context of its own. Each fixture is the name asked.
+    /// Each is checked under the current version and under version 1, which the space
+    /// keeps.
     #[tokio::test]
     async fn what_the_js_test_space_extracts_is_fixed_for_its_interpretation() {
         let dir = tempfile::tempdir().unwrap();
@@ -3594,13 +4426,111 @@ test('a \\ b', () => {});
             "twins.test.ts::a",
             "lines.test.ts::t",
             "t.test.tsx::x",
+            "hooks.test.ts::d::t",
+            "same.test.ts::d::t",
+            "web/cart.test.ts::adds",
+            "web/load.test.ts::loads",
+            "web/data.test.ts::reads",
         ];
+        write(
+            r,
+            "web/data.test.ts",
+            "import \"./fixtures/n.json\";\nit(\"reads\", () => {});\n",
+        )
+        .await;
+        write(r, "web/fixtures/n.json", N_JSON).await;
+        write(
+            r,
+            "hooks.test.ts",
+            "const seed = 1;\nbeforeEach(() => { seed; });\ndescribe(\"d\", () => {\n  beforeEach(() => { open(); });\n  it(\"t\", () => {});\n  describe(\"e\", () => {\n    afterEach(() => { close(); });\n    it(\"u\", () => {});\n  });\n});\n",
+        )
+        .await;
+        write(
+            r,
+            "same.test.ts",
+            "describe(\"d\", () => { beforeEach(() => { one(); }); it(\"t\", () => { 1; }); });\ndescribe(\"d\", () => { beforeEach(() => { two(); }); it(\"t\", () => { 2; }); });\ndescribe(\"d\", () => { it(\"u\", () => {}); });\n",
+        )
+        .await;
+        write(
+            r,
+            "web/cart.test.ts",
+            "import { it } from \"vitest\";\nimport { total } from \"./test-utils\";\nimport { add } from \"../src/cart\";\nimport \"./fixtures/later.css\";\nvi.mock(\"../src/api\");\nconst two = 2;\nit(\"adds\", () => { total(add(two)); });\n",
+        )
+        .await;
+        write(
+            r,
+            "web/test-utils.ts",
+            "export const total = (n: number) => n;\n",
+        )
+        .await;
+        write(
+            r,
+            "src/cart.ts",
+            "export const add = (n: number) => n + 1;\n",
+        )
+        .await;
+        write(r, "src/api.ts", "export const get = () => 1;\n").await;
+        write(r, "src/__mocks__/api.ts", "export const get = () => 0;\n").await;
+        write(
+            r,
+            "web/load.test.ts",
+            "it(\"loads\", () => { require(\"./load.spec.js\"); });\n",
+        )
+        .await;
+        write(r, "web/load.spec.js", "module.exports = 1;\n").await;
         let space = JsTestSpace::new(r.to_path_buf());
-        let mut extracted = Vec::new();
+        let mut now = Vec::new();
+        let mut earlier = Vec::new();
         for name in names {
-            extracted.push((name, space.current(&n(name)).await.unwrap()));
+            now.push((name, space.current(&n(name)).await.unwrap()));
+            earlier.push((
+                name,
+                space
+                    .current_at(Side::After, &n(name), Holding::Own)
+                    .await
+                    .unwrap(),
+            ));
         }
-        let wrong = golden_wrongs(&extracted);
+        // What `resolve` and `resolve_earlier` answer are the hashes of the texts
+        // checked against the rows.
+        let asked = asks(&names);
+        let read = space.resolve(&asked).await.unwrap();
+        let read_earlier = SpaceEarlier::resolve_earlier(&space, EARLIER, Side::After, &asked)
+            .await
+            .unwrap()
+            .answer;
+        let bytes = BTreeSet::from([Comparison::Bytes]);
+        for ((name, text), (_, earlier_text)) in now.iter().zip(&earlier) {
+            let (Some(text), Some(earlier_text)) = (text, earlier_text) else {
+                continue;
+            };
+            assert_eq!(
+                read[&n(name)],
+                ArtifactReading::of_bytes(text, &bytes, None),
+                "{name}"
+            );
+            assert_eq!(
+                read_earlier[&n(name)],
+                ArtifactReading::of_bytes(earlier_text, &bytes, None),
+                "{name}"
+            );
+        }
+        let current = INTERPRETATION.get();
+        let mut wrong = Vec::new();
+        for (version, fixture, _) in EXTRACTED {
+            if *version > current {
+                wrong.push(format!(
+                    "a row of {fixture:?} of version {version}, past {current}"
+                ));
+            }
+        }
+        for version in 1..=current {
+            if !EXTRACTED.iter().any(|(v, _, _)| *v == version) {
+                wrong.push(format!("no row of version {version}: keep the old rows"));
+            }
+        }
+        wrong.extend(golden_wrongs(current, &now));
+        wrong.extend(golden_wrongs(EARLIER.get(), &earlier));
         assert!(
             wrong.is_empty(),
             "what the js-test space extracts changed: raise INTERPRETATION and add rows for the new version (keep the old rows)\n{}",
@@ -3640,24 +4570,29 @@ test('a \\ b', () => {});
                 "{name}"
             );
         }
+        // The text of the call, which comes first.
         assert_eq!(
-            text(r, "tests/basket.test.ts::basket::adds an item")
+            own_text(r, "tests/basket.test.ts::basket::adds an item")
                 .await
                 .unwrap(),
             "it ( \"adds an item\" , ( ) => { expect ( helper ( 1 ) ) . toBe ( 2 ) ; } )"
         );
         assert_eq!(
-            text(r, "tests/basket.test.ts::basket::nested::unless on CI")
+            own_text(r, "tests/basket.test.ts::basket::nested::unless on CI")
                 .await
                 .unwrap(),
             "test . skipIf ( process . env . CI ) ( \"unless on CI\" , ( ) => { } )"
         );
         assert_eq!(
-            text(r, "tests/basket.test.ts::basket::nested::is to do")
+            own_text(r, "tests/basket.test.ts::basket::nested::is to do")
                 .await
                 .unwrap(),
             "it . todo ( \"is to do\" )"
         );
+        let held = text(r, "tests/basket.test.ts::basket::nested::is to do")
+            .await
+            .unwrap();
+        assert_eq!(frames(&held)[0].2, "it . todo ( \"is to do\" )");
     }
 
     #[test]
@@ -3867,9 +4802,20 @@ test.describe("the page", () => {
         let other = SOURCE.replace("toEqual([2, 3])", "toEqual([2, 4])");
         write(r, "t.test.ts", &other).await;
         assert_eq!(text(r, name).await.unwrap(), before);
-        let other = SOURCE.replace("reset();", "reset(1);");
+        let other = SOURCE.replace("test.skip(\"is skipped\", () => {});", "");
         write(r, "t.test.ts", &other).await;
         assert_eq!(text(r, name).await.unwrap(), before);
+        // A hook of a `describe` on its way runs with it: it is held (version 2).
+        let hook = SOURCE.replace("reset();", "reset(1);");
+        write(r, "t.test.ts", &hook).await;
+        assert_ne!(text(r, name).await.unwrap(), before);
+        let call = own_text(r, name).await.unwrap();
+        write(r, "t.test.ts", SOURCE).await;
+        assert_eq!(
+            call,
+            own_text(r, name).await.unwrap(),
+            "the text of the call"
+        );
 
         // Its body, its title, its modifiers.
         let body = SOURCE.replace("toBe(2)", "toBe(3)");
@@ -4535,5 +5481,676 @@ test.describe("the page", () => {
                 "{before}"
             );
         }
+    }
+
+    #[test]
+    fn the_tokens_held_of_a_file_are_printed_as_one_run_at_every_border() {
+        let r = |start, end| TokenRange { start, end };
+        let lexed = Lexer::run("a b c", false).unwrap();
+        assert_eq!(lexed.print_ranges(&[r(0, 1), r(2, 3)]), "a c");
+        // Two tokens are never run together at a border.
+        let ab = Lexer::run("ab x c", false).unwrap();
+        let bc = Lexer::run("a x bc", false).unwrap();
+        assert_eq!(ab.print_ranges(&[r(0, 1), r(2, 3)]), "ab c");
+        assert_eq!(bc.print_ranges(&[r(0, 1), r(2, 3)]), "a bc");
+        // A line end in what is cut is kept where it changes what the code does,
+        // judged against the token printed before.
+        let after_return = Lexer::run("return x\ny", false).unwrap();
+        assert_eq!(after_return.print_ranges(&[r(0, 1), r(2, 3)]), "return\ny");
+        let plain = Lexer::run("a x\ny", false).unwrap();
+        assert_eq!(plain.print_ranges(&[r(0, 1), r(2, 3)]), "a y");
+        let increment = Lexer::run("a x\n++b", false).unwrap();
+        assert_eq!(increment.print_ranges(&[r(0, 1), r(2, 4)]), "a\n++ b");
+        let member = Lexer::run("a.return x\ny", false).unwrap();
+        assert_eq!(member.print_ranges(&[r(0, 3), r(4, 5)]), "a . return y");
+        // Inside one range, what `print` prints.
+        let source = Lexer::run(SOURCE, false).unwrap();
+        let all = source.t.len();
+        assert_eq!(source.print_ranges(&[r(0, all)]), source.print(0, all - 1));
+        assert_eq!(source.print_ranges(&[]), "");
+    }
+
+    /// A file of tests whose test `cart::adds` holds the hooks of the file and of its
+    /// `describe`, a constant, a module of the test side (which loads a fixture in
+    /// turn), fixtures by their bytes, a path of the test side that holds no file and
+    /// a manual mock; and loads a module tried, a path tried that holds no file, a
+    /// stylesheet tried and a package, none of which it holds.
+    const CART: &str = r#"import { describe, it, expect, beforeEach } from "vitest";
+import { add } from "../src/cart";
+import { basket } from "./test-utils";
+import data from "./fixtures/data.json";
+import "./fixtures/later.json";
+import "../src/gone";
+import "../src/cart.css";
+import logo from "./fixtures/logo.svg";
+vi.mock("../src/api");
+
+const seed = 1;
+
+beforeEach(() => { seed; });
+
+describe("cart", () => {
+  beforeEach(() => { open(); });
+  it("adds", () => { expect(add(basket(seed))).toBe(data.n); });
+  describe("empty", () => {
+    beforeEach(() => { clear(); });
+    it("has none", () => {});
+  });
+});
+
+describe("other", () => {
+  beforeEach(() => { other(); });
+  it("adds", () => { require(name); });
+});
+"#;
+
+    /// The module of the test side [`CART`] loads.
+    const UTILS: &str = "import seedData from \"./fixtures/seed.json\";\nexport const basket = (n: number) => n + seedData.n;\n";
+
+    /// The test of [`CART`] the tests of what is held ask about.
+    const CART_ADDS: &str = "web/cart.test.ts::cart::adds";
+
+    /// The tree of [`CART`]: what it loads, two manual mocks of the module it mocks
+    /// (the first in Jest's order is held), and the module tried.
+    async fn cart_tree(r: &Path) {
+        write(r, "web/cart.test.ts", CART).await;
+        write(r, "web/test-utils.ts", UTILS).await;
+        write(r, "web/fixtures/data.json", "{\"n\": 2}\n").await;
+        write(r, "web/fixtures/seed.json", "{\"n\": 1}\n").await;
+        write(r, "web/fixtures/logo.svg", "<svg/>\n").await;
+        write(r, "src/cart.ts", "export const add = (n: number) => n;\n").await;
+        write(r, "src/cart.css", "a { color: red; }\n").await;
+        write(r, "src/api.ts", "export const get = () => 1;\n").await;
+        write(
+            r,
+            "src/__mocks__/api.js",
+            "module.exports = { get: () => 0 };\n",
+        )
+        .await;
+        write(r, "src/__mocks__/api.ts", "export const get = () => 2;\n").await;
+    }
+
+    #[tokio::test]
+    async fn a_test_holds_its_way_its_file_and_what_it_loads_from_the_test_side() {
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        cart_tree(r).await;
+        let held = text(r, CART_ADDS).await.unwrap();
+        // Its own file twice (its call, then the context), then the other files in
+        // the order of their paths, whatever the order they were reached in.
+        assert_eq!(
+            framed(&held),
+            [
+                f('@', "web/cart.test.ts"),
+                f('@', "web/cart.test.ts"),
+                f('@', "src/__mocks__/api.js"),
+                f('=', "web/fixtures/data.json"),
+                f('!', "web/fixtures/later.json"),
+                f('=', "web/fixtures/logo.svg"),
+                f('=', "web/fixtures/seed.json"),
+                f('@', "web/test-utils.ts"),
+            ]
+        );
+        let frames = frames(&held);
+        assert_eq!(Some(frames[0].2.clone()), own_text(r, CART_ADDS).await);
+        let context = &frames[1].2;
+        for kept in [
+            "import { add } from \"../src/cart\" ;",
+            "vi . mock ( \"../src/api\" ) ;",
+            "const seed = 1 ;",
+            "beforeEach ( ( ) => { seed ; } ) ;",
+            "describe ( \"cart\" , ( ) => { beforeEach ( ( ) => { open ( ) ; } ) ; } ) ;",
+        ] {
+            assert!(context.contains(kept), "{kept}: {context}");
+        }
+        for cut in [
+            "clear",
+            "other",
+            "has none",
+            "empty",
+            "it ( \"adds\"",
+            "require",
+        ] {
+            assert!(!context.contains(cut), "{cut}: {context}");
+        }
+        assert_eq!(
+            frames[7].2,
+            "import seedData from \"./fixtures/seed.json\" ; export const basket = ( n : number ) => n + seedData . n ;"
+        );
+        assert_eq!(frames[3].2, sha256_hex(b"{\"n\": 2}\n"));
+        assert_eq!(frames[2].2, "module . exports = { get : ( ) => 0 } ;");
+    }
+
+    #[tokio::test]
+    async fn an_edit_of_what_runs_with_a_test_changes_its_text_and_of_nothing_else_does_not() {
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        cart_tree(r).await;
+        let before = text(r, CART_ADDS).await.unwrap();
+        // Off its way, tried, or not the first manual mock: nothing it holds.
+        let unheld = [
+            (
+                "web/cart.test.ts",
+                CART.replace("clear();", "clear(1);"),
+                CART.to_owned(),
+            ),
+            (
+                "web/cart.test.ts",
+                CART.replace("other();", "other(1);"),
+                CART.to_owned(),
+            ),
+            (
+                "web/cart.test.ts",
+                CART.replace(
+                    "it(\"has none\", () => {});",
+                    "it(\"has none\", () => { 1; });",
+                ),
+                CART.to_owned(),
+            ),
+            (
+                "src/cart.ts",
+                "export const add = (n: number) => n + 1;\n".to_owned(),
+                "export const add = (n: number) => n;\n".to_owned(),
+            ),
+            (
+                "src/cart.css",
+                "a { color: blue; }\n".to_owned(),
+                "a { color: red; }\n".to_owned(),
+            ),
+            (
+                "src/__mocks__/api.ts",
+                "export const get = () => 3;\n".to_owned(),
+                "export const get = () => 2;\n".to_owned(),
+            ),
+        ];
+        for (path, edited, was) in &unheld {
+            write(r, path, edited).await;
+            assert_eq!(
+                text(r, CART_ADDS).await.unwrap(),
+                before,
+                "{path}: {edited}"
+            );
+            write(r, path, was).await;
+        }
+        // A hook on its way, a constant, a mock of its file; a module of the test
+        // side and the fixture it loads; a fixture by its bytes; the manual mock.
+        let held = [
+            (
+                "web/cart.test.ts",
+                CART.replace("open();", "open(1);"),
+                CART.to_owned(),
+            ),
+            (
+                "web/cart.test.ts",
+                CART.replace("const seed = 1;", "const seed = 2;"),
+                CART.to_owned(),
+            ),
+            (
+                "web/cart.test.ts",
+                CART.replace(
+                    "vi.mock(\"../src/api\");",
+                    "vi.mock(\"../src/api\", () => ({}));",
+                ),
+                CART.to_owned(),
+            ),
+            (
+                "web/test-utils.ts",
+                UTILS.replace("+ seedData.n", "- seedData.n"),
+                UTILS.to_owned(),
+            ),
+            (
+                "web/fixtures/seed.json",
+                "{\"n\": 3}\n".to_owned(),
+                "{\"n\": 1}\n".to_owned(),
+            ),
+            (
+                "web/fixtures/data.json",
+                "{\"n\": 3}\n".to_owned(),
+                "{\"n\": 2}\n".to_owned(),
+            ),
+            (
+                "web/fixtures/logo.svg",
+                "<svg />\n".to_owned(),
+                "<svg/>\n".to_owned(),
+            ),
+            (
+                "src/__mocks__/api.js",
+                "module.exports = { get: () => 1 };\n".to_owned(),
+                "module.exports = { get: () => 0 };\n".to_owned(),
+            ),
+        ];
+        for (path, edited, was) in &held {
+            write(r, path, edited).await;
+            assert_ne!(
+                text(r, CART_ADDS).await.unwrap(),
+                before,
+                "{path}: {edited}"
+            );
+            write(r, path, was).await;
+        }
+        assert_eq!(text(r, CART_ADDS).await.unwrap(), before);
+    }
+
+    #[tokio::test]
+    async fn a_path_of_the_test_side_that_holds_no_file_is_held_by_its_absence() {
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        cart_tree(r).await;
+        // Held by its absence, the test is there: it is not told as cannot tell.
+        assert!(reading(r, CART_ADDS).await.is_present());
+        let before = text(r, CART_ADDS).await.unwrap();
+        // A path tried that holds no file is not held: a file put there changes
+        // nothing.
+        write(r, "src/gone.ts", "export const x = 1;\n").await;
+        assert_eq!(text(r, CART_ADDS).await.unwrap(), before);
+        // A file put at the path of the test side is held by its bytes.
+        write(r, "web/fixtures/later.json", "{}\n").await;
+        let after = text(r, CART_ADDS).await.unwrap();
+        assert_ne!(after, before);
+        let framed = framed(&after);
+        assert!(
+            framed.contains(&f('=', "web/fixtures/later.json")),
+            "{framed:?}"
+        );
+        assert!(
+            !framed.contains(&f('!', "web/fixtures/later.json")),
+            "{framed:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn the_paths_of_a_specifier_and_of_a_manual_mock_are_looked_at_in_their_order() {
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        write(
+            r,
+            "web/order.test.ts",
+            "import \"./testing/a\";\nimport \"./testing/b\";\nimport \"./testing/c.ts\";\njest.mock(\"./api\");\nit(\"t\", () => {});\n",
+        )
+        .await;
+        for path in [
+            "web/testing/a.tsx",
+            "web/testing/a.js",
+            "web/testing/b/index.ts",
+            "web/testing/b/index.js",
+            "web/testing/c.ts",
+            "web/api.ts",
+            "web/__mocks__/api.mjs",
+            "web/__mocks__/api.ts",
+        ] {
+            write(r, path, "export const x = 1;\n").await;
+        }
+        // `.tsx` before `.js`; `/index` once no ending finds a file; the path as
+        // written first; `.mjs` before `.ts` for a manual mock.
+        assert_eq!(
+            framed(&text(r, "web/order.test.ts::t").await.unwrap()),
+            [
+                f('@', "web/order.test.ts"),
+                f('@', "web/order.test.ts"),
+                f('@', "web/__mocks__/api.mjs"),
+                f('@', "web/testing/a.tsx"),
+                f('@', "web/testing/b/index.ts"),
+                f('@', "web/testing/c.ts"),
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn two_describes_of_one_title_that_hold_a_test_are_both_on_its_way() {
+        const SAME: &str = "describe(\"d\", () => { beforeEach(() => { one(); }); it(\"t\", () => { 1; }); });\ndescribe(\"d\", () => { beforeEach(() => { two(); }); it(\"t\", () => { 2; }); });\ndescribe(\"d\", () => { beforeEach(() => { three(); }); it(\"u\", () => {}); });\n";
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        let name = "same.test.ts::d::t";
+        write(r, "same.test.ts", SAME).await;
+        let before = text(r, name).await.unwrap();
+        for hook in ["one();", "two();"] {
+            write(r, "same.test.ts", &SAME.replace(hook, "changed();")).await;
+            assert_ne!(text(r, name).await.unwrap(), before, "{hook}");
+        }
+        write(r, "same.test.ts", &SAME.replace("three();", "changed();")).await;
+        assert_eq!(text(r, name).await.unwrap(), before);
+    }
+
+    #[tokio::test]
+    async fn what_a_test_holds_that_cannot_be_read_makes_it_cannot_tell() {
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        let loads = |specifier: &str| format!("import \"{specifier}\";\nit(\"t\", () => {{}});\n");
+        write(r, "web/lex.test.ts", &loads("./testing/open")).await;
+        write(r, "web/testing/open.ts", "x = (\n").await;
+        write(r, "web/utf8.test.ts", &loads("./testing/bytes")).await;
+        // arch-lint: allow(readers-read-through-the-state) reason="a test sets up its tree on the file system"
+        tokio::fs::write(r.join("web/testing/bytes.ts"), b"x = 1;\xff")
+            .await
+            .unwrap();
+        write(r, "web/deep.test.ts", &loads("./testing/deep")).await;
+        let deep = format!("x = {}1{};\n", "(".repeat(200), ")".repeat(200));
+        write(r, "web/testing/deep.ts", &deep).await;
+        write(r, "web/large.test.ts", &loads("./fixtures/large.json")).await;
+        write(r, "web/fixtures/large.json", &"1".repeat(9_000)).await;
+        let mut many = String::new();
+        for i in 0..=MAX_HELD_FETCHES {
+            many.push_str(&format!("import \"./fixtures/f{i}.json\";\n"));
+            write(r, &format!("web/fixtures/f{i}.json"), "1\n").await;
+        }
+        many.push_str("it(\"t\", () => {});\n");
+        write(r, "web/many.test.ts", &many).await;
+        write(
+            r,
+            "web/dynamic.test.ts",
+            "it(\"t\", () => { require(name); });\nit(\"u\", async () => { await import(`./fixtures/${n}.json`); });\nit(\"v\", () => {});\n",
+        )
+        .await;
+        // Each file of tests here is within the bound, the large fixture past it.
+        let space = JsTestSpace {
+            max_file: 8_192,
+            ..JsTestSpace::new(r.to_path_buf())
+        };
+        let cases = [
+            (
+                "web/lex.test.ts::t",
+                "web/testing/open.ts, which the test holds, cannot be read: it does not lex as JavaScript or TypeScript: a `(` is not closed",
+            ),
+            (
+                "web/utf8.test.ts::t",
+                "web/testing/bytes.ts, which the test holds, cannot be read: it is not UTF-8",
+            ),
+            (
+                "web/deep.test.ts::t",
+                "web/testing/deep.ts, which the test holds, cannot be read: it nests brackets, substitutions of templates or elements deeper than 128",
+            ),
+            (
+                "web/large.test.ts::t",
+                "web/fixtures/large.json, which the test holds, cannot be read: it is larger than 8192 bytes",
+            ),
+            (
+                "web/many.test.ts::t",
+                "past the most files, or bytes of them, the walk of one test reads",
+            ),
+            (
+                "web/dynamic.test.ts::t",
+                "web/dynamic.test.ts loads a module by a name that is not a literal (at line 1, column 17)",
+            ),
+            (
+                "web/dynamic.test.ts::u",
+                "web/dynamic.test.ts loads a module by a name that is not a literal (at line 2, column 29)",
+            ),
+        ];
+        let names: Vec<&str> = cases.iter().map(|(name, _)| *name).collect();
+        let asked = asks(&names);
+        let found = space.resolve(&asked).await.unwrap();
+        let earlier = SpaceEarlier::resolve_earlier(&space, EARLIER, Side::After, &asked)
+            .await
+            .unwrap()
+            .answer;
+        for (name, says) in cases {
+            match found[&n(name)].state(&Comparison::Bytes) {
+                ArtifactState::Unknown(Untold::Said(why)) => {
+                    assert!(why.as_str().contains(says), "{name}: {why}");
+                }
+                other => panic!("{name}: {other:?}"),
+            }
+            // Under version 1 the test is there: its call alone.
+            assert!(earlier[&n(name)].is_present(), "{name}");
+        }
+        // A load by no literal in another test is cut with it.
+        assert!(
+            space
+                .resolve(&asks(&["web/dynamic.test.ts::v"]))
+                .await
+                .unwrap()[&n("web/dynamic.test.ts::v")]
+                .is_present()
+        );
+    }
+
+    #[tokio::test]
+    async fn a_test_lives_in_its_own_file_and_each_file_whose_tokens_or_bytes_it_holds() {
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        cart_tree(r).await;
+        let only = |files: &[&str]| {
+            let mut paths = files.iter().map(|f| f.parse::<RelPath>().unwrap());
+            let first = paths.next().unwrap();
+            Placement::Only(NonEmptySet::new(first, paths))
+        };
+        let names = BTreeSet::from([n(CART_ADDS), n("web/cart.test.ts::missing")]);
+        let placed = NamePlaces::places(&JsTestSpace::new(r.to_path_buf()), Side::After, &names)
+            .await
+            .unwrap();
+        // Not the path held by its absence, nor what is tried.
+        assert_eq!(
+            placed[&n(CART_ADDS)],
+            only(&[
+                "web/cart.test.ts",
+                "src/__mocks__/api.js",
+                "web/fixtures/data.json",
+                "web/fixtures/logo.svg",
+                "web/fixtures/seed.json",
+                "web/test-utils.ts",
+            ])
+        );
+        // A test that is not there lives where its own file would be.
+        assert_eq!(
+            placed[&n("web/cart.test.ts::missing")],
+            only(&["web/cart.test.ts"])
+        );
+    }
+
+    #[tokio::test]
+    async fn an_edit_of_a_module_of_the_test_side_changes_only_the_tests_that_load_it() {
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        write(
+            r,
+            "web/a.test.ts",
+            "import { basket } from \"./test-utils\";\nit(\"one\", () => { basket(1); });\nit(\"two\", () => {});\n",
+        )
+        .await;
+        write(r, "web/b.test.ts", "it(\"three\", () => {});\n").await;
+        write(r, "web/test-utils.ts", UTILS).await;
+        write(r, "web/fixtures/seed.json", "{\"n\": 1}\n").await;
+        let names = [
+            "web/a.test.ts::one",
+            "web/a.test.ts::two",
+            "web/b.test.ts::three",
+        ];
+        let mut before = Vec::new();
+        for name in names {
+            before.push(text(r, name).await.unwrap());
+        }
+        write(r, "web/test-utils.ts", &UTILS.replace('+', "-")).await;
+        let mut after = Vec::new();
+        for name in names {
+            after.push(text(r, name).await.unwrap());
+        }
+        assert_ne!(before[0], after[0]);
+        assert_ne!(before[1], after[1]);
+        assert_eq!(before[2], after[2]);
+    }
+
+    /// The rows of js-test in the table of the answers of version 1 and of version 2
+    /// (the design of the raise), each once per condition: version 1 is what
+    /// `resolve_earlier` reads, version 2 what `resolve` does.
+    #[tokio::test]
+    async fn each_answer_of_version_1_comes_to_its_answer_of_version_2() {
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        write(r, "web/plain.test.ts", "it(\"t\", () => {});\n").await;
+        write(r, "web/broken.test.ts", "it(\"t\", () => {\n").await;
+        write(r, "web/made.test.ts", "it(name, () => {});\n").await;
+        write(
+            r,
+            "web/hooked.test.ts",
+            "beforeEach(() => {});\nit(\"t\", () => {});\n",
+        )
+        .await;
+        write(
+            r,
+            "web/absent.test.ts",
+            "import \"./fixtures/none.json\";\nit(\"t\", () => {});\n",
+        )
+        .await;
+        write(
+            r,
+            "web/bytes.test.ts",
+            "import \"./fixtures/one.json\";\nit(\"t\", () => {});\n",
+        )
+        .await;
+        write(r, "web/fixtures/one.json", "1\n").await;
+        write(
+            r,
+            "web/tried.test.ts",
+            "import \"../src/cart\";\nimport \"../src/gone\";\nimport \"vitest\";\nit(\"t\", () => {});\n",
+        )
+        .await;
+        write(
+            r,
+            "web/inner.test.ts",
+            "it(\"t\", () => { require(\"../src/cart\"); require(\"vitest\"); });\n",
+        )
+        .await;
+        write(r, "src/cart.ts", "export const add = 1;\n").await;
+        write(
+            r,
+            "web/unread.test.ts",
+            "import \"./testing/open\";\nit(\"t\", () => {});\n",
+        )
+        .await;
+        write(r, "web/testing/open.ts", "x = (\n").await;
+        write(
+            r,
+            "web/twins.test.ts",
+            "it(\"t\", () => { 1; });\nit.skip(\"t\", () => { 2; });\n",
+        )
+        .await;
+        write(
+            r,
+            "web/same.test.ts",
+            "describe(\"d\", () => { it(\"t\", () => { 1; }); });\ndescribe(\"d\", () => { it(\"t\", () => { 2; }); });\n",
+        )
+        .await;
+        let ignore: BTreeSet<LinePrefix> = ["#", "it", "beforeEach"]
+            .iter()
+            .map(|p| LinePrefix::new(p).unwrap())
+            .collect();
+        let lines = Comparison::Lines { ignore };
+        let compared = BTreeSet::from([Comparison::Bytes, Comparison::Presence, lines.clone()]);
+        let names = [
+            "web/plain.test.ts",
+            "web/none.test.ts::t",
+            "web/plain.test.ts::missing",
+            "web/broken.test.ts::t",
+            "web/made.test.ts::x",
+            "web/plain.test.ts::t",
+            "web/hooked.test.ts::t",
+            "web/absent.test.ts::t",
+            "web/bytes.test.ts::t",
+            "web/tried.test.ts::t",
+            "web/inner.test.ts::t",
+            "web/unread.test.ts::t",
+            "web/twins.test.ts::t",
+            "web/same.test.ts::d::t",
+        ];
+        let asked: SpaceAsks = names
+            .iter()
+            .map(|name| (n(name), compared.clone()))
+            .collect();
+        let space = JsTestSpace::new(r.to_path_buf());
+        let two = space.resolve(&asked).await.unwrap();
+        let one = SpaceEarlier::resolve_earlier(&space, EARLIER, Side::After, &asked)
+            .await
+            .unwrap()
+            .answer;
+        let same = |name: &str| assert_eq!(one[&n(name)], two[&n(name)], "{name}");
+        let differ = |name: &str| {
+            assert_ne!(
+                one[&n(name)].state(&Comparison::Bytes),
+                two[&n(name)].state(&Comparison::Bytes),
+                "{name}"
+            );
+        };
+        // 1: not a name.
+        same("web/plain.test.ts");
+        assert!(two[&n("web/plain.test.ts")].not_a_name_why().is_some());
+        // 2: no file; 3: not found, and nothing may make it.
+        for name in ["web/none.test.ts::t", "web/plain.test.ts::missing"] {
+            same(name);
+            assert_eq!(two[&n(name)], ArtifactReading::absent(), "{name}");
+        }
+        // 4: the file does not lex; 5: something may make the test.
+        for name in ["web/broken.test.ts::t", "web/made.test.ts::x"] {
+            same(name);
+            assert!(
+                matches!(
+                    two[&n(name)].state(&Comparison::Bytes),
+                    ArtifactState::Unknown(Untold::Said(_))
+                ),
+                "{name}"
+            );
+        }
+        // 7: nothing held, the same hash; a module and a path tried, and a package,
+        // held nothing (8c, as 7).
+        same("web/plain.test.ts::t");
+        same("web/inner.test.ts::t");
+        // 7 for twins that hold nothing (their texts joined, the same hash).
+        same("web/twins.test.ts::t");
+        // 8 for twins in two `describe`s of one title: both are on the way, so their
+        // heads are held, and the hash differs.
+        differ("web/same.test.ts::d::t");
+        let held = text(r, "web/same.test.ts::d::t").await.unwrap();
+        assert_eq!(
+            framed(&held),
+            [f('@', "web/same.test.ts"), f('@', "web/same.test.ts")]
+        );
+        assert_eq!(
+            frames(&held)[1].2,
+            "describe ( \"d\" , ( ) => { } ) ; describe ( \"d\" , ( ) => { } ) ;"
+        );
+        // 7 under `lines` that drop every line, and under `presence`; 8 under `bytes`.
+        let hooked = n("web/hooked.test.ts::t");
+        differ("web/hooked.test.ts::t");
+        assert_eq!(one[&hooked].state(&lines), two[&hooked].state(&lines));
+        assert_eq!(
+            one[&hooked].state(&Comparison::Presence),
+            two[&hooked].state(&Comparison::Presence)
+        );
+        // 8a: a path of the test side that holds no file; 8b: a file not lexed of the
+        // test side; 8c: what is tried and a package hold no frame (as 8, by its
+        // context).
+        for (name, frame) in [
+            ("web/absent.test.ts::t", f('!', "web/fixtures/none.json")),
+            ("web/bytes.test.ts::t", f('=', "web/fixtures/one.json")),
+        ] {
+            differ(name);
+            assert!(two[&n(name)].is_present(), "{name}");
+            assert!(
+                framed(&text(r, name).await.unwrap()).contains(&frame),
+                "{name}"
+            );
+        }
+        differ("web/tried.test.ts::t");
+        assert_eq!(
+            framed(&text(r, "web/tried.test.ts::t").await.unwrap()),
+            [f('@', "web/tried.test.ts"), f('@', "web/tried.test.ts")]
+        );
+        // 9: what it holds cannot be told.
+        assert!(one[&n("web/unread.test.ts::t")].is_present());
+        assert!(matches!(
+            two[&n("web/unread.test.ts::t")].state(&Comparison::Bytes),
+            ArtifactState::Unknown(Untold::Said(_))
+        ));
+        // 10: no listing, under either.
+        fn lists_nothing<A: SpaceAdapter<List = CannotList>>() {}
+        lists_nothing::<JsTestSpace>();
+        // 11: where a test lives is the files it holds (the test above). 12: `current`
+        // is the text of version 2.
+        assert_ne!(
+            text(r, "web/hooked.test.ts::t").await,
+            own_text(r, "web/hooked.test.ts::t").await
+        );
+        assert_eq!(
+            text(r, "web/plain.test.ts::t").await,
+            own_text(r, "web/plain.test.ts::t").await
+        );
     }
 }

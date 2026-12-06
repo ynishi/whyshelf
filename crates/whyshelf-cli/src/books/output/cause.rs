@@ -7,17 +7,17 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use whyshelf_core::domain::id::DocId;
 use whyshelf_core::domain::nonempty::TwoOrMore;
-use whyshelf_core::domain::shelf::artifact::{ArtifactKey, Comparison, InterpretationVersion};
+use whyshelf_core::domain::shelf::artifact::{
+    ArtifactKey, Comparison, InterpretationVersion, Space,
+};
 use whyshelf_core::domain::shelf::build::{Detail, FailureTag};
 use whyshelf_core::domain::shelf::doc::DocLabel;
-use whyshelf_core::domain::shelf::drift::{ArtifactReinterpretation, VersionChange};
+use whyshelf_core::domain::shelf::drift::{ArtifactReinterpretation, VersionChange, WayOut};
 use whyshelf_core::domain::shelf::exemption::{CoverMiss, Unneeded};
 use whyshelf_core::domain::shelf::freshness::{
     Cause, LinkFaultCount, Notice, Refused, RowTeller, Severity, Unapproved, UpstreamStatus,
 };
-use whyshelf_core::domain::shelf::ledger::{
-    ArtifactPin, FramePin, JudgementId, NotStanding, ReadPin,
-};
+use whyshelf_core::domain::shelf::ledger::{FramePin, JudgementId, NotStanding, ReadPin};
 use whyshelf_core::domain::shelf::schema::{
     BookName, CoverSeverity, EntryName, FaultSeverity, Propagation,
 };
@@ -473,7 +473,7 @@ impl Namer<'_> {
                 format!(
                     "{} changed since the approval pinned it ({} -> {now})",
                     pin.read_as(),
-                    pinned_hash(pin.pin())
+                    pinned_hash(pin)
                 ),
             ),
             Cause::ArtifactComparisonChanged { pin, now } => artifact(
@@ -505,13 +505,22 @@ impl Namer<'_> {
                     reinterpreted("the document", *pinned, *now)
                 ),
             ),
-            Cause::ArtifactReinterpreted { pin, changed } => artifact(
+            Cause::ArtifactReinterpreted {
+                pin,
+                changed,
+                way_out,
+            } => artifact(
                 "artifact_reinterpreted",
                 pin,
                 format!(
                     "{}: {}",
                     pin.read_as(),
-                    artifact_reinterpreted(pin.pin(), changed)
+                    artifact_reinterpreted(
+                        pin.pin().space(),
+                        pin.pin().comparison(),
+                        changed,
+                        *way_out
+                    )
                 ),
             ),
             // The name the link writes is the cause's `artifact`; the name it is to
@@ -966,9 +975,10 @@ fn upstream_status(status: &UpstreamStatus) -> &'static str {
     }
 }
 
-/// The hash an artifact pin kept, or `absent`.
-fn pinned_hash(pin: &ArtifactPin) -> String {
-    pin.seen()
+/// The hash an artifact pin is read as having kept (after a raise of its space, the
+/// hash under the version raised to), or `absent`.
+fn pinned_hash(read: &ReadPin) -> String {
+    read.seen()
         .state()
         .hash()
         .map_or_else(|| "absent".to_owned(), ToString::to_string)
@@ -982,16 +992,34 @@ fn reinterpreted(of: &str, pinned: InterpretationVersion, now: InterpretationVer
     )
 }
 
-/// [`reinterpreted`] for each owner of an artifact pin's interpretation that changed.
-fn artifact_reinterpreted(pin: &ArtifactPin, changed: &ArtifactReinterpretation) -> String {
-    let space =
-        |c: &VersionChange| reinterpreted(&format!("space {}", pin.space()), c.pinned, c.now);
-    let compared = |c: &VersionChange| {
-        reinterpreted(
-            &format!("comparison {}", comparison(pin.comparison())),
-            c.pinned,
-            c.now,
+/// What an artifact pin's change of versions says, by its way out: when its space
+/// keeps the version the pin was made under ([`WayOut::Reinterpret`]), that
+/// `judge reinterpret` checks the content under it, with what to run; else
+/// [`reinterpreted`] for each owner of its interpretation that changed.
+pub(super) fn artifact_reinterpreted(
+    space: &Space,
+    compared: &Comparison,
+    changed: &ArtifactReinterpretation,
+    way_out: WayOut,
+) -> String {
+    match (way_out, changed) {
+        (WayOut::Reinterpret, ArtifactReinterpretation::Space(c)) => format!(
+            "whyshelf's interpretation of space `{space}` changed from version {} to {}, so the hash differs; whyshelf keeps version {}, and `judge reinterpret` checks the content under it: run `whyshelf judge reinterpret --dry-run` to see which pins it raises; a pin whose content changed since the approval stays stale: read it (`diff`) and approve it again",
+            c.pinned, c.now, c.pinned
+        ),
+        (
+            WayOut::Reinterpret,
+            ArtifactReinterpretation::Comparison(_) | ArtifactReinterpretation::Both { .. },
         )
+        | (WayOut::ApproveAgain, _) => owners_reinterpreted(space, compared, changed),
+    }
+}
+
+/// [`reinterpreted`] for each owner of an artifact pin's interpretation that changed.
+fn owners_reinterpreted(of: &Space, by: &Comparison, changed: &ArtifactReinterpretation) -> String {
+    let space = |c: &VersionChange| reinterpreted(&format!("space {of}"), c.pinned, c.now);
+    let compared = |c: &VersionChange| {
+        reinterpreted(&format!("comparison {}", comparison(by)), c.pinned, c.now)
     };
     match changed {
         ArtifactReinterpretation::Space(c) => space(c),

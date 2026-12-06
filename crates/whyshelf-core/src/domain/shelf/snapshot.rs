@@ -93,6 +93,11 @@ impl DocRole {
 }
 
 /// What one item of a snapshot is, with what the approval saw of it.
+// `Artifact` holds a pin as it is read now inline, with its effective versions, hash
+// and address (the enum is as large as that). The items of one snapshot are few and
+// read where they are made: boxing the pin would add an allocation to each and a deref
+// at each reading, for little.
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ItemKind {
     /// A document: which one of the approval, with the hash approved and where its
@@ -184,7 +189,7 @@ impl SnapshotItem {
     pub fn address(&self) -> Option<&ContentAddress> {
         match &self.kind {
             ItemKind::Doc(role) => role.address(),
-            ItemKind::Artifact(read) => read.pin().seen().address(),
+            ItemKind::Artifact(read) => read.seen().address(),
         }
     }
 
@@ -240,7 +245,7 @@ impl SnapshotItem {
                     .artifact(interpretations.artifact(read.read_as().space(), comparison));
                 Now::Artifact {
                     drift: ArtifactChange::of(
-                        read.pin().seen().state(),
+                        read.seen().state(),
                         state.told(),
                         versions,
                         |_, _| None,
@@ -631,7 +636,7 @@ mod tests {
         assert_eq!(absent.address(), None);
         assert!(matches!(
             absent.kind(),
-            ItemKind::Artifact(read) if read.pin().seen().state() == ArtifactSeen::Absent
+            ItemKind::Artifact(read) if read.seen().state() == ArtifactSeen::Absent
         ));
         assert_eq!(snap.addresses().len(), 3);
     }
@@ -849,7 +854,7 @@ mod tests {
         let absent = snap
             .items()
             .iter()
-            .find(|i| matches!(i.kind(), ItemKind::Artifact(read) if read.pin().seen().state() == ArtifactSeen::Absent))
+            .find(|i| matches!(i.kind(), ItemKind::Artifact(read) if read.seen().state() == ArtifactSeen::Absent))
             .unwrap();
         let s = shelf(vec![]);
         let mut nothing = ArtifactReadings::new();

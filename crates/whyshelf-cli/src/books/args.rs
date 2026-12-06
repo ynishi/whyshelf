@@ -788,9 +788,12 @@ whyshelf judge approve <REFERENCES>... [--again] [--reason <REASON>] [--actor <A
         ran_by: Option<String>,
     },
     /// Raise the pins whose hash is the same under this whyshelf's interpretation and
-    /// was made under an older version of it: one declaration for each approval, which
-    /// is not written again (who approved, why, the expiry and the readers stay). With
-    /// nothing to raise, nothing is written. `check` says how many pins there are.
+    /// was made under an older version of it, and those whose content, read under the
+    /// version of its space they were made under (a space that keeps it), is unchanged:
+    /// one declaration for each approval, with the record of the hashes when a space is
+    /// raised; the approval is not written again (who approved, why, the expiry and the
+    /// readers stay). With nothing to raise, nothing is written. `check` says how many
+    /// pins there are.
     Reinterpret {
         /// The documents whose approvals' pins to raise; every approval that stands
         /// when none is named.
@@ -803,6 +806,11 @@ whyshelf judge approve <REFERENCES>... [--again] [--reason <REASON>] [--actor <A
         /// `WHYSHELF_RAN_BY`, else no one).
         #[arg(long = "ran-by", value_name = "NAME")]
         ran_by: Option<String>,
+        /// Make the records and write none: the answer shows the records a run that
+        /// writes would write (their ids and time are this run's), and the pins left
+        /// stale with why. Who acts is asked as for a run that writes.
+        #[arg(long = "dry-run")]
+        dry_run: bool,
     },
 }
 
