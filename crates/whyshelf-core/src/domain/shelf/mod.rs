@@ -114,6 +114,10 @@
 //!   contrast  ──► schema, artifact, doc, build,        contrast ──► Contrast (two revisions side
 //!                 coverage, freshness, ends, sides       by side: each document, book and covering
 //!                                                        link on the sides it is on)
+//!   kept      ──► ledger                               kept ──► Kept (whether the ledger of one end
+//!                                                        of a change is whole in the other: the
+//!                                                        records gone or rewritten, or what cannot
+//!                                                        be told)
 //! ```
 //!
 //! Each arrow points from a module to what it uses, and nothing points back: a
@@ -227,6 +231,8 @@
 //! | whether a change reaches each document, and whether those it reaches are inside the reach of named documents as the shelf stood before the change | `within` in [`within`] (visible to the crate only), from [`impact`](impact::impact) of the change and of the change read backwards, the ledger and the shelf of each end, and `walk` on the shelf before | a [`Within`](within::Within): a [`Verdict`](within::Verdict) per document, and whether all pass |
 //! | the identities of the rows of an answer about two ends of a change | `rows_of` in `ends.rs` (visible to the crate only), from the assessments of the ends that were read | the identities, each once |
 //! | what each document, book and covering link is on each of two revisions, and whether a document's content is the same at both | [`contrast`](contrast::contrast), from each side's shelf and assessment (or why its declaration cannot be used), and [`ContrastRow::content`](contrast::ContrastRow::content) | a [`Contrast`](contrast::Contrast) of values on [`OnSides`](sides::OnSides), and a [`Content`](contrast::Content) |
+//! | how the records of an identity differ between two ends of a change, and the documents the records of some identities are about | [`RecordChanges::between`](ledger::changes::RecordChanges::between) (an identity is told by the set of the hashes of its records) and [`RecordChanges::docs_reached`](ledger::changes::RecordChanges::docs_reached), which `within` (W6) and `kept` read and no other module tells again | a [`RecordChange`](ledger::changes::RecordChange) per identity that differs; the documents by their identity |
+//! | whether the ledger of one end of a change is kept whole in the other | [`kept`](kept::kept), from the records and the unreadable files of the ledger at each end, through [`RecordChanges`](ledger::changes::RecordChanges) | a [`Kept`](kept::Kept): whole, the [`LostRecord`](kept::LostRecord)s, or what cannot be told; and whether it passes ([`Kept::passes`](kept::Kept::passes)) |
 //! | where a name of a space lives in the files of the project | the adapter of the space, through the port of the application | a [`Placement`](placement::Placement): only these files, partly these files, or cannot say (why) |
 //! | which names that cannot be told now share a cause, whether a cause holds back one (document, name) or many, and whether one document or many writes the names of such a cause | [`untold_causes`](untold::untold_causes), by the space and the [`Untold`](artifact::Untold) (`Eq`), once | [`UntoldCause`](untold::UntoldCause) with its [`Held`](untold::Held) and [`Writers`](untold::Writers) |
 //! | which parts of a project a clone must have for the gate to read what this tree reads, and what the version control leaving one out comes to | [`SharedPart::GATE`](sharing::SharedPart::GATE); [`SharingCheck::of`](sharing::SharingCheck::of), from what the adapter of the version control asked and found, with how a rule reached each ask as the adapter said it | a [`SharingCheck`](sharing::SharingCheck): why nothing was asked, or each part left out for one reason ([`Unshared`](sharing::Unshared)) |
@@ -452,6 +458,7 @@ mod footing;
 pub mod freshness;
 pub mod graph;
 pub mod impact;
+pub mod kept;
 pub mod ledger;
 pub mod lookup;
 pub mod map;

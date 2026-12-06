@@ -1,7 +1,8 @@
 //! The answer of `contrast` ([`ContrastOut`]): how the two sides were read, every
 //! document on the side or sides it is on (those the same at both counted in
 //! `hidden` unless `--all`), every book and every covering link on the sides that
-//! declare it, and why a side's declaration cannot be used.
+//! declare it, why a side's declaration cannot be used, and whether the ledger before
+//! is kept whole after (`ledger`, whose three keys are always there).
 
 use std::collections::BTreeMap;
 
@@ -14,6 +15,7 @@ use whyshelf_core::domain::shelf::contrast::{
 };
 use whyshelf_core::domain::shelf::coverage::{Assessed, CoverTarget};
 use whyshelf_core::domain::shelf::freshness::Holding;
+use whyshelf_core::domain::shelf::kept::{Kept, LostHow, LostRecord};
 use whyshelf_core::domain::shelf::schema::Undeclared;
 use whyshelf_core::domain::shelf::sides::OnSides;
 
@@ -242,6 +244,36 @@ pub enum DeclaredOut {
     Missing,
 }
 
+/// A record of the ledger before that is not in the ledger after.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct LostRecordOut {
+    /// The identity of the record.
+    pub record: String,
+    /// How it is not there: `gone` (no record of its identity is in the ledger after) or
+    /// `rewritten` (records of its identity are there and this one is not: its content
+    /// was rewritten, or it was one of two that conflict and is gone).
+    pub how: &'static str,
+    /// The documents it is about, by the key each has after (before, when it has none
+    /// after): the subject of a decision, and for a revocation or a reinterpretation
+    /// what it withdraws or raises. None for a record about an artifact alone.
+    pub docs: Vec<DocRef>,
+}
+
+/// Whether the ledger before is kept whole after. All three keys are always there.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct LedgerOut {
+    /// `whole` (every record before is after), `lost` (some are not) or `cannot_tell` (a
+    /// file of the ledger that cannot be read stands in the way).
+    pub kept: &'static str,
+    /// For `lost`, the records that are not in the ledger after. For `cannot_tell`,
+    /// those not found there, which may be in a file that cannot be read. Empty
+    /// otherwise.
+    pub lost: Vec<LostRecordOut>,
+    /// For `cannot_tell`, the files of the ledger that cannot be read and stand in the
+    /// way: those after, and those before that are not among them. Empty otherwise.
+    pub unreadable: Vec<String>,
+}
+
 /// The answer of `contrast`.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct ContrastOut {
@@ -267,6 +299,9 @@ pub struct ContrastOut {
     pub health_before: Option<HealthOut>,
     /// What is wrong around the documents after; null when that side was not read.
     pub health_after: Option<HealthOut>,
+    /// Whether the ledger before is kept whole after, whatever either declaration says.
+    /// The same with or without `--exit-code`.
+    pub ledger: LedgerOut,
 }
 
 /// Whether a row is the same at both sides in every way the answer shows, and so
@@ -376,6 +411,53 @@ fn declared_out(undeclared: Option<&Undeclared>) -> DeclaredOut {
     }
 }
 
+fn lost_out(before: &Namer<'_>, after: &Namer<'_>, lost: &LostRecord) -> LostRecordOut {
+    LostRecordOut {
+        record: lost.id().to_string(),
+        how: match lost.how() {
+            LostHow::Gone => "gone",
+            LostHow::Rewritten => "rewritten",
+        },
+        docs: lost
+            .docs()
+            .iter()
+            .map(|id| doc_of(before, after, *id))
+            .collect(),
+    }
+}
+
+fn lost_list<'a>(
+    before: &Namer<'_>,
+    after: &Namer<'_>,
+    records: impl Iterator<Item = &'a LostRecord>,
+) -> Vec<LostRecordOut> {
+    records.map(|lost| lost_out(before, after, lost)).collect()
+}
+
+/// Whether the ledger before is kept whole after, in the words of the answer.
+fn ledger_out(before: &Namer<'_>, after: &Namer<'_>, kept: &Kept) -> LedgerOut {
+    match kept {
+        Kept::Whole => LedgerOut {
+            kept: "whole",
+            lost: Vec::new(),
+            unreadable: Vec::new(),
+        },
+        Kept::Lost(records) => LedgerOut {
+            kept: "lost",
+            lost: lost_list(before, after, records.iter()),
+            unreadable: Vec::new(),
+        },
+        Kept::CannotTell {
+            missing,
+            unreadable,
+        } => LedgerOut {
+            kept: "cannot_tell",
+            lost: lost_list(before, after, missing.iter()),
+            unreadable: unreadable.iter().map(ToString::to_string).collect(),
+        },
+    }
+}
+
 /// The answer of `contrast`: every document with `all`, else those not the same at
 /// both sides.
 pub fn contrast(report: &ContrastReport, all: bool) -> ContrastOut {
@@ -417,5 +499,6 @@ pub fn contrast(report: &ContrastReport, all: bool) -> ContrastOut {
             .health_after
             .as_ref()
             .map(|health| after.health(health)),
+        ledger: ledger_out(&before, &after, &report.kept),
     }
 }

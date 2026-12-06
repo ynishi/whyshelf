@@ -1,0 +1,182 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:1f4d60f299d44484b6636f912cae9d0977055893d349d3f6201d07f03fea26aa",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_write_that_fails_part_way_says_what_was_written_and_what_was_not",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:41da4ae9d078907b3743300d4cc57c6fb2eedcefb71dca33d03c910640aba226",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::another_file_that_appears_before_its_write_stops_the_run_before_the_documents",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5080b9ca2fb7f519324eabeec158fbdbd33b20c5c71dcd7a0e7b73833db937ec",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::a_file_replanned_to_another_key_is_put_on_disk_and_the_file_that_was_taken_is_not",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2ebd6c9ffbc8bbe631f3e1c4b0e183e928337eb839df063cdd6bc9932d7c5e1a",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::a_run_that_stops_part_way_and_cannot_put_what_it_wrote_on_disk_says_both",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5dfe4fccbc6883f27281824a8aed3beed54f860ae12226b01831b9e845e7e4fc",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::a_run_that_writes_nothing_puts_nothing_on_disk",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:af525994699bd1f0c7746f99778114eb44ce98d8ec434942b5fe9799bc65f91d",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::files_all_written_and_not_put_on_disk_are_not_durable_and_are_kept_and_named",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e460e1cfd74b323ed52319ca20e44a52fa26cdf71ecfac480360216502e1576c",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::init_puts_the_declaration_the_file_and_the_documents_on_disk_once",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a0f700b325c77b6f0577bc4c94f3e04734884bbfb6f3b82f863162586a24a0e8",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::init_that_cannot_put_what_it_wrote_on_disk_is_not_durable_and_keeps_everything",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a8a1958da762273b68f0c85bce82aa6f93b0754184c5c6e7e13a618f3e48af87",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::init_that_is_refused_before_it_writes_puts_nothing_on_disk",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a68b29501cf392b823a4b6a55caf422e727fa2c18491a5b843b709c9adc4f4eb",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::init_that_stops_at_a_file_in_the_way_puts_the_declaration_on_disk",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b83eb84f3ba85578b4326b4caa81bdda3b0a1d3a38521ddbb7c0643a84dca189",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::init_that_stops_part_way_and_cannot_put_what_it_wrote_on_disk_says_both",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bf84113957bbaf30ff65ed30d32c0aa8e9d560a75904f3fd7a4c9df33b3fd0ea",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::new_doc_puts_its_one_file_on_disk",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4b394d0f42526222119960ba858ab007e99065ccd191a58bf7296b8df5bfa56a",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::new_docs_puts_every_file_on_disk_once_after_the_last_write",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4a2de3ed7a1dcd177f7c7d0317e3227d10764a448ac1263074a6bf44212e4dcd",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::no_module_but_run_writes_calls_a_create_port",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:429bba6175bc6bd4f7f2d0a6972764b5526e48918ce66b79c15a131f04de6e6d",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::the_futures_of_the_use_cases_that_write_are_send",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "a4cb0a12728c1c0e8d209aeaa5516aec1074d061",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:e8010ca8a78bcfa493e68b0eb1aece9b04ed736247f5dfa035ad59391ba5a083",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/app/shelf/fake_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "4d92db33e38617bd5254f7448a6369595c18612a",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d2635da08b0134817369f20e89c4a9abea941e1be1b8e19ed47e61ce346271a7",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/create.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "5a2186804aec8e911f4c339840c9c0b5efb77da6",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:bb3261dd723b19e9ce010cfd9b553cd6f5dee9f70f93d6a455fb30798f51921d",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/project_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796544929633,
+  "expires": null,
+  "frame": [
+    {
+      "address": "fbcc6e0d325c707cb322ece5f42b03ce74b33d55",
+      "hash": "sha256:17c19b03e1169cc1c823545de8078bd69720ac3e0191752f308c1b7cb0816d13",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "79"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1efb4-5387-738e-92c2-897542094cc7"
+    }
+  ],
+  "id": "01a24a6c-3a08-72b2-af70-6602ee6a6157",
+  "kind": "decision",
+  "reason": "For #247: the files these approvals pin changed only by the #247 change (the record comparison shared by the reach of a change and the ledger gate, contrast and its exit, the manual and README, DEC-110 and DEC-118 on what contrast and W6 now read, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "ccbbf1a93e9ec3f250af91a200a3060d4c093223",
+  "seen": "sha256:5544baa07a9f7f2953520593cd33e8b1632c3424209f0064c6baebb94a6a91e3",
+  "seen_address": "fef3be3f8aeb3b8119c6b8f17bae85828c0549bf",
+  "subject": "01a1efb4-acca-7266-a1c9-eaf0a9ce7b94",
+  "v": 1,
+  "verb": "approve"
+}

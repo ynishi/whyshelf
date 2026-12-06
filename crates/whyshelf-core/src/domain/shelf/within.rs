@@ -14,7 +14,7 @@
 //! | W3 | [`Witness::Decided`] | [`Ledger::status_of`] differs between the two ends |
 //! | W4 | [`Witness::OnShelf`] | [`Shelf::state_of`] is `Valid` or `Invalid` at one end, `Gone` or `Unknown` at the other |
 //! | W5 | [`Witness::Edited`] | while valid at both ends, [`Doc::hash`](super::doc::Doc::hash) differs (its book, fields and body), or what its links name ([`Doc::links_named`](super::doc::Doc::links_named)), which the hash leaves out; or it is valid at one end and invalid at the other |
-//! | W6 | [`Witness::Recorded`] | a record about it ([`Record::about`]) is at one end only, by its identity, or not the same at both; a revocation is about what the records it withdraws are about |
+//! | W6 | [`Witness::Recorded`] | a record about it ([`Record::about`]) is at one end only, by its identity, or not the same at both, by the hashes of the records of the identity ([`RecordChanges`]: a copy of a record already there is no difference); a revocation is about what the records it withdraws are about |
 //!
 //! When none stands, what cannot be told is carried as the rules said it
 //! ([`ClaimUntold`]): either direction of `impact` that answered
@@ -124,7 +124,7 @@
 //! [`ImpactEntry::changed`]: super::impact::ImpactEntry::changed
 //! [`Record::about`]: super::ledger::Record::about
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use crate::domain::id::DocId;
 use crate::domain::location::RelPath;
@@ -133,7 +133,8 @@ use crate::domain::nonempty::{NonEmptySet, NonEmptyVec};
 use super::build::{DocState, InvalidDoc, MayHold, Shelf};
 use super::freshness::{RootCause, UntoldPin};
 use super::impact::{ImpactEntry, Made, MadeCannotTell, Sides};
-use super::ledger::{JudgementId, Ledger, Record, RecordAbout};
+use super::ledger::changes::RecordChanges;
+use super::ledger::{Ledger, Record};
 use super::reach::{Unwalked, Walked};
 
 /// One end of a change, as the gate reads it.
@@ -156,46 +157,17 @@ impl<'a> End<'a> {
 }
 
 /// The documents a record the change adds, takes away or rewrites is about (W6): each
-/// record that is not the same at both ends, by its identity, and what it is about
-/// ([`Record::about`]); a revocation is about what the records it withdraws are about,
-/// at either end.
+/// identity whose records are not the same at both ends ([`RecordChanges::between`]:
+/// the set of their hashes differs), and what they are about ([`Record::about`]); a
+/// revocation is about what the records it withdraws are about, at either end
+/// ([`RecordChanges::docs_reached`]).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(crate) struct Recorded(BTreeSet<DocId>);
 
 impl Recorded {
     pub(crate) fn of(before: &[Record], after: &[Record]) -> Self {
-        fn index(records: &[Record]) -> BTreeMap<JudgementId, Vec<&Record>> {
-            let mut by_id: BTreeMap<JudgementId, Vec<&Record>> = BTreeMap::new();
-            for record in records {
-                by_id.entry(record.id()).or_default().push(record);
-            }
-            by_id
-        }
-        let (was, is) = (index(before), index(after));
-        let mut docs = BTreeSet::new();
-        let mut seen = BTreeSet::new();
-        let mut next: Vec<JudgementId> = was
-            .keys()
-            .chain(is.keys())
-            .filter(|id| was.get(id) != is.get(id))
-            .copied()
-            .collect();
-        while let Some(id) = next.pop() {
-            if !seen.insert(id) {
-                continue;
-            }
-            for record in was.get(&id).into_iter().chain(is.get(&id)).flatten() {
-                match record.about() {
-                    RecordAbout::Doc(doc) => {
-                        docs.insert(doc);
-                    }
-                    RecordAbout::Records(targets) => next.extend(targets.iter().copied()),
-                    RecordAbout::Approval(approval) => next.push(approval),
-                    RecordAbout::Artifact => {}
-                }
-            }
-        }
-        Self(docs)
+        let changes = RecordChanges::between(before, after);
+        Self(changes.docs_reached(changes.iter().map(|(id, _)| id)))
     }
 }
 

@@ -1,0 +1,104 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:46c11f78c50f43acefea35f70dffbbfd8cdc9224ee0eb47fa5891096bf15bd8f",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/impact_within.rs::a_book_taken_out_of_the_declaration_is_outside_unless_in_the_reach",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1efb6a35c01b2100f79da23cdb1fb8ae3d8990be61c044fd2710a77ee4d108b3",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/impact_within.rs::a_decision_added_under_the_named_requirement_is_unproven_unless_named",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:aab1db66d67f4e94dd2958e34d85945a6156f442040a7d35d95286b6c004fac4",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/impact_within.rs::an_edit_of_what_another_requirement_stands_on_is_outside_the_reach_named",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3235981054b21a18ed61fa8858806ae15886f84f04ca76d9117f4a24dccca990",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/impact_within.rs::an_edit_outside_the_reach_of_a_pending_text_or_of_a_link_to_the_named_exits_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d1483538d14524086b7342fe2fbc39f069d0b55dd71ae6d2b12f54af46b99314",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/impact_within.rs::the_gate_answers_alone_and_refuses_what_it_cannot_ask",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796544929633,
+  "expires": null,
+  "frame": [
+    {
+      "address": "cbe5bcc9ba3a308217f379c87e6b83354e0201f3",
+      "hash": "sha256:e5bd15cbd181abd30b77dab422c2e0d998292ff0ce4ab6a991e08e106d9aa890",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "110"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a20c5d-7de1-71a3-a910-8338570a7a72"
+    },
+    {
+      "address": "3405b78b90541c14660ff4a50a1594489d231cb2",
+      "hash": "sha256:e8d4bab80d3621199a31bf05b523382af6c93bcd9eda78170081f1a813e65f53",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "108"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a20c5d-7de1-71a3-a910-8339cc620342"
+    },
+    {
+      "address": "7a61030db16e757079829e7b5ecbb0c7d90c2515",
+      "hash": "sha256:abdb3b5b73f40780464c341b4b5c0f30e5d531a793c1045df3587f87d6948e40",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "109"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a20c5d-7de1-71a3-a910-833a5306917a"
+    }
+  ],
+  "id": "01a24a6c-530a-701a-a8e6-b4b88a857772",
+  "kind": "decision",
+  "reason": "For #247: the files these approvals pin changed only by the #247 change (the record comparison shared by the reach of a change and the ledger gate, contrast and its exit, the manual and README, DEC-110 and DEC-118 on what contrast and W6 now read, and their tests), which the code review read and every test passes on; what each document says still holds of them",
+  "revision": "ccbbf1a93e9ec3f250af91a200a3060d4c093223",
+  "seen": "sha256:c2e03e00d675c3b6a4b36c66c526adbc53cad304d5edd319c6a0ed948140c920",
+  "seen_address": "c7619ca8cddb35370b60f8b9c2987e84c509ad18",
+  "subject": "01a20c5d-7de1-71a3-a910-833cf7148a9d",
+  "v": 1,
+  "verb": "approve"
+}

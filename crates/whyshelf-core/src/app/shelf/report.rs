@@ -29,6 +29,7 @@ use crate::domain::shelf::freshness::{
 };
 use crate::domain::shelf::graph::Cycle;
 use crate::domain::shelf::impact::ImpactEntry;
+use crate::domain::shelf::kept::Kept;
 use crate::domain::shelf::ledger::{
     Decision, DeclaredStatus, Exempt, FramePin, FrameRefusal, JudgementId, LeaveOut, LedgerProblem,
     MoveSuggestions, NotAdmitted, PinName, Record, ShortSameMeaning,
@@ -870,6 +871,10 @@ pub struct ContrastReport {
     /// What the run tells beside the answer ([`StoreNotice`]), of both sides merged,
     /// the side before first: not a fault, and not in either health.
     pub notice: StoreNotice,
+    /// Whether the ledger before is kept whole after: every record of it is in the
+    /// ledger after ([`kept`](crate::domain::shelf::kept)). Read for every pair of
+    /// sides, whether or not a side's declaration can be used.
+    pub kept: Kept,
 }
 
 /// The result of `impact`: the two ends of a change, read the one way the run names,
