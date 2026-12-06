@@ -26,20 +26,24 @@ menu:
       name: Docs
       pageRef: /docs
       weight: 1
+    - identifier: roadmap
+      name: Roadmap
+      pageRef: /docs/roadmap
+      weight: 2
     # The one place that holds the address of the reference. Content links to
     # it with the `reference-url` shortcode.
     - identifier: reference
       name: Reference
       url: https://docs.rs/whyshelf/latest/whyshelf/
-      weight: 2
+      weight: 3
     - identifier: search
       name: Search
-      weight: 3
+      weight: 4
       params:
         type: search
     - identifier: github
       name: GitHub
-      weight: 4
+      weight: 5
       url: https://github.com/ynishi/whyshelf
       params:
         icon: github
