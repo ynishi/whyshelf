@@ -338,8 +338,108 @@ fn verdict(reach: Reach) -> BaseVerdict {
     }
 }
 
+/// Where a base of a class on the way of a test leads, for the holding walk of py-test
+/// (`held`), which holds the classes a class is built on: the step of the reading of the
+/// bases that it shares.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum BaseStep {
+    /// The files it needs read first.
+    Reads(Vec<RelPath>),
+    /// A class of the project: its file, and where it is in its index.
+    Class { file: RelPath, at: ClassAt },
+    /// A trusted base of `unittest`, by its name (`unittest.TestCase`): outside the
+    /// project.
+    Trusted(&'static str),
+    /// `object`.
+    Inert,
+    /// A name of a module that is no file of the project: the module's names, then the
+    /// name.
+    Outside(Vec<String>),
+    /// It cannot be told, and why.
+    Untold(BaseUntold),
+}
+
+/// The index of a file read, or why it is no module read here; none for a file not read.
+pub(super) type IndexRead = Option<Result<Arc<Index>, BaseUntold>>;
+
+/// Where the base `base`, written in the file at `file`, leads, for the test file at
+/// `test` (whose basedir an absolute module is looked for under): followed through
+/// the modules of the project by the names their module levels bind
+/// ([`Index::name_ref`]) and the files a module may be (`module::located`), as the
+/// lineage follows one, at most [`MAX_BASE_HOPS`] steps. `probe` tells what each path
+/// read came to, none for one not read yet (the test file is there); `index` gives the
+/// index of a file there, or why it is no module read here.
+pub(super) fn base_step(
+    test: &RelPath,
+    file: &RelPath,
+    base: &BaseRef,
+    probe: &dyn Fn(&RelPath) -> Option<Probe>,
+    index: &dyn Fn(&RelPath) -> IndexRead,
+) -> BaseStep {
+    let mut file = file.clone();
+    let mut base = base.clone();
+    let mut hops = 0usize;
+    let mut on_way: HashSet<(RelPath, Vec<String>)> = HashSet::new();
+    loop {
+        let (module, name) = match base {
+            BaseRef::Trusted(name) => return BaseStep::Trusted(name),
+            BaseRef::Inert => return BaseStep::Inert,
+            BaseRef::Here(at) => return BaseStep::Class { file, at },
+            BaseRef::Untraceable(why) => return BaseStep::Untold(why),
+            BaseRef::There { module, name } => (module, name),
+        };
+        hops += 1;
+        if hops > MAX_BASE_HOPS {
+            return BaseStep::Untold(BaseUntold::TooDeep { max: MAX_BASE_HOPS });
+        }
+        let basedir = if module.dots == 0 {
+            match module::basedir(test, probe) {
+                Basedir::Found(dir) => dir,
+                Basedir::Ask(path) => return BaseStep::Reads(vec![path]),
+                Basedir::Untold(why) => return BaseStep::Untold(unlocated(why)),
+            }
+        } else {
+            Dir::default()
+        };
+        let paths = match module::candidates(&file, &basedir, &module) {
+            Ok(paths) => paths,
+            Err(why) => return BaseStep::Untold(unlocated(why)),
+        };
+        let mut probes = Vec::with_capacity(paths.len());
+        let mut needs = Vec::new();
+        for path in paths {
+            match probe(&path) {
+                Some(seen) => probes.push((path, seen)),
+                None => needs.push(path),
+            }
+        }
+        if !needs.is_empty() {
+            return BaseStep::Reads(needs);
+        }
+        let found = match module::located(&probes) {
+            Located::File(path) => path,
+            Located::Untold(Unlocated::NotInProject) => {
+                let mut written = module.names;
+                written.extend(name);
+                return BaseStep::Outside(written);
+            }
+            Located::Untold(why) => return BaseStep::Untold(unlocated(why)),
+        };
+        if !on_way.insert((found.clone(), name.clone())) {
+            return BaseStep::Untold(BaseUntold::Cycle);
+        }
+        let indexed = match index(&found) {
+            Some(Ok(indexed)) => indexed,
+            Some(Err(why)) => return BaseStep::Untold(why),
+            None => return BaseStep::Reads(vec![found]),
+        };
+        base = indexed.name_ref(&name, module::kind(&found));
+        file = found;
+    }
+}
+
 /// Why a module is no one file of the project, as a base says it.
-fn unlocated(why: Unlocated) -> BaseUntold {
+pub(super) fn unlocated(why: Unlocated) -> BaseUntold {
     match why {
         Unlocated::NotInProject => BaseUntold::NotInProject,
         Unlocated::Ambiguous => BaseUntold::Ambiguous,
@@ -415,7 +515,7 @@ impl<'l> Pass<'l> {
     /// the class traced.
     fn base(&mut self, file: &RelPath, base: &BaseRef, hops: usize) -> Walked {
         match base {
-            BaseRef::Trusted => reached(To::TestCase),
+            BaseRef::Trusted(_) => reached(To::TestCase),
             BaseRef::Inert => reached(To::Plain),
             BaseRef::Here(at) => self.class(file, *at, hops + 1),
             BaseRef::There { module, name } => self.find(file, module, name, hops + 1),

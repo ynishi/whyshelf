@@ -10,6 +10,7 @@ use whyshelf_core::domain::shelf::artifact::{ArtifactState, NamePrefix, Untold};
 use super::super::Adapter;
 use super::super::conformance;
 use super::super::file::ScanLimits;
+use super::super::test_held::MAX_HELD_FETCHES;
 use super::*;
 
 fn n(text: &str) -> ArtifactName {
@@ -129,6 +130,36 @@ impl conformance::Hook for Tests {
             n("src/test_a.py::TestGroup::test_inner"),
             n("src/test_a.py::TestSuite::test_inner"),
         ));
+        // The walk of what one test holds has a bound of its own: a chain of helper
+        // modules of the test side one past it, which a test reaches from its first, and
+        // two tests that reach its last three, one named before that test and one after
+        // it.
+        let chain = MAX_HELD_FETCHES + 1;
+        for i in 0..chain {
+            let next = if i + 1 < chain {
+                format!("from . import f{}\n", i + 1)
+            } else {
+                String::new()
+            };
+            write(
+                &root,
+                &format!("src/testing/f{i}.py"),
+                &format!("{next}VALUE = {i}\n"),
+            )
+            .await;
+        }
+        let loads =
+            |first: usize| format!("from ..testing import f{first}\n\n\ndef test_t():\n    pass\n");
+        write(&root, "src/held/test_a.py", &loads(chain - 3)).await;
+        write(&root, "src/held/test_b.py", &loads(0)).await;
+        write(&root, "src/held/test_c.py", &loads(chain - 3)).await;
+        tree.held = Some(conformance::HeldCase {
+            past: n("src/held/test_b.py::test_t"),
+            beside: vec![
+                n("src/held/test_a.py::test_t"),
+                n("src/held/test_c.py::test_t"),
+            ],
+        });
         // The files are listed through Git: with none here, no listing is made.
         if conformance::git_runs().await {
             conformance::isolated_git(&root, &["init", "-q"]).await;
@@ -343,83 +374,280 @@ if flag:
         return 2
 "#;
 
+/// What a golden row expects a fixture to be extracted as: the SHA-256 of the text, or
+/// the text itself, which the test hashes and compares, so that a change is shown as
+/// text.
+enum Expected {
+    Sha(&'static str),
+    Text(&'static str),
+}
+
+/// The context of `tests/test_cart.py` ([`SOURCE`]) for a test of its module level:
+/// every other test, the class of tests off its way and the fixture it does not ask
+/// for cut.
+const CART_TOP: &str = "#@ 18 24 tests/test_cart.py\nimport pytest\nif flag :\n";
+
+/// The context of `tests/test_cart.py` for a test of the class `TestCart` and of the
+/// class in it.
+const CART_INNER: &str = "#@ 18 60 tests/test_cart.py\nimport pytest\nclass TestCart :\n\tclass TestInner :\nif flag :\n";
+
 /// What the space extracted of each fixture, by the version of [`INTERPRETATION`] it
-/// was fixed at, `(version, fixture, sha256)`. Append only: a row of a past version
-/// is kept, and a change adds the rows of a new version. Written a second time on
-/// purpose, and apart from what the space extracts, so that a change of the text of a
-/// test after release fails here.
-const EXTRACTED: &[(u32, &str, &str)] = &[
+/// was fixed at, `(version, fixture, expected)`. Append only once released: a row of a
+/// past version is kept, and a change adds the rows of a new version. No release has
+/// shipped this space, so the rows of version 1 were changed in place when the text of
+/// a test came to hold what runs with it; the rows whose text did not change are as
+/// they were. Written a second time on purpose, and apart from what the space
+/// extracts, so that a change of the text of a test fails here.
+const EXTRACTED: &[(u32, &str, Expected)] = &[
     (
         1,
         "tests/test_cart.py::test_adds",
-        "8847c0086eb70339834748b437cfea53464a005d4a0901b293194d8fe42bcb72",
+        Expected::Text(concat!(
+            "#@ 18 90 tests/test_cart.py\n",
+            "@ pytest . mark . parametrize ( \"x\" , [ 1 , 2 ] )\n",
+            "def test_adds ( x ) :\n",
+            "\tassert x + 1 > x\n",
+            "#@ 18 24 tests/test_cart.py\nimport pytest\nif flag :\n",
+        )),
     ),
     (
         1,
         "tests/test_cart.py::test_waits",
-        "c671c419f605a6fb369ab97c83f9d587200205b6160b2b595855ba0d5b77e594",
+        Expected::Text(concat!(
+            "#@ 18 55 tests/test_cart.py\n",
+            "async def test_waits ( ) :\n",
+            "\tawait go ( f\"{x!r:>{w}}\" )\n",
+            "#@ 18 24 tests/test_cart.py\nimport pytest\nif flag :\n",
+        )),
     ),
     (
         1,
         "tests/test_cart.py::TestCart::test_empty",
-        "2d15dd62362513ea8cdd5eba661465c27b438faed08624a76ea5356c85fbc48d",
+        Expected::Text(concat!(
+            "#@ 18 51 tests/test_cart.py\n",
+            "def test_empty ( self ) :\n",
+            "\tassert not self . items\n",
+            "#@ 18 41 tests/test_cart.py\nimport pytest\nclass TestCart :\nif flag :\n",
+        )),
     ),
     (
         1,
         "tests/test_cart.py::TestCart::test_static",
-        "2444339ab9c47fe3e80554bc311cb817be22eb7a4bfdd2bf15fc5977dba37201",
+        Expected::Text(concat!(
+            "#@ 18 43 tests/test_cart.py\n",
+            "@ staticmethod\n",
+            "def test_static ( ) :\n",
+            "\tpass\n",
+            "#@ 18 41 tests/test_cart.py\nimport pytest\nclass TestCart :\nif flag :\n",
+        )),
     ),
     (
         1,
         "tests/test_cart.py::TestCart::TestInner::test_deep",
-        "845565e56ca7984e019738c1c6e9135e907cab7210940646fa3b81ef219c4bd0",
+        Expected::Text(concat!(
+            "#@ 18 68 tests/test_cart.py\n",
+            "def test_deep ( self ) :\n",
+            "\tif flag :\n",
+            "\t\tpass\n",
+            "\telse :\n",
+            "\t\treturn [ 1 , ]\n",
+            "#@ 18 60 tests/test_cart.py\n",
+            "import pytest\n",
+            "class TestCart :\n",
+            "\tclass TestInner :\n",
+            "if flag :\n",
+        )),
     ),
     (
         1,
         "tests/test_cart.py::test_twin",
-        "802735a14ab31a610a8c86009b956ae39dc6caf3fdabafe9fb247f7b79a0c260",
+        Expected::Text(concat!(
+            "#@ 18 61 tests/test_cart.py\n",
+            "def test_twin ( ) :\n",
+            "\treturn 1\n",
+            "\n",
+            "def test_twin ( ) :\n",
+            "\treturn 2\n",
+            "#@ 18 24 tests/test_cart.py\nimport pytest\nif flag :\n",
+        )),
     ),
     (
         1,
         "src/test_a.py::test_one",
-        "8a0ce85c42265e8b2746aafbc01ad8c8c7a63d9b9c9edfd9a09b6169cac99112",
+        Expected::Text(concat!(
+            "#@ 13 34 src/test_a.py\n",
+            "def test_one ( ) :\n",
+            "\tassert 1 == 1\n",
+            "#@ 13 14 src/test_a.py\n",
+            "import pytest\n",
+        )),
     ),
     (
         1,
         "src/test_a.py::TestGroup::test_inner",
-        "89e0fb3f43b3e0386a6409c4799e359bcdb83d4578bd88acc73300920f6dbaa9",
+        Expected::Text(concat!(
+            "#@ 13 32 src/test_a.py\n",
+            "def test_inner ( self ) :\n",
+            "\tpass\n",
+            "#@ 13 32 src/test_a.py\n",
+            "import pytest\n",
+            "class TestGroup :\n",
+        )),
     ),
     (
         1,
         "src/test_a.py::test_twin",
-        "a284f447f5d1a6c3028549a947c88b649be1f79c9ba2147d60fa458d1b927779",
+        Expected::Text(concat!(
+            "#@ 13 53 src/test_a.py\n",
+            "def test_twin ( ) :\n",
+            "\tpass\n",
+            "\n",
+            "def test_twin ( ) :\n",
+            "\tpass\n",
+            "#@ 13 14 src/test_a.py\n",
+            "import pytest\n",
+        )),
     ),
     (
         1,
         "lines.py::test_t",
-        "f4330ede6f239b9d25a2923a27963242694281a827c08f924ead6d996dbbb5c8",
+        Expected::Sha("f4330ede6f239b9d25a2923a27963242694281a827c08f924ead6d996dbbb5c8"),
     ),
     (
         1,
         "tests/test_app.py::RunAppTest::test_one",
-        "8a0ce85c42265e8b2746aafbc01ad8c8c7a63d9b9c9edfd9a09b6169cac99112",
+        Expected::Text(concat!(
+            "#@ 17 34 tests/test_app.py\n",
+            "def test_one ( ) :\n",
+            "\tassert 1 == 1\n",
+            "#@ 17 59 tests/test_app.py\n",
+            "from support import AppCase\n",
+            "class RunAppTest ( AppCase ) :\n",
+            "#@ 16 95 tests/support.py\n",
+            "import unittest\n",
+            "class AppCase ( unittest . TestCase ) :\n",
+            "\tdef setUp ( self ) :\n",
+            "\t\tself . app = 1\n",
+        )),
+    ),
+    // A test of a class that asks for fixtures: one that overrides a fixture of the
+    // `conftest.py` above (both held), one of another name (`name=`), and one bound by
+    // an import from a module not of the test side (its `def` alone); a fixture that
+    // runs for every test; a fixture no test asks for, cut; a module of the test side
+    // it imports (by the word `testing` of its name); a module tried and a package, not
+    // held. The frames of other files in the order of their paths.
+    (
+        1,
+        "shop/cart/test_cart.py::TestCart::test_adds",
+        Expected::Text(concat!(
+            "#@ 22 77 shop/cart/test_cart.py\n",
+            "def test_adds ( self , db , user , money ) :\n",
+            "\tassert total ( self . n ) == 1\n",
+            "#@ 22 172 shop/cart/test_cart.py\n",
+            "from shop . models import money\n",
+            "from shop . testing_utils import total\n",
+            "from shop import models\n",
+            "import requests\n",
+            "class TestCart :\n",
+            "\tdef setup_method ( self ) :\n",
+            "\t\tself . n = 1\n",
+            "#@ 21 138 shop/cart/conftest.py\n",
+            "import pytest\n",
+            "@ pytest . fixture\n",
+            "def db ( db ) :\n",
+            "\treturn db + \"shop\"\n",
+            "@ pytest . fixture ( name = \"user\" )\n",
+            "def make_user ( ) :\n",
+            "\treturn \"u\"\n",
+            "#@ 16 122 shop/conftest.py\n",
+            "import pytest\n",
+            "@ pytest . fixture\n",
+            "def db ( ) :\n",
+            "\treturn \"root\"\n",
+            "@ pytest . fixture ( autouse = True )\n",
+            "def clean ( ) :\n",
+            "\tyield\n",
+            "#@ 14 45 shop/models.py\n",
+            "@ pytest . fixture\n",
+            "def money ( ) :\n",
+            "\treturn 1\n",
+            "#@ 21 28 shop/testing_utils.py\n",
+            "def total ( n ) :\n",
+            "\treturn n\n",
+        )),
+    ),
+    // The same file, a test that asks for no fixture: the fixtures of the
+    // `conftest.py` files cut, but the one that runs for every test.
+    (
+        1,
+        "shop/cart/test_cart.py::TestCart::test_other",
+        Expected::Text(concat!(
+            "#@ 22 32 shop/cart/test_cart.py\n",
+            "def test_other ( self ) :\n",
+            "\tpass\n",
+            "#@ 22 172 shop/cart/test_cart.py\n",
+            "from shop . models import money\n",
+            "from shop . testing_utils import total\n",
+            "from shop import models\n",
+            "import requests\n",
+            "class TestCart :\n",
+            "\tdef setup_method ( self ) :\n",
+            "\t\tself . n = 1\n",
+            "#@ 21 14 shop/cart/conftest.py\n",
+            "import pytest\n",
+            "#@ 16 75 shop/conftest.py\n",
+            "import pytest\n",
+            "@ pytest . fixture ( autouse = True )\n",
+            "def clean ( ) :\n",
+            "\tyield\n",
+            "#@ 21 28 shop/testing_utils.py\n",
+            "def total ( n ) :\n",
+            "\treturn n\n",
+        )),
+    ),
+    // No context of its own file (every token is its test's): its own text, then the
+    // `conftest.py` above it alone.
+    (
+        1,
+        "shop/test_solo.py::test_solo",
+        Expected::Text(concat!(
+            "#@ 17 34 shop/test_solo.py\n",
+            "def test_solo ( db ) :\n",
+            "\tassert db\n",
+            "#@ 16 122 shop/conftest.py\n",
+            "import pytest\n",
+            "@ pytest . fixture\n",
+            "def db ( ) :\n",
+            "\treturn \"root\"\n",
+            "@ pytest . fixture ( autouse = True )\n",
+            "def clean ( ) :\n",
+            "\tyield\n",
+        )),
     ),
 ];
 
-/// What each fixture is extracted as now, against the rows of [`EXTRACTED`]: every
-/// mismatch, a row of each version up to the current one, and a row of the current
-/// one for each fixture. A fixture of which nothing is extracted is no fixture of
-/// what is extracted.
+/// The `conftest.py` of `shop`: a fixture, one no test asks for, and one that runs for
+/// every test.
+const SHOP_OUTER: &str = "import pytest\n\n\n@pytest.fixture\ndef db():\n    return \"root\"\n\n\n@pytest.fixture\ndef unused():\n    return 0\n\n\n@pytest.fixture(autouse=True)\ndef clean():\n    yield\n";
+
+/// The `conftest.py` of `shop/cart`: a fixture that overrides the one above, and one
+/// asked for by another name than its `def`'s.
+const SHOP_INNER: &str = "import pytest\n\n\n@pytest.fixture\ndef db(db):\n    return db + \"shop\"\n\n\n@pytest.fixture(name=\"user\")\ndef make_user():\n    return \"u\"\n";
+
+/// A module of the code tried, not of the test side, with a fixture.
+const SHOP_MODELS: &str = "import pytest\n\n\n@pytest.fixture\ndef money():\n    return 1\n\n\ndef price():\n    return 2\n";
+
+/// The tests of `shop/cart`.
+const SHOP_CART: &str = "from shop.models import money\nfrom shop.testing_utils import total\nfrom shop import models\nimport requests\n\n\nclass TestCart:\n    def setup_method(self):\n        self.n = 1\n\n    def test_adds(self, db, user, money):\n        assert total(self.n) == 1\n\n    def test_other(self):\n        pass\n";
+
+/// What each fixture is extracted as now, against the rows of [`EXTRACTED`] of the
+/// current version: every mismatch (a row of text shown as text), a row of each
+/// version up to the current one, a row of the current one for each fixture, and a
+/// fixture for each row of it. A fixture of which nothing is extracted is no fixture
+/// of what is extracted.
 fn golden_wrongs(extracted: &[(&str, Option<Vec<u8>>)]) -> Vec<String> {
     let current = INTERPRETATION.get();
     let mut wrong = Vec::new();
-    let mut now = Vec::new();
-    for (fixture, bytes) in extracted {
-        match bytes {
-            Some(bytes) => now.push((*fixture, sha256_hex(bytes))),
-            None => wrong.push(format!("{fixture:?}: nothing is extracted of it")),
-        }
-    }
     for version in 1..=current {
         if !EXTRACTED.iter().any(|(v, _, _)| *v == version) {
             wrong.push(format!("no row of version {version}: keep the old rows"));
@@ -430,23 +658,34 @@ fn golden_wrongs(extracted: &[(&str, Option<Vec<u8>>)]) -> Vec<String> {
             wrong.push(format!(
                 "a row of {fixture:?} of version {version}, past {current}"
             ));
-        } else if *version == current && !now.iter().any(|(f, _)| f == fixture) {
+        } else if *version == current && !extracted.iter().any(|(f, _)| f == fixture) {
             wrong.push(format!(
                 "a row of version {current} of {fixture:?}, no fixture"
             ));
         }
     }
-    for (fixture, hex) in &now {
+    for (fixture, bytes) in extracted {
+        let Some(bytes) = bytes else {
+            wrong.push(format!("{fixture:?}: nothing is extracted of it"));
+            continue;
+        };
+        let now = String::from_utf8_lossy(bytes);
         let row = EXTRACTED
             .iter()
             .find(|(v, f, _)| *v == current && f == fixture);
         match row {
-            Some((_, _, expected)) if *expected == hex.as_str() => {}
-            Some((_, _, expected)) => wrong.push(format!(
-                "{fixture:?} was {expected}, now: ({current}, {fixture:?}, {hex:?}),"
+            Some((_, _, Expected::Sha(sha))) if *sha == sha256_hex(bytes) => {}
+            Some((_, _, Expected::Sha(sha))) => wrong.push(format!(
+                "{fixture:?} was {sha}, now {} of the text {now:?}",
+                sha256_hex(bytes)
             )),
+            Some((_, _, Expected::Text(text))) => {
+                if sha256_hex(text.as_bytes()) != sha256_hex(bytes) {
+                    wrong.push(format!("{fixture:?}:\n  was {text:?}\n  now {now:?}"));
+                }
+            }
             None => wrong.push(format!(
-                "{fixture:?} has no row, now: ({current}, {fixture:?}, {hex:?}),"
+                "{fixture:?} has no row, now: ({current}, {fixture:?}, Expected::Text({now:?})),"
             )),
         }
     }
@@ -457,8 +696,11 @@ fn golden_wrongs(extracted: &[(&str, Option<Vec<u8>>)]) -> Vec<String> {
 /// blank lines and the docstring left out, one logical line each with its tabs; a
 /// test in a class and in a class in a class; a static method; an `async def`; a
 /// fixture that is no test; an f-string; twins joined in the order of the file; a test
-/// of a class built on a base of the project, whose text is its own `def` alone (the
-/// same as that of `src/test_a.py::test_one`). Each fixture is the name asked.
+/// of a class built on a base of the project, which holds that base and its `setUp`;
+/// and what runs with a test: the context of its file and of its class, the fixtures it
+/// asks for through two `conftest.py` files and an import, one that runs for every
+/// test, a module of the test side it imports, and a test whose own file holds nothing
+/// else. Each fixture is the name asked.
 #[tokio::test]
 async fn what_the_py_test_space_extracts_is_fixed_for_its_interpretation() {
     let dir = tempfile::tempdir().unwrap();
@@ -478,6 +720,17 @@ async fn what_the_py_test_space_extracts_is_fixed_for_its_interpretation() {
         "from support import AppCase\n\n\nclass RunAppTest(AppCase):\n    def test_one():\n        assert 1 == 1\n",
     )
     .await;
+    write(r, "shop/conftest.py", SHOP_OUTER).await;
+    write(r, "shop/cart/conftest.py", SHOP_INNER).await;
+    write(r, "shop/models.py", SHOP_MODELS).await;
+    write(r, "shop/testing_utils.py", "def total(n):\n    return n\n").await;
+    write(r, "shop/cart/test_cart.py", SHOP_CART).await;
+    write(
+        r,
+        "shop/test_solo.py",
+        "def test_solo(db):\n    assert db\n",
+    )
+    .await;
     let names = [
         "tests/test_cart.py::test_adds",
         "tests/test_cart.py::test_waits",
@@ -490,6 +743,9 @@ async fn what_the_py_test_space_extracts_is_fixed_for_its_interpretation() {
         "src/test_a.py::test_twin",
         "lines.py::test_t",
         "tests/test_app.py::RunAppTest::test_one",
+        "shop/cart/test_cart.py::TestCart::test_adds",
+        "shop/cart/test_cart.py::TestCart::test_other",
+        "shop/test_solo.py::test_solo",
     ];
     let space = PyTestSpace::new(r.to_path_buf());
     let mut extracted = Vec::new();
@@ -499,9 +755,114 @@ async fn what_the_py_test_space_extracts_is_fixed_for_its_interpretation() {
     let wrong = golden_wrongs(&extracted);
     assert!(
         wrong.is_empty(),
-        "what the py-test space extracts changed: raise INTERPRETATION and add rows for the new version (keep the old rows)\n{}",
+        "what the py-test space extracts changed: once released, raise INTERPRETATION and add rows for the new version (keep the old rows)\n{}",
         wrong.join("\n")
     );
+}
+
+/// What a shelf built before a test held what runs with it sees now, one case for each
+/// kind of answer: only a test found changes, and only by what it holds.
+#[tokio::test]
+async fn an_answer_changes_only_where_what_a_test_holds_changes_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(r, "plain.py", "def test_a():\n    pass\n").await;
+    write(
+        r,
+        "held.py",
+        "import helpers\n\n\ndef test_a():\n    pass\n",
+    )
+    .await;
+    write(r, "made.py", "def test_a():\n    pass\n\n\nregister()\n").await;
+    // arch-lint: allow(readers-read-through-the-state) reason="a test sets up its tree on the file system"
+    tokio::fs::write(r.join("bytes.py"), [0x64u8, 0xff, 0x0a])
+        .await
+        .unwrap();
+    write(r, "tests/test_unbound.py", &run_on("", "Missing")).await;
+    write(r, "tests/support.py", APP_CASE).await;
+    write(r, "tests/test_app.py", RUN_APP).await;
+    write(r, "tests/helpers_test.py", "x = 1\n").await;
+    write(
+        r,
+        "tests/test_places.py",
+        "from helpers_test import x\n\n\ndef test_a():\n    pass\n",
+    )
+    .await;
+    let space = PyTestSpace::new(r.to_path_buf());
+    // Not a name, absent (no file, or not found), and cannot tell (the file of tests,
+    // or something on the way that may make the test): as before.
+    assert!(reading(r, "plain.py").await.not_a_name_why().is_some());
+    assert_eq!(
+        state_of(&space, "none.py::test_a").await,
+        ArtifactState::Absent
+    );
+    assert_eq!(
+        state_of(&space, "plain.py::test_b").await,
+        ArtifactState::Absent
+    );
+    assert!(
+        why_of(&space, "bytes.py::test_a")
+            .await
+            .contains("is not UTF-8")
+    );
+    assert!(
+        why_of(&space, "made.py::test_b")
+            .await
+            .contains("may make one")
+    );
+    // Not found through a class whose bases the walk of the file reads past its bound:
+    // as before.
+    let few = PyTestSpace::new(r.to_path_buf()).with_base_bounds(WalkBounds {
+        fetches: 1,
+        bytes: MAX_BASE_BYTES,
+    });
+    assert!(
+        why_of(&few, "tests/test_app.py::RunAppTest::test_missing")
+            .await
+            .contains("would ask for more than 1 other files")
+    );
+    // There, and holding nothing more: the same text, the same hash.
+    assert_eq!(
+        text(r, "plain.py::test_a").await.unwrap(),
+        "def test_a ( ) :\n\tpass\n"
+    );
+    // There, and holding more: another text, which `current` gives.
+    assert_eq!(
+        text(r, "held.py::test_a").await.unwrap(),
+        "#@ 7 23 held.py\ndef test_a ( ) :\n\tpass\n#@ 7 15 held.py\nimport helpers\n"
+    );
+    // There, and what it holds cannot be told.
+    assert!(
+        why_of(&space, "tests/test_unbound.py::Run::test_runs")
+            .await
+            .contains("the test holds")
+    );
+    // Where it lives: its own file and each file whose tokens it holds.
+    let name = n("tests/test_places.py::test_a");
+    let placed = space
+        .places(Side::After, &BTreeSet::from([name.clone()]))
+        .await
+        .unwrap();
+    assert_eq!(
+        placed[&name],
+        Placement::Only(NonEmptySet::new(
+            "tests/helpers_test.py".parse::<RelPath>().unwrap(),
+            ["tests/test_places.py".parse::<RelPath>().unwrap()],
+        ))
+    );
+    // The listing: as before.
+    if conformance::git_runs().await {
+        conformance::isolated_git(r, &["init", "-q"]).await;
+        let listing = space
+            .list(Side::After, &select(&["held.py"]))
+            .await
+            .unwrap()
+            .answer;
+        assert_eq!(
+            listing,
+            NameListing::All(BTreeSet::from([n("held.py::test_a")]))
+        );
+    }
 }
 
 #[tokio::test]
@@ -527,15 +888,23 @@ async fn a_test_found_is_there_with_the_hash_of_its_text() {
             "{name}"
         );
     }
+    // Its own text, then the context of its file: the other tests, the class off its
+    // way and the fixture it does not ask for cut.
     assert_eq!(
         text(r, "tests/test_cart.py::test_adds").await.unwrap(),
-        "@ pytest . mark . parametrize ( \"x\" , [ 1 , 2 ] )\ndef test_adds ( x ) :\n\tassert x + 1 > x\n"
+        format!(
+            "#@ 18 90 tests/test_cart.py\n{}{CART_TOP}",
+            "@ pytest . mark . parametrize ( \"x\" , [ 1 , 2 ] )\ndef test_adds ( x ) :\n\tassert x + 1 > x\n"
+        )
     );
     assert_eq!(
         text(r, "tests/test_cart.py::TestCart::TestInner::test_deep")
             .await
             .unwrap(),
-        "def test_deep ( self ) :\n\tif flag :\n\t\tpass\n\telse :\n\t\treturn [ 1 , ]\n"
+        format!(
+            "#@ 18 68 tests/test_cart.py\n{}{CART_INNER}",
+            "def test_deep ( self ) :\n\tif flag :\n\t\tpass\n\telse :\n\t\treturn [ 1 , ]\n"
+        )
     );
     // The fixture is no test; a name that is not there is absent.
     for absent in [
@@ -565,14 +934,27 @@ async fn an_edit_of_another_test_keeps_a_text_and_an_edit_of_its_own_changes_it(
     .await;
     let a = text(r, "t.py::test_a").await.unwrap();
     let b = text(r, "t.py::test_b").await.unwrap();
+    // The file holds nothing but its tests: a text is the test's own.
+    assert_eq!(a, "def test_a ( ) :\n\treturn 1\n");
     write(
         r,
         "t.py",
-        "# new\nimport x\n\ndef test_a():\n    return 1  # same\n\n\ndef test_b():\n    return 3\n",
+        "# new\n\ndef test_a():\n    return 1  # same\n\n\ndef test_b():\n    return 3\n",
     )
     .await;
     assert_eq!(text(r, "t.py::test_a").await.unwrap(), a);
     assert_ne!(text(r, "t.py::test_b").await.unwrap(), b);
+    // An import of the module runs with every test of it: their texts hold it.
+    write(
+        r,
+        "t.py",
+        "import x\n\ndef test_a():\n    return 1\n\n\ndef test_b():\n    return 3\n",
+    )
+    .await;
+    assert_eq!(
+        text(r, "t.py::test_a").await.unwrap(),
+        "#@ 4 27 t.py\ndef test_a ( ) :\n\treturn 1\n#@ 4 9 t.py\nimport x\n"
+    );
 }
 
 #[tokio::test]
@@ -964,13 +1346,18 @@ async fn a_base_that_cannot_be_told_leaves_a_test_not_found_unknown_with_why() {
         write(r, &file, &run_on(head, base)).await;
         let why = why_of(&space, &format!("{file}::Run::test_missing")).await;
         assert!(why.contains(said), "{case}: {why}");
-        assert!(
-            matches!(
-                state_of(&space, &format!("{file}::Run::test_runs")).await,
-                ArtifactState::Present(_)
-            ),
-            "{case}"
-        );
+        // The test found is found whatever its bases are; what it holds is the class
+        // it is built on, which cannot be told but outside the project.
+        let found = format!("{file}::Run::test_runs");
+        if case == "not_in_project" {
+            assert!(
+                matches!(state_of(&space, &found).await, ArtifactState::Present(_)),
+                "{case}"
+            );
+        } else {
+            let why = why_of(&space, &found).await;
+            assert!(why.contains("the test holds"), "{case}: {why}");
+        }
     }
     let why = why_of(&space, "tests/test_deep.py::Run::test_missing").await;
     assert!(
@@ -1182,6 +1569,10 @@ struct Row {
     whole: bool,
     /// The verdicts that make `test_missing` absent and the file whole.
     promoted_by: &'static [&'static str],
+    /// The verdicts under which its `test_a`, found, cannot be told for what it holds:
+    /// a base bound to nothing (`unbound`), and a class whose bases Python cannot
+    /// order (any other). Under every other verdict it is there.
+    untold: &'static [&'static str],
 }
 
 /// Switched off (S), no such base (O), a trusted base too (D), a test name (N1), a test
@@ -1196,6 +1587,7 @@ const ROWS: &[Row] = &[
         missing: Unfound::Absent,
         whole: true,
         promoted_by: &[],
+        untold: &[],
     },
     Row {
         row: "o",
@@ -1205,7 +1597,10 @@ const ROWS: &[Row] = &[
         missing: Unfound::Absent,
         whole: true,
         promoted_by: &[],
+        untold: &[],
     },
+    // A test case of `unittest` first, then a base that is one: Python cannot order
+    // them either.
     Row {
         row: "d",
         class: "DCase",
@@ -1214,6 +1609,7 @@ const ROWS: &[Row] = &[
         missing: Unfound::Unknown,
         whole: false,
         promoted_by: &["tc_ok", "plain_ok"],
+        untold: &["tc_ok", "tc_adds", "off", "unbound"],
     },
     Row {
         row: "n1",
@@ -1223,6 +1619,7 @@ const ROWS: &[Row] = &[
         missing: Unfound::Unknown,
         whole: false,
         promoted_by: &["tc_ok", "plain_ok"],
+        untold: &["unbound"],
     },
     Row {
         row: "n2",
@@ -1232,6 +1629,7 @@ const ROWS: &[Row] = &[
         missing: Unfound::Absent,
         whole: true,
         promoted_by: &[],
+        untold: &[],
     },
     Row {
         row: "m",
@@ -1241,6 +1639,7 @@ const ROWS: &[Row] = &[
         missing: Unfound::Unknown,
         whole: false,
         promoted_by: &["tc_ok"],
+        untold: &["unbound"],
     },
     Row {
         row: "x",
@@ -1250,6 +1649,7 @@ const ROWS: &[Row] = &[
         missing: Unfound::Absent,
         whole: true,
         promoted_by: &[],
+        untold: &[],
     },
 ];
 
@@ -1277,18 +1677,45 @@ async fn no_row_of_the_table_changes_an_answer_that_can_be_pinned() {
             let class = row.class;
             let case = format!("{} × {verdict}", row.row);
 
-            // Found: there, with the text it has without its bases read.
+            // Found: there, its first frame the text it has without its bases read, then
+            // what it holds; or, as the table says, it cannot be told for what it holds
+            // (a base bound to nothing, or bases Python cannot order).
             let found = format!("{file}::{class}::test_a");
             let after = space.resolve(&asks(&[found.as_str()])).await.unwrap()[&n(&found)].clone();
             if row.there {
                 let Before::There(text) = before(&src, &found) else {
                     panic!("{case}: test_a is found without the bases read");
                 };
-                assert_eq!(
-                    after,
-                    ArtifactReading::of_bytes(text.as_bytes(), &bytes, None),
-                    "{case}"
-                );
+                let now = space.current(&n(&found)).await.unwrap();
+                if row.untold.contains(verdict) {
+                    assert_eq!(now, None, "{case}");
+                    let ArtifactState::Unknown(Untold::Said(why)) = after.state(&Comparison::Bytes)
+                    else {
+                        panic!("{case}: {after:?}");
+                    };
+                    let said = if *verdict == "unbound" {
+                        format!(
+                            "{file}, which the test holds, cannot be told: a base is bound to nothing on the module level"
+                        )
+                    } else {
+                        format!(
+                            "the classes the class `{class}` of {file} is built on have no order Python can make"
+                        )
+                    };
+                    assert!(why.as_str().contains(&said), "{case}: {why}");
+                } else {
+                    let Some(now) = now else {
+                        panic!("{case}: test_a is there: {after:?}");
+                    };
+                    let now = String::from_utf8(now).unwrap();
+                    let own = format!("#@ {} {} {file}\n{text}", file.len(), text.len());
+                    assert!(now.starts_with(&own), "{case}: {now:?}");
+                    assert_eq!(
+                        after,
+                        ArtifactReading::of_bytes(now.as_bytes(), &bytes, None),
+                        "{case}"
+                    );
+                }
             } else {
                 assert_eq!(
                     after.state(&Comparison::Bytes),

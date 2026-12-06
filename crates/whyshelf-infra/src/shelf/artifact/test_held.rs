@@ -294,7 +294,6 @@ impl HeldParts {
     }
 
     /// Keep the units `ranges` of `file`: joined (`union`) with what is kept of it.
-    #[cfg_attr(not(test), allow(dead_code, reason = "py-test keeps units"))]
     pub(super) fn keep_units(
         &mut self,
         file: &RelPath,

@@ -134,3 +134,38 @@ fn a_line_ending_and_a_tab_do_not_change_the_text() {
         );
     }
 }
+
+#[test]
+fn what_is_held_of_a_file_is_printed_at_its_depth_in_the_whole_file() {
+    use super::super::super::test_held::KeptRanges;
+    use super::super::index::UnitKind;
+    use std::collections::BTreeSet;
+
+    let src = "class TestA:\n    def test_x(self):\n        if x:\n            pass\n\n    y = 1\n\n\nz = 2\n";
+    let tokens = lex(src).unwrap();
+    let index = Index::of(&tokens);
+    let UnitKind::Class { body, .. } = index.units(0)[0].kind else {
+        panic!("the class is the first unit");
+    };
+    let method = index.units(body)[0].span;
+    let cut = BTreeSet::from([TokenRange {
+        start: method.start,
+        end: method.end,
+    }]);
+    let kept = KeptRanges::context(tokens.len(), &cut);
+    // The method is cut: the statement of the class after it keeps its depth in the
+    // file, whatever the indents and dedents of what was cut.
+    assert_eq!(
+        of_ranges(&tokens, kept.ranges()),
+        "class TestA :\n\ty = 1\nz = 2\n"
+    );
+    // Two ranges apart on one line are two tokens of it, never one.
+    let line = lex("a b c\n").unwrap();
+    let apart = [
+        TokenRange { start: 0, end: 1 },
+        TokenRange { start: 2, end: 3 },
+    ];
+    assert_eq!(of_ranges(&line, &apart), "a c\n");
+    // Nothing kept prints nothing.
+    assert_eq!(of_ranges(&line, &[]), "");
+}

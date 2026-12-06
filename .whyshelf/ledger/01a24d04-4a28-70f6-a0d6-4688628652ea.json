@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796588444020,
+  "expires": null,
+  "frame": [
+    {
+      "address": "7caffcb86324a0de01fd6fdb1af696fee5296937",
+      "hash": "sha256:da4400e50c4645fbb1ed3c9028302053e58da039407d2a8e91d092ebc33f2f00",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "27"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1cad2-34df-74f6-b9c7-64f09ffc1dd4"
+    },
+    {
+      "address": "da6f779c4b17bcbcc3a61c9245763f6edb1eee96",
+      "hash": "sha256:b46560fec898e7deffa76683965adb2424fe4687ace26c296ce6a2d0bbf2a4a2",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "40"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1fbcb-ad29-72b5-abcc-3f913aa58d51"
+    }
+  ],
+  "id": "01a24d04-4a28-70f6-a0d6-4688628652ea",
+  "kind": "decision",
+  "reason": "For #259 the decisions were revised to say what a test of py-test now holds (its own frame, the context of its file, the conftest files above it, the fixtures it asks for, the modules of the test side it loads), at version 1 because no release has shipped the space, and the files the verifications name changed with it. What each verifies holds as written: the code review checked the code against the design and found no test lost or weakened, and the tests of the workspace pass",
+  "revision": "97e7ec3360403c34bd391d70dcbc38b7a9bfb426",
+  "seen": "sha256:3e35c70c1a00cdd3b15a72ef8b284514ccf201360805fbd0d2a4d602554725eb",
+  "seen_address": "d5f486c92e999762ce7ec1528a98b1b5ab9eb309",
+  "subject": "01a24c80-5e12-7a03-9c03-3b4c5d6e7f03",
+  "v": 1,
+  "verb": "approve"
+}

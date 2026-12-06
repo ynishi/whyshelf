@@ -21,6 +21,12 @@
 //! the module page of `py_test`): a class read as a test class stays one, one that
 //! may be a test class is one only when its bases reach a test case and add nothing,
 //! and the maker of a header goes only when its bases add nothing.
+//!
+//! For what a test holds (`held`), each level also keeps its units ([`Unit`]: each `def`
+//! and `class` on it, whole, with what its decorators say of a fixture), its
+//! `pytestmark` statements and its `from … import *`; and the file keeps, wherever they
+//! are, its `import` statements ([`ImportAt`]), the calls whose literal arguments name
+//! fixtures or modules ([`Called`]), and its `pytest_plugins` ([`Plugins`]).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -30,6 +36,7 @@ use super::module::ModuleKind;
 use super::name::{KEYWORDS, Wanted};
 use super::{
     CLASS_PREFIX, HARMFUL_LINKS, HARMLESS, MAKER_TEXT, SHOWN, TEST_PREFIX, is_trusted_bare,
+    trusted_of,
 };
 
 /// A span of tokens of a file: from the first decorator (or the `def`) of a test to
@@ -302,8 +309,9 @@ pub(super) enum Binding {
 /// class and by the lineage of its bases.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum BaseRef {
-    /// A base trusted to make a class a test case, by the rule of the module page.
-    Trusted,
+    /// A base trusted to make a class a test case, by the rule of the module page: the
+    /// one of `TRUSTED_BASES` it is (`unittest.TestCase`, say).
+    Trusted(&'static str),
     /// `object`: it adds nothing.
     Inert,
     /// A class of the same file.
@@ -321,7 +329,7 @@ pub(super) enum BaseRef {
 impl BaseRef {
     /// Whether the base is neither trusted nor `object`: one that may make a test.
     fn is_untrusted(&self) -> bool {
-        !matches!(self, Self::Trusted | Self::Inert)
+        !matches!(self, Self::Trusted(_) | Self::Inert)
     }
 }
 
@@ -344,6 +352,116 @@ pub(super) struct BaseBody {
     pub(super) metaclass: bool,
     /// Whether its body holds `__test__ = False`.
     pub(super) switched_off: bool,
+}
+
+/// A `def` or a `class` on a level, whole: from its first decorator (or its `def`,
+/// `async` or `class`) to the end of its suite. `span.end` is not part of it, and is
+/// `usize::MAX` for a suite the file ends in before its block is closed.
+#[derive(Debug, Clone)]
+pub(super) struct Unit {
+    pub(super) span: Span,
+    /// One past the colon that ends its header: its decorators and its header are
+    /// before it.
+    pub(super) head_end: usize,
+    pub(super) kind: UnitKind,
+}
+
+/// What a unit is.
+#[derive(Debug, Clone)]
+pub(super) enum UnitKind {
+    /// A `def`: its name, the names of its parameters as written (none for `*args`,
+    /// `**kwargs` and the markers `*` and `/`), whether it is a test, and what its
+    /// decorator says of a fixture, when it is one.
+    Def {
+        name: String,
+        params: Vec<String>,
+        test: bool,
+        fixture: Option<FixtureMark>,
+    },
+    /// A `class`: where its header is, and the level of its body.
+    Class { at: ClassAt, body: usize },
+}
+
+/// What the decorator `@pytest.fixture` or `@fixture` of a `def` says, with `(…)` or
+/// not.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct FixtureMark {
+    pub(super) name: FixtureName,
+    pub(super) autouse: Autouse,
+}
+
+/// The name a fixture is asked for by.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum FixtureName {
+    /// No `name=`: the name its `def` binds, or the import that binds it elsewhere.
+    Bound,
+    /// The literal of its `name=`.
+    Literal(String),
+    /// A `name=` that is no string literal.
+    NotLiteral,
+}
+
+/// Whether a fixture runs for every test in its reach.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Autouse {
+    /// No `autouse=`, or `autouse=False`.
+    No,
+    /// `autouse=True`.
+    Yes,
+    /// An `autouse=` that is no literal.
+    NotLiteral,
+}
+
+/// A call whose literal arguments the holding of a test reads, wherever it is in the
+/// file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Called {
+    /// The token of the name called.
+    pub(super) at: usize,
+    /// The line and the column of that token, from 1.
+    pub(super) place: (u32, u32),
+    pub(super) what: CallKind,
+    pub(super) args: Args,
+}
+
+/// What a call read for its arguments is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum CallKind {
+    /// `….usefixtures(…)`: every argument.
+    UseFixtures,
+    /// `….getfixturevalue(…)`: its first argument.
+    GetFixtureValue,
+    /// `import_module(…)` or `__import__(…)`: its first argument.
+    ImportModule,
+}
+
+/// The arguments a call is read for, or the value `pytest_plugins` is given.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum Args {
+    /// Each a string literal: its text between the quotes.
+    Literal(Vec<String>),
+    /// One of them is no string literal, or there is none where one is read.
+    NotLiteral,
+}
+
+/// An `import` or a `from … import` statement, wherever it is in the file: one for each
+/// module an `import` names.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct ImportAt {
+    /// The first token of the statement.
+    pub(super) at: usize,
+    /// The module it imports.
+    pub(super) module: ModuleRef,
+    /// The names `from … import` takes of it; none for `import` and for `*`.
+    pub(super) names: Vec<String>,
+}
+
+/// `pytest_plugins = …` on the module level: where, and the modules it names.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Plugins {
+    /// The line and the column of the statement, from 1.
+    pub(super) place: (u32, u32),
+    pub(super) modules: Args,
 }
 
 /// What the verdict of the bases of a class makes of it, by the table of the module
@@ -487,6 +605,15 @@ struct Level {
     starred: Option<Maker>,
     /// The name of the class whose body it is; none for the module body.
     owner: Option<String>,
+    /// Each `def` and `class` on it, in the order of the file.
+    units: Vec<Unit>,
+    /// The tokens of each `pytestmark = …` on it.
+    marks: Vec<(usize, usize)>,
+    /// The module of each `from … import *` on it.
+    stars: Vec<ModuleRef>,
+    /// Each binding by `from module import name [as local]` on it, as `(local, module,
+    /// name)`, in the order of the file.
+    imported: Vec<(String, ModuleRef, String)>,
 }
 
 impl Level {
@@ -501,6 +628,10 @@ impl Level {
             bound: HashMap::new(),
             starred: None,
             owner,
+            units: Vec::new(),
+            marks: Vec::new(),
+            stars: Vec::new(),
+            imported: Vec::new(),
         }
     }
 
@@ -567,12 +698,99 @@ pub(super) struct Index {
     unittest: BTreeSet<String>,
     /// The local names bound to a name of `unittest` by `from unittest import`.
     from_unittest: BTreeMap<String, String>,
+    /// Each `import` statement of the file, wherever it is, in the order of the file.
+    imports: Vec<ImportAt>,
+    /// Each call read for its arguments, wherever it is, in the order of the file.
+    calls: Vec<Called>,
+    /// Each `pytest_plugins = …` on the module level.
+    plugins: Vec<Plugins>,
 }
 
 impl Index {
     /// Reads the tokens of a file into its index, once.
     pub(super) fn of(tokens: &Tokens<'_>) -> Self {
         Scan::new(tokens).run()
+    }
+
+    /// How many levels the file has: the module level is `0`.
+    pub(super) fn levels(&self) -> usize {
+        self.levels.len()
+    }
+
+    /// The units of `level`, in the order of the file.
+    pub(super) fn units(&self, level: usize) -> &[Unit] {
+        self.levels
+            .get(level)
+            .map_or(&[][..], |here| here.units.as_slice())
+    }
+
+    /// The tokens of each `pytestmark = …` on `level`.
+    pub(super) fn marks(&self, level: usize) -> &[(usize, usize)] {
+        self.levels
+            .get(level)
+            .map_or(&[][..], |here| here.marks.as_slice())
+    }
+
+    /// The module of each `from … import *` on `level`.
+    pub(super) fn stars(&self, level: usize) -> &[ModuleRef] {
+        self.levels
+            .get(level)
+            .map_or(&[][..], |here| here.stars.as_slice())
+    }
+
+    /// Each `import` statement of the file.
+    pub(super) fn imports(&self) -> &[ImportAt] {
+        &self.imports
+    }
+
+    /// Each call of the file read for its arguments.
+    pub(super) fn calls(&self) -> &[Called] {
+        &self.calls
+    }
+
+    /// Each `pytest_plugins = …` on the module level.
+    pub(super) fn plugins(&self) -> &[Plugins] {
+        &self.plugins
+    }
+
+    /// Each binding of `level` by `from module import name [as local]`, as `(local,
+    /// module, name)`, in the order of the file.
+    pub(super) fn imported(&self, level: usize) -> &[(String, ModuleRef, String)] {
+        self.levels
+            .get(level)
+            .map_or(&[][..], |here| here.imported.as_slice())
+    }
+
+    /// The name of the class at `at`, as written.
+    pub(super) fn class_name(&self, at: ClassAt) -> &str {
+        self.levels
+            .get(at.on)
+            .and_then(|level| level.slots.get(at.slot))
+            .map_or("", |slot| slot.name.as_str())
+    }
+
+    /// The unit of the class at `at`.
+    pub(super) fn class_unit(&self, at: ClassAt) -> Option<&Unit> {
+        self.units(at.on)
+            .iter()
+            .find(|unit| matches!(unit.kind, UnitKind::Class { at: here, .. } if here == at))
+    }
+
+    /// Whether the class at `at` is read as a test class, or as one that may be, with no
+    /// base read: the classes whose tests are another test's.
+    pub(super) fn is_test_class(&self, at: ClassAt) -> bool {
+        let Some(Entry::Class { class, level }) = self
+            .levels
+            .get(at.on)
+            .and_then(|here| here.slots.get(at.slot))
+            .map(|slot| &slot.entry)
+        else {
+            return false;
+        };
+        !matches!(
+            self.role(at, class, *level, &Lineages::default()),
+            ClassRole::NotTest(_)
+        )
     }
 
     /// What `name` is bound to on `level`: once by `class` or an import, more than
@@ -613,15 +831,15 @@ impl Index {
             return BaseRef::Untraceable(BaseUntold::Dynamic);
         };
         let trusted = match names {
-            [module, name] => self.unittest.contains(module) && is_trusted_bare(name),
+            [module, name] if self.unittest.contains(module) => trusted_of(name),
             [name] => self
                 .from_unittest
                 .get(name)
-                .is_some_and(|name| is_trusted_bare(name)),
-            _ => false,
+                .and_then(|name| trusted_of(name)),
+            _ => None,
         };
-        if trusted {
-            return BaseRef::Trusted;
+        if let Some(trusted) = trusted {
+            return BaseRef::Trusted(trusted);
         }
         if rest.is_empty() && head == "object" {
             return BaseRef::Inert;
@@ -666,7 +884,7 @@ impl Index {
         let names: Vec<String> = written.split('.').map(str::to_owned).collect();
         let named = self.name_ref(&names, kind);
         match named {
-            BaseRef::Trusted | BaseRef::Inert => named,
+            BaseRef::Trusted(_) | BaseRef::Inert => named,
             BaseRef::Here(_) | BaseRef::There { .. } | BaseRef::Untraceable(_) => {
                 let around = &self.levels[class.on];
                 let shadowed = class.on != 0
@@ -765,7 +983,7 @@ impl Index {
             return ClassRole::NotTest(NotTestWhy::SwitchedOff);
         }
         let refs = self.refs(at, class);
-        if refs.iter().any(|r| matches!(r, BaseRef::Trusted)) {
+        if refs.iter().any(|r| matches!(r, BaseRef::Trusted(_))) {
             ClassRole::Test(TestWhy::Trusted)
         } else if class.name.starts_with(CLASS_PREFIX) {
             if level.constructors > 0 {
@@ -932,13 +1150,18 @@ struct Block {
     level: Option<usize>,
     /// The test whose suite this is, to give its end.
     of_test: Option<(usize, usize)>,
+    /// The unit whose suite this is (its level, and its place among the units of that
+    /// level), to give its end.
+    unit: Option<(usize, usize)>,
 }
 
 /// What the decorators before a `def` or a `class` are.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 struct Decorators {
     first: usize,
     fixture: Fixture,
+    /// What the first decorator that makes a fixture says of it.
+    mark: Option<FixtureMark>,
 }
 
 /// Whether a decorator makes its function a fixture.
@@ -971,6 +1194,9 @@ impl<'a, 'b> Scan<'a, 'b> {
                 levels: vec![Level::new(None)],
                 unittest: BTreeSet::new(),
                 from_unittest: BTreeMap::new(),
+                imports: Vec::new(),
+                calls: Vec::new(),
+                plugins: Vec::new(),
             },
         }
     }
@@ -980,6 +1206,7 @@ impl<'a, 'b> Scan<'a, 'b> {
         let mut blocks: Vec<Block> = vec![Block {
             level: Some(0),
             of_test: None,
+            unit: None,
         }];
         let mut pending: Option<Block> = None;
         let mut decorators: Option<Decorators> = None;
@@ -990,21 +1217,27 @@ impl<'a, 'b> Scan<'a, 'b> {
                     blocks.push(pending.take().unwrap_or(Block {
                         level: None,
                         of_test: None,
+                        unit: None,
                     }));
                     i += 1;
                 }
                 Some(Tk::Dedent) => {
                     if blocks.len() > 1
-                        && let Some(Block {
-                            of_test: Some((level, slot)),
-                            ..
-                        }) = blocks.pop()
-                        && let Some(Slot {
-                            entry: Entry::Test(span),
-                            ..
-                        }) = self.index.levels[level].slots.get_mut(slot)
+                        && let Some(block) = blocks.pop()
                     {
-                        span.end = i;
+                        if let Some((level, slot)) = block.of_test
+                            && let Some(Slot {
+                                entry: Entry::Test(span),
+                                ..
+                            }) = self.index.levels[level].slots.get_mut(slot)
+                        {
+                            span.end = i;
+                        }
+                        if let Some((level, unit)) = block.unit
+                            && let Some(unit) = self.index.levels[level].units.get_mut(unit)
+                        {
+                            unit.span.end = i;
+                        }
                     }
                     i += 1;
                 }
@@ -1017,6 +1250,7 @@ impl<'a, 'b> Scan<'a, 'b> {
                 }
             }
         }
+        self.index.calls = self.calls();
         self.index
     }
 
@@ -1040,13 +1274,26 @@ impl<'a, 'b> Scan<'a, 'b> {
     ) -> Option<Block> {
         if self.t.is_op(s, "@") {
             let fixture = self.decorator_is_fixture(s + 1, e);
+            let mark = match fixture {
+                Fixture::Yes => Some(self.fixture_mark(s + 1, e)),
+                Fixture::No => None,
+            };
             match decorators {
                 Some(d) => {
                     if fixture == Fixture::Yes {
                         d.fixture = Fixture::Yes;
                     }
+                    if d.mark.is_none() {
+                        d.mark = mark;
+                    }
                 }
-                None => *decorators = Some(Decorators { first: s, fixture }),
+                None => {
+                    *decorators = Some(Decorators {
+                        first: s,
+                        fixture,
+                        mark,
+                    });
+                }
             }
             return None;
         }
@@ -1066,14 +1313,222 @@ impl<'a, 'b> Scan<'a, 'b> {
             _ if COMPOUND.contains(&keyword) => self.compound(at, e, level),
             "match" | "case" if self.is_soft_compound(at, e) => self.compound(at, e, level),
             _ => {
+                let statements = self.statements(s, e);
+                // An import is kept wherever it is: in the body of a `def` too.
+                for &(a, b) in &statements {
+                    self.import_fact(a, b);
+                }
                 if let Some(level) = level {
-                    for (a, b) in self.statements(s, e) {
+                    for (a, b) in statements {
                         self.simple(level, a, b);
                     }
                 }
                 None
             }
         }
+    }
+
+    /// What the decorator on `s..e` (after its `@`), which makes a fixture, says of it:
+    /// its `name=` and its `autouse=`, read from the keywords of its call when it is
+    /// called.
+    fn fixture_mark(&self, s: usize, e: usize) -> FixtureMark {
+        let mut mark = FixtureMark {
+            name: FixtureName::Bound,
+            autouse: Autouse::No,
+        };
+        let Some(open) = (s..e).find(|&i| self.t.is_op(i, "(")) else {
+            return mark;
+        };
+        let Some(close) = self.close_of(open, e) else {
+            return mark;
+        };
+        for (a, b) in self.elements(open + 1, close) {
+            if !(self.t.kind(a) == Some(Tk::Name) && self.t.is_op(a + 1, "=")) {
+                continue;
+            }
+            let value = (a + 2, b);
+            let one = |kind: Tk| value.1 == value.0 + 1 && self.t.kind(value.0) == Some(kind);
+            match self.t.text(a) {
+                "name" => {
+                    mark.name = if one(Tk::Str) {
+                        FixtureName::Literal(strip_quotes(self.t.text(value.0)))
+                    } else {
+                        FixtureName::NotLiteral
+                    };
+                }
+                "autouse" => {
+                    mark.autouse = match (one(Tk::Name), self.t.text(value.0)) {
+                        (true, "True") => Autouse::Yes,
+                        (true, "False") => Autouse::No,
+                        _ => Autouse::NotLiteral,
+                    };
+                }
+                _ => {}
+            }
+        }
+        mark
+    }
+
+    /// The elements of `s..e` split at each `,` outside a bracket; none empty.
+    fn elements(&self, s: usize, e: usize) -> Vec<(usize, usize)> {
+        let mut out = Vec::new();
+        let mut from = s;
+        for i in self.top(s, e) {
+            if self.t.is_op(i, ",") {
+                out.push((from, i));
+                from = i + 1;
+            }
+        }
+        out.push((from, e));
+        out.retain(|(a, b)| a < b);
+        out
+    }
+
+    /// The names of the parameters of the `def` whose name is at `name`, its header
+    /// ending at `colon`: each that starts with a name (not `*args`, `**kwargs`, `*` or
+    /// `/`), as written.
+    fn params(&self, name: usize, colon: usize) -> Vec<String> {
+        let mut open = name + 1;
+        // The type parameters of a generic function (`def f[T](x):`) come first.
+        if self.t.is_op(open, "[") {
+            open = self.close_of(open, colon).map_or(colon, |c| c + 1);
+        }
+        if !self.t.is_op(open, "(") {
+            return Vec::new();
+        }
+        let Some(close) = self.close_of(open, colon) else {
+            return Vec::new();
+        };
+        self.elements(open + 1, close)
+            .into_iter()
+            .filter(|&(a, _)| {
+                self.t.kind(a) == Some(Tk::Name) && !KEYWORDS.contains(&self.t.text(a))
+            })
+            .map(|(a, _)| self.t.text(a).to_owned())
+            .collect()
+    }
+
+    /// An `import` or `from … import` statement on `a..b`, kept for the file, wherever
+    /// it is.
+    fn import_fact(&mut self, a: usize, b: usize) {
+        if self.t.is_name(a, "import") {
+            for (x, y) in self.elements(a + 1, b) {
+                let end = if y >= x + 2 && self.t.is_name(y - 2, "as") {
+                    y - 2
+                } else {
+                    y
+                };
+                let names: Vec<String> = (x..end)
+                    .filter(|&i| self.t.kind(i) == Some(Tk::Name))
+                    .map(|i| self.t.text(i).to_owned())
+                    .collect();
+                if !names.is_empty() {
+                    self.index.imports.push(ImportAt {
+                        at: a,
+                        module: ModuleRef { dots: 0, names },
+                        names: Vec::new(),
+                    });
+                }
+            }
+        } else if self.t.is_name(a, "from") {
+            let Some(import) = (a + 1..b).find(|&i| self.t.is_name(i, "import")) else {
+                return;
+            };
+            let module = self.module_ref(a + 1, import);
+            let names = if self.t.is_op(import + 1, "*") {
+                Vec::new()
+            } else {
+                // A name taken is the first name after `import`, `(` or `,`.
+                (import + 1..b)
+                    .filter(|&i| {
+                        self.t.kind(i) == Some(Tk::Name)
+                            && (self.t.is_name(i - 1, "import")
+                                || self.t.is_op(i - 1, "(")
+                                || self.t.is_op(i - 1, ","))
+                    })
+                    .map(|i| self.t.text(i).to_owned())
+                    .collect()
+            };
+            self.index.imports.push(ImportAt {
+                at: a,
+                module,
+                names,
+            });
+        }
+    }
+
+    /// The value on `a..b` as string literals: one, or a list or tuple of them.
+    fn literals(&self, a: usize, b: usize) -> Args {
+        let bracketed = b > a + 1
+            && (self.t.is_op(a, "[") || self.t.is_op(a, "("))
+            && self.close_of(a, b) == Some(b - 1);
+        let (from, to) = if bracketed { (a + 1, b - 1) } else { (a, b) };
+        let mut names = Vec::new();
+        let mut expect = true;
+        for i in from..to {
+            if expect && self.t.kind(i) == Some(Tk::Str) {
+                names.push(strip_quotes(self.t.text(i)));
+                expect = false;
+            } else if !expect && self.t.is_op(i, ",") {
+                expect = true;
+            } else {
+                return Args::NotLiteral;
+            }
+        }
+        if names.is_empty() && !bracketed {
+            return Args::NotLiteral;
+        }
+        Args::Literal(names)
+    }
+
+    /// Every call of the file read for its arguments: `….usefixtures(…)`,
+    /// `….getfixturevalue(…)`, `import_module(…)` and `__import__(…)`, wherever they
+    /// are; a `def` of such a name is no call.
+    fn calls(&self) -> Vec<Called> {
+        let n = self.t.len();
+        let mut out = Vec::new();
+        for i in 0..n {
+            if self.t.kind(i) != Some(Tk::Name)
+                || !self.t.is_op(i + 1, "(")
+                || (i > 0 && self.t.is_name(i - 1, "def"))
+            {
+                continue;
+            }
+            let what = match self.t.text(i) {
+                "usefixtures" => CallKind::UseFixtures,
+                "getfixturevalue" => CallKind::GetFixtureValue,
+                "import_module" | "__import__" => CallKind::ImportModule,
+                _ => continue,
+            };
+            let close = self.close_of(i + 1, n).unwrap_or(n);
+            let elements = self.elements(i + 2, close);
+            let taken = match what {
+                CallKind::UseFixtures => &elements[..],
+                CallKind::GetFixtureValue | CallKind::ImportModule => {
+                    &elements[..elements.len().min(1)]
+                }
+            };
+            let mut names = Vec::new();
+            let mut literal = what == CallKind::UseFixtures || !taken.is_empty();
+            for &(a, b) in taken {
+                if b == a + 1 && self.t.kind(a) == Some(Tk::Str) {
+                    names.push(strip_quotes(self.t.text(a)));
+                } else {
+                    literal = false;
+                }
+            }
+            out.push(Called {
+                at: i,
+                place: self.t.place(i),
+                what,
+                args: if literal {
+                    Args::Literal(names)
+                } else {
+                    Args::NotLiteral
+                },
+            });
+        }
+        out
     }
 
     /// Whether `match` or `case` at `at` heads a compound statement: its line ends in
@@ -1217,6 +1672,13 @@ impl<'a, 'b> Scan<'a, 'b> {
                 },
             );
         }
+        let params = self.params(at + 1, colon.unwrap_or(e));
+        let start = decorated.as_ref().map_or(s, |d| d.first);
+        let end = if inline { e + 1 } else { usize::MAX };
+        let fixture = decorated
+            .as_ref()
+            .is_some_and(|d| d.fixture == Fixture::Yes);
+        let mark = decorated.and_then(|d| d.mark);
         let body = &mut self.index.levels[level];
         if name == "__init__" || name == "__new__" {
             body.constructors += 1;
@@ -1224,19 +1686,30 @@ impl<'a, 'b> Scan<'a, 'b> {
         let mut block = Block {
             level: None,
             of_test: None,
+            unit: None,
         };
+        let mut test = false;
         if name.starts_with(TEST_PREFIX) {
             body.test_defs += 1;
-            let fixture = decorated.is_some_and(|d| d.fixture == Fixture::Yes);
             if fixture {
                 body.push(&name, Entry::NotTest);
             } else {
-                let start = decorated.map_or(s, |d| d.first);
-                let end = if inline { e + 1 } else { usize::MAX };
                 body.push(&name, Entry::Test(Span { start, end }));
                 block.of_test = Some((level, body.slots.len() - 1));
+                test = true;
             }
         }
+        body.units.push(Unit {
+            span: Span { start, end },
+            head_end: colon.map_or(e, |c| c + 1),
+            kind: UnitKind::Def {
+                name,
+                params,
+                test,
+                fixture: mark,
+            },
+        });
+        block.unit = Some((level, body.units.len() - 1));
         if inline { None } else { Some(block) }
     }
 
@@ -1249,6 +1722,7 @@ impl<'a, 'b> Scan<'a, 'b> {
             Some(Block {
                 level: None,
                 of_test: None,
+                unit: None,
             })
         }
     }
@@ -1305,14 +1779,15 @@ impl<'a, 'b> Scan<'a, 'b> {
             }
         }
         let header = self.maker(s, colon);
+        let start = decorated.as_ref().map_or(s, |d| d.first);
         let decorated_maker = decorated.map(|d| {
             let end = self.line_end(d.first);
             self.maker(d.first, end)
         });
         let new_level = self.index.levels.len();
         self.index.levels.push(Level::new(Some(name.clone())));
+        let slot = self.index.levels[parent].slots.len();
         if !name.is_empty() {
-            let slot = self.index.levels[parent].slots.len();
             self.index.levels[parent].record(
                 &name,
                 Bound {
@@ -1334,7 +1809,21 @@ impl<'a, 'b> Scan<'a, 'b> {
                 level: new_level,
             },
         );
-        if colon + 1 < e {
+        let inline = colon + 1 < e;
+        let units = &mut self.index.levels[parent].units;
+        units.push(Unit {
+            span: Span {
+                start,
+                end: if inline { e + 1 } else { usize::MAX },
+            },
+            head_end: colon + 1,
+            kind: UnitKind::Class {
+                at: ClassAt { on: parent, slot },
+                body: new_level,
+            },
+        });
+        let unit = (parent, units.len() - 1);
+        if inline {
             for (a, b) in self.statements(colon + 1, e) {
                 self.simple(new_level, a, b);
             }
@@ -1343,6 +1832,7 @@ impl<'a, 'b> Scan<'a, 'b> {
             Some(Block {
                 level: Some(new_level),
                 of_test: None,
+                unit: Some(unit),
             })
         }
     }
@@ -1440,6 +1930,7 @@ impl<'a, 'b> Scan<'a, 'b> {
             Some(Block {
                 level: Some(level),
                 of_test: None,
+                unit: None,
             })
         }
     }
@@ -1701,11 +2192,13 @@ impl<'a, 'b> Scan<'a, 'b> {
         };
         if self.t.is_op(import + 1, "*") {
             let maker = self.maker(s, e);
+            let module = self.module_ref(s + 1, import);
             let here = &mut self.index.levels[level];
             if here.starred.is_none() {
                 here.starred = Some(maker.clone());
             }
             here.makers_of(Sought::Any).add(maker);
+            here.stars.push(module);
             return;
         }
         let module = self.module_ref(s + 1, import);
@@ -1739,6 +2232,11 @@ impl<'a, 'b> Scan<'a, 'b> {
                 module: module.clone(),
                 name: self.t.text(name).to_owned(),
             };
+            self.index.levels[level].imported.push((
+                self.t.text(bound).to_owned(),
+                module.clone(),
+                self.t.text(name).to_owned(),
+            ));
             if from_unittest {
                 self.index
                     .from_unittest
@@ -1857,6 +2355,19 @@ impl<'a, 'b> Scan<'a, 'b> {
                     if chain.head == "__test__" {
                         self.switch(level, value, s, e);
                     } else {
+                        // What a test holds reads the marks of a level and the plugins
+                        // of a module from their statements.
+                        if chain.head == "pytestmark" {
+                            self.index.levels[level].marks.push((s, e));
+                        }
+                        if chain.head == "pytest_plugins" && level == 0 {
+                            let modules = match value {
+                                Some((a, b)) => self.literals(a, b),
+                                None => Args::NotLiteral,
+                            };
+                            let place = self.t.place(s);
+                            self.index.plugins.push(Plugins { place, modules });
+                        }
                         self.bind(level, x, s, e);
                     }
                 } else {
