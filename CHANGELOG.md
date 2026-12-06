@@ -125,6 +125,14 @@ and this project adheres to
   in the work tree that version control leaves out is a fault of `ignored` with
   the part `commits`.
 - `whyshelf guide commits` (#269).
+- The known ways a change could pass the gate are one list (#268), the constant
+  `ENTRIES` of `crates/whyshelf-cli/tests/gate_scenarios.rs`: each entry says the
+  change, the answer the gate must give (the parts that fail and what they name,
+  or that it passes) and the decision whose rule gives it, and a test runs
+  `whyshelf gate` on every entry. The site's page "Ways past the gate" shows the
+  list, from data generated from it that a test holds to it
+  (`WHYSHELF_BLESS_DOC_LISTS=1` rewrites the generated files). CONTRIBUTING says
+  how to add a way.
 - In the library (#269): `domain::shelf::commits` (the map and its problems),
   `domain::shelf::committed` (the units of a change and their verdicts),
   `domain::shelf::stored` (`StoredContent`, `StoredAt`), `ContrastGate`, the

@@ -1,0 +1,227 @@
+{
+  "entries": [
+    {
+      "id": "document-edited",
+      "change": "A change edits an approved document.",
+      "answer": "fails",
+      "caught_by": [
+        "approvals"
+      ],
+      "decision": "DEC-7",
+      "issue": null,
+      "note": null
+    },
+    {
+      "id": "file-edited",
+      "change": "A change edits a file an approval stands on.",
+      "answer": "fails",
+      "caught_by": [
+        "approvals"
+      ],
+      "decision": "DEC-6",
+      "issue": null,
+      "note": null
+    },
+    {
+      "id": "test-rewritten",
+      "change": "A change rewrites a test to agree with the code it checks.",
+      "answer": "fails",
+      "caught_by": [
+        "approvals"
+      ],
+      "decision": "DEC-64",
+      "issue": null,
+      "note": null
+    },
+    {
+      "id": "test-renamed",
+      "change": "A change renames a test function an approval stands on.",
+      "answer": "fails",
+      "caught_by": [
+        "approvals"
+      ],
+      "decision": "DEC-64",
+      "issue": null,
+      "note": null
+    },
+    {
+      "id": "item-promise-edited",
+      "change": "A change edits what a Rust item promises.",
+      "answer": "fails",
+      "caught_by": [
+        "approvals"
+      ],
+      "decision": "DEC-83",
+      "issue": null,
+      "note": null
+    },
+    {
+      "id": "item-docs-edited-presence",
+      "change": "A Rust item linked by its presence alone changes and is still there.",
+      "answer": "passes",
+      "caught_by": [],
+      "decision": "DEC-54",
+      "issue": null,
+      "note": "The preset `rustdoc` pins that the item is there; `rustdoc-promise` pins what it promises."
+    },
+    {
+      "id": "rust-item-cannot-tell",
+      "change": "The gate runs with no built docs, so it cannot read a Rust item.",
+      "answer": "fails",
+      "caught_by": [
+        "approvals"
+      ],
+      "decision": "DEC-26",
+      "issue": null,
+      "note": "Build the docs before the gate."
+    },
+    {
+      "id": "file-deleted",
+      "change": "A change deletes a file an approval stands on.",
+      "answer": "fails",
+      "caught_by": [
+        "approvals"
+      ],
+      "decision": "DEC-6",
+      "issue": null,
+      "note": null
+    },
+    {
+      "id": "file-renamed",
+      "change": "A change renames a file an approval stands on.",
+      "answer": "fails",
+      "caught_by": [
+        "approvals"
+      ],
+      "decision": "DEC-6",
+      "issue": null,
+      "note": null
+    },
+    {
+      "id": "file-moved-declared",
+      "change": "A change renames a file and declares the move with `judge moved`.",
+      "answer": "passes",
+      "caught_by": [],
+      "decision": "DEC-59",
+      "issue": "#269",
+      "note": null
+    },
+    {
+      "id": "meaning-declared-same",
+      "change": "A change edits a file and declares that the edit keeps the meaning.",
+      "answer": "passes",
+      "caught_by": [],
+      "decision": "DEC-9",
+      "issue": "#269",
+      "note": null
+    },
+    {
+      "id": "records-deleted",
+      "change": "A change deletes the records of the ledger.",
+      "answer": "fails",
+      "caught_by": [
+        "ledger"
+      ],
+      "decision": "DEC-134",
+      "issue": null,
+      "note": null
+    },
+    {
+      "id": "record-rewritten",
+      "change": "A change rewrites a record of the ledger in place.",
+      "answer": "fails",
+      "caught_by": [
+        "ledger"
+      ],
+      "decision": "DEC-134",
+      "issue": null,
+      "note": null
+    },
+    {
+      "id": "book-dir-mistyped",
+      "change": "A change leaves a book's directory wrong in the declaration: its documents sit in another directory.",
+      "answer": "fails",
+      "caught_by": [
+        "check",
+        "approvals"
+      ],
+      "decision": "DEC-130",
+      "issue": null,
+      "note": null
+    },
+    {
+      "id": "whyshelf-ignored",
+      "change": "A change makes Git ignore the declaration and the ledger.",
+      "answer": "fails",
+      "caught_by": [
+        "check",
+        "ledger"
+      ],
+      "decision": "DEC-132",
+      "issue": null,
+      "note": null
+    },
+    {
+      "id": "link-to-no-document",
+      "change": "A change adds a link to a key no document has.",
+      "answer": "fails",
+      "caught_by": [
+        "check"
+      ],
+      "decision": "DEC-131",
+      "issue": null,
+      "note": null
+    },
+    {
+      "id": "outside-the-documents-meant",
+      "change": "A change reaches documents outside those it names, and approves again what it made stale.",
+      "answer": "fails",
+      "caught_by": [
+        "within"
+      ],
+      "decision": "DEC-110",
+      "issue": null,
+      "note": "The gate asks this when the change names the documents it is for."
+    },
+    {
+      "id": "two-branches-one-key",
+      "change": "Two branches each add a document under one key.",
+      "answer": "fails",
+      "caught_by": [
+        "check"
+      ],
+      "decision": "DEC-36",
+      "issue": null,
+      "note": null
+    },
+    {
+      "id": "never-approved",
+      "change": "A change adds a document that nobody approves.",
+      "answer": "passes",
+      "caught_by": [],
+      "decision": "DEC-26",
+      "issue": null,
+      "note": null
+    },
+    {
+      "id": "approved-under-another-name",
+      "change": "A change approves documents again under another person's name, and the project declares no rule of who may commit which name.",
+      "answer": "passes",
+      "caught_by": [],
+      "decision": "DEC-138",
+      "issue": "#269",
+      "note": "Declare who may commit which name to check the name against who committed it."
+    },
+    {
+      "id": "approved-under-another-name-with-commits-rule",
+      "change": "The same, where the project declares which Git identity may commit which name.",
+      "answer": "fails",
+      "caught_by": [
+        "ledger"
+      ],
+      "decision": "DEC-138",
+      "issue": "#269",
+      "note": null
+    }
+  ]
+}

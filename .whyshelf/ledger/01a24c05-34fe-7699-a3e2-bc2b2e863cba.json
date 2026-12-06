@@ -1,0 +1,17 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796571731917,
+  "from": [
+    "sha256:297f5b8644a9da564c1cd9f62f02df132d38f9f673464b3c4da4322b767aadb8"
+  ],
+  "id": "01a24c05-34fe-7699-a3e2-bc2b2e863cba",
+  "kind": "same_meaning",
+  "reason": "The change adds the paths of the list of ways past the gate to the recipes changes and site-lint; what check runs, and that it runs the gate on the books, is as before",
+  "subject": {
+    "kind": "artifact",
+    "name": "Justfile",
+    "space": "file"
+  },
+  "to": "sha256:9c2dd3d3332a01ab82c88e6a9aebf4a69983eb9e2e2b9312e79134935e262f8f",
+  "v": 1
+}
