@@ -42,6 +42,25 @@ and this project adheres to
   `CLASS_PREFIX`, `TRUSTED_BASES`, `HARMLESS`, `HARMFUL_LINKS`),
   `Registry::of_tree`, the one list of the adapters of a project (it replaces
   `Registry::of_project`), and `Adapter::PyTest` with `SpacesError::PyTest`.
+- `contrast --exit-code` exits 1 when the ledger before is not kept whole after:
+  a record of the ledger at the base that is gone or rewritten (or one of two that
+  conflict and is gone), where an approval deleted from the ledger passed `check`,
+  `fmt --check` and `stale --exit-code` as a document never approved (#247). The
+  answer has `ledger`, always, with or without the flag: `kept` (`whole`, `lost`,
+  or `cannot_tell` when a file of the ledger that cannot be read stands where a
+  record may be), `lost` (each `record` with `how`, `gone` or `rewritten`, and the
+  `docs` it is about) and `unreadable`. A record the change adds is no loss, so
+  `judge withdraw` and `judge revoke` pass. The ledger of a side with no
+  declaration is read too, so a change that removes `.whyshelf/` fails the same;
+  a ledger the adapter cannot read there is now exit 3, where that side was only
+  its own answer. To gate a pull request, add `whyshelf contrast --since "$(git
+  merge-base origin/main HEAD)" --exit-code` to the CI of the README, with a
+  checkout deep enough to reach the base. In the library: `domain::shelf::kept`
+  (`kept`, `Kept`, `LedgerSide`, `LostRecord`, `LostHow`, `UnreadFile`),
+  `domain::shelf::ledger::changes` (`RecordChanges`, `RecordChange`),
+  `UnreadableRecord::unread_file` and `ContrastReport::kept`; `impact --within` now reads a record as unchanged when
+  the hashes of the records of its identity are the same at both ends, so taking
+  away a copy of a record that is already there no longer reaches its document.
 
 ### Changed
 
