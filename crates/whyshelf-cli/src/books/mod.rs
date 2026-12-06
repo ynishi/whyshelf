@@ -63,8 +63,9 @@ use whyshelf_core::app::shelf::{
     ApproveChosenRequest, AttributionAsk, Choose, ContrastReport, CoverLinkAsk, CoverReport,
     EntryInput, ErrorClass, ExemptAsk, ExemptRequest, GateExit, ImpactReport, JudgeRequest,
     Judgement, MapReport, MovedRequest, NewDocRequest, PendingScope, PrefixMovedRequest,
-    ReinterpretRequest, RekeyRequest, SameMeaningAbout, SameMeaningRequest, ShelfApp, ShelfError,
-    StaleReport, UnlinkedAsk, UnlinkedFilter, UnlinkedReport, WithdrawRequest,
+    ReinterpretMode, ReinterpretRequest, RekeyRequest, SameMeaningAbout, SameMeaningRequest,
+    ShelfApp, ShelfError, StaleReport, UnlinkedAsk, UnlinkedFilter, UnlinkedReport,
+    WithdrawRequest,
 };
 use whyshelf_core::domain::actor::Actor;
 use whyshelf_core::domain::hash::ContentHash;
@@ -734,10 +735,16 @@ fn judge_run(verb: Verb) -> Result<JudgeRun, String> {
             references,
             actor,
             ran_by,
+            dry_run,
         } => {
             return Ok(JudgeRun::Reinterpret(ReinterpretRequest {
                 references,
                 by: by_of(actor, ran_by)?,
+                mode: if dry_run {
+                    ReinterpretMode::DryRun
+                } else {
+                    ReinterpretMode::Write
+                },
             }));
         }
         Verb::Approve {

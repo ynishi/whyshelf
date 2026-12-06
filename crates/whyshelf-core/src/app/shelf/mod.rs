@@ -211,9 +211,9 @@ mod unlinked_tests;
 mod within_tests;
 
 pub use adapter::{
-    Answers, AsyncVisit, CannotList, CannotPlace, CannotSuggest, ListWay, NameList, NamePlaces,
-    NamePrefixes, NoPrefixes, NoReadBack, PlacesWay, PrefixesWay, ReadBackWay, SpaceAdapter,
-    SpaceReadBack, SpaceSuggest, SuggestWay, Visit,
+    Answers, AsyncVisit, CannotList, CannotPlace, CannotSuggest, EarlierWay, ListWay, NameList,
+    NamePlaces, NamePrefixes, NoEarlier, NoPrefixes, NoReadBack, PlacesWay, PrefixesWay,
+    ReadBackWay, SpaceAdapter, SpaceEarlier, SpaceReadBack, SpaceSuggest, SuggestWay, Visit,
 };
 pub use approve_chosen::{
     ApproveChosenRequest, ApproveStaleRequest, Choose, ChosenApproved, ChosenJudged, ChosenLeftOut,
@@ -235,12 +235,12 @@ pub use new_doc::{Created, EntryInput, ItemInput, NewDocRequest, NewMany, Unreso
 pub use ports::{
     ActorSource, ArtifactSource, BookSchemaSource, ChangeDeclarations, ChangeWriters, Clock,
     CommitsRead, CommitsReading, ContentOf, ContentStore, Creation, DeclarationText,
-    DeclarationWrite, DocRemove, DocReplace, DocSource, DocWrite, FileRead, FileSync, FileWrite,
-    IdSource, LedgerAppend, LedgerContents, LedgerRead, Linked, MoveSource, Removal, Rendered,
-    Replaceable, Replacement, RevisionSource, SharingSource, ShelfChange, ShelfCommits, ShelfPort,
-    ShelfRead, ShelfSharing, ShelfWrite, UnreadableRecord, UnreadableWhy,
+    DeclarationWrite, DocRemove, DocReplace, DocSource, DocWrite, EarlierSource, FileRead,
+    FileSync, FileWrite, IdSource, LedgerAppend, LedgerContents, LedgerRead, Linked, MoveSource,
+    Removal, Rendered, Replaceable, Replacement, RevisionSource, SharingSource, ShelfChange,
+    ShelfCommits, ShelfPort, ShelfRead, ShelfSharing, ShelfWrite, UnreadableRecord, UnreadableWhy,
 };
-pub use reinterpret::{ReinterpretRequest, ReinterpretedOne};
+pub use reinterpret::{ReinterpretAnswer, ReinterpretMode, ReinterpretRequest, ReinterpretedOne};
 pub use rekey::{RekeyReport, RekeyRequest, Rekeyed};
 pub use report::{
     Absent, ApprovedItem, ApprovedReport, ArtifactCoverLists, Awaiting, BookCount, BookLinks,

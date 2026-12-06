@@ -1,0 +1,136 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:69d2a2c839f41659218c88f254aad09a0ba9115474b8fe5d8bb6a5a2adccf310",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/absent_tests.rs::a_document_lists_the_paths_that_name_no_file_as_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:123a28d24f554600d7c3873bb05f562d1c23098b81bdc57e38a00177254f1bb1",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/absent_tests.rs::a_document_no_decision_went_against_has_a_notice_for_each_and_one_decided_against_none",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "673c1a6dd0ae610877f20e0987effbb1718d6f55",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:8eece8b18ff273a5be144dc75263b4b8fb623cac7d1f45804f18954b692f07ff",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/file.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "344522d8d7da428e3e3b90a1c31c5301456d0f56",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:cb1ca03f8d2ef75ff84b27324b5b693057e441453b35e5434b2da3c09a0ba32b",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/file/read_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "09dcfdbd0f1744c8a9ac7415e9770a13e185e8d5",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5e4a30f24ed4aa988bdae42815b2b3faed8d8f4c322c6101889fe2ffd9701bc4",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/readers_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "ac008920cf265392267debb0a15a29659f5a9ed0",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:ab5d18c8428abbc09793e804d75ad67fb448543d60c404986d6d5ed42d3847c2",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/state/paths_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "aea99f69b14b05ce7f02d5f9742e28186182a94d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:a87cca64c098f0d3d592b806caa6fcb561ce75b7c249f9b0c7b4eb86c93aa1c7",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/tree_fixtures_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796582251144,
+  "expires": null,
+  "frame": [
+    {
+      "address": "11891129d27429b1a8097e576d0f157c6b3cd482",
+      "hash": "sha256:11cccbc99d5bcad0b080459ad707cac5bce11386aecf2af95545c684c1ce5a1a",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "42"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c5c5-778a-7288-ae20-3289a8a7a718"
+    },
+    {
+      "address": "d7a292650bcffaef1d0c947abe40235c719878dc",
+      "hash": "sha256:c03e03305a381cb0aae097cab40d04c7bfd71505936711141eaa0c160fa3ff01",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "43"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c5c5-7849-7632-b126-5a6b72f508b0"
+    }
+  ],
+  "id": "01a24ca5-f419-760c-b95a-f651b2931238",
+  "kind": "decision",
+  "reason": "For #259 the decisions were revised to say what the code now does (the migration of a raise, the record of its hashes, what js-test holds from version 2), and the files the verifications name changed with it. What each verifies holds as written: the reviews checked the code against the design, the merge with main was reviewed against both sides with no test lost, and the tests of the workspace pass",
+  "revision": "c7fb9004c551e36f0bc75e6940bc1796cb8c885b",
+  "seen": "sha256:81fea82ac906982675fbbe6894923787d4df38abc978027e2925b3ca98767d97",
+  "seen_address": "c76c6e33f7a5b3140fd923fa91025d8f3e481f90",
+  "subject": "01a1c5c5-790a-74a0-9dad-6cfab3896b88",
+  "v": 1,
+  "verb": "approve"
+}

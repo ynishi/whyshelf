@@ -757,7 +757,7 @@ impl ShelfError {
                 | SameMeaningRefusal::NotPinned { .. }
                 | SameMeaningRefusal::SeveralEarlier { .. }
                 | SameMeaningRefusal::NotComparedNow {
-                    why: NotComparedWhy::ComparisonChanged | NotComparedWhy::Reinterpreted,
+                    why: NotComparedWhy::ComparisonChanged | NotComparedWhy::Reinterpreted { .. },
                     ..
                 }
                 | SameMeaningRefusal::NothingToDeclare

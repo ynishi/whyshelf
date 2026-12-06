@@ -50,7 +50,8 @@ fn approval_of(record: &Record) -> &DecisionVerb {
         | Record::SameMeaning(_)
         | Record::Moved(_)
         | Record::Exempt(_)
-        | Record::Reinterpreted(_) => panic!("a decision"),
+        | Record::Reinterpreted(_)
+        | Record::ReinterpretedHashes(_) => panic!("a decision"),
     }
 }
 

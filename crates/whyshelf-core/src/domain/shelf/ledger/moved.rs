@@ -93,7 +93,9 @@ use super::super::artifact::{
     Comparison, ContentAddress, NamePrefix, PrefixAnswers, PrefixAsks, PrefixMove, Renamed,
     Revision, Space, SpacePrefixes, Untold,
 };
-use super::{ArtifactPin, JudgedAt, JudgementId, Ledger, PinnedArtifact, RecordOrder};
+use super::{
+    ArtifactPin, EffectiveArtifact, JudgedAt, JudgementId, Ledger, PinnedArtifact, RecordOrder,
+};
 
 /// What a declaration says moved: in one space, from one name to another.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -255,13 +257,23 @@ impl MovedTo {
 pub struct ReadPin {
     pub(super) pin: ArtifactPin,
     pub(super) moved: Option<MovedTo>,
+    /// The versions, hash and address the walk of its approval's declarations gives it.
+    pub(super) effective: EffectiveArtifact,
 }
 
 impl ReadPin {
     /// The pin, as the record keeps it: the name it wrote, what was there, the
-    /// comparison.
+    /// comparison. Its hash and address as they are read now are [`ReadPin::seen`].
     pub fn pin(&self) -> &ArtifactPin {
         &self.pin
+    }
+
+    /// What the pin is read as having seen now: its hash and address under the
+    /// versions it is read as made under
+    /// ([`ApprovalView::effective_artifact`](super::ApprovalView::effective_artifact)),
+    /// the one every reader of its hash or address reads.
+    pub fn seen(&self) -> &PinnedArtifact {
+        self.effective.seen()
     }
 
     /// The space and the name the pin is read as now: where the way of declared moves
@@ -540,7 +552,7 @@ impl PinnedNames {
             let view = standing.view();
             let revision = view.revision().cloned();
             for read in view.read_pins() {
-                let PinnedArtifact::Present { hash, address } = read.pin().seen() else {
+                let PinnedArtifact::Present { hash, address } = read.seen() else {
                     continue;
                 };
                 let there = PinnedThere {

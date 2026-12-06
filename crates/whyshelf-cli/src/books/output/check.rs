@@ -15,7 +15,9 @@ use whyshelf_core::domain::shelf::commits::{
 use whyshelf_core::domain::shelf::coverage::{CoverTarget, LinkProblem};
 use whyshelf_core::domain::shelf::doc::{KeyCollision, UnresolvedWhy};
 use whyshelf_core::domain::shelf::freshness::{LinkFaultCount, ToldFault};
-use whyshelf_core::domain::shelf::ledger::{SameMeaningEdge, ShortSameMeaning};
+use whyshelf_core::domain::shelf::ledger::{
+    Candidates, ReinterpretationWarning, SameMeaningEdge, ShortSameMeaning,
+};
 use whyshelf_core::domain::shelf::schema::{CoverSeverity, FaultSeverity};
 use whyshelf_core::domain::shelf::sharing::{
     Asked, LinkLeads, Reached, Reason, SharedPart, SharingCheck, Unasked, Unshared,
@@ -919,10 +921,12 @@ pub struct UncoveredOut {
 /// link of strength `warn` does not reach, one per such link whose listing is not the
 /// whole or whose selection takes no name, then one per exemption of an artifact no
 /// longer needed (with the `judge withdraw` that withdraws it) and one per artifact
-/// exempt from one link more than once; last, one line that counts the pins made
-/// under an older version of whyshelf's interpretation (`judge reinterpret` raises
-/// them), when there are any. A gap of strength `error` has none: it fails
-/// the check, and the answer is shown. None of them changes the exit.
+/// exempt from one link more than once; then one line that counts, in two numbers, the
+/// pins `judge reinterpret` raises as they are and those it checks under the version
+/// of their space they were made under, when there are any; last, one line for each
+/// raise whose declarations are none of them whole, naming the approval and the
+/// artifact (`judge reinterpret` makes it whole). A gap of strength `error` has none: it
+/// fails the check, and the answer is shown. None of them changes the exit.
 pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
     let DeclarationCheck::Checked {
         unresolved,
@@ -936,6 +940,7 @@ pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
         cover,
         artifacts,
         reinterpretable,
+        reinterpretation_warnings,
         notice,
         ..
     } = &check.declaration
@@ -1005,12 +1010,18 @@ pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
     });
     let artifact_gaps = warn_lines(artifacts, cover.links());
     let artifact_exemptions = exemption_lines(artifacts, &namer);
-    let reinterpret = (*reinterpretable > 0).then(|| {
+    let Candidates { same, to_check } = *reinterpretable;
+    let reinterpret = (same + to_check > 0).then(|| {
         format!(
-            "warning: {reinterpretable} pin{} {} made under an older version of whyshelf's interpretation; `judge reinterpret` raises them",
-            plural(*reinterpretable),
-            if *reinterpretable == 1 { "was" } else { "were" }
+            "warning: {same} pins hold under a newer interpretation and `judge reinterpret` raises them; {to_check} more are checked by `judge reinterpret` under the version kept"
         )
+    });
+    let incomplete = reinterpretation_warnings.iter().map(|warning| match warning {
+        ReinterpretationWarning::Incomplete {
+            approval, artifact, ..
+        } => format!(
+            "warning: the raise of {artifact} in the approval {approval} is not whole: run `judge reinterpret`"
+        ),
     });
     super::store_warnings(notice)
         .into_iter()
@@ -1024,6 +1035,7 @@ pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
         .chain(artifact_gaps)
         .chain(artifact_exemptions)
         .chain(reinterpret)
+        .chain(incomplete)
         .collect()
 }
 
@@ -1190,8 +1202,9 @@ pub fn books_check(check: &BooksCheck) -> BooksCheckOut {
             artifacts,
             names,
             sharing,
-            // Said on stderr only (`check_warnings`); the answer does not list it.
+            // Said on stderr only (`check_warnings`); the answer does not list them.
             reinterpretable: _,
+            reinterpretation_warnings: _,
             // Said on stderr only (`check_warnings`, through `store_warnings`).
             notice: _,
         } => {

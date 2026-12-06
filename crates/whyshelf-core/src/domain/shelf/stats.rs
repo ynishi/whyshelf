@@ -417,7 +417,7 @@ fn changed_pins(before: ApprovalView<'_>, after: ApprovalView<'_>) -> BTreeSet<O
         artifacts_before
             .entry((read.read_as(), read.pin().comparison()))
             .or_default()
-            .insert(read.pin().seen().state());
+            .insert(read.seen().state());
     }
     let docs = after
         .frame()
@@ -435,7 +435,7 @@ fn changed_pins(before: ApprovalView<'_>, after: ApprovalView<'_>) -> BTreeSet<O
             artifacts_before
                 .get(&(read.read_as(), read.pin().comparison()))
                 .is_some_and(|states| {
-                    let state = read.pin().seen().state();
+                    let state = read.seen().state();
                     states.iter().any(|before| *before != state)
                 })
         })

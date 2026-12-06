@@ -10,8 +10,8 @@ use crate::domain::id::DocId;
 
 use super::super::schema::DecideKind;
 use super::{
-    Decision, DecisionVerb, Exempt, JudgedAt, JudgementId, Moved, Reinterpreted, SameMeaning,
-    SameMeaningOf,
+    Decision, DecisionVerb, Exempt, JudgedAt, JudgementId, Moved, Reinterpreted,
+    ReinterpretedHashes, SameMeaning, SameMeaningOf,
 };
 
 /// The withdrawal of earlier decisions and declarations of the same meaning,
@@ -61,6 +61,9 @@ pub enum Record {
     /// A declaration that the hashes of an approval's pins hold under later versions
     /// of the interpretation.
     Reinterpreted(Reinterpreted),
+    /// What the hashes of the pins a declaration of a reinterpretation raises the space
+    /// of are under the version raised to, written in the same run as the declaration.
+    ReinterpretedHashes(ReinterpretedHashes),
 }
 
 /// The hash of a record's canonical form, which tells two records of one id apart.
@@ -102,6 +105,7 @@ impl Record {
             Self::Moved(m) => m.id,
             Self::Exempt(e) => e.id,
             Self::Reinterpreted(r) => r.id,
+            Self::ReinterpretedHashes(h) => h.id,
         }
     }
 
@@ -117,6 +121,7 @@ impl Record {
             Self::Moved(_) => RecordAbout::Artifact,
             Self::Exempt(e) => e.of().doc().map_or(RecordAbout::Artifact, RecordAbout::Doc),
             Self::Reinterpreted(r) => RecordAbout::Approval(r.approval),
+            Self::ReinterpretedHashes(h) => RecordAbout::Approval(h.approval),
         }
     }
 
@@ -130,6 +135,7 @@ impl Record {
             Self::Moved(m) => m.attribution(),
             Self::Exempt(e) => e.attribution(),
             Self::Reinterpreted(r) => r.attribution(),
+            Self::ReinterpretedHashes(h) => h.attribution(),
         }
     }
 
@@ -147,7 +153,8 @@ impl Record {
             Self::SameMeaning(_) => DecideKind::Same,
             Self::Moved(_) => DecideKind::Moved,
             Self::Exempt(_) => DecideKind::Exempt,
-            Self::Reinterpreted(_) => DecideKind::Reinterpret,
+            // Written with its declaration, by whoever may declare it.
+            Self::Reinterpreted(_) | Self::ReinterpretedHashes(_) => DecideKind::Reinterpret,
         }
     }
 
@@ -160,6 +167,7 @@ impl Record {
             Self::Moved(m) => m.at(),
             Self::Exempt(e) => e.at(),
             Self::Reinterpreted(r) => r.at(),
+            Self::ReinterpretedHashes(h) => h.at(),
         }
     }
 }

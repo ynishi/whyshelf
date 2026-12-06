@@ -1,0 +1,84 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:748bda35ed8a06cb89a5b6b1806eee9f81d49838c14cfa1f7d835bf030c312a1",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::a_chosen_key_chosen_again_asks_the_artifact_source_once",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:dad1bd4b5dd7167a8ad2115d104d00b787312db6c7ac49af521b50d3936546a1",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::a_chosen_key_whose_file_appears_before_the_write_is_followed_by_the_next_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f66a34366701453575c4a304a9f4a9eb59419c68a3ace3486e3a3442edc22681",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::a_file_whose_front_matter_cannot_be_read_does_not_stop_a_new_document",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ba14ade91c41290467f05a9920ca65c7eaea07e52a10966ba6c98004859f31d2",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::a_given_key_whose_file_appears_before_the_write_is_refused_and_not_moved",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0d6bd50cd47dc375c6b059109f3567a61997418676e1f894a991991ac98b79a8",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::a_key_chosen_again_that_has_no_next_is_the_error_of_the_next_key",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4ff4e9cb0b8ba21fc8fc688939ff32fd5ca0b44b58f0cab521fcf4c63421a0f3",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::after_sixty_four_keys_with_a_file_each_nothing_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6479257595f3030df015347645fcf3b97132bc77a2aad533764262af6e2f0042",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/new_tests.rs::the_number_after_the_longest_is_refused_by_the_grammar",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796582251144,
+  "expires": null,
+  "frame": [
+    {
+      "address": "6435d5a6b20e37fee75a605ed4b3ab33aa3b3095",
+      "hash": "sha256:a166c621a3f56d49226550e2ea032d1f19420c217245e5fe4a269f66fe9c1209",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "74"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1e20f-84aa-7350-905c-6c3af70e7219"
+    }
+  ],
+  "id": "01a24ca6-5350-731b-a0e1-084dce6295af",
+  "kind": "decision",
+  "reason": "For #259 the decisions were revised to say what the code now does (the migration of a raise, the record of its hashes, what js-test holds from version 2), and the files the verifications name changed with it. What each verifies holds as written: the reviews checked the code against the design, the merge with main was reviewed against both sides with no test lost, and the tests of the workspace pass",
+  "revision": "c7fb9004c551e36f0bc75e6940bc1796cb8c885b",
+  "seen": "sha256:9bf9c80301cce82b111e4d744f2c1b9b58d199f55993813d5b6f682f27e1f07a",
+  "seen_address": "1c19160152d0aef4faa173339842ca7c344f1990",
+  "subject": "01a1e20f-a71c-759a-bb2c-533dd2e9c8cd",
+  "v": 1,
+  "verb": "approve"
+}

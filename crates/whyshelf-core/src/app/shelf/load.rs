@@ -66,8 +66,8 @@ use crate::domain::shelf::store::{Noticed, StoreNotice};
 
 use super::error::{Interpreter, NewerInterpretation, ShelfError};
 use super::ports::{
-    ArtifactSource, BookSchemaSource, Clock, DocSource, LedgerRead, ShelfPort, ShelfRead,
-    UnreadableRecord, UnreadableWhy, port,
+    ArtifactSource, BookSchemaSource, Clock, DocSource, EarlierSource, LedgerRead, ShelfPort,
+    ShelfRead, UnreadableRecord, UnreadableWhy, port,
 };
 use super::report::{Health, Names, Row};
 use super::state::Side;
@@ -258,7 +258,10 @@ pub(super) async fn load_with<P: ShelfRead>(
             .await
             .map_err(port(ShelfPort::Artifacts))?
     };
-    let interpretations = Interpretations::new(ports.artifacts().interpretations());
+    // The versions of this build, and the earlier ones each space keeps: values the
+    // adapters declare, with no I/O; no earlier version is read here.
+    let interpretations =
+        Interpretations::new(ports.artifacts().interpretations(), ports.earlier().kept());
     let shelf = Shelf::build(schema, ranges, &artifacts).interpreted_by(interpretations);
     let contents = ports
         .ledger()

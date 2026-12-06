@@ -240,9 +240,18 @@ under (DEC-117). On 0.x the minor is the compatibility unit:
   first.
 - The form of a record changes only by a new key, a new kind or a new hash
   prefix, never by changing the type of a known key, so an older binary tells
-  it a newer form and stops before writing. A key that a raise needs is written
-  inside the declaration that raises, where the version gate stops every binary
-  that would not know it. A key that comes without a raise may be written in
+  it a newer form and stops before writing. The declaration that raises keeps a
+  form every binary since the gate reads, so that the version gate stops each
+  binary that does not know the new version. What a raise needs beyond it, such
+  as the hash a content has under the new version, is written in the same run in
+  a record of a new kind that refers to the declaration, never as a new key of
+  the declaration: a binary that does not know such a key cannot read the
+  declaration, and would answer under its own version without the raise that
+  stops it. A binary that does not know the space at all refuses the
+  declaration of the books that names it. A record that carries what a raise
+  needs is written before the declaration it refers to. Of the declarations of
+  one step, the last whole one applies, and the others are told as settled. A
+  key that comes without a raise may be written in
   the release that first reads it; the CHANGELOG of that release says that an
   older binary refuses to write to such a ledger.
 - This section names no release and no issue of a plan. Which release does

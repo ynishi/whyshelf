@@ -135,6 +135,7 @@ mod registry;
 pub mod rust_item;
 pub mod rust_test;
 mod targets;
+mod test_held;
 mod test_listing;
 
 use whyshelf_core::app::shelf::Spaces;

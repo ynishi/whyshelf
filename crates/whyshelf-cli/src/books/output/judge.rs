@@ -6,9 +6,12 @@ use serde::Serialize;
 use serde_json::Value;
 use whyshelf_core::app::shelf::{
     ChosenApproved, Declared, DeclaredAbout, Exempted, Judged, JudgedAll, LeftOut, LeftOutWhy,
-    MovedPrefix, Names, ReinterpretedOne,
+    MovedPrefix, Names, ReinterpretAnswer, ReinterpretMode, ReinterpretedOne,
 };
-use whyshelf_core::domain::shelf::ledger::{Moved, Record};
+use whyshelf_core::domain::shelf::ledger::{
+    Declared as DeclaredRaise, KeptPin, KeptStale, Moved, PinRaise, PinReinterpretation, Record,
+    SpaceRaise,
+};
 use whyshelf_core::domain::shelf::order::{Hold, Rule};
 use whyshelf_infra::shelf::ledger::to_json;
 
@@ -205,11 +208,27 @@ pub struct WithdrawnOut {
 }
 
 /// The answer of `judge reinterpret`: one declaration for each approval whose pins it
-/// raised; empty when there was nothing to raise (nothing was written).
+/// raised; empty when there was nothing to raise (nothing was written). With `mode`
+/// `dry_run`, nothing is written: the records shown are those this run would have
+/// written, and their ids and time are not the ones a later run that writes will use.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct ReinterpretedAllOut {
+    /// Whether the records were written (`written`) or only made (`dry_run`).
+    pub mode: ReinterpretModeOut,
     /// The declarations, by the identity of the approved documents.
     pub reinterpreted: Vec<ReinterpretedOut>,
+    /// The pins of an older version not raised, each with why: they stay stale.
+    pub kept_stale: Vec<KeptStaleOut>,
+}
+
+/// Whether `judge reinterpret` wrote its records.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ReinterpretModeOut {
+    /// They were written.
+    Written,
+    /// They were made and not written (`--dry-run`).
+    DryRun,
 }
 
 /// One declaration that the hashes of an approval's pins hold under this whyshelf's
@@ -225,6 +244,186 @@ pub struct ReinterpretedOut {
     /// The record written, as it is in the ledger (its `pins` say each pin with the
     /// version it was read as made under, `from`, and this whyshelf's, `to`).
     pub record: Value,
+    /// The record of the hashes written with it, written first, when it raises the
+    /// space of an artifact pin: as it is in the ledger.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hashes_record: Option<Value>,
+    /// Each pin it raises, with what its hash comes to.
+    pub raised: Vec<RaisedOut>,
+}
+
+/// One pin a declaration raises, by its kind.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum RaisedOut {
+    /// The approved document's own hash: the same under this version.
+    Own {
+        /// Why it is raised.
+        why: SameOut,
+    },
+    /// An upstream, by its link: the same under this version.
+    Upstream {
+        /// The link.
+        link: String,
+        /// The upstream.
+        target: DocRef,
+        /// Why it is raised.
+        why: SameOut,
+    },
+    /// An artifact, by its link: what its hash comes to (`raise`).
+    Artifact {
+        /// The link.
+        link: String,
+        /// The name of the artifact.
+        artifact: String,
+        /// Its space.
+        space: String,
+        /// What its hash comes to.
+        raise: ArtifactRaiseOut,
+    },
+}
+
+/// The one word of a pin whose hash is the same under this version.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SameOut {
+    /// The hash is the same.
+    Same,
+}
+
+/// What an artifact pin's hash comes to when it is raised, by `why`.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(tag = "why", rename_all = "snake_case")]
+pub enum ArtifactRaiseOut {
+    /// The same hash under this version (the comparison's version only, or the space's
+    /// with the hash unchanged).
+    Same,
+    /// The hash under the earlier version is the one pinned; `hash` is the one under this.
+    SameUnderEarlier {
+        /// The earlier version, the one the pin was made under.
+        version: u32,
+        /// The hash under this version.
+        hash: String,
+    },
+    /// The hash under the earlier version is joined to the pinned one by `declared`.
+    KeptMeaningUnderEarlier {
+        /// The earlier version, the one the pin was made under.
+        version: u32,
+        /// The hash under this version.
+        hash: String,
+        /// The declarations of the same meaning that join the two.
+        declared: Vec<String>,
+    },
+}
+
+/// A pin not raised, by `why`.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(tag = "why", rename_all = "snake_case")]
+pub enum KeptStaleOut {
+    /// Under the version it was made under, the content now makes another hash: it
+    /// changed since the approval.
+    EarlierDiffers {
+        /// The approval.
+        approval: String,
+        /// The approved document.
+        doc: DocRef,
+        /// The link.
+        link: String,
+        /// The name of the artifact.
+        artifact: String,
+        /// Its space.
+        space: String,
+        /// The versions the pin is read as made under.
+        from: VersionsOut,
+    },
+    /// Under the version it was made under, nothing is there now.
+    EarlierAbsent {
+        /// The approval.
+        approval: String,
+        /// The approved document.
+        doc: DocRef,
+        /// The link.
+        link: String,
+        /// The name of the artifact.
+        artifact: String,
+        /// Its space.
+        space: String,
+        /// The versions the pin is read as made under.
+        from: VersionsOut,
+    },
+    /// Under the version it was made under, what is there cannot be told now.
+    EarlierUntold {
+        /// The approval.
+        approval: String,
+        /// The approved document.
+        doc: DocRef,
+        /// The link.
+        link: String,
+        /// The name of the artifact.
+        artifact: String,
+        /// Its space.
+        space: String,
+        /// The versions the pin is read as made under.
+        from: VersionsOut,
+        /// Why it cannot be told.
+        reason: String,
+    },
+    /// Its space keeps no such version.
+    NotKept {
+        /// The approval.
+        approval: String,
+        /// The approved document.
+        doc: DocRef,
+        /// The link.
+        link: String,
+        /// The name of the artifact.
+        artifact: String,
+        /// Its space.
+        space: String,
+        /// The versions the pin is read as made under.
+        from: VersionsOut,
+    },
+    /// The version of its comparison changed.
+    ComparisonChanged {
+        /// The approval.
+        approval: String,
+        /// The approved document.
+        doc: DocRef,
+        /// The link.
+        link: String,
+        /// The name of the artifact.
+        artifact: String,
+        /// Its space.
+        space: String,
+        /// The versions the pin is read as made under.
+        from: VersionsOut,
+    },
+    /// What is there cannot be told now.
+    UntoldNow {
+        /// The approval.
+        approval: String,
+        /// The approved document.
+        doc: DocRef,
+        /// The link.
+        link: String,
+        /// The name of the artifact.
+        artifact: String,
+        /// Its space.
+        space: String,
+        /// The versions the pin is read as made under.
+        from: VersionsOut,
+        /// Why it cannot be told.
+        reason: String,
+    },
+}
+
+/// The versions a pin was read as made under: its space's and its comparison's.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct VersionsOut {
+    /// The version of its space's interpretation.
+    pub space: u32,
+    /// The version of its comparison's.
+    pub comparison: u32,
 }
 
 /// One judgement written.
@@ -593,20 +792,170 @@ pub fn withdrawn(record: &Record) -> WithdrawnOut {
     }
 }
 
-/// The answer of `judge reinterpret`.
-pub fn reinterpreted(all: &[ReinterpretedOne]) -> ReinterpretedAllOut {
+/// The answer of `judge reinterpret`: the one place the words of a raise (`why`) and
+/// of a pin left stale are made.
+pub fn reinterpreted(answer: &ReinterpretAnswer) -> ReinterpretedAllOut {
+    let namer = Namer(&answer.names);
     ReinterpretedAllOut {
-        reinterpreted: all
+        mode: match answer.mode {
+            ReinterpretMode::Write => ReinterpretModeOut::Written,
+            ReinterpretMode::DryRun => ReinterpretModeOut::DryRun,
+        },
+        reinterpreted: answer
+            .raised
             .iter()
-            .map(|one| ReinterpretedOut {
-                doc: DocRef {
-                    id: one.subject.to_string(),
-                    key: one.key.as_ref().map(ToString::to_string),
-                },
-                approval: one.record.approval().to_string(),
-                pins: one.record.pins().len(),
-                record: to_json(&Record::Reinterpreted(one.record.clone()).to_canon()),
-            })
+            .map(|one| reinterpreted_one(one, &namer))
             .collect(),
+        kept_stale: answer
+            .kept
+            .iter()
+            .map(|kept| kept_stale(kept, &namer))
+            .collect(),
+    }
+}
+
+fn reinterpreted_one(one: &ReinterpretedOne, namer: &Namer<'_>) -> ReinterpretedOut {
+    let (declaration, hashes) = match &one.declared {
+        DeclaredRaise::Alone(declaration) => (declaration, None),
+        DeclaredRaise::WithHashes(declaration, hashes) => (
+            declaration,
+            Some(to_json(
+                &Record::ReinterpretedHashes(hashes.clone()).to_canon(),
+            )),
+        ),
+    };
+    ReinterpretedOut {
+        doc: DocRef {
+            id: one.subject.to_string(),
+            key: one.key.as_ref().map(ToString::to_string),
+        },
+        approval: declaration.approval().to_string(),
+        pins: declaration.pins().len(),
+        record: to_json(&Record::Reinterpreted(declaration.clone()).to_canon()),
+        hashes_record: hashes,
+        raised: one
+            .raised
+            .iter()
+            .map(|raise| raised_out(raise, namer))
+            .collect(),
+    }
+}
+
+/// A pin raised, as the answer says it.
+fn raised_out(raise: &PinRaise, namer: &Namer<'_>) -> RaisedOut {
+    match raise {
+        PinRaise::Doc(pin) | PinRaise::ArtifactComparison(pin) => same_out(pin, namer),
+        PinRaise::ArtifactSpace { pin, raise } => match pin {
+            PinReinterpretation::Artifact { link, artifact, .. } => RaisedOut::Artifact {
+                link: link.to_string(),
+                artifact: artifact.name().to_string(),
+                space: artifact.space().to_string(),
+                raise: match raise {
+                    SpaceRaise::Same => ArtifactRaiseOut::Same,
+                    SpaceRaise::SameUnderEarlier { version, hash, .. } => {
+                        ArtifactRaiseOut::SameUnderEarlier {
+                            version: version.get(),
+                            hash: hash.to_string(),
+                        }
+                    }
+                    SpaceRaise::KeptMeaningUnderEarlier {
+                        version,
+                        declared,
+                        hash,
+                        ..
+                    } => ArtifactRaiseOut::KeptMeaningUnderEarlier {
+                        version: version.get(),
+                        hash: hash.to_string(),
+                        declared: declared.iter().map(ToString::to_string).collect(),
+                    },
+                },
+            },
+            PinReinterpretation::Own { .. } | PinReinterpretation::Upstream { .. } => {
+                same_out(pin, namer)
+            }
+        },
+    }
+}
+
+/// A pin whose hash is the same under this version, by its kind.
+fn same_out(pin: &PinReinterpretation, namer: &Namer<'_>) -> RaisedOut {
+    match pin {
+        PinReinterpretation::Own { .. } => RaisedOut::Own { why: SameOut::Same },
+        PinReinterpretation::Upstream { link, target, .. } => RaisedOut::Upstream {
+            link: link.to_string(),
+            target: namer.doc(*target),
+            why: SameOut::Same,
+        },
+        PinReinterpretation::Artifact { link, artifact, .. } => RaisedOut::Artifact {
+            link: link.to_string(),
+            artifact: artifact.name().to_string(),
+            space: artifact.space().to_string(),
+            raise: ArtifactRaiseOut::Same,
+        },
+    }
+}
+
+/// A pin left stale, with why.
+fn kept_stale(kept: &KeptPin, namer: &Namer<'_>) -> KeptStaleOut {
+    let approval = kept.approval.to_string();
+    let doc = namer.doc(kept.subject);
+    let link = kept.link.to_string();
+    let artifact = kept.artifact.name().to_string();
+    let space = kept.artifact.space().to_string();
+    let from = VersionsOut {
+        space: kept.from.space.get(),
+        comparison: kept.from.comparison.get(),
+    };
+    match &kept.why {
+        KeptStale::EarlierDiffers { .. } => KeptStaleOut::EarlierDiffers {
+            approval,
+            doc,
+            link,
+            artifact,
+            space,
+            from,
+        },
+        KeptStale::EarlierAbsent { .. } => KeptStaleOut::EarlierAbsent {
+            approval,
+            doc,
+            link,
+            artifact,
+            space,
+            from,
+        },
+        KeptStale::EarlierUntold { why, .. } => KeptStaleOut::EarlierUntold {
+            approval,
+            doc,
+            link,
+            artifact,
+            space,
+            from,
+            reason: why.to_string(),
+        },
+        KeptStale::NotKept { .. } => KeptStaleOut::NotKept {
+            approval,
+            doc,
+            link,
+            artifact,
+            space,
+            from,
+        },
+        KeptStale::ComparisonChanged => KeptStaleOut::ComparisonChanged {
+            approval,
+            doc,
+            link,
+            artifact,
+            space,
+            from,
+        },
+        KeptStale::UntoldNow { why } => KeptStaleOut::UntoldNow {
+            approval,
+            doc,
+            link,
+            artifact,
+            space,
+            from,
+            reason: why.to_string(),
+        },
     }
 }

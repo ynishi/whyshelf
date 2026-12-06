@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796582241969,
+  "expires": null,
+  "frame": [],
+  "id": "01a24ca5-8f61-71a9-891d-c9984e27742f",
+  "kind": "decision",
+  "reason": "After the independent design review (passed at the tenth version of the design) and the code reviews of #259: the findings say what the code before it did (a test of js-test held its call alone; a raise of a released space had no migration), the decision says what a test of js-test now holds and how, and the verifications name the tests added, each sentence shown by a test that passes",
+  "revision": "c7fb9004c551e36f0bc75e6940bc1796cb8c885b",
+  "seen": "sha256:2cb5dd7c1b365b4ac75011a49de9e2d8b0d3385c9a30b2f0aecd28c102a21d65",
+  "seen_address": "f60cdaf93105f070faa9cd014885a85ca9d67431",
+  "subject": "01a24c99-0a96-72aa-b048-0664cdb3d701",
+  "v": 1,
+  "verb": "approve"
+}

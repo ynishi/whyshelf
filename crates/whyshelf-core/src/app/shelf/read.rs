@@ -437,12 +437,8 @@ impl<P: ShelfSharing> ShelfApp<P> {
             repeated,
             awaiting,
             same_meaning_short: loaded.ledger.same_meaning_short(&loaded.shelf),
-            reinterpretable: loaded
-                .ledger
-                .reinterpretable(&loaded.shelf)
-                .iter()
-                .map(|one| one.pins().len())
-                .sum(),
+            reinterpretable: loaded.ledger.reinterpret_candidates(&loaded.shelf),
+            reinterpretation_warnings: loaded.ledger.reinterpretation_warnings(),
             collisions: loaded.shelf.collisions(),
             artifacts: artifact_lists(&loaded.ledger, assessment.cover(), None),
             cover: assessment.cover().clone(),
@@ -531,6 +527,7 @@ impl<P: ShelfRead> ShelfApp<P> {
             names: loaded.names(),
             health: view.health(),
             notice,
+            settled: loaded.ledger.settled_of(id),
         })
     }
 

@@ -28,6 +28,10 @@
 //!   the space built);
 //! - one name or root past each bound of bytes the hook declares, and none past an
 //!   undeclared one; a name past the depth for an adapter that walks nesting;
+//! - for an adapter whose text of a name holds what the name reaches, where the hook
+//!   gives one: a name past the bound of the walk of one name cannot be told, alone or
+//!   with others, and the names asked with it, before it in the order of names and
+//!   after it, are told as when asked alone;
 //! - the listing of the names a selection takes, as the type of the adapter declares
 //!   it: an adapter that lists nothing says so for every selection (with no I/O for
 //!   whether it reads one, and the same fixed answer for its listing), and one that
@@ -178,6 +182,22 @@ pub(super) struct Tree {
     /// A name whose content is read through a symbolic link inside the root, which
     /// [`Tree::placed`] says the place of: none where the hook cannot make a link.
     pub(super) linked: Option<ArtifactName>,
+    /// For an adapter whose text of a name holds what the name reaches beyond its own
+    /// text (a test, what runs with it): a name whose walk goes past the bound of the
+    /// walk of one name, and names there beside it; none for another adapter.
+    pub(super) held: Option<HeldCase>,
+}
+
+/// What an adapter whose text of a name holds what the name reaches is asked about the
+/// bound of the walk of one name: a name past it, and names there whose walks read
+/// some of the files its walk reads, one before it in the order of names (the order a
+/// reading asks them in) and one after it.
+pub(super) struct HeldCase {
+    /// A name whose walk goes past the bound of the walk of one name.
+    pub(super) past: ArtifactName,
+    /// Names there whose walks read some of the files the walk of `past` reads: at
+    /// least one before `past` in the order of names, and one after it.
+    pub(super) beside: Vec<ArtifactName>,
 }
 
 /// What an adapter that lists names is asked: a selection that takes at least two
@@ -223,6 +243,7 @@ impl Tree {
             listing: None,
             placed: Vec::new(),
             linked: None,
+            held: None,
         }
     }
 
@@ -646,6 +667,59 @@ fn unread_as(reading: &ArtifactReading, how: &Unread) -> bool {
     }
 }
 
+/// Holds an adapter whose text of a name holds what the name reaches to the bound of
+/// the walk of one name (`case`): the name past it cannot be told, alone or asked with
+/// the names beside it; each name beside it is there, and is told the same alone, with
+/// it, and with all of them, whether it comes before it in the order of names or after.
+/// So the answer of a name does not depend on the names asked with it, nor on which of
+/// them read a file first.
+async fn check_held(space: &Space, adapter: &Adapter, case: &HeldCase) {
+    let HeldCase { past, beside } = case;
+    assert!(
+        beside.iter().any(|name| name < past) && beside.iter().any(|name| name > past),
+        "{space}: the hook gives a name beside {past} before it and one after it: {beside:?}"
+    );
+    let alone = ask::resolve(adapter, std::slice::from_ref(past)).await;
+    assert!(
+        cannot_tell(&alone[past]),
+        "{space}: {past}, past the bound of the walk of one name, cannot be told: {:?}",
+        alone[past]
+    );
+    let mut all = beside.clone();
+    all.push(past.clone());
+    let together = ask::resolve(adapter, &all).await;
+    assert_eq!(
+        told(&together[past]),
+        told(&alone[past]),
+        "{space}: {past} asked with the names beside it"
+    );
+    for name in beside {
+        let one = ask::resolve(adapter, std::slice::from_ref(name)).await;
+        for state in told(&one[name]) {
+            assert!(
+                matches!(state, ArtifactState::Present(_)),
+                "{space}: {name}, beside {past}, is there: {state:?}"
+            );
+        }
+        assert_eq!(
+            told(&together[name]),
+            told(&one[name]),
+            "{space}: {name} asked with {past} and the others"
+        );
+        let pair = ask::resolve(adapter, &[name.clone(), past.clone()]).await;
+        assert_eq!(
+            told(&pair[name]),
+            told(&one[name]),
+            "{space}: {name} asked with {past}"
+        );
+        assert_eq!(
+            told(&pair[past]),
+            told(&alone[past]),
+            "{space}: {past} asked with {name}"
+        );
+    }
+}
+
 /// Holds an adapter that lists names to the contract of the listing, over the tree
 /// `adapter` reads (`case`) and the same tree written in another place (`twin`, with
 /// its own `other` case).
@@ -1053,6 +1127,13 @@ pub(super) async fn check(hook: &impl Hook) {
     }
     if tree.outside.is_none() {
         unchecked.push("a name outside the root");
+    }
+
+    // The walk of what one name holds is held to a bound of its own: the answer of a
+    // name does not depend on the names asked with it.
+    match &tree.held {
+        Some(case) => check_held(&space, adapter, case).await,
+        None => unchecked.push("a name past the bound of the walk of one name (none given)"),
     }
 
     // The names a selection takes, as the type of the adapter declares.

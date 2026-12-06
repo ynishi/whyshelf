@@ -32,17 +32,18 @@ use super::adapter::CannotList;
 use super::ports::{
     ActorSource, ArtifactSource, BookSchemaSource, ChangeDeclarations, ChangeWriters, Clock,
     CommitsRead, CommitsReading, ContentOf, ContentStore, Creation, DeclarationText,
-    DeclarationWrite, DocRemove, DocReplace, DocSource, DocWrite, FileRead, FileSync, FileWrite,
-    IdSource, LedgerAppend, LedgerContents, LedgerRead, Linked, MoveSource, Removal, Rendered,
-    Replaceable, Replacement, RevisionSource, SharingSource, ShelfChange, ShelfCommits, ShelfRead,
-    ShelfSharing, ShelfWrite, UnreadableRecord,
+    DeclarationWrite, DocRemove, DocReplace, DocSource, DocWrite, EarlierSource, FileRead,
+    FileSync, FileWrite, IdSource, LedgerAppend, LedgerContents, LedgerRead, Linked, MoveSource,
+    Removal, Rendered, Replaceable, Replacement, RevisionSource, SharingSource, ShelfChange,
+    ShelfCommits, ShelfRead, ShelfSharing, ShelfWrite, UnreadableRecord,
 };
 use super::state::{ReadWay, Side};
 use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 use crate::domain::shelf::artifact::{
     ArtifactAsks, ArtifactHash, ArtifactKey, ArtifactName, ArtifactReading, ArtifactReadings,
-    Comparison, ContentAddress, InterpretationVersion, NameListing, PrefixAnswers, PrefixAsks,
-    PrefixMove, Renamed, Revision, Selection, SelectionCheck, Space, SpacePrefixes,
+    Comparison, ContentAddress, EarlierAnswer, EarlierAsks, EarlierReadings, InterpretationVersion,
+    KeptInterpretations, NameListing, PrefixAnswers, PrefixAsks, PrefixMove, Renamed, Revision,
+    Selection, SelectionCheck, Space, SpacePrefixes,
 };
 use crate::domain::shelf::committed::{
     ChangeCommits, NotCommits, PathWriters, RecordFiles, WriterAsk, WriterAsks,
@@ -367,6 +368,16 @@ pub(super) struct FakeShelf {
     /// What the store answers for any content read back by address, where a test sets
     /// it; none: what was committed.
     pub(super) read_back_told: Mutex<Option<StoreAnswer<Vec<u8>>>>,
+    /// The spaces whose reading takes the version of their interpretation into what it
+    /// hashes (the bytes after a line `v<version>`), so a raise of the version changes
+    /// the hash; every other space hashes the bytes alone, whatever its version.
+    pub(super) read_by_version: Mutex<BTreeSet<Space>>,
+    /// The earlier versions each space keeps, where a test sets them.
+    pub(super) kept: Mutex<BTreeMap<Space, BTreeSet<InterpretationVersion>>>,
+    /// How many times the readings under earlier versions were asked.
+    pub(super) earlier_asked: Mutex<usize>,
+    /// Why a reading under an earlier version fails, when it does (none: it does not).
+    pub(super) earlier_failing: Mutex<Option<&'static str>>,
     /// What the commits of the change declare, or why they cannot be read: by default
     /// no history.
     pub(super) declarations: Mutex<Result<Declarations, &'static str>>,
@@ -531,6 +542,10 @@ impl FakeShelf {
             list_told: Mutex::new(BTreeMap::new()),
             suggest_told: Mutex::new(BTreeMap::new()),
             read_back_told: Mutex::new(None),
+            read_by_version: Mutex::new(BTreeSet::new()),
+            kept: Mutex::new(BTreeMap::new()),
+            earlier_asked: Mutex::new(0),
+            earlier_failing: Mutex::new(None),
             declarations: Mutex::new(Ok(Declarations::NoHistory)),
             sharing_parts: Mutex::new(Vec::new()),
             unreadable_before: Mutex::new(Vec::new()),
@@ -1472,12 +1487,30 @@ impl FakeShelf {
     }
 
     /// The answer for one name at a side (`before`, or now when none), as an adapter
-    /// of its space gives it: an address only now.
+    /// of its space gives it under the version of its interpretation now: an address
+    /// only now.
     fn answer(
         &self,
         before: Option<&FakeBefore>,
         artifact: &ArtifactKey,
         comparisons: &BTreeSet<Comparison>,
+    ) -> ArtifactReading {
+        let version = lock(&self.interpretations)
+            .get(artifact.space())
+            .copied()
+            .unwrap_or(InterpretationVersion::FIRST);
+        self.answer_under(before, artifact, comparisons, version)
+    }
+
+    /// The answer for one name at a side, as [`FakeShelf::answer`], under `version` of
+    /// its space's interpretation: a space that reads by version
+    /// ([`FakeShelf::read_by_version`]) hashes the bytes after a line of the version.
+    fn answer_under(
+        &self,
+        before: Option<&FakeBefore>,
+        artifact: &ArtifactKey,
+        comparisons: &BTreeSet<Comparison>,
+        version: InterpretationVersion,
     ) -> ArtifactReading {
         if let Some(why) = lock(&self.untellable).get(artifact) {
             return ArtifactReading::cannot_tell(why.clone());
@@ -1489,14 +1522,81 @@ impl FakeShelf {
         if let Some(why) = lock(&self.not_names).get(artifact) {
             return ArtifactReading::not_a_name(why.clone());
         }
+        let by_version = lock(&self.read_by_version).contains(artifact.space());
         match self.bytes_of(before, artifact) {
-            Some(bytes) => ArtifactReading::of_bytes(
-                &bytes,
-                comparisons,
-                (self.versioned && before.is_none()).then(|| fake_address(&bytes)),
-            ),
+            Some(bytes) => {
+                let bytes = if by_version {
+                    let mut framed = format!("v{version}\n").into_bytes();
+                    framed.extend_from_slice(&bytes);
+                    framed
+                } else {
+                    bytes
+                };
+                ArtifactReading::of_bytes(
+                    &bytes,
+                    comparisons,
+                    (self.versioned && before.is_none()).then(|| fake_address(&bytes)),
+                )
+            }
             None => ArtifactReading::absent(),
         }
+    }
+
+    /// From now on `space` hashes what it reads with the version of its interpretation,
+    /// and keeps the earlier versions `kept`.
+    pub(super) fn read_by_version(&self, space: &Space, kept: &[InterpretationVersion]) {
+        lock(&self.read_by_version).insert(space.clone());
+        lock(&self.kept).insert(space.clone(), kept.iter().copied().collect());
+    }
+
+    /// How many times the readings under earlier versions were asked.
+    pub(super) fn earlier_asked(&self) -> usize {
+        *lock(&self.earlier_asked)
+    }
+}
+
+impl EarlierSource for FakeShelf {
+    type Error = FakeError;
+
+    fn kept(&self) -> KeptInterpretations {
+        let mut kept = KeptInterpretations::new();
+        for (space, versions) in lock(&self.kept).iter() {
+            if let Ok(versions) = NonEmptySet::from_set(versions.clone()) {
+                kept.insert(space.clone(), versions);
+            }
+        }
+        kept
+    }
+
+    async fn resolve_earlier(
+        &self,
+        side: Side,
+        asks: &EarlierAsks,
+    ) -> Result<Noticed<EarlierReadings>, FakeError> {
+        *lock(&self.earlier_asked) += 1;
+        if let Some(why) = *lock(&self.earlier_failing) {
+            return Err(FakeError(why));
+        }
+        let before = self.before_at(side)?;
+        let kept = self.kept();
+        let mut readings = EarlierReadings::new();
+        for (space, version, names) in asks.iter() {
+            if !kept.keeps(space, version) {
+                readings.insert(space.clone(), version, EarlierAnswer::NotKept);
+                continue;
+            }
+            let read = names
+                .iter()
+                .map(|(name, comparisons)| {
+                    let artifact = ArtifactKey::new(space.clone(), name.clone());
+                    let reading =
+                        self.answer_under(before.as_ref(), &artifact, comparisons, version);
+                    (name.clone(), reading)
+                })
+                .collect();
+            readings.insert(space.clone(), version, EarlierAnswer::Read(read));
+        }
+        Ok(Noticed::quiet(readings))
     }
 }
 
@@ -1827,8 +1927,13 @@ impl ShelfRead for FakeShelf {
     type Artifacts = Self;
     type Store = Self;
     type Moves = Self;
+    type Earlier = Self;
 
     fn moves(&self) -> &Self {
+        self
+    }
+
+    fn earlier(&self) -> &Self {
         self
     }
 

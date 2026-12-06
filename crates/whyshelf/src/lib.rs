@@ -1588,12 +1588,15 @@
 //!   judge same <ref>... [--artifact <name>]... [--from <hash>] --reason <text>
 //!                             the edits named keep the meaning: the approvals that pinned the
 //!                             hashes before them hold again, each with a notice
-//!   judge reinterpret [<ref>...] [--actor <name>] [--ran-by <name>]
+//!   judge reinterpret [<ref>...] [--actor <name>] [--ran-by <name>] [--dry-run]
 //!                             the pins, of the approvals that stand about the documents named
 //!                             (or of every one), whose hash is the same under this version of
 //!                             whyshelf's interpretation as under the older one it was made
-//!                             under, are read as made under this one: one record for each
-//!                             approval, none when nothing is to raise (see "Compatibility")
+//!                             under, or whose content, read under that older one where its
+//!                             space keeps it, is unchanged, are read as made under this one:
+//!                             one record for each approval (two when a space is raised), none
+//!                             when nothing is to raise; --dry-run makes them and writes none
+//!                             (see "Compatibility")
 //!   judge moved [--prefix] <old> <new> --reason <text>
 //!                             the artifact at the old name is now at the new one: a pin of the
 //!                             old name made before is read as a pin of the new one (with
@@ -2445,12 +2448,33 @@
 //! first (`1`), so a record of the first versions keeps the form it has always had.
 //! A pin whose hash differs and was made under an older version is a cause of its own,
 //! `self_reinterpreted`, `upstream_reinterpreted` or `artifact_reinterpreted` (stale):
-//! whether the content changed too cannot be told, so it is read (`diff`) and
-//! approved again. A pin whose hash is the same under the newer version still holds,
+//! whether the content changed too cannot be told by a reading, so it is read (`diff`)
+//! and approved again. A pin whose hash is the same under the newer version still holds,
 //! and `check` counts such pins in a warning; `judge reinterpret` raises them, one
 //! record for each approval, which `judge withdraw` takes back like any other. The
 //! content another program makes (the HTML of rustdoc, say) is outside these versions:
 //! its changes are told as edits, as before.
+//!
+//! A space whose version went up may keep the version before it. For an artifact pin of
+//! such a space whose hash differs, `artifact_reinterpreted` says so and points at
+//! `judge reinterpret --dry-run`: `judge reinterpret` reads the content now under the
+//! version the pin was made under, and raises the pin when that hash is the one pinned
+//! (or a `judge same` joins the two), since the content did not change since the
+//! approval; a pin whose content changed stays stale, and the answer lists it under
+//! `kept_stale` with why, to be read (`diff`) and approved again. `check` counts, in its
+//! warning, the pins raised as they are and those checked under the version kept.
+//! Beside the declaration, which keeps the form every release since the gate reads, it
+//! writes a record of kind `reinterpreted_hashes` with the hash of each such pin under
+//! the new version, before the declaration; the pair applies only when both are there.
+//! `--dry-run` asks who acts and makes the same records as a run that writes, and writes
+//! none. A run that stopped between the two leaves one of them: a declaration alone
+//! makes `check` warn that the raise is not whole, and a record of hashes alone raises
+//! nothing; either way `judge reinterpret` run again writes a whole pair. A declaration
+//! of a step that another one applies for, and a record of hashes no declaration uses,
+//! are listed by `get <doc>` under `settled`, and ask for nothing. Two branches
+//! that each ran `judge reinterpret` and are merged: the later raise applies. A test
+//! that then reads changed is shown with the earlier raise as `superseded` under
+//! `settled` in `get <doc>`.
 //!
 //! A whyshelf refuses what is newer than it: a pin made under a version of its
 //! interpretation it does not know stops every command that reads the ledger, and a
@@ -2493,6 +2517,13 @@
 //! `interpretations` (the version of each space it reads, as its adapters say). A
 //! type of your own that implements these traits does not build until it implements
 //! them: a breaking change of the library, before 1.0.
+//!
+//! An earlier version a space keeps needs a type and a port more: `SpaceAdapter` has
+//! `type Earlier`, `NoEarlier` for an adapter that keeps none, or `Answers` with
+//! `SpaceEarlier` (the versions it keeps and a reading under one); and `ShelfRead` has
+//! `type Earlier: EarlierSource` with `fn earlier()` (the dispatch `Spaces` is one), which
+//! `judge reinterpret` alone reads. A type of your own that implements these traits does
+//! not build until it names them: a breaking change of the library, before 1.0.
 //!
 //! The directory of a book is told as a value at the port. `DocSource::read_docs` takes
 //! `&[NamedRange]` (each range with the book it is of, which `Schema::ranges` makes) and

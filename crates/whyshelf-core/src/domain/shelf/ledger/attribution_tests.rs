@@ -167,6 +167,93 @@ fn written() -> Vec<Written> {
     ]
 }
 
+/// A record of the hashes of a reinterpretation, in the form a build that knows the kind
+/// writes it, with no `ran_by` and its actor `Alice`. It is not in [`written`]: no build
+/// before the key `ran_by` wrote the kind, so it has no hash of such a build.
+fn hashes_canon() -> Canon {
+    with(
+        base(
+            "01a1c3ab-b565-7e55-9081-5f6d7c8b9a0f",
+            "reinterpreted_hashes",
+        ),
+        vec![
+            (
+                "declaration",
+                Canon::str("01a1c3ab-b574-7f66-a192-6a7e8d9cab10"),
+            ),
+            (
+                "approval",
+                Canon::str("01a1c3ab-b4ed-73a3-b256-57a0410ebfa4"),
+            ),
+            (
+                "pins",
+                Canon::list([Canon::map([
+                    ("link", Canon::str("tests")),
+                    ("space", Canon::str("file")),
+                    ("name", Canon::str("tests/a.rs")),
+                    ("as", Canon::str("pinned")),
+                ])]),
+            ),
+            ("reason", Canon::str("a reason")),
+        ],
+    )
+}
+
+#[test]
+fn a_record_of_hashes_keeps_who_ran_it_apart_from_who_answers_for_it() {
+    // With no `ran_by`: read and written back as it is.
+    let canon = hashes_canon();
+    let record = Record::from_canon(&canon).unwrap();
+    assert!(matches!(record, Record::ReinterpretedHashes(_)));
+    assert_eq!(ran_by_of(&record), None);
+    assert_eq!(record.attribution().actor().as_str(), "Alice");
+    assert_eq!(record.to_canon(), canon);
+
+    // With one: read and written back as it is, and another record.
+    let ran = ran_by_bot(&canon);
+    assert_eq!(ran_by_of(&ran), Some("bot"));
+    assert_eq!(ran.attribution().actor().as_str(), "Alice");
+    assert_eq!(ran.to_canon(), with_ran_by_value(&canon, Canon::str("bot")));
+    assert_ne!(ran.hash(), record.hash());
+
+    // A `ran_by` that is the actor, or no name, or no text, is no record.
+    assert_eq!(
+        Record::from_canon(&with_ran_by_value(&canon, Canon::str("Alice"))),
+        Err(RecordForm::Broken(RecordProblem::RanByIsActor {
+            name: "Alice".to_owned()
+        }))
+    );
+    assert!(matches!(
+        Record::from_canon(&with_ran_by_value(&canon, Canon::str("  "))),
+        Err(RecordForm::Broken(RecordProblem::BadValue { key, .. })) if key == "ran_by"
+    ));
+    assert_eq!(
+        Record::from_canon(&with_ran_by_value(&canon, Canon::Null)),
+        Err(RecordForm::Broken(RecordProblem::WrongType {
+            key: "ran_by".to_owned(),
+            expected: "a text"
+        }))
+    );
+
+    // Made here: the key is written only when who ran it is not the actor.
+    let Record::ReinterpretedHashes(read) = record else {
+        unreachable!("a record of hashes");
+    };
+    let made =
+        |by: Attribution| Record::ReinterpretedHashes(ReinterpretedHashes { by, ..read.clone() });
+    let ana = named("ana");
+    let key_of = |record: &Record| map_of(&record.to_canon()).contains_key("ran_by");
+    assert!(!key_of(&made(Attribution::one(ana.clone()))));
+    assert!(!key_of(&made(Attribution::new(
+        ana.clone(),
+        Some(ana.clone())
+    ))));
+    let ran_for = made(Attribution::new(ana.clone(), Some(named("bot"))));
+    assert!(key_of(&ran_for));
+    assert_eq!(ran_by_of(&ran_for), Some("bot"));
+    assert_eq!(ran_for.attribution().actor().as_str(), "ana");
+}
+
 fn map_mut(canon: &mut Canon) -> &mut BTreeMap<String, Canon> {
     match canon {
         Canon::Map(map) => map,

@@ -58,7 +58,7 @@ use thiserror::Error;
 use crate::domain::canon::Canon;
 use crate::domain::hash::{ContentHash, HashKind};
 use crate::domain::location::RelPath;
-use crate::domain::nonempty::NonBlank;
+use crate::domain::nonempty::{NonBlank, NonEmptySet};
 
 /// The name of a space of names outside the documents, such as `file`.
 ///
@@ -1037,6 +1037,110 @@ impl FromIterator<(Space, ArtifactName, ArtifactReading)> for ArtifactReadings {
             readings.insert(space, name, reading);
         }
         readings
+    }
+}
+
+/// The names to read under an earlier version of their space's interpretation: for
+/// each space and version, the names with the comparisons their hash is wanted under.
+/// What `judge reinterpret` asks, and nothing else
+/// ([`Ledger::earlier_asks`](super::ledger::Ledger::earlier_asks) makes it).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct EarlierAsks(BTreeMap<(Space, InterpretationVersion), SpaceAsks>);
+
+impl EarlierAsks {
+    /// Nothing asked.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Ask for `name` in `space` under the version `version` of its interpretation,
+    /// with `comparison` (and the comparisons already asked).
+    pub fn ask(
+        &mut self,
+        space: Space,
+        version: InterpretationVersion,
+        name: ArtifactName,
+        comparison: Comparison,
+    ) {
+        self.0
+            .entry((space, version))
+            .or_default()
+            .entry(name)
+            .or_default()
+            .insert(comparison);
+    }
+
+    /// Whether nothing is asked.
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// What is asked of each space under each version.
+    pub fn iter(&self) -> impl Iterator<Item = (&Space, InterpretationVersion, &SpaceAsks)> {
+        self.0
+            .iter()
+            .map(|((space, version), asks)| (space, *version, asks))
+    }
+}
+
+/// What a space answered for a reading under an earlier version of its
+/// interpretation: the readings, as `resolve` would have answered under it, or that
+/// it keeps no such version.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EarlierAnswer {
+    /// The readings of the names asked, under that version.
+    Read(SpaceReadings),
+    /// The space keeps no such version (or no adapter offers it): nothing was read.
+    NotKept,
+}
+
+/// What each (space, version) of an [`EarlierAsks`] was answered.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct EarlierReadings(BTreeMap<(Space, InterpretationVersion), EarlierAnswer>);
+
+impl EarlierReadings {
+    /// No answer.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// The answer of `space` under `version`.
+    pub fn insert(&mut self, space: Space, version: InterpretationVersion, answer: EarlierAnswer) {
+        self.0.insert((space, version), answer);
+    }
+
+    /// The answer of `space` under `version`, if it was asked.
+    pub fn get(&self, space: &Space, version: InterpretationVersion) -> Option<&EarlierAnswer> {
+        self.0.get(&(space.clone(), version))
+    }
+}
+
+/// The earlier versions of its interpretation each space keeps, as its adapter says:
+/// a space that keeps none is not in it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct KeptInterpretations(BTreeMap<Space, NonEmptySet<InterpretationVersion>>);
+
+impl KeptInterpretations {
+    /// No space keeps an earlier version.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// `space` keeps `versions`.
+    pub fn insert(&mut self, space: Space, versions: NonEmptySet<InterpretationVersion>) {
+        self.0.insert(space, versions);
+    }
+
+    /// Whether `space` keeps `version`.
+    pub fn keeps(&self, space: &Space, version: InterpretationVersion) -> bool {
+        self.0
+            .get(space)
+            .is_some_and(|versions| versions.contains(&version))
+    }
+
+    /// Every space that keeps an earlier version, with the versions it keeps.
+    pub fn iter(&self) -> impl Iterator<Item = (&Space, &NonEmptySet<InterpretationVersion>)> {
+        self.0.iter()
     }
 }
 

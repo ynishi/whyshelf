@@ -68,7 +68,11 @@ fn check_of(unknown: Vec<Unknown>) -> BooksCheck {
             repeated: Vec::new(),
             awaiting: Vec::new(),
             same_meaning_short: Vec::new(),
-            reinterpretable: 0,
+            reinterpretable: whyshelf_core::domain::shelf::ledger::Candidates {
+                same: 0,
+                to_check: 0,
+            },
+            reinterpretation_warnings: Vec::new(),
             collisions: Vec::new(),
             cover: Default::default(),
             artifacts: Default::default(),
@@ -364,4 +368,62 @@ fn stale_writes_a_cause_once_with_its_own_words() {
         ]
     );
     assert!(stale_warnings(&stale_of(Vec::new())).is_empty());
+}
+
+#[test]
+fn check_warns_of_the_pins_to_raise_in_two_numbers_and_of_each_raise_not_whole() {
+    use whyshelf_core::domain::shelf::ledger::{Candidates, JudgementId, ReinterpretationWarning};
+    let approval = JudgementId::new(
+        "01900000-0000-7000-8000-000000000a01"
+            .parse::<EntityId>()
+            .unwrap(),
+    );
+    let declaration = JudgementId::new(
+        "01900000-0000-7000-8000-000000000a02"
+            .parse::<EntityId>()
+            .unwrap(),
+    );
+    let mut check = check_of(Vec::new());
+    if let DeclarationCheck::Checked {
+        reinterpretable,
+        reinterpretation_warnings,
+        ..
+    } = &mut check.declaration
+    {
+        *reinterpretable = Candidates {
+            same: 2,
+            to_check: 1,
+        };
+        reinterpretation_warnings.push(ReinterpretationWarning::Incomplete {
+            approval,
+            declaration,
+            link: EntryName::new("cases").unwrap(),
+            artifact: artifact("js-test", "web/cart.test.ts::adds"),
+        });
+    }
+    let lines = check_warnings(&check);
+    assert!(
+        lines.contains(&"warning: 2 pins hold under a newer interpretation and `judge reinterpret` raises them; 1 more are checked by `judge reinterpret` under the version kept".to_owned()),
+        "{lines:?}"
+    );
+    let incomplete = lines
+        .iter()
+        .find(|line| line.contains("is not whole"))
+        .unwrap_or_else(|| panic!("{lines:?}"));
+    assert!(incomplete.contains(&approval.to_string()), "{incomplete}");
+    assert!(
+        incomplete.contains("web/cart.test.ts::adds"),
+        "{incomplete}"
+    );
+    assert!(
+        incomplete.ends_with("run `judge reinterpret`"),
+        "{incomplete}"
+    );
+    // Nothing to raise and nothing short: no line.
+    assert!(check_warnings(&check_of(Vec::new())).is_empty());
+    // The answer of `check` is as it was: neither is a field of it.
+    let schema = serde_json::to_string(&super::schemas().outputs["check"]).unwrap();
+    for field in ["reinterpretable", "reinterpretation_warnings", "candidates"] {
+        assert!(!schema.contains(&format!("\"{field}\"")), "{field}");
+    }
 }

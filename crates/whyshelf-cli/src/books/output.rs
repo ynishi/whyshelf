@@ -357,6 +357,10 @@ mod gate_tests;
 #[cfg(test)]
 mod gate_text_tests;
 #[cfg(test)]
+mod get_tests;
+#[cfg(test)]
+mod judge_tests;
+#[cfg(test)]
 mod map_tests;
 #[cfg(test)]
 mod same_meaning_tests;

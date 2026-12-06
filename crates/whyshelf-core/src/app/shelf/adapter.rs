@@ -14,11 +14,15 @@
 //!     type ReadBack  = Answers | NoReadBack     SpaceReadBack   content by its address
 //!     type List      = Answers | CannotList     NameList        the names a selection takes
 //!     type Places    = Answers | CannotPlace    NamePlaces      where a name lives in the files
+//!     type Earlier   = Answers | NoEarlier      SpaceEarlier    a reading under an earlier
+//!                                                               version of its interpretation
 //!
 //!   the dispatch ──Visit──────► one adapter (its space and presets, a move of a prefix,
-//!                                            whether it reads a selection)
+//!                                            whether it reads a selection, the earlier
+//!                                            versions it keeps)
 //!                ──AsyncVisit─► one adapter (resolve, current, suggest, read back,
-//!                                            the names a selection takes, where names live)
+//!                                            the names a selection takes, where names live,
+//!                                            a reading under an earlier version)
 //! ```
 //!
 //! An ask an adapter may answer is declared by its type: the adapter names
@@ -45,10 +49,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::error::Error;
 use std::future::Future;
 
-use crate::domain::nonempty::{NonBlank, TextLiteral};
+use crate::domain::nonempty::{NonBlank, NonEmptySet, TextLiteral};
 use crate::domain::shelf::artifact::{
-    ArtifactName, ContentAddress, InterpretationVersion, NameListing, NotASelection, PrefixMove,
-    Selection, SelectionCheck, SpaceAsks, SpacePrefixes, SpaceReadings, SpaceRenamed,
+    ArtifactName, ContentAddress, EarlierAnswer, InterpretationVersion, NameListing, NotASelection,
+    PrefixMove, Selection, SelectionCheck, SpaceAsks, SpacePrefixes, SpaceReadings, SpaceRenamed,
 };
 use crate::domain::shelf::ledger::{GoneName, NameSuggestions, SpaceSuggestions};
 use crate::domain::shelf::placement::Placement;
@@ -58,7 +62,7 @@ use crate::domain::shelf::store::{Noticed, StoreAnswer};
 use super::state::Side;
 
 /// The adapter of one space: the three asks every adapter answers, and how it answers
-/// the five it may.
+/// the six it may.
 ///
 /// The promises, whatever the names of the space are:
 ///
@@ -107,6 +111,9 @@ pub trait SpaceAdapter: Send + Sync {
     /// How it answers where its names live in the files of the project: [`Answers`]
     /// (and [`NamePlaces`]) or [`CannotPlace`].
     type Places: PlacesWay<Self>;
+    /// How it answers a reading under an earlier version of its interpretation:
+    /// [`Answers`] (and [`SpaceEarlier`]) or [`NoEarlier`].
+    type Earlier: EarlierWay<Self>;
 
     /// The name of the space it reads names of: the one place a space's name comes
     /// from, the same each time. The dispatch keys the adapter by it, and a text that
@@ -283,6 +290,26 @@ pub trait NamePlaces: SpaceAdapter {
     ) -> impl Future<Output = Result<BTreeMap<ArtifactName, Placement>, Self::Error>> + Send;
 }
 
+/// The earlier versions of its interpretation an adapter keeps, and a reading under one.
+///
+/// An adapter that raises the version of its interpretation keeps the version before
+/// it, only so that `judge reinterpret` can tell whether the content of a pin made
+/// under it changed since the approval: the hash that version makes of the content now
+/// is set beside the hash pinned. Nothing else reads under an earlier version.
+pub trait SpaceEarlier: SpaceAdapter {
+    /// The versions it keeps, the same each time, with no I/O.
+    fn earlier(&self) -> NonEmptySet<InterpretationVersion>;
+
+    /// For each name asked, the answer `resolve` would give under `version`, one of
+    /// those `earlier` names (the dispatch asks no other), with the same promises.
+    fn resolve_earlier(
+        &self,
+        version: InterpretationVersion,
+        side: Side,
+        asks: &SpaceAsks,
+    ) -> impl Future<Output = Result<Noticed<SpaceReadings>, Self::Error>> + Send;
+}
+
 /// The adapter answers this ask itself, through the small trait of the ask. A type,
 /// never a value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -363,6 +390,17 @@ impl CannotPlace {
     }
 }
 
+/// The adapter keeps no earlier version. A type, never a value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NoEarlier {}
+
+impl NoEarlier {
+    /// The answer of a space that keeps no earlier version, whatever version is asked.
+    pub fn answer() -> EarlierAnswer {
+        EarlierAnswer::NotKept
+    }
+}
+
 /// The ways of answering are the core's: an adapter names one, and makes none.
 mod sealed {
     pub trait Sealed {}
@@ -372,6 +410,7 @@ mod sealed {
     impl Sealed for super::NoReadBack {}
     impl Sealed for super::CannotList {}
     impl Sealed for super::CannotPlace {}
+    impl Sealed for super::NoEarlier {}
 }
 
 /// How the adapter `A` answers a move of a prefix: [`Answers`] calls its
@@ -527,6 +566,59 @@ impl<A: SpaceAdapter + ?Sized> PlacesWay<A> for CannotPlace {
         names: &BTreeSet<ArtifactName>,
     ) -> Result<BTreeMap<ArtifactName, Placement>, A::Error> {
         Ok(Self::answer(names))
+    }
+}
+
+/// How the adapter `A` answers a reading under an earlier version of its
+/// interpretation: [`Answers`] calls its [`SpaceEarlier`] for a version it keeps (and
+/// answers [`EarlierAnswer::NotKept`] for another), [`NoEarlier`] keeps none and calls
+/// nothing.
+pub trait EarlierWay<A: SpaceAdapter + ?Sized>: sealed::Sealed {
+    /// The earlier versions `adapter` keeps; none for [`NoEarlier`].
+    fn kept(adapter: &A) -> BTreeSet<InterpretationVersion>;
+
+    /// The answer of `adapter` for these names of its space at `side`, under `version`.
+    fn resolve_earlier(
+        adapter: &A,
+        version: InterpretationVersion,
+        side: Side,
+        asks: &SpaceAsks,
+    ) -> impl Future<Output = Result<Noticed<EarlierAnswer>, A::Error>> + Send;
+}
+
+impl<A: SpaceEarlier + ?Sized> EarlierWay<A> for Answers {
+    fn kept(adapter: &A) -> BTreeSet<InterpretationVersion> {
+        adapter.earlier().as_set().clone()
+    }
+
+    async fn resolve_earlier(
+        adapter: &A,
+        version: InterpretationVersion,
+        side: Side,
+        asks: &SpaceAsks,
+    ) -> Result<Noticed<EarlierAnswer>, A::Error> {
+        if !adapter.earlier().contains(&version) {
+            return Ok(Noticed::quiet(EarlierAnswer::NotKept));
+        }
+        Ok(adapter
+            .resolve_earlier(version, side, asks)
+            .await?
+            .map(EarlierAnswer::Read))
+    }
+}
+
+impl<A: SpaceAdapter + ?Sized> EarlierWay<A> for NoEarlier {
+    fn kept(_: &A) -> BTreeSet<InterpretationVersion> {
+        BTreeSet::new()
+    }
+
+    async fn resolve_earlier(
+        _: &A,
+        _: InterpretationVersion,
+        _: Side,
+        _: &SpaceAsks,
+    ) -> Result<Noticed<EarlierAnswer>, A::Error> {
+        Ok(Noticed::quiet(Self::answer()))
     }
 }
 

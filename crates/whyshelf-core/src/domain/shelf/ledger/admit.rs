@@ -113,9 +113,10 @@ impl Admit {
                 SameMeaningOf::Artifact { .. } => RecordBook::Shelf,
             },
             Record::Exempt(e) => self.named(Some(e.of().book()), None),
-            Record::Moved(_) | Record::Revocation(_) | Record::Reinterpreted(_) => {
-                RecordBook::Shelf
-            }
+            Record::Moved(_)
+            | Record::Revocation(_)
+            | Record::Reinterpreted(_)
+            | Record::ReinterpretedHashes(_) => RecordBook::Shelf,
         }
     }
 
@@ -318,7 +319,8 @@ impl Ledger {
             | Record::SameMeaning(_)
             | Record::Moved(_)
             | Record::Exempt(_)
-            | Record::Reinterpreted(_) => {
+            | Record::Reinterpreted(_)
+            | Record::ReinterpretedHashes(_) => {
                 self.admit
                     .admission(&record, None, &self.admit.book_of(&record))?;
             }
