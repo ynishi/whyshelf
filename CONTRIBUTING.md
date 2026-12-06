@@ -192,8 +192,15 @@ has an owner with a version, and a pin keeps the versions its hash was made
 under (DEC-117). On 0.x the minor is the compatibility unit:
 
 - A release that raises any interpretation version is a minor release, and its
-  CHANGELOG section has a subsection `Interpretations` naming each owner raised
-  and why.
+  CHANGELOG section has a subsection `Interpretations` that says: each owner
+  raised and why, the command that migrates, what an older binary does on a
+  migrated ledger, and that the team and CI are upgraded before the migration
+  is run.
+- The gate: a binary that meets an interpretation version newer than its own
+  refuses every command that loads the shelf, and one that meets a record of a
+  newer form refuses to write; each says which whyshelf to install (DEC-117).
+  Every release since 0.3.0 has it, so a raise, its migration and what the
+  migration writes go in one release. No release that only reads comes first.
 - The first raise of an interpretation version is made only in a release after
   the first release that knows the record key `interpretation`. Releases before
   it read a record with that key as unreadable; the key is written only when a
@@ -203,17 +210,25 @@ under (DEC-117). On 0.x the minor is the compatibility unit:
   Never edit or delete a row of an earlier version. The values of a built-in
   preset and the default comparison are never changed (DEC-53): add a preset
   under a new name instead.
-- Upgrading alone makes no approval stale. A raise ships with its migration:
-  the binary keeps the earlier interpretation of that owner, only so that
-  `judge reinterpret` raises a pin whose hash under the earlier version, made
-  now, still equals the pin (its content did not change since the approval).
-  The earlier interpretation is kept for one minor release after the raise and
-  removed in the next; the CHANGELOG's `Interpretations` subsection says when.
-  The first raise is planned for 0.4.0 (#242), so 0.3.0 is the release that
-  only reads the key.
+- Upgrading alone makes no approval stale. A raise ships with its migration in
+  the same release: the binary keeps the earlier interpretation of that owner,
+  only so that `judge reinterpret` raises a pin whose hash under the earlier
+  version, made now, still equals the pin (its content did not change since the
+  approval). Approving again is not offered in place of a migration.
+- How long an earlier interpretation is kept is not counted in releases. It is
+  removed at the next raise of the same owner, or in the last release before
+  1.0, whichever comes first. Each removal has an issue from the day of the
+  raise, and the CHANGELOG of the release before the removal says what to run
+  first.
 - The form of a record changes only by a new key, a new kind or a new hash
   prefix, never by changing the type of a known key, so an older binary tells
-  it a newer form and stops before writing.
+  it a newer form and stops before writing. A key that a raise needs is written
+  inside the declaration that raises, where the version gate stops every binary
+  that would not know it. A key that comes without a raise may be written in
+  the release that first reads it; the CHANGELOG of that release says that an
+  older binary refuses to write to such a ledger.
+- This section names no release and no issue of a plan. Which release does
+  what is the CHANGELOG's; what is planned is an issue's and the roadmap's.
 
 ## Documentation
 
