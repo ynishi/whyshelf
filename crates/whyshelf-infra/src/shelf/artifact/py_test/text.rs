@@ -8,9 +8,64 @@
 //! first statement of the body when it is one string literal, or plain string
 //! literals one after another) is left out, also in a `def` written on one line. Twins come in the order of the file, one
 //! empty line between.
+//!
+//! What a test holds beyond its own text is printed by [`of_ranges`], a frame of each
+//! file: each logical line of the file that keeps a token, at its depth in the whole
+//! file, its tokens kept joined by one space; no docstring is left out.
 
+use super::super::test_held::TokenRange;
 use super::index::Span;
 use super::lex::{Tk, Tokens};
+
+/// The tokens of `ranges` (apart, in order) of a file lexed as `tokens`, printed as
+/// one run: each logical line of the file with a token kept, after as many tabs as its
+/// first token is deep in the file (the indents before it less the dedents, counted
+/// over every token of the file, kept or not), its tokens kept joined by one space,
+/// and a line end. A line none of whose tokens is kept is not printed, so two ranges
+/// apart are joined as two lines are, never run together.
+pub(super) fn of_ranges(tokens: &Tokens<'_>, ranges: &[TokenRange]) -> String {
+    let mut out = String::new();
+    let mut depth = 0usize;
+    // The depth of the line now read, and its tokens kept.
+    let mut line_depth: Option<usize> = None;
+    let mut line: Vec<usize> = Vec::new();
+    let mut next = 0usize;
+    let flush = |out: &mut String, line_depth: &mut Option<usize>, line: &mut Vec<usize>| {
+        if let Some(depth) = line_depth.take()
+            && !line.is_empty()
+        {
+            for _ in 0..depth {
+                out.push('\t');
+            }
+            for (n, &i) in line.iter().enumerate() {
+                if n > 0 {
+                    out.push(' ');
+                }
+                out.push_str(tokens.text(i));
+            }
+            out.push('\n');
+        }
+        line.clear();
+    };
+    for i in 0..tokens.len() {
+        match tokens.kind(i) {
+            Some(Tk::Indent) => depth += 1,
+            Some(Tk::Dedent) => depth = depth.saturating_sub(1),
+            Some(Tk::Newline) => flush(&mut out, &mut line_depth, &mut line),
+            _ => {
+                line_depth.get_or_insert(depth);
+                while ranges.get(next).is_some_and(|range| range.end <= i) {
+                    next += 1;
+                }
+                if ranges.get(next).is_some_and(|range| range.start <= i) {
+                    line.push(i);
+                }
+            }
+        }
+    }
+    flush(&mut out, &mut line_depth, &mut line);
+    out
+}
 
 /// The text of the tests at `spans`, in the order given.
 pub(super) fn of(tokens: &Tokens<'_>, spans: &[Span]) -> String {

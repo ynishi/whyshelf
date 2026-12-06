@@ -1,0 +1,107 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::js_test",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::js_test::EXTENSIONS",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::js_test::JsTestSpace",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::PyTestSpace",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796588444020,
+  "expires": null,
+  "frame": [
+    {
+      "address": "7caffcb86324a0de01fd6fdb1af696fee5296937",
+      "hash": "sha256:da4400e50c4645fbb1ed3c9028302053e58da039407d2a8e91d092ebc33f2f00",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "27"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1cad2-34df-74f6-b9c7-64f09ffc1dd4"
+    },
+    {
+      "address": "d312efa9247a00a07cff1b9085f71527cc9de0d1",
+      "hash": "sha256:44e4ccd5c91aaaa1fff7e7fc9a60e929c82789360b562fa92d36bff14b900bee",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "46"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a221c7-6b1b-7014-bd12-a2c01b6d2e48"
+    }
+  ],
+  "id": "01a24d04-5a2f-744b-8901-0fde797f81f1",
+  "kind": "decision",
+  "reason": "For #259 the decisions were revised to say what a test of py-test now holds (its own frame, the context of its file, the conftest files above it, the fixtures it asks for, the modules of the test side it loads), at version 1 because no release has shipped the space, and the files the verifications name changed with it. What each verifies holds as written: the code review checked the code against the design and found no test lost or weakened, and the tests of the workspace pass",
+  "revision": "97e7ec3360403c34bd391d70dcbc38b7a9bfb426",
+  "seen": "sha256:45560dd4292e2741a85947d1981b2e01df2e81985f115e6166049cb498358c87",
+  "seen_address": "be74b2790b1591d8d93fd67cae9b5817f4b83f71",
+  "subject": "01a24c99-aa5c-7775-bf9d-35aa3db51b11",
+  "v": 1,
+  "verb": "approve"
+}

@@ -4,7 +4,7 @@
 //!
 //! | what | what it does | with |
 //! |---|---|---|
-//! | [`PyTestSpace::resolve`] | reads each file named, by the rules of the space `file`, lexes it once with the lexer of this module, indexes its levels once, reads the bases of its classes through the modules of the project where what they are may change an answer (bounded), and finds each test named in the index; the text of a test is what is compared | [`file`](mod@file) |
+//! | [`PyTestSpace::resolve`] | reads each file named, by the rules of the space `file`, lexes it once with the lexer of this module, indexes its levels once, reads the bases of its classes through the modules of the project where what they are may change an answer (bounded), and finds each test named in the index; the text of a test, and what runs with it from the test side of the project, is what is compared | [`file`](mod@file) |
 //! | [`PyTestSpace::current`] | the text of a named test now | the same |
 //! | [`presets`] | the preset `py-test`: the space, `compare = "bytes"`, `means = "depends"` | values |
 //! | the listing | the tests of the `.py` files a selection takes, through the one listing of the spaces of tests | `test_listing` |
@@ -21,7 +21,11 @@
 //!             class, with the blocks of their compound statements
 //!               ├─ the bases of a class whose role or header they may change, read
 //!               │  through the modules of the project (bounded) ──► promote only
-//!               ├─ found: the decorators, the `def` and the suite ──► there (its text)
+//!               ├─ found: the decorators, the `def` and the suite, and what runs with
+//!               │  it from the test side ──► there (its text)
+//!               │    └─ a file it holds cannot be read, a base or a module cannot be
+//!               │       told, a load by no literal, past the bound of its walk
+//!               │       ──► cannot tell
 //!               ├─ not found, and something on the way may make it ──► cannot tell
 //!               └─ not found ──► absent
 //! ```
@@ -234,19 +238,126 @@
 //!
 //! # What is compared
 //!
-//! The text of a test is its own text (interpretation 1): from the first decorator, or
-//! the `def`, to the end of its suite. Each logical line is on a line of its own, its
-//! tokens joined by one space after as many tabs as its block is deep below the `def`.
-//! Comments, blank lines and the breaks of continued lines are gone, and literals are
-//! kept exactly as written. The docstring (the first statement of the body, when it is
-//! one string literal or plain string literals one after another) is left out. Twins
-//! come in the order of the file, one empty line between.
+//! The text of a test is its own text, then what runs with it from the test side of
+//! the project (below), at interpretation 1. No release has shipped this space, so the
+//! interpretation was changed in place to hold what runs with a test, not raised.
 //!
-//! The text is what [`ArtifactReading::of_bytes`] hashes, so every comparison works
-//! over it: `bytes` (the preset `py-test`) is every token; `lines` tells the same under
-//! another hash; `presence` is only that the test is there. There is no address: the
-//! text is made, not stored, so nothing is read back. The file is read up to
-//! [`MAX_FILE_BYTES`] and lexed to [`MAX_DEPTH`].
+//! Its own text runs from the first decorator, or the `def`, to the end of its suite.
+//! Each logical line is on a line of its own, its tokens joined by one space after as
+//! many tabs as its block is deep below the `def`. Comments, blank lines and the breaks
+//! of continued lines are gone, and literals are kept exactly as written. The docstring
+//! (the first statement of the body, when it is one string literal or plain string
+//! literals one after another) is left out. Twins come in the order of the file, one
+//! empty line between.
+//!
+//! ## What runs with a test
+//!
+//! Beyond its own text, a test holds, by units (a test, a class, a fixture's `def`, a
+//! file), what runs with it from the test side of the project:
+//!
+//! - **The context of its own file**: every token of the file but the units of other
+//!   tests and of the fixtures it does not ask for, each whole. The units of other tests
+//!   are each other test's `def` (its decorators with it), and each test class off its
+//!   way, whole; its way is the classes around it (around each twin), and in a class on
+//!   its way the other tests and the test classes off its way are cut the same way. A
+//!   class that is no test class is kept whole. So it holds the imports, helpers,
+//!   statements and hooks of the module, and the header, the attributes, `setUp`,
+//!   `setup_method` and the other methods of each class on its way; the docstrings of
+//!   what it holds are kept.
+//! - **The classes its class is built on**: the bases of each class on its way, read as
+//!   the bases of a class are (below), each to a class of the project, in Python's
+//!   order (C3). Each is held as a class on the way is (its header and its body, less
+//!   the units of other tests and of fixtures not asked for); a trusted base of
+//!   `unittest` and a class of a module that is no file of the project are outside it,
+//!   and not held.
+//! - **The fixtures it asks for**, found as pytest finds them. A fixture is a `def`
+//!   decorated `@pytest.fixture` or `@fixture` (with `(…)` or not), asked for by the
+//!   literal of its `name=`, or else by the name that binds it. A name is looked for,
+//!   nearest first, in each class on its way (inner first) with the classes it is built
+//!   on in their order; in its module; in each `conftest.py` from its directory up to
+//!   the root; and in the modules of the project that `pytest_plugins` of the root
+//!   `conftest.py` names in literals. In a module, a name is a fixture's `def` of its
+//!   module level, a name its module level imports by name from a module of the project
+//!   (followed through that module), or a fixture of a module it imports `*` from
+//!   (`__all__` is not read). The first scope that has the name gives its fixtures; one
+//!   that asks for its own name overrides, and the next scope's is held too. The names
+//!   asked for are the parameters of the test (not `self` or `cls`) and of each fixture
+//!   held, the literals of `usefixtures` on the test, on each class on its way and the
+//!   classes they are built on, and in the `pytestmark` of those and of its module, and
+//!   the literals of `getfixturevalue` in the test and in each fixture held. A fixture
+//!   that is `autouse` in any of those scopes (or whose `autouse=` is no literal), and
+//!   one whose `name=` is no literal, is held too. A `usefixtures` or `getfixturevalue`
+//!   that names a fixture by no literal holds every fixture of the scopes. A name found
+//!   nowhere (`tmp_path`, `request`, a fixture of a package) holds nothing.
+//! - **The files of those**: a fixture held, a class held, a `conftest.py` above the
+//!   test and a module of `pytest_plugins`, each in a file of the test side, holds that
+//!   file's context (every token but the units of tests and of fixtures not asked for);
+//!   in a file not of the test side, only the units held of it.
+//! - **What the text held imports**: each `import a.b`, `from a.b import c` (and, unless
+//!   `a.b` is found as a module of the test side that is no package, each name it takes
+//!   as a module `a.b.c`), relative import,
+//!   and `import_module` or `__import__` of a literal, in the text held, whose module is
+//!   a file of the test side, held by its context, and what that imports in turn. A
+//!   module is looked for as the bases of a class are (below); one no path of which of
+//!   the test side is there is not read. A file of the code a test tries, and a module
+//!   that is no file of the project, is not held.
+//!
+//! A file is of the test side when its name is `conftest.py`; when its name without its
+//! last extension, cut into words at `.`, `-`, `_` and where a small letter is followed
+//! by a capital, has the word `test`, `tests`, `testing` or `spec`, in any case
+//! (`test_cart.py`, `cart_test.py`, `testing_utils.py`; not `contest.py` or
+//! `latest.py`); when a directory on its path is `test`, `tests`, `testing`, `spec`,
+//! `__tests__`, `__mocks__` or `fixtures`; or when it is the test's own file. No setting
+//! of pytest is read.
+//!
+//! When it holds nothing that prints beyond its own text, the text of a test is its
+//! own text alone. Else it is a run of frames, each cut by the lengths it carries, so
+//! that no text and no path can make two runs read alike:
+//!
+//! ```text
+//!   #@ <bytes of the path> <bytes of the text> <path>\n<text>    the tokens held of a file
+//! ```
+//!
+//! Its own text comes first (its own file), then the context of its own file, then each
+//! other file in the order of the bytes of its path. A file of which no token that
+//! prints is held has no frame. The tokens held of one file are printed line by line:
+//! each logical line of the file that holds a token, after as many tabs as it is deep
+//! in the whole file, its tokens held joined by one space, so that two parts held apart
+//! are two lines, never run together. The text depends on what is held alone, never on
+//! the order the walk reached it in.
+//!
+//! So an edit of white space, comments or the docstring of the test, of another test,
+//! or of a fixture it does not ask for makes nothing stale; any other edit of the test
+//! does, and so does an edit of a helper, an import or a statement of its module, of a
+//! class on its way or a class it is built on, of a fixture it holds or of the file of
+//! the test side that fixture is in, of a `conftest.py` above it, or of a module of the
+//! test side it imports. The text is what [`ArtifactReading::of_bytes`] hashes, so
+//! every comparison works over it: `bytes` (the preset `py-test`) is every token;
+//! `lines` tells the same under another hash; `presence` is only that the test is
+//! there. There is no address: the text is made, not stored, so nothing is read back.
+//! Each file is read up to [`MAX_FILE_BYTES`] and lexed to [`MAX_DEPTH`]. The walk of
+//! what one test holds asks for at most 128 other files, and uses at most 16 MiB of
+//! them; a file another test's walk read before is counted again, so what one test
+//! holds does not depend on what else is asked.
+//!
+//! # What it costs
+//!
+//! What a test holds is not measured yet:
+//!
+//! - The file of tests is lexed and indexed once to find the tests asked, and once more
+//!   for the walks of the tests found.
+//! - A file a test holds is lexed and indexed again by the walk of each test that holds
+//!   it, and lexed once more when its frame is printed: a `conftest.py` held by a
+//!   hundred tests is lexed two hundred times in one ask.
+//! - The walk of one test passes over what it holds again each time it reads more
+//!   files, so its cost grows with the files it reaches times the rounds it reads them
+//!   in, within its bound.
+//! - Each module an import names is looked for at each path of the test side it may be
+//!   (a file of tests in a directory with no `__init__.py` makes two for each absolute
+//!   import, and two more for each name a `from … import` takes of a module that is not
+//!   found there), and each counts against the bound of the walk.
+//! - The reader of one ask keeps the bytes of each file a walk fetched until the ask
+//!   ends, so that each is read once for the ask.
 //!
 //! # The answers
 //!
@@ -254,43 +365,82 @@
 //! |---|---|
 //! | there | the test is found, with its text |
 //! | absent | no file is there; or it is indexed, and has no class or test of the segments on the way, and nothing on the way may make one |
-//! | cannot tell | a symbolic link on the path leaves the root or is broken; the file cannot be read, is too large, is not UTF-8, does not lex, or nests too deep; or the test is not found, and something on the way may make it |
+//! | cannot tell | a symbolic link on the path leaves the root or is broken; the file cannot be read, is too large, is not UTF-8, does not lex, or nests too deep; the test is not found, and something on the way may make it; or the test is found, and a file it holds cannot be read (as its own file cannot), a module it holds is more than one file of the project, is above the root or cannot be read, a base of a class it holds cannot be told or its classes have no order, an `import_module`, `__import__` or `pytest_plugins` of what it holds names a module by no literal, or what it holds is past the bound of its walk |
 //! | not a name | the text is not of the grammar above |
 //!
 //! # Where it reads
 //!
 //! The files under the root of the project, by the rules of the space `file` (through
-//! a symbolic link only while it stays inside the root): the file of tests, and the
-//! modules of the project the bases of its classes are imported from, each read once
-//! for an ask or a listing. It declares no build directory, and runs no program.
+//! a symbolic link only while it stays inside the root): the file of tests; the
+//! modules of the project the bases of its classes are imported from; and, for a test
+//! found, the files it holds and those it looks in for them (the `conftest.py` files
+//! above it, the modules its fixtures and the classes it is built on are found in, and
+//! the paths a module imported may be), each read once for an ask or a listing. It
+//! declares no build directory, and runs no program.
 //!
 //! # What it stands on
 //!
-//! The file of tests a name names, read by the rules of the space `file`: a source,
-//! read as it is. The modules its bases are read from are sources too, read the same
-//! way. It reads nothing derived from them, so there is nothing to hold against them.
+//! The file of tests a name names, and the files a test found holds, read by the rules
+//! of the space `file`: sources, read as they are. The modules its bases are read from
+//! are sources too, read the same way. It reads nothing derived from them, so there is
+//! nothing to hold against them.
 //!
 //! # Where a name lives
 //!
-//! A test lives, whole ([`Placement::Only`]), in the files the file its name writes
-//! before `::` is read from, as the space `file` places that path: the path as written
-//! when no link is on it, there or not; with links inside the root on its way, each
-//! link entry and the name they lead to. A link that leaves the root or is broken, a
-//! kind of file that cannot be told, and a text that is not of the grammar place it
-//! nowhere ([`Placement::Unplaced`]), with the reason `resolve` gives.
+//! A test lives, whole ([`Placement::Only`]), in the files its own file (the file its
+//! name writes before `::`) and each file whose tokens it holds are read from, each as
+//! the space `file` places that path: the path as written when no link is on it, there
+//! or not (a test that is not there lives where its own file would be); with links
+//! inside the root on its way, each link entry and the name they lead to. A link that
+//! leaves the root or is broken, a kind of file that cannot be told, and a text that is
+//! not of the grammar place it nowhere ([`Placement::Unplaced`]), with the reason
+//! `resolve` gives; so does any of the files it holds that the space `file` places
+//! nowhere.
 //!
-//! The modules the bases of its class are read from are no place of it: they hold none
-//! of its text, and a test found is found whatever they are, so an edit of them alone
-//! makes no approval stale or broken. What they may change is whether a test not found
-//! is absent or cannot be told, and a test that cannot be told is no answer an approval
-//! stands on.
+//! A module the bases of its class are read from to find the test, and that it does not
+//! hold, is no place of it: a test found is found whatever it is. What it may change is
+//! whether a test not found is absent or cannot be told, and a test that cannot be told
+//! is no answer an approval stands on.
 //!
 //! # Known limits
 //!
-//! - The text is the test alone. An edit of a fixture (`conftest.py`), a helper, an
-//!   import, `setup_method`, or the class around a method leaves an approval of it
-//!   fresh. Holding more is a decision of its own, for the spaces of tests together.
-//! - Docstrings are left out of the text: an edit of one makes nothing stale.
+//! - An edit of a helper, an import or a statement of a file of tests, outside its
+//!   tests and fixtures, makes every test of the file that holds it stale, as
+//!   `rust-test` does; so does an edit of a statement or a hook of a `conftest.py` for
+//!   every test below it.
+//! - What another test, its decorators (a `parametrize` list made by a call), or a test
+//!   class off the way runs when the file is collected is not held: a test that leans
+//!   on what they change in the state of the module does not see an edit of them.
+//! - The test side is a rule of names: a helper of the tests under no such name is not
+//!   held, and code tried that is under one is held.
+//! - No setting of pytest is read: the plugins `-p` or a configuration loads, the
+//!   `pythonpath`, `rootdir` or `confcutdir` that move where modules and `conftest.py`
+//!   files are found. A fixture of a package (a plugin installed) is not held.
+//! - `pytest_plugins` is read in the root `conftest.py` alone.
+//! - A module `p.m` taken by `from p import m` is looked for at its paths of the test side
+//!   alone, as any module is: it is not looked for when `p` is found as a module of the
+//!   test side that is no package (it cannot hold a module).
+//! - A fixture imported by its name from a module not of the test side is held when a
+//!   test asks for it by name, and not as `autouse`, nor among the fixtures a name that
+//!   is no literal asks for. One imported under another name than its own is asked for
+//!   by the name the import binds; one with a `name=` that is imported by its name from
+//!   a module not of the test side is found by that name only through `*`.
+//! - `from m import *` holds every fixture of `m`: `__all__` is not read, so more may
+//!   be held than pytest sees.
+//! - A fixture's parameters are read as names: one with a default value is asked for as
+//!   any other, so a fixture of that name is held too.
+//! - A name a module is loaded by that is no literal (`importlib.import_module(name)`)
+//!   makes what the test holds cannot be told; `getattr(module, name)` and other
+//!   dynamic names are not followed.
+//! - A file a test holds that cannot be read makes the test cannot be told, as its own
+//!   file would; so does a base of a class it holds that cannot be told (one bound to
+//!   nothing, a built-in among them).
+//! - A `lines` comparison reads the frames as lines too. The text of a `#@` frame ends
+//!   in the line end of its last line, so each header is a line of its own. An `ignore`
+//!   of `#` drops each header: a line moved from one file a test holds to another, or
+//!   between its own text and the context of its file, changes no hash.
+//! - Docstrings are left out of the test's own text: an edit of its own makes nothing
+//!   stale. The docstrings of what it holds are kept.
 //! - Parameter ids are not names; a parametrized test is named by its function.
 //! - The configuration of pytest is not read (above): a project that collects other
 //!   files, prefixes or classes has tests this space reads as it reads any other.
@@ -300,8 +450,8 @@
 //!   class whose bases reach none, or one of whose bases holds `__test__ = False`, is
 //!   read as it is without them; a class with no `test*` function of its own stays no
 //!   test class though its bases reach a test case, and so does a test class nested in
-//!   it. Reading any of them otherwise changes what is absent, and is a raise of the
-//!   interpretation.
+//!   it. Reading any of them otherwise changes what is absent: a raise of the
+//!   interpretation, once a release has shipped the space.
 //! - A test a class takes from its bases is not listed by its name: a name through the
 //!   class that is not found cannot be told, and a listing makes the file a part.
 //! - An import that binds a name starting with `Test` stays a statement that may make
@@ -333,7 +483,7 @@ use whyshelf_core::app::shelf::{
 };
 use whyshelf_core::domain::error::ValueError;
 use whyshelf_core::domain::location::RelPath;
-use whyshelf_core::domain::nonempty::NonBlank;
+use whyshelf_core::domain::nonempty::{NonBlank, NonEmptySet};
 use whyshelf_core::domain::shelf::artifact::{
     ArtifactName, ArtifactReading, Comparison, InterpretationVersion, NameListing, NotASelection,
     PrefixMove, Selection, SpaceAsks, SpacePrefixes, SpaceReadings, SpaceRenamed,
@@ -346,11 +496,14 @@ use super::super::state::ProjectTree;
 use super::super::state::StateError;
 use super::super::state::files::FileStates;
 use super::file::{self, FileSelection, Lister};
+use super::test_held::hold;
 use super::test_listing::{
     FileTests, ListedTest, Reached, ReadFault, Settled, Sources, Step, TakenFile, TestsOfText,
     Unsettle, WalkBounds, WalkBudget, list_tests, said, settle,
 };
 
+mod fixture;
+mod held;
 mod index;
 mod lex;
 mod lineage;
@@ -424,9 +577,15 @@ pub const TRUSTED_BASES: &[&str] = &["unittest.TestCase", "unittest.IsolatedAsyn
 /// Whether `name` is the bare name (the part after the module) of one of
 /// [`TRUSTED_BASES`].
 fn is_trusted_bare(name: &str) -> bool {
+    trusted_of(name).is_some()
+}
+
+/// The one of [`TRUSTED_BASES`] whose bare name is `name`.
+fn trusted_of(name: &str) -> Option<&'static str> {
     TRUSTED_BASES
         .iter()
-        .any(|b| b.rsplit_once('.').is_some_and(|(_, n)| n == name))
+        .copied()
+        .find(|b| b.rsplit_once('.').is_some_and(|(_, n)| n == name))
 }
 
 /// The first names of a chain that make no test, when no link of it is one of
@@ -552,8 +711,8 @@ impl NameList for PyTestSpace {
 }
 
 impl NamePlaces for PyTestSpace {
-    /// A test lives in the files of the file its name writes before `::`, whole: the
-    /// module page, "Where a name lives".
+    /// A test lives, whole, in the files of its own file and of each file whose tokens
+    /// it holds: the module page, "Where a name lives".
     async fn places(
         &self,
         side: Side,
@@ -561,12 +720,31 @@ impl NamePlaces for PyTestSpace {
     ) -> Result<BTreeMap<ArtifactName, Placement>, PyTestError> {
         self.state.reads(side)?;
         let mut placed = BTreeMap::new();
+        let mut by_file: BTreeMap<RelPath, Vec<(&ArtifactName, Wanted)>> = BTreeMap::new();
         for name in names {
-            let placement = match TestName::parse(name.as_str()) {
-                Ok(test) => file::placed_only(&self.state, side, &test.file).await?,
-                Err(why) => Placement::Unplaced(NonBlank::new(why.reason())?),
-            };
-            placed.insert(name.clone(), placement);
+            let wanted = TestName::parse(name.as_str()).and_then(|t| {
+                let wanted = t.wanted()?;
+                Ok((t.file, wanted))
+            });
+            match wanted {
+                Ok((file, wanted)) => by_file.entry(file).or_default().push((name, wanted)),
+                Err(why) => {
+                    placed.insert(
+                        name.clone(),
+                        Placement::Unplaced(NonBlank::new(why.reason())?),
+                    );
+                }
+            }
+        }
+        // One reader for the ask: a file the walks of two tests reach is read once.
+        let mut sources = Sources::for_ask(&self.state, side, self.lister.max_file());
+        for (path, tests) in by_file {
+            let wanted: Vec<Wanted> = tests.iter().map(|(_, w)| w.clone()).collect();
+            let told = self.find_in(&mut sources, &path, wanted).await;
+            for ((name, _), told) in tests.into_iter().zip(told) {
+                let placement = self.placed(side, &path, &told.files).await?;
+                placed.insert(name.clone(), placement);
+            }
         }
         Ok(placed)
     }
@@ -601,6 +779,23 @@ enum Untellable {
     FoundLate(RelPath),
     #[error("the reading of {path} stopped: {why}")]
     Stopped { path: RelPath, why: String },
+    /// A file the test holds cannot be read, is too large, is not UTF-8 or does not
+    /// lex; a module it holds is more than one file, above the root, or cannot be
+    /// read; a base of a class it holds cannot be told.
+    #[error("{path}, which the test holds, cannot be told: {why}")]
+    Held { path: RelPath, why: String },
+    #[error(
+        "the walk of what the test holds goes past {path}: past the most files, or bytes of them, the walk of one test reads, so what it holds cannot be told"
+    )]
+    HeldPastBound { path: RelPath },
+    #[error(
+        "{path} names a module to load by what is not a literal (at {at}), so what the test holds cannot be told"
+    )]
+    Dynamic { path: RelPath, at: String },
+    #[error(
+        "the classes the class `{class}` of {path} is built on have no order Python can make, so what the test holds cannot be told"
+    )]
+    Mro { path: RelPath, class: String },
 }
 
 /// What is said of a reading stopped for want of bytes, which an ask never runs out
@@ -733,6 +928,31 @@ enum Told {
     CannotTell(Untellable),
 }
 
+/// What a name comes to, and the files its text was read from: its own file, and, for
+/// a test found, each file whose tokens it holds.
+#[derive(Debug, Clone)]
+struct ToldFrom {
+    told: Told,
+    files: BTreeSet<RelPath>,
+}
+
+impl ToldFrom {
+    /// `told`, read from the file at `own` alone.
+    fn of(own: &RelPath, told: Told) -> Self {
+        Self {
+            told,
+            files: BTreeSet::from([own.clone()]),
+        }
+    }
+}
+
+/// What a name comes to in its own file, before what it holds is read: its answer, or,
+/// for a test found, the first step of the walk of what it holds.
+enum Holding {
+    Told(ToldFrom),
+    Walk(Box<Step<held::Walk>>),
+}
+
 /// A name asked about, the comparisons asked of it, and what it wants.
 type Asked<'a> = (&'a ArtifactName, &'a BTreeSet<Comparison>, Wanted);
 
@@ -830,7 +1050,12 @@ impl PyTestSpace {
         }
         for (path, tests) in by_file {
             let wanted: Vec<Wanted> = tests.iter().map(|(_, _, w)| w.clone()).collect();
-            let found = self.find_in(&mut sources, &path, wanted).await;
+            let found: Vec<Told> = self
+                .find_in(&mut sources, &path, wanted)
+                .await
+                .into_iter()
+                .map(|told| told.told)
+                .collect();
             // The texts may be as large as the file: large ones are hashed on a
             // blocking thread.
             let asked: Vec<BTreeSet<Comparison>> =
@@ -892,23 +1117,55 @@ impl PyTestSpace {
         };
         let mut sources = Sources::for_ask(&self.state, side, self.lister.max_file());
         let found = self.find_in(&mut sources, &test.file, vec![wanted]).await;
-        Ok(match found.into_iter().next() {
+        Ok(match found.into_iter().next().map(|told| told.told) {
             Some(Told::Text(text)) => Some(text.into_bytes()),
             Some(Told::Absent | Told::CannotTell(_)) | None => None,
         })
     }
 
-    /// What each of `wanted` comes to in the file at `path`, in their order: the file
-    /// read by `sources`, and the modules the bases of its classes are imported from
-    /// read by the same, within the bounds of one walk.
+    /// Where a test of the file at `path` whose text was read from `files` lives: the
+    /// files of each, as the space `file` places a path; nowhere, with why, when one of
+    /// them is.
+    async fn placed(
+        &self,
+        side: Side,
+        path: &RelPath,
+        files: &BTreeSet<RelPath>,
+    ) -> Result<Placement, PyTestError> {
+        let mut placed = BTreeSet::new();
+        // Its own file first: a test whose own file is placed nowhere is so for the
+        // reason of its own file.
+        let others = files.iter().filter(|held| *held != path);
+        for at in std::iter::once(path).chain(others) {
+            match file::placed_only(&self.state, side, at).await? {
+                Placement::Only(paths) => placed.extend(paths.iter().cloned()),
+                other @ (Placement::Partly(_) | Placement::Unplaced(_)) => return Ok(other),
+            }
+        }
+        match NonEmptySet::from_set(placed) {
+            Ok(files) => Ok(Placement::Only(files)),
+            // Its own file is among them, so there is one.
+            Err(_) => Ok(file::placed_only(&self.state, side, path).await?),
+        }
+    }
+
+    /// What each of `wanted` comes to in the file at `path`, in their order, and the
+    /// files its text was read from: the file read by `sources`, the modules the bases
+    /// of its classes are imported from read by the same within the bounds of one walk
+    /// of the file, then, for each test found, what it holds, read by the same within
+    /// the bounds of the walk of that test.
     async fn find_in(
         &self,
         sources: &mut Sources<'_>,
         path: &RelPath,
         wanted: Vec<Wanted>,
-    ) -> Vec<Told> {
+    ) -> Vec<ToldFrom> {
         let count = wanted.len();
-        let every = |found: Told| vec![found; count];
+        let every = |found: Told| -> Vec<ToldFrom> {
+            (0..count)
+                .map(|_| ToldFrom::of(path, found.clone()))
+                .collect()
+        };
         let bytes = match sources.taken(path).await {
             TakenFile::Bytes(bytes) => bytes,
             TakenFile::NoFile => return every(Told::Absent),
@@ -922,6 +1179,83 @@ impl PyTestSpace {
                 }));
             }
         };
+        let found = self
+            .look_in(sources, path, Arc::clone(&bytes), wanted.clone())
+            .await;
+        self.held_in(sources, path, bytes, wanted, found).await
+    }
+
+    /// What each test found of `wanted` (`found`) in the file at `path`, whose bytes are
+    /// `bytes`, holds: the walk of each, to its end, within its own bounds. A name not
+    /// found is answered as it was.
+    async fn held_in(
+        &self,
+        sources: &mut Sources<'_>,
+        path: &RelPath,
+        bytes: Arc<[u8]>,
+        wanted: Vec<Wanted>,
+        found: Vec<Told>,
+    ) -> Vec<ToldFrom> {
+        if !found.iter().any(|told| matches!(told, Told::Text(_))) {
+            return found
+                .into_iter()
+                .map(|told| ToldFrom::of(path, told))
+                .collect();
+        }
+        let count = found.len();
+        let at = path.clone();
+        // The file is lexed again, on a blocking thread when it is over 1 MiB.
+        let len = bytes.len();
+        let firsts = super::on_blocking(len, move || held_start(&at, &bytes, &wanted, found)).await;
+        let firsts = match firsts {
+            Ok(firsts) => firsts,
+            Err(why) => {
+                let told = Told::CannotTell(Untellable::Stopped {
+                    path: path.clone(),
+                    why,
+                });
+                return (0..count)
+                    .map(|_| ToldFrom::of(path, told.clone()))
+                    .collect();
+            }
+        };
+        let mut out = Vec::with_capacity(count);
+        for first in firsts {
+            out.push(match first {
+                Holding::Told(told) => told,
+                // The walk of each test, to its end, within its own bounds.
+                Holding::Walk(first) => match hold(sources, *first, held::resume).await {
+                    Settled::Done(told) => told,
+                    Settled::Stopped(why) => ToldFrom::of(
+                        path,
+                        Told::CannotTell(Untellable::Stopped {
+                            path: path.clone(),
+                            why,
+                        }),
+                    ),
+                    // An ask holds no bound of bytes in all: never taken.
+                    Settled::PastListingBytes => ToldFrom::of(
+                        path,
+                        Told::CannotTell(Untellable::HeldPastBound { path: path.clone() }),
+                    ),
+                },
+            });
+        }
+        out
+    }
+
+    /// What each of `wanted` comes to in the file at `path`, whose bytes are `bytes`, in
+    /// their order, with its own text: the modules the bases of its classes are
+    /// imported from read by `sources`, within the bounds of one walk.
+    async fn look_in(
+        &self,
+        sources: &mut Sources<'_>,
+        path: &RelPath,
+        bytes: Arc<[u8]>,
+        wanted: Vec<Wanted>,
+    ) -> Vec<Told> {
+        let count = wanted.len();
+        let every = |found: Told| vec![found; count];
         let at = path.clone();
         // The file may be as large as the bound: it is lexed on a blocking thread
         // when it is over 1 MiB.
@@ -1068,6 +1402,48 @@ fn look_up_resume(pending: LookPending, read: Reached) -> Step<LookPending> {
             },
         },
     }
+}
+
+/// What each name of `wanted`, found as `found` in the file at `path` whose bytes are
+/// `bytes`, holds: for a test found, the first step of the walk of what it holds, the
+/// file read once for every test of it; any other answer as it is.
+fn held_start(path: &RelPath, bytes: &[u8], wanted: &[Wanted], found: Vec<Told>) -> Vec<Holding> {
+    let file = match held::PyFile::read(path, bytes) {
+        Ok(file) => Arc::new(file),
+        // The file lexed when its tests were found: never taken.
+        Err(why) => {
+            return found
+                .into_iter()
+                .map(|told| {
+                    let told = match told {
+                        Told::Text(_) => Told::CannotTell(why.clone()),
+                        other @ (Told::Absent | Told::CannotTell(_)) => other,
+                    };
+                    Holding::Told(ToldFrom::of(path, told))
+                })
+                .collect();
+        }
+    };
+    let none = Lineages::default();
+    found
+        .into_iter()
+        .zip(wanted)
+        .map(|(told, wanted)| match told {
+            // A test found is found whatever the bases of its classes are.
+            Told::Text(text) => match file.index.find(wanted, &none) {
+                Found::Text(spans) => {
+                    Holding::Walk(Box::new(held::start(path, &file, spans, text)))
+                }
+                Found::Absent | Found::CannotTell(_) => Holding::Told(ToldFrom::of(
+                    path,
+                    Told::CannotTell(Untellable::FoundLate(path.clone())),
+                )),
+            },
+            other @ (Told::Absent | Told::CannotTell(_)) => {
+                Holding::Told(ToldFrom::of(path, other))
+            }
+        })
+        .collect()
 }
 
 /// What the one listing of the spaces of tests ([`list_tests`]) asks of this adapter:

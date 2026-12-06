@@ -225,7 +225,8 @@ under (DEC-117). On 0.x the minor is the compatibility unit:
   version is not 1, so until the first raise every record keeps their form.
 - To raise one: when an owner's golden test fails, raise that owner's version
   constant and append rows for the new version to its table of expectations.
-  Never edit or delete a row of an earlier version. The values of a built-in
+  Never edit or delete a row of an earlier version. A space that no release has
+  shipped may change its rows of version 1 in place. The values of a built-in
   preset and the default comparison are never changed (DEC-53): add a preset
   under a new name instead.
 - Upgrading alone makes no approval stale. A raise ships with its migration in

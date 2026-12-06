@@ -1,0 +1,94 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:9599a669b52c14826879d2712d5512082d54e51ff9fa917c5de9b06212109aa8",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_class_on_a_base_outside_the_project_stays_a_part_with_why",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b8cf82049940e47a689c4062f9c703c80f15e368075a3c741ac86fcffa9756c6",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_cover_of_cases_lists_each_python_test_no_verification_names",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fca82001061c74a5eaa3ed81b36ad1bba2cfc46cdce9a7c72c3ccc6a8922afa4",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_cover_of_cases_reaches_a_class_built_on_a_helper_base_of_the_project",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c332d3ad4b8a1bc959f78a531cf0c4296f93e4fd66ff57b2f41a6adc412ed73e",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_test_in_a_file_that_does_not_lex_is_unknown_and_no_approval_stands_on_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:35d8a06171d140ff15d97a099b47c50274701adf5a4a0767c73b542234ebd380",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_text_out_of_the_grammar_or_with_a_parameter_id_makes_the_verification_invalid",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8088d3088dea69a6f9bb61687ed51e1af0edbb8d529086298923ab1ff5cbfb3e",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_verification_stands_on_the_text_of_the_python_tests_it_names",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796588444020,
+  "expires": null,
+  "frame": [
+    {
+      "address": "f92d7f25300ff621a767ff1574b31088398c207c",
+      "hash": "sha256:e44986f3e45958ea4b6cca8c56de5b5d2c636666274270d1669f214207632c1e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "127"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e11-7a02-9c02-2a3b4c5d6e02"
+    },
+    {
+      "address": "d5f486c92e999762ce7ec1528a98b1b5ab9eb309",
+      "hash": "sha256:3e35c70c1a00cdd3b15a72ef8b284514ccf201360805fbd0d2a4d602554725eb",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "128"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e12-7a03-9c03-3b4c5d6e7f03"
+    }
+  ],
+  "id": "01a24d04-562c-765b-bce3-0d2c72671e49",
+  "kind": "decision",
+  "reason": "For #259 the decisions were revised to say what a test of py-test now holds (its own frame, the context of its file, the conftest files above it, the fixtures it asks for, the modules of the test side it loads), at version 1 because no release has shipped the space, and the files the verifications name changed with it. What each verifies holds as written: the code review checked the code against the design and found no test lost or weakened, and the tests of the workspace pass",
+  "revision": "97e7ec3360403c34bd391d70dcbc38b7a9bfb426",
+  "seen": "sha256:c5c9dbaee655e92d367fdb3bc47dbadec00a9a94e3a512d75ba09c748bf86dfb",
+  "seen_address": "a7388b4eab3a1102e39018e2a001de89f73634f7",
+  "subject": "01a24c80-5e16-7a07-9c07-7f8a9b0c1d07",
+  "v": 1,
+  "verb": "approve"
+}
