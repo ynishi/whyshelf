@@ -28,7 +28,7 @@ The promise needs all five conditions. Each row names what whyshelf does today a
 | No change passes the gate unnoticed. | The gate fails for an edit under an approval, a deleted approval, a missing book directory, and a link to no document. | One tested list of every known way past the gate ([#268](https://github.com/ynishi/whyshelf/issues/268)). A check of the name on an approval against the person who committed it ([#269](https://github.com/ynishi/whyshelf/issues/269)). |
 | The gate stays quiet when nothing an approval stood on changed. | An approval pins one Rust item or one test function, not the whole file. | Finer units for tests ([#242](https://github.com/ynishi/whyshelf/issues/242), [#259](https://github.com/ynishi/whyshelf/issues/259), [#262](https://github.com/ynishi/whyshelf/issues/262), [#207](https://github.com/ynishi/whyshelf/issues/207)). Named items of source files in other languages, read without a build ([#251](https://github.com/ynishi/whyshelf/issues/251)). |
 | Approving again costs little. | `whyshelf stale` shows where each cause starts. You can declare that an edit keeps the meaning. | A view of what changed under an approval, for files and items. This work has no issue yet. |
-| A project that exists can adopt whyshelf. | Templates start a new project. | Reading documents where they are, in the form they have ([#250](https://github.com/ynishi/whyshelf/issues/250)). A guide for adoption ([#264](https://github.com/ynishi/whyshelf/issues/264)). |
+| A project that exists can adopt whyshelf. | Templates start a new project. | Schemas and a reference page for the files a project writes, so that your own script can bring documents in ([#273](https://github.com/ynishi/whyshelf/issues/273)). A guide for adoption ([#264](https://github.com/ynishi/whyshelf/issues/264)). Later, reading documents where they are, in the form they have ([#250](https://github.com/ynishi/whyshelf/issues/250)). |
 | The answer reaches the pull request. | Every command answers in JSON. | A summary in words on the pull request, and a step for CI ([#270](https://github.com/ynishi/whyshelf/issues/270)). |
 
 ## The order of the work
@@ -36,7 +36,8 @@ The promise needs all five conditions. Each row names what whyshelf does today a
 1. Finer units for tests. This work is in progress.
 2. The list of ways past the gate, and the check of who committed an approval.
 3. Named items of source files, read without a build.
-4. Adoption of existing documents, and the summary on the pull request.
+4. The schemas and the reference page for the files, the guide for adoption, and the summary on the pull request.
+5. Reading documents kept in another form. This work waits until people bring documents in with their own scripts.
 
 The order can change. The [open issues](https://github.com/ynishi/whyshelf/issues) show what is in progress.
 
