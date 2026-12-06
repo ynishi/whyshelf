@@ -20,6 +20,7 @@ use crate::domain::shelf::build::{
     DirAbsent, DirFound, DocReading, DropNames, FormEntries, NamedRange, RangeReading, RawValue,
     Shelf,
 };
+use crate::domain::shelf::change_gate::Declarations;
 use crate::domain::shelf::ledger::{AdmittedRecord, JudgedAt, JudgementId, Record};
 use crate::domain::shelf::schema::{
     BookSchemaDecl, BuiltinPresets, Cardinality, FieldEntryDecl, FieldPresence, FieldTypeDecl,
@@ -29,11 +30,11 @@ use crate::domain::shelf::schema::{
 
 use super::adapter::CannotList;
 use super::ports::{
-    ActorSource, ArtifactSource, BookSchemaSource, Clock, ContentOf, ContentStore, Creation,
-    DeclarationText, DeclarationWrite, DocRemove, DocReplace, DocSource, DocWrite, FileRead,
-    FileSync, FileWrite, IdSource, LedgerAppend, LedgerContents, LedgerRead, MoveSource, Removal,
-    Rendered, Replaceable, Replacement, RevisionSource, SharingSource, ShelfRead, ShelfSharing,
-    ShelfWrite, UnreadableRecord,
+    ActorSource, ArtifactSource, BookSchemaSource, ChangeDeclarations, Clock, ContentOf,
+    ContentStore, Creation, DeclarationText, DeclarationWrite, DocRemove, DocReplace, DocSource,
+    DocWrite, FileRead, FileSync, FileWrite, IdSource, LedgerAppend, LedgerContents, LedgerRead,
+    MoveSource, Removal, Rendered, Replaceable, Replacement, RevisionSource, SharingSource,
+    ShelfChange, ShelfRead, ShelfSharing, ShelfWrite, UnreadableRecord,
 };
 use super::state::{ReadWay, Side};
 use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
@@ -362,6 +363,9 @@ pub(super) struct FakeShelf {
     /// What the store answers for any content read back by address, where a test sets
     /// it; none: what was committed.
     pub(super) read_back_told: Mutex<Option<StoreAnswer<Vec<u8>>>>,
+    /// What the commits of the change declare, or why they cannot be read: by default
+    /// no history.
+    pub(super) declarations: Mutex<Result<Declarations, &'static str>>,
 }
 
 /// The world a [`FakeShelf`] shows at the side before a change.
@@ -484,7 +488,19 @@ impl FakeShelf {
             list_told: Mutex::new(BTreeMap::new()),
             suggest_told: Mutex::new(BTreeMap::new()),
             read_back_told: Mutex::new(None),
+            declarations: Mutex::new(Ok(Declarations::NoHistory)),
         }
+    }
+
+    /// From now on the commits of the change declare `declarations`.
+    pub(super) fn declare(&self, declarations: Declarations) {
+        *lock(&self.declarations) = Ok(declarations);
+    }
+
+    /// From now on what the commits of the change declare cannot be read, for this
+    /// reason.
+    pub(super) fn fail_declarations(&self, why: &'static str) {
+        *lock(&self.declarations) = Err(why);
     }
 
     /// From now on the `nth` reading of the artifacts (from 1, counted as
@@ -1630,6 +1646,23 @@ impl ShelfSharing for FakeShelf {
     type Sharing = Self;
 
     fn sharing(&self) -> &Self {
+        self
+    }
+}
+
+impl ChangeDeclarations for FakeShelf {
+    type Error = FakeError;
+
+    /// What a test said the commits declare, whatever the key, or the failure it set.
+    async fn declarations(&self, _key: &str) -> Result<Declarations, FakeError> {
+        lock(&self.declarations).clone().map_err(FakeError)
+    }
+}
+
+impl ShelfChange for FakeShelf {
+    type Declarations = Self;
+
+    fn declarations(&self) -> &Self {
         self
     }
 }

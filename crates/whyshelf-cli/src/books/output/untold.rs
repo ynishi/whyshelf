@@ -1,5 +1,6 @@
-//! The warning lines of names that cannot be told now: one line per cause, as `check`
-//! and `stale` write them on stderr, in the words each of them gives ([`UntoldWords`]).
+//! The sentences of names that cannot be told now: one per cause, in the words each of
+//! `check` and `stale` gives ([`UntoldWords`]). `check` and `stale` write them on
+//! stderr as warning lines; the summary of `gate` shows the sentences of `stale`.
 
 use whyshelf_core::app::shelf::Unknown;
 use whyshelf_core::domain::shelf::untold::{Held, UntoldCause, Writers};
@@ -42,16 +43,23 @@ pub(super) const STALE_UNTOLD: UntoldWords = UntoldWords {
     many_after: " now, so whether those approvals hold cannot be said",
 };
 
-/// The one line for one cause of names that cannot be told now, as `words` word it.
-/// The one place a cause is written: for one (document, name) pair the line says
-/// them; for more it says the number of names, the reason once, the document (one,
-/// by its key) or the number of documents with their first [`UNTOLD_NAMES_SHOWN`]
-/// keys, and the first [`UNTOLD_NAMES_SHOWN`] names.
+/// The line on stderr for one cause of names that cannot be told now: its sentence
+/// ([`untold_sentence`]) after `warning: `.
 pub(super) fn untold_line(cause: &UntoldCause<'_, Unknown>, words: &UntoldWords) -> String {
+    format!("warning: {}", untold_sentence(cause, words))
+}
+
+/// The sentence for one cause of names that cannot be told now, as `words` word it,
+/// without the `warning: ` of a line on stderr. The one place a cause is written: for
+/// one (document, name) pair the sentence says them; for more it says the number of
+/// names, the reason once, the document (one, by its key) or the number of documents
+/// with their first [`UNTOLD_NAMES_SHOWN`] keys, and the first [`UNTOLD_NAMES_SHOWN`]
+/// names.
+pub(super) fn untold_sentence(cause: &UntoldCause<'_, Unknown>, words: &UntoldWords) -> String {
     let (space, why) = (cause.space(), cause.why());
     match cause.held() {
         Held::One(u) => format!(
-            "warning: {} {} {} in {space}, which cannot be told{}: {why}",
+            "{} {} {} in {space}, which cannot be told{}: {why}",
             document(u),
             words.verb,
             u.artifact.name(),
@@ -62,7 +70,7 @@ pub(super) fn untold_line(cause: &UntoldCause<'_, Unknown>, words: &UntoldWords)
             let names = first_few(names.iter().map(|name| name.as_str().to_owned()), n);
             match docs {
                 Writers::One(u) => format!(
-                    "warning: {} {} {n} names in {space}, which cannot be told{}, each for this reason: {why}; names: {names}",
+                    "{} {} {n} names in {space}, which cannot be told{}, each for this reason: {why}; names: {names}",
                     document(u),
                     words.verb,
                     words.writer_after
@@ -71,7 +79,7 @@ pub(super) fn untold_line(cause: &UntoldCause<'_, Unknown>, words: &UntoldWords)
                     let d = writers.len();
                     let keys = first_few(writers.iter().map(|u| document(u)), d);
                     format!(
-                        "warning: {n} name{} in {space}, {} {d} documents ({keys}), cannot be told{}, each for this reason: {why}; names: {names}",
+                        "{n} name{} in {space}, {} {d} documents ({keys}), cannot be told{}, each for this reason: {why}; names: {names}",
                         plural(n),
                         words.by,
                         words.many_after

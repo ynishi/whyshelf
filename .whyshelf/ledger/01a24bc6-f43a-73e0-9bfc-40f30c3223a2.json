@@ -1,0 +1,84 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:3fa767ebdd4e72a22c6481dad8c372c98c04dc86701e4decac62637f19cb83d1",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::each_settlement_is_one_command_with_what_a_person_writes_in_angle_brackets",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:40308507e052fecce083321d7dd15f8b431eabffd733fb66a7257fec6319689f",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::each_step_is_its_command_with_the_words_of_its_effect",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c171b3ccf0e672ff084e2fce6d21860ba6a9aca4fdacee6a371485db5ad74b5f",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::stale_gives_each_origin_its_commands_and_none_when_the_root_is_no_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e37bc2dbdad39770e489e0ad0a4855a28a76e7395869bf8e8b77f39cb1a9d135",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/readers_tests.rs::another_actor_asking_another_expiry_than_the_approval_that_stands_renews_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:966bacef350eedb507e674ee04de55a7ebe33e9483504102c438982ce8d0af11",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::each_settlement_has_the_effect_of_the_table",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "7fbb52d12ab54eb945919d1d6ebf60b801a84681",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f3237729a2fdd4834a6b72171add6549f19b896bc5eee4c2c894475cc0ace7c1",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/output/step.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796567583442,
+  "expires": null,
+  "frame": [
+    {
+      "address": "3319135520ec8aba85edf290b4a63415fd1cd710",
+      "hash": "sha256:16ae5d5a1d933e2e249fef75b3e88b198ade0bfd2b7cf8361b2a8c959178ae4c",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "123"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2324-7232-8a05-5c1d2e3f4a05"
+    }
+  ],
+  "id": "01a24bc6-f43a-73e0-9bfc-40f30c3223a2",
+  "kind": "decision",
+  "reason": "The change of #270 adds the command gate, the faults of check and the action beside what these documents pin (the README, the manual, the Justfile, the workflow, the output modules and their tests); what each document says holds as before, and the tests they name pass",
+  "revision": "c52aa4e7b968128b0ffbcd9b5852f1818602aaae",
+  "seen": "sha256:2707964adebc5235f3bf8e5925f75e5381e2551e5572836051cc387c05f08f0e",
+  "seen_address": "271daadff2826cb490051abba7af808701636aa6",
+  "subject": "01a24b20-2328-7232-8a09-5c1d2e3f4a09",
+  "v": 1,
+  "verb": "approve"
+}

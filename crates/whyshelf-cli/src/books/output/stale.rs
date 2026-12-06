@@ -4,14 +4,14 @@
 
 use schemars::JsonSchema;
 use serde::Serialize;
-use whyshelf_core::app::shelf::StaleReport;
+use whyshelf_core::app::shelf::{StaleReport, Unknown};
 use whyshelf_core::domain::shelf::freshness::Origin;
 use whyshelf_core::domain::shelf::graph::CycleSource;
 use whyshelf_core::domain::shelf::untold::untold_causes;
 
 use super::step::StepOut;
 use super::topic::GuideTopic;
-use super::untold::{STALE_UNTOLD, untold_line};
+use super::untold::{STALE_UNTOLD, untold_sentence};
 use super::words::{approve_phrase, approve_word, untold_out};
 use super::{
     ArtifactNamed, DocNamed, DocRef, HealthOut, Namer, NextRoot, RootOut, RowOut, UnknownOut,
@@ -131,9 +131,9 @@ pub fn stale_warnings(report: &StaleReport) -> Vec<String> {
                 .map(|told| format!("warning: {}", told.fault)),
         )
         .chain(
-            untold_causes(&report.unknown)
+            stale_untold_sentences(&report.unknown)
                 .into_iter()
-                .map(|cause| untold_line(&cause, &STALE_UNTOLD)),
+                .map(|sentence| format!("warning: {sentence}")),
         )
         .chain(withheld.map(|withheld| {
             let doc = namer.doc(withheld.approval.doc());
@@ -144,6 +144,44 @@ pub fn stale_warnings(report: &StaleReport) -> Vec<String> {
                 withheld.why
             )
         }))
+        .collect()
+}
+
+/// The sentences for the names `unknown` holds, one per cause in the order the causes
+/// first appear, as `stale` words them, without the `warning: ` of a line on stderr.
+/// The one loop over [`untold_causes`] that `stale` writes on stderr (after
+/// `warning: `) and `gate` shows in its summary, so the two say the same.
+pub(super) fn stale_untold_sentences(unknown: &[Unknown]) -> Vec<String> {
+    untold_causes(unknown)
+        .into_iter()
+        .map(|cause| untold_sentence(&cause, &STALE_UNTOLD))
+        .collect()
+}
+
+/// The sentence of the cause each origin of `report` starts with, in the order of
+/// `origins`: that of the first root, in the order of `entries`, which the core places
+/// under the origin ([`Cause::located`]), worded as `stale` words a cause; none for an
+/// origin no root is under.
+///
+/// [`Cause::located`]: whyshelf_core::domain::shelf::freshness::Cause::located
+pub(super) fn origin_details(report: &StaleReport) -> Vec<Option<String>> {
+    let namer = Namer(&report.names);
+    report
+        .origins
+        .iter()
+        .map(|settled| {
+            report
+                .entries
+                .iter()
+                .flat_map(|entry| &entry.roots)
+                .find(|root| {
+                    root.path
+                        .last()
+                        .and_then(|holder| root.cause.located(*holder))
+                        .is_some_and(|(origin, _)| origin == settled.group.origin)
+                })
+                .map(|root| namer.cause(&root.cause).detail)
+        })
         .collect()
 }
 

@@ -11,13 +11,12 @@ default:
 # the tests, which resolve the books' Rust paths in them.
 check: rust-fmt-check rust-clippy rust-doc rust-test deny books
 
-# The repository's own books are sound, every document is in the one form
-# (DEC-52), and every approval in them still holds (DEC-26). The answer is
-# printed only when it fails the recipe.
+# The repository's own books pass the gate on the work tree: they are sound,
+# every document is in the one form (DEC-52), and every approval in them still
+# holds (DEC-26). The answer is printed only when it fails the recipe, in words
+# (its `text`), or as it is when it has none.
 books:
-    @out="$(cargo run -q -p whyshelf-cli -- --root . check)" || { printf '%s\n' "$out"; exit 1; }
-    @out="$(cargo run -q -p whyshelf-cli -- --root . fmt --check)" || { printf '%s\n' "$out"; exit 1; }
-    @out="$(cargo run -q -p whyshelf-cli -- --root . stale --exit-code)" || { printf '%s\n' "$out"; exit 1; }
+    @out="$(cargo run -q -p whyshelf-cli -- --root . gate)" || { printf '%s\n' "$out" | jq -er '.text // empty' 2>/dev/null || printf '%s\n' "$out"; exit 1; }
 
 rust-fmt-check:
     cargo fmt --all -- --check

@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "b66f1fcffe594014e346f74099350c4c4ee35710",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:c87521e62f6fb490c282b0e750d69da6dd38099bd2dc914ad8684e883ec8b2d7",
+      "link": "tests",
+      "name": ".github/workflows/check.yml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "083659c8be884d7636e33f655e5342ee283c9b37",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d07295fc3b1c2a8b671dd28aff7b463ffbdf1e3fc9c93d09f755bcc394ab5192",
+      "link": "tests",
+      "name": "action.yml",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796567665425,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ae11f92cd9e4fa496f7b57dbd8ae1ed8fd818992",
+      "hash": "sha256:a2fc4ad14fbcc5c0febf78b7813ac62d20b7969e217c5110a03ce6b46a0efaeb",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "137"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24bae-cf54-778b-9c3b-6d6bceef0b75"
+    }
+  ],
+  "id": "01a24bc7-5778-73e3-a35f-eba744afd406",
+  "kind": "decision",
+  "reason": "After the independent design review and code review of #270 and the run of the tests: these documents say the gate on a change as one command with its answer in words, the trailer that names the documents a change is meant for, and the action at the root; the tests the verifications name pass",
+  "revision": "c52aa4e7b968128b0ffbcd9b5852f1818602aaae",
+  "seen": "sha256:48c69407f047fc1f145385998f22cb0742e32225b84c5345d49c5e7db07b71a6",
+  "seen_address": "3205cf32aad85974cecd6d26ec3c762d33f128ae",
+  "subject": "01a24bae-cf54-778b-9c3b-6d6e3501ae66",
+  "v": 1,
+  "verb": "approve"
+}

@@ -111,6 +111,8 @@ guide_commands! {
     Stats,
     /// `cover`.
     Cover,
+    /// `gate --since <rev>`.
+    Gate,
 }
 
 impl GuideCommand {

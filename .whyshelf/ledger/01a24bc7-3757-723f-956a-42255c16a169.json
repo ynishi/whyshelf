@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796567665425,
+  "expires": null,
+  "frame": [],
+  "id": "01a24bc7-3757-723f-956a-42255c16a169",
+  "kind": "decision",
+  "reason": "After the independent design review and code review of #270 and the run of the tests: these documents say the gate on a change as one command with its answer in words, the trailer that names the documents a change is meant for, and the action at the root; the tests the verifications name pass",
+  "revision": "c52aa4e7b968128b0ffbcd9b5852f1818602aaae",
+  "seen": "sha256:4443e49ba0ffb3b65be0b49b70a2db72eecd2661a4936dc964e247594c4c7925",
+  "seen_address": "33ff29e125ba0b87676b2053a3f8a3b02e207c25",
+  "subject": "01a24bae-cf54-778b-9c3b-6d6710e9c262",
+  "v": 1,
+  "verb": "approve"
+}

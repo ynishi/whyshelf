@@ -2,22 +2,29 @@
 //! `not_covered` notice, each with the strength of the link.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::num::NonZeroU32;
 
 use serde_json::{Value, json};
-use whyshelf_core::app::shelf::{BooksCheck, Health, Names, Uncovered};
+use whyshelf_core::app::shelf::{ArtifactCoverLists, BooksCheck, Health, Names, Uncovered};
 use whyshelf_core::domain::id::{DocId, EntityId};
+use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec};
 use whyshelf_core::domain::shelf::artifact::{
-    ArtifactKey, ArtifactName, ArtifactReadings, Listings, Space,
+    ArtifactKey, ArtifactName, ArtifactReadings, ListingPart, Listings, NameListing, PartRead,
+    Selection, SelectionCheck, SelectionChecks, Space,
 };
-use whyshelf_core::domain::shelf::build::{DocReading, RawValue, Shelf};
+use whyshelf_core::domain::shelf::build::{DirFound, DocReading, RangeReading, RawValue, Shelf};
 use whyshelf_core::domain::shelf::coverage::{CoverAssessment, assess as assess_cover};
-use whyshelf_core::domain::shelf::freshness::Notice;
-use whyshelf_core::domain::shelf::ledger::{Admit, Ledger};
-use whyshelf_core::domain::shelf::schema::{
-    BookName, BookSchemaDecl, Cardinality, CoverDecl, CoverSeverity, EntryName, KeyPatternDecl,
-    LinkEntryDecl, LinkTargetDecl, Propagation, Schema,
+use whyshelf_core::domain::shelf::freshness::{
+    DirFaultTold, LinkFault, LinkFaultCount, Notice, RowTeller, ToldFault,
 };
-use whyshelf_core::domain::shelf::sharing::SharingCheck;
+use whyshelf_core::domain::shelf::ledger::{Admit, JudgementId, Ledger, LedgerProblem};
+use whyshelf_core::domain::shelf::schema::{
+    BookName, BookSchemaDecl, Cardinality, CoverDecl, CoverSeverity, EntryName, FaultSeverity,
+    KeyPatternDecl, LinkEntryDecl, LinkTargetDecl, PartsDecl, Propagation, Schema, ShelfDecl,
+};
+use whyshelf_core::domain::shelf::sharing::{
+    Asked, IgnoreRule, LeftOut, PathFound, PathReading, Reached, SharingCheck, SharingReading,
+};
 
 use super::*;
 
@@ -199,4 +206,657 @@ fn a_warn_gap_is_listed_and_the_check_is_clean() {
     let out = serde_json::to_value(books_check(&check_with(CoverSeverity::Warn))).unwrap();
     assert_eq!(out["clean"], true);
     assert_eq!(out["uncovered"], listed("warn"));
+}
+
+#[test]
+fn an_error_gap_is_a_fault_with_its_sentence_and_a_warn_gap_none() {
+    let out = serde_json::to_value(books_check(&check_with(CoverSeverity::Error))).unwrap();
+    assert_eq!(
+        out["faults"],
+        json!([{
+            "kind": "uncovered",
+            "doc": { "id": docid(2).to_string(), "key": null },
+            "link": "spec.grounds",
+            "detail": format!("{} is reached by no spec.grounds (cover = \"error\")", docid(2)),
+        }])
+    );
+    // The sentence is the warning line of a `warn` gap, of the other strength.
+    let warned = check_warnings(&check_with(CoverSeverity::Warn));
+    assert_eq!(
+        warned,
+        [format!(
+            "warning: {}",
+            out["faults"][0]["detail"]
+                .as_str()
+                .unwrap()
+                .replace("\"error\"", "\"warn\"")
+        )]
+    );
+    let out = serde_json::to_value(books_check(&check_with(CoverSeverity::Warn))).unwrap();
+    assert_eq!(out["faults"], json!([]));
+}
+
+#[test]
+fn a_declaration_that_cannot_be_used_is_a_fault_of_kind_schema() {
+    use whyshelf_core::domain::nonempty::NonEmptyVec;
+    use whyshelf_core::domain::shelf::schema::SchemaProblem;
+    let problems = NonEmptyVec::from_vec(vec![SchemaProblem::ReservedBookName]).unwrap();
+    let out = serde_json::to_value(books_check(&BooksCheck::SchemaInvalid(problems))).unwrap();
+    let faults = out["faults"].as_array().unwrap();
+    assert_eq!(faults.len(), 1, "{out}");
+    assert_eq!(faults[0]["kind"], "schema");
+    let detail = faults[0]["detail"].as_str().unwrap();
+    assert!(
+        detail.starts_with("the declaration of the books: ")
+            && detail.ends_with(out["schema_problems"][0].as_str().unwrap()),
+        "{detail}"
+    );
+}
+
+#[test]
+fn a_file_of_the_ledger_that_is_no_record_is_a_fault_with_its_file() {
+    use whyshelf_core::app::shelf::ports::{UnreadableRecord, UnreadableWhy};
+    let BooksCheck::Checked {
+        books,
+        notice,
+        unresolved,
+        uncovered,
+        absent,
+        unknown,
+        moved,
+        exempt,
+        unneeded,
+        repeated,
+        awaiting,
+        same_meaning_short,
+        reinterpretable,
+        collisions,
+        cover,
+        artifacts,
+        names,
+        sharing,
+        ..
+    } = check_with(CoverSeverity::Warn)
+    else {
+        unreachable!("a checked shelf")
+    };
+    let check = BooksCheck::Checked {
+        books,
+        health: Health {
+            unreadable_records: vec![UnreadableRecord {
+                file: ".whyshelf/ledger/x.json".parse().unwrap(),
+                why: UnreadableWhy::NotText,
+            }],
+            ..Health::default()
+        },
+        notice,
+        unresolved,
+        uncovered,
+        absent,
+        unknown,
+        moved,
+        exempt,
+        unneeded,
+        repeated,
+        awaiting,
+        same_meaning_short,
+        reinterpretable,
+        collisions,
+        cover,
+        artifacts,
+        names,
+        sharing,
+    };
+    let out = serde_json::to_value(books_check(&check)).unwrap();
+    assert_eq!(out["clean"], false);
+    assert_eq!(
+        out["faults"],
+        json!([{
+            "kind": "unreadable_record",
+            "file": ".whyshelf/ledger/x.json",
+            "detail": ".whyshelf/ledger/x.json of the ledger is no record: the file is not UTF-8 text",
+        }])
+    );
+}
+
+/// A checked shelf with these faults and nothing else wrong: no book, no gap listed
+/// beside the cover, no name that cannot be told.
+fn checked(
+    health: Health,
+    unresolved: Vec<ToldFault>,
+    sharing: SharingCheck,
+    cover: CoverAssessment,
+) -> BooksCheck {
+    BooksCheck::Checked {
+        books: Vec::new(),
+        health,
+        notice: whyshelf_core::domain::shelf::store::StoreNotice::Quiet,
+        unresolved,
+        uncovered: Vec::new(),
+        absent: Vec::new(),
+        unknown: Vec::new(),
+        moved: Vec::new(),
+        exempt: Vec::new(),
+        unneeded: Vec::new(),
+        repeated: Vec::new(),
+        awaiting: Vec::new(),
+        same_meaning_short: Vec::new(),
+        reinterpretable: 0,
+        collisions: Vec::new(),
+        cover,
+        artifacts: Default::default(),
+        names: Default::default(),
+        sharing,
+    }
+}
+
+/// A check whose only fault is in `health`.
+fn unhealthy(health: Health) -> BooksCheck {
+    checked(
+        health,
+        Vec::new(),
+        SharingCheck::Asked(Vec::new()),
+        CoverAssessment::default(),
+    )
+}
+
+/// The answer of `check` for `check`, as JSON.
+fn answered(check: &BooksCheck) -> Value {
+    serde_json::to_value(books_check(check)).unwrap()
+}
+
+/// The books `spec` (SP, in `specs`), whose `grounds` links to specs, and `note` (NT,
+/// in `notes`).
+fn two_books() -> Schema {
+    let book = |name: &str, dir: &str, prefix: &str, links: Vec<LinkEntryDecl>| BookSchemaDecl {
+        name: name.to_owned(),
+        dir: dir.to_owned(),
+        scope: Default::default(),
+        key: KeyPatternDecl::Prefixed {
+            prefix: prefix.to_owned(),
+        },
+        description: None,
+        fields: Vec::new(),
+        links,
+    };
+    let grounds = LinkEntryDecl {
+        name: "grounds".to_owned(),
+        target: LinkTargetDecl::Book("spec".to_owned()),
+        cardinality: Cardinality::Many,
+        propagation: Propagation::Depends,
+        space: None,
+        compare: None,
+        cover: None,
+    };
+    Schema::validate(
+        vec![
+            book("spec", "specs", "SP", vec![grounds]),
+            book("note", "notes", "NT", Vec::new()),
+        ],
+        &BTreeSet::new(),
+    )
+    .unwrap()
+}
+
+/// The spec SP-`n`, grounded on the specs `grounds` name.
+fn spec(n: u8, grounds: &[&str]) -> DocReading {
+    let mut entries = BTreeMap::from([
+        ("id".to_owned(), RawValue::Text(docid(n).to_string())),
+        ("key".to_owned(), RawValue::Text(format!("SP-{n}"))),
+    ]);
+    if !grounds.is_empty() {
+        entries.insert(
+            "grounds".to_owned(),
+            RawValue::List(grounds.iter().map(|g| (*g).to_owned()).collect()),
+        );
+    }
+    DocReading::Parsed {
+        origin: format!("specs/sp-{n}.md").parse().unwrap(),
+        entries,
+        body: "body\n".to_owned(),
+    }
+}
+
+/// The shelf of [`two_books`] whose `specs` hold `readings` and whose `notes` directory
+/// was found as `notes`.
+fn built(readings: Vec<DocReading>, notes: DirFound) -> Shelf {
+    let schema = two_books();
+    let mut held = Some(readings);
+    let ranges: Vec<RangeReading> = schema
+        .ranges()
+        .into_iter()
+        .map(|of| {
+            if of.book() == &book("note") {
+                RangeReading {
+                    of,
+                    found: notes.clone(),
+                }
+            } else {
+                RangeReading::listed(of, held.take().unwrap_or_default())
+            }
+        })
+        .collect();
+    Shelf::build(&schema, ranges, &ArtifactReadings::new())
+}
+
+#[test]
+fn a_part_the_version_control_leaves_out_is_a_fault_of_kind_left_out() {
+    let rule = IgnoreRule::new(
+        NonBlank::new(".gitignore").unwrap(),
+        NonZeroU32::new(1).unwrap(),
+        NonBlank::new(".whyshelf/").unwrap(),
+    );
+    let sharing = SharingCheck::of(SharingReading::Read(vec![PathReading {
+        asked: Asked::Declaration(".whyshelf/books.toml".parse().unwrap()),
+        found: PathFound::LeftOut(LeftOut::Ignored {
+            rule,
+            reached: Reached::Itself,
+        }),
+    }]));
+    let SharingCheck::Asked(left_out) = &sharing else {
+        panic!("a part is left out: {sharing:?}")
+    };
+    let sentence = left_out[0].to_string();
+    let check = checked(
+        Health::default(),
+        Vec::new(),
+        sharing.clone(),
+        CoverAssessment::default(),
+    );
+    let out = answered(&check);
+    assert_eq!(
+        out["faults"],
+        json!([{
+            "kind": "left_out",
+            "why": "ignored",
+            "part": "declaration",
+            "asked": [{ "kind": "declaration", "path": ".whyshelf/books.toml" }],
+            "rule": { "file": ".gitignore", "line": 1, "pattern": ".whyshelf/" },
+            "detail": sentence
+        }])
+    );
+    // The fault is the same entry of `ignored.faults`, with its kind.
+    let mut entry = out["ignored"]["faults"][0].clone();
+    entry["kind"] = json!("left_out");
+    assert_eq!(out["faults"][0], entry);
+}
+
+#[test]
+fn a_book_whose_directory_is_not_there_is_a_fault_with_its_book_and_directory() {
+    let shelf = built(Vec::new(), DirFound::Missing);
+    let told = DirFaultTold {
+        fault: shelf.dir_faults()[0].clone(),
+        unfollowed: BTreeSet::new(),
+        gaps: Vec::new(),
+        gone: BTreeSet::new(),
+    };
+    let sentence = told.fault.to_string();
+    assert!(
+        sentence.starts_with("the directory notes of the book note is not there"),
+        "{sentence}"
+    );
+    let out = answered(&unhealthy(Health {
+        dirs: vec![told],
+        ..Health::default()
+    }));
+    assert_eq!(
+        out["faults"],
+        json!([{ "kind": "book_dir", "book": "note", "dir": "notes", "detail": sentence }])
+    );
+    // The directory is the one of the same entry of `health.book_dirs`.
+    assert_eq!(
+        out["faults"][0]["dir"],
+        out["health"]["book_dirs"][0]["dir"]
+    );
+}
+
+#[test]
+fn a_file_that_is_no_valid_document_is_a_fault_with_its_file_and_each_problem() {
+    // No `id:` entry: the file is no document.
+    let anonymous = DocReading::Parsed {
+        origin: "specs/sp-7.md".parse().unwrap(),
+        entries: BTreeMap::from([("key".to_owned(), RawValue::Text("SP-7".to_owned()))]),
+        body: "body\n".to_owned(),
+    };
+    let shelf = built(vec![anonymous], DirFound::Listed(Vec::new()));
+    let invalid = shelf.invalid_files();
+    assert_eq!(invalid.len(), 1, "{invalid:?}");
+    let problems: Vec<String> = invalid[0]
+        .problems()
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    let out = answered(&unhealthy(Health {
+        invalid,
+        ..Health::default()
+    }));
+    let faults = out["faults"].as_array().unwrap();
+    assert_eq!(faults.len(), 1, "{out}");
+    assert_eq!(faults[0]["kind"], "invalid");
+    assert_eq!(faults[0]["file"], "specs/sp-7.md");
+    // Each problem is a field, as in the entry of `health.invalid`; none names a key.
+    assert_eq!(faults[0]["problems"], json!(problems));
+    assert_eq!(
+        faults[0]["problems"],
+        out["health"]["invalid"][0]["problems"]
+    );
+    assert_eq!(faults[0]["keys"], json!([]));
+    // The problems follow the file, joined by `; `.
+    assert_eq!(
+        faults[0]["detail"],
+        json!(format!(
+            "specs/sp-7.md is no valid document: {}",
+            problems.join("; ")
+        ))
+    );
+}
+
+#[test]
+fn a_file_that_writes_a_key_another_file_writes_is_a_fault_with_the_key() {
+    // SP-1 and another file that writes the key SP-1: both are invalid.
+    let mut again = spec(2, &[]);
+    if let DocReading::Parsed {
+        origin, entries, ..
+    } = &mut again
+    {
+        *origin = "specs/sp-1-again.md".parse().unwrap();
+        entries.insert("key".to_owned(), RawValue::Text("SP-1".to_owned()));
+    }
+    let shelf = built(vec![spec(1, &[]), again], DirFound::Listed(Vec::new()));
+    let invalid = shelf.invalid_files();
+    assert_eq!(invalid.len(), 2, "{invalid:?}");
+    let out = answered(&unhealthy(Health {
+        invalid,
+        ..Health::default()
+    }));
+    let faults = out["faults"].as_array().unwrap();
+    assert_eq!(faults.len(), 2, "{out}");
+    for fault in faults {
+        assert_eq!(fault["kind"], "invalid");
+        assert_eq!(fault["keys"], json!(["spec:SP-1"]), "{fault}");
+    }
+}
+
+#[test]
+fn a_cycle_is_a_fault_with_its_documents_in_the_order_of_the_cycle() {
+    let shelf = built(
+        vec![spec(1, &["SP-2"]), spec(2, &["SP-1"])],
+        DirFound::Listed(Vec::new()),
+    );
+    assert_eq!(shelf.cycles().len(), 1, "{:?}", shelf.cycles());
+    let out = answered(&unhealthy(Health {
+        cycles: shelf.cycles().to_vec(),
+        ..Health::default()
+    }));
+    assert_eq!(
+        out["faults"],
+        json!([{
+            "kind": "cycle",
+            "docs": [
+                { "id": docid(1).to_string(), "key": null },
+                { "id": docid(2).to_string(), "key": null },
+            ],
+            // No key is known to these names, so the sentence names each by identity.
+            "detail": format!("the documents {}, {} make a cycle", docid(1), docid(2)),
+        }])
+    );
+}
+
+#[test]
+fn records_of_the_ledger_that_contradict_are_a_fault_with_the_sentence_of_the_problem() {
+    let id = |n: u8| {
+        JudgementId::new(
+            format!("01900000-0000-7000-8000-0000000001{n:02x}")
+                .parse::<EntityId>()
+                .unwrap(),
+        )
+    };
+    let out = answered(&unhealthy(Health {
+        ledger_problems: vec![LedgerProblem::RevokesUnknown {
+            revocation: id(1),
+            target: id(2),
+        }],
+        ..Health::default()
+    }));
+    assert_eq!(
+        out["faults"],
+        json!([{
+            "kind": "ledger_problem",
+            "detail": format!("{} revokes {}, which is not in the ledger", id(1), id(2)),
+        }])
+    );
+}
+
+#[test]
+fn a_link_that_cannot_be_followed_is_a_fault_with_its_document_and_link() {
+    let shelf = built(vec![spec(3, &["SP-99"])], DirFound::Listed(Vec::new()));
+    let at = shelf
+        .doc(docid(3))
+        .unwrap()
+        .unresolved_links()
+        .into_iter()
+        .next()
+        .expect("SP-3 writes a key no document has");
+    let told = |severity| ToldFault {
+        doc: docid(3),
+        fault: LinkFault {
+            link: at.link.clone(),
+            means: at.means,
+            unresolved: at.unresolved.clone(),
+            count: LinkFaultCount::Fails(severity),
+        },
+        row: RowTeller::Notice,
+    };
+    let with = |severity| {
+        checked(
+            Health::default(),
+            vec![told(severity)],
+            SharingCheck::Asked(Vec::new()),
+            CoverAssessment::default(),
+        )
+    };
+    let out = answered(&with(FaultSeverity::Error));
+    assert_eq!(
+        out["faults"],
+        json!([{
+            "kind": "unresolved_link",
+            "doc": { "id": docid(3).to_string(), "key": null },
+            "link": "grounds",
+            "detail": format!(
+                "{} holds the link `grounds`: `SP-99` cannot be followed: no document has this key",
+                docid(3)
+            ),
+        }])
+    );
+    // The sentence is the warning line of the same link at strength `warn`, without its
+    // `warning: `; at `error` there is no line.
+    assert!(check_warnings(&with(FaultSeverity::Error)).is_empty());
+    assert_eq!(
+        check_warnings(&with(FaultSeverity::Warn)),
+        [format!(
+            "warning: {}",
+            out["faults"][0]["detail"].as_str().unwrap()
+        )]
+    );
+}
+
+fn file_space() -> Space {
+    Space::new("file").unwrap()
+}
+
+/// The selection the covering link of [`artifact_assessed`] declares.
+fn tests_selection() -> Selection {
+    Selection::new(vec!["tests/**".to_owned()], Vec::new()).unwrap()
+}
+
+/// The assessment of coverage of a shelf of one spec, SP-1, whose link `tests` to
+/// artifacts of the space `file` covers `tests/**` at `strength`, and, with `parts`,
+/// takes each part whole through its link `files` (also of `file`); the adapter
+/// answered `listing`. SP-1 writes no name, so nobody reaches one.
+fn artifact_assessed(strength: &str, parts: bool, listing: NameListing) -> CoverAssessment {
+    let link = |name: &str, cover: Option<CoverDecl>| LinkEntryDecl {
+        name: name.to_owned(),
+        target: LinkTargetDecl::Artifact,
+        cardinality: Cardinality::Many,
+        propagation: Propagation::Depends,
+        space: Some("file".to_owned()),
+        compare: None,
+        cover,
+    };
+    let mut links = vec![link(
+        "tests",
+        Some(CoverDecl::Table {
+            strength: Some(strength.to_owned()),
+            include: vec!["tests/**".to_owned()],
+            exclude: Vec::new(),
+            parts: parts.then(|| PartsDecl {
+                whole: "files".to_owned(),
+            }),
+        }),
+    )];
+    if parts {
+        links.push(link("files", None));
+    }
+    let decl = BookSchemaDecl {
+        name: "spec".to_owned(),
+        dir: "specs".to_owned(),
+        scope: Default::default(),
+        key: KeyPatternDecl::Prefixed {
+            prefix: "SP".to_owned(),
+        },
+        description: None,
+        fields: Vec::new(),
+        links,
+    };
+    let spaces = BTreeSet::from([file_space(), Space::new("other").unwrap()]);
+    let checks = SelectionChecks::from([((file_space(), tests_selection()), SelectionCheck::Ok)]);
+    let schema = Schema::declared(
+        ShelfDecl::of_books(vec![decl]),
+        &Default::default(),
+        &spaces,
+        &checks,
+    )
+    .unwrap();
+    let readings = vec![DocReading::Parsed {
+        origin: "specs/sp-1.md".parse().unwrap(),
+        entries: BTreeMap::from([
+            ("id".to_owned(), RawValue::Text(docid(1).to_string())),
+            ("key".to_owned(), RawValue::Text("SP-1".to_owned())),
+        ]),
+        body: "body\n".to_owned(),
+    }];
+    let shelf = Shelf::build(
+        &schema,
+        super::comparison_tests::listed(&schema, readings),
+        &ArtifactReadings::new(),
+    );
+    let listings = Listings::Asked(BTreeMap::from([(
+        (file_space(), tests_selection()),
+        listing,
+    )]));
+    assess_cover(
+        &shelf,
+        &Ledger::build(Vec::new(), &Admit::unruled()),
+        &listings,
+    )
+}
+
+fn artifact(text: &str) -> ArtifactName {
+    ArtifactName::new(text).unwrap()
+}
+
+/// A listing the adapter cut short at a bound.
+fn cut_short() -> NameListing {
+    NameListing::Some {
+        found: BTreeSet::from([artifact("tests/a.rs")]),
+        why: NonBlank::new("cut at a bound").unwrap(),
+    }
+}
+
+fn covered(cover: CoverAssessment) -> BooksCheck {
+    checked(
+        Health::default(),
+        Vec::new(),
+        SharingCheck::Asked(Vec::new()),
+        cover,
+    )
+}
+
+#[test]
+fn a_name_a_covering_link_to_artifacts_expects_and_nobody_reaches_is_a_fault() {
+    let listing = NameListing::All(BTreeSet::from([artifact("tests/a.rs")]));
+    let cover = artifact_assessed("error", false, listing);
+    let out = answered(&covered(cover));
+    assert_eq!(
+        out["faults"],
+        json!([{
+            "kind": "artifact_uncovered",
+            "name": "tests/a.rs",
+            "link": "spec.tests",
+            "detail": "`tests/a.rs` is reached by no spec.tests (cover = \"error\")",
+        }])
+    );
+}
+
+#[test]
+fn a_listing_that_is_not_the_whole_is_a_fault_of_a_cover_of_strength_error_only() {
+    let out = answered(&covered(artifact_assessed("error", false, cut_short())));
+    assert_eq!(
+        out["faults"],
+        json!([{
+            "kind": "cover_not_whole",
+            "link": "spec.tests",
+            "detail": "spec.tests cannot say which names it leaves unreached (the names listed are not all there are: cut at a bound)",
+        }])
+    );
+    let warned = answered(&covered(artifact_assessed("warn", false, cut_short())));
+    assert_eq!(warned["faults"], json!([]));
+}
+
+#[test]
+fn a_cover_the_adapter_answered_against_its_declaration_is_a_fault_whatever_its_strength() {
+    // The listing gives a part of another space than the link its cover takes parts
+    // whole through (`files`, of `file`), which no document can reach there.
+    let part = ArtifactKey::new(Space::new("other").unwrap(), artifact("tests/big.rs"));
+    let listing = NameListing::Parted {
+        found: BTreeSet::new(),
+        parts: NonEmptyVec::new(
+            ListingPart::new(part, NonBlank::new("too big").unwrap(), PartRead::Unread),
+            Vec::new(),
+        ),
+    };
+    let out = answered(&covered(artifact_assessed("warn", true, listing)));
+    let faults = out["faults"].as_array().unwrap();
+    assert_eq!(faults.len(), 1, "{out}");
+    assert_eq!(faults[0]["kind"], "cover_unsound");
+    assert_eq!(faults[0]["link"], "spec.tests");
+    let detail = faults[0]["detail"].as_str().unwrap();
+    assert!(
+        detail.starts_with("spec.tests cannot be assessed: the part ")
+            && detail.ends_with(
+                "is not in `file`, the space of `files`, through which the cover takes each part whole"
+            ),
+        "{detail}"
+    );
+}
+
+#[test]
+fn a_link_that_is_not_whole_is_a_warning_line_at_strength_warn_and_none_at_error() {
+    let warn = artifact_assessed("warn", false, cut_short());
+    let lines = super::cover::warn_lines(&ArtifactCoverLists::default(), warn.links());
+    assert_eq!(
+        lines,
+        [
+            "warning: spec.tests cannot say which names it leaves unreached (the names listed are not all there are: cut at a bound)"
+        ]
+    );
+    // At `error` it fails the check instead, and the answer is shown.
+    let error = artifact_assessed("error", false, cut_short());
+    assert!(super::cover::warn_lines(&ArtifactCoverLists::default(), error.links()).is_empty());
+    // The line is the sentence of the fault, as `check` writes both.
+    let out = answered(&covered(error));
+    assert_eq!(
+        lines[0],
+        format!("warning: {}", out["faults"][0]["detail"].as_str().unwrap())
+    );
 }

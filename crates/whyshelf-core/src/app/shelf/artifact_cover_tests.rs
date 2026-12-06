@@ -11,7 +11,8 @@ use crate::domain::shelf::artifact::{
     ArtifactName, Completeness, ListingPart, NameListing, PartRead, Selection, Space,
 };
 use crate::domain::shelf::coverage::{
-    Assessed, CoverAssessment, CoverProblem, CoverTarget, LinkCover, NameCover, PartCover,
+    Assessed, CoverAssessment, CoverProblem, CoverTarget, LinkCover, LinkProblem, NameCover,
+    PartCover,
 };
 use crate::domain::shelf::exemption::{CoverMiss, ExemptRefusal, ExemptionReading, Unneeded};
 use crate::domain::shelf::schema::{
@@ -520,6 +521,33 @@ fn a_selection_that_takes_nothing_fails_an_error_cover_and_is_told_by_a_warn_one
     let warned = check(&app_listing(table(Some("warn")), empty));
     assert!(warned.is_clean());
     assert_eq!(parts(&warned).1.nothing_selected().count(), 1);
+}
+
+#[test]
+fn the_problem_of_a_link_is_unsound_first_then_not_whole_then_a_selection_of_nothing() {
+    // A part in another space than the link of parts: unsound, though not whole too.
+    let unsound = check(&app_parts(
+        None,
+        true,
+        &[("tests", &["a.rs", "b.rs", "c.rs"])],
+        in_parts(&other_space()),
+    ));
+    assert_eq!(cases(&unsound).problem(), Some(LinkProblem::Unsound));
+    let not_whole = check(&app_parts(
+        None,
+        false,
+        &[("tests", &["a.rs", "b.rs"])],
+        in_parts(&file_space()),
+    ));
+    assert_eq!(cases(&not_whole).problem(), Some(LinkProblem::NotWhole));
+    // Whole, and the selection takes nothing; whole, and it takes names.
+    let nothing = check(&app_listing(table(None), NameListing::All(BTreeSet::new())));
+    assert_eq!(
+        parts(&nothing).1.links()[0].problem(),
+        Some(LinkProblem::SelectsNothing)
+    );
+    let taking = check(&app_listing(table(None), all()));
+    assert_eq!(parts(&taking).1.links()[0].problem(), None);
 }
 
 #[test]

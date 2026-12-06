@@ -614,7 +614,100 @@ pub enum ErrorClass {
     Failed,
 }
 
+impl ErrorClass {
+    /// How heavy the trouble is, the heavier the larger: a run that failed, then a
+    /// request that is wrong, then a refusal. The one place the order is decided; the
+    /// order of the type ([`Ord`]) reads it.
+    pub fn severity(self) -> u8 {
+        match self {
+            Self::Failed => 3,
+            Self::Request => 2,
+            Self::Refused => 1,
+        }
+    }
+}
+
+/// By [`ErrorClass::severity`].
+impl Ord for ErrorClass {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.severity().cmp(&other.severity())
+    }
+}
+
+/// By [`ErrorClass::severity`], as [`Ord`].
+impl PartialOrd for ErrorClass {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
 impl ShelfError {
+    /// The reference the error is about, when it is one that names nothing: no
+    /// document, more than one, one with no identity that could be read, a book that is
+    /// not declared, or a key no grammar accepts ([`ShelfError::NotFound`],
+    /// [`ShelfError::Ambiguous`], [`ShelfError::NoIdentity`], [`ShelfError::UnknownBook`]
+    /// when it was named by a reference, [`ShelfError::NotAKeyOf`],
+    /// [`ShelfError::NotAKeyOfAnyBook`]); none for every other. The arms name every
+    /// variant, with no catch-all, so an error added without a decision here does not
+    /// build.
+    pub fn reference(&self) -> Option<&Reference> {
+        match self {
+            Self::NotFound { reference }
+            | Self::Ambiguous { reference, .. }
+            | Self::NoIdentity { reference, .. }
+            | Self::NotAKeyOf { reference, .. }
+            | Self::NotAKeyOfAnyBook { reference } => Some(reference),
+            Self::UnknownBook { reference, .. } => reference.as_ref(),
+            Self::Schema(_)
+            | Self::Filter(_)
+            | Self::Drop(_)
+            | Self::SaidTwice { .. }
+            | Self::Changed { .. }
+            | Self::NotPending { .. }
+            | Self::NothingToRevoke { .. }
+            | Self::NotASuccessor { .. }
+            | Self::NothingRequested
+            | Self::NotApproved { .. }
+            | Self::NextKey(_)
+            | Self::ClaimKey(_)
+            | Self::NewDoc(_)
+            | Self::Plan(_)
+            | Self::Rows(_)
+            | Self::NameOutsideLink { .. }
+            | Self::Stuck { .. }
+            | Self::EmptyName
+            | Self::EntryTwice { .. }
+            | Self::ItemOfNoList { .. }
+            | Self::EmptyItem { .. }
+            | Self::FileTaken { .. }
+            | Self::NoFreeKey(_)
+            | Self::InTheWay { .. }
+            | Self::Overlapping { .. }
+            | Self::NotACoverLink { .. }
+            | Self::NewerInterpretation(_)
+            | Self::NewerRecords(_)
+            | Self::SameMeaningRefused(_)
+            | Self::Withdraw(_)
+            | Self::ExemptRefused(_)
+            | Self::Refused(_)
+            | Self::Decision(_)
+            | Self::NotAdmitted(_)
+            | Self::SameMeaning(_)
+            | Self::PlanDiffers(_)
+            | Self::NotInForm { .. }
+            | Self::Rekey(_)
+            | Self::MovedRefused(_)
+            | Self::MovedPrefixRefused(_)
+            | Self::Port { .. }
+            | Self::StoreRefused(_)
+            | Self::NoDeclaration { .. }
+            | Self::Value(_)
+            | Self::NotDurable { .. }
+            | Self::PartWay { .. }
+            | Self::InRow { .. } => None,
+        }
+    }
+
     /// What kind of trouble this is. The arms name every variant, with no catch-all,
     /// so an error added without a place here does not build.
     pub fn class(&self) -> ErrorClass {

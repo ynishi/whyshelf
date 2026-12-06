@@ -5,9 +5,11 @@
 
 use schemars::JsonSchema;
 use serde::Serialize;
-use whyshelf_core::app::shelf::{Awaiting, BooksCheck};
+use whyshelf_core::app::shelf::{Awaiting, BooksCheck, CheckFault, HealthFault, Names};
+use whyshelf_core::domain::shelf::build::DocProblem;
+use whyshelf_core::domain::shelf::coverage::{CoverTarget, LinkProblem};
 use whyshelf_core::domain::shelf::doc::{KeyCollision, UnresolvedWhy};
-use whyshelf_core::domain::shelf::freshness::LinkFaultCount;
+use whyshelf_core::domain::shelf::freshness::{LinkFaultCount, ToldFault};
 use whyshelf_core::domain::shelf::ledger::{SameMeaningEdge, ShortSameMeaning};
 use whyshelf_core::domain::shelf::schema::{CoverSeverity, FaultSeverity};
 use whyshelf_core::domain::shelf::sharing::{
@@ -21,7 +23,8 @@ use super::cause::{
 };
 use super::cover::{
     CoverLinkOut, ExemptArtifactOut, RepeatedArtifactOut, UncoveredArtifactOut,
-    UnneededArtifactOut, artifact_lists, cover_link, exemption_lines, warn_lines,
+    UnneededArtifactOut, artifact_lists, cover_link, exemption_lines, not_whole_sentence,
+    problems_of, selects_nothing_sentence, warn_lines,
 };
 use super::untold::{CHECK_UNTOLD, untold_line};
 use super::words::{plural, ran_by, schema_problem, untold_out};
@@ -67,6 +70,10 @@ pub struct SkippedOut {
 pub struct BooksCheckOut {
     /// Whether nothing is wrong.
     pub clean: bool,
+    /// Each thing that keeps `clean` false, one entry each, by `kind`, with a sentence
+    /// (`detail`): empty exactly when `clean` is true. Which entries count is the
+    /// library's (`BooksCheck::faults`); each is also in the list of its kind.
+    pub faults: Vec<CheckFaultOut>,
     /// The problems of the declaration; when there are any, nothing else was read.
     pub schema_problems: Vec<String>,
     /// The books, in the order the declaration writes them.
@@ -156,6 +163,288 @@ pub struct BooksCheckOut {
     pub collisions: Vec<CollisionOut>,
 }
 
+/// One thing that keeps `check` from being clean, by `kind`. Each has a sentence for a
+/// person (`detail`); a field beside it is of the kinds that have it only.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum CheckFaultOut {
+    /// A problem of the declaration of the books (nothing else was read).
+    Schema {
+        /// A sentence for a person.
+        detail: String,
+    },
+    /// A part the version control leaves out of a clone: an entry of `ignored.faults`,
+    /// with its fields as it has them there (`why`, `part`, `asked`, `rule` or `link`,
+    /// and its sentence, `detail`).
+    LeftOut {
+        /// The entry of `ignored.faults`.
+        #[serde(flatten)]
+        fault: IgnoredFaultOut,
+    },
+    /// A book whose directory is not there: an entry of `health.book_dirs`.
+    BookDir {
+        /// The book.
+        book: String,
+        /// The directory, as declared.
+        dir: String,
+        /// The sentence of that entry.
+        detail: String,
+    },
+    /// A file that is no valid document: an entry of `health.invalid`.
+    Invalid {
+        /// The file, relative to the project root.
+        file: String,
+        /// What is wrong, as the entry of `health.invalid` has it.
+        problems: Vec<String>,
+        /// The keys of documents the problems name (`book:KEY`): of each problem that
+        /// says another file writes the file's key too, in the order of the problems.
+        keys: Vec<String>,
+        /// A sentence for a person, with each problem.
+        detail: String,
+    },
+    /// A cycle: an entry of `health.cycles`.
+    Cycle {
+        /// The documents of the cycle.
+        docs: Vec<DocRef>,
+        /// A sentence for a person.
+        detail: String,
+    },
+    /// Records of the ledger that contradict one another: an entry of
+    /// `health.ledger_problems`.
+    LedgerProblem {
+        /// A sentence for a person.
+        detail: String,
+    },
+    /// A file of the ledger that is no record: an entry of `health.unreadable_records`.
+    UnreadableRecord {
+        /// The file, relative to the project root.
+        file: String,
+        /// A sentence for a person.
+        detail: String,
+    },
+    /// A link that cannot be followed and fails at `error`: an entry of `unresolved`.
+    UnresolvedLink {
+        /// The document that holds the link.
+        doc: DocRef,
+        /// The link.
+        link: String,
+        /// A sentence for a person.
+        detail: String,
+    },
+    /// A document a covering link of strength `error` does not reach: an entry of
+    /// `uncovered`.
+    Uncovered {
+        /// The document.
+        doc: DocRef,
+        /// The covering link, as `<book>.<link>`.
+        link: String,
+        /// A sentence for a person.
+        detail: String,
+    },
+    /// A name, or a part, a covering link to artifacts of strength `error` does not
+    /// reach: an entry of `artifact_uncovered`.
+    ArtifactUncovered {
+        /// The name (for a part, its name).
+        name: String,
+        /// The covering link, as `<book>.<link>`.
+        link: String,
+        /// A sentence for a person.
+        detail: String,
+    },
+    /// A covering link to artifacts that cannot be assessed as it declares, whatever
+    /// its strength.
+    CoverUnsound {
+        /// The covering link, as `<book>.<link>`.
+        link: String,
+        /// A sentence for a person, with each problem.
+        detail: String,
+    },
+    /// A covering link to artifacts of strength `error` whose listing is not the whole.
+    CoverNotWhole {
+        /// The covering link, as `<book>.<link>`.
+        link: String,
+        /// A sentence for a person.
+        detail: String,
+    },
+    /// A covering link to artifacts of strength `error` whose selection takes no name.
+    CoverSelectsNothing {
+        /// The covering link, as `<book>.<link>`.
+        link: String,
+        /// A sentence for a person.
+        detail: String,
+    },
+}
+
+impl CheckFaultOut {
+    /// Its sentence for a person, whatever its kind.
+    pub(super) fn detail(&self) -> &str {
+        match self {
+            Self::LeftOut { fault } => fault.detail(),
+            Self::Schema { detail }
+            | Self::BookDir { detail, .. }
+            | Self::Invalid { detail, .. }
+            | Self::Cycle { detail, .. }
+            | Self::LedgerProblem { detail }
+            | Self::UnreadableRecord { detail, .. }
+            | Self::UnresolvedLink { detail, .. }
+            | Self::Uncovered { detail, .. }
+            | Self::ArtifactUncovered { detail, .. }
+            | Self::CoverUnsound { detail, .. }
+            | Self::CoverNotWhole { detail, .. }
+            | Self::CoverSelectsNothing { detail, .. } => detail,
+        }
+    }
+}
+
+/// The sentence of a link that cannot be followed, with the document that holds it: the
+/// one place it is written, for the line of `check` on stderr and the `detail` of its
+/// fault.
+fn unresolved_sentence(names: &Names, told: &ToldFault) -> String {
+    let doc = names
+        .key_of(told.doc)
+        .map_or_else(|| told.doc.to_string(), ToString::to_string);
+    format!(
+        "{doc} holds the link `{}`: {}",
+        told.fault.link, told.fault.unresolved
+    )
+}
+
+impl Namer<'_> {
+    /// A document as a sentence names it: its key, else its identity.
+    fn label_of(&self, id: whyshelf_core::domain::id::DocId) -> String {
+        self.0
+            .key_of(id)
+            .map_or_else(|| id.to_string(), ToString::to_string)
+    }
+
+    /// The entry of one fault of `check` ([`BooksCheck::faults`]): which fault it is is
+    /// the library's; here it is written.
+    fn check_fault(&self, fault: &CheckFault<'_>) -> CheckFaultOut {
+        match fault {
+            CheckFault::Schema(problem) => CheckFaultOut::Schema {
+                detail: format!("the declaration of the books: {}", schema_problem(problem)),
+            },
+            CheckFault::LeftOut(unshared) => CheckFaultOut::LeftOut {
+                fault: IgnoredFaultOut::from(*unshared),
+            },
+            CheckFault::Health(HealthFault::BookDir(told)) => CheckFaultOut::BookDir {
+                book: told.fault.book().to_string(),
+                dir: told.fault.dir().as_rel().to_string(),
+                detail: told.fault.to_string(),
+            },
+            CheckFault::Health(HealthFault::Invalid(doc)) => CheckFaultOut::Invalid {
+                file: doc.origin().to_string(),
+                problems: doc.problems().iter().map(ToString::to_string).collect(),
+                keys: doc
+                    .problems()
+                    .iter()
+                    .filter_map(|problem| match problem {
+                        DocProblem::DuplicateKey { key, .. } => Some(key.to_string()),
+                        _ => None,
+                    })
+                    .collect(),
+                detail: format!(
+                    "{} is no valid document: {}",
+                    doc.origin(),
+                    doc.problems()
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>()
+                        .join("; ")
+                ),
+            },
+            CheckFault::Health(HealthFault::Cycle(cycle)) => {
+                let ids = cycle.ids();
+                CheckFaultOut::Cycle {
+                    detail: format!(
+                        "the documents {} make a cycle",
+                        ids.iter()
+                            .map(|id| self.label_of(*id))
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    ),
+                    docs: ids.into_iter().map(|id| self.doc(id)).collect(),
+                }
+            }
+            CheckFault::Health(HealthFault::LedgerProblem(problem)) => {
+                CheckFaultOut::LedgerProblem {
+                    detail: problem.to_string(),
+                }
+            }
+            CheckFault::Health(HealthFault::UnreadableRecord(record)) => {
+                CheckFaultOut::UnreadableRecord {
+                    file: record.file.to_string(),
+                    detail: format!("{} of the ledger is no record: {}", record.file, record.why),
+                }
+            }
+            CheckFault::Unresolved(told) => CheckFaultOut::UnresolvedLink {
+                doc: self.doc(told.doc),
+                link: told.fault.link.to_string(),
+                detail: unresolved_sentence(self.0, told),
+            },
+            CheckFault::Gap(gap) => {
+                let link = format!("{}.{}", gap.book(), gap.link());
+                let strength = gap.severity().word();
+                match gap.target() {
+                    CoverTarget::Doc(id) => CheckFaultOut::Uncovered {
+                        doc: self.doc(*id),
+                        detail: format!(
+                            "{} is reached by no {link} (cover = \"{strength}\")",
+                            self.label_of(*id)
+                        ),
+                        link,
+                    },
+                    CoverTarget::Artifact(name) => CheckFaultOut::ArtifactUncovered {
+                        name: name.to_string(),
+                        detail: format!(
+                            "`{name}` is reached by no {link} (cover = \"{strength}\")"
+                        ),
+                        link,
+                    },
+                    CoverTarget::Part(part) => CheckFaultOut::ArtifactUncovered {
+                        name: part.name().to_string(),
+                        detail: format!(
+                            "`{}` is reached by no {link} (cover = \"{strength}\")",
+                            part.name()
+                        ),
+                        link,
+                    },
+                }
+            }
+            CheckFault::Link { link, problem } => {
+                let name = format!("{}.{}", link.book(), link.link());
+                match problem {
+                    LinkProblem::Unsound => CheckFaultOut::CoverUnsound {
+                        detail: format!(
+                            "{name} cannot be assessed: {}",
+                            problems_of(link).join("; ")
+                        ),
+                        link: name,
+                    },
+                    LinkProblem::NotWhole => CheckFaultOut::CoverNotWhole {
+                        detail: not_whole_sentence(link),
+                        link: name,
+                    },
+                    LinkProblem::SelectsNothing => CheckFaultOut::CoverSelectsNothing {
+                        detail: selects_nothing_sentence(link),
+                        link: name,
+                    },
+                }
+            }
+        }
+    }
+}
+
+/// The entries of the faults of `check`, one for each, in the library's order.
+fn check_faults(check: &BooksCheck, names: &Names) -> Vec<CheckFaultOut> {
+    let namer = Namer(names);
+    check
+        .faults()
+        .iter()
+        .map(|fault| namer.check_fault(fault))
+        .collect()
+}
+
 /// What the version control was asked of the declaration and the ledger, and what it
 /// leaves out of a clone.
 #[derive(Debug, Serialize, JsonSchema)]
@@ -210,6 +499,15 @@ pub enum IgnoredFaultOut {
         /// A sentence for a person: what is left out, by what, and the mend.
         detail: String,
     },
+}
+
+impl IgnoredFaultOut {
+    /// Its sentence for a person, whatever its reason.
+    fn detail(&self) -> &str {
+        match self {
+            Self::Ignored { detail, .. } | Self::BeyondLink { detail, .. } => detail,
+        }
+    }
 }
 
 /// A part a clone must have.
@@ -556,15 +854,7 @@ pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
     let faults = unresolved
         .iter()
         .filter(|told| told.fault.count == LinkFaultCount::Fails(FaultSeverity::Warn))
-        .map(|told| {
-            let doc = names
-                .key_of(told.doc)
-                .map_or_else(|| told.doc.to_string(), ToString::to_string);
-            format!(
-                "warning: {doc} holds the link `{}`: {}",
-                told.fault.link, told.fault.unresolved
-            )
-        });
+        .map(|told| format!("warning: {}", unresolved_sentence(names, told)));
     let untold = untold_causes(unknown)
         .into_iter()
         .map(|cause| untold_line(&cause, &CHECK_UNTOLD));
@@ -751,6 +1041,8 @@ pub fn books_check(check: &BooksCheck) -> BooksCheckOut {
     match check {
         BooksCheck::SchemaInvalid(problems) => BooksCheckOut {
             clean: false,
+            // Nothing but the declaration was read, so no document is named.
+            faults: check_faults(check, &Names::default()),
             schema_problems: problems.iter().map(schema_problem).collect(),
             books: Vec::new(),
             health: None,
@@ -799,6 +1091,7 @@ pub fn books_check(check: &BooksCheck) -> BooksCheckOut {
             let of_artifacts = artifact_lists(artifacts, &namer);
             BooksCheckOut {
                 clean: check.is_clean(),
+                faults: check_faults(check, names),
                 schema_problems: Vec::new(),
                 books: books
                     .iter()
