@@ -61,8 +61,53 @@ and this project adheres to
   `UnreadableRecord::unread_file` and `ContrastReport::kept`; `impact --within` now reads a record as unchanged when
   the hashes of the records of its identity are the same at both ends, so taking
   away a copy of a record that is already there no longer reaches its document.
+- `whyshelf gate [--since <rev> [--until <rev> | --index] | --before <dir>
+  [--after <dir>]] [--within <ref>...]`: the gate on a change in one answer
+  (#270). Its parts are `check`, `form` (`fmt --check`), `approvals`
+  (`stale --exit-code`), `ledger` (`contrast --exit-code`) and `within`
+  (`impact --within --exit-code`); each part has a `verdict` (`passes`, `fails`,
+  `skipped` with `why`, `fault_of_change`, `unanswered`) and, when it was
+  answered, the `answer` the command alone gives. With no base, the ledger and
+  `within` are skipped (`no_base`). The answer has `outcome`, `passes`, `change`,
+  `named`, `again` (the line that runs the gate again, or why it cannot be
+  written) and `text`, the same answer in words as Markdown (`jq -r .text`):
+  what does not pass, the approvals that no longer hold with the command that
+  settles each, and what the change reaches outside the documents it names. It
+  exits 1 unless the gate passes; there is no `--exit-code`.
+- A change says which documents it is meant for with the commit trailer
+  `Whyshelf-Within: DEC-3, REQ-4` (#270). `gate` reads the trailers of the
+  commits from the base to the end of the change, those of a merged branch too,
+  and asks `within` about them; `--within` wins over the trailers, and with
+  neither the part is skipped (`none_named`) and the answer says so. References
+  are split at spaces, line ends and commas, in a trailer and in a value of
+  `--within` alike. A word that is no reference, and a reference that names no
+  document, are faults of the change that name the commit.
+- The answer of `check` has `faults`: each reason it does not pass, with a
+  `kind`, a sentence in `detail` and the fields that name what it is about
+  (#270).
+- A composite action at the root of the repository, `ynishi/whyshelf@v<version>`
+  (#270): it installs `whyshelf-cli` at the `version` given (required), finds
+  the base of a pull request, a merge group or a push, fetches the history it
+  needs, runs `whyshelf gate`, writes `text` to the summary of the job and fails
+  unless the gate passes. Inputs `run`, `version`, `install`, `base`, `within`
+  and `root`; outputs `base`, `base-state`, `answer` and `exit`. A base that
+  should be there and cannot be fetched fails the step. The README's "In CI"
+  shows the workflow.
+- In the library (#270): `domain::shelf::change_gate` (the parts, their verdicts
+  and the outcome of a gate), the exported macro `for_each_part!`, the one list
+  of the parts of the gate, from which `Part`, `Part::ALL`, `Part::word` and the
+  CLI's `parts` are made; `ShelfApp::gate_tree` and `gate_change` with
+  `GateReport`; `BooksCheck::faults`, `Health::faults` and `LinkCover::problem`;
+  and, in `whyshelf-infra`, the reading of commit trailers over a range.
 
 ### Changed
+
+- `just books` runs `whyshelf gate`, where it ran `check`, `fmt --check` and
+  `stale --exit-code` one after another, and the job `changes` of the workflow
+  `check` finds its base with the action (#270). `whyshelf guide` gives the gate
+  as that one command.
+- In the library (#270): `ChangeAsk` and `GitAfter` are in `whyshelf-core`
+  (`app::shelf`); the old path in `whyshelf-infra` still names them.
 
 - The lists of spaces and presets in the README, the manual and the page of the
   artifacts are generated from the registry between markers, and the test
