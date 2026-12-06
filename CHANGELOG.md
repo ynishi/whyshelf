@@ -141,6 +141,41 @@ and this project adheres to
   build until it gives one. `BooksCheck::Checked` has `sharing`, `Initialized`
   has `commit`, `ledger` and `sharing`. New: `SharingSource`, `ShelfSharing`, the
   module `domain::shelf::sharing`.
+- Where Git is there and cannot read the repository (an owner it does not trust, a
+  broken `.git` file, a place it may not look), the reading commands now say so
+  once on stderr, with Git's words (`warning: git cannot read the repository,
+  ...`), where they read it as no repository and said nothing (#261). Their exit
+  codes and JSON answers are as before: content read there has no address to read
+  it back by, the listing of the space `file` (and of `rust-test` and `py-test`)
+  cannot be made and now says what Git said, `get --approved` and `diff` cannot
+  read content back (`address_not_readable`), and `moves` lists the files without
+  Git and its rename note is `history_unreadable` with Git's words, where it said
+  `no_repository`. Where a filter driver the settings define cannot be shut out,
+  the reading commands now say once that no address is named. `get --approved` and
+  `diff` now tell apart content Git does not hold (still `address_not_readable`,
+  said nothing) from an object Git holds and cannot read (`address_not_readable`,
+  and the warning with Git's words) and from content larger than they read back
+  (`address_not_readable`, and a warning that it is held back). Outside a
+  repository, or where no git can be run, nothing changes and nothing is said.
+  `check`, `init` and `judge approve` stop there as before (exit 3); `judge
+  approve` now stops at the address it cannot name, with Git's words, before it
+  asks for the revision. Where Git writes other lines around the reason it stops
+  for (a warning before it, or a hint on how to add an exception after it), the
+  words `check`, `init` and `judge approve` carry are now the line Git stops with
+  (`fatal: ...`), where they were the first line Git wrote.
+- In the library: `StateRead::addresses`, `DocSource::addresses`,
+  `SpaceReadBack::read_back` and `ContentStore::read_back` answer a `StoreAnswer`
+  (`Found`, `NotKept`, `Withheld`, or `Refused`); `SpaceAdapter::resolve`,
+  `ArtifactSource::resolve`, `NameList::list`, `ArtifactSource::list`,
+  `SpaceSuggest::suggest` and `MoveSource::suggest` answer a `Noticed`;
+  `TreeFiles` has `Refused`; `ShelfError` has `StoreRefused`; the reports that
+  carry `health`, and `BookLinksReport`, carry `notice`. `Health` and
+  `ArtifactReadings` are unchanged. A type of your own that implements one of
+  these traits does not build until it answers the new type (`Noticed::quiet` and
+  `StoreAnswer::NotKept` keep its old answers). In `whyshelf-infra`, the readers of
+  `Git` (`blob_names`, `work_tree_files`, `renames_since`, `read_blob`,
+  `read_blob_within`) and `Listing`, `RenamesSince`, `Rename` are no longer public.
+  New: the module `domain::shelf::store`.
 
 ### Fixed
 
