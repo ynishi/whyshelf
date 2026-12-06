@@ -239,6 +239,17 @@
 //! | what each document, book and covering link is on each of two revisions, and whether a document's content is the same at both | [`contrast`](contrast::contrast), from each side's shelf and assessment (or why its declaration cannot be used), and [`ContrastRow::content`](contrast::ContrastRow::content) | a [`Contrast`](contrast::Contrast) of values on [`OnSides`](sides::OnSides), and a [`Content`](contrast::Content) |
 //! | how the records of an identity differ between two ends of a change, and the documents the records of some identities are about | [`RecordChanges::between`](ledger::changes::RecordChanges::between) (an identity is told by the set of the hashes of its records) and [`RecordChanges::docs_reached`](ledger::changes::RecordChanges::docs_reached), which `within` (W6) and `kept` read and no other module tells again | a [`RecordChange`](ledger::changes::RecordChange) per identity that differs; the documents by their identity |
 //! | whether the ledger of one end of a change is kept whole in the other | [`kept`](kept::kept), from the records and the unreadable files of the ledger at each end, through [`RecordChanges`](ledger::changes::RecordChanges) | a [`Kept`](kept::Kept): whole, the [`LostRecord`](kept::LostRecord)s, or what cannot be told; and whether it passes ([`Kept::passes`](kept::Kept::passes)) |
+//! | the kind, the names and the time of a record | [`Record::kind`](ledger::Record::kind), [`Record::attribution`](ledger::Record::attribution), [`Record::at`](ledger::Record::at), which `Admit::admission` and [`committed`] read | a [`DecideKind`](schema::DecideKind), an [`Attribution`](crate::domain::actor::Attribution), a [`JudgedAt`](ledger::JudgedAt) |
+//! | the records a change adds | [`RecordChanges::new_records`](ledger::changes::RecordChanges::new_records), kept by [`RecordChanges::between`](ledger::changes::RecordChanges::between), the one place that knows which end a record is of | the records of the end after whose (identity, hash) the end before has not |
+//! | the files each record of the end after was read from | [`RecordFiles::get`](committed::RecordFiles::get), filled by the adapter of the ledger | the files, or none (the record is unplaced) |
+//! | whether the map of who commits under which name is sound | [`CommitRule::from_decl`](commits::CommitRule::from_decl) | a [`CommitRule`](commits::CommitRule), or every [`CommitsProblem`](commits::CommitsProblem) |
+//! | whether the map at an end can be used, and if not why | [`CommitsFile::state`](commits::CommitsFile::state), which the gate's question ([`CommittedAsk::of`](committed::CommittedAsk::of)) and `check` both read and neither maps | a [`MapState`](commits::MapState), with a [`BaseUnusable`](commits::BaseUnusable) |
+//! | whether a file's content is the same at two ends, for a rule | [`StoredAt::same`](stored::StoredAt::same), the one comparison a rule reads (the derived `==` is the equality of values, for reports and tests); [`CommitsFile::changed`](commits::CommitsFile::changed) reads it for the map | a bool |
+//! | whether a commit's author may write a record under its names, and whether it may change the map | [`CommitRule::admits`](commits::CommitRule::admits), [`CommitRule::keeps`](commits::CommitRule::keeps) | a [`CommitPermission`](commits::CommitPermission), a [`KeepPermission`](commits::KeepPermission) |
+//! | what a change wrote that the rule asks about, and whether to ask who wrote it | [`CommittedAsk::of`](committed::CommittedAsk::of); the answers can only be made from the asks ([`WriterAsks::answered`](committed::WriterAsks::answered)) | a [`CommittedAsk`](committed::CommittedAsk): answered, or the [`WriterAsks`](committed::WriterAsks) |
+//! | what the writers come to | [`Pending::answer`](committed::Pending::answer) | a [`Committed`](committed::Committed) |
+//! | the verdict of a unit, and of who committed what | [`UnitCommitted::verdict`](committed::UnitCommitted::verdict), [`Committed::verdict`](committed::Committed::verdict) (`passes` reads it) | a [`UnitVerdict`](committed::UnitVerdict), a [`CommittedVerdict`](committed::CommittedVerdict) |
+//! | whether the gate of `contrast` passes | [`ContrastGate::of`](contrast::ContrastGate::of), from whether the ledger is kept whole and whether who committed it passes | a [`ContrastGate`](contrast::ContrastGate) |
 //! | where a name of a space lives in the files of the project | the adapter of the space, through the port of the application | a [`Placement`](placement::Placement): only these files, partly these files, or cannot say (why) |
 //! | which names that cannot be told now share a cause, whether a cause holds back one (document, name) or many, and whether one document or many writes the names of such a cause | [`untold_causes`](untold::untold_causes), by the space and the [`Untold`](artifact::Untold) (`Eq`), once | [`UntoldCause`](untold::UntoldCause) with its [`Held`](untold::Held) and [`Writers`](untold::Writers) |
 //! | which parts of a project a clone must have for the gate to read what this tree reads, and what the version control leaving one out comes to | [`SharedPart::GATE`](sharing::SharedPart::GATE); [`SharingCheck::of`](sharing::SharingCheck::of), from what the adapter of the version control asked and found, with how a rule reached each ask as the adapter said it | a [`SharingCheck`](sharing::SharingCheck): why nothing was asked, or each part left out for one reason ([`Unshared`](sharing::Unshared)) |
@@ -455,6 +466,8 @@
 pub mod artifact;
 pub mod build;
 pub mod change_gate;
+pub mod commits;
+pub mod committed;
 pub mod contrast;
 pub(crate) mod cover;
 pub mod coverage;
@@ -483,6 +496,7 @@ pub mod sides;
 pub mod snapshot;
 pub mod stats;
 pub mod store;
+pub mod stored;
 pub mod trace;
 pub mod units;
 pub mod untold;

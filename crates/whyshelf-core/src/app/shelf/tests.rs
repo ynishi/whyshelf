@@ -6,7 +6,10 @@ use crate::domain::shelf::freshness::{Against, Cause, Freshness, Severity, Stand
 use crate::domain::shelf::ledger::{DeclaredStatus, JudgedAt, NotStanding, Record};
 
 use super::fake_tests::{FakeShelf, block_on, decls, docid, fr, sp};
-use super::{BooksCheck, ErrorClass, JudgeRequest, Judgement, MapReport, ShelfApp, ShelfError};
+use super::{
+    CommitsCheck, DeclarationCheck, ErrorClass, JudgeRequest, Judgement, MapReport, ShelfApp,
+    ShelfError,
+};
 use crate::domain::shelf::build::DocPresence;
 use crate::domain::shelf::lookup::Reference;
 
@@ -35,7 +38,7 @@ fn books_check_of_a_sound_shelf_is_clean_and_counts_the_documents() {
     let app = app(vec![fr(1, "slow", &[]), sp(2, "cache", &["FR-1"])]);
     let check = block_on(app.books_check()).unwrap();
     assert!(check.is_clean());
-    let BooksCheck::Checked { books, .. } = check else {
+    let DeclarationCheck::Checked { books, .. } = check.declaration else {
         panic!("the declaration is sound");
     };
     assert_eq!(books.len(), 2);
@@ -77,7 +80,7 @@ fn books_check_lists_the_files_a_book_skips_and_stays_clean() {
     fake.decls.lock().unwrap()[0].scope = skipping.clone();
     let check = block_on(ShelfApp::new(fake).books_check()).unwrap();
     assert!(check.is_clean(), "{check:?}");
-    let BooksCheck::Checked { books, .. } = &check else {
+    let DeclarationCheck::Checked { books, .. } = &check.declaration else {
         panic!("the declaration is sound");
     };
     let finding = &books[0];
@@ -101,7 +104,7 @@ fn books_check_lists_the_files_a_book_skips_and_stays_clean() {
     // Without `skip`, the same files make the check fail, as before.
     let check = block_on(app(files()).books_check()).unwrap();
     assert!(!check.is_clean());
-    let BooksCheck::Checked { books, .. } = &check else {
+    let DeclarationCheck::Checked { books, .. } = &check.declaration else {
         panic!("the declaration is sound");
     };
     assert_eq!(books[0].tally.invalid, 2);
@@ -121,7 +124,7 @@ fn a_link_to_a_key_only_an_excluded_file_writes_is_unresolved_as_missing() {
     };
     let app = ShelfApp::new(fake);
     let check = block_on(app.books_check()).unwrap();
-    let BooksCheck::Checked { books, .. } = &check else {
+    let DeclarationCheck::Checked { books, .. } = &check.declaration else {
         panic!("the declaration is sound");
     };
     // The excluded file is no document: neither valid nor invalid.
@@ -144,8 +147,8 @@ fn books_check_of_an_unsound_declaration_is_an_answer_and_reads_nothing_else() {
     let mut twice = decls();
     twice.push(decls().remove(0));
     *app.ports().decls.lock().unwrap() = twice;
-    match block_on(app.books_check()).unwrap() {
-        BooksCheck::SchemaInvalid(problems) => assert!(!problems.is_empty()),
+    match block_on(app.books_check()).unwrap().declaration {
+        DeclarationCheck::SchemaInvalid(problems) => assert!(!problems.is_empty()),
         other => panic!("expected an invalid declaration, got {other:?}"),
     }
 }
@@ -176,7 +179,8 @@ fn books_check_lists_the_books_in_the_order_of_the_declaration() {
     let mut reversed = decls();
     reversed.reverse();
     *app.ports().decls.lock().unwrap() = reversed;
-    let BooksCheck::Checked { books, .. } = block_on(app.books_check()).unwrap() else {
+    let DeclarationCheck::Checked { books, .. } = block_on(app.books_check()).unwrap().declaration
+    else {
         panic!("the declaration is sound");
     };
     let names: Vec<&str> = books.iter().map(|b| b.name.as_str()).collect();
@@ -189,7 +193,8 @@ fn map_of_an_unsound_declaration_is_its_problems_as_check_answers_them() {
     let mut twice = decls();
     twice.push(decls().remove(0));
     *app.ports().decls.lock().unwrap() = twice;
-    let BooksCheck::SchemaInvalid(checked) = block_on(app.books_check()).unwrap() else {
+    let DeclarationCheck::SchemaInvalid(checked) = block_on(app.books_check()).unwrap().declaration
+    else {
         panic!("expected an invalid declaration");
     };
     assert_eq!(
@@ -612,7 +617,7 @@ fn books_check_of_a_book_with_no_directory_is_not_clean_and_names_book_and_dir()
     fake.set_dir_absent("findings", DirAbsent::Missing);
     let check = block_on(ShelfApp::new(fake).books_check()).unwrap();
     assert!(!check.is_clean());
-    let BooksCheck::Checked { health, books, .. } = &check else {
+    let DeclarationCheck::Checked { health, books, .. } = &check.declaration else {
         panic!("the declaration is sound");
     };
     let [told] = health.dirs.as_slice() else {
@@ -632,7 +637,7 @@ fn books_check_of_a_book_with_no_directory_is_not_clean_and_names_book_and_dir()
         .set_dir_absent("specs", DirAbsent::NotADirectory);
     let check = block_on(app.books_check()).unwrap();
     assert!(!check.is_clean());
-    let BooksCheck::Checked { health, .. } = &check else {
+    let DeclarationCheck::Checked { health, .. } = &check.declaration else {
         panic!("the declaration is sound");
     };
     assert_eq!(health.dirs[0].fault.why(), DirAbsent::NotADirectory);
@@ -658,7 +663,7 @@ fn books_check_copies_every_link_fault_in_the_domain_s_order_and_is_not_clean_on
     ]);
     let check = block_on(app.books_check()).unwrap();
     assert!(!check.is_clean());
-    let BooksCheck::Checked { unresolved, .. } = &check else {
+    let DeclarationCheck::Checked { unresolved, .. } = &check.declaration else {
         panic!("the declaration is sound");
     };
     let written: Vec<&str> = unresolved
@@ -680,7 +685,7 @@ fn books_check_of_only_set_aside_faults_is_clean() {
     .unwrap();
     let check = block_on(app.books_check()).unwrap();
     assert!(check.is_clean(), "{check:?}");
-    let BooksCheck::Checked { unresolved, .. } = &check else {
+    let DeclarationCheck::Checked { unresolved, .. } = &check.declaration else {
         panic!("the declaration is sound");
     };
     // Listed, and counted for nothing.
@@ -717,7 +722,7 @@ fn books_check_with_an_ignored_ledger_is_not_clean_and_carries_it() {
     app.ports().share(reading.clone());
     let check = block_on(app.books_check()).unwrap();
     assert!(!check.is_clean());
-    let BooksCheck::Checked { sharing, .. } = &check else {
+    let DeclarationCheck::Checked { sharing, .. } = &check.declaration else {
         panic!("the declaration is sound");
     };
     // What the domain makes of the reading, as it is.
@@ -737,7 +742,7 @@ fn books_check_outside_a_repository_is_clean_and_says_unasked() {
         .share(SharingReading::Unasked(Unasked::NotARepository));
     let check = block_on(app.books_check()).unwrap();
     assert!(check.is_clean(), "{check:?}");
-    let BooksCheck::Checked { sharing, .. } = &check else {
+    let DeclarationCheck::Checked { sharing, .. } = &check.declaration else {
         panic!("the declaration is sound");
     };
     assert_eq!(sharing, &SharingCheck::Unasked(Unasked::NotARepository));
@@ -750,7 +755,10 @@ fn books_check_of_a_declaration_that_cannot_be_used_asks_nothing() {
     twice.push(decls().remove(0));
     *app.ports().decls.lock().unwrap() = twice;
     let check = block_on(app.books_check()).unwrap();
-    assert!(matches!(check, BooksCheck::SchemaInvalid(_)));
+    assert!(matches!(
+        check.declaration,
+        DeclarationCheck::SchemaInvalid(_)
+    ));
     assert_eq!(app.ports().sharing_ask_count(), 0);
 }
 
@@ -873,4 +881,182 @@ fn an_error_that_names_nothing_gives_the_reference_and_any_other_gives_none() {
     };
     assert_eq!(by_name.reference(), None);
     assert_eq!(ShelfError::NothingRequested.reference(), None);
+}
+
+// ---- the gate: the map of who commits under which name -------------------------------
+
+mod map_of_committers {
+    use crate::domain::nonempty::NonEmptyVec;
+    use crate::domain::shelf::commits::{
+        BaseUnusable, CommitsDecl, CommitsProblem, CommitsUnusable, IdentityDecl, NotAFile,
+    };
+    use crate::domain::shelf::stored::{StoredContent, StoredName};
+
+    use super::super::BooksCheck;
+    use super::super::ports::{CommitsReading, Linked};
+    use super::super::state::Side;
+    use super::*;
+
+    fn stored() -> StoredContent {
+        StoredContent::Named(StoredName::from_validated("m1".to_owned()))
+    }
+
+    fn sound() -> CommitsReading {
+        CommitsReading::Read {
+            decl: Ok(CommitsDecl {
+                keepers: vec!["ana".to_owned()],
+                identities: vec![IdentityDecl {
+                    id: "ana".to_owned(),
+                    emails: vec!["ana@example.org".to_owned()],
+                    names: vec!["ana".to_owned()],
+                    ran_for: None,
+                }],
+            }),
+            stored: stored(),
+        }
+    }
+
+    /// A map that declares nothing.
+    fn unsound() -> CommitsReading {
+        CommitsReading::Read {
+            decl: Ok(CommitsDecl::default()),
+            stored: stored(),
+        }
+    }
+
+    fn unsound_told() -> CommitsCheck {
+        CommitsCheck::Unusable(BaseUnusable::Unusable(CommitsUnusable::Problems(
+            NonEmptyVec::new(CommitsProblem::NoIdentity, vec![CommitsProblem::NoKeepers]),
+        )))
+    }
+
+    /// The check of a sound shelf whose map at the side after reads as `map` and whose
+    /// ledger's directory is `linked`; and what was read, in order.
+    fn checked(map: CommitsReading, linked: Linked) -> (BooksCheck, Vec<&'static str>) {
+        let app = app(vec![fr(1, "slow", &[])]);
+        app.ports().map_at(Side::After, map);
+        app.ports().ledger_linked(linked);
+        let check = block_on(app.books_check()).unwrap();
+        (check, app.ports().commits_calls())
+    }
+
+    #[test]
+    fn each_problem_of_the_map_is_told_and_the_check_is_not_clean() {
+        for (map, linked, told) in [
+            (unsound(), Linked::Direct, unsound_told()),
+            (
+                CommitsReading::NotAFile(NotAFile::Dir),
+                Linked::Direct,
+                CommitsCheck::Unusable(BaseUnusable::NotAFile(NotAFile::Dir)),
+            ),
+            (
+                CommitsReading::ThroughLink,
+                Linked::Direct,
+                CommitsCheck::Unusable(BaseUnusable::ThroughLink),
+            ),
+            (
+                sound(),
+                Linked::ThroughLink,
+                CommitsCheck::LedgerThroughLink,
+            ),
+        ] {
+            let (check, _) = checked(map, linked);
+            assert_eq!(check.commits, std::slice::from_ref(&told), "{told:?}");
+            assert!(!check.is_clean(), "{told:?}");
+            assert!(matches!(
+                check.declaration,
+                DeclarationCheck::Checked { .. }
+            ));
+        }
+    }
+
+    #[test]
+    fn with_no_map_a_ledger_through_a_link_is_no_problem_and_is_not_looked_at() {
+        let (check, calls) = checked(CommitsReading::Absent, Linked::ThroughLink);
+        assert!(check.commits.is_empty());
+        assert!(check.is_clean(), "{check:?}");
+        assert!(!calls.contains(&"commits.ledger_linked"), "{calls:?}");
+    }
+
+    #[test]
+    fn a_map_through_a_link_is_one_problem_and_the_ledger_is_not_looked_at() {
+        // The shape of a `.whyshelf` that is a link: both go through it.
+        let (check, calls) = checked(CommitsReading::ThroughLink, Linked::ThroughLink);
+        assert_eq!(
+            check.commits,
+            [CommitsCheck::Unusable(BaseUnusable::ThroughLink)]
+        );
+        assert!(!calls.contains(&"commits.ledger_linked"), "{calls:?}");
+    }
+
+    #[test]
+    fn a_map_the_version_control_leaves_out_is_a_part_left_out_and_every_part_is_asked() {
+        use crate::domain::shelf::sharing::{
+            Asked, IgnoreRule, LeftOut, PathFound, PathReading, Reached, SharedPart, SharingReading,
+        };
+        let app = app(vec![fr(1, "slow", &[])]);
+        app.ports().map_at(Side::After, sound());
+        let rule = IgnoreRule::new(
+            NonBlank::new(".gitignore").unwrap(),
+            std::num::NonZeroU32::new(1).unwrap(),
+            NonBlank::new("*.toml").unwrap(),
+        );
+        app.ports().share(SharingReading::Read(vec![PathReading {
+            asked: Asked::Commits(".whyshelf/commits.toml".parse().unwrap()),
+            found: PathFound::LeftOut(LeftOut::Ignored {
+                rule,
+                reached: Reached::Itself,
+            }),
+        }]));
+        let check = block_on(app.books_check()).unwrap();
+        assert!(check.commits.is_empty());
+        assert!(!check.is_clean());
+        let DeclarationCheck::Checked { sharing, .. } = &check.declaration else {
+            panic!("the declaration is sound");
+        };
+        let [one] = sharing.unshared() else {
+            panic!("{sharing:?}");
+        };
+        assert_eq!(one.part(), SharedPart::Commits);
+        assert_eq!(
+            *app.ports().sharing_parts.lock().unwrap(),
+            [SharedPart::GATE.to_vec()]
+        );
+        assert_eq!(SharedPart::GATE.len(), 3);
+    }
+
+    #[test]
+    fn a_broken_map_and_a_broken_declaration_are_both_told_the_map_read_first() {
+        let app = app(vec![fr(1, "slow", &[])]);
+        let mut twice = decls();
+        twice.push(decls().remove(0));
+        *app.ports().decls.lock().unwrap() = twice;
+        app.ports().map_at(Side::After, unsound());
+        let check = block_on(app.books_check()).unwrap();
+        assert!(matches!(
+            check.declaration,
+            DeclarationCheck::SchemaInvalid(_)
+        ));
+        assert_eq!(check.commits, [unsound_told()]);
+        assert!(!check.is_clean());
+        let calls = app.ports().commits_calls();
+        assert_eq!(calls.first(), Some(&"commits.read"), "{calls:?}");
+        assert_eq!(
+            calls.iter().filter(|call| **call == "commits.read").count(),
+            1
+        );
+        assert_eq!(app.ports().sharing_ask_count(), 0);
+    }
+
+    #[test]
+    fn a_broken_map_beside_a_sound_declaration_is_told_and_the_declaration_is_checked_as_ever() {
+        let (check, _) = checked(unsound(), Linked::Direct);
+        let DeclarationCheck::Checked { books, health, .. } = &check.declaration else {
+            panic!("the declaration is sound");
+        };
+        assert_eq!(books.len(), 2);
+        assert!(health.is_clean());
+        assert_eq!(check.commits, [unsound_told()]);
+        assert!(!check.is_clean());
+    }
 }

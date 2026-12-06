@@ -6,8 +6,10 @@ use whyshelf_core::domain::shelf::change_gate::{Part, WITHIN_KEY};
 
 use super::check::CheckFaultOut;
 use super::contrast::{
-    DeclaredOut, GapOut, LedgerOut, LinkContrastOut, LinkSideOut, ListingOut, LostRecordOut,
-    OnSidesOut, OnlyGapsOut,
+    BaseOut, CommittedOut, CommittedVerdictOut, DeclaredOut, GapOut, KeepSaidOut, LedgerOut,
+    LinkContrastOut, LinkSideOut, ListingOut, LostRecordOut, MapCommitOut, MapWritesOut,
+    NotCommitsOut, OnSidesOut, OnlyGapsOut, PathWritesOut, RecordCommitOut, RecordFileOut,
+    RecordPlaceOut, RecordWritesOut, SaidOut, UnaskedOut, UnitOut, UnitVerdictOut, UnreadWhyOut,
 };
 use super::doc::PresenceOut;
 use super::fmt::LeftAloneOut;
@@ -63,6 +65,7 @@ fn check_out(faults: Vec<CheckFaultOut>) -> BooksCheckOut {
         clean: faults.is_empty(),
         faults,
         schema_problems: Vec::new(),
+        commits_problems: Vec::new(),
         books: Vec::new(),
         health: None,
         ignored: None,
@@ -203,6 +206,7 @@ fn contrast_out(
     lost: Vec<LostRecordOut>,
     unreadable: &[&str],
     links: Vec<LinkContrastOut>,
+    committed: CommittedOut,
 ) -> ContrastOut {
     ContrastOut {
         way: "git: 3f2a91c -> HEAD".to_owned(),
@@ -219,6 +223,59 @@ fn contrast_out(
             lost,
             unreadable: strings(unreadable),
         },
+        committed,
+    }
+}
+
+/// The answer on who committed what the change wrote when the base holds no map.
+fn no_rule() -> CommittedOut {
+    CommittedOut {
+        verdict: CommittedVerdictOut::NoRule,
+        base: BaseOut::Absent,
+        units: Vec::new(),
+        unasked: Vec::new(),
+    }
+}
+
+/// A commit of a record, by `author`, which the map says `said` of.
+fn record_commit(commit: &str, author: Option<&str>, said: SaidOut) -> RecordCommitOut {
+    RecordCommitOut {
+        commit: commit.to_owned(),
+        author: author.map(str::to_owned),
+        said,
+    }
+}
+
+/// A unit that is a record, read from the one file, which `commits` wrote.
+fn record_unit(
+    verdict: UnitVerdictOut,
+    record: &str,
+    file: &str,
+    commits: Vec<RecordCommitOut>,
+) -> UnitOut {
+    UnitOut::Record {
+        verdict,
+        record: record.to_owned(),
+        kind: "approve",
+        actor: "ana".to_owned(),
+        ran_by: None,
+        docs: vec![doc("N-1")],
+        writes: RecordWritesOut::Place(RecordPlaceOut::Files),
+        files: vec![RecordFileOut {
+            file: file.to_owned(),
+            writes: PathWritesOut::Commits,
+            commits,
+        }],
+    }
+}
+
+/// An answer on who committed what the change wrote, by a sound map of the base.
+fn judged(verdict: CommittedVerdictOut, units: Vec<UnitOut>) -> CommittedOut {
+    CommittedOut {
+        verdict,
+        base: BaseOut::Rule,
+        units,
+        unasked: Vec::new(),
     }
 }
 
@@ -279,7 +336,7 @@ fn parts() -> PartsOut {
             answer: stale_out(Vec::new(), Vec::new(), Vec::new()),
         },
         ledger: PartOut::Passes {
-            answer: contrast_out("whole", Vec::new(), &[], Vec::new()),
+            answer: contrast_out("whole", Vec::new(), &[], Vec::new(), no_rule()),
         },
         within: PartOut::Skipped {
             why: SkipOut::NoneNamed,
@@ -447,14 +504,26 @@ fn each_cell_says_its_part_in_the_words_of_the_table() {
     );
 
     parts.ledger = PartOut::Fails {
-        answer: contrast_out("lost", vec![lost("r1", &["R-1"])], &[], Vec::new()),
+        answer: contrast_out(
+            "lost",
+            vec![lost("r1", &["R-1"])],
+            &[],
+            Vec::new(),
+            no_rule(),
+        ),
     };
     assert_eq!(
         part_cell(&parts, Part::Ledger),
         "does not pass: 1 record gone from the ledger"
     );
     parts.ledger = PartOut::Fails {
-        answer: contrast_out("cannot_tell", Vec::new(), &["x.json", "y.json"], Vec::new()),
+        answer: contrast_out(
+            "cannot_tell",
+            Vec::new(),
+            &["x.json", "y.json"],
+            Vec::new(),
+            no_rule(),
+        ),
     };
     assert_eq!(
         part_cell(&parts, Part::Ledger),
@@ -826,6 +895,7 @@ fn each_part_that_does_not_pass_has_its_section() {
                         after: vec![GapOut::Doc { doc: doc("R-3") }],
                     },
                 }],
+                no_rule(),
             ),
         };
         out.parts.within = PartOut::Fails {
@@ -855,6 +925,139 @@ fn each_part_that_does_not_pass_has_its_section() {
     assert!(at("### Records gone from the ledger") < at("### Reached outside"));
     assert!(at("### Reached outside") < at("### Gaps the change adds"));
     assert!(at("### Gaps the change adds") < at("### Run it again"));
+}
+
+/// The text of an answer whose ledger part does not pass, with `committed`, over a ledger
+/// that `kept` and `lost` say; and the cell of that part.
+fn ledger_text(
+    kept: &'static str,
+    lost: Vec<LostRecordOut>,
+    committed: CommittedOut,
+) -> (String, String) {
+    let out = failing(|out| {
+        out.parts.ledger = PartOut::Fails {
+            answer: contrast_out(kept, lost, &[], Vec::new(), committed),
+        };
+    });
+    let cell = part_cell(&out.parts, Part::Ledger);
+    (text(&out), cell)
+}
+
+#[test]
+fn a_refused_record_with_the_ledger_whole_names_who_committed_it_and_the_word() {
+    let ok = record_unit(
+        UnitVerdictOut::Admitted,
+        "0190a000-ok",
+        "ok.json",
+        Vec::new(),
+    );
+    let refused = record_unit(
+        UnitVerdictOut::Refused,
+        "0190a000-r2",
+        ".whyshelf/ledger/0190a000-r2.json",
+        vec![record_commit(
+            "a1b2c3d4e5f6",
+            Some("agent@example.org"),
+            SaidOut::NotItsName,
+        )],
+    );
+    let committed = judged(CommittedVerdictOut::Refused, vec![ok, refused]);
+    let (text, cell) = ledger_text("whole", Vec::new(), committed);
+    assert_eq!(
+        cell,
+        "does not pass: 1 unit refused and 0 cannot be told, of who committed what the change wrote"
+    );
+    assert!(!text.contains("0 records"), "{text}");
+    assert!(!text.contains("Records gone from the ledger"), "{text}");
+    assert!(!text.contains("judge withdraw"), "{text}");
+    assert!(!text.contains("0190a000-ok"), "{text}");
+    let expected = "### Who committed what the change wrote\n\n- `record` `0190a000-r2`: `.whyshelf/ledger/0190a000-r2.json` writes `commits`: `a1b2c3d` by `agent@example.org` (the map says `not_its_name`)\n\nWhat to do for each is in `whyshelf guide commits`.";
+    assert!(text.contains(expected), "{expected}\n---\n{text}");
+}
+
+#[test]
+fn a_unit_that_cannot_be_told_says_why_for_a_record_and_for_the_map() {
+    let record = UnitOut::Record {
+        verdict: UnitVerdictOut::CannotTell,
+        record: "0190a000-r3".to_owned(),
+        kind: "approve",
+        actor: "ana".to_owned(),
+        ran_by: None,
+        docs: vec![doc("N-1")],
+        writes: RecordWritesOut::NotCommits(NotCommitsOut::HistoryCutShort),
+        files: Vec::new(),
+    };
+    let map = UnitOut::Map {
+        verdict: UnitVerdictOut::CannotTell,
+        file: ".whyshelf/commits.toml",
+        writes: MapWritesOut::Path(PathWritesOut::NoCommit),
+        commits: Vec::new(),
+    };
+    let unreadable = UnitOut::Unreadable {
+        verdict: UnitVerdictOut::CannotTell,
+        file: ".whyshelf/ledger/x.json".to_owned(),
+        why: UnreadWhyOut::NoRecord,
+    };
+    let committed = judged(
+        CommittedVerdictOut::CannotTell,
+        vec![record, map, unreadable],
+    );
+    let (text, cell) = ledger_text("whole", Vec::new(), committed);
+    assert_eq!(
+        cell,
+        "does not pass: 0 units refused and 3 cannot be told, of who committed what the change wrote"
+    );
+    let expected = "### Who committed what the change wrote\n\n- `record` `0190a000-r3` writes `history_cut_short`\n- `map` `.whyshelf/commits.toml` writes `no_commit`\n- `unreadable` `.whyshelf/ledger/x.json` cannot be read: `no_record`\n\nWhat to do for each is in `whyshelf guide commits`.";
+    assert!(text.contains(expected), "{expected}\n---\n{text}");
+    assert!(!text.contains("Records gone from the ledger"), "{text}");
+}
+
+#[test]
+fn a_base_whose_map_cannot_be_used_says_the_word_and_lists_what_was_not_asked() {
+    let committed = CommittedOut {
+        verdict: CommittedVerdictOut::CannotTell,
+        base: BaseOut::Unusable,
+        units: Vec::new(),
+        unasked: vec![UnaskedOut::Map {
+            file: ".whyshelf/commits.toml",
+        }],
+    };
+    let (text, cell) = ledger_text("whole", Vec::new(), committed);
+    assert_eq!(
+        cell,
+        "does not pass: the map of the base is `unusable`, with 1 unit not asked about"
+    );
+    let expected = "### Who committed what the change wrote\n\n- `map` `.whyshelf/commits.toml`\n\nWhat to do for each is in `whyshelf guide commits`.";
+    assert!(text.contains(expected), "{expected}\n---\n{text}");
+    assert!(!text.contains("Records gone from the ledger"), "{text}");
+}
+
+#[test]
+fn a_lost_record_and_a_refused_record_have_both_clauses_and_both_sections() {
+    let refused = record_unit(
+        UnitVerdictOut::Refused,
+        "0190a000-r2",
+        ".whyshelf/ledger/0190a000-r2.json",
+        vec![record_commit("a1b2c3d4e5f6", None, SaidOut::NoAuthor)],
+    );
+    let map = UnitOut::Map {
+        verdict: UnitVerdictOut::Refused,
+        file: ".whyshelf/commits.toml",
+        writes: MapWritesOut::Path(PathWritesOut::Commits),
+        commits: vec![MapCommitOut {
+            commit: "b2c3d4e5f6a".to_owned(),
+            author: Some("agent@example.org".to_owned()),
+            said: KeepSaidOut::NotAKeeper,
+        }],
+    };
+    let committed = judged(CommittedVerdictOut::Refused, vec![refused, map]);
+    let (text, cell) = ledger_text("lost", vec![lost("0190a000-r1", &["R-1"])], committed);
+    assert_eq!(
+        cell,
+        "does not pass: 1 record gone from the ledger; 2 units refused and 0 cannot be told, of who committed what the change wrote"
+    );
+    let expected = "### Records gone from the ledger\n\n- `0190a000-r1` (gone), about `R-1`\n\nWithdraw a record with `judge withdraw` instead of deleting it.\n\n### Who committed what the change wrote\n\n- `record` `0190a000-r2`: `.whyshelf/ledger/0190a000-r2.json` writes `commits`: `a1b2c3d` by no author (the map says `no_author`)\n- `map` `.whyshelf/commits.toml` writes `commits`: `b2c3d4e` by `agent@example.org` (the map says `not_a_keeper`)\n\nWhat to do for each is in `whyshelf guide commits`.";
+    assert!(text.contains(expected), "{expected}\n---\n{text}");
 }
 
 #[test]

@@ -23,18 +23,25 @@ use super::fake_tests::{
     FakeShelf, aname, artifact, block_on, decls, eid, file, file_space, fr, other_space, path,
     reason, sp, sp_tested,
 };
+use super::ports::CommitsReading;
+use super::state::Side;
 use super::{
-    BooksCheck, CheckFault, Health, HealthFault, ShelfApp, UnreadableRecord, UnreadableWhy,
+    BooksCheck, CheckFault, CommitsCheck, DeclarationCheck, Health, HealthFault, ShelfApp,
+    UnreadableRecord, UnreadableWhy,
 };
+use crate::domain::shelf::commits::{BaseUnusable, CommitsUnread, CommitsUnusable};
+use crate::domain::shelf::stored::{StoredAt, StoredContent, StoredName};
 
 fn check(fake: FakeShelf) -> BooksCheck {
     block_on(ShelfApp::new(fake).books_check()).unwrap()
 }
 
 fn health(check: &BooksCheck) -> &Health {
-    match check {
-        BooksCheck::Checked { health, .. } => health,
-        BooksCheck::SchemaInvalid(problems) => panic!("the declaration is sound: {problems:?}"),
+    match &check.declaration {
+        DeclarationCheck::Checked { health, .. } => health,
+        DeclarationCheck::SchemaInvalid(problems) => {
+            panic!("the declaration is sound: {problems:?}")
+        }
     }
 }
 
@@ -140,7 +147,7 @@ fn each_problem_of_a_declaration_that_is_not_sound_is_a_fault() {
     twice.push(decls().remove(0));
     *fake.decls.lock().unwrap() = twice;
     let checked = check(fake);
-    let BooksCheck::SchemaInvalid(problems) = &checked else {
+    let DeclarationCheck::SchemaInvalid(problems) = &checked.declaration else {
         panic!("the declaration is not sound");
     };
     let faults = checked.faults();
@@ -165,7 +172,7 @@ fn a_part_the_version_control_leaves_out_is_a_fault() {
         }),
     }]));
     let checked = check(fake);
-    let BooksCheck::Checked { sharing, .. } = &checked else {
+    let DeclarationCheck::Checked { sharing, .. } = &checked.declaration else {
         panic!("the declaration is sound");
     };
     let [one] = sharing.unshared() else {
@@ -225,6 +232,7 @@ fn a_file_of_the_ledger_that_is_no_record_is_a_fault_of_the_health() {
     fake.unreadable.lock().unwrap().push(UnreadableRecord {
         file: path(".whyshelf/ledger/broken.json"),
         why: UnreadableWhy::NotText,
+        stored: StoredAt::ThroughLink,
     });
     one_health_fault(&check(fake), |f| {
         matches!(f, HealthFault::UnreadableRecord(_))
@@ -286,6 +294,55 @@ fn a_listing_not_whole_and_a_selection_of_nothing_are_faults_of_an_error_cover_o
         assert!(warned.faults().is_empty(), "{problem:?}");
         assert!(warned.is_clean());
     }
+}
+
+/// A map of who commits under which name that is not text, at the side after.
+fn unreadable_map(fake: &FakeShelf) {
+    fake.map_at(
+        Side::After,
+        CommitsReading::Read {
+            decl: Err(CommitsUnread::NotText),
+            stored: StoredContent::Named(StoredName::from_validated("m1".to_owned())),
+        },
+    );
+}
+
+fn unusable_not_text() -> CommitsCheck {
+    CommitsCheck::Unusable(BaseUnusable::Unusable(CommitsUnusable::NotRead(
+        CommitsUnread::NotText,
+    )))
+}
+
+#[test]
+fn a_problem_of_the_map_of_committers_is_a_fault() {
+    let fake = FakeShelf::new().with_files(vec![fr(1, "slow", &[])]);
+    unreadable_map(&fake);
+    let checked = check(fake);
+    assert_eq!(checked.commits, [unusable_not_text()]);
+    assert_eq!(checked.faults(), [CheckFault::Commits(&checked.commits[0])]);
+    assert!(!checked.is_clean());
+}
+
+#[test]
+fn a_problem_of_the_map_and_a_declaration_that_is_not_sound_are_both_faults_the_map_first() {
+    let fake = FakeShelf::new().with_files(vec![fr(1, "slow", &[])]);
+    let mut twice = decls();
+    twice.push(decls().remove(0));
+    *fake.decls.lock().unwrap() = twice;
+    unreadable_map(&fake);
+    let checked = check(fake);
+    let DeclarationCheck::SchemaInvalid(problems) = &checked.declaration else {
+        panic!("the declaration is not sound");
+    };
+    let faults = checked.faults();
+    assert_eq!(faults.len(), 1 + problems.len());
+    assert_eq!(faults[0], CheckFault::Commits(&checked.commits[0]));
+    assert!(
+        faults[1..]
+            .iter()
+            .all(|f| matches!(f, CheckFault::Schema(_)))
+    );
+    assert!(!checked.is_clean());
 }
 
 #[test]

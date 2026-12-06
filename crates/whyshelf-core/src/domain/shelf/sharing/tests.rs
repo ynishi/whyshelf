@@ -294,7 +294,33 @@ fn the_declaration_comes_before_the_ledger() {
     ]);
     let parts: Vec<SharedPart> = check.unshared().iter().map(Unshared::part).collect();
     assert_eq!(parts, [SharedPart::Declaration, SharedPart::Ledger]);
+    assert_eq!(parts, SharedPart::GATE[..2]);
+}
+
+#[test]
+fn an_ignored_map_of_committers_is_one_unshared_after_the_declaration_and_the_ledger() {
+    let toml = rule(".gitignore", 2, "*.toml");
+    let whyshelf = rule(".gitignore", 1, ".whyshelf/ledger/");
+    let commits = Asked::Commits(path(".whyshelf/commits.toml"));
+    // Read with the map first.
+    let check = check(vec![
+        ignored(commits.clone(), &toml, Reached::Itself),
+        ignored(new_records(), &whyshelf, Reached::Itself),
+        ignored(declaration(), &toml, Reached::Itself),
+    ]);
+    let parts: Vec<SharedPart> = check.unshared().iter().map(Unshared::part).collect();
     assert_eq!(parts, SharedPart::GATE);
+    let one = &check.unshared()[2];
+    assert_eq!(one.part(), SharedPart::Commits);
+    assert_eq!(one.reason(), &Reason::Rule(toml));
+    let asked: Vec<_> = one.asked().iter().cloned().collect();
+    assert_eq!(asked, [(commits.clone(), Reached::Itself)]);
+    assert_eq!(commits.part(), SharedPart::Commits);
+    assert_eq!(commits.path(), &path(".whyshelf/commits.toml"));
+    assert_eq!(
+        one.to_string(),
+        "the map of committers .whyshelf/commits.toml is left out of version control by the rule `*.toml` (.gitignore line 2), so a clone has no rule of who commits under which name and its gate asks nothing of who wrote a record: change the rule so that it leaves the file in, and commit the file"
+    );
 }
 
 #[test]

@@ -1170,7 +1170,8 @@
 //!
 //! There is no authentication: the rule is about the name a record writes, taken
 //! as declared (`--actor`, `WHYSHELF_ACTOR`, Git's `user.name`), as its time is; who
-//! ran the command (`ran_by`) is read by no rule. It
+//! ran the command (`ran_by`) is read by none of these rules (the map of committers,
+//! below, reads it). It
 //! checks the ledger against what contributors agreed, and stops no one who writes
 //! another name. `judge` refuses a record whose name the rule does not admit, exit 1,
 //! and writes nothing; `judge approve --stale` and `--pending` leave such a document
@@ -1212,6 +1213,48 @@
 //! holds the hash, is refused a second declaration of it (`judge same`, exit 2: that
 //! name already declared the edit, and it awaits another name): one name counts once. The names
 //! are as declared as every name is: one person who writes two names is two names.
+//!
+//! What a name is worth can be tied to who committed it. From a base that holds
+//! `.whyshelf/commits.toml`, a map of who commits under which name, a file a change adds
+//! to the ledger, and a change of `commits.toml` itself, pass the gate only if an
+//! identity the base's `commits.toml` lets write it committed it; what cannot be told to
+//! have been written so does not pass. The identity is the email of a commit's author,
+//! which whoever commits can write, so the map protects a project where an agent
+//! commits under its own Git identity and the host requires the review of a code owner
+//! for every change under `.whyshelf/`, which alone keeps the first `commits.toml` and
+//! the ledger before it. An agent that commits under a person's own Git settings is, to
+//! Git, that person, and the rule does not stop it until signatures are read. The map
+//! stands by itself and reads nothing of `books.toml`:
+//!
+//! ```toml
+//! keepers = ["ana"]                 # identities (by id) whose commits may change this file
+//!
+//! [[identity]]
+//! id = "ana"
+//! emails = ["ana@example.org"]      # compared without regard to ASCII case
+//! names = ["ana"]                   # the actor names it writes as itself
+//!
+//! [[identity]]
+//! id = "agent"
+//! emails = ["agent@example.org"]
+//! names = ["coder"]
+//! ran_for = { names = ["ana"], kinds = ["same"] }
+//!                                   # records of these kinds for these actors, itself in ran_by
+//! ```
+//!
+//! A record is admitted when every commit between the base and the change that touched
+//! its file is by an identity that writes its actor as itself, or that writes it for the
+//! actor (the record's `ran_by` one of its names, the actor and the kind in its
+//! `ran_for`); a change of the map, when every such commit is by a keeper; an email no
+//! identity has is refused. The base's map judges the change, so a change cannot loosen
+//! the rule that judges it: a keeper first lands the identity of a new person, or a new
+//! email, and the record's change runs after it. The rule is the base's alone, and it
+//! reads no time. `contrast` answers it in `committed`, and so does the part `ledger` of
+//! `gate`. `check` fails while `commits.toml` cannot be read, is no file, or goes, or
+//! the ledger goes, through a symbolic link, and while version control leaves it out of
+//! a clone. `guide commits` says what the map protects and what to do when it fails;
+//! the rules are on the pages of `whyshelf_core::domain::shelf::commits` and
+//! `whyshelf_core::domain::shelf::committed`.
 //!
 //! ## Working from several branches
 //!
@@ -1262,7 +1305,8 @@
 //! `gate` answers, for one change, what a pull request is held to, in one JSON answer
 //! and in words. Its parts, in their order, are `check` (`check`), `form` (`fmt
 //! --check`), `approvals` (`stale`), `ledger` (whether the ledger before is kept whole
-//! after, as `contrast` answers it) and `within` (whether the change stays inside the
+//! after, and who committed what the change wrote, as `contrast` answers it and passes
+//! by its `--exit-code`) and `within` (whether the change stays inside the
 //! documents it is meant for, as `impact --within` answers it): the words of the
 //! library's one list of them, [`for_each_part!`](crate::for_each_part!). Each part
 //! answers as its own command does, and passes by that command's rule; the gate passes
@@ -1446,9 +1490,15 @@
 //!                             all three keys are always there, empty when nothing
 //!                             applies. A record the change adds is no loss. The rule is
 //!                             on the page of `whyshelf_core::domain::shelf::kept`, the
-//!                             one place it is stated. The exit is 0 whenever it
-//!                             answers, whatever differs; with --exit-code, exit 1
-//!                             unless `ledger.kept` is `whole`. A side with no
+//!                             one place it is stated. `committed` says whether who
+//!                             committed what the change wrote may write it, by the
+//!                             `.whyshelf/commits.toml` of the side before (see "Who
+//!                             may decide"; its rule is on the page of
+//!                             `whyshelf_core::domain::shelf::committed`). The exit is 0
+//!                             whenever it answers, whatever differs; with --exit-code,
+//!                             exit 1 unless the gate of contrast passes: `ledger.kept`
+//!                             is `whole` and `committed.verdict` is `no_rule` or
+//!                             `admitted`. A side with no
 //!                             declaration has its ledger read all the same, and one
 //!                             that cannot be read is exit 3. It compares the ends as
 //!                             given: for what a branch changed since it left another,
@@ -1458,7 +1508,9 @@
 //!                             the gate on a change in one answer (see "The gate on a
 //!                             change"): `check`, `fmt --check` and `stale` on the work
 //!                             tree, and, with a base, whether the ledger before is kept
-//!                             whole after and, when the change names the documents it is
+//!                             whole after and who committed what the change wrote (the
+//!                             part `ledger`, as `contrast` answers it, `committed`
+//!                             among it) and, when the change names the documents it is
 //!                             meant for (`--within`, else the trailers `Whyshelf-Within:`
 //!                             of its commits), whether it stays inside them; each part
 //!                             answers as its own command does, and `text` says the whole
@@ -1575,7 +1627,9 @@
 //!                             `before-change`, `after-change` (what each command that can
 //!                             settle an origin does, and what it costs later), `wide`,
 //!                             `tests` (test functions under `cases`, files under `tests`, and
-//!                             how a shelf moves from the second to the first) and `project`
+//!                             how a shelf moves from the second to the first), `commits`
+//!                             (who may commit a record under which name, as the gate
+//!                             checks it: `.whyshelf/commits.toml`) and `project`
 //!                             (a section for a project's own guide for contributors); it
 //!                             reads nothing of the project and writes nothing
 //! ```
@@ -1958,10 +2012,32 @@
 //! own command, in the order of the parts. Its own arguments that are wrong, and an end
 //! that cannot be opened, are answered as for every command, with no `text`.
 //!
+//! `contrast` answers `committed` (and so does the part `ledger` of `gate`), whose four
+//! keys are always there: `{"verdict", "base", "units", "unasked"}` (see "Who may
+//! decide"). `verdict` is `no_rule`, `admitted`, `refused` or `cannot_tell`; `base` is
+//! the map of the side before: `absent`, `rule`, or why it cannot be used, `unusable`,
+//! `not_a_file` or `through_link`. For `rule`, `units` lists each unit the change wrote,
+//! by `unit`, each with its `verdict` (`admitted`, `refused` or `cannot_tell`):
+//! `{"unit": "record", "verdict", "record", "kind", "actor", "ran_by", "docs",
+//! "writes", "files"}`, `ran_by` null when the actor ran the command, `writes` `files`
+//! (each of `files` `{"file", "writes", "commits"}`), `unplaced` (read from no path of
+//! the project), `not_yet_committed` (`--index`), `directories`, `history_cut_short`
+//! (a shallow clone) or `ends_not_in_line` (the end before is not before the end
+//! after); `{"unit": "unreadable", "verdict", "file", "why"}`, `why` `newer_record` or
+//! `no_record`; and `{"unit": "map", "verdict", "file", "writes", "commits"}`, `writes`
+//! one of a file's or one of the four words of what cannot be told at all. A file's
+//! `writes` is `commits`, `no_commit` (no commit between the ends wrote what the end
+//! after holds there, as the resolution of a merge), `through_link` or `not_a_file`;
+//! each of its `commits` is `{"commit", "author", "said"}`, `author` the email as
+//! recorded, null when the commit names none that can be read, and `said` what the map
+//! says of the commit, one word, which `schema` lists. For a base that cannot be used,
+//! `unasked` lists the same units without verdicts or commits (`{"unit": "map",
+//! "file"}` for the map). The words are the library's, copied.
+//!
 //! | status | meaning |
 //! |---|---|
 //! | 0 | the answer was given |
-//! | 1 | `check` found something wrong (a book whose directory is not there or is no directory, a link of a document that counts that cannot be followed, or Git leaves out the declaration or the ledger, among the rest), `gate` found a part that does not pass or a fault of the change (when every part answered), `map`, `cover` or `unlinked` was given a declaration that cannot be used, `stale --exit-code` found an approval that does not hold or one that stands on a name that cannot be told now, the gate of `impact --within --exit-code` did not pass (its rule is on the page of `whyshelf_core::domain::shelf::within`), `contrast --exit-code` found the ledger before not kept whole after (a record gone or rewritten, or a file of the ledger that cannot be read: the rule is on the page of `whyshelf_core::domain::shelf::kept`), `fmt --check` found a file not in the form (one it would write, or one it would leave alone), or a rule of the model refused the judgement (nothing was written; for `judge same`, a document that is not valid, an edit pinned under a link that no longer writes the name or by a document that is not valid, or a pinned hash with nothing behind it now or that cannot be told now; for `judge moved`, something still at the old name, nothing at the new one, or a name that cannot be told now (with `--prefix`, any name under the prefix of that kind, each listed in `refused`, and a name an adapter gave no answer for); for `judge exempt`, a document whose file is invalid, or an artifact when the names its link's selection takes cannot all be listed; a document no file carries is a reference that names no document, exit 2, even when an exemption of it stands; for `rekey`, files that could not be read and may write the key or link to it, a file whose identity cannot be told, a file `fmt` would leave alone, or files that would not read as planned, a file changed since the first reading among them, each listed in `problems`) |
+//! | 1 | `check` found something wrong (a book whose directory is not there or is no directory, a link of a document that counts that cannot be followed, or Git leaves out the declaration or the ledger, or `.whyshelf/commits.toml` cannot be used or is left out, among the rest), `gate` found a part that does not pass or a fault of the change (when every part answered), `map`, `cover` or `unlinked` was given a declaration that cannot be used, `stale --exit-code` found an approval that does not hold or one that stands on a name that cannot be told now, the gate of `impact --within --exit-code` did not pass (its rule is on the page of `whyshelf_core::domain::shelf::within`), `contrast --exit-code` found the ledger before not kept whole after (a record gone or rewritten, or a file of the ledger that cannot be read: the rule is on the page of `whyshelf_core::domain::shelf::kept`), or `committed` that does not pass (`refused` or `cannot_tell`: the rule is on the page of `whyshelf_core::domain::shelf::committed`), `fmt --check` found a file not in the form (one it would write, or one it would leave alone), or a rule of the model refused the judgement (nothing was written; for `judge same`, a document that is not valid, an edit pinned under a link that no longer writes the name or by a document that is not valid, or a pinned hash with nothing behind it now or that cannot be told now; for `judge moved`, something still at the old name, nothing at the new one, or a name that cannot be told now (with `--prefix`, any name under the prefix of that kind, each listed in `refused`, and a name an adapter gave no answer for); for `judge exempt`, a document whose file is invalid, or an artifact when the names its link's selection takes cannot all be listed; a document no file carries is a reference that names no document, exit 2, even when an exemption of it stands; for `rekey`, files that could not be read and may write the key or link to it, a file whose identity cannot be told, a file `fmt` would leave alone, or files that would not read as planned, a file changed since the first reading among them, each listed in `problems`) |
 //! | 2 | the request is wrong: for `gate`, a part that could not answer for a wrong request (a reference of `--within` that names no document), when none failed its run, a `--within` with no reference or a word that is no reference, or `--within` with no base; for every command that reads the ledger, a pin made under a version of whyshelf's interpretation newer than this whyshelf knows, and for every `judge`, a record of the ledger of a newer form than it reads (install a newer whyshelf; see "Compatibility"); bad arguments, a reference that names nothing, more than one document, an unknown book (in a reference, `unlinked --book` or `status --book`) or a key its grammar refuses, a `status` filter that is no request (a `--standing` that is no standing, a `--readers` that is no count of readers, a `--where` with no `=` or with an empty value, a field no book declares, a value no book that declares the field reads, a field asked with `--where` or `--with` and with `--without`, or a `--without` of a field that every book declaring it requires, of the books asked when any are and one of them declares it), an `fmt --drop` with an empty name, with `id` or `key`, or with a name every book declares, a declaration that cannot be used, `get --approved` / `diff` of a document no approval stands about, a `--successor` that does not take the place of the document deprecated, for `new` a key that is taken, a book of slugs with no `--key`, entries the book refuses, a file already at the path, or a path the range of the book does not take (`include`, `exclude`), for `init` anything at the declaration's path, another file's of the template or a document's, a file that already writes a key the template gives, a declaration template that is not sound, or a file that came to be at a path between the look and the write, for `judge same` a name no valid document links (one only a document not valid links, or whose link dropped it, among them) or one linked in two spaces, a `--from` hash nothing pinned, several earlier hashes and none named, a pin whose comparison changed or whose hash was made under an older version of whyshelf's interpretation, nothing to declare (no pin of the name holds a hash, whatever is there now), or an edit the actor already declared, which awaits another name, for `judge moved` two names that are one, an old name no pin of an approval that stands is read as now (one only a link writes, or one already moved away), or pins read as it in two spaces (with `--prefix`, two prefixes that are one, a prefix no pinned name of any space is under, or only names no space can write under the new prefix, each listed in `refused`), for `judge exempt` a `--from` that is no `<book>.<link>` or no covering link into the document's book (not declared, declared with no cover, or into another book), a document the link reaches now or one decided against (an exemption unneeded at once), or a document an exemption already exempts from it (with `--artifact`: a `--from` that is no link to artifacts with a `cover`, a name its selection does not take now, or one a document reaches or already exempt, and, with `--artifact` together with document references, bad arguments), for `cover` a `--link` that is no covering link to artifacts, for `judge withdraw` an id that is no decision or declaration, or one already withdrawn, and for `rekey` a document no file carries or that is not one file with an identity and a key that read, a new key that is taken or that the book refuses, a book with no next key, a new file the range of the book does not take, a word for a document that writes no key in a link or two words for one, a document that writes the old key in a link and that no approval and no word decides, or whose word is against its approval (every one is listed in `problems`), a file already at the new file, or a file that is no longer what was read when it is written over (one changed before, between the two readings, is exit 1) |
 //! | 3 | the run failed: for `gate`, a part that could not answer because its run failed (the trailers of the change that cannot be read among them); no declaration of the books is there (for `impact`, at either end; `contrast` tells it as that side's answer, though the ledger of such a side is read, and a ledger that cannot be read is exit 3), a file could not be read, written or put on disk (for `new`, `init` and `rekey`, part way too: the files written, or for `rekey` those not put back, are listed), a template `init` ships cannot be read, or Git is there and cannot read the repository (`check`, `init` and `judge approve`, which write nothing then) or, for `judge approve`, cannot read a HEAD that was born (a broken or unreadable branch ref) |
 //!
@@ -2016,7 +2092,8 @@
 //!
 //! `check` answers `faults`: each thing that keeps `clean` false, one entry each,
 //! empty exactly when `clean` is true, each with a `kind` and a sentence (`detail`), and
-//! a field beside them for the kinds that have one: `schema`, `left_out` (the fields of
+//! a field beside them for the kinds that have one: `schema`, `commits` (`file`; an
+//! entry of `commits_problems`, its sentences joined by `; `), `left_out` (the fields of
 //! its entry of `ignored.faults`: `why`, `part`, `asked`, `rule` or `link`), `book_dir`
 //! (`book`, `dir`, as in `health.book_dirs`), `invalid` (`file`, `problems` as in
 //! `health.invalid`, and `keys`, each `book:KEY` a problem names as written by another
@@ -2028,6 +2105,16 @@
 //! ([`BooksCheck::faults`](app::shelf::BooksCheck::faults)); the sentence of an
 //! unresolved link, a listing not whole and a selection that takes nothing is the line
 //! `check` writes on stderr for one of strength `warn`, after `warning: `.
+//!
+//! `check` answers `commits_problems`: what is wrong with `.whyshelf/commits.toml` (see
+//! "Who may decide"), read before the declaration and apart from it, so told whether
+//! the declaration can be used or not; empty when the project has no map. Each is
+//! `{"kind", "file", "details"}`: `kind` `unusable` (it cannot be read, or is not a
+//! sound map: `details` has a sentence for each problem), `not_a_file`, `through_link`
+//! (it, or a directory above it, is a symbolic link; said once, whatever else goes
+//! through that link) or `ledger_through_link` (the ledger's directory goes through a
+//! symbolic link while the map is there, `file` `.whyshelf/ledger`). Each makes `clean`
+//! false (exit 1).
 //!
 //! `check` answers `clean` (whether it exits 0) beside what it found; each of its
 //! `books` is `{"name", "dir", "valid", "invalid", "skipped", "skipped_files"}`; its
@@ -2077,21 +2164,24 @@
 //! `new` lists each `unresolved_links` entry with its `means`. The answer's version stays
 //! 1: fields and words are only added.
 //!
-//! `check` also answers `ignored`: whether Git leaves out of a clone the declaration or
-//! the ledger, which a clone needs to check as this tree does, as `{"state", "faults"}`
+//! `check` also answers `ignored`: whether Git leaves out of a clone the declaration,
+//! the ledger or, when the tree holds one, `.whyshelf/commits.toml` (without it a
+//! clone's gate asks nothing of who committed a record), which a clone needs to check
+//! as this tree does, as `{"state", "faults"}`
 //! (null when the declaration cannot be used). `state` is `asked`, or why nothing was
 //! asked, which is clean: `not_a_repository` (the project is in no Git repository) or
 //! `no_git` (no `git` can be run here; `check` says so in a `note:` line on stderr).
 //! Each entry of `faults` is one reason one part is left out, the declaration's first,
-//! as `{"part", "why", "asked", "rule" or "link", "detail"}`: `part` `declaration` or
-//! `ledger`; `why` `ignored` (a rule of Git, with `rule`: `{"file", "line",
+//! as `{"part", "why", "asked", "rule" or "link", "detail"}`: `part` `declaration`,
+//! `ledger` or `commits`; `why` `ignored` (a rule of Git, with `rule`: `{"file", "line",
 //! "pattern"}`) or `beyond_link` (a symbolic link on the way, with `link`: `{"path",
 //! "leads"}`, `leads` `outside` for a link out of the project or `nowhere` for one that
 //! is broken or cannot be followed), the field of the other being absent; `asked` each
 //! path the reason leaves out, in the order asked, as `{"kind", "path", "at"}`, `kind`
 //! `declaration` (its file), `new_records` (the ledger's directory, as the place the
-//! records `judge` writes go) or `record` (a record there that is not committed, or
-//! one that is a symbolic link, committed or not), and
+//! records `judge` writes go), `record` (a record there that is not committed, or
+//! one that is a symbolic link, committed or not) or `commits` (the file of the map of
+//! committers), and
 //! `at`, only where a rule met the path past a symbolic link inside the project, the
 //! path it met (where the link led, or the link itself); and `detail` the sentence,
 //! which names the path, the rule and the mend. A link that stays inside the project
@@ -2373,6 +2463,13 @@
 //! so in a release after one that knows the key. A release that raises any version is
 //! a minor one, and the changelog says which, under "Interpretations".
 //!
+//! `.whyshelf/commits.toml` is a file a whyshelf before it does not know and does not
+//! read: the gate of such a whyshelf asks nothing of who committed a record, and its
+//! `check` says nothing of the map, so a project that declares one runs a whyshelf that
+//! reads it in its CI. `check`'s `commits_problems`, its fault `commits`, the part and
+//! the kind `commits` of `ignored`, and `contrast`'s `committed` are new keys and words
+//! of the answers; their version stays 1.
+//!
 //! ## For implementers of the ports
 //!
 //! `ShelfRead` has a port more, `type Moves: MoveSource` with `fn moves()`, which
@@ -2405,6 +2502,23 @@
 //! answer. An adapter says only what the tree holds; the shelf makes the faults of it. A type
 //! of your own that implements `DocSource` does not build until it takes the new
 //! arguments and answers: a breaking change of the library, before 1.0.
+//!
+//! The map of committers (see "Who may decide") needs ports more. `ShelfCommits`
+//! (beside `ShelfRead`) has `type Commits: CommitsRead` with `fn commits()`, which reads
+//! `.whyshelf/commits.toml` at a side through the state, links told (`CommitsReading`:
+//! absent, through a link, no file, or what the file reads as with the identity of its
+//! content as that end keeps it), and whether the ledger's directory goes through a link
+//! (`ledger_linked`, `Linked`); and `type Writers: ChangeWriters` with `fn writers()`,
+//! which answers, for the asks the rule makes, who wrote each path between the two ends
+//! (`ChangeCommits`), its answers made from the asks alone. `LedgerContents` has
+//! `files` (the files each record was read from, `RecordFiles`), and `UnreadableRecord`
+//! has `stored` (the identity of the content of a file that cannot be read). `contrast`
+//! asks `ShelfCommits`, and so does `books_check`, which is now over
+//! `ShelfSharing + ShelfCommits`. `BooksCheck` is now a struct of the problems of the map
+//! (`commits`, `CommitsCheck`) and the declaration's part (`declaration`), and what was
+//! the enum `BooksCheck` is `DeclarationCheck`, with the same variants and fields. A type
+//! of your own that implements these traits, or code that matches `BooksCheck`, does not
+//! build until it is changed: a breaking change of the library, before 1.0.
 //!
 //! ## Not yet in books
 //!

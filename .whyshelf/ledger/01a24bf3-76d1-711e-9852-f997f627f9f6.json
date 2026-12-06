@@ -1,0 +1,33 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796570564879,
+  "expires": null,
+  "frame": [
+    {
+      "address": "b5da45a2ee4ef619d931a13cf331fd05bc789856",
+      "hash": "sha256:305535c364b3a7ec7a3fc8a75f4c9fe5374c83a7abfec5f7b1c0cb980c978890",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "56"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a24bbb-6350-7465-81bf-e2eb1f1d761c"
+    }
+  ],
+  "id": "01a24bf3-76d1-711e-9852-f997f627f9f6",
+  "kind": "decision",
+  "reason": "After the independent design review and code review of #269 and the run of the tests: these documents say the map of committers, the verdict of who committed what a change wrote, and the guide topic commits; the tests the verifications name pass",
+  "revision": "2ff940231d594b7a7ae94f9bfc4d60abbb677a1e",
+  "seen": "sha256:d45d2f47f24bb0dfb787ac0c9432a2f160f6f2aa3b99b77a37e1cdc868b31f6b",
+  "seen_address": "640a924b1ee9f00df2c3e739c72c25a207a027f9",
+  "subject": "01a24bbb-6350-7465-81bf-e2ed85e95b80",
+  "v": 1,
+  "verb": "approve"
+}

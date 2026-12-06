@@ -1,0 +1,49 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "448364bc82b60a8f4e70a78b581aafd4acaaba43",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:0c22346cd9e96311e75c4ff1aac79021c3d69bc32b13d161479e1e46246d3906",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init/tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796570454436,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ea7e30bbcaf50649554c683c3db697dde11fa469",
+      "hash": "sha256:931ff81615e13c74975c5c62073c3aa2688bf107cb3a557b4d4890d039806b59",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "66"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1cb06-d455-710f-8a4e-5bd7fa7cd3c8"
+    }
+  ],
+  "id": "01a24bf2-5890-72ba-b2e7-774c40bb72b9",
+  "kind": "decision",
+  "reason": "The change of #269 adds the map of committers and the committed verdict beside what these documents pin, and adds a sentence that points to DEC-138 to the documents it touches; what each document says holds as before, and the tests they name pass",
+  "revision": "2ff940231d594b7a7ae94f9bfc4d60abbb677a1e",
+  "seen": "sha256:3ad3ff6fc692c644b038eeed4016e8ca8150ff1e7cd627fafe8357231c765ed1",
+  "seen_address": "ed2ee8c976bb2762ba253e03db6e8bbcc13323eb",
+  "subject": "01a1cb06-d737-7530-9290-115fa03aad66",
+  "v": 1,
+  "verb": "approve"
+}

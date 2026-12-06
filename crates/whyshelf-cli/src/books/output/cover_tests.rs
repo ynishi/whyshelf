@@ -5,7 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::num::NonZeroU32;
 
 use serde_json::{Value, json};
-use whyshelf_core::app::shelf::{ArtifactCoverLists, BooksCheck, Health, Names, Uncovered};
+use whyshelf_core::app::shelf::{
+    ArtifactCoverLists, BooksCheck, DeclarationCheck, Health, Names, Uncovered,
+};
 use whyshelf_core::domain::id::{DocId, EntityId};
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec};
 use whyshelf_core::domain::shelf::artifact::{
@@ -156,32 +158,35 @@ fn assessed(severity: CoverSeverity) -> CoverAssessment {
 }
 
 fn check_with(severity: CoverSeverity) -> BooksCheck {
-    BooksCheck::Checked {
-        books: Vec::new(),
-        health: Health::default(),
-        notice: whyshelf_core::domain::shelf::store::StoreNotice::Quiet,
-        unresolved: Vec::new(),
-        uncovered: vec![Uncovered {
-            doc: docid(2),
-            key: None,
-            book: book("spec"),
-            link: link("grounds"),
-            severity,
-        }],
-        absent: Vec::new(),
-        unknown: Vec::new(),
-        moved: Vec::new(),
-        exempt: Vec::new(),
-        unneeded: Vec::new(),
-        repeated: Vec::new(),
-        awaiting: Vec::new(),
-        same_meaning_short: Vec::new(),
-        reinterpretable: 0,
-        collisions: Vec::new(),
-        cover: assessed(severity),
-        artifacts: Default::default(),
-        names: Default::default(),
-        sharing: SharingCheck::Asked(Vec::new()),
+    BooksCheck {
+        commits: Vec::new(),
+        declaration: DeclarationCheck::Checked {
+            books: Vec::new(),
+            health: Health::default(),
+            notice: whyshelf_core::domain::shelf::store::StoreNotice::Quiet,
+            unresolved: Vec::new(),
+            uncovered: vec![Uncovered {
+                doc: docid(2),
+                key: None,
+                book: book("spec"),
+                link: link("grounds"),
+                severity,
+            }],
+            absent: Vec::new(),
+            unknown: Vec::new(),
+            moved: Vec::new(),
+            exempt: Vec::new(),
+            unneeded: Vec::new(),
+            repeated: Vec::new(),
+            awaiting: Vec::new(),
+            same_meaning_short: Vec::new(),
+            reinterpretable: 0,
+            collisions: Vec::new(),
+            cover: assessed(severity),
+            artifacts: Default::default(),
+            names: Default::default(),
+            sharing: SharingCheck::Asked(Vec::new()),
+        },
     }
 }
 
@@ -241,7 +246,11 @@ fn a_declaration_that_cannot_be_used_is_a_fault_of_kind_schema() {
     use whyshelf_core::domain::nonempty::NonEmptyVec;
     use whyshelf_core::domain::shelf::schema::SchemaProblem;
     let problems = NonEmptyVec::from_vec(vec![SchemaProblem::ReservedBookName]).unwrap();
-    let out = serde_json::to_value(books_check(&BooksCheck::SchemaInvalid(problems))).unwrap();
+    let out = serde_json::to_value(books_check(&BooksCheck {
+        commits: Vec::new(),
+        declaration: DeclarationCheck::SchemaInvalid(problems),
+    }))
+    .unwrap();
     let faults = out["faults"].as_array().unwrap();
     assert_eq!(faults.len(), 1, "{out}");
     assert_eq!(faults[0]["kind"], "schema");
@@ -256,7 +265,8 @@ fn a_declaration_that_cannot_be_used_is_a_fault_of_kind_schema() {
 #[test]
 fn a_file_of_the_ledger_that_is_no_record_is_a_fault_with_its_file() {
     use whyshelf_core::app::shelf::ports::{UnreadableRecord, UnreadableWhy};
-    let BooksCheck::Checked {
+    use whyshelf_core::domain::shelf::stored::StoredAt;
+    let DeclarationCheck::Checked {
         books,
         notice,
         unresolved,
@@ -276,36 +286,40 @@ fn a_file_of_the_ledger_that_is_no_record_is_a_fault_with_its_file() {
         names,
         sharing,
         ..
-    } = check_with(CoverSeverity::Warn)
+    } = check_with(CoverSeverity::Warn).declaration
     else {
         unreachable!("a checked shelf")
     };
-    let check = BooksCheck::Checked {
-        books,
-        health: Health {
-            unreadable_records: vec![UnreadableRecord {
-                file: ".whyshelf/ledger/x.json".parse().unwrap(),
-                why: UnreadableWhy::NotText,
-            }],
-            ..Health::default()
+    let check = BooksCheck {
+        commits: Vec::new(),
+        declaration: DeclarationCheck::Checked {
+            books,
+            health: Health {
+                unreadable_records: vec![UnreadableRecord {
+                    file: ".whyshelf/ledger/x.json".parse().unwrap(),
+                    why: UnreadableWhy::NotText,
+                    stored: StoredAt::ThroughLink,
+                }],
+                ..Health::default()
+            },
+            notice,
+            unresolved,
+            uncovered,
+            absent,
+            unknown,
+            moved,
+            exempt,
+            unneeded,
+            repeated,
+            awaiting,
+            same_meaning_short,
+            reinterpretable,
+            collisions,
+            cover,
+            artifacts,
+            names,
+            sharing,
         },
-        notice,
-        unresolved,
-        uncovered,
-        absent,
-        unknown,
-        moved,
-        exempt,
-        unneeded,
-        repeated,
-        awaiting,
-        same_meaning_short,
-        reinterpretable,
-        collisions,
-        cover,
-        artifacts,
-        names,
-        sharing,
     };
     let out = serde_json::to_value(books_check(&check)).unwrap();
     assert_eq!(out["clean"], false);
@@ -327,26 +341,29 @@ fn checked(
     sharing: SharingCheck,
     cover: CoverAssessment,
 ) -> BooksCheck {
-    BooksCheck::Checked {
-        books: Vec::new(),
-        health,
-        notice: whyshelf_core::domain::shelf::store::StoreNotice::Quiet,
-        unresolved,
-        uncovered: Vec::new(),
-        absent: Vec::new(),
-        unknown: Vec::new(),
-        moved: Vec::new(),
-        exempt: Vec::new(),
-        unneeded: Vec::new(),
-        repeated: Vec::new(),
-        awaiting: Vec::new(),
-        same_meaning_short: Vec::new(),
-        reinterpretable: 0,
-        collisions: Vec::new(),
-        cover,
-        artifacts: Default::default(),
-        names: Default::default(),
-        sharing,
+    BooksCheck {
+        commits: Vec::new(),
+        declaration: DeclarationCheck::Checked {
+            books: Vec::new(),
+            health,
+            notice: whyshelf_core::domain::shelf::store::StoreNotice::Quiet,
+            unresolved,
+            uncovered: Vec::new(),
+            absent: Vec::new(),
+            unknown: Vec::new(),
+            moved: Vec::new(),
+            exempt: Vec::new(),
+            unneeded: Vec::new(),
+            repeated: Vec::new(),
+            awaiting: Vec::new(),
+            same_meaning_short: Vec::new(),
+            reinterpretable: 0,
+            collisions: Vec::new(),
+            cover,
+            artifacts: Default::default(),
+            names: Default::default(),
+            sharing,
+        },
     }
 }
 

@@ -90,6 +90,7 @@ impl Isolated {
             git,
             rel(".whyshelf/books.toml"),
             rel(".whyshelf/ledger"),
+            rel(".whyshelf/commits.toml"),
         )
     }
 
@@ -1094,4 +1095,60 @@ async fn a_large_fed_input_does_not_block() {
         let rule = rule.as_ref().unwrap();
         assert_eq!(rule.pattern().as_str(), "*.json");
     }
+}
+
+// The map of who commits under which name.
+
+fn commits() -> Asked {
+    Asked::Commits(rel(".whyshelf/commits.toml"))
+}
+
+#[tokio::test]
+async fn an_untracked_map_a_rule_leaves_out_is_left_out_with_its_rule() {
+    if !git_runs().await {
+        return;
+    }
+    let iso = isolated_git().await;
+    iso.init().await;
+    iso.write(".whyshelf/commits.toml", "keepers = []\n").await;
+    iso.write(".gitignore", "*.toml\n").await;
+    let readings = read(&iso.sharing()).await;
+    assert_eq!(asks(&readings), [declaration(), new_records(), commits()]);
+    assert_eq!(
+        rule_of(found(&readings, &commits())),
+        (
+            ".gitignore".to_owned(),
+            1,
+            "*.toml".to_owned(),
+            Reached::Itself
+        )
+    );
+}
+
+#[tokio::test]
+async fn a_tracked_map_is_kept_whatever_the_rule() {
+    if !git_runs().await {
+        return;
+    }
+    let iso = isolated_git().await;
+    iso.init().await;
+    iso.write(".whyshelf/commits.toml", "keepers = []\n").await;
+    iso.run(&iso.root, &["add", ".whyshelf/commits.toml"]).await;
+    iso.write(".gitignore", "*.toml\n").await;
+    let readings = read(&iso.sharing()).await;
+    assert_eq!(*found(&readings, &commits()), PathFound::Kept);
+}
+
+#[tokio::test]
+async fn with_no_map_nothing_of_it_is_asked() {
+    if !git_runs().await {
+        return;
+    }
+    let iso = isolated_git().await;
+    iso.init().await;
+    iso.write(".whyshelf/books.toml", "[books]\n").await;
+    iso.write(".gitignore", "*.toml\n").await;
+    let readings = read(&iso.sharing()).await;
+    // As `init` asks, before it writes any map: no ask more.
+    assert_eq!(asks(&readings), [declaration(), new_records()]);
 }

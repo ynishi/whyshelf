@@ -42,12 +42,20 @@ pub enum SharedPart {
     Declaration,
     /// The ledger: the records of what was decided.
     Ledger,
+    /// The map of who commits under which name (`.whyshelf/commits.toml`), when the
+    /// tree holds one: a clone without it has a gate that asks nothing of who wrote a
+    /// record.
+    Commits,
 }
 
 impl SharedPart {
     /// Every part the gate reads, in the order they are told: the one place that says
     /// what is to be committed so that a clone checks as this tree does.
-    pub const GATE: [SharedPart; 2] = [SharedPart::Declaration, SharedPart::Ledger];
+    pub const GATE: [SharedPart; 3] = [
+        SharedPart::Declaration,
+        SharedPart::Ledger,
+        SharedPart::Commits,
+    ];
 }
 
 /// A rule of the version control that leaves a path out, as it names it: the file the
@@ -97,6 +105,8 @@ pub enum Asked {
     /// A record that is there: one no commit tracks, or one that is a link, which a
     /// clone may not follow though it is tracked.
     Record(RelPath),
+    /// The file of the map of who commits under which name.
+    Commits(RelPath),
 }
 
 impl Asked {
@@ -105,13 +115,17 @@ impl Asked {
         match self {
             Self::Declaration(_) => SharedPart::Declaration,
             Self::NewRecords(_) | Self::Record(_) => SharedPart::Ledger,
+            Self::Commits(_) => SharedPart::Commits,
         }
     }
 
     /// The path, as the adapter asked it.
     pub fn path(&self) -> &RelPath {
         match self {
-            Self::Declaration(path) | Self::NewRecords(path) | Self::Record(path) => path,
+            Self::Declaration(path)
+            | Self::NewRecords(path)
+            | Self::Record(path)
+            | Self::Commits(path) => path,
         }
     }
 }
@@ -357,6 +371,7 @@ impl fmt::Display for Unshared {
                 head.path()
             )?,
             (SharedPart::Ledger, _) => write!(f, "the ledger {}", head.path())?,
+            (SharedPart::Commits, _) => write!(f, "the map of committers {}", head.path())?,
         }
         if let Reached::At(at) = reached {
             write!(f, " (through a link, at {at})")?;
@@ -389,6 +404,9 @@ impl fmt::Display for Unshared {
                     }
                     (SharedPart::Ledger, false) => f.write_str(
                         ", so a clone does not have the decisions this tree reads there; change the rule so that it leaves the ledger in, and commit its records",
+                    ),
+                    (SharedPart::Commits, _) => f.write_str(
+                        ", so a clone has no rule of who commits under which name and its gate asks nothing of who wrote a record: change the rule so that it leaves the file in, and commit the file",
                     ),
                 }
             }

@@ -826,3 +826,96 @@ async fn the_spaces_read_a_run_through_git() {
     .answer;
     assert_eq!(untold_why(&found[&item]), NonBlank::from(LEAVES).as_str());
 }
+
+// The identity of a content as a side keeps it, and what is after at a path.
+
+#[tokio::test]
+async fn a_file_is_kept_as_the_name_of_its_blob_and_a_link_on_the_way_is_told() {
+    use whyshelf_core::domain::shelf::stored::{StoredAt, StoredContent, StoredName};
+    if !git_installed().await {
+        return;
+    }
+    let r = repo().await;
+    let blob = git(&r.repo, &["rev-parse", "HEAD:a.txt"]).await;
+    let states = open(&r.repo, "HEAD", head()).await;
+    let names: BTreeSet<RelPath> = ["a.txt", "d", "nothing", "l"]
+        .iter()
+        .map(|n| rel(n))
+        .collect();
+    let named = StoredAt::Content(StoredContent::Named(StoredName::from_validated(blob)));
+    for stored in [
+        states.stored(Side::After, &names).await.unwrap(),
+        ProjectTree::git(states.clone())
+            .stored(Side::Before, &names)
+            .await
+            .unwrap(),
+    ] {
+        assert_eq!(stored.get(&rel("a.txt")), Some(&named));
+        // A directory and nothing are no file: not in the answer.
+        assert_eq!(stored.get(&rel("d")), None);
+        assert_eq!(stored.get(&rel("nothing")), None);
+        if cfg!(unix) {
+            assert_eq!(stored.get(&rel("l")), Some(&StoredAt::ThroughLink));
+        }
+    }
+}
+
+#[tokio::test]
+async fn what_is_after_at_a_path_is_a_blob_nothing_a_link_or_no_file() {
+    use whyshelf_core::domain::shelf::stored::StoredName;
+    if !git_installed().await {
+        return;
+    }
+    let r = repo().await;
+    let info = format!("160000,{},sub", git(&r.repo, &["rev-parse", "HEAD"]).await);
+    git(&r.repo, &["update-index", "--add", "--cacheinfo", &info]).await;
+    git(&r.repo, &["commit", "-q", "-m", "a gitlink"]).await;
+    let blob = git(&r.repo, &["rev-parse", "HEAD:a.txt"]).await;
+    let states = open(&r.repo, "HEAD~1", head()).await;
+    assert_eq!(
+        states.after_entry(&rel("a.txt")).await.unwrap(),
+        AfterEntry::Blob(StoredName::from_validated(blob))
+    );
+    assert_eq!(
+        states.after_entry(&rel("nothing")).await.unwrap(),
+        AfterEntry::Absent
+    );
+    for no_file in ["d", "sub"] {
+        assert_eq!(
+            states.after_entry(&rel(no_file)).await.unwrap(),
+            AfterEntry::NotAFile,
+            "{no_file}"
+        );
+    }
+    if cfg!(unix) {
+        assert_eq!(
+            states.after_entry(&rel("l")).await.unwrap(),
+            AfterEntry::Linked
+        );
+        assert_eq!(
+            states.after_entry(&rel("l/x")).await.unwrap(),
+            AfterEntry::Linked
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_path_of_a_conflict_in_the_index_is_no_file_after() {
+    if !git_installed().await {
+        return;
+    }
+    let r = repo().await;
+    git(&r.repo, &["checkout", "-q", "-b", "other"]).await;
+    write(&r.repo, "a.txt", "theirs\n").await;
+    git(&r.repo, &["commit", "-q", "-am", "theirs"]).await;
+    git(&r.repo, &["checkout", "-q", "main"]).await;
+    write(&r.repo, "a.txt", "ours\n").await;
+    git(&r.repo, &["commit", "-q", "-am", "ours"]).await;
+    let (merged, _) = git_may(&r.repo, &["merge", "-q", "other"]).await;
+    assert!(!merged);
+    let states = open(&r.repo, "HEAD", GitAfter::Index).await;
+    assert_eq!(
+        states.after_entry(&rel("a.txt")).await.unwrap(),
+        AfterEntry::NotAFile
+    );
+}

@@ -42,5 +42,7 @@ The topics, in the order of the work:
       a change that makes many approvals stale
   {{guide-tests}}
       naming tests: test functions under `cases`, files under `tests`
+  {{guide-commits}}
+      who may commit a record under which name, as the gate checks it
   {{guide-project}}
       a section for your project's own guide for contributors

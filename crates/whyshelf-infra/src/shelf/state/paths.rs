@@ -346,6 +346,25 @@ pub(crate) async fn read_allowed(state: &ProjectTree, side: Side, name: &RelPath
     }
 }
 
+/// Whether nothing is at `name` of the project's tree at `side`, read through every
+/// link as the system follows one ([`Leave::Allowed`]): a link that leads to nothing,
+/// or a path nothing is at beyond a link, is nothing. Anything else (a file, a
+/// directory, a kind the state cannot tell, a walk that comes to no end) is not.
+pub(crate) async fn nothing_allowed(
+    state: &ProjectTree,
+    side: Side,
+    name: &RelPath,
+) -> Result<bool, StateError> {
+    let walk = follow(state, side, name, Leave::Allowed, ByteBound::at_most(1)).await?;
+    Ok(matches!(
+        walk,
+        Followed::Reached {
+            answer: AtSide::Absent,
+            ..
+        }
+    ))
+}
+
 /// The place `at`, which the project's tree cannot name, read whole as the system
 /// resolves it: the reading of an entry of the ledger whose name is no path.
 pub(crate) async fn read_beyond_allowed(

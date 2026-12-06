@@ -30,11 +30,12 @@ use crate::domain::shelf::schema::{
 
 use super::adapter::CannotList;
 use super::ports::{
-    ActorSource, ArtifactSource, BookSchemaSource, ChangeDeclarations, Clock, ContentOf,
-    ContentStore, Creation, DeclarationText, DeclarationWrite, DocRemove, DocReplace, DocSource,
-    DocWrite, FileRead, FileSync, FileWrite, IdSource, LedgerAppend, LedgerContents, LedgerRead,
-    MoveSource, Removal, Rendered, Replaceable, Replacement, RevisionSource, SharingSource,
-    ShelfChange, ShelfRead, ShelfSharing, ShelfWrite, UnreadableRecord,
+    ActorSource, ArtifactSource, BookSchemaSource, ChangeDeclarations, ChangeWriters, Clock,
+    CommitsRead, CommitsReading, ContentOf, ContentStore, Creation, DeclarationText,
+    DeclarationWrite, DocRemove, DocReplace, DocSource, DocWrite, FileRead, FileSync, FileWrite,
+    IdSource, LedgerAppend, LedgerContents, LedgerRead, Linked, MoveSource, Removal, Rendered,
+    Replaceable, Replacement, RevisionSource, SharingSource, ShelfChange, ShelfCommits, ShelfRead,
+    ShelfSharing, ShelfWrite, UnreadableRecord,
 };
 use super::state::{ReadWay, Side};
 use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
@@ -42,6 +43,9 @@ use crate::domain::shelf::artifact::{
     ArtifactAsks, ArtifactHash, ArtifactKey, ArtifactName, ArtifactReading, ArtifactReadings,
     Comparison, ContentAddress, InterpretationVersion, NameListing, PrefixAnswers, PrefixAsks,
     PrefixMove, Renamed, Revision, Selection, SelectionCheck, Space, SpacePrefixes,
+};
+use crate::domain::shelf::committed::{
+    ChangeCommits, NotCommits, PathWriters, RecordFiles, WriterAsk, WriterAsks,
 };
 use crate::domain::shelf::ledger::{GoneName, SpaceSuggestions};
 use crate::domain::shelf::placement::Placement;
@@ -366,6 +370,45 @@ pub(super) struct FakeShelf {
     /// What the commits of the change declare, or why they cannot be read: by default
     /// no history.
     pub(super) declarations: Mutex<Result<Declarations, &'static str>>,
+    /// The parts each ask of the version control asked, in order.
+    pub(super) sharing_parts: Mutex<Vec<Vec<SharedPart>>>,
+    /// The files of the ledger before that are no record, when a test sets them (the
+    /// side before has none otherwise).
+    pub(super) unreadable_before: Mutex<Vec<UnreadableRecord>>,
+    /// The map of who commits under which name, and who wrote what.
+    pub(super) commits_port: FakeCommits,
+}
+
+/// What the ports of who commits under which name answer, and what they were asked.
+#[derive(Debug)]
+pub(super) struct FakeCommits {
+    /// What is at the path of the map at the side after: nothing, by default.
+    pub(super) after: Mutex<CommitsReading>,
+    /// What is at the path of the map at the side before: nothing, by default.
+    pub(super) before: Mutex<CommitsReading>,
+    /// Whether the directory of the ledger is a link at the side after: not, by default.
+    pub(super) ledger_linked: Mutex<Linked>,
+    /// What the port of the writers answers for every ask, or that it cannot tell at
+    /// all: no commit wrote anything, by default.
+    pub(super) writers: Mutex<Result<PathWriters, NotCommits>>,
+    /// The asks the port of the writers was given, one entry per call.
+    pub(super) asked: Mutex<Vec<Vec<WriterAsk>>>,
+    /// What was read, in order: `commits.read`, `commits.ledger_linked`, and the
+    /// declaration (`schema`), so a test can say which came first.
+    pub(super) calls: Mutex<Vec<&'static str>>,
+}
+
+impl Default for FakeCommits {
+    fn default() -> Self {
+        Self {
+            after: Mutex::new(CommitsReading::Absent),
+            before: Mutex::new(CommitsReading::Absent),
+            ledger_linked: Mutex::new(Linked::Direct),
+            writers: Mutex::new(Ok(PathWriters::NoCommit)),
+            asked: Mutex::new(Vec::new()),
+            calls: Mutex::new(Vec::new()),
+        }
+    }
 }
 
 /// The world a [`FakeShelf`] shows at the side before a change.
@@ -489,7 +532,39 @@ impl FakeShelf {
             suggest_told: Mutex::new(BTreeMap::new()),
             read_back_told: Mutex::new(None),
             declarations: Mutex::new(Ok(Declarations::NoHistory)),
+            sharing_parts: Mutex::new(Vec::new()),
+            unreadable_before: Mutex::new(Vec::new()),
+            commits_port: FakeCommits::default(),
         }
+    }
+
+    /// From now on the map at `side` reads as `reading`.
+    pub(super) fn map_at(&self, side: Side, reading: CommitsReading) {
+        match side {
+            Side::After => *lock(&self.commits_port.after) = reading,
+            Side::Before => *lock(&self.commits_port.before) = reading,
+        }
+    }
+
+    /// From now on the directory of the ledger is (or is not) a link.
+    pub(super) fn ledger_linked(&self, linked: Linked) {
+        *lock(&self.commits_port.ledger_linked) = linked;
+    }
+
+    /// From now on the port of the writers answers `answer` for every ask, or that it
+    /// cannot tell.
+    pub(super) fn answer_writers(&self, answer: Result<PathWriters, NotCommits>) {
+        *lock(&self.commits_port.writers) = answer;
+    }
+
+    /// The asks the port of the writers was given, one entry per call.
+    pub(super) fn writers_asked(&self) -> Vec<Vec<WriterAsk>> {
+        lock(&self.commits_port.asked).clone()
+    }
+
+    /// What was read of the map, the ledger's directory and the declaration, in order.
+    pub(super) fn commits_calls(&self) -> Vec<&'static str> {
+        lock(&self.commits_port.calls).clone()
     }
 
     /// From now on the commits of the change declare `declarations`.
@@ -817,6 +892,7 @@ impl BookSchemaSource for FakeShelf {
     type Error = FakeError;
 
     async fn declarations(&self, side: Side) -> Result<Option<ShelfDecl>, FakeError> {
+        lock(&self.commits_port.calls).push("schema");
         if let Some(before) = self.before_at(side)? {
             return Ok(Some(
                 before.decl.unwrap_or_else(|| ShelfDecl::of_books(decls())),
@@ -1148,16 +1224,20 @@ impl DocRemove for FakeShelf {
 impl LedgerRead for FakeShelf {
     type Error = FakeError;
 
+    /// The records of `side`, each read from the file [`LedgerAppend::path_of`] names.
     async fn read(&self, side: Side) -> Result<LedgerContents, FakeError> {
-        if let Some(before) = self.before_at(side)? {
-            return Ok(LedgerContents {
-                records: before.records,
-                unreadable: Vec::new(),
-            });
+        let (records, unreadable) = match self.before_at(side)? {
+            Some(before) => (before.records, lock(&self.unreadable_before).clone()),
+            None => (lock(&self.records).clone(), lock(&self.unreadable).clone()),
+        };
+        let mut files = RecordFiles::new();
+        for record in &records {
+            files.insert(record.id(), record.hash(), self.path_of(record));
         }
         Ok(LedgerContents {
-            records: lock(&self.records).clone(),
-            unreadable: lock(&self.unreadable).clone(),
+            records,
+            unreadable,
+            files,
         })
     }
 }
@@ -1635,9 +1715,10 @@ impl SharingSource for FakeShelf {
     type Error = FakeError;
 
     /// What a test said the version control answers, whatever the parts asked; counts
-    /// each ask.
-    async fn ignored(&self, _parts: &[SharedPart]) -> Result<SharingReading, FakeError> {
+    /// each ask and keeps the parts it asked.
+    async fn ignored(&self, parts: &[SharedPart]) -> Result<SharingReading, FakeError> {
         *lock(&self.sharing_asks) += 1;
+        lock(&self.sharing_parts).push(parts.to_vec());
         lock(&self.sharing).clone().map_err(FakeError)
     }
 }
@@ -1664,6 +1745,51 @@ impl ShelfChange for FakeShelf {
 
     fn declarations(&self) -> &Self {
         self
+    }
+}
+
+impl CommitsRead for FakeCommits {
+    type Error = FakeError;
+
+    /// What a test set the map at `side` to read as; counts the call.
+    async fn read(&self, side: Side) -> Result<CommitsReading, FakeError> {
+        lock(&self.calls).push("commits.read");
+        Ok(match side {
+            Side::After => lock(&self.after).clone(),
+            Side::Before => lock(&self.before).clone(),
+        })
+    }
+
+    /// Whether a test set the directory of the ledger a link; counts the call.
+    async fn ledger_linked(&self, _side: Side) -> Result<Linked, FakeError> {
+        lock(&self.calls).push("commits.ledger_linked");
+        Ok(*lock(&self.ledger_linked))
+    }
+}
+
+impl ChangeWriters for FakeCommits {
+    type Error = FakeError;
+
+    /// What a test set, for every ask; keeps the asks of each call.
+    async fn writers(&self, asks: &WriterAsks) -> Result<ChangeCommits, FakeError> {
+        lock(&self.asked).push(asks.iter().cloned().collect());
+        Ok(match lock(&self.writers).clone() {
+            Ok(answer) => ChangeCommits::Read(asks.answered(|_| answer.clone())),
+            Err(not) => ChangeCommits::NotCommits(not),
+        })
+    }
+}
+
+impl ShelfCommits for FakeShelf {
+    type Commits = FakeCommits;
+    type Writers = FakeCommits;
+
+    fn commits(&self) -> &FakeCommits {
+        &self.commits_port
+    }
+
+    fn writers(&self) -> &FakeCommits {
+        &self.commits_port
     }
 }
 

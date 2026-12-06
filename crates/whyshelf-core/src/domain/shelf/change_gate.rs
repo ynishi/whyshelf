@@ -12,7 +12,7 @@
 //! | `check` | the check of the books is clean (`BooksCheck::is_clean`) | never |
 //! | `form` | every file is in the one form (`FmtReport::all_in_form`) | never |
 //! | `approvals` | the gate of `stale` passes (`Gate::passes`) | never |
-//! | `ledger` | the ledger before is kept whole after ([`Kept::passes`](super::kept::Kept::passes)) | there is no base: which entry of the gate runs (`OverChange::NoBase` of the application) |
+//! | `ledger` | the gate of `contrast` passes: the ledger before is kept whole after, and what the change wrote was committed by those the base's map lets write it ([`ContrastGate::passes`](super::contrast::ContrastGate::passes)) | there is no base: which entry of the gate runs (`OverChange::NoBase` of the application) |
 //! | `within` | the change stays inside the reach of the documents named ([`Within::passes`](super::within::Within::passes)) | there is no base, as for `ledger`; or, under a base, nothing is named ([`within_refs`] gives none, [`SkipWhy::NoneNamed`]) |
 //!
 //! [`fold`] is the one place the verdicts become an [`Outcome`]: a part that could not

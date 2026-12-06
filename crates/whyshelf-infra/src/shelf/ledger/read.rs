@@ -8,15 +8,22 @@
 //! system cannot resolve (a loop) on the way to it or to the directory, stop the read
 //! ([`LedgerError::Io`]), and a kind of file that is neither a file, a directory nor a
 //! link (a pipe) does too, as one that cannot be told ([`LedgerError::Untold`]).
+//!
+//! Beside the records, the reading gives the file each was read from (none for one
+//! read from an entry whose name is no path of the project), and for each file that is
+//! no record the identity of its content at the side, as the state keeps it
+//! (`ProjectTree::stored`): what the rule of who committed a record reads.
 
+use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::io;
 use std::path::Path;
 
 use whyshelf_core::app::shelf::{
-    Beyond, LedgerContents, LedgerRead, RawPart, Side, UnreadableRecord,
+    Beyond, LedgerContents, LedgerRead, RawPart, Side, UnreadableRecord, UnreadableWhy,
 };
 use whyshelf_core::domain::location::RelPath;
+use whyshelf_core::domain::shelf::stored::StoredAt;
 
 use super::super::state::paths::{
     Failure, Listed, Read, list_allowed, read_allowed, read_beyond_allowed,
@@ -86,6 +93,7 @@ impl LedgerRead for JsonLedger {
             ));
         }
         files.sort_by(|a, b| a.0.cmp(&b.0));
+        let mut unread: Vec<(RelPath, UnreadableWhy)> = Vec::new();
         for (raw, entry) in files {
             let (path, read) = match &entry {
                 RecordEntry::Named(file) => (
@@ -105,10 +113,15 @@ impl LedgerRead for JsonLedger {
                 Read::Failed(failure) => return Err(failed(&path, failure)),
             };
             match (decode(&bytes), entry) {
-                (Ok(record), _) => contents.records.push(record),
-                (Err(why), RecordEntry::Named(file)) => {
-                    contents.unreadable.push(UnreadableRecord { file, why });
+                (Ok(record), entry) => {
+                    // A record read from an entry with no name of the project is in no
+                    // file of `files`: who wrote it cannot be asked (it is unplaced).
+                    if let RecordEntry::Named(file) = entry {
+                        contents.files.insert(record.id(), record.hash(), file);
+                    }
+                    contents.records.push(record);
                 }
+                (Err(why), RecordEntry::Named(file)) => unread.push((file, why)),
                 (Err(_), RecordEntry::Unnamed(_)) => {
                     // Reported as the system names it: the error of the grammar when
                     // the name is text, none when it is not.
@@ -117,6 +130,20 @@ impl LedgerRead for JsonLedger {
                         .and_then(|text| format!("{}/{text}", self.rel).parse::<RelPath>().err());
                     return Err(LedgerError::Name { path, source });
                 }
+            }
+        }
+        if !unread.is_empty() {
+            // The identity of each one's content at the side, as the side keeps it: one
+            // read through a link is `ThroughLink`.
+            let names: BTreeSet<RelPath> = unread.iter().map(|(file, _)| file.clone()).collect();
+            let stored = self.state.stored(side, &names).await?;
+            for (file, why) in unread {
+                // A file read as bytes is one the side holds; were it not told, it is
+                // told as the content that is the same as none.
+                let stored = stored.get(&file).cloned().unwrap_or(StoredAt::ThroughLink);
+                contents
+                    .unreadable
+                    .push(UnreadableRecord { file, why, stored });
             }
         }
         Ok(contents)

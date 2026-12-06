@@ -56,9 +56,7 @@ use super::super::build::Shelf;
 use super::super::schema::{
     Approvals, Authority, BookName, DecideKind, GroupName, Permission, RuleTime,
 };
-use super::{
-    DecisionVerb, JudgedAt, JudgementId, Ledger, Record, Revocation, SameMeaningOf, target_book,
-};
+use super::{JudgedAt, JudgementId, Ledger, Record, Revocation, SameMeaningOf, target_book};
 
 /// What the admission reads of the shelf: who may decide, the books declared now,
 /// and the book each document is in now. Shared, not copied, by every ledger built
@@ -143,24 +141,14 @@ impl Admit {
         target: Option<JudgementId>,
         book: &RecordBook,
     ) -> Result<(), NotAdmitted> {
-        let (kind, actor, at) = match record {
-            Record::Decision(d) => (
-                match d.verb() {
-                    DecisionVerb::Approve { .. } => DecideKind::Approve,
-                    DecisionVerb::Deny { .. } => DecideKind::Deny,
-                    DecisionVerb::Deprecate { .. } => DecideKind::Deprecate,
-                    DecisionVerb::Retire { .. } => DecideKind::Retire,
-                },
-                d.actor(),
-                d.at(),
-            ),
-            Record::Revocation(r) => (DecideKind::Revoke, r.by.actor(), r.at),
-            Record::SameMeaning(s) => (DecideKind::Same, s.actor(), s.at()),
-            Record::Moved(m) => (DecideKind::Moved, m.actor(), m.at),
-            Record::Exempt(e) => (DecideKind::Exempt, e.actor(), e.at()),
-            Record::Reinterpreted(r) => (DecideKind::Reinterpret, r.actor(), r.at()),
-        };
-        self.judged(record.id(), kind, actor, at, target, book)
+        self.judged(
+            record.id(),
+            record.kind(),
+            record.attribution().actor(),
+            record.at(),
+            target,
+            book,
+        )
     }
 
     /// Whether `revocation` is admitted to withdraw the record `target`, read with

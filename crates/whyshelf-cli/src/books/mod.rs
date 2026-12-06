@@ -1071,11 +1071,13 @@ fn impact_exit(report: &ImpactReport, exit_code: bool) -> Exit {
 }
 
 /// The exit of `contrast` once its answer is printed: with `--exit-code`, 1 when the
-/// ledger before is not kept whole after ([`Kept::passes`]); otherwise 0.
+/// gate of contrast does not pass ([`ContrastGate`], the library's one entry: the
+/// ledger before kept whole after, and who committed what the change wrote); otherwise
+/// 0.
 ///
-/// [`Kept::passes`]: whyshelf_core::domain::shelf::kept::Kept::passes
+/// [`ContrastGate`]: whyshelf_core::domain::shelf::contrast::ContrastGate
 fn contrast_exit(report: &ContrastReport, exit_code: bool) -> Exit {
-    if exit_code && !report.kept.passes() {
+    if exit_code && !report.gate.passes() {
         Exit::Stopped
     } else {
         Exit::Ok

@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796570454436,
+  "expires": null,
+  "frame": [],
+  "id": "01a24bf2-a847-75b6-9dfe-251eddd9ede6",
+  "kind": "decision",
+  "reason": "The change of #269 adds the map of committers and the committed verdict beside what these documents pin, and adds a sentence that points to DEC-138 to the documents it touches; what each document says holds as before, and the tests they name pass",
+  "revision": "2ff940231d594b7a7ae94f9bfc4d60abbb677a1e",
+  "seen": "sha256:b22bdc8d416248db86fcfa9bfb095f471d29aa82bbbbb195de48f500f39dd698",
+  "seen_address": "ec365e8930854a707a8b53fe4808aa08893fd753",
+  "subject": "01a1f9a4-7f89-76d0-b544-7edaa33afeb7",
+  "v": 1,
+  "verb": "approve"
+}
