@@ -61,7 +61,7 @@ How a verification names its tests, and how a shelf that names test files whole 
 - **Artifacts and spaces.** What a document stands on outside the books is an artifact named in a *space*:
   - `file`, a path of the project;
   - `rust-item`, a public Rust path, read from the docs `cargo doc` builds. Build them afresh before you check or approve: before they are built a name cannot be told, and docs left from an earlier build are read as they are;
-  - `rust-test`, a test function or a doc test, named as the page of `whyshelf_infra::shelf::artifact::rust_test` says, read by a shallow scan of the file that runs no program; it lists the tests of the files a selection takes, so a link to tests may declare a cover;
+  - `rust-test`, a test function or a doc test, named as the page of `whyshelf_infra::shelf::artifact::rust_test` says, read from the source by a shallow scan that runs no program (a test holds the helpers beside it, the modules and the items compiled only under test that it reaches, and the files it includes, never the code under test); it lists the tests of the files a selection takes, so a link to tests may declare a cover;
   - `js-test`, a JavaScript or TypeScript test, `<file>::<title>::…`, by the file it is in and its titles, read from the source without running any program;
   - `py-test`, a Python test, `<file>.py::[<Class>::…]<function>`, by the file it is in, the classes around it and its function, read from the source without running any program; it lists the tests of the files a selection takes, so a link to tests may declare a cover.
 

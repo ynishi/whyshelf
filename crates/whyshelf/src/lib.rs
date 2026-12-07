@@ -199,8 +199,8 @@
 //! untracked and not ignored; read through Git, those of the commit or the index),
 //! named by their path under the root, with `include` and `exclude` as globs over the
 //! path (`*` and `?` within a segment, `**` across segments); for `rust-test`, the
-//! test functions of the `.rs` files among those a selection of the same globs
-//! takes. A `cover` on a link to a space whose adapter lists nothing, a strength alone (`cover = true`, `cover = "warn"`) and a table on
+//! test functions and the doc tests of the `.rs` files among those a selection of the
+//! same globs takes, and for `py-test` the tests of the `.py` files it takes. A `cover` on a link to a space whose adapter lists nothing, a strength alone (`cover = true`, `cover = "warn"`) and a table on
 //! a link into a book are problems of the declaration. It fails closed: a listing
 //! that is not the whole (more names than the adapter lists, a name it cannot tell
 //! or cannot write, or no listing at all) proves no gap, so `check` of an `error`
@@ -411,9 +411,9 @@
 //! names of each are, are listed on the page of `whyshelf_infra::shelf::artifact`.
 //! The sample's `verification` book has two such
 //! links, so a verification names the tests that show it holds: `cases`, test
-//! functions by the preset `test` (the space `rust-test`, below), and `tests`, in the
-//! space `file` (the files of the project, by their path, compared by their lines),
-//! for what cannot be named by function:
+//! functions and doc tests by the preset `test` (the space `rust-test`, below), and
+//! `tests`, in the space `file` (the files of the project, by their path, compared by
+//! their lines), for what cannot be named by function:
 //!
 //! ```text
 //!   cases: [crates/cache/tests/expiry.rs::expires_after_ttl]   a file, then the test in it
@@ -515,52 +515,67 @@
 //! `check` still exits 0 for such a name (an approval cannot stand on it, and one that
 //! stands is unchanged by it); `stale --exit-code` exits 1 while an approval pins one.
 //!
-//! The space `rust-test` holds a test function or a doc test, named as the page of
-//! `whyshelf_infra::shelf::artifact::rust_test` says. A function is a test when it
-//! carries an attribute whose path ends in `test` (`#[test]`, `#[tokio::test]`), itself or in a
-//! `cfg_attr`; `#[rstest]`, `#[test_case]` and `#[cfg(test)]` are not such an
-//! attribute. Twin modules or functions of the name (each under its own `#[cfg]`)
-//! are all searched, and twin tests are one. Finding them runs no program: the file
-//! is read (at most 16 MiB), lexed, and its items scanned; no expression or type is
-//! parsed. What is compared is the function item's own tokens, from its first
-//! attribute to the end of its body, then every other item of its test part, one
-//! on each line, in the order of the file: the part is the outermost inline module
-//! on the way that carries a `cfg` holding only under test (`#[cfg(test)]`,
-//! `#![cfg(test)]`), or the file when none on the way does, and its items are its
-//! helpers, `use`s, constants, types and macro calls, those of the inline modules
-//! in it included, every function read as a test, wherever it stands, left out. A
-//! module in the part is read through: its name and braces are in no line, and a
-//! mark of its depth (`>` a module) and its attributes stand before each of its
-//! items, so renaming it, or adding a module of tests only, changes no text and
-//! `judge moved --prefix` follows the test, while an item moved into or out of it
-//! changes the text. Doc attributes are left out (not those in a macro call's
-//! tokens, which are data). So an edit of
-//! white space, comments or doc comments changes nothing, an edit of another test
-//! in the file changes nothing, any other edit of the function or of an item beside
-//! it in its part makes the approvals that name it stale (those of every test of
-//! the part), and a test renamed or removed breaks them, save where a module on the
-//! way holds an item macro or an attribute that is not inert (below): there a test
-//! removed cannot be told, and the approval stays fresh, with a notice that it
-//! cannot be told. Nothing outside the test part counts: an edit of the code under
-//! test beside inline tests, of a module declared out of line (`mod common;`, whose
-//! declaration alone is in the part), of a file `include!` reads, of a fixture, or
-//! of an outer attribute of the part or of a module above it (a `cfg` there that
-//! stops the part from being compiled among them) leaves it fresh, while an inner
-//! `#![cfg(..)]` inside the part is an item beside; and a test in a file no crate
-//! compiles reads as there. The crates are those of the manifests read by the one
-//! rule `rust-item` reads them by (the `Cargo.toml` at the root with its workspace,
-//! else that of each directory at the top of the tree with its own), so a crate in a
-//! directory of its own compiles its files for both spaces. A file that cannot be read, is too large
-//! or does not lex cannot be told, nor can a test under a module declared out of line
-//! (`mod x;`), whose file is not followed: name such a test by the file of its
-//! module. Macros are not expanded: a test not found where a macro may make it (an
-//! item macro call, `include!`, an attribute macro on a module on the way or on a
-//! function of the name) cannot be told; one an attribute macro on another item
-//! makes reads as absent. A twin of a module declared out of line is not
-//! followed: a test not found in its inline twins cannot be told. The text
-//! is made, not stored, so `diff` has nothing to set beside it. The rules and the
-//! limits are on the page of `whyshelf_infra::shelf::artifact::rust_test`. A link
-//! to tests, and a name in it:
+//! The space `rust-test` holds the test functions and the doc tests of the project's
+//! Rust source, named as the page of `whyshelf_infra::shelf::artifact::rust_test`
+//! says: a test function by its file, the inline modules it is in and its name
+//! (`crates/cache/src/lib.rs::tests::a_fresh_entry_is_kept`), a doc test by its
+//! file, the path of the item it documents and its place among that item's doc tests
+//! (`crates/cache/src/lib.rs::Cache::get#1`). A function is a test when it carries
+//! an attribute whose path ends in `test` (`#[test]`, `#[tokio::test]`); `#[rstest]`
+//! and `#[test_case]` are not one. Finding them runs no program: the files are read
+//! and lexed, never expanded or built.
+//!
+//! What is compared for a test function is what it holds: its own text, then the
+//! items beside it in its test part (the outermost inline module on its way compiled
+//! only under test, `#[cfg(test)]`, or its file when there is none: the helpers,
+//! `use`s, constants and types there, other tests left out), then what it reaches in
+//! other files: the modules compiled only under test that it or what it holds names
+//! by a path (`common::seed()` names the module of `tests/common/mod.rs`), and those
+//! every test of its target holds (one that exports a macro, stands under
+//! `#[macro_use]`, or holds an `impl` of a type declared elsewhere, and the root file
+//! of an integration test); the items compiled only under test in a module of code
+//! that it names: an item by its name, an inherent `impl` by the name of one of its
+//! items after `.` or `::` (`Cache::seeded()` holds `#[cfg(test)] impl Cache { fn
+//! seeded() … }`), and a trait `impl`, a test-only derive or a `use` that every test
+//! of its target or of its module reaches without a name; and the files it includes
+//! by a literal path (`include!`, `include_str!`, `include_bytes!`), by their bytes.
+//! The modules are read from the root file of each target of the project's manifests
+//! (the ones `rust-item` reads, by the one rule of both), and a module is taken by its
+//! place in its target's tree (version 2 of the interpretation): two inline modules of
+//! one path, each under its own `cfg`, are each held, a module reached from a file of
+//! two targets is followed in each, and a file compiled as one module both always and
+//! only under test is read under each. So an
+//! edit of white space, comments or docs, or of another test, changes nothing; any
+//! other edit of the test, of an item beside it (so for every test of its part) or of
+//! what it holds makes the approvals that name it stale, and a test renamed or removed
+//! breaks them. The code under test, compiled always, is never held, `use super::*`
+//! reaching it or not; nor is a fixture the test reads as it runs (`std::fs::read`):
+//! name such a file whole beside the test.
+//!
+//! A doc test holds nothing: its text is its info string and its lines, so an edit of
+//! its code or of its info string makes it stale, and the prose around it, the item it
+//! documents and the code it calls do not count. It is there only in a file that a
+//! library compiles always and whose doc tests cargo runs; in a binary, an integration
+//! test or an example alone, in a module compiled only under test, under a
+//! `doctest = false`, or under a `cfg` of a feature or a target, it cannot be told.
+//!
+//! What cannot be told leaves an approval as it is, with a notice: a file that cannot
+//! be read, is too large or does not lex; a test not found where a macro on the way may
+//! make it (an item macro call, an attribute that is not inert), or under a module
+//! declared out of line (`mod x;`), which is not followed to find a test (name such a
+//! test by the file of its module); a test whose held module or included file is not
+//! there or cannot be read, that includes by a path that is no literal, or whose
+//! crate's tree passes its bounds. A test in a file no crate compiles reads as there
+//! and holds nothing when all of the project was read; while some of it could not be
+//! read (a manifest, a module whose file cannot be read), it cannot be told. It lists
+//! the test functions and the doc tests of the files a selection takes, so a link to
+//! tests may declare a cover. A file where a macro may make a test, or with a doc test
+//! or docs the scan does not read, is listed not whole, so its cover proves no gap; a
+//! code block under a `cfg` false for doc tests (`#[cfg(test)]`,
+//! `#[cfg(not(doctest))]`) is no doc test. The page lists these cases. The text is
+//! made, not stored, so `diff` has nothing to set beside it. The rules and the limits
+//! are on the page of `whyshelf_infra::shelf::artifact::rust_test`. A link to tests,
+//! and names in it:
 //!
 //! ```text
 //!   [[book.link]]
@@ -569,62 +584,50 @@
 //!   preset = "test"          # space = "rust-test", compare = "bytes", means = "depends"
 //!
 //!   tests: ["crates/cache/tests/expiry.rs::an_entry_past_its_time_expires",
-//!           "crates/cache/src/lib.rs::tests::a_fresh_entry_is_kept"]
+//!           "crates/cache/src/lib.rs::tests::a_fresh_entry_is_kept",
+//!           "crates/cache/src/lib.rs::Cache::get#1"]
 //! ```
 //!
 //! The space `js-test` holds the tests of the project's JavaScript and TypeScript
-//! source, each by its file and its titles: `<file>::<title>(::<title>)*`, the
-//! file a path of the space `file` ending in `.ts`, `.tsx`, `.mts`, `.cts`, `.js`,
-//! `.jsx`, `.mjs` or `.cjs` (everything before the first `::`), then the titles of
-//! the `describe`s it is in, outermost first, then the title of the `it` or `test`.
-//! A title is any non-empty text, compared with the value of the literal in the
-//! source, case included; in it `\:` stands for `:` and `\\` for `\` (so a title
-//! holding `::` can be written), and any other `\` is no name. A test call is a
-//! call of a `describe` (`describe`, `suite`, `context`, `xcontext`, `xdescribe`,
-//! `fdescribe`, or Playwright's `test.describe` with `only`, `skip`, `fixme`,
-//! `serial` or `parallel`) or of a test (`it`, `test`, `specify`, `xspecify`, `xit`,
-//! `fit`, `xtest`), with
-//! any of the members `only`, `skip`, `todo`, `concurrent` and `sequential` (for a
-//! test also `fails`, `failing`, `fixme`, `fail` and `slow`), `skipIf(…)` or
-//! `runIf(…)` applied, and type arguments (`it<Ctx>(…)`); its title is its first
-//! argument when that is a string literal or a template literal with no `${}`.
-//! Playwright's annotations (`test.skip()`, `test.slow()`, `test.skip(cond, "why")`,
-//! `test.skip(({ browserName }) => …)`, of `test` alone) and settings (`test.use`,
-//! `test.describe.configure`) make no test; `test.skip(name)` or `it.skip(name)`
-//! is a test whose title is not literal. Type arguments longer than 256 tokens
-//! are not stepped over: such a call is not read, and a test not found beside it
-//! cannot be told. The tests of
-//! a `describe` are those in the brace body of its callback (a function or an
-//! arrow), with the blocks of its statements (`if`, `for`, `switch` and its cases,
-//! a label, a `namespace`), never the body of a function. Twin `describe`s or tests
-//! of a title are all searched, and twin tests are one. Finding them runs no
-//! program: the file is read (at most 16 MiB) and lexed by whyshelf's own lexer
-//! (comments, strings, templates with `${}`, regular expressions told from division
-//! by the token before, JSX in the files that may hold it, brackets nested at most
-//! 128 deep), and indexed once however many of its tests are named; no expression
-//! is parsed. What is compared is the test call alone: its tokens from the callee
-//! to the `)` that closes it, comments left out, one space between tokens (a line
-//! end where JavaScript ends a statement there whatever follows: after `return`,
-//! `throw`, `break`, `continue`, `yield`, `async`, and before `++` and `--`),
-//! strings and templates kept exactly, and the text of a JSX element with its
-//! white space at both ends left out and its inner white space kept. So an edit
-//! of white space or comments, or of another test, changes nothing, but for the
-//! white space inside a JSX text, which is compared (re-indenting a text of several
-//! lines makes the call stale); an edit of the call's body, title or modifiers makes the
-//! approvals that name it stale, and a test renamed or removed breaks them. Nothing
-//! outside the call counts: an edit of a hook (`beforeEach`), a helper, an
-//! `import` or a fixture leaves it fresh. A file that cannot be read, is too large
-//! or does not lex cannot be told. Titles that are not literal (a variable, a
-//! template with `${}`, `describe.each`, `it.each`, `test.each`) and tests made by
-//! helpers cannot be read: a test not found where a level on the way (the top of
-//! the file or the body of a `describe` named) has such a title, or a call of
-//! another function that starts a statement there (`cases.forEach(…)`,
-//! `sharedBehaviour()`; not a hook, `vi.…`, `jest.…`, `expect.…`, and not a call
-//! inside a test's body), cannot be told, and an approval of it stays fresh with a
-//! notice. The text is made,
-//! not stored, so `diff` has nothing to set beside it. The rules and the limits are
-//! on the page of `whyshelf_infra::shelf::artifact::js_test`. A link to such
-//! tests, and a name in it:
+//! source, each by its file (one ending in `.ts`, `.tsx`, `.js` or another ending
+//! its page lists), then the titles of the `describe`s it is in, outermost first,
+//! then the title of its `it` or `test`, as the source writes them:
+//! `tests/cart.test.ts::Cart::adds an item` (its page says how a title that holds
+//! `::` is written, and which calls are a `describe` or a test). Finding them runs no
+//! program: the file is lexed by whyshelf's own lexer, no expression is parsed, and
+//! no runner or configuration of one is asked.
+//!
+//! What is compared is the test's call, from its callee to the `)` that closes it,
+//! then what runs with it from the test side of the project (version 2 of the
+//! interpretation): the context of its file on its way, that is the `import`s,
+//! helpers, constants, hooks (`beforeEach`, …) and `vi.mock` / `jest.mock` of the top
+//! of the file and the head, the hooks and the statements of each `describe` around
+//! it, the other tests and the `describe`s off its way cut; the files of the test side
+//! that what it holds loads by a literal relative path (`import … from "./helpers"`,
+//! `require("../fixtures/cart.json")`), followed in turn, a file that is no script by
+//! its bytes and a path that holds no file by its absence; and the manual mock under
+//! `__mocks__` of a module it mocks. A specifier is looked for as written and then
+//! with each ending added, so TypeScript's rule that `./helpers.js` loads `helpers.ts`
+//! is not followed: such a helper is not held, and its path is held by its absence. A
+//! file is of the test side by its name or a directory on its path (`cart.test.ts`,
+//! `test-utils.ts`, `__tests__/`, `fixtures/`, as its page lists). So an edit of white space or comments (but for the
+//! white space inside a JSX text), or of another test, changes nothing; an edit of the
+//! call (its title, its modifiers, its body), of a hook, a helper, an `import` or a
+//! constant of its file, of a `describe` on its way, or of a file of the test side it
+//! loads makes the approvals that name it stale, and a test renamed or removed breaks
+//! them. The code under test, a package (`node_modules`) and the settings of a runner
+//! (`setupFiles`, the `paths` of `tsconfig.json`) are not held.
+//!
+//! What cannot be told leaves an approval as it is, with a notice: a file that cannot
+//! be read, is too large or does not lex; a test not found where a level on the way
+//! has a title that is not literal (a variable, a template with `${}`, `it.each`) or
+//! calls a helper that may make tests (`cases.forEach(…)`, `sharedBehaviour()`); a
+//! test that loads a file of the test side that cannot be read, or loads a module by
+//! no literal name (`require(name)`), or whose walk passes its bound. A test in a file
+//! no configuration includes reads as there. Its names are not listed, so a link to
+//! such tests declares no cover. The text is made, not stored, so `diff` has nothing
+//! to set beside it. The rules and the limits are on the page of
+//! `whyshelf_infra::shelf::artifact::js_test`. A link to such tests, and a name in it:
 //!
 //! ```text
 //!   [[book.link]]
@@ -636,35 +639,51 @@
 //! ```
 //!
 //! The space `py-test` holds the tests of the project's Python source, each by its
-//! file, the classes around it and its function: `<file>.py::<Class>::…::<function>`,
-//! the file a path of the space `file` ending in `.py` (everything before the first
-//! `::`), then each segment a Python identifier as written, the classes outermost
-//! first, then the function. It is pytest's node id without its parameter part, so a
-//! segment with `[…]` is no name: name the function, which holds every case. A test
-//! is what pytest's default discovery makes one, read from the source: a `def` or
-//! `async def` whose name starts with `test`, on the module level or in the body of a
-//! class whose name starts with `Test` (or whose base is `unittest.TestCase` or
-//! `unittest.IsolatedAsyncioTestCase`, bound by an import), with the blocks of its
-//! compound statements; a class with an `__init__` or a `__new__` of its own is no
-//! test class, `__test__ = False` stops a level, and a function decorated
-//! `@pytest.fixture` is no test. Every `.py` file named or selected is read, whatever
-//! its name (pytest's `python_files` is not applied), and pytest's configuration is
-//! read nowhere. Finding them runs no program: the file is read (at most 16 MiB) and
-//! lexed by whyshelf's own lexer (strings with their prefixes, f-strings and t-strings
-//! as PEP 701 writes them, brackets, indents and fields nested at most 128 deep), and
-//! indexed once however many of its tests are named; no expression is parsed. What is
-//! compared is the test's own text: its decorators, its `def` line and its suite,
-//! comments, blank lines and the docstring left out, one logical line each with the
-//! tabs of its block, strings kept exactly. So an edit of white space, comments, the
-//! docstring or another test changes nothing, an edit of the test's decorators or body
-//! makes the approvals that name it stale, and a test renamed or removed breaks them.
-//! Nothing outside the test counts: an edit of a fixture (`conftest.py`), a helper, an
-//! `import`, `setup_method` or the class around a method leaves it fresh. A file that
-//! cannot be read, is too large or does not lex cannot be told. A test not found where
-//! something on the way may make one (`from x import *`, a name that starts with
-//! `test` bound otherwise than by `def`, a call or a store through a chain that is not
-//! harmless such as `setattr(sys.modules[__name__], …)`, a class with a base that is
-//! not trusted) cannot be told, and an approval of it stays fresh with a notice. It
+//! file, the classes around it, outermost first, and its function:
+//! `tests/test_cart.py::TestCart::test_adds`. It is pytest's node id without its
+//! parameter part, so a parametrized test is named by its function, which holds every
+//! case. A test is what pytest's default discovery makes one, read from the source:
+//! a `test*` function on the module level or in a test class, which is a class whose
+//! name starts with `Test` (with no `__init__` or `__new__` of its own) or one built
+//! on `unittest.TestCase` or `IsolatedAsyncioTestCase`, bound by an import; its page
+//! has the whole rule. pytest's configuration is read nowhere. A class is told by its
+//! bases, and a base of the project is read through the module it is imported from,
+//! so a class with `test*` functions of its own, built on the project's own
+//! `TestCase` base, is a test class; the page's table of the bases says where reading
+//! them changes an answer, and its limits. Finding them runs no program: the files
+//! are lexed by whyshelf's own lexer, and no expression is parsed.
+//!
+//! What is compared is the test's own text (its decorators, its `def` and its body,
+//! its docstring left out), then what runs with it from the test side of the
+//! project: the context of its file (its imports, helpers and statements, and the
+//! header, `setUp`, `setup_method` and the other methods of each class around it, the
+//! other tests and the fixtures it does not ask for cut); the classes of the project
+//! its class is built on; the fixtures it asks for (by its parameters, `usefixtures`,
+//! `pytestmark`, `getfixturevalue`, and those that are `autouse`), found as pytest
+//! finds them in its classes, its module, each `conftest.py` above it and the modules
+//! the root `conftest.py` names in `pytest_plugins`, with the file of the test side
+//! each is in; and the modules of the test side it imports, followed in turn. A file is
+//! of the test side by its name or a directory on its path (`conftest.py`,
+//! `test_cart.py`, `testing_utils.py`, `tests/`, `fixtures/`, as its page lists). So
+//! an edit of white space, comments or its docstring, of another test, or of a fixture
+//! it does not ask for changes nothing; any other edit of the test, or of what it
+//! holds (a fixture it asks for, a `conftest.py` above it, a helper or an import of its
+//! module, a class around it or one it is built on, a module of the test side it
+//! imports) makes the approvals that name it stale, and a test renamed or removed
+//! breaks them. The rest of the code under test, a module that is no file of the
+//! project and a fixture of a package are not held: of a module of the code under
+//! test, only a fixture the test asks for or a class its class is built on is held,
+//! without the rest of the file.
+//!
+//! What cannot be told leaves an approval as it is, with a notice: a file that cannot
+//! be read, is too large or does not lex; a test not found where something on the way
+//! may make one (`from x import *`, a call or a store through a chain that is not
+//! harmless such as `setattr(sys.modules[__name__], …)`, a class on the way built on a
+//! base that is not `unittest`'s and is not read through the project to one that adds
+//! nothing, as its page's table of the bases says); a test that holds a file it
+//! cannot read, a module or a base that cannot be told, classes Python cannot order,
+//! or a module loaded by no literal name (`importlib.import_module(name)`, or a
+//! `pytest_plugins` that is no literal), or whose walk passes its bound. It
 //! lists the tests of the files a selection takes, so a link to tests may declare a
 //! cover. The text is made, not stored, so `diff` has nothing to set beside it. The
 //! rules and the limits are on the page of `whyshelf_infra::shelf::artifact::py_test`.
