@@ -17,7 +17,7 @@ What a person approved does not change unnoticed, and approving it again costs l
 
 whyshelf keeps this promise with approvals. An *approval* is a record that a person read a document and decided it holds. The record pins the content of everything the document stood on. A document is *stale* when something it stood on has changed since its approval. whyshelf works this out again on every read.
 
-The *gate* is the set of commands that fail a build in CI when an approval no longer holds.
+The *gate* is the command `whyshelf gate`: it fails a build in CI when an approval no longer holds.
 
 ## Five conditions for the promise
 
@@ -25,21 +25,21 @@ The promise needs all five conditions. Each row names what whyshelf does today a
 
 | Condition | Today | Next |
 |---|---|---|
-| No change passes the gate unnoticed. | The gate fails for an edit under an approval, a deleted approval, a missing book directory, and a link to no document. A tested list of the known ways past the gate ([Ways past the gate](../gate)). | A check of the name on an approval against the person who committed it ([#269](https://github.com/ynishi/whyshelf/issues/269)). |
-| The gate stays quiet when nothing an approval stood on changed. | An approval pins one Rust item or one test function, not the whole file. | Finer units for tests ([#242](https://github.com/ynishi/whyshelf/issues/242), [#259](https://github.com/ynishi/whyshelf/issues/259), [#262](https://github.com/ynishi/whyshelf/issues/262), [#207](https://github.com/ynishi/whyshelf/issues/207)). Named items of source files in other languages, read without a build ([#251](https://github.com/ynishi/whyshelf/issues/251)). |
-| Approving again costs little. | `whyshelf stale` shows where each cause starts. You can declare that an edit keeps the meaning. | A view of what changed under an approval, for files and items. This work has no issue yet. |
+| No change passes the gate unnoticed. | The gate fails for an edit under an approval, a deleted approval, a missing book directory, and a link to no document. A project can declare who may commit a record under which name, and the gate checks who committed each approval ([#269](https://github.com/ynishi/whyshelf/issues/269)). A tested list of the known ways past the gate ([Ways past the gate](../gate)). | Each new way past the gate that someone finds joins the list first ([Report a new way](../gate#report-a-new-way)). |
+| The gate stays quiet when nothing an approval stood on changed. | An approval pins one Rust item or one test, not the whole file. A test in JavaScript, TypeScript, or Python holds its context and its helpers, and a Python test class may build on a base class of the project ([#259](https://github.com/ynishi/whyshelf/issues/259), [#262](https://github.com/ynishi/whyshelf/issues/262)). A Rust test holds a module by its place in the tree of its target, and doc tests are names ([#242](https://github.com/ynishi/whyshelf/issues/242), [#207](https://github.com/ynishi/whyshelf/issues/207)). | Named items of source files, such as a function or a type, in Rust (private ones too) and in other languages, read from the source without a build ([#251](https://github.com/ynishi/whyshelf/issues/251)). Named parts of data files, such as a key or a table ([#298](https://github.com/ynishi/whyshelf/issues/298)). |
+| Approving again costs little. | `whyshelf stale` shows where each cause starts. You can declare that an edit keeps the meaning. | The answer of `judge approve --stale` and `--pending` counts what it approved, and why ([#301](https://github.com/ynishi/whyshelf/issues/301)). Notices carry the commands that settle them, and one run settles those that need no decision ([#300](https://github.com/ynishi/whyshelf/issues/300)). Both are single cases of a direction under study: what you can do next, from any answer ([#303](https://github.com/ynishi/whyshelf/issues/303)). Whether a fact written in more than one document can have one place, with a copy that differs told, waits on a decision ([#299](https://github.com/ynishi/whyshelf/issues/299)). A view of what changed under an approval for tests and Rust items, whose text whyshelf does not store, has no issue yet. |
 | A project that exists can adopt whyshelf. | Templates start a new project. | Schemas and a reference page for the files a project writes, so that your own script can bring documents in ([#273](https://github.com/ynishi/whyshelf/issues/273)). A guide for adoption ([#264](https://github.com/ynishi/whyshelf/issues/264)). Later, reading documents where they are, in the form they have ([#250](https://github.com/ynishi/whyshelf/issues/250)). |
-| The answer reaches the pull request. | Every command answers in JSON. | A summary in words on the pull request, and a step for CI ([#270](https://github.com/ynishi/whyshelf/issues/270)). |
+| The answer reaches the pull request. | Every command answers in JSON. `whyshelf gate` also answers in words, with the command that settles each approval that no longer holds. On GitHub, the step `ynishi/whyshelf@v<version>` runs the gate and writes that answer to the job summary ([#270](https://github.com/ynishi/whyshelf/issues/270)). | What you can do next, in every answer, is under study ([#303](https://github.com/ynishi/whyshelf/issues/303)). |
 
-## The order of the work
+## The direction of releases
 
-1. Finer units for tests. This work is in progress.
-2. The check of who committed an approval.
-3. Named items of source files, read without a build.
-4. The schemas and the reference page for the files, the guide for adoption, and the summary on the pull request.
-5. Reading documents kept in another form. This work waits until people bring documents in with their own scripts.
+This section names no dates and promises no release.
 
-The order can change. The [open issues](https://github.com/ynishi/whyshelf/issues) show what is in progress.
+1. The release now in preparation holds finer units for tests and the gate's checks. It holds Rust modules by their place and doc tests as names, tests in JavaScript, TypeScript, and Python with their context, one command for the gate with its answer on the pull request, and the check of who committed an approval.
+2. The release after it is about a project that exists: it can adopt whyshelf and keep using it. The work is the schemas and the reference page ([#273](https://github.com/ynishi/whyshelf/issues/273)), the guide for adoption ([#264](https://github.com/ynishi/whyshelf/issues/264)), templates that keep the parts they share once in the source ([#241](https://github.com/ynishi/whyshelf/issues/241)), the counts in the answer of `judge approve --stale` and `--pending` ([#301](https://github.com/ynishi/whyshelf/issues/301)), and, of the work on notices ([#300](https://github.com/ynishi/whyshelf/issues/300)), the commands that settle each notice and settling in one run those that need no decision; a strength or a time for notices comes later.
+3. Under study, in no release yet: named parts of data files together with named items of source files, such as a function or a type, in Rust (private ones too) and in other languages, read from the source without a build ([#298](https://github.com/ynishi/whyshelf/issues/298), [#251](https://github.com/ynishi/whyshelf/issues/251)), one place for a fact ([#299](https://github.com/ynishi/whyshelf/issues/299)), what you can do next from any answer ([#303](https://github.com/ynishi/whyshelf/issues/303)), and reading documents where they are ([#250](https://github.com/ynishi/whyshelf/issues/250)).
+
+A fix of a defect goes into any release, and a defect that breaks the promise goes out in a release of its own. The order can change. The [open issues](https://github.com/ynishi/whyshelf/issues) show what is in progress.
 
 ## What whyshelf leaves out
 

@@ -19,7 +19,7 @@ Run these from the root of the repository.
 |---|---|
 | `just site-serve` | Serves the site on this machine, with live reload. |
 | `just site-build` | Builds the site into `site/public`. |
-| `just site-lint` | Runs `vale sync`, then Vale on `site/content/` and on `WRITING.md`. |
+| `just site-lint` | Runs `vale sync`, then Vale on `site/content/`, on `WRITING.md` and on the words file of the ways past the gate, `crates/whyshelf-cli/tests/gate/scenarios.md`. |
 | `just site-check` | Runs `site-build` and `site-lint`. The `site` job of the `check` workflow runs it. |
 
 `just site-build <base_url>` builds for another address. The deploy uses this.
