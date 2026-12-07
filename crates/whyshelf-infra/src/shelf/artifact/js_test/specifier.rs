@@ -8,12 +8,15 @@
 //!   require('<s>'), import('<s>'); jest.mock('<s>'), vi.mock('<s>')
 //!     ├─ not `./` or `../` ───────────────────► Package (outside the project)
 //!     ├─ leaves the root, or names no path ───► outside the project
-//!     └─ the path as written, then + each ending of a script, then + /index and each
-//!          ├─ the first file there, an ending js-test lexes ──► File
-//!          ├─ the first file there, any other ────────────────► Bytes
-//!          └─ none there ─────────────────────────────────────► Missing (the path as written)
+//!     └─ the path as written, then, for a JavaScript ending, each TypeScript substitute
+//!          ├─ every file there of those, an ending js-test lexes ──► Files (all, in order)
+//!          ├─ the path as written there, any other ending ────────► Bytes
+//!          └─ none there: + each ending of a script, then + /index and each
+//!               ├─ the first file there, an ending js-test lexes ──► Files (one)
+//!               ├─ the first file there, any other ────────────────► Bytes
+//!               └─ none there ─────────────────────────────────────► Missing (the path as written)
 //!   a manual mock: __mocks__/<name>.js .mjs .cjs .jsx .ts .tsx beside the module found
-//!          ├─ the first file there ──► File
+//!          ├─ the first file there ──► Files (one)
 //!          └─ none there ────────────► no mock
 //! ```
 //!
@@ -39,14 +42,62 @@ const MOCKS: &str = "__mocks__";
 /// What a literal specifier finds in the project.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Specifier {
-    /// A file js-test lexes: held whole (its context) when test side, transitively.
-    File(RelPath),
+    /// Files js-test lexes: each held whole (its context) when test side,
+    /// transitively.
+    Files(Found),
     /// A file js-test does not lex (by its extension): its bytes' sha256 when test side.
     Bytes(RelPath),
     /// A relative path that finds no file: its absence when test side.
     Missing(RelPath),
     /// A bare name (not `./` or `../`): outside the project, not held.
     Package,
+}
+
+/// The files js-test lexes that a specifier, or the manual mock of a module, found:
+/// one or more paths, in the order they were looked at, all of one name without its
+/// last extension. Only [`resolve`] makes one: the path as written with each
+/// substitute there, the substitutes there, or the one file of an ending added, of
+/// an index or of a manual mock.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Found(NonEmptyVec<RelPath>);
+
+impl Found {
+    /// The paths found, in the order they were looked at.
+    pub(super) fn paths(&self) -> impl Iterator<Item = &RelPath> {
+        self.0.iter()
+    }
+
+    /// The path found first.
+    pub(super) fn first(&self) -> &RelPath {
+        self.0.first()
+    }
+}
+
+/// The files found at `paths`, in that order; none when there is none.
+fn found(paths: Vec<RelPath>) -> Option<Found> {
+    NonEmptyVec::from_vec(paths).ok().map(Found)
+}
+
+/// The paths a relative specifier is looked at, in order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct ModulePaths {
+    /// The path as written.
+    written: RelPath,
+    /// The paths a runner may load in its place, for a JavaScript ending: none, one or
+    /// two.
+    substitutes: Vec<RelPath>,
+    /// The path as written with each ending added, then with `/index` and each.
+    added: Vec<RelPath>,
+}
+
+impl ModulePaths {
+    /// The paths, in the order they are looked at: the path as written, its
+    /// substitutes, then the paths with an ending added.
+    fn paths(&self) -> impl Iterator<Item = &RelPath> {
+        std::iter::once(&self.written)
+            .chain(&self.substitutes)
+            .chain(&self.added)
+    }
 }
 
 /// Where a specifier, or the manual mock of a module, is looked for.
@@ -57,8 +108,8 @@ pub(super) enum Lookup {
     /// A relative path that leaves the root of the project, or names no path of it:
     /// outside the project, nothing is looked at.
     Outside,
-    /// A relative path: the paths looked at, in order, the path as written first.
-    Module(NonEmptyVec<RelPath>),
+    /// A relative path: the paths looked at, the path as written first.
+    Module(ModulePaths),
     /// The manual mocks of a module: the paths looked at, in order.
     Mocks(NonEmptyVec<RelPath>),
 }
@@ -66,8 +117,9 @@ pub(super) enum Lookup {
 impl Lookup {
     /// Where `written`, a specifier the file at `importer` writes, is looked for: a
     /// text that does not start with `./` or `../` is a bare name; any other is the
-    /// path from the directory of `importer`, as written, then with each of the
-    /// endings of a script (`EXTENSIONS`) added, then with `/index` and each of them.
+    /// path from the directory of `importer`, as written, then its substitutes
+    /// ([`substitutes`]), then with each of the endings of a script (`EXTENSIONS`)
+    /// added, then with `/index` and each of them.
     pub(super) fn of(importer: &RelPath, written: &str) -> Self {
         let relative = written.starts_with("./") || written.starts_with("../");
         if !relative {
@@ -76,16 +128,26 @@ impl Lookup {
         let Some(base) = joined(importer, written) else {
             return Self::Outside;
         };
-        let mut texts = vec![base.clone()];
-        texts.extend(EXTENSIONS.iter().map(|ending| format!("{base}{ending}")));
-        texts.extend(
+        let mut added: Vec<String> = EXTENSIONS
+            .iter()
+            .map(|ending| format!("{base}{ending}"))
+            .collect();
+        added.extend(
             EXTENSIONS
                 .iter()
                 .map(|ending| format!("{base}/index{ending}")),
         );
-        match paths(texts) {
-            Some(paths) => Self::Module(paths),
-            None => Self::Outside,
+        match (
+            base.parse::<RelPath>(),
+            parsed(substitutes(&base)),
+            parsed(added),
+        ) {
+            (Ok(written), Some(substitutes), Some(added)) => Self::Module(ModulePaths {
+                written,
+                substitutes,
+                added,
+            }),
+            _ => Self::Outside,
         }
     }
 
@@ -120,9 +182,64 @@ impl Lookup {
     pub(super) fn paths(&self) -> Vec<&RelPath> {
         match self {
             Self::Package | Self::Outside => Vec::new(),
-            Self::Module(paths) | Self::Mocks(paths) => paths.iter().collect(),
+            Self::Module(paths) => paths.paths().collect(),
+            Self::Mocks(paths) => paths.iter().collect(),
         }
     }
+}
+
+/// The TypeScript endings a runner may load for a path written with `ending`, an
+/// element of `EXTENSIONS`, in the order they are looked at; none for an ending
+/// without `js`. The first is `ending` with its `js` read as `ts`, the second the
+/// same with a last `x` taken off or added; each only when it is an element of
+/// `EXTENSIONS`.
+///
+/// An ending is a `&'static str`, not a type of its own: the list of endings is the
+/// public constant `EXTENSIONS`, whose order is part of the interpretation, and this
+/// reads its elements and writes none, so each ending given is an element of it.
+fn typescript_for(ending: &'static str) -> impl Iterator<Item = &'static str> {
+    let first = if ending.contains("js") {
+        element(&ending.replace("js", "ts"))
+    } else {
+        None
+    };
+    let pair = first.and_then(|first| match first.strip_suffix('x') {
+        Some(bare) => element(bare),
+        None => element(&format!("{first}x")),
+    });
+    first.into_iter().chain(pair)
+}
+
+/// The element of `EXTENSIONS` that is `text`, if one is.
+fn element(text: &str) -> Option<&'static str> {
+    EXTENSIONS.iter().copied().find(|ending| *ending == text)
+}
+
+/// The element of `EXTENSIONS` the path `path` ends in, when its name is more than
+/// that ending: no two elements end one path, since each is a `.` and a text with no
+/// `.`.
+fn ending_of(path: &str) -> Option<&'static str> {
+    let name = path.rsplit_once('/').map_or(path, |(_, name)| name);
+    EXTENSIONS
+        .iter()
+        .copied()
+        .find(|ending| name.len() > ending.len() && name.ends_with(ending))
+}
+
+/// The paths a runner may load for `written`, a path that ends in a JavaScript
+/// ending: its name with each TypeScript ending [`typescript_for`] gives in place of
+/// that ending, in that order; none for any other path. Case counts: `h.JS` has
+/// none.
+fn substitutes(written: &str) -> Vec<String> {
+    let Some(ending) = ending_of(written) else {
+        return Vec::new();
+    };
+    let Some(stem) = written.strip_suffix(ending) else {
+        return Vec::new();
+    };
+    typescript_for(ending)
+        .map(|substitute| format!("{stem}{substitute}"))
+        .collect()
 }
 
 /// The path of `written` from the directory of `importer`, its `.` and `..` read;
@@ -144,11 +261,16 @@ fn joined(importer: &RelPath, written: &str) -> Option<String> {
 
 /// The texts as paths of the project; none when one of them is no path.
 fn paths(texts: Vec<String>) -> Option<NonEmptyVec<RelPath>> {
-    let paths = texts
+    NonEmptyVec::from_vec(parsed(texts)?).ok()
+}
+
+/// The texts as paths of the project, any number of them; none when one of them is
+/// no path.
+fn parsed(texts: Vec<String>) -> Option<Vec<RelPath>> {
+    texts
         .iter()
         .map(|text| text.parse::<RelPath>().ok())
-        .collect::<Option<Vec<_>>>()?;
-    NonEmptyVec::from_vec(paths).ok()
+        .collect()
 }
 
 /// What a lookup comes to so far, given what each path asked for came to.
@@ -168,40 +290,77 @@ pub(super) enum Resolving {
     PastBound(RelPath),
 }
 
-/// The one resolver of a specifier, and of the manual mock of a module: the first
-/// path of `lookup` a file is at, by what `reached` says each path asked for came to.
-/// The paths are looked at in order, so a path is read only once each before it is
-/// found to hold no file. A specifier none of whose paths holds a file is
-/// [`Specifier::Missing`] of the path as written; a module none of whose manual
-/// mocks is there has none.
+/// The one resolver of a specifier, and of the manual mock of a module, by what
+/// `reached` says each path asked for came to. The paths are looked at in order, so
+/// a path is read only once each before it is found to hold no file. A specifier
+/// finds the path as written and every substitute of it that holds a file, all of
+/// them read, the path as written there or not; when none does, the first of the
+/// paths with an ending added that holds a file. A specifier none of whose paths
+/// holds a file is [`Specifier::Missing`] of the path as written; a module none of
+/// whose manual mocks is there has none.
 pub(super) fn resolve(lookup: &Lookup, reached: &HashMap<RelPath, Fetched>) -> Resolving {
-    let paths = match lookup {
+    let module = match lookup {
         Lookup::Package => return Resolving::Is(Specifier::Package),
         Lookup::Outside => return Resolving::Outside,
-        Lookup::Module(paths) | Lookup::Mocks(paths) => paths,
+        Lookup::Mocks(paths) => {
+            return first_there(paths.iter(), reached).unwrap_or(Resolving::NoMock);
+        }
+        Lookup::Module(module) => module,
     };
-    for path in paths.iter() {
-        match reached.get(path) {
-            None => return Resolving::Reads(path.clone()),
+    let written = &module.written;
+    let mut there = Vec::new();
+    match reached.get(written) {
+        None => return Resolving::Reads(written.clone()),
+        Some(Fetched::NoFile) => {}
+        Some(Fetched::Bytes(_)) if lexes(written) => there.push(written.clone()),
+        // An ending js-test does not lex has no substitute.
+        Some(Fetched::Bytes(_)) => return Resolving::Is(Specifier::Bytes(written.clone())),
+        Some(Fetched::Unread(fault)) => return unread(written, fault),
+        Some(Fetched::PastBound(_)) => return Resolving::PastBound(written.clone()),
+    }
+    for substitute in &module.substitutes {
+        match reached.get(substitute) {
+            None => return Resolving::Reads(substitute.clone()),
             Some(Fetched::NoFile) => {}
-            Some(Fetched::Bytes(_)) if lexes(path) => {
-                return Resolving::Is(Specifier::File(path.clone()));
-            }
-            Some(Fetched::Bytes(_)) => return Resolving::Is(Specifier::Bytes(path.clone())),
-            Some(Fetched::Unread(fault)) => {
-                return Resolving::Unread {
-                    path: path.clone(),
-                    fault: fault.clone(),
-                };
-            }
-            Some(Fetched::PastBound(_)) => return Resolving::PastBound(path.clone()),
+            Some(Fetched::Bytes(_)) => there.push(substitute.clone()),
+            Some(Fetched::Unread(fault)) => return unread(substitute, fault),
+            Some(Fetched::PastBound(_)) => return Resolving::PastBound(substitute.clone()),
         }
     }
-    match lookup {
-        Lookup::Mocks(_) => Resolving::NoMock,
-        Lookup::Package | Lookup::Outside | Lookup::Module(_) => {
-            Resolving::Is(Specifier::Missing(paths.first().clone()))
+    if let Some(found) = found(there) {
+        return Resolving::Is(Specifier::Files(found));
+    }
+    first_there(&module.added, reached)
+        .unwrap_or_else(|| Resolving::Is(Specifier::Missing(written.clone())))
+}
+
+/// What the first of `paths` that holds a file comes to, or the path it waits on to
+/// be read; none when none of them holds a file.
+fn first_there<'a>(
+    paths: impl IntoIterator<Item = &'a RelPath>,
+    reached: &HashMap<RelPath, Fetched>,
+) -> Option<Resolving> {
+    for path in paths {
+        match reached.get(path) {
+            None => return Some(Resolving::Reads(path.clone())),
+            Some(Fetched::NoFile) => {}
+            Some(Fetched::Bytes(_)) if lexes(path) => {
+                return found(vec![path.clone()])
+                    .map(|found| Resolving::Is(Specifier::Files(found)));
+            }
+            Some(Fetched::Bytes(_)) => return Some(Resolving::Is(Specifier::Bytes(path.clone()))),
+            Some(Fetched::Unread(fault)) => return Some(unread(path, fault)),
+            Some(Fetched::PastBound(_)) => return Some(Resolving::PastBound(path.clone())),
         }
+    }
+    None
+}
+
+/// The file at `path` is there and cannot be read, by `fault`.
+fn unread(path: &RelPath, fault: &ReadFault) -> Resolving {
+    Resolving::Unread {
+        path: path.clone(),
+        fault: fault.clone(),
     }
 }
 
@@ -347,6 +506,7 @@ fn literal(lexed: &Lexed<'_>, i: usize) -> Option<String> {
 mod tests {
     use std::sync::Arc;
 
+    use super::super::super::test_listing::WalkBound;
     use super::super::Lexer;
     use super::*;
 
@@ -404,7 +564,7 @@ mod tests {
         reached.insert(p("web/util.tsx"), bytes());
         assert_eq!(
             resolve(&lookup, &reached),
-            Resolving::Is(Specifier::File(p("web/util.tsx")))
+            Resolving::Is(Specifier::Files(found(vec![p("web/util.tsx")]).unwrap()))
         );
         let json = Lookup::of(&p("web/cart.test.ts"), "./data.json");
         let mut reached = HashMap::new();
@@ -459,6 +619,166 @@ mod tests {
             reached.insert(path.clone(), Fetched::NoFile);
         }
         assert_eq!(resolve(&lookup, &reached), Resolving::NoMock);
+    }
+
+    /// The TypeScript endings of each ending of `EXTENSIONS`, in its order:
+    /// `(ending, its TypeScript endings)`.
+    const TYPESCRIPT_FOR: &[(&str, &[&str])] = &[
+        (".ts", &[]),
+        (".tsx", &[]),
+        (".mts", &[]),
+        (".cts", &[]),
+        (".js", &[".ts", ".tsx"]),
+        (".jsx", &[".tsx", ".ts"]),
+        (".mjs", &[".mts"]),
+        (".cjs", &[".cts"]),
+    ];
+
+    #[test]
+    fn the_typescript_endings_for_each_ending_of_extensions() {
+        let endings: Vec<&str> = TYPESCRIPT_FOR.iter().map(|(ending, _)| *ending).collect();
+        assert_eq!(endings, EXTENSIONS);
+        for (ending, wanted) in TYPESCRIPT_FOR {
+            let got: Vec<&str> = typescript_for(ending).collect();
+            assert_eq!(got, *wanted, "{ending}");
+            assert_eq!(ending_of(&format!("web/h{ending}")), Some(*ending));
+        }
+        // A name that is an ending alone, an ending in capitals, and no ending of a
+        // script have none.
+        assert_eq!(ending_of("web/.js"), None);
+        assert_eq!(ending_of("web/h.JS"), None);
+        assert_eq!(ending_of("web/h.json"), None);
+    }
+
+    /// The paths with an ending added to `base`, then with `/index` and each.
+    fn added(base: &str) -> Vec<String> {
+        let mut added: Vec<String> = EXTENSIONS.iter().map(|e| format!("{base}{e}")).collect();
+        added.extend(EXTENSIONS.iter().map(|e| format!("{base}/index{e}")));
+        added
+    }
+
+    #[test]
+    fn a_javascript_ending_is_looked_for_under_its_typescript_endings_after_the_path_as_written() {
+        let importer = p("web/cart.test.ts");
+        let mut wanted = vec![
+            "web/testing/h.js".to_owned(),
+            "web/testing/h.ts".to_owned(),
+            "web/testing/h.tsx".to_owned(),
+        ];
+        wanted.extend(added("web/testing/h.js"));
+        assert_eq!(texts(&Lookup::of(&importer, "./testing/h.js")), wanted);
+        let mut wanted = vec!["web/h.mjs".to_owned(), "web/h.mts".to_owned()];
+        wanted.extend(added("web/h.mjs"));
+        assert_eq!(texts(&Lookup::of(&importer, "./h.mjs")), wanted);
+        // No ending, a TypeScript ending, another ending, a name that is an ending
+        // alone, and an ending in capitals: no substitute, the paths as before.
+        for (written, base) in [
+            ("./h", "web/h"),
+            ("./h.ts", "web/h.ts"),
+            ("./d.json", "web/d.json"),
+            ("./.js", "web/.js"),
+            ("./h.JS", "web/h.JS"),
+        ] {
+            let mut wanted = vec![base.to_owned()];
+            wanted.extend(added(base));
+            assert_eq!(texts(&Lookup::of(&importer, written)), wanted, "{written}");
+        }
+        // A declaration file only where the specifier names it so.
+        assert_eq!(
+            texts(&Lookup::of(&importer, "./x.d.js"))[1..3],
+            ["web/x.d.ts", "web/x.d.tsx"]
+        );
+    }
+
+    #[test]
+    fn the_file_as_written_and_every_substitute_there_are_found_together() {
+        let lookup = Lookup::of(&p("web/cart.test.ts"), "./h.js");
+        let all = ["web/h.js", "web/h.ts", "web/h.tsx"];
+        let bytes = || Fetched::Bytes(Arc::from(&b"x"[..]));
+        let reached = |there: &[&str]| -> HashMap<RelPath, Fetched> {
+            all.iter()
+                .map(|path| {
+                    let fetched = if there.contains(path) {
+                        bytes()
+                    } else {
+                        Fetched::NoFile
+                    };
+                    (p(path), fetched)
+                })
+                .collect()
+        };
+        let found_at = |paths: &[&str]| {
+            let paths = paths.iter().map(|path| p(path)).collect();
+            Resolving::Is(Specifier::Files(found(paths).unwrap()))
+        };
+        let js_tsx = ["web/h.js", "web/h.tsx"];
+        for there in [&all[..1], &all[..2], &js_tsx[..], &all[..], &all[1..]] {
+            assert_eq!(
+                resolve(&lookup, &reached(there)),
+                found_at(there),
+                "{there:?}"
+            );
+        }
+        // The substitutes are read whether or not the path as written holds a file.
+        let mut partly = HashMap::new();
+        partly.insert(p("web/h.js"), bytes());
+        assert_eq!(resolve(&lookup, &partly), Resolving::Reads(p("web/h.ts")));
+        partly.insert(p("web/h.ts"), Fetched::NoFile);
+        assert_eq!(resolve(&lookup, &partly), Resolving::Reads(p("web/h.tsx")));
+        // A substitute that cannot be read, or is past the bound, is told by its path.
+        let mut unread = HashMap::new();
+        unread.insert(p("web/h.js"), bytes());
+        unread.insert(
+            p("web/h.ts"),
+            Fetched::Unread(ReadFault::TooLarge { max: 1 }),
+        );
+        assert_eq!(
+            resolve(&lookup, &unread),
+            Resolving::Unread {
+                path: p("web/h.ts"),
+                fault: ReadFault::TooLarge { max: 1 }
+            }
+        );
+        let mut past = HashMap::new();
+        past.insert(p("web/h.js"), Fetched::NoFile);
+        past.insert(p("web/h.ts"), Fetched::NoFile);
+        past.insert(
+            p("web/h.tsx"),
+            Fetched::PastBound(WalkBound::Fetches { max: 128 }),
+        );
+        assert_eq!(
+            resolve(&lookup, &past),
+            Resolving::PastBound(p("web/h.tsx"))
+        );
+    }
+
+    #[test]
+    fn none_there_is_the_path_as_written_missing_though_substitutes_were_looked_at() {
+        let lookup = Lookup::of(&p("web/cart.test.ts"), "./h.js");
+        assert_eq!(lookup.paths().len(), 19);
+        // Every path but the substitutes holds no file: they are read before the
+        // answer.
+        let mut asked: HashMap<RelPath, Fetched> = lookup
+            .paths()
+            .into_iter()
+            .map(|path| (path.clone(), Fetched::NoFile))
+            .collect();
+        asked.remove(&p("web/h.ts"));
+        asked.remove(&p("web/h.tsx"));
+        assert_eq!(resolve(&lookup, &asked), Resolving::Reads(p("web/h.ts")));
+        asked.insert(p("web/h.ts"), Fetched::NoFile);
+        assert_eq!(resolve(&lookup, &asked), Resolving::Reads(p("web/h.tsx")));
+        asked.insert(p("web/h.tsx"), Fetched::NoFile);
+        assert_eq!(
+            resolve(&lookup, &asked),
+            Resolving::Is(Specifier::Missing(p("web/h.js")))
+        );
+        // A path with an ending added is found as before, after the substitutes.
+        asked.insert(p("web/h.js.ts"), Fetched::Bytes(Arc::from(&b"x"[..])));
+        assert_eq!(
+            resolve(&lookup, &asked),
+            Resolving::Is(Specifier::Files(found(vec![p("web/h.js.ts")]).unwrap()))
+        );
     }
 
     #[test]

@@ -8,11 +8,11 @@
 //!   the calls of the test found ──► its way: the describes around each (twins: all)
 //!     └─ its own file: every token but the test calls, and the describes off its way
 //!          └─ each literal specifier of what is held ──► specifier::resolve
-//!               ├─ File, of the test side ──► its context (no test, no describe), walked in turn
+//!               ├─ Files, each of the test side ──► its context (no test, no describe), walked in turn
 //!               ├─ Bytes, of the test side ─► the sha256 of its bytes
 //!               ├─ Missing, of the test side ► its absence
 //!               └─ not of the test side, Package, outside the project ──► nothing
-//!          jest.mock / vi.mock('<s>') ──► the first manual mock beside the module, as a File
+//!          jest.mock / vi.mock('<s>') ──► the first manual mock beside the module found first, as Files
 //!   a file held that cannot be read, a load by no literal, the walk past its bound
 //!     ──► cannot tell
 //! ```
@@ -316,10 +316,13 @@ impl Walk {
             Open::Mocked(lookup) => match specifier::resolve(&lookup, &self.reached) {
                 Resolving::Reads(path) => Ok(Taken::Waits(path, Open::Mocked(lookup))),
                 // The module is found (or is there and cannot be read): its manual
-                // mocks are beside it, whether or not it is held.
-                Resolving::Is(
-                    Specifier::File(module) | Specifier::Bytes(module) | Specifier::Missing(module),
-                )
+                // mocks are beside it, whether or not it is held. The files found are
+                // all of one name without its last extension, so the first tells where.
+                Resolving::Is(Specifier::Files(found)) => {
+                    self.open.push(Open::Module(Lookup::mocks(found.first())));
+                    Ok(Taken::Answered)
+                }
+                Resolving::Is(Specifier::Bytes(module) | Specifier::Missing(module))
                 | Resolving::Unread { path: module, .. } => {
                     self.open.push(Open::Module(Lookup::mocks(&module)));
                     Ok(Taken::Answered)
@@ -332,9 +335,9 @@ impl Walk {
         }
     }
 
-    /// Holds what a specifier found, when it is of the test side: a file it lexes by
-    /// its context (every token but its tests and its `describe`s), walked in turn;
-    /// another file by the sha256 of its bytes; no file by its absence.
+    /// Holds what a specifier found, when it is of the test side: each file it lexes
+    /// by its context (every token but its tests and its `describe`s), walked in
+    /// turn; another file by the sha256 of its bytes; no file by its absence.
     fn hold(&mut self, found: Specifier) -> Result<(), Untellable> {
         match found {
             Specifier::Package => Ok(()),
@@ -354,19 +357,23 @@ impl Walk {
                 self.bytes.insert(path);
                 Ok(())
             }
-            Specifier::File(path) => {
-                if self.tested(&path) || !self.walked.insert(path.clone()) {
-                    return Ok(());
+            Specifier::Files(found) => {
+                for path in found.paths() {
+                    // A file of the code tried, or one walked (the test's own among
+                    // them), adds nothing.
+                    if self.tested(path) || !self.walked.insert(path.clone()) {
+                        continue;
+                    }
+                    let bytes = self.bytes_of(path)?;
+                    let file = Arc::new(lex(path, &bytes)?);
+                    let units = Units::of(&file.lexed().index());
+                    let cut = units.cut(&BTreeSet::new());
+                    let tokens = file.t.len();
+                    self.parts.keep_context(path, tokens, &cut);
+                    let kept = KeptRanges::context(tokens, &cut);
+                    self.loads(path, &file, kept.ranges())?;
+                    self.lexed.insert(path.clone(), file);
                 }
-                let bytes = self.bytes_of(&path)?;
-                let file = Arc::new(lex(&path, &bytes)?);
-                let units = Units::of(&file.lexed().index());
-                let cut = units.cut(&BTreeSet::new());
-                let tokens = file.t.len();
-                self.parts.keep_context(&path, tokens, &cut);
-                let kept = KeptRanges::context(tokens, &cut);
-                self.loads(&path, &file, kept.ranges())?;
-                self.lexed.insert(path, file);
                 Ok(())
             }
         }

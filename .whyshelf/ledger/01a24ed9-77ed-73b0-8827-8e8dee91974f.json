@@ -1,0 +1,121 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:fe6ffcf41d2aa5508dc8c8f66166263138f48f28cbff06cd929f802e7d5f576e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test/doc.rs::tests::a_cfg_is_folded_over_three_values",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fdfa7c68171b97c31d6764aac2ffdbdb262165cab0b576b0903ce30561710b35",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test/doc.rs::tests::a_doc_under_a_cfg_attr_or_written_over_lines_is_not_read",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5f5ee714346721367c7ae74bd7ee0aefd24e496e7ea8aa490045cd1884e13190",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test/doc.rs::tests::a_literal_is_read_back_with_its_escapes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1c6c2a5a2a78e6b4005e84a961889a928b8dfac10ceeb1e50895e60165b5a102",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test/doc.rs::tests::an_info_string_makes_a_block_rust_as_rustdoc_reads_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:44db9377af73cf6aa0595dca531ec11fb3c61891d58c74d0aa2f259051b60cc3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test/doc.rs::tests::fragments_of_both_kinds_are_unindented_as_rustdoc_does",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "21b018bdc46f2671b40b1336fa677f420195270b",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:b5899d61a975813834aeca8fda2e0b01396c69e2aaa8f63e220b0626de0f6332",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test/doc_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796619195383,
+  "expires": null,
+  "frame": [
+    {
+      "address": "7a3b950dcc3a37c6815c7c98cc9b47df3de52f12",
+      "hash": "sha256:be248ac81224a5e44d578bdbb89c109c0c2956d12fc052d917dd4076c7e8c11d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "111"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a20e06-b79e-7071-b438-62a7fe44a70c"
+    },
+    {
+      "address": "dc3939044f46caa6aa359e4ef403b48c5934d85e",
+      "hash": "sha256:aa420bac123ca9c05eb7a4026d958d5de6db6e45c88cd5b234d18594a2f8f269",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "142"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24df6-c662-7d35-a062-5b8e3e1c4d23"
+    }
+  ],
+  "id": "01a24ed9-77ed-73b0-8827-8e8dee91974f",
+  "kind": "decision",
+  "reason": "After the independent design review (passed at the third version of the design) and the code review of #305: the verification names the tests added for a specifier written with a JavaScript ending, each sentence shown by a test that passes",
+  "revision": "9ff6252118a606ed74f22feb23f4ca449f63a49b",
+  "seen": "sha256:863d78d65add02f0acbdf88ff70ee268e76ec082685781190ae6ba02d45302fc",
+  "seen_address": "e0025ef748be443f52d082ff0f2e42aad2f0fd3f",
+  "subject": "01a24df6-c663-7e46-b173-6c9f4f2d5e34",
+  "v": 1,
+  "verb": "approve"
+}

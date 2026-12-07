@@ -336,8 +336,8 @@
 //! `lines` tells the same under another hash; `presence` is only that the test is
 //! there. There is no address: the text is made, not stored, so nothing is read back.
 //! Each file is read up to [`MAX_FILE_BYTES`] and lexed to [`MAX_DEPTH`]. The walk of
-//! what one test holds asks for at most 128 other files, and uses at most 16 MiB of
-//! them; a file another test's walk read before is counted again, so what one test
+//! what one test holds asks for at most 128 paths, a path that holds no file counted,
+//! and uses at most 16 MiB of the files there; a file another test's walk read before is counted again, so what one test
 //! holds does not depend on what else is asked.
 //!
 //! # What it costs
