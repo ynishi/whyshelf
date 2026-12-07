@@ -8,6 +8,20 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- `whyshelf guide adopt` (#264): how a project that already exists gets onto a
+  shelf without editing its files. It brings in only what holds today, names a
+  specification another tool reads by a link and does not copy it, and starts
+  from a declaration of two books, `requirement` and `verification`, which the
+  topic gives with the lines of `new --from` that make the first documents. With
+  the declaration, `check` lists a requirement no verification reaches and a test
+  no verification names as warnings, and only a group of names may write an
+  exemption from them. Both examples are files a test runs. The guide also
+  gives `new --from` and `judge exempt` as commands, the list of topics of
+  `guide` is made from the topics themselves, and the README and the site point
+  to the topic.
+
 ### Security
 
 - The lock file takes `serde_json` 1.0.157, which fixes RUSTSEC-2026-0649 (a
