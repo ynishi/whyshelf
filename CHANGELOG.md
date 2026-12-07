@@ -59,7 +59,8 @@ and this project adheres to
   context, a file of the code tried by the units held of it alone. A file held
   that cannot be read, a module or a base that cannot be told, classes Python
   cannot order, a module loaded by a name that is no literal and a walk past its
-  bound (128 files, 16 MiB) make a test found cannot tell. A test lives in each
+  bound (128 paths asked, a path that holds no file counted, and 16 MiB of the
+  files there) make a test found cannot tell. A test lives in each
   file whose tokens it holds. No release has shipped `py-test`, so its
   interpretation stays at version 1 and nothing is migrated: an approval of a
   `py-test` pin made with an unreleased build, whose test now holds more, reads
@@ -393,11 +394,18 @@ and this project adheres to
   files of the test side it loads by a literal relative specifier (by their
   context, followed in turn), a file js-test does not lex by the sha256 of its
   bytes, a relative path of the test side that holds no file by its absence, and
-  the manual mock under `__mocks__` of a module it mocks. A test lives in each
+  the manual mock under `__mocks__` of a module it mocks. A relative specifier that
+  ends in `.js`, `.jsx`, `.mjs` or `.cjs` is also looked for under the TypeScript
+  endings a runner may load for it (`.ts` and `.tsx`, `.tsx` and `.ts`, `.mts`,
+  `.cts`), and every such file there is held, with the file as written when it is
+  there too (#305). A test lives in each
   file whose tokens or bytes it holds. A `require` or `import()` of no literal, a
-  file held that cannot be read and a walk past its bound (128 files, 16 MiB) make
-  it cannot tell. The rules and the limits are on the page of
-  `whyshelf_infra::shelf::artifact::js_test` (#259).
+  file held that cannot be read and a walk past its bound (128 paths asked, a
+  path that holds no file counted, and 16 MiB of the files there) make
+  it cannot tell. A helper imported through an alias of the compiler or the runner
+  (the `paths` or `baseUrl` of `tsconfig.json`, Vitest's `resolve.alias`, Jest's
+  `moduleNameMapper`) is read as a package, and not held (#308). The rules and the
+  limits are on the page of `whyshelf_infra::shelf::artifact::js_test` (#259).
 - The cause `artifact_reinterpreted` of a pin whose space keeps the version it was
   made under says so in its `detail` and points at `judge reinterpret --dry-run`,
   and so does the refusal of `judge same` for such a pin (#259).
