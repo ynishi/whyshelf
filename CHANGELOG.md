@@ -8,6 +8,15 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Security
+
+- The lock file takes `serde_json` 1.0.157, which fixes RUSTSEC-2026-0649 (a
+  `RawValue` read from a map could hold what is no single JSON value) and
+  RUSTSEC-2026-0650 (a crafted input could overflow the stack while it was
+  parsed). Release 0.4.0 locked 1.0.154. An install without `--locked` already
+  takes the newer one. The lock file also leaves `pin-project-lite` 0.2.17,
+  which was yanked, for 0.2.19.
+
 ## [0.4.0] - 2026-12-07
 
 ### Added
