@@ -20,6 +20,12 @@ and this project adheres to
   `changes` of the workflow `check` and `just pre-push` ask it: `pre-push` now
   runs `check` only for a change outside the skip list and `site-check` only for
   a change the site depends on, as CI does, instead of always running `check`.
+- `just rust-check` (#297): the checks of the code that `just check` makes
+  (format, clippy, the docs, the tests), for the stage where the books are not
+  approved yet and `just check` often cannot pass (its gate on the books fails
+  while an approval the change made stale is not approved again). It runs every
+  step even when an earlier one fails, so one run shows every failure. CONTRIBUTING
+  ("Verification") says what to run locally at which stage.
 - The space `py-test` and its preset `py-test` (#238): a Python test is named by
   its file, the classes around it and its function,
   `<file>.py::[<Class>::…]<function>` (pytest's node id without the values of its
