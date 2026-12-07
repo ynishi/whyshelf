@@ -14,8 +14,8 @@ own setup goes where the tree does not track it — for Claude Code, a
 ## The loop
 
 ```text
-issue -> just worktree-new -> books (pending) -> implement -> just check
-      -> review locally (blind) -> judge approve -> commit
+issue -> just worktree-new -> books (pending) -> implement -> just rust-check
+      -> review locally (blind) -> judge approve -> just check -> commit
       -> git fetch origin -> just pre-push
       -> write the PR body to a file -> hand over push / PR
 ```
@@ -87,6 +87,21 @@ formats, lints with warnings denied, tests (the architecture rules in
 warnings denied (`just rust-doc`), runs `cargo deny`, and checks the
 repository's own books (`just books`: `whyshelf check` is clean and no approval
 is stale).
+
+What to run on your own machine, and when. It is the same for a person and for
+an agent, and each is a recipe, so nobody picks the steps by hand:
+
+- After writing code and tests, before the books are approved: `just rust-check`.
+  It makes the checks of the code that `just check` makes (format, clippy, the
+  docs, the tests) and runs every step even when an earlier one fails, so one
+  run shows every failure. `just check` often cannot pass at this stage: its
+  last step, the gate on the books, fails while an approval the change made
+  stale is not approved again.
+- After the books are approved: `just check`, which is what CI runs.
+- Before a push: `just pre-push`. It checks the branch and the commit messages,
+  then runs the gates the change needs, as CI decides them (`just changes`):
+  `just check` for a change outside the skip list, `just site-check` for a
+  change the site depends on.
 
 Report what was actually run. "I did not verify X" is a usable report; a green
 claim resting on a recipe nobody ran is not.
@@ -275,8 +290,9 @@ A change goes through the books before the code:
 
 ```text
 issue -> finding -> requirement / decision / verification (pending)
-      -> code and tests -> just check -> blind review -> judge approve
-      -> commit (the ledger records too) -> just pre-push -> PR (Closes #<issue>)
+      -> code and tests -> just rust-check -> blind review -> judge approve
+      -> just check -> commit (the ledger records too) -> just pre-push
+      -> PR (Closes #<issue>)
 ```
 
 - Conventions of these books that the declaration does not state: a finding

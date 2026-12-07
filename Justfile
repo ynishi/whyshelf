@@ -18,14 +18,40 @@ check: rust-fmt-check rust-clippy rust-doc rust-test deny books
 books:
     @out="$(cargo run -q -p whyshelf-cli -- --root . gate)" || { printf '%s\n' "$out" | jq -er '.text // empty' 2>/dev/null || printf '%s\n' "$out"; exit 1; }
 
+# The checks of the code that `check` makes, for the stage where the books are
+# not approved yet and `check` often cannot pass (its gate on the books fails
+# while an approval the change made stale is not approved again): format,
+# clippy, the docs and the tests, without `deny` and without `books`. It runs
+# every step even when an earlier one fails, and every test binary, so one run
+# shows every failure; it fails when any step did. `check` stays what CI runs.
+rust-check:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    failed=""
+    step() {
+        echo "rust-check: $1"
+        just "$@" || failed="$failed $1"
+    }
+    step rust-fmt-check
+    step rust-clippy
+    step rust-doc
+    step rust-test --no-fail-fast
+    if [ -n "$failed" ]; then
+        echo "rust-check: failed:$failed" >&2
+        exit 1
+    fi
+    echo "rust-check: ok"
+
 rust-fmt-check:
     cargo fmt --all -- --check
 
 rust-clippy:
     cargo clippy --workspace --all-targets -- -D warnings
 
-rust-test:
-    cargo test --workspace
+# Arguments go to `cargo test` (`rust-check` passes `--no-fail-fast`); `check`
+# gives none.
+rust-test *args:
+    cargo test --workspace {{args}}
 
 # The documentation is the rustdoc, and it builds without a warning (a broken
 # link counts). The `whyshelf` binary and the umbrella library are both named
