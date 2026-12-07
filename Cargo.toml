@@ -41,3 +41,8 @@ clap = { version = "4.6", default-features = false, features = ["derive", "std",
 # the crates of this workspace stay at the dev profile's level, so their debugging is as before.
 [profile.dev.package."*"]
 opt-level = 2
+
+# The profile cargo-dist builds the binaries of a release with (dist-workspace.toml).
+[profile.dist]
+inherits = "release"
+lto = "thin"

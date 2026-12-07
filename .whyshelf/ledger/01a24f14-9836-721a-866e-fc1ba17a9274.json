@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796623068802,
+  "expires": null,
+  "frame": [],
+  "id": "01a24f14-9836-721a-866e-fc1ba17a9274",
+  "kind": "decision",
+  "reason": "For #310: a release is cut by workflows a person starts and approves, and cargo-dist builds the command from the tag; read against the workflows, their configuration and CONTRIBUTING by an independent design review (no anti-pattern at its fifth version) and a code review that passed at the third version of the patch, and these four documents were read sentence by sentence against the files by the same reviewer. No workflow has run yet, which V-196 says.",
+  "revision": "86d726581bfbe1ab38ba369e630b1dd3d3173488",
+  "seen": "sha256:cdce64259d94d64050b188efefd334731369a61e5db391e004949858d9733c1d",
+  "seen_address": "b8c1ccde5873621de4688b0a18643a9084fab9ac",
+  "subject": "01a24f0e-5dd5-7710-ad12-b4fd502677c9",
+  "v": 1,
+  "verb": "approve"
+}
