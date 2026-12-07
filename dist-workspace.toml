@@ -1,0 +1,16 @@
+# The settings of cargo-dist, which builds the binaries of a release and puts
+# them, with their checksums and the scripts that install them, on the GitHub
+# Release of a `v*` tag. `.github/workflows/release.yml` is generated from this
+# file by `dist generate`; do not edit it by hand. The flow of a release is the
+# section Releases of CONTRIBUTING.md.
+
+[workspace]
+members = ["cargo:."]
+
+[dist]
+cargo-dist-version = "0.32.0"
+ci = "github"
+installers = ["shell", "powershell"]
+targets = ["aarch64-apple-darwin", "x86_64-apple-darwin", "aarch64-unknown-linux-gnu", "x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"]
+pr-run-mode = "skip"
+install-path = "CARGO_HOME"

@@ -1,0 +1,158 @@
+# Cuts a release: the release pull request, and the publish that follows it. It
+# runs only when a person starts it, and only from `main`: a release is a
+# person's decision, so a merge does not publish. The flow, and what each step
+# decides, is the section Releases of CONTRIBUTING.md.
+#
+# The `release` environment holds the required reviewers, the deployment
+# branches, and the secrets of the release App (set in the repository's
+# settings). Every job that writes passes through it. The job `plan` does not
+# write: it checks that the commit to publish is the merge of a release pull
+# request and shows it, so that the approval of the job `release` is given on
+# what it will publish.
+
+name: release-plz
+
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: The step to run
+        type: choice
+        options:
+          - release-pr
+          - release
+        required: true
+      commit:
+        description: The commit to publish (step release); empty is the head of main
+        type: string
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: release-plz
+  cancel-in-progress: false
+
+jobs:
+  release-pr:
+    if: inputs.step == 'release-pr' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      # The token of the release App, not the workflow's own: a pull request
+      # opened with the workflow's own token starts no workflow, so its required
+      # checks would stay pending.
+      - id: app-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # rust-toolchain.toml pins the version and components.
+      - run: rustup show active-toolchain
+      - id: release-plz
+        uses: release-plz/action@9e6a522cd311cdbedafbbb111a9aa82d2f97f90b # v0.5.149
+        with:
+          command: release-pr
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+
+  # Reads, and holds no secret. It stops the run unless the commit is the merge
+  # of a release pull request on `main`, and writes what will be published to
+  # the job summary, where the approval of the job `release` is given.
+  plan:
+    if: inputs.step == 'release' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      sha: ${{ steps.check.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ inputs.commit || github.sha }}
+      # rust-toolchain.toml pins the version and components.
+      - run: rustup show active-toolchain
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD)"
+          # The strings of the project (a commit's subject, a pull request's
+          # title) are written only to the summary file, where no workflow
+          # command is read; the log gets fixed text only.
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error::The commit is not on main."
+            printf '%s\n' "The commit \`$sha\` is not on main, so it is not published." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          pulls="$(gh api "repos/$REPO/commits/$sha/pulls" \
+            | jq --arg sha "$sha" '[.[] | select(
+                .merged_at != null
+                and .base.ref == "main"
+                and (.head.ref | startswith("release-plz-"))
+                and .merge_commit_sha == $sha)]')"
+          if [ "$(jq 'length' <<<"$pulls")" != 1 ]; then
+            echo "::error::The commit is not the merge commit of a release pull request."
+            printf '%s\n' "The commit \`$sha\` is not the merge commit of a release pull request. Start the workflow again with the input \`commit\` set to the merge commit of the merged release pull request, which that pull request shows." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          number="$(jq -r '.[0].number' <<<"$pulls")"
+          pull_title="$(jq -r '.[0].title' <<<"$pulls")"
+          commit_title="$(git log -1 --format=%s "$sha")"
+          versions="$(cargo metadata --no-deps --format-version 1 \
+            | jq -r '[.packages[].version] | unique | join(", ")')"
+          {
+            echo "### The commit to publish"
+            echo
+            printf '%s\n' "- Commit: \`$sha\`"
+            printf '%s\n' "- Title: $commit_title"
+            printf '%s\n' "- Release pull request: #$number"
+            printf '%s\n' "- Its title: $pull_title"
+            printf '%s\n' "- Version: $versions"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # The token of the release App: the only one that may create the tag, and
+      # one whose tag starts the workflow that builds the binaries.
+      - id: app-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      # rust-toolchain.toml pins the version and components.
+      - run: rustup show active-toolchain
+      # crates.io is reached by Trusted Publishing (`id-token: write`), so no
+      # registry token is set.
+      - id: release-plz
+        uses: release-plz/action@9e6a522cd311cdbedafbbb111a9aa82d2f97f90b # v0.5.149
+        with:
+          command: release
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}

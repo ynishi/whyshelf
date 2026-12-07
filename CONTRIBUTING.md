@@ -207,16 +207,92 @@ an older `main` can break it together, as two documents given one key would.
   request can pass, a maintainer lifts the ruleset, merges the fix, and puts it
   back.
 - A pull request opened with the workflow's own token starts no workflow, so
-  its required checks stay pending; open release pull requests with a person's
-  token.
+  its required checks stay pending. The workflow `release-plz` opens a release
+  pull request with the token of the release App, so the required checks run on
+  it.
 
 A PR title reaches `main`'s merge commit, and GitHub reads a CI skip keyword
 there as it reads one in a message: the run is skipped, its checks stay
 _pending_ rather than failing, and nothing looks wrong. Write "the skip keyword"
 instead, or name the mechanism.
 
-Releases and publishes (crates, the repository's own settings) are performed by
-a human hand.
+The repository's own settings are changed by a human hand. How a release is cut
+is the section Releases.
+
+## Releases
+
+A release is cut by a person. A merge publishes nothing: opening the release
+pull request and publishing each take two operations, the start of the workflow
+`release-plz` and the approval of its environment `release`.
+
+1. Start the workflow `release-plz` with the step `release-pr`, and approve the
+   environment `release`. It opens a release pull request, labelled `release`,
+   on a branch named `release-plz-…`; it bumps the version of the workspace,
+   the versions of the dependencies between the crates, and the lock file.
+2. On that branch, make the CHANGELOG's `[Unreleased]` the heading
+   `## [<version>] - <date>`, put an empty `[Unreleased]` above it, and check
+   the version. release-plz bumps the patch; a release that changes a public
+   API or a reading of the books is a minor, set in the workspace version, the
+   versions of the dependencies between the crates, and the lock file. The
+   subsection Interpretations is written as the next section says. The section
+   of the version is the body of the GitHub Release, so shorten it before the
+   release when it is longer than 100,000 characters.
+3. Merge the release pull request with a merge commit, so that the commits of
+   its branch stay in the history, and do not rename the branch release-plz
+   gave it (`release-plz-…`): the job `plan` knows a release pull request by
+   that name.
+4. Start the workflow with the step `release`. When `main` has moved since the
+   merge, put the full SHA of the merge commit in the input `commit`; a short
+   SHA cannot be checked out. The job `plan` stops
+   unless that commit is the merge commit of a release pull request, merged
+   into `main`, and writes the commit, the pull request and the version in its
+   summary. Read the summary, then approve the environment `release`. This
+   approval alone decides whether to publish.
+5. The job `release` then publishes the crates to crates.io (Trusted
+   Publishing) and pushes the tag `v<version>` with the token of the release
+   App. The tag starts the workflow in `.github/workflows/release.yml`, which
+   cargo-dist generates from `dist-workspace.toml`: it builds the binaries and
+   makes the GitHub Release with them, their checksums and the install scripts.
+   The body of the Release is the section of the CHANGELOG for the version.
+6. A tag is not pushed by hand, whatever its name, except in a case of the
+   table below. The generated workflow starts on the push of any tag that
+   holds a version number and makes the GitHub Release with its own token,
+   with no approval of the environment `release` in between.
+7. A coding agent does not start the workflow `release-plz`, does not approve
+   its environment, and does not merge a pull request that is labelled
+   `release` or that changes the release workflows or their configuration.
+   GitHub cannot tell a person from an agent that uses the person's
+   credentials, so each setup keeps this rule.
+8. What this flow needs outside the repository is set by a person; the workflow
+   does not work before it is:
+   - A GitHub App for releases, installed on this repository only, with the
+     repository permissions Contents and Pull requests set to read and write.
+   - The environment `release`: a person as required reviewer, `main` as the
+     only deployment branch, and the secrets `RELEASE_APP_ID` and
+     `RELEASE_APP_PRIVATE_KEY`.
+   - A trusted publisher on crates.io for each crate: this repository, the
+     workflow `release-plz.yml`, the environment `release`.
+   - A ruleset on all tags that limits their creation, with the release App as
+     its only bypass.
+
+   The token of the release App reaches only the approved jobs of the
+   environment `release`. The generated workflow does not pass through that
+   environment, so this ruleset guards the entrance of step 6.
+
+### When a release stops half way
+
+The merge commit of the release pull request is the release commit.
+
+| State                                              | What shows                                  | What to do                                                                                                                                                          |
+| -------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Approval rejected or expired                       | The job `release` does not run              | Nothing was published. Start again if needed.                                                                                                                       |
+| `main` moved after the merge                       | The job `plan` stops: not a release merge   | Start again with the release commit in the input `commit`.                                                                                                          |
+| Some crates published                              | The job `release` is red part way           | Mend the cause and start again with the same `commit`. The versions out are skipped; the rest are published.                                                        |
+| Every crate published, the tag push failed         | The registry has the version; no tag        | release-plz does not make the tag again. A maintainer lifts the ruleset of the tags, pushes `v<version>` on the release commit, and puts the ruleset back, as for the ruleset of `main` above. |
+| Tag exists, no run of `release.yml`                | No run in Actions                           | A maintainer lifts the ruleset of the tags, deletes the tag, pushes it again on the release commit, and puts the ruleset back.                                      |
+| Tag out, the build of the binaries failed          | The run of `release.yml` is red; no Release | Re-run it. If the workflow itself needs a fix, merge the fix and release the next patch.                                                                            |
+| Release made, an asset is missing                  | The Release lacks an asset                  | Delete the Release, then re-run the run of `release.yml`.                                                                                                           |
+| Release made, its body is empty                    | The Release has no body                     | The heading of the CHANGELOG does not have the form of step 2. Write the body by hand. Check the heading in the release pull request next time.                     |
 
 ## Interpretations and the form of records
 
