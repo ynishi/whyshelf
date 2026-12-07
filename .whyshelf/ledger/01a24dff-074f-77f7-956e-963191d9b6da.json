@@ -1,0 +1,487 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24ca7-1723-73e8-86de-c47e8ad53f1b",
+  "at": 1796604738433,
+  "id": "01a24dff-074f-77f7-956e-963191d9b6da",
+  "kind": "reinterpreted",
+  "pins": [
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/store_tests.rs::store_warnings_is_one_line_with_the_store_s_words",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/store_tests.rs::store_warnings_says_nothing_when_quiet",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/store_tests.rs::store_warnings_says_why_an_address_is_held_back",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/dispatch_notice_tests.rs::a_space_with_no_adapter_tells_nothing",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/dispatch_notice_tests.rs::readings_of_spaces_merge_their_notices_in_space_order",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/store_notice_tests.rs::a_refused_load_leaves_the_rows_and_the_health_as_they_are_and_tells_the_run",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/store_notice_tests.rs::approved_content_the_store_refused_is_not_readable_and_tells_why",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/store_notice_tests.rs::books_check_carries_the_notice_of_its_load",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/store_notice_tests.rs::contrast_tells_one_notice_for_two_sides",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/store_notice_tests.rs::cover_merges_the_notice_of_a_listing",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/store_notice_tests.rs::diff_tells_a_refusal_met_only_by_the_artifacts_now",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/store_notice_tests.rs::doctor_tells_a_refusal_met_only_by_the_listing_of_a_file",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/store_notice_tests.rs::every_reading_report_carries_the_notice_of_its_load",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/store_notice_tests.rs::judge_approve_stops_at_a_refused_address_and_asks_no_revision",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/store_notice_tests.rs::judge_approve_stops_at_a_refused_load",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/store_notice_tests.rs::judge_approve_writes_without_an_address_held_back",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/store_notice_tests.rs::judge_deny_writes_though_the_store_refused",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/store_notice_tests.rs::moves_tells_a_refusal_met_only_by_a_suggestion",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/store_notice_tests.rs::moves_tells_a_refusal_met_only_by_the_pinned_names",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/store/tests.rs::a_fold_of_notices_is_their_merge_in_order",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/store/tests.rs::a_quiet_answer_carries_its_content_and_merged_with_merges_after_its_own",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/store/tests.rs::a_refusal_is_stronger_than_an_address_held_back_whichever_comes_first",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/store/tests.rs::only_a_refused_or_held_back_answer_tells_the_run",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/store/tests.rs::quiet_merges_into_what_follows",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/store/tests.rs::the_first_of_two_held_back_stands",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/store/tests.rs::the_first_refusal_stands_and_a_later_one_adds_nothing",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/store/tests.rs::two_reasons_held_back_in_one_run_tell_the_first",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/git_refusal_tests.rs::naming_carries_the_line_that_names_the_oid",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/git_refusal_tests.rs::naming_is_none_for_a_warning_that_names_no_object",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/git_refusal_tests.rs::of_carries_the_fatal_line_not_the_hint_after_it",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/git_refusal_tests.rs::of_carries_the_fatal_line_past_a_warning_before_it",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/git_refusal_tests.rs::of_carries_the_last_fatal_line_of_two",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/git_refusal_tests.rs::of_with_an_empty_stderr_carries_the_words_of_the_call",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/git_refusal_tests.rs::of_without_a_fatal_line_carries_the_last_non_empty_line",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

@@ -10,7 +10,8 @@
 //! "tests" }`): `check` of the error cover is not clean while no document names the
 //! file under `tests`, says which file and what in it, and passes once one does. A
 //! document that spells a test otherwise than the source does (`foo` for `r#foo`)
-//! does not reach it, though it names the one test.
+//! does not reach it, though it names the one test. A doc test found in a part later
+//! is a name found in it, so an exemption of the part stands no more.
 
 mod common;
 
@@ -276,6 +277,49 @@ fn a_file_where_a_macro_may_make_a_test_is_a_part_a_gap_until_tests_names_it_who
         stderr(&output).contains("names are found in the part now"),
         "{}",
         stderr(&output)
+    );
+}
+
+#[test]
+fn an_exemption_of_a_part_stands_no_more_once_a_doc_test_is_found_in_it() {
+    let project = project("doc-exempt", &ALL);
+    // A macro may make a test: the file is a part, with no test found in it.
+    fs::write(project.0.join("src/derived.rs"), "opaque!(X);\n").unwrap();
+    failed(&project.run(&["check"]));
+    ok(&project.run(&[
+        "judge",
+        "exempt",
+        "--artifact",
+        "src/derived.rs",
+        "--from",
+        "note.cases",
+        "--reason",
+        "the macro writes no test",
+    ]));
+    let answer = ok(&project.run(&["check"]));
+    assert_eq!(answer["artifact_uncovered"], serde_json::json!([]));
+    // A doc test written in the exempt part later is found in it: the exemption, which
+    // says the part holds none, stands no more, and the part is a gap again.
+    fs::write(
+        project.0.join("src/derived.rs"),
+        "opaque!(X);\n\n/// ```\n/// x();\n/// ```\npub fn f() {}\n",
+    )
+    .unwrap();
+    let output = project.run(&["check"]);
+    let answer = failed(&output);
+    assert_eq!(
+        answer["artifact_uncovered"][0]["name"], "src/derived.rs",
+        "{answer}"
+    );
+    let unneeded = &answer["artifact_exemption_unneeded"][0];
+    assert_eq!(unneeded["name"], "src/derived.rs", "{answer}");
+    assert_eq!(unneeded["why"], "names_found", "{unneeded}");
+    assert!(
+        unneeded["detail"]
+            .as_str()
+            .unwrap()
+            .contains("`src/derived.rs::f#1`"),
+        "{unneeded}"
     );
 }
 

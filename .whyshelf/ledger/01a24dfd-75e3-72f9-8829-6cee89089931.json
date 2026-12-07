@@ -1,0 +1,66 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a23f7f-60ac-7613-bccf-040df9bdc34a",
+  "at": 1796604738433,
+  "declaration": "01a24dfd-75e3-72f9-8829-6cedccf5f411",
+  "id": "01a24dfd-75e3-72f9-8829-6cee89089931",
+  "kind": "reinterpreted_hashes",
+  "pins": [
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stats_tests.rs::a_cjk_name_is_aligned_by_its_display_width_and_cut_by_it",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stats_tests.rs::a_duration_is_hours_and_minutes_and_a_time_is_utc_to_the_second",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stats_tests.rs::a_list_drawn_short_says_how_many_it_shows_of_how_many",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stats_tests.rs::a_small_answer_is_drawn_section_by_section_in_aligned_columns",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stats_tests.rs::a_time_rfc_3339_cannot_write_is_its_milliseconds_and_said_so",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stats_tests.rs::an_artifact_outside_the_files_is_named_with_its_space",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stats_tests.rs::an_empty_ledger_says_so_in_every_section",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stats_tests.rs::every_line_stays_under_the_width_and_a_long_name_is_cut",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stats_tests.rs::the_same_answer_is_the_same_text",
+      "space": "rust-test"
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

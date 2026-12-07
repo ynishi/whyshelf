@@ -1,0 +1,235 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24ca5-d5c2-7386-94cb-e2659e1902b2",
+  "at": 1796604738433,
+  "id": "01a24dfc-ff77-7591-9c0a-93d8c49404d7",
+  "kind": "reinterpreted",
+  "pins": [
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/successor_tests.rs::a_denied_replacer_named_as_a_successor_is_refused_and_nothing_more_is_written",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/successor_tests.rs::a_deprecation_naming_a_successor_is_written_and_says_its_successors",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/successor_tests.rs::a_deprecation_naming_no_successor_needs_none",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/successor_tests.rs::a_refused_successor_in_a_run_writes_none_of_the_run",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/successor_tests.rs::a_successor_that_does_not_replace_the_document_is_refused_and_nothing_is_written",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::links_of_gives_the_links_of_one_meaning",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::replacers_are_the_valid_documents_that_replace_a_document",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/successor_tests.rs::a_denied_retired_or_deprecated_replacer_is_no_successor",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/successor_tests.rs::a_document_nothing_replaces_has_no_successor",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/successor_tests.rs::a_downstream_of_a_deprecation_whose_only_replacer_is_denied_is_broken",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/successor_tests.rs::a_downstream_of_a_deprecation_with_a_successor_is_stale",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/successor_tests.rs::a_downstream_of_a_deprecation_with_no_successor_is_broken",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/successor_tests.rs::a_pending_replacer_is_a_successor",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/successor_tests.rs::an_approved_replacer_is_a_successor",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/successor_tests.rs::every_pending_or_approved_replacer_is_counted_smallest_first",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/successor_tests.rs::the_chain_of_successors_is_not_followed",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

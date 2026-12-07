@@ -1,0 +1,137 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24987-96dc-75ae-8585-641f68596884",
+  "at": 1796604738433,
+  "id": "01a24dfd-ca11-77e4-9cfb-89e0757ee6af",
+  "kind": "reinterpreted",
+  "pins": [
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/status_filters.rs::a_book_and_a_field_answer_the_decisions_that_name_the_issue",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/status_filters.rs::a_filter_that_is_no_request_is_exit_2_and_changes_nothing",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/status_filters.rs::arguments_that_are_no_filter_are_a_usage_error",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/status_filters.rs::every_problem_of_a_filter_is_listed",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/status_filters.rs::no_filter_is_every_document_and_the_filters_are_empty",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/status_filters.rs::the_answer_carries_the_filters_as_given_with_the_standings_in_a_fixed_order",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/status_filters.rs::the_health_is_of_the_whole_project_whatever_the_rows",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/status_filters.rs::the_schema_of_status_has_the_filters",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/status_filters.rs::the_three_filters_combine_and_a_repeated_kind_is_either",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

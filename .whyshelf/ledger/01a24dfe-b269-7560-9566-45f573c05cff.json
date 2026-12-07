@@ -1,0 +1,67 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24ca6-d945-74cc-8e39-10f986ee47fa",
+  "at": 1796604738433,
+  "id": "01a24dfe-b269-7560-9566-45f573c05cff",
+  "kind": "reinterpreted",
+  "pins": [
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/answers.rs::a_pin_of_a_newer_interpretation_is_refused_by_check_stale_and_judge_with_exit_2",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/answers.rs::a_record_of_a_newer_form_stops_judge_with_exit_2_and_stale_still_answers",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/answers.rs::an_approval_of_the_first_interpretation_writes_no_interpretation_key",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/answers.rs::judge_reinterpret_with_nothing_to_raise_writes_nothing",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

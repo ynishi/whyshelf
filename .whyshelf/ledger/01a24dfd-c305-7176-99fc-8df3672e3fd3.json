@@ -1,0 +1,25 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24987-9088-71bc-a23b-012155af01fd",
+  "at": 1796604738433,
+  "id": "01a24dfd-c305-7176-99fc-8df3672e3fd3",
+  "kind": "reinterpreted",
+  "pins": [
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/rust_items.rs::names_of_one_crate_whose_docs_are_not_built_are_one_line_and_the_answer_keeps_each",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

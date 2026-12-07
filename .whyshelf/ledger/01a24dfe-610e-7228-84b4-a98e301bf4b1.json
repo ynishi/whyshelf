@@ -1,0 +1,66 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24ca6-a761-76ff-a82a-a5b8e69f7b3a",
+  "at": 1796604738433,
+  "declaration": "01a24dfe-610e-7228-84b4-a98d0b990875",
+  "id": "01a24dfe-610e-7228-84b4-a98e301bf4b1",
+  "kind": "reinterpreted_hashes",
+  "pins": [
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/cause_tests.rs::an_exemption_of_a_document_decided_against_is_told_the_same_whichever_decision",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::a_hold_the_runs_own_approval_makes_is_not_foreseen",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::an_upstream_the_frame_refuses_does_not_end_the_search_for_one_that_holds_back",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::what_a_run_is_foreseen_to_approve_again_on_a_deprecated_upstream_is_what_it_approves",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::what_a_run_is_foreseen_to_approve_again_on_an_artifact_not_told_is_what_it_approves",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/tests.rs::a_cycle_an_approval_would_close_among_the_frames_is_not_foreseen",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/tests.rs::a_new_approval_may_stand_on_an_upstream_unless_a_decision_against_it_stands",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/tests.rs::an_approval_on_a_pending_upstream_is_taken",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/tests.rs::what_the_shelf_and_the_declared_statuses_refuse_is_foreseen_as_the_frame_refuses_it",
+      "space": "rust-test"
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

@@ -1,0 +1,66 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24ca5-dd69-73c1-8e21-e5619469be15",
+  "at": 1796604738433,
+  "declaration": "01a24dfd-0983-7423-b6c5-dfff8865fbbd",
+  "id": "01a24dfd-0983-7423-b6c5-e000272dd6d7",
+  "kind": "reinterpreted_hashes",
+  "pins": [
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::a_file_already_at_the_path_is_never_replaced",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/same_meaning_tests.rs::a_refused_later_request_writes_none_of_the_run",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/same_meaning_tests.rs::a_run_declares_an_upstream_and_its_downstream_in_order",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/same_meaning_tests.rs::the_same_edit_named_twice_in_one_run_is_refused_the_second_time",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/same_meaning_tests.rs::withdrawing_what_cannot_be_withdrawn_is_refused_and_writes_nothing",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::a_refused_judgement_writes_nothing",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::judge_all_approves_an_upstream_and_its_downstream_in_one_run",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::judge_all_of_nothing_is_an_empty_run_that_writes_nothing",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::judge_all_writes_nothing_when_a_later_request_is_refused",
+      "space": "rust-test"
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

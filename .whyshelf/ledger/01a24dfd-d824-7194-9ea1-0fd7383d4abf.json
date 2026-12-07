@@ -1,0 +1,39 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24987-a05d-74db-96a3-5becb9daf6e1",
+  "at": 1796604738433,
+  "id": "01a24dfd-d824-7194-9ea1-0fd7383d4abf",
+  "kind": "reinterpreted",
+  "pins": [
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/required_fields.rs::check_finds_a_note_written_with_an_empty_title_invalid",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/required_fields.rs::new_refuses_a_blank_required_title_and_writes_no_file",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

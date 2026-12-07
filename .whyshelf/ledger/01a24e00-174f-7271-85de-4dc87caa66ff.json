@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796604895575,
+  "expires": null,
+  "frame": [],
+  "id": "01a24e00-174f-7271-85de-4dc87caa66ff",
+  "kind": "decision",
+  "reason": "After the independent design review (passed at the third version of the design) and the code reviews of #242 and #207: the finding says what rust-test held before (a module by its file and path), the decisions say how a module is held from version 2 and how a doc test is named, compared and told, and the verifications name the tests added, each sentence shown by a test that passes",
+  "revision": "4e865b29c52f91944eef68afcb2b3117f94722ea",
+  "seen": "sha256:447b6c40539b929ae3f564d45a572dfc79fbda6da2a87cb5d3d7cf51b1c5b4be",
+  "seen_address": "edb66442c1cf70ef4941d91f5356018cef7d50d9",
+  "subject": "01a24df6-c660-7a13-8b42-3f6e1c9d2a01",
+  "v": 1,
+  "verb": "approve"
+}

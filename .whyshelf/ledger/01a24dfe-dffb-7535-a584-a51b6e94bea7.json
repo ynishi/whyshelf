@@ -1,0 +1,492 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24ca6-f440-71aa-9945-e828e1938775",
+  "at": 1796604738433,
+  "declaration": "01a24dfe-dffb-7535-a584-a51adf78a131",
+  "id": "01a24dfe-dffb-7535-a584-a51b6e94bea7",
+  "kind": "reinterpreted_hashes",
+  "pins": [
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_text_tests.rs::a_base_whose_map_cannot_be_used_says_the_word_and_lists_what_was_not_asked",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_text_tests.rs::a_lost_record_and_a_refused_record_have_both_clauses_and_both_sections",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_text_tests.rs::a_refused_record_with_the_ledger_whole_names_who_committed_it_and_the_word",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_text_tests.rs::a_unit_that_cannot_be_told_says_why_for_a_record_and_for_the_map",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::a_problem_of_the_map_and_a_declaration_that_is_not_sound_are_both_faults_the_map_first",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::a_problem_of_the_map_of_committers_is_a_fault",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/committed_tests.rs::a_judgement_the_domain_answers_asks_no_writer",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/committed_tests.rs::a_ledger_read_by_default_holds_no_file_of_a_record",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/committed_tests.rs::the_content_of_a_file_that_is_no_record_reaches_the_rule",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/committed_tests.rs::the_map_is_read_at_a_side_whose_declaration_cannot_be_used",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/committed_tests.rs::the_writers_are_asked_once_with_the_files_the_ledger_port_gave",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::map_of_committers::a_broken_map_and_a_broken_declaration_are_both_told_the_map_read_first",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::map_of_committers::a_broken_map_beside_a_sound_declaration_is_told_and_the_declaration_is_checked_as_ever",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::map_of_committers::a_map_the_version_control_leaves_out_is_a_part_left_out_and_every_part_is_asked",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::map_of_committers::a_map_through_a_link_is_one_problem_and_the_ledger_is_not_looked_at",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::map_of_committers::each_problem_of_the_map_is_told_and_the_check_is_not_clean",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::map_of_committers::with_no_map_a_ledger_through_a_link_is_no_problem_and_is_not_looked_at",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::a_blank_email_or_one_with_a_control_character_is_told",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::a_blank_id_or_one_of_two_lines_is_told",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::a_keeper_that_is_the_id_of_no_identity_is_told",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::a_kind_of_ran_for_is_one_of_the_words_of_every_kind_as_written",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::a_map_file_changed_unless_absent_at_both_or_the_same_content_at_both",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::a_map_with_no_identity_and_no_keeper_tells_both",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::a_name_of_ran_for_that_is_no_actor_is_told",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::a_name_that_is_no_actor_is_told",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::a_ran_by_that_is_not_the_authors_name_is_refused",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::a_ran_for_with_no_names_or_no_kinds_is_told",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::an_actor_its_ran_for_does_not_name_is_refused",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::an_author_that_runs_a_kind_its_ran_for_lets_it_for_an_actor_it_names_writes_for_it",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::an_author_that_writes_another_name_with_no_ran_by_is_refused",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::an_author_the_map_does_not_know_or_none_is_refused",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::an_author_writes_its_own_names_as_itself_whatever_the_ascii_case_of_its_email",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::an_identity_with_no_email_or_no_name_is_told",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::an_identity_with_no_ran_for_runs_for_no_one",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::each_problem_says_its_sentence",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::each_reason_a_map_was_not_read_and_each_thing_that_is_no_file_says_its_sentence",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::one_email_in_two_identities_is_told_whatever_its_ascii_case",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::only_a_keeper_may_change_the_map",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::the_example_is_sound",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::the_state_of_each_map_file",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/commits/tests.rs::two_identities_with_one_id_are_told_once",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::a_base_whose_map_cannot_be_used_and_a_change_that_writes_nothing_pass_and_say_why",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::a_base_whose_map_is_a_link_or_a_directory_cannot_be_used",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::a_base_with_no_map_has_no_rule_and_asks_nothing",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::a_change_of_the_map_under_a_base_whose_map_cannot_be_used_cannot_tell",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::a_change_that_writes_nothing_under_a_rule_is_judged_empty_and_admitted",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::a_file_that_cannot_be_read_is_a_unit_unless_the_end_before_has_the_same_content_at_its_path",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::a_keeper_changing_the_map_is_admitted",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::a_keeper_removing_the_map_is_admitted",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::a_map_no_commit_wrote_or_that_is_no_file_after_cannot_tell",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::a_map_whose_stored_content_is_the_same_at_both_ends_is_no_unit",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::a_new_file_that_cannot_be_read_is_a_unit_that_cannot_tell",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::a_new_persons_record_is_refused_until_the_base_knows_their_email",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::a_record_read_from_no_path_is_unplaced_and_nothing_is_asked",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::a_record_the_end_before_has_is_no_unit",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::a_unit_refused_and_one_that_cannot_tell_are_refused",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::an_agent_among_the_commits_that_touched_the_file_is_refused",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::ana_committing_her_own_approval_is_admitted",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::ends_between_which_no_history_of_writers_is_read_cannot_tell",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::no_commit_a_link_or_no_file_at_the_end_after_cannot_tell",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::the_agent_changing_the_map_is_refused",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::the_agent_committing_anas_approval_is_refused",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::the_answers_are_one_per_ask_with_the_asks_as_keys",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/committed/tests.rs::the_rule_reads_the_map_alone_and_no_declaration_of_the_books",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::the_gate_reads_whether_the_ledger_is_whole_and_whether_who_committed_passes",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/changes/tests.rs::the_new_records_are_those_of_the_end_after_whose_identity_and_hash_the_end_before_has_not",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/sharing/tests.rs::an_ignored_map_of_committers_is_one_unshared_after_the_declaration_and_the_ledger",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stored/tests.rs::a_link_at_either_end_is_never_the_same",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stored/tests.rs::a_name_and_a_digest_are_not_the_same",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stored/tests.rs::a_rule_reads_same_and_not_the_equality_of_values_two_links_are_equal_and_not_the_same",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stored/tests.rs::the_same_digest_is_the_same_and_another_is_not",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stored/tests.rs::the_same_name_is_the_same_and_another_is_not",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/git_writes_tests.rs::a_commit_that_comes_twice_or_was_not_fed_is_no_answer",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/git_writes_tests.rs::a_commit_that_is_no_object_name_is_not_fed",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/git_writes_tests.rs::a_header_in_the_middle_of_a_raw_record_is_no_answer",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/git_writes_tests.rs::a_nul_not_followed_by_a_header_and_a_header_without_its_nul_are_no_answer",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/git_writes_tests.rs::a_path_that_holds_a_header_forges_none_and_leaves_the_real_entry_whole",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/git_writes_tests.rs::only_the_paths_asked_exactly_are_kept",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/git_writes_tests.rs::the_answer_of_diff_tree_is_read_commit_by_commit",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/git_writes_tests.rs::the_commits_fed_to_diff_tree_flow_one_to_a_line",
+      "space": "rust-test"
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

@@ -1,0 +1,114 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "1a954f33eb0fa549478cd30f026b1cc6fd2df3d0",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:fbee31725490065682d0f0eadd0c77290ad28c879d59d4b3f137b36a91a64698",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "0eae4cfd470b3659a65252a5eb8e2c08e6980e0a",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:247a4ba05122be87ef18eee603fdfeaea1a81fd10f1fcc7c4fc8e2f49dda158e",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test/tree.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796604963606,
+  "expires": null,
+  "frame": [
+    {
+      "address": "e2aa5dcc889a0d802b86e0c68f10c1353650400e",
+      "hash": "sha256:18c234411f3f68f3a86a871154fbbb4b9a89ddf47015feb6f60c165cf19a6b92",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "64"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1cad2-37e9-76e8-8c16-174a6c7ee1f5"
+    },
+    {
+      "address": "22cf31cf6ad2dfe09e7852e88de39e94847a1736",
+      "hash": "sha256:7d8ec16283bc496a8adf866ed879d2f202bf76f08f27e77214a41b6b9dd0e14e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "90"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f9c4-5e21-7a3b-9d47-6c1e2b8f0a55"
+    },
+    {
+      "address": "5a921453918db1d274cb37adaca7a5aee05bc029",
+      "hash": "sha256:0d3f2ee58f776560099f6108e1dd05cc0eff1146fedf7c8636850c1e2ae884fb",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "125"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a23d1b-9e24-7293-b594-aa09c580925f"
+    },
+    {
+      "address": "9e75d933d8aef39c3e0f0897caa50f0248d87c0f",
+      "hash": "sha256:67e2cd1334dfed31df5e6c1092d25f0cf0d5b3d481847282ad622f447a8be1e2",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "124"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24df6-c661-7c24-9e51-4a7f2d0b3c12"
+    }
+  ],
+  "id": "01a24e00-f22e-7594-8e1a-027b73866d42",
+  "kind": "decision",
+  "reason": "For #242 and #207 the decisions were revised to say what the code now does (a module held by its place in its target's tree, version 1 kept for the migration, doc tests as names of the space), and the files the verifications name changed with it. What each verifies holds as written: the code reviews compared every existing test with its form before and found none lost or weakened, over this repository the released binary and this one name the same stale causes and every standing pin of rust-test keeps its hash under version 2, and the tests of the workspace pass",
+  "revision": "4e865b29c52f91944eef68afcb2b3117f94722ea",
+  "seen": "sha256:dc46fc79a38072f5caa4f4a42b07cae464415f46ee80cbf6d396049e085a2f11",
+  "seen_address": "5db1e0b61629fa6770e87b581638fdc80203f296",
+  "subject": "01a1f9c4-5e22-7c18-a6d3-2f9b4e7c1d08",
+  "v": 1,
+  "verb": "approve"
+}

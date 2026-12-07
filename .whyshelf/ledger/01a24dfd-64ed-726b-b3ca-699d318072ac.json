@@ -1,0 +1,25 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24ca6-1253-7530-a54f-c870a489476c",
+  "at": 1796604738433,
+  "id": "01a24dfd-64ed-726b-b3ca-699d318072ac",
+  "kind": "reinterpreted",
+  "pins": [
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/artifact/comparison_tests.rs::a_thing_there_with_no_content_read_has_the_presence_hash_only",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

@@ -1,0 +1,46 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::rust_test",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796604963606,
+  "expires": null,
+  "frame": [
+    {
+      "address": "7caffcb86324a0de01fd6fdb1af696fee5296937",
+      "hash": "sha256:da4400e50c4645fbb1ed3c9028302053e58da039407d2a8e91d092ebc33f2f00",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "27"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1cad2-34df-74f6-b9c7-64f09ffc1dd4"
+    }
+  ],
+  "id": "01a24e00-ecc3-7390-be8d-3057fb4b6137",
+  "kind": "decision",
+  "reason": "For #242 and #207 the decisions were revised to say what the code now does (a module held by its place in its target's tree, version 1 kept for the migration, doc tests as names of the space), and the files the verifications name changed with it. What each verifies holds as written: the code reviews compared every existing test with its form before and found none lost or weakened, over this repository the released binary and this one name the same stale causes and every standing pin of rust-test keeps its hash under version 2, and the tests of the workspace pass",
+  "revision": "4e865b29c52f91944eef68afcb2b3117f94722ea",
+  "seen": "sha256:0d3f2ee58f776560099f6108e1dd05cc0eff1146fedf7c8636850c1e2ae884fb",
+  "seen_address": "5a921453918db1d274cb37adaca7a5aee05bc029",
+  "subject": "01a23d1b-9e24-7293-b594-aa09c580925f",
+  "v": 1,
+  "verb": "approve"
+}

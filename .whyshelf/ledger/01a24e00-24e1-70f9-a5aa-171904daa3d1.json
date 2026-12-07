@@ -1,0 +1,74 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::rust_test",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::rust_test::RustTestSpace",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796604895575,
+  "expires": null,
+  "frame": [
+    {
+      "address": "7caffcb86324a0de01fd6fdb1af696fee5296937",
+      "hash": "sha256:da4400e50c4645fbb1ed3c9028302053e58da039407d2a8e91d092ebc33f2f00",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "27"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1cad2-34df-74f6-b9c7-64f09ffc1dd4"
+    },
+    {
+      "address": "da6f779c4b17bcbcc3a61c9245763f6edb1eee96",
+      "hash": "sha256:b46560fec898e7deffa76683965adb2424fe4687ace26c296ce6a2d0bbf2a4a2",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "40"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1fbcb-ad29-72b5-abcc-3f913aa58d51"
+    }
+  ],
+  "id": "01a24e00-24e1-70f9-a5aa-171904daa3d1",
+  "kind": "decision",
+  "reason": "After the independent design review (passed at the third version of the design) and the code reviews of #242 and #207: the finding says what rust-test held before (a module by its file and path), the decisions say how a module is held from version 2 and how a doc test is named, compared and told, and the verifications name the tests added, each sentence shown by a test that passes",
+  "revision": "4e865b29c52f91944eef68afcb2b3117f94722ea",
+  "seen": "sha256:aa420bac123ca9c05eb7a4026d958d5de6db6e45c88cd5b234d18594a2f8f269",
+  "seen_address": "dc3939044f46caa6aa359e4ef403b48c5934d85e",
+  "subject": "01a24df6-c662-7d35-a062-5b8e3e1c4d23",
+  "v": 1,
+  "verb": "approve"
+}

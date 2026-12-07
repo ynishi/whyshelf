@@ -1,0 +1,81 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24a6c-530a-701a-a8e6-b4b88a857772",
+  "at": 1796604738433,
+  "id": "01a24dfe-891f-700f-a8f1-96de8bbe0493",
+  "kind": "reinterpreted",
+  "pins": [
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/impact_within.rs::a_book_taken_out_of_the_declaration_is_outside_unless_in_the_reach",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/impact_within.rs::a_decision_added_under_the_named_requirement_is_unproven_unless_named",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/impact_within.rs::an_edit_of_what_another_requirement_stands_on_is_outside_the_reach_named",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/impact_within.rs::an_edit_outside_the_reach_of_a_pending_text_or_of_a_link_to_the_named_exits_one",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/impact_within.rs::the_gate_answers_alone_and_refuses_what_it_cannot_ask",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

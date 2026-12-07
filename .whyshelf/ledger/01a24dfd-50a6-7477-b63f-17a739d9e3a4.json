@@ -1,0 +1,25 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24987-326e-7018-b9fc-afca3a66c6f0",
+  "at": 1796604738433,
+  "id": "01a24dfd-50a6-7477-b63f-17a739d9e3a4",
+  "kind": "reinterpreted",
+  "pins": [
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/absent_path.rs::a_path_that_names_no_file_is_told_and_case_counts",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

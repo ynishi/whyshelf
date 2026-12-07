@@ -1,0 +1,516 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24ca6-ec81-7384-8d68-6243b2aede0f",
+  "at": 1796604738433,
+  "declaration": "01a24dfe-dba6-7635-973f-dc54d948c9d3",
+  "id": "01a24dfe-dba6-7635-973f-dc55f9e1fdd8",
+  "kind": "reinterpreted_hashes",
+  "pins": [
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/exit_tests.rs::the_exit_of_the_gate_is_its_outcome_and_a_class_through_exit_of",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/exit_tests.rs::the_messages_of_an_error_are_it_and_its_causes_outermost_first",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/cover_tests.rs::a_book_whose_directory_is_not_there_is_a_fault_with_its_book_and_directory",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/cover_tests.rs::a_cover_the_adapter_answered_against_its_declaration_is_a_fault_whatever_its_strength",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/cover_tests.rs::a_cycle_is_a_fault_with_its_documents_in_the_order_of_the_cycle",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/cover_tests.rs::a_declaration_that_cannot_be_used_is_a_fault_of_kind_schema",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/cover_tests.rs::a_file_of_the_ledger_that_is_no_record_is_a_fault_with_its_file",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/cover_tests.rs::a_file_that_is_no_valid_document_is_a_fault_with_its_file_and_each_problem",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/cover_tests.rs::a_file_that_writes_a_key_another_file_writes_is_a_fault_with_the_key",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/cover_tests.rs::a_link_that_cannot_be_followed_is_a_fault_with_its_document_and_link",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/cover_tests.rs::a_link_that_is_not_whole_is_a_warning_line_at_strength_warn_and_none_at_error",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/cover_tests.rs::a_listing_that_is_not_the_whole_is_a_fault_of_a_cover_of_strength_error_only",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/cover_tests.rs::a_name_a_covering_link_to_artifacts_expects_and_nobody_reaches_is_a_fault",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/cover_tests.rs::a_part_the_version_control_leaves_out_is_a_fault_of_kind_left_out",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/cover_tests.rs::an_error_gap_is_a_fault_with_its_sentence_and_a_warn_gap_none",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/cover_tests.rs::records_of_the_ledger_that_contradict_are_a_fault_with_the_sentence_of_the_problem",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_out_tests.rs::a_directory_is_its_text_or_not_utf8_and_none_after_is_the_project_root",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_out_tests.rs::a_part_is_its_answer_with_the_verdict_or_why_it_has_none",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_out_tests.rs::a_reference_a_trailer_writes_that_names_nothing_is_the_fault_with_its_commits",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_out_tests.rs::the_keys_of_the_parts_are_the_words_of_the_parts",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_out_tests.rs::what_the_change_names_is_one_shape_by_by",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_text_tests.rs::a_gate_that_does_not_pass_says_what_was_not_asked_after_its_sections",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_text_tests.rs::a_gate_that_passes_says_what_was_asked_and_what_was_not",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_text_tests.rs::a_list_shows_twenty_and_points_at_the_rest",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_text_tests.rs::a_name_of_the_project_in_a_sentence_that_cannot_be_told_stays_inside_the_fence",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_text_tests.rs::a_name_with_backticks_has_a_longer_fence_and_a_bar_is_escaped_in_a_cell",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_text_tests.rs::a_part_that_could_not_answer_lists_the_messages",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_text_tests.rs::a_trailer_that_cannot_be_used_has_a_section_with_the_commit",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_text_tests.rs::an_answer_that_passes_is_the_text_of_the_design",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_text_tests.rs::an_origin_says_the_cause_it_is_given_and_none_when_it_has_none",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_text_tests.rs::approvals_with_only_names_that_cannot_be_told_say_so_and_list_them",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_text_tests.rs::each_cell_says_its_part_in_the_words_of_the_table",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_text_tests.rs::each_part_that_does_not_pass_has_its_section",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_text_tests.rs::the_command_to_run_it_again_or_why_it_cannot_be_written",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_text_tests.rs::the_documents_named_are_said_by_how_they_were_named",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_text_tests.rs::the_heading_is_the_outcome_alone",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/gate_text_tests.rs::the_rows_of_the_table_are_the_parts_in_their_order",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::every_command_of_gate_again_parses_as_gate_with_its_ends",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::the_command_of_gate_again_cannot_be_written_for_the_root_first_then_each_directory",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::the_command_of_gate_again_writes_what_differs_from_the_defaults",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::the_guide_gives_gate_since_a_revision",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/artifact_cover_tests.rs::the_problem_of_a_link_is_unsound_first_then_not_whole_then_a_selection_of_nothing",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::a_book_with_no_directory_is_a_fault_of_the_health",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::a_check_with_nothing_wrong_has_no_fault_and_is_clean",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::a_cycle_of_links_is_a_fault_of_the_health",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::a_file_of_the_ledger_that_is_no_record_is_a_fault_of_the_health",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::a_file_that_is_no_valid_document_is_a_fault_of_the_health",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::a_gap_of_an_error_cover_is_a_fault_and_one_of_a_warn_cover_is_not",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::a_link_that_cannot_be_followed_at_strength_error_is_a_fault",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::a_listing_not_whole_and_a_selection_of_nothing_are_faults_of_an_error_cover_only",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::a_part_the_version_control_leaves_out_is_a_fault",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::an_unsound_link_is_a_fault_whatever_its_strength",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::each_problem_of_a_declaration_that_is_not_sound_is_a_fault",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::records_that_contradict_one_another_are_a_fault_of_the_health",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/gate_tests.rs::a_book_the_commits_declare_that_is_not_declared_is_a_fault_with_its_commit",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/gate_tests.rs::a_key_the_commits_declare_that_no_book_reads_is_a_fault_with_its_commit",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/gate_tests.rs::a_reference_the_caller_gives_that_names_nothing_is_the_runs_error",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/gate_tests.rs::a_reference_the_commits_declare_that_names_nothing_is_a_fault_with_its_commit",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/gate_tests.rs::a_word_the_commits_declare_that_is_no_reference_is_a_fault_of_the_change",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/gate_tests.rs::both_entries_answer_the_parts_of_the_work_tree_alike",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/gate_tests.rs::declarations_that_cannot_be_read_leave_what_is_named_unread_and_within_failed",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/gate_tests.rs::every_part_passes_on_a_change_that_stays_inside_what_it_names",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/gate_tests.rs::the_ends_stay_when_a_part_of_the_change_cannot_answer",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/gate_tests.rs::the_exit_is_the_outcome_and_nothing_else",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/gate_tests.rs::the_flag_is_read_and_the_declarations_are_not",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/gate_tests.rs::the_gate_with_no_base_asks_neither_the_ledger_nor_the_documents_named",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/gate_tests.rs::the_part_approvals_fails_when_an_approval_no_longer_holds",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/gate_tests.rs::the_part_check_fails_when_the_check_is_not_clean",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/gate_tests.rs::the_part_form_fails_when_a_file_is_not_in_the_form",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/gate_tests.rs::the_part_ledger_fails_when_a_record_before_is_gone_after",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/gate_tests.rs::the_part_within_fails_alone_and_the_outcome_folds_it",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/gate_tests.rs::what_is_named_and_the_part_within_are_tied_and_the_base_is_there_for_each",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::a_run_that_failed_is_heavier_than_a_request_and_a_request_than_a_refusal",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::an_error_that_names_nothing_gives_the_reference_and_any_other_gives_none",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/change_gate/tests.rs::a_part_that_could_not_answer_makes_the_gate_unanswered_with_the_heaviest_weight",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/change_gate/tests.rs::a_value_is_split_at_white_space_new_lines_and_commas",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/change_gate/tests.rs::a_word_of_a_declaration_that_is_no_reference_is_a_fault_with_its_commit",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/change_gate/tests.rs::each_part_has_its_word",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/change_gate/tests.rs::no_history_and_no_word_name_nothing",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/change_gate/tests.rs::the_declaration_of_a_reference_is_the_one_that_declares_it",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/change_gate/tests.rs::the_declarations_are_split_as_the_flag_is_and_each_reference_is_held_once",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/change_gate/tests.rs::the_flag_is_split_as_a_trailer_is_and_read_in_the_order_of_its_words",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/change_gate/tests.rs::the_list_of_the_parts_holds_no_part_twice",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/change_gate/tests.rs::within_is_asked_about_the_documents_named_and_not_when_none_is",
+      "space": "rust-test"
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

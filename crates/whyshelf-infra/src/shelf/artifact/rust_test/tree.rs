@@ -12,6 +12,14 @@
 //! | `ModuleTree::taken` | what a part of a module names, resolved once for the life of the tree |
 //! | `ModuleTree::reach` | how a module compiled only under test reaches tests (`Reach`) |
 //! | `ModuleTrees::held_by` | what a test holds (`Held`), or why it cannot be told |
+//! | `ModuleTrees::doc_tested` | whether cargo runs the doc tests of a file (`DocTested`): a library whose doc tests it runs compiles it always, under `cfg`s that hold for doc tests |
+//! | `Reading`, `Version1`, `Version2` | the versions of the interpretation as types: what a module of a tree is read once by, what a part held is printed once by, and what a module is followed once by; the trees and what a test holds are of one version |
+//!
+//! The walk of the trees and of what a test holds is one, generic over the version
+//! (`Reading`): version 1 holds a module by its file and its path, so that of two
+//! modules of one path (twins, a module reached through a file of two targets, a file
+//! read under two compiles) one is held; version 2 holds it by its place in its
+//! target's tree, each of them.
 //!
 //! Each file is read once in a run, through the reading of the space (`source_at`,
 //! within [`MAX_FILE_BYTES`](super::MAX_FILE_BYTES)), and lexed once for each way it is
@@ -22,26 +30,168 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
+use std::marker::PhantomData;
 use std::sync::{Arc, OnceLock};
 
 use proc_macro2::{Delimiter, Group, Literal, Spacing, TokenStream, TokenTree};
 use sha2::{Digest, Sha256};
+use tokio::sync::OnceCell;
 use whyshelf_core::app::shelf::Side;
 use whyshelf_core::domain::location::RelPath;
-use whyshelf_core::domain::nonempty::NonEmptyVec;
+use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec};
+use whyshelf_core::domain::shelf::artifact::InterpretationVersion;
 
-use super::super::targets::{Kind as TargetKind, Target, Targets, Unread};
+use super::super::targets::{DocTests, Kind as TargetKind, Target, Targets, Unread, shown};
+use super::super::test_listing::said;
+use super::doc::{DocCfg, cfg_of};
 use super::{
-    Items, Kind, RustTestSpace, Scanned, Segment, Source, Spans, Text, Untellable, attribute_paths,
-    beside, lexed, only_under_test, punct, without_docs,
+    Items, Kind, RustTestSpace, Scanned, Segment, Source, Spans, Text, TreeCells, Untellable,
+    attribute_paths, beside, lexed, only_under_test, punct, without_docs,
 };
+
+/// A version of this space's interpretation, as a type: what tells a module of a tree
+/// apart, and whether a doc test is a name. One type for each version, so that a
+/// reading, its trees and what a test holds are of one version, and none can mix two.
+/// The walk that reads the trees and gathers what a test holds is one, generic over it.
+pub(super) trait Reading: Send + Sync + Sized + 'static {
+    /// The version it reads as.
+    const VERSION: InterpretationVersion;
+    /// Whether a doc test is a name of the space.
+    const NAMES_DOC_TESTS: bool;
+    /// What [`ModuleTree::of`] reads a module of a target once by.
+    type Visited: Ord + Clone + Send + Sync;
+    /// What a part held is printed once by, in the order of the text.
+    type Held: Ord + Clone + Send + Sync;
+    /// What a module is followed once by (its part taken in).
+    type Followed: Ord + Clone + Send + Sync;
+
+    /// The key a visit of the file at `file` as the module at `path`, compiled as
+    /// `compiled`, is read once by.
+    fn visited(file: &RelPath, path: &ModulePath, compiled: Compiled) -> Self::Visited;
+
+    /// The keys of `module`, the module at `at` of the tree at `tree` among the trees a
+    /// test is held over: what its part is printed by, and what it is followed by.
+    fn keys(tree: usize, at: usize, module: &Module) -> (Self::Held, Self::Followed);
+
+    /// The file and the module a part is printed under (`@ <file> <module>`).
+    fn printed(key: &Self::Held) -> (&RelPath, &ModulePath);
+
+    /// The cell of the trees of this version at `side`: the one place a version and a
+    /// side are mapped to a cell.
+    fn cell(cache: &TreeCells, side: Side) -> &OnceCell<ModuleTrees<Self>>;
+}
+
+/// Version 1 of the interpretation, kept for `judge reinterpret` alone: a module is
+/// held by its file and its path. A type, never a value.
+pub(super) enum Version1 {}
+
+/// Version 2 of the interpretation, the current one: a module is held by its place in
+/// its target's tree, and doc tests are names. A type, never a value.
+pub(super) enum Version2 {}
+
+/// A module by its file and its path: version 1's key, of a part and of following.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) struct PathKey {
+    file: RelPath,
+    module: ModulePath,
+}
+
+/// A module by its file, its path, what its file is compiled under (always first), and
+/// the place of its list in the scan of the file (twins in the order of the file):
+/// version 2's key of a part. One module of one tree; the same key in two trees is the
+/// same list of the same scan, so the same text.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) struct PlaceKey {
+    file: RelPath,
+    module: ModulePath,
+    compiled: Compiled,
+    list: usize,
+}
+
+/// A module by its place among the modules of the trees a test is held over: version
+/// 2's key of following.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) struct ModuleAt {
+    tree: usize,
+    at: usize,
+}
+
+impl Reading for Version1 {
+    const VERSION: InterpretationVersion = InterpretationVersion::FIRST;
+    const NAMES_DOC_TESTS: bool = false;
+    type Visited = (RelPath, ModulePath);
+    type Held = PathKey;
+    type Followed = PathKey;
+
+    fn visited(file: &RelPath, path: &ModulePath, _: Compiled) -> Self::Visited {
+        (file.clone(), path.clone())
+    }
+
+    fn keys(_: usize, _: usize, module: &Module) -> (PathKey, PathKey) {
+        let key = PathKey {
+            file: module.file.clone(),
+            module: module.path.clone(),
+        };
+        (key.clone(), key)
+    }
+
+    fn printed(key: &PathKey) -> (&RelPath, &ModulePath) {
+        (&key.file, &key.module)
+    }
+
+    fn cell(cache: &TreeCells, side: Side) -> &OnceCell<ModuleTrees<Self>> {
+        match side {
+            Side::Before => &cache.v1[0],
+            Side::After => &cache.v1[1],
+        }
+    }
+}
+
+impl Reading for Version2 {
+    const VERSION: InterpretationVersion = match InterpretationVersion::new(2) {
+        Some(version) => version,
+        // Two is a version: never taken.
+        None => InterpretationVersion::FIRST,
+    };
+    const NAMES_DOC_TESTS: bool = true;
+    type Visited = (RelPath, ModulePath, Compiled);
+    type Held = PlaceKey;
+    type Followed = ModuleAt;
+
+    fn visited(file: &RelPath, path: &ModulePath, compiled: Compiled) -> Self::Visited {
+        (file.clone(), path.clone(), compiled)
+    }
+
+    fn keys(tree: usize, at: usize, module: &Module) -> (PlaceKey, ModuleAt) {
+        (
+            PlaceKey {
+                file: module.file.clone(),
+                module: module.path.clone(),
+                compiled: module.compiled,
+                list: module.list,
+            },
+            ModuleAt { tree, at },
+        )
+    }
+
+    fn printed(key: &PlaceKey) -> (&RelPath, &ModulePath) {
+        (&key.file, &key.module)
+    }
+
+    fn cell(cache: &TreeCells, side: Side) -> &OnceCell<ModuleTrees<Self>> {
+        match side {
+            Side::Before => &cache.v2[0],
+            Side::After => &cache.v2[1],
+        }
+    }
+}
 
 /// The macros of the standard library that read a file by a path relative to the file
 /// of the call.
 const INCLUDES: &[&str] = &["include", "include_str", "include_bytes"];
 
-/// What an item compiles under.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// What an item compiles under. Ordered as declared: always first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(super) enum Compiled {
     Always,
     /// Only under test: a `cfg` that holds only under test ([`only_under_test`]) is
@@ -796,6 +946,9 @@ struct List {
     inline: Vec<String>,
     /// What its items compile under, before their own attributes.
     compiled: Compiled,
+    /// What the `cfg`s on the way to it in its file come to for doc tests (none: one is
+    /// false), before those of its items.
+    doc_cfg: Option<DocCfg>,
     macro_use: MacroUse,
     /// How the directory of its modules declared out of line is reached.
     step: Step,
@@ -834,6 +987,8 @@ struct Decl {
     name: String,
     path: PathAttr,
     compiled: Compiled,
+    /// What the `cfg`s on the declaration itself come to for doc tests.
+    doc_cfg: Option<DocCfg>,
     macro_use: MacroUse,
 }
 
@@ -892,7 +1047,7 @@ const QUALIFIERS: &[&str] = &["unsafe", "default", "auto"];
 /// Where the keyword of an item is among its tokens `t`, whose attributes are the first
 /// `after` tokens: past `pub` (or `pub(…)`) and the [`QUALIFIERS`]; and whether it is
 /// `pub`. The one place the start of an item is found.
-fn item_keyword(t: &[TokenTree], after: usize) -> (usize, bool) {
+pub(super) fn item_keyword(t: &[TokenTree], after: usize) -> (usize, bool) {
     let mut k = after;
     let public = is_word(t, k, "pub");
     if public {
@@ -915,7 +1070,7 @@ const DECLARING: &[&str] = &[
 
 /// The keyword at `t[at]` when it is one that [`DECLARING`] lists, and the name the item
 /// declares after it (past the `mut` of `static mut`); none when there is no name.
-fn declared_name(t: &[TokenTree], at: usize) -> Option<(&'static str, String)> {
+pub(super) fn declared_name(t: &[TokenTree], at: usize) -> Option<(&'static str, String)> {
     let keyword = DECLARING.iter().find(|word| is_word(t, at, word))?;
     let named = match is_word(t, at + 1, "mut") {
         true => at + 2,
@@ -942,14 +1097,14 @@ const RESIDUE_KEYWORDS: &[&str] = &["struct", "enum", "union", "type", "const", 
 const ASSOCIATED_KEYWORDS: &[&str] = &["const", "type", "static"];
 
 /// Whether `t[i]` is the identifier `word`.
-fn is_word(t: &[TokenTree], i: usize, word: &str) -> bool {
+pub(super) fn is_word(t: &[TokenTree], i: usize, word: &str) -> bool {
     matches!(t.get(i), Some(TokenTree::Ident(ident)) if ident == word)
 }
 
 /// The name of the self type of an `impl` whose tokens after `impl` are `t`: the last
 /// segment of its path; none when it is no path the scan reads (a reference, a tuple,
 /// `dyn`).
-fn self_type(t: &[TokenTree]) -> Option<String> {
+pub(super) fn self_type(t: &[TokenTree]) -> Option<String> {
     let mut start = 0;
     if punct(t, 0, '<') {
         start = after_angles(t, 0)?;
@@ -1317,6 +1472,7 @@ fn scan_file(path: &RelPath, text: &str, base: Compiled) -> Result<FileScan, Unt
         Vec::new(),
         Step::Top,
         (compiled, around),
+        cfg_of(top.inner.iter().map(|(_, attr)| attr)),
         MacroUse::Not,
         &mut lists,
     );
@@ -1324,13 +1480,14 @@ fn scan_file(path: &RelPath, text: &str, base: Compiled) -> Result<FileScan, Unt
 }
 
 /// Scans the list `items` (at `inline` in its file, reached by `step`, compiled as
-/// the first of `compiled`, inside a list compiled as the second, `macro_use` on the
-/// way) and the inline modules in it, onto `lists`.
+/// the first of `compiled`, inside a list compiled as the second, under `doc_cfg` for
+/// doc tests, `macro_use` on the way) and the inline modules in it, onto `lists`.
 fn scan_list(
     items: &Items,
     inline: Vec<String>,
     step: Step,
     (compiled, around): (Compiled, Compiled),
+    doc_cfg: Option<DocCfg>,
     macro_use: MacroUse,
     lists: &mut Vec<List>,
 ) {
@@ -1338,6 +1495,7 @@ fn scan_list(
     lists.push(List {
         inline: inline.clone(),
         compiled,
+        doc_cfg: doc_cfg.clone(),
         macro_use,
         step,
         decls: Vec::new(),
@@ -1373,11 +1531,20 @@ fn scan_list(
                 };
                 let mut path = inline.clone();
                 path.push(name);
+                let inner_cfg = DocCfg::and(
+                    doc_cfg.clone(),
+                    cfg_of(
+                        item.attrs
+                            .iter()
+                            .chain(inside.inner.iter().map(|(_, attr)| attr)),
+                    ),
+                );
                 scan_list(
                     &inside,
                     path,
                     step,
                     (compiled.within(own), compiled),
+                    inner_cfg,
                     macro_use.within(MacroUse::of(&item.attrs)),
                     lists,
                 );
@@ -1386,6 +1553,7 @@ fn scan_list(
                 name: Segment::of(&name.to_string()).0,
                 path: PathAttr::of(&item.attrs),
                 compiled: compiled.within(Compiled::of(&item.attrs)),
+                doc_cfg: cfg_of(&item.attrs),
                 macro_use: MacroUse::of(&item.attrs),
             }),
             _ => {
@@ -1534,14 +1702,18 @@ impl Reads {
     }
 }
 
-/// A module of a tree: its path in the target, its file, the list of items it is in
-/// that file, and what each part of it names in the tree, once asked
+/// A module of a tree: its path in the target, its file, what its file is compiled
+/// under there (the visit that read it), the list of items it is in that file, what the
+/// `cfg`s on the way to it from the root of the target come to for doc tests (none: one
+/// is false), and what each part of it names in the tree, once asked
 /// ([`ModuleTree::taken`]).
 pub(super) struct Module {
     path: ModulePath,
     file: RelPath,
+    compiled: Compiled,
     scan: Arc<FileScan>,
     list: usize,
+    doc_cfg: Option<DocCfg>,
     macro_use: MacroUse,
     taken: Taken,
 }
@@ -1658,7 +1830,7 @@ static NOTHING: NamedIndex = NamedIndex {
 
 impl NamedIndex {
     /// What each path of `refs`, written in the module at `base`, names in `tree`.
-    fn of(tree: &ModuleTree, base: &ModulePath, refs: &Refs) -> Self {
+    fn of<R: Reading>(tree: &ModuleTree<R>, base: &ModulePath, refs: &Refs) -> Self {
         let mut index = Self::default();
         for path in &refs.paths {
             index.take(&resolve(tree, base, path));
@@ -1711,7 +1883,11 @@ impl NamedIndex {
 /// its segments are walked while they name modules of the tree. The body of a
 /// `macro_rules!` and a lone identifier in the arguments of a macro are resolved where
 /// the macro is called, so every segment of them is kept as a head.
-pub(super) fn resolve<'a>(tree: &'a ModuleTree, base: &ModulePath, path: &RefPath) -> Named<'a> {
+pub(super) fn resolve<'a, R: Reading>(
+    tree: &'a ModuleTree<R>,
+    base: &ModulePath,
+    path: &RefPath,
+) -> Named<'a> {
     match path.site {
         Site::MacroBody | Site::LoneInMacro => {
             return Named::At {
@@ -1773,8 +1949,9 @@ pub(super) enum Reach {
 
 /// A module of a target still to read: its file, the stem of a file that is no
 /// `mod.rs` (none for the root, a `mod.rs` and a file read by `#[path]`), what it
-/// compiles under and whether it stands under `#[macro_use]`, its path, and where it is
-/// declared.
+/// compiles under and whether it stands under `#[macro_use]`, its path, where it is
+/// declared, and, for doc tests, the module of the tree whose list declares it (none
+/// for the root) and what the `cfg`s on the declaration come to.
 struct Visit {
     file: RelPath,
     relative: Option<String>,
@@ -1782,6 +1959,21 @@ struct Visit {
     macro_use: MacroUse,
     path: ModulePath,
     declared: (RelPath, String),
+    from: Option<usize>,
+    declared_cfg: Option<DocCfg>,
+}
+
+/// A declaration of a module the walk of a tree met, for what the `cfg`s on the way to
+/// a module come to for doc tests: the module whose list declares it (none for the
+/// root), the read of the module it leads to (its place among the reads), and what the
+/// `cfg`s on the declaration come to. A declaration of a module already read (by
+/// another declaration of the same file and path, compiled as the read says) is kept
+/// too: what it comes to is folded into the module read, the stronger winning, so
+/// that the answer does not hang on the order of the declarations.
+struct Declared {
+    from: Option<usize>,
+    read: usize,
+    cfg: Option<DocCfg>,
 }
 
 /// The directories of a list: the one its `mod x;` are under, and the one its
@@ -1792,8 +1984,9 @@ struct Dirs {
     path: Vec<String>,
 }
 
-/// The modules of one target.
-pub(super) struct ModuleTree {
+/// The modules of one target, read as the version `R` reads a tree (a module read once
+/// by [`Reading::visited`]).
+pub(super) struct ModuleTree<R: Reading> {
     target: Target,
     modules: Vec<Module>,
     /// The path of each module, to tell a module from a name that is none.
@@ -1802,16 +1995,21 @@ pub(super) struct ModuleTree {
     read: TreeRead,
     /// The modules a public glob `use` of a test residue brings in, by name.
     globbed: BTreeSet<String>,
+    read_as: PhantomData<R>,
 }
 
-impl ModuleTree {
+impl<R: Reading> ModuleTree<R> {
     /// The modules of `target` at `side`, from its root file, the file of each module
     /// declared out of line found by the rules of the reference: `x.rs` or `x/mod.rs`
     /// beside a root or a `mod.rs`, under the directory of the stem of any other
     /// file, each inline module a directory step (by its `#[path]`, when it has one);
     /// a `#[path]` read from the directory of the file, or, inside an inline module,
-    /// from the directory of that module. A module whose file cannot be read is kept
-    /// unresolved, with why; past the bounds, the tree is cut.
+    /// from the directory of that module. A module is read once by what `R` tells it
+    /// by ([`Reading::visited`]). A module whose file cannot be read is kept
+    /// unresolved, with why; past the bounds, the tree is cut: a file and a path are
+    /// counted toward them once, however many ways they are compiled. Last, what the
+    /// `cfg`s on the way to each module come to for doc tests, over every declaration
+    /// that leads to it.
     async fn of(space: &RustTestSpace, side: Side, target: &Target, reads: &mut Reads) -> Self {
         let mut tree = Self {
             target: target.clone(),
@@ -1820,10 +2018,11 @@ impl ModuleTree {
             unresolved: Vec::new(),
             read: TreeRead::Whole,
             globbed: BTreeSet::new(),
+            read_as: PhantomData,
         };
         let base = match target.kind {
             TargetKind::Test => Compiled::OnlyUnderTest,
-            TargetKind::Lib | TargetKind::Bin | TargetKind::Bench | TargetKind::Example => {
+            TargetKind::Lib { .. } | TargetKind::Bin | TargetKind::Bench | TargetKind::Example => {
                 Compiled::Always
             }
         };
@@ -1834,11 +2033,32 @@ impl ModuleTree {
             macro_use: MacroUse::Not,
             path: ModulePath::default(),
             declared: (target.root.clone(), "crate".to_owned()),
+            from: None,
+            declared_cfg: Some(DocCfg::Holds),
         }];
-        let mut seen: BTreeSet<(RelPath, ModulePath)> = BTreeSet::new();
+        // Each module read, by what it is read once by, with its place among the reads.
+        let mut seen: BTreeMap<R::Visited, usize> = BTreeMap::new();
+        // The files and paths counted toward the bounds.
+        let mut counted: BTreeSet<(RelPath, ModulePath)> = BTreeSet::new();
+        let mut declared: Vec<Declared> = Vec::new();
+        // The read each module was made by, by its place among the modules.
+        let mut made_by: Vec<usize> = Vec::new();
         let (mut files, mut bytes) = (0usize, 0u64);
         while let Some(visit) = stack.pop() {
-            if !seen.insert((visit.file.clone(), visit.path.clone())) {
+            let next = seen.len();
+            let (read, first) = match seen.entry(R::visited(&visit.file, &visit.path, visit.base)) {
+                std::collections::btree_map::Entry::Vacant(slot) => {
+                    slot.insert(next);
+                    (next, true)
+                }
+                std::collections::btree_map::Entry::Occupied(slot) => (*slot.get(), false),
+            };
+            declared.push(Declared {
+                from: visit.from,
+                read,
+                cfg: visit.declared_cfg.clone(),
+            });
+            if !first {
                 continue;
             }
             let unresolved = |why: String| Unresolved {
@@ -1859,8 +2079,12 @@ impl ModuleTree {
                     continue;
                 }
             };
-            files += 1;
-            bytes = bytes.saturating_add(u64::try_from(text.len()).unwrap_or(u64::MAX));
+            // A file read as a path a second time, under another compile, is not
+            // counted again.
+            if counted.insert((visit.file.clone(), visit.path.clone())) {
+                files += 1;
+                bytes = bytes.saturating_add(u64::try_from(text.len()).unwrap_or(u64::MAX));
+            }
             if files > space.tree.files || bytes > space.tree.bytes {
                 tree.read = TreeRead::Cut(Unresolved {
                     at: target.root.clone(),
@@ -1869,7 +2093,7 @@ impl ModuleTree {
                     why: format!(
                         "the crate `{}` of the package at {} ({}) has more than {} module files, or more than {} bytes of them, and its modules are not read further",
                         target.name,
-                        super::super::targets::shown(&target.package),
+                        shown(&target.package),
                         target.root,
                         space.tree.files,
                         space.tree.bytes
@@ -1891,6 +2115,8 @@ impl ModuleTree {
             for (index, list) in scan.lists.iter().enumerate() {
                 let path = visit.path.joined(&list.inline);
                 let macro_use = visit.macro_use.within(list.macro_use);
+                // The module of this list, pushed after its declarations.
+                let here = tree.modules.len();
                 for decl in &list.decls {
                     let declared = (visit.file.clone(), decl.name.clone());
                     let under = macro_use.within(decl.macro_use);
@@ -1932,6 +2158,8 @@ impl ModuleTree {
                             macro_use: under,
                             path: path.joined(std::slice::from_ref(&decl.name)),
                             declared,
+                            from: Some(here),
+                            declared_cfg: decl.doc_cfg.clone(),
                         }),
                         Err(why) => tree.unresolved.push(missing(why)),
                     }
@@ -1943,14 +2171,62 @@ impl ModuleTree {
                 tree.modules.push(Module {
                     path,
                     file: visit.file.clone(),
+                    compiled: visit.base,
                     scan: scan.clone(),
                     list: index,
+                    doc_cfg: None,
                     macro_use,
                     taken: Taken::of(list.residue.len()),
                 });
+                made_by.push(read);
             }
         }
+        tree.doc_cfgs(&declared, &made_by, seen.len());
         tree
+    }
+
+    /// Sets what the `cfg`s on the way to each module come to for doc tests: of each
+    /// read, the stronger over the declarations that lead to it (what the module that
+    /// declares one comes to, and the `cfg`s on it; of two not evaluated, the smaller
+    /// reason), and of each module, what its read
+    /// comes to and then the `cfg`s on the way to its list in its file. Folded until
+    /// nothing grows, so the order of the declarations does not matter: each module
+    /// declares only modules deeper than itself, and a value only grows.
+    fn doc_cfgs(&mut self, declared: &[Declared], made_by: &[usize], reads: usize) {
+        let mut of_read: Vec<Option<DocCfg>> = vec![None; reads];
+        loop {
+            let mut grew = false;
+            for one in declared {
+                let over = match one.from {
+                    None => Some(DocCfg::Holds),
+                    Some(at) => self.modules.get(at).and_then(|m| m.doc_cfg.clone()),
+                };
+                let cfg = DocCfg::and(over, one.cfg.clone());
+                let Some(slot) = of_read.get_mut(one.read) else {
+                    continue;
+                };
+                // The stronger wins; of two not evaluated, the smaller reason, so that
+                // neither the answer nor its reason hangs on the order.
+                let better = match (&cfg, &*slot) {
+                    _ if DocCfg::rank(&cfg) != DocCfg::rank(slot) => {
+                        DocCfg::rank(&cfg) > DocCfg::rank(slot)
+                    }
+                    (Some(DocCfg::Unevaluated(new)), Some(DocCfg::Unevaluated(old))) => new < old,
+                    _ => false,
+                };
+                if better {
+                    *slot = cfg;
+                    grew = true;
+                }
+            }
+            for (module, read) in self.modules.iter_mut().zip(made_by) {
+                let in_file = module.list().and_then(|list| list.doc_cfg.clone());
+                module.doc_cfg = DocCfg::and(of_read.get(*read).cloned().flatten(), in_file);
+            }
+            if !grew {
+                break;
+            }
+        }
     }
 
     /// What the paths of the part `part` of the module at `at` name in this tree,
@@ -2134,16 +2410,110 @@ pub(super) enum Unreached {
     ModuleUnread(Unresolved),
 }
 
-/// The trees of every target of the project at a side.
-pub(super) struct ModuleTrees {
+/// The trees of every target of the project at a side, read as the version `R` reads
+/// them.
+pub(super) struct ModuleTrees<R: Reading> {
     targets: Targets,
-    trees: Vec<ModuleTree>,
+    trees: Vec<ModuleTree<R>>,
     /// The digest of each file an include reads, or why it cannot be told, once in a
     /// reading.
     digests: std::sync::Mutex<HashMap<RelPath, Result<[u8; 32], String>>>,
 }
 
-impl ModuleTrees {
+/// Whether cargo runs the doc tests of a file, as `cargo test` does: those of the
+/// library of a package alone, unless its `[lib]` says `doctest = false`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum DocTested {
+    /// A library whose doc tests cargo runs compiles the file always (not only under
+    /// test), under `cfg`s that hold for doc tests.
+    Runs,
+    /// No such library compiles it, and what may have was read: why.
+    NotRun(NonBlank),
+    /// A tree that may hold it was cut, a library holds it under a `cfg` that is not
+    /// evaluated or says no boolean of `doctest`, or something of the project that may
+    /// hold it could not be read: why.
+    Untold(NonBlank),
+}
+
+impl ModuleTrees<Version2> {
+    /// Whether cargo runs the doc tests of the file at `file`: [`DocTested::Runs`] when
+    /// the tree of a library whose doc tests it runs ([`DocTests::Run`]) has the file as
+    /// a module compiled always, the `cfg`s on the way to it holding for doc tests (a
+    /// tree cut at its bounds too, when it is found in it); else untold when that tree
+    /// may hold it and could not be told whole, and, when no tree holds the file at
+    /// all, when something of the project could not be read; else not run. The library
+    /// alone is read: cargo runs the doc tests of no other target.
+    pub(super) fn doc_tested(&self, file: &RelPath) -> DocTested {
+        let mut untold: Option<String> = None;
+        for tree in &self.trees {
+            let TargetKind::Lib { doc_tests } = tree.target.kind else {
+                continue;
+            };
+            let of_file = tree
+                .modules
+                .iter()
+                .filter(|module| module.file == *file && module.list == 0)
+                .filter(|module| module.compiled == Compiled::Always);
+            for module in of_file {
+                match (doc_tests, &module.doc_cfg) {
+                    (DocTests::Run, Some(DocCfg::Holds)) => return DocTested::Runs,
+                    (DocTests::Run, Some(DocCfg::Unevaluated(why))) => {
+                        untold.get_or_insert_with(|| {
+                            format!(
+                                "the library `{}` compiles it only under a cfg that is not evaluated: {why}",
+                                tree.target.name
+                            )
+                        });
+                    }
+                    (DocTests::Unread, Some(_)) => {
+                        untold.get_or_insert_with(|| {
+                            format!(
+                                "the library `{}` of the package at {} compiles it, and its `[lib] doctest` is no boolean, so whether cargo runs its doc tests is not read",
+                                tree.target.name,
+                                shown(&tree.target.package)
+                            )
+                        });
+                    }
+                    (DocTests::Off, _) | (_, None) => {}
+                }
+            }
+            // A library whose doc tests cargo does not run runs none, whatever it holds.
+            if let TreeRead::Cut(why) = &tree.read
+                && doc_tests != DocTests::Off
+            {
+                untold.get_or_insert_with(|| why.why.clone());
+            }
+        }
+        let held = self
+            .trees
+            .iter()
+            .any(|tree| tree.modules.iter().any(|module| module.file == *file));
+        if untold.is_none() && !held {
+            if let Some(unread) = self.targets.unread().first() {
+                untold = Some(format!(
+                    "it is in no crate read, and some of the project could not be read, so it may be in one not read: {unread}"
+                ));
+            } else if let Some(missing) = self.trees.iter().find_map(|tree| tree.unresolved.first())
+            {
+                untold = Some(format!(
+                    "it is in no crate read, and the module `{}` declared at {} cannot be read, so it may be under it: {}",
+                    missing.module(),
+                    missing.at,
+                    missing.why
+                ));
+            }
+        }
+        match untold {
+            Some(why) => DocTested::Untold(said(why)),
+            None => DocTested::NotRun(said(
+                "no library whose doc tests cargo runs compiles it always under cfgs that hold for doc tests (a file of a binary, an integration test or an example alone, a module of a library compiled only under test, a library with `doctest = false`, or a file no crate compiles)"
+                    .to_owned(),
+            )),
+        }
+    }
+}
+
+impl<R: Reading> ModuleTrees<R> {
     /// The targets of the project at `side` and the tree of each.
     pub(super) async fn of(space: &RustTestSpace, side: Side) -> Self {
         // The manifests the space `rust-item` reads too: one rule for both.
@@ -2256,20 +2626,23 @@ impl ModuleTrees {
         // A list of the test's file in one of its parts, and one that holds a part.
         let within = |inline: &[String]| parts.iter().any(|part| inline.starts_with(part));
         let around = |inline: &[String]| parts.iter().any(|part| part.starts_with(inline));
-        let trees: Vec<&ModuleTree> = ats
+        let trees: Vec<&ModuleTree<R>> = ats
             .iter()
             .filter_map(|At(at)| self.trees.get(*at))
             .collect();
         // The paths of the test's file as a module of each target (a file can be a
-        // module of one target more than once).
+        // module of one target more than once), each once (a file read as one path
+        // under two compiles is one path).
         let file_modules: Vec<Vec<ModulePath>> = trees
             .iter()
             .map(|tree| {
+                let mut once = BTreeSet::new();
                 tree.modules
                     .iter()
                     .filter(|module| module.file == *file)
                     .filter(|module| module.list().is_some_and(|list| list.inline.is_empty()))
                     .map(|module| module.path.clone())
+                    .filter(|path| once.insert(path.clone()))
                     .collect()
             })
             .collect();
@@ -2301,7 +2674,7 @@ impl ModuleTrees {
                     .collect()
             })
             .collect();
-        let mut holding = Holding {
+        let mut holding: Holding<'_, R> = Holding {
             trees: trees.clone(),
             indexes: seeds
                 .iter()
@@ -2315,7 +2688,9 @@ impl ModuleTrees {
                     includes: Includes::Count,
                 })
                 .collect(),
+            followed: BTreeSet::new(),
             held: BTreeMap::new(),
+            items_followed: BTreeSet::new(),
             items: BTreeMap::new(),
         };
         let mut by_name: Vec<Wait<'_>> = Vec::new();
@@ -2477,7 +2852,14 @@ impl ModuleTrees {
         Ok(Held {
             modules: parts
                 .into_iter()
-                .map(|((file, module), text)| HeldModule { module, file, text })
+                .map(|(key, text)| {
+                    let (file, module) = R::printed(&key);
+                    HeldModule {
+                        module: module.clone(),
+                        file: file.clone(),
+                        text,
+                    }
+                })
                 .collect(),
             includes: includes
                 .into_iter()
@@ -2542,7 +2924,7 @@ impl Wait<'_> {
     /// Whether a path held names the module (`NamedIndex::reaches`, in its tree), or an
     /// identifier of one of the names of the item is held (R2b keeps its rule by
     /// identifier).
-    fn reached(&self, holding: &Holding<'_>) -> bool {
+    fn reached<R: Reading>(&self, holding: &Holding<'_, R>) -> bool {
         match self {
             Self::Module { tree, at, name, .. } => {
                 holding.reaches(*tree, &holding.module(*tree, *at).path, name)
@@ -2561,23 +2943,26 @@ impl Wait<'_> {
 /// of each part held name there (the test's own, and the `NamedIndex` the tree keeps
 /// of a part, [`ModuleTree::taken`]), for the modules and for R5; the texts it holds,
 /// each with its file, for their identifiers (the residue items, R2b) and their
-/// includes; the modules held by `(file, module)`, and the residue items held, by the
-/// same key and their place in the file.
+/// includes; the modules followed (their part taken in) and the modules held, each by
+/// the key `R` gives it ([`Reading::keys`]), and the residue items followed and held,
+/// by the same keys and their place in the file.
 ///
 /// A tree is named by its place among `trees` and a module by its place among the
 /// modules of its tree, as `enumerate` over them gives them; any other is a bug.
-struct Holding<'h> {
-    trees: Vec<&'h ModuleTree>,
+struct Holding<'h, R: Reading> {
+    trees: Vec<&'h ModuleTree<R>>,
     indexes: Vec<Vec<&'h NamedIndex>>,
     refs: Vec<HeldRefs<'h>>,
-    held: BTreeMap<(RelPath, ModulePath), Arc<str>>,
-    items: BTreeMap<(RelPath, ModulePath), BTreeMap<usize, Arc<str>>>,
+    followed: BTreeSet<R::Followed>,
+    held: BTreeMap<R::Held, Arc<str>>,
+    items_followed: BTreeSet<(R::Followed, usize)>,
+    items: BTreeMap<R::Held, BTreeMap<usize, Arc<str>>>,
 }
 
-impl<'h> Holding<'h> {
+impl<'h, R: Reading> Holding<'h, R> {
     /// The module at `at` of the tree at `tree`.
     fn module(&self, tree: usize, at: usize) -> &'h Module {
-        let of: &'h ModuleTree = self.trees[tree];
+        let of: &'h ModuleTree<R> = self.trees[tree];
         &of.modules[at]
     }
 
@@ -2594,7 +2979,7 @@ impl<'h> Holding<'h> {
     /// paths name there, and what it names, with the module's file, its includes
     /// counting as `includes` says; nothing for a part the module does not have.
     fn take_in(&mut self, tree: usize, at: usize, part: Part, includes: Includes) {
-        let of: &'h ModuleTree = self.trees[tree];
+        let of: &'h ModuleTree<R> = self.trees[tree];
         let module = &of.modules[at];
         let Some(refs) = module.refs(part) else {
             return;
@@ -2611,29 +2996,28 @@ impl<'h> Holding<'h> {
     }
 
     /// Holds the residue item at `position` of the module at `at` of the tree at
-    /// `tree`, once, and what it names; nothing when the module has no such item.
+    /// `tree`, once by what the module is followed by, and what it names; nothing when
+    /// the module has no such item.
     fn hold_item(&mut self, tree: usize, at: usize, position: usize) {
         let module = self.module(tree, at);
         let Some(item) = module.list().and_then(|list| list.residue.get(position)) else {
             return;
         };
-        let held = self
-            .items
-            .entry((module.file.clone(), module.path.clone()))
-            .or_default();
-        if held.contains_key(&position) {
+        let (key, followed) = R::keys(tree, at, module);
+        let held = self.items.entry(key).or_default();
+        if !self.items_followed.insert((followed, position)) {
             return;
         }
         held.insert(position, item.text.clone());
         self.take_in(tree, at, Part::Item(position), Includes::Count);
     }
 
-    /// Holds the part `text` of the module at `at` of the tree at `tree`, once, and
-    /// what its unit names.
+    /// Holds the part `text` of the module at `at` of the tree at `tree`, once by what
+    /// the module is followed by, and what its unit names.
     fn hold(&mut self, tree: usize, at: usize, text: &Arc<str>) {
         let module = self.module(tree, at);
-        let key = (module.file.clone(), module.path.clone());
-        if self.held.contains_key(&key) {
+        let (key, followed) = R::keys(tree, at, module);
+        if !self.followed.insert(followed) {
             return;
         }
         self.held.insert(key, text.clone());
@@ -2643,8 +3027,8 @@ impl<'h> Holding<'h> {
     /// The files told: the test's own, `file`, and those of the parts held so far.
     fn told(&self, file: &RelPath) -> Vec<RelPath> {
         std::iter::once(file.clone())
-            .chain(self.held.keys().map(|(file, _)| file.clone()))
-            .chain(self.items.keys().map(|(file, _)| file.clone()))
+            .chain(self.held.keys().map(|key| R::printed(key).0.clone()))
+            .chain(self.items.keys().map(|key| R::printed(key).0.clone()))
             .collect::<BTreeSet<_>>()
             .into_iter()
             .collect()
@@ -4036,9 +4420,10 @@ mod tests {
     }
 
     /// `held_by` as it was before what a part of a module names was resolved once for
-    /// each tree (DEC-125), kept to compare the two: every part resolved again each
-    /// time it is held, and the names copied. Removed with the first change of what
-    /// `held_by` holds or prints.
+    /// each tree (DEC-125), kept to compare with version 1 of the interpretation
+    /// (`ModuleTrees<Version1>::held_by`): every part resolved again each time it is
+    /// held, and the names copied. A check of version 1 while it is kept; removed with
+    /// version 1 (#267).
     mod before {
         use super::super::*;
 
@@ -4114,7 +4499,7 @@ mod tests {
         }
 
         struct Holding<'a> {
-            trees: Vec<&'a ModuleTree>,
+            trees: Vec<&'a ModuleTree<Version1>>,
             index: Vec<Index>,
             names: BTreeSet<String>,
             members: BTreeSet<String>,
@@ -4125,7 +4510,7 @@ mod tests {
 
         impl<'a> Holding<'a> {
             fn resolve_in(&mut self, tree: usize, base: &ModulePath, refs: &Refs) {
-                let of: &'a ModuleTree = self.trees[tree];
+                let of: &'a ModuleTree<Version1> = self.trees[tree];
                 for path in &refs.paths {
                     self.index[tree].take(&resolve(of, base, path));
                 }
@@ -4180,7 +4565,7 @@ mod tests {
         }
 
         pub(super) async fn held_by(
-            trees_of: &ModuleTrees,
+            trees_of: &ModuleTrees<Version1>,
             space: &RustTestSpace,
             side: Side,
             text: &Text,
@@ -4228,7 +4613,7 @@ mod tests {
             let parts: Vec<&Vec<String>> = reached.parts.iter().map(|(inline, _)| inline).collect();
             let within = |inline: &[String]| parts.iter().any(|part| inline.starts_with(part));
             let around = |inline: &[String]| parts.iter().any(|part| part.starts_with(inline));
-            let trees: Vec<&ModuleTree> = ats
+            let trees: Vec<&ModuleTree<Version1>> = ats
                 .iter()
                 .filter_map(|At(at)| trees_of.trees.get(*at))
                 .collect();
@@ -4444,8 +4829,9 @@ mod tests {
         }
     }
 
-    /// What the test `name` of `space` holds now and as `held_by` held it before
-    /// (DEC-125), as the project is; none when it is no test found.
+    /// What the test `name` of `space` holds under version 1 of the interpretation and
+    /// as `held_by` held it before (DEC-125), as the project is; none when it is no test
+    /// found.
     async fn both_ways(
         space: &RustTestSpace,
         name: &str,
@@ -4457,7 +4843,7 @@ mod tests {
         let Some(super::super::Found::Text(text)) = found.into_iter().next() else {
             return None;
         };
-        let trees = space.trees.at(space, Side::After).await;
+        let trees = space.trees.at::<Version1>(space, Side::After).await;
         let now = trees.held_by(space, Side::After, &text, &test.file).await;
         let then = before::held_by(trees, space, Side::After, &text, &test.file).await;
         Some((now, then))
@@ -4475,7 +4861,7 @@ mod tests {
         ])
         .await;
         let space = RustTestSpace::new(dir.path().to_path_buf());
-        let trees = space.trees.at(&space, Side::After).await;
+        let trees = space.trees.at::<Version1>(&space, Side::After).await;
         let [tree] = trees.trees.as_slice() else {
             panic!("one target");
         };
@@ -4543,10 +4929,10 @@ mod tests {
         }
     }
 
-    #[tokio::test]
-    async fn old_and_new_hold_alike_over_the_fixtures() {
+    /// The fixtures the comparisons read over: each a project of files.
+    fn alike_fixtures() -> Vec<Vec<(&'static str, &'static str)>> {
         let pkg = ("Cargo.toml", PACKAGE);
-        let fixtures: Vec<Vec<(&str, &str)>> = vec![
+        vec![
             // A helper named and not.
             vec![
                 pkg,
@@ -4757,7 +5143,14 @@ mod tests {
                 ("src/b.rs", "#[cfg(test)]\nmod fake_tests;\n"),
                 ("src/b/fake_tests.rs", SEED),
             ],
-        ];
+        ]
+    }
+
+    /// Version 1 of the interpretation holds what `held_by` held before DEC-125, over
+    /// the fixtures: a check of version 1 while it is kept, removed with it (#267).
+    #[tokio::test]
+    async fn old_and_new_hold_alike_over_the_fixtures() {
+        let fixtures = alike_fixtures();
         // The tests are listed through Git: without it, there is nothing to list.
         if !super::super::super::conformance::git_runs().await {
             return;
@@ -4776,6 +5169,8 @@ mod tests {
         );
     }
 
+    /// Version 1 of the interpretation holds what `held_by` held before DEC-125, over
+    /// this repository: a check of version 1 while it is kept, removed with it (#267).
     #[tokio::test]
     #[ignore = "reads every test of this repository"]
     async fn old_and_new_hold_alike_over_this_repository() {
@@ -4795,5 +5190,311 @@ mod tests {
         );
         assert!(alike.differ.is_empty(), "{:?}", alike.differ);
         assert!(alike.compared > 0);
+    }
+
+    /// The text the test `name` reads as under `space`, read as the version `R` reads
+    /// it; none when it is not there or cannot be told.
+    async fn text_in_space<R: Reading>(space: &RustTestSpace, name: &str) -> Option<String> {
+        space
+            .current_at::<R>(Side::After, &n(name))
+            .await
+            .unwrap()
+            .map(|bytes| String::from_utf8(bytes).unwrap())
+    }
+
+    /// The text the test `name` reads as under `root`, read as the version `R` reads
+    /// it; it is there.
+    async fn text_under<R: Reading>(root: &Path, name: &str) -> String {
+        text_in_space::<R>(&RustTestSpace::new(root.to_path_buf()), name)
+            .await
+            .unwrap_or_else(|| panic!("{name} has a text"))
+    }
+
+    /// §1.2 (a) of the design of #242: two inline modules of one path, each under its
+    /// own `cfg`. Version 1 holds the one its walk takes first (here the first in the
+    /// file: no other module waits), version 2 each, in the order of the file.
+    #[tokio::test]
+    async fn twins_of_a_module_held_are_each_held_in_the_order_of_the_file() {
+        let lib = |later: &str| {
+            format!(
+                "pub fn code() -> u8 {{ 1 }}\n#[cfg(all(test, unix))]\nmod fixtures {{ pub fn seed() -> u8 {{ 1 }} }}\n#[cfg(all(test, not(unix)))]\nmod fixtures {{ pub fn seed() -> u8 {{ {later} }} }}\n#[cfg(test)]\nmod tests {{\n    #[test]\n    fn seeds() {{ assert_eq!(crate::fixtures::seed(), crate::code()); }}\n}}\n"
+            )
+        };
+        let dir = project(&[("Cargo.toml", PACKAGE), ("src/lib.rs", &lib("2"))]).await;
+        let r = dir.path();
+        let name = "src/lib.rs::tests::seeds";
+        let own = "# [test] fn seeds () { assert_eq ! (crate :: fixtures :: seed () , crate :: code ()) ; }";
+        let first = "@ src/lib.rs crate::fixtures\npub fn seed () -> u8 { 1 }";
+        let second = "@ src/lib.rs crate::fixtures\npub fn seed () -> u8 { 2 }";
+        let now = text_under::<Version2>(r, name).await;
+        let then = text_under::<Version1>(r, name).await;
+        assert_eq!(now, format!("{own}\n\n{first}\n{second}"));
+        assert_eq!(then, format!("{own}\n\n{first}"));
+        // An edit of the later twin changes the text of version 2 alone.
+        write(r, "src/lib.rs", &lib("3")).await;
+        assert_ne!(text_under::<Version2>(r, name).await, now);
+        assert_eq!(text_under::<Version1>(r, name).await, then);
+    }
+
+    /// §1.2 (b) of the design of #242: a module of a file of two targets, reached in
+    /// both trees, is printed once and followed in each.
+    #[tokio::test]
+    async fn a_module_reached_through_two_targets_is_followed_in_each() {
+        let dir = project(&[
+            ("Cargo.toml", PACKAGE),
+            (
+                "src/lib.rs",
+                "mod shared;\n#[cfg(test)]\nmod fixtures;\n#[cfg(test)]\nmod lib_only;\n",
+            ),
+            (
+                "src/main.rs",
+                "mod shared;\n#[cfg(test)]\nmod fixtures;\n#[cfg(test)]\nmod bin_only;\nfn main() {}\n",
+            ),
+            (
+                "src/fixtures.rs",
+                "pub fn seed() { crate::lib_only::a(); crate::bin_only::b(); }\n",
+            ),
+            ("src/lib_only.rs", "pub fn a() {}\n"),
+            ("src/bin_only.rs", "pub fn b() {}\n"),
+            (
+                "src/shared.rs",
+                "#[cfg(test)]\nmod tests { #[test] fn t() { crate::fixtures::seed(); } }\n",
+            ),
+        ])
+        .await;
+        let r = dir.path();
+        let name = "src/shared.rs::tests::t";
+        assert_eq!(
+            held(&text_under::<Version2>(r, name).await),
+            [
+                "src/bin_only.rs crate::bin_only",
+                "src/fixtures.rs crate::fixtures",
+                "src/lib_only.rs crate::lib_only"
+            ]
+        );
+        // Version 1 follows it in the first tree alone, the library's.
+        assert_eq!(
+            held(&text_under::<Version1>(r, name).await),
+            [
+                "src/fixtures.rs crate::fixtures",
+                "src/lib_only.rs crate::lib_only"
+            ]
+        );
+    }
+
+    /// §1.2 (c) of the design of #242: a file declared as one path under two compiles
+    /// is read under each, a part of each, the one compiled always first; so with the
+    /// declarations in either order, and across two targets (H8). Version 1 reads the
+    /// declaration its walk takes first, and across two targets prints the module once.
+    #[tokio::test]
+    async fn a_file_declared_under_two_compiles_is_a_part_under_each_always_first() {
+        let imp = "pub fn code() -> u8 { 1 }\n#[cfg(test)]\npub fn seed() -> u8 { 1 }\n";
+        let tests = "#[cfg(test)]\nmod tests { #[test] fn t() { crate::imp::seed(); } }\n";
+        let own = "# [test] fn t () { crate :: imp :: seed () ; }";
+        let residue = "@ src/imp.rs crate::imp\n# [cfg (test)] pub fn seed () -> u8 { 1 }";
+        let unit = "@ src/imp.rs crate::imp\npub fn code () -> u8 { 1 }\n# [cfg (test)] pub fn seed () -> u8 { 1 }";
+        let both = format!("{own}\n\n{residue}\n{unit}");
+        for (decls, then) in [
+            (
+                "#[cfg(not(test))]\nmod imp;\n#[cfg(test)]\nmod imp;\n",
+                unit,
+            ),
+            (
+                "#[cfg(test)]\nmod imp;\n#[cfg(not(test))]\nmod imp;\n",
+                residue,
+            ),
+        ] {
+            let lib = format!("{decls}{tests}");
+            let dir = project(&[
+                ("Cargo.toml", PACKAGE),
+                ("src/lib.rs", &lib),
+                ("src/imp.rs", imp),
+            ])
+            .await;
+            let r = dir.path();
+            let name = "src/lib.rs::tests::t";
+            assert_eq!(text_under::<Version2>(r, name).await, both, "{decls}");
+            assert_eq!(
+                text_under::<Version1>(r, name).await,
+                format!("{own}\n\n{then}"),
+                "{decls}"
+            );
+        }
+        // Across two targets: the library compiles it always, the binary only under
+        // test.
+        let dir = project(&[
+            ("Cargo.toml", PACKAGE),
+            ("src/lib.rs", "mod shared;\nmod imp;\n"),
+            (
+                "src/main.rs",
+                "mod shared;\n#[cfg(test)]\nmod imp;\nfn main() {}\n",
+            ),
+            ("src/imp.rs", imp),
+            ("src/shared.rs", tests),
+        ])
+        .await;
+        let r = dir.path();
+        let name = "src/shared.rs::tests::t";
+        assert_eq!(text_under::<Version2>(r, name).await, both);
+        // Version 1: one key, and the unit wins over the residue.
+        assert_eq!(
+            text_under::<Version1>(r, name).await,
+            format!("{own}\n\n{unit}")
+        );
+    }
+
+    /// H4 and H5 of the design of #242: the residue items of two twins of code are each
+    /// held under their own twin; and of two inline twins of one path, one compiled
+    /// only under test (a unit) and one always (its residue), each is a part, in the
+    /// order of the file.
+    #[tokio::test]
+    async fn residue_items_of_twin_modules_of_code_are_held_each_under_its_own_twin() {
+        let tests = "#[cfg(test)]\nmod tests { #[test] fn t() { crate::code::S::one(); } }\n";
+        let lib = format!(
+            "#[cfg(unix)]\nmod code {{ pub struct S; #[cfg(test)] impl S {{ pub fn one() -> u8 {{ 1 }} }} }}\n#[cfg(not(unix))]\nmod code {{ pub struct S; #[cfg(test)] impl S {{ pub fn one() -> u8 {{ 2 }} }} }}\n{tests}"
+        );
+        let dir = project(&[("Cargo.toml", PACKAGE), ("src/lib.rs", &lib)]).await;
+        let r = dir.path();
+        let name = "src/lib.rs::tests::t";
+        let own = "# [test] fn t () { crate :: code :: S :: one () ; }";
+        let one = "@ src/lib.rs crate::code\n# [cfg (test)] impl S { pub fn one () -> u8 { 1 } }";
+        let two = "@ src/lib.rs crate::code\n# [cfg (test)] impl S { pub fn one () -> u8 { 2 } }";
+        assert_eq!(
+            text_under::<Version2>(r, name).await,
+            format!("{own}\n\n{one}\n{two}")
+        );
+        assert_eq!(
+            text_under::<Version1>(r, name).await,
+            format!("{own}\n\n{one}")
+        );
+        // A twin that is a residue, then one that is a unit: in the order of the file.
+        let lib = "#[cfg(unix)]\nmod helpers { #[cfg(test)] pub fn seed() -> u8 { 2 } }\n#[cfg(all(test, not(unix)))]\nmod helpers { pub fn seed() -> u8 { 1 } }\n#[cfg(test)]\nmod tests { #[test] fn t() { crate::helpers::seed(); } }\n";
+        let dir = project(&[("Cargo.toml", PACKAGE), ("src/lib.rs", lib)]).await;
+        let r = dir.path();
+        let own = "# [test] fn t () { crate :: helpers :: seed () ; }";
+        let residue = "@ src/lib.rs crate::helpers\n# [cfg (test)] pub fn seed () -> u8 { 2 }";
+        let unit = "@ src/lib.rs crate::helpers\npub fn seed () -> u8 { 1 }";
+        assert_eq!(
+            text_under::<Version2>(r, name).await,
+            format!("{own}\n\n{residue}\n{unit}")
+        );
+        // Version 1: one key, and the unit wins over the residue.
+        assert_eq!(
+            text_under::<Version1>(r, name).await,
+            format!("{own}\n\n{unit}")
+        );
+    }
+
+    /// H6 and H10 of the design of #242: a file and a path read under two compiles are
+    /// counted once toward the bounds of the tree, so a tree at its bound under
+    /// version 1 is not cut under version 2; where one declaration has a `#[path]`, the
+    /// modules each declares in it are two files, each read and counted, and such a
+    /// tree may be cut under version 2 alone.
+    #[tokio::test]
+    async fn a_file_under_two_compiles_counts_once_toward_the_bounds_of_its_tree() {
+        let tests = "#[cfg(test)]\nmod tests { #[test] fn t() {} }\n";
+        let lib = format!("#[cfg(not(test))]\nmod imp;\n#[cfg(test)]\nmod imp;\n{tests}");
+        let dir = project(&[
+            ("Cargo.toml", PACKAGE),
+            ("src/lib.rs", &lib),
+            ("src/imp.rs", "pub fn code() {}\n"),
+        ])
+        .await;
+        let r = dir.path();
+        let name = "src/lib.rs::tests::t";
+        // Two files, `src/lib.rs` and `src/imp.rs`, under both versions.
+        let bound = || RustTestSpace::new(r.to_path_buf()).with_tree_bounds(2, u64::MAX);
+        // The test reaches neither: it holds nothing, under both versions.
+        let own = Some("# [test] fn t () { }".to_owned());
+        assert_eq!(text_in_space::<Version1>(&bound(), name).await, own);
+        assert_eq!(text_in_space::<Version2>(&bound(), name).await, own);
+        let below = || RustTestSpace::new(r.to_path_buf()).with_tree_bounds(1, u64::MAX);
+        assert!(text_in_space::<Version1>(&below(), name).await.is_none());
+        assert!(text_in_space::<Version2>(&below(), name).await.is_none());
+
+        // One declaration by `#[path]`: its `mod x;` is `src/x.rs`, the other's
+        // `src/imp/x.rs`.
+        let lib = format!(
+            "#[cfg(not(test))]\n#[path = \"imp.rs\"]\nmod imp;\n#[cfg(test)]\nmod imp;\n{tests}"
+        );
+        let dir = project(&[
+            ("Cargo.toml", PACKAGE),
+            ("src/lib.rs", &lib),
+            ("src/imp.rs", "mod x;\n"),
+            ("src/x.rs", "pub fn a() {}\n"),
+            ("src/imp/x.rs", "pub fn b() {}\n"),
+        ])
+        .await;
+        let r = dir.path();
+        // Version 1 reads `src/lib.rs`, `src/imp.rs` and `src/imp/x.rs`: three.
+        let three = RustTestSpace::new(r.to_path_buf()).with_tree_bounds(3, u64::MAX);
+        assert!(text_in_space::<Version1>(&three, name).await.is_some());
+        // Version 2 reads `src/x.rs` as well: four, past the bound.
+        let three = RustTestSpace::new(r.to_path_buf()).with_tree_bounds(3, u64::MAX);
+        assert!(text_in_space::<Version2>(&three, name).await.is_none());
+        assert_eq!(
+            why_in(&three, name).await,
+            "what the test holds cannot be told, at src/lib.rs: the crate `demo` of the package at the root (src/lib.rs) has more than 3 module files, or more than 18446744073709551615 bytes of them, and its modules are not read further"
+        );
+        let four = RustTestSpace::new(r.to_path_buf()).with_tree_bounds(4, u64::MAX);
+        assert!(text_in_space::<Version2>(&four, name).await.is_some());
+    }
+
+    /// H1 of the design of #242: over the fixtures of the comparisons, but the one of
+    /// twins, each test reads the same under both versions.
+    #[tokio::test]
+    async fn a_test_that_reaches_no_twin_nor_two_targets_nor_two_compiles_reads_the_same_under_both_versions()
+     {
+        use whyshelf_core::domain::shelf::artifact::{NameListing, Selection};
+        // The tests are listed through Git: without it, there is nothing to list.
+        if !super::super::super::conformance::git_runs().await {
+            return;
+        }
+        let every = Selection::new(vec!["**/*.rs".to_owned()], vec![]).unwrap();
+        let mut compared = 0;
+        for files in alike_fixtures() {
+            if files
+                .iter()
+                .any(|(_, text)| text.contains("mod twin_tests"))
+            {
+                continue;
+            }
+            let dir = project(&files).await;
+            super::super::super::conformance::isolated_git(dir.path(), &["init", "-q"]).await;
+            let space = RustTestSpace::new(dir.path().to_path_buf());
+            let names = match space.list_at(Side::After, &every).await.unwrap().answer {
+                NameListing::All(found)
+                | NameListing::Some { found, .. }
+                | NameListing::Parted { found, .. } => found,
+                NameListing::CannotList(why) => panic!("{why:?}"),
+            };
+            for name in names {
+                let then = text_in_space::<Version1>(&space, name.as_str()).await;
+                let now = text_in_space::<Version2>(&space, name.as_str()).await;
+                assert_eq!(now, then, "{name}");
+                compared += 1;
+            }
+        }
+        assert!(compared >= 20, "{compared}");
+    }
+
+    /// H9 of the design of #242: a part version 2 newly follows (the later twin) that
+    /// reaches a module that cannot be read makes the test one that cannot be told.
+    #[tokio::test]
+    async fn a_part_newly_followed_that_reaches_a_module_that_cannot_be_read_cannot_be_told() {
+        let lib = "#[cfg(all(test, unix))]\nmod fixtures { pub fn seed() -> u8 { 1 } }\n#[cfg(all(test, not(unix)))]\nmod fixtures { pub fn seed() -> u8 { crate::gone_tests::x() } }\n#[cfg(test)]\nmod gone_tests;\n#[cfg(test)]\nmod tests { #[test] fn t() { crate::fixtures::seed(); } }\n";
+        let dir = project(&[("Cargo.toml", PACKAGE), ("src/lib.rs", lib)]).await;
+        let r = dir.path();
+        let name = "src/lib.rs::tests::t";
+        assert_eq!(
+            held(&text_under::<Version1>(r, name).await),
+            ["src/lib.rs crate::fixtures"]
+        );
+        let space = RustTestSpace::new(r.to_path_buf());
+        assert_eq!(text_in_space::<Version2>(&space, name).await, None);
+        assert_eq!(
+            why_in(&space, name).await,
+            "what the test holds cannot be told, at src/lib.rs: the module `gone_tests` declared there cannot be read: neither src/gone_tests.rs nor src/gone_tests/mod.rs is there"
+        );
     }
 }

@@ -1,0 +1,24 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24987-e30a-7042-b047-670184b556d4",
+  "at": 1796604738433,
+  "declaration": "01a24dfe-2a42-7113-a2a5-6cd324204e4e",
+  "id": "01a24dfe-2a42-7113-a2a5-6cd42d3b6e12",
+  "kind": "reinterpreted_hashes",
+  "pins": [
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/decide.rs::a_fresh_approval_with_its_names_is_not_listed_as_awaiting_by_check",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/decide.rs::with_two_names_asked_an_approval_awaits_the_second_and_again_once_the_first_lapses",
+      "space": "rust-test"
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

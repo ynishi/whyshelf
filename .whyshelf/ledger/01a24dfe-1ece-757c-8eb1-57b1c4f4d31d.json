@@ -1,0 +1,39 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24ca6-7d33-735d-b0e5-2108d19833fa",
+  "at": 1796604738433,
+  "id": "01a24dfe-1ece-757c-8eb1-57b1c4f4d31d",
+  "kind": "reinterpreted",
+  "pins": [
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf/tests/doc_lists.rs::the_lists_of_spaces_and_presets_in_the_docs_are_generated_from_the_registry",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf/tests/doc_lists.rs::the_spaces_the_prose_names_are_the_registered_ones",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

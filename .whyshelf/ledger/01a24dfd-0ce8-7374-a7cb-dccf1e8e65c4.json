@@ -1,0 +1,36 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24ca5-e143-723c-bc35-7e9323467ec4",
+  "at": 1796604738433,
+  "declaration": "01a24dfd-0ce8-7374-a7cb-dcce87f41924",
+  "id": "01a24dfd-0ce8-7374-a7cb-dccf1e8e65c4",
+  "kind": "reinterpreted_hashes",
+  "pins": [
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/exit_tests.rs::each_class_of_error_has_its_exit_status",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/exit_tests.rs::the_error_json_names_the_class_and_keeps_the_messages",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/exit_tests.rs::the_error_json_of_an_ambiguous_reference_lists_the_candidates",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/same_meaning_tests.rs::the_schema_of_judge_same_and_judge_withdraw_has_their_fields",
+      "space": "rust-test"
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

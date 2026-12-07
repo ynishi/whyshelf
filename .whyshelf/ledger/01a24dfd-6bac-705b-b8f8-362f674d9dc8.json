@@ -1,0 +1,108 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24ca6-162a-7677-b18d-0cd1f9d2295b",
+  "at": 1796604738433,
+  "declaration": "01a24dfd-6bac-705b-b8f8-362ec1eab918",
+  "id": "01a24dfd-6bac-705b-b8f8-362f674d9dc8",
+  "kind": "reinterpreted_hashes",
+  "pins": [
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_tests.rs::the_decisions_of_one_run_share_one_time",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/id.rs::tests::a_doc_id_carries_the_time_it_was_made",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::a_document_that_is_no_valid_document_now_is_of_no_book",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::a_pin_of_an_artifact_is_matched_across_a_declared_move_under_the_name_it_is_read_as",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::a_pin_only_one_frame_holds_is_no_origin",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::a_pin_whose_comparison_changed_is_no_origin",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::a_revoked_approval_is_not_one_made_before",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::a_second_reading_is_an_approval_and_a_run_but_not_one_made_again",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::a_spread_is_nearest_rank",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::approvals_are_counted_with_those_made_again_and_a_revoked_one_apart",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::origins_are_the_pins_whose_hash_changed_under_an_approval_made_again",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::runs_are_the_decisions_of_one_time_and_one_actor",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::since_keeps_the_records_at_or_after_it",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::the_pending_time_runs_from_the_identity_to_the_first_approval",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::the_same_ledger_gives_the_same_answer_in_any_order",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::two_pins_a_move_brings_to_one_name_are_each_compared",
+      "space": "rust-test"
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

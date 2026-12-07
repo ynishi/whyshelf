@@ -60,8 +60,8 @@ pub(super) type Dir = Vec<String>;
 /// What a target of a package is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Kind {
-    /// The library.
-    Lib,
+    /// The library, with whether cargo runs its doc tests.
+    Lib { doc_tests: DocTests },
     /// A binary.
     Bin,
     /// An integration test: every item of it is compiled only under test.
@@ -70,6 +70,20 @@ pub(super) enum Kind {
     Bench,
     /// An example.
     Example,
+}
+
+/// Whether cargo runs the doc tests of a library, as its `[lib]` table says: its
+/// `doctest`, `true` when it writes none. Cargo runs the doc tests of a library alone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum DocTests {
+    /// It writes no `doctest`, or `true`.
+    Run,
+    /// It writes `doctest = false`.
+    Off,
+    /// It writes a `doctest` that is no boolean: whether cargo runs them is not read.
+    /// It is no part of the project left unread ([`Targets::unread`]), so that it
+    /// changes no answer but those of the doc tests.
+    Unread,
 }
 
 /// The kinds of target cargo finds by the layout of a package beside those declared:
@@ -275,7 +289,7 @@ impl Targets {
         };
         self.targets
             .iter()
-            .filter(|other| other.kind == Kind::Lib && dirs.contains(&other.package))
+            .filter(|other| matches!(other.kind, Kind::Lib { .. }) && dirs.contains(&other.package))
             .collect()
     }
 
@@ -329,11 +343,14 @@ impl Targets {
     /// directories (one directory twice is one crate); none when no package has one.
     /// The one place a name of a crate is looked up, and the order of the lookup.
     pub(super) fn crate_named(&self, name: &str) -> CrateOf<'_> {
-        for kind in [Kind::Lib, Kind::Bin] {
-            let mut of = self
-                .targets
-                .iter()
-                .filter(|target| target.kind == kind && target.name == name);
+        for library in [true, false] {
+            let mut of = self.targets.iter().filter(|target| {
+                let of_kind = match library {
+                    true => matches!(target.kind, Kind::Lib { .. }),
+                    false => target.kind == Kind::Bin,
+                };
+                of_kind && target.name == name
+            });
             let Some(first) = of.next() else {
                 continue;
             };
@@ -713,6 +730,13 @@ impl Targets {
         let lib_path = lib
             .and_then(|l| self.note(dir, str_field(l, "lib", "path")))
             .map_or_else(|| "src/lib.rs".to_owned(), str::to_owned);
+        // Read here, not through `note`: a `doctest` that is no boolean is no part of
+        // the project left unread, which would change the answers of every test.
+        let doc_tests = match lib.map(|l| bool_field(l, "lib", "doctest")) {
+            None | Some(Field::Absent | Field::Is(true)) => DocTests::Run,
+            Some(Field::Is(false)) => DocTests::Off,
+            Some(Field::Wrong(_)) => DocTests::Unread,
+        };
         let mut add = |kind: Kind, name: String, path: &str| match root_of(dir, path) {
             Ok(root) => self.targets.push(Target {
                 kind,
@@ -733,7 +757,7 @@ impl Targets {
             }
         };
         if library {
-            add(Kind::Lib, lib_name, &lib_path);
+            add(Kind::Lib { doc_tests }, lib_name, &lib_path);
         }
         for (bin_name, path) in bins {
             add(Kind::Bin, bin_name.replace('-', "_"), &path);
@@ -1070,6 +1094,11 @@ mod tests {
 
     use super::*;
 
+    /// A library whose doc tests cargo runs, the kind of one that writes no `doctest`.
+    const LIB: Kind = Kind::Lib {
+        doc_tests: DocTests::Run,
+    };
+
     async fn write(dir: &Path, at: &str, text: &str) {
         let full = dir.join(at);
         if let Some(parent) = full.parent() {
@@ -1145,17 +1174,12 @@ mod tests {
             vec![
                 // The package at the root, its name with `-` as `_`; `tests/x/main.rs`
                 // by its directory; `tests/common/mod.rs` is no target.
-                row(Kind::Lib, "top_level", "", "src/lib.rs"),
+                row(LIB, "top_level", "", "src/lib.rs"),
                 row(Kind::Test, "cli", "", "tests/cli/main.rs"),
                 row(Kind::Test, "plain", "", "tests/plain.rs"),
                 // `[lib] name` and path, a `[[test]]` beside those found, a `[[bench]]`
                 // with no path at the one found.
-                row(
-                    Kind::Lib,
-                    "other",
-                    "crates/named",
-                    "crates/named/code/top.rs"
-                ),
+                row(LIB, "other", "crates/named", "crates/named/code/top.rs"),
                 row(
                     Kind::Test,
                     "declared",
@@ -1181,12 +1205,7 @@ mod tests {
                     "crates/named/examples/demo.rs"
                 ),
                 // `autotests = false`: no test is found.
-                row(
-                    Kind::Lib,
-                    "off_tests",
-                    "crates/off",
-                    "crates/off/src/lib.rs"
-                ),
+                row(LIB, "off_tests", "crates/off", "crates/off/src/lib.rs"),
             ]
         );
         assert_eq!(targets.unread(), &[]);
@@ -1235,7 +1254,7 @@ mod tests {
         }
         match targets.crate_named("both") {
             CrateOf::One(lib) => {
-                assert_eq!(lib.kind, Kind::Lib);
+                assert_eq!(lib.kind, LIB);
                 assert_eq!(lib.root.as_str(), "c/src/lib.rs");
             }
             other => panic!("{other:?}"),
@@ -1281,10 +1300,7 @@ mod tests {
         .await;
         write(root, "src/lib.rs", "").await;
         let targets = targets_at(root).await;
-        assert_eq!(
-            table(&targets),
-            vec![row(Kind::Lib, "demo", "", "src/lib.rs")]
-        );
+        assert_eq!(table(&targets), vec![row(LIB, "demo", "", "src/lib.rs")]);
         assert!(
             matches!(targets.unread(), [Unread::Manifest { path, why }]
                 if path == MANIFEST && why.contains("`far`") && why.contains("leads out of the root")),
@@ -1315,7 +1331,7 @@ mod tests {
     #[tokio::test]
     async fn a_field_of_a_manifest_in_the_wrong_shape_is_unread_and_the_rest_is_read() {
         let pkg = "[package]\nname = \"demo\"\n";
-        let lib = (Kind::Lib, "demo".to_owned());
+        let lib = (LIB, "demo".to_owned());
         let tool = (Kind::Bin, "tool".to_owned());
         // `[[bin]]` that is no array of tables: unread, the layout still finds the bin.
         let (read, unread) = unread_of(&format!("bin = \"x\"\n{pkg}")).await;
@@ -1396,10 +1412,7 @@ mod tests {
         write(root, "a/Cargo.toml", "[package]\nname = \"a\"\n").await;
         write(root, "a/src/lib.rs", "").await;
         let targets = targets_at(root).await;
-        assert_eq!(
-            table(&targets),
-            vec![row(Kind::Lib, "a", "a", "a/src/lib.rs")]
-        );
+        assert_eq!(table(&targets), vec![row(LIB, "a", "a", "a/src/lib.rs")]);
         assert!(
             matches!(targets.unread(), [Unread::Manifest { why, .. }] if why.contains("an item of `workspace.members`")),
             "{:?}",
@@ -1408,5 +1421,24 @@ mod tests {
         // Neither key present: nothing unread.
         write(root, MANIFEST, "[workspace]\n").await;
         assert!(targets_at(root).await.unread().is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_library_says_whether_cargo_runs_its_doc_tests() {
+        let pkg = "[package]\nname = \"demo\"\n";
+        let lib = |doc_tests| (Kind::Lib { doc_tests }, "demo".to_owned());
+        let tool = (Kind::Bin, "tool".to_owned());
+        for (written, doc_tests) in [
+            ("", DocTests::Run),
+            ("[lib]\n", DocTests::Run),
+            ("[lib]\ndoctest = true\n", DocTests::Run),
+            ("[lib]\ndoctest = false\n", DocTests::Off),
+            ("[lib]\ndoctest = \"yes\"\n", DocTests::Unread),
+        ] {
+            let (read, unread) = unread_of(&format!("{pkg}{written}")).await;
+            assert_eq!(read, [lib(doc_tests), tool.clone()], "{written:?}");
+            // A `doctest` that is no boolean is no part of the project left unread.
+            assert!(unread.is_empty(), "{written:?}: {unread:?}");
+        }
     }
 }

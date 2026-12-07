@@ -1,0 +1,54 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24987-fca7-732b-963d-59c847b5ec81",
+  "at": 1796604738433,
+  "declaration": "01a24dfe-4b44-75b2-a314-e6a1450caed1",
+  "id": "01a24dfe-4b44-75b2-a314-e6a2a708c211",
+  "kind": "reinterpreted_hashes",
+  "pins": [
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/parallel.rs::keys_taken_on_two_branches_are_found_on_the_merge_result_and_renumbering_keeps_the_approvals",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/rekey.rs::a_document_nothing_decides_is_refused_with_every_such_document_and_nothing_is_written",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/rekey.rs::a_dry_run_is_the_same_plan_checked_and_writes_nothing",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/rekey.rs::a_file_with_conflict_markers_left_in_it_stops_the_rekey_and_is_named",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/rekey.rs::a_link_that_means_both_keeps_the_old_key_and_gains_the_new_one",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/rekey.rs::a_link_that_no_approval_decides_is_decided_by_a_word_and_the_files_are_rewritten",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/rekey.rs::nobody_else_writing_the_key_every_link_to_it_follows_with_no_word",
+      "space": "rust-test"
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

@@ -1,23 +1,25 @@
-//! The adapter of the space `rust-test`: the test functions of a project's Rust
-//! source, by the file they are in and their path in it, read from the source
-//! without running any program.
+//! The adapter of the space `rust-test`: the test functions and the doc tests of a
+//! project's Rust source, by the file they are in and their path in it, read from the
+//! source without running any program.
 //!
 //! | what | what it does | with |
 //! |---|---|---|
-//! | [`RustTestSpace::resolve`] | reads each file named, by the rules of the space `file`, lexes it once, and finds each test named in it by a shallow scan of its items; the text of a test, with what it holds of the modules of its crate, is what is compared | [`file`](mod@file), the manifests (`Cargo.toml`) of the project, `proc-macro2`, `sha2` |
+//! | [`RustTestSpace::resolve`] | reads each file named, by the rules of the space `file`, lexes it once, and finds each test named in it by a shallow scan of its items, and each doc test in its docs; the text of a test, with what it holds of the modules of its crate, or of a doc test, is what is compared | [`file`](mod@file), the manifests (`Cargo.toml`) of the project, `proc-macro2`, `pulldown-cmark`, `sha2` |
 //! | [`RustTestSpace::current`] | the text of a named test now | the same |
-//! | [`NameList::list`] | the tests of the `.rs` files a selection takes, the files being those the state of the project lists, chosen as the space `file` chooses them | [`file`](mod@file), the state of the project, `proc-macro2` |
+//! | [`NameList::list`] | the tests and the doc tests of the `.rs` files a selection takes, the files being those the state of the project lists, chosen as the space `file` chooses them | [`file`](mod@file), the state of the project, `proc-macro2`, `pulldown-cmark` |
 //! | [`presets`] | the preset `test`: the space, `compare = "bytes"`, `means = "depends"` | values |
+//! | `resolve_earlier` | each name read under version 1 of the interpretation, for `judge reinterpret` | the same as `resolve` |
 //!
 //! ```text
-//!   name ──<file>.rs::<module>::…::<function>?── no ──► not a name (why)
+//!   name ── a name of the space (below)? ── no ──► not a name (why)
 //!     │ yes
 //!   the file, by the rules of the space `file`
 //!     ├─ no file there ──► absent
 //!     ├─ a link out of the root, too large, cannot be read, not UTF-8 ──► cannot tell
 //!     └─ lexed once (proc-macro2), nesting held to MAX_DEPTH
 //!          ├─ does not lex, or nests too deep ──► cannot tell
-//!          └─ its items scanned, then those of each inline module named (every twin)
+//!          ├─ a doc test: the docs of the file read ("Doc tests", below)
+//!          └─ a test function: its items scanned, then those of each inline module named (every twin)
 //!               ├─ found: the function's tokens, then the items beside it in its
 //!               │  test part, doc attributes left out, then what it holds
 //!               │    ├─ what it holds cannot be told (R5) ──► cannot tell
@@ -33,7 +35,16 @@
 //!
 //! # The names of the space
 //!
-//! A name is `<file>::<segment>(::<segment>)*`:
+//! This is the one place the grammar of the names is stated; every other text points
+//! here. A name names a test function or a doc test:
+//!
+//! ```text
+//! <file>::<segment>(::<segment>)*                         a test function
+//! <file>::(<segment>::)*<segment>#<n>  and  <file>::#<n>  a doc test: the n-th of the
+//!                                                         docs of the item at that path
+//!                                                         (none: the file's own docs);
+//!                                                         <n> is [1-9][0-9]*
+//! ```
 //!
 //! - `<file>` is everything before the first `::`: a path of the space `file`
 //!   (relative to the root, `/` between parts, no empty, `.` or `..` part), ending
@@ -42,9 +53,24 @@
 //!   with no white space or comment around it; a keyword, `_`, or an empty segment
 //!   is none. (`gen`, reserved only from the edition 2024, is taken as an
 //!   identifier, since a file of an earlier edition may name a test so.)
-//! - The last segment is the function, the ones before it the inline modules it is
-//!   in, outermost first: `crates/x/tests/actor.rs::the_actor_comes_from_the_variable`,
+//! - Of a test function, the last segment is the function, the ones before it the
+//!   inline modules it is in, outermost first:
+//!   `crates/x/tests/actor.rs::the_actor_comes_from_the_variable`,
 //!   `crates/x/src/git.rs::tests::a_call_past_its_bound`.
+//! - Of a doc test, the segments are the path of its item in its file, written as the
+//!   path of a test is (the inline modules, then the item), and `#<n>` its place among
+//!   the doc tests of the docs of that path, counted from 1 in the order of the file:
+//!   `src/lib.rs::Shelf::open#1`, and `src/lib.rs::#1` for the first doc test of the
+//!   docs of the file itself. What the items are is "Doc tests", below.
+//!
+//! The text after the last `::` is a doc test's when what follows its last `#` is
+//! `[1-9][0-9]*` and what is before it is a segment, or is empty with no segment before
+//! it; any other text is read as the name of a test function. So `r#try` names a test
+//! function, `r#1` the first doc test of the item `r`, and `r#type#1` the first of the
+//! item `r#type`; `#0`, `#01`, `m::#1` and `#` are no name; and a file whose path holds
+//! `#` (`src/a#b.rs::t`) is named as any other. No name of a test function is read as
+//! one of a doc test: the last segment of one is one identifier, whose only `#` is the
+//! one of `r#`, followed by no digit.
 //!
 //! Any other text is not a name of the space, and the adapter says so with why.
 //!
@@ -81,7 +107,13 @@
 //! - a file and the first segments of a path in it, `<file>.rs::<segment>(::<segment>)*`
 //!   (a module, with its tests and its modules): a name is under it when it is in that
 //!   file and the segments of its path in it start with the prefix's. A segment is the
-//!   same one however it is written (`r#foo` and `foo`).
+//!   same one however it is written (`r#foo` and `foo`). The name of a doc test is no
+//!   prefix.
+//!
+//! The parts of the name of a doc test are its file, the segments of the path of its
+//! item and its place `#<n>`: `src/a.rs::Foo#1` is under `src/a.rs::Foo`, and under
+//! `src/a.rs::Bar` it is `src/a.rs::Bar#1`; `src/a.rs::#1` is under a prefix of the
+//! path of its file alone.
 //!
 //! The same name under `to` is built of the parts as they were written: the parts of
 //! `to` as the person typed them, then the rest of the name's as the name has them
@@ -244,6 +276,15 @@
 //! outermost one of its file: the modules inline in it are its text, and one in another
 //! file is another.
 //!
+//! A module is a place in its target's tree: two inline modules of one path in a file
+//! (twins, each under its own `cfg`) are two modules; a module of a file of two targets
+//! is a module of each tree, and what it names is followed in each; and a file declared
+//! as one path under two compiles (`#[cfg(not(test))] mod imp;` beside
+//! `#[cfg(test)] mod imp;`) is read under each, a module of each. A file and a path
+//! read under two compiles count once toward the bounds of a tree. Version 1 of the
+//! interpretation, kept for `judge reinterpret` alone, held a module by its file and
+//! its path: of such modules it held the one its walk took first.
+//!
 //! - **R1** A test holds such a module of a target its file is in when a path names it:
 //!   a path in the test's text (its own, and the items beside), in the items of the
 //!   modules compiled only under test of its file outside its parts and outside the
@@ -317,21 +358,98 @@
 //! module held and each part of the residue items held, as a line `@ <file> <module>` (the module's
 //! path in its target, from `crate`) and its held text, in the order of the file and
 //! then of the module, then each include as a line `@@ <path> <64 hex>`, in the order
-//! of the paths. No item starts with `@`, and a path holds no line break. A test that
+//! of the paths. Two parts of one module of one file are two such lines, each after
+//! the same line `@ <file> <module>`: the part of the file compiled always before the
+//! one compiled only under test, and twins in the order of the file; a module of two
+//! trees, the same list of the same file, is printed once. No item starts with `@`,
+//! and a path holds no line break. A test that
 //! holds nothing has the text it had before tests held anything, so its approval stays
 //! fresh.
 //!
 //! Each file is read as the file of a test is (up to [`MAX_FILE_BYTES`], lexed to
 //! [`MAX_DEPTH`]), once in a reading, whatever tests ask for it.
 //!
+//! # Doc tests
+//!
+//! A doc test is a code block of the docs of an item that rustdoc runs as a test. What
+//! is one is read as rustdoc 1.95.0 reads it (`src/librustdoc/doctest/rust.rs`,
+//! `src/librustdoc/html/markdown.rs`, `compiler/rustc_resolve/src/rustdoc.rs`):
+//!
+//! - The docs of an item are its doc attributes in their order (`///` and `//!` are
+//!   such attributes), each line with the indent common to them all left out (a doc
+//!   attribute written by hand beside a doc comment counts one more of it, and has one
+//!   less left out), read as Markdown by the reader rustdoc uses (`pulldown-cmark`
+//!   0.11.3, with tables, footnotes, strikethrough, task lists and smart punctuation).
+//!   A change of that version is a change of the interpretation.
+//! - Its code blocks are doc tests when they are Rust: an indented one; a fenced one
+//!   whose info string is empty, or whose words (between commas and white space) make
+//!   it Rust as `LangString::parse` does (`rust`; `should_panic`, `no_run`, `ignore`,
+//!   `ignore-<target>` with no other word before; `test_harness`, `compile_fail` and
+//!   `standalone_crate`; `edition…` and `rust` with an edition (`rust2021`) neither
+//!   way; `custom` none; any other word makes it no Rust unless a Rust word was seen).
+//!   A block with `text`, `toml` or `sh` alone is none.
+//! - The items named are those of a list (the file and each inline module): `fn`,
+//!   `mod` (its docs outside, then those inside), `struct`, `enum`, `union`, `trait`,
+//!   `type`, `const`, `static`, `macro_rules! name` and `extern crate name`, each by its
+//!   name; an `impl` by the name of its self type, and its items under it
+//!   (`Shelf::open`, a trait's `impl` too); the items of a `trait` under it; and the
+//!   docs of the file itself (`//!`, `#![doc]`), by no name. Items of one path are
+//!   counted together, in the order of the file.
+//! - Rustdoc builds doc tests with the cfgs `doc` and `doctest` set and `test` not: a
+//!   doc test under a `cfg` false so (`#[cfg(test)]`, `#![cfg(test)]`,
+//!   `#[cfg(not(doctest))]`, and their `all`, `any` and `not`) is none, nor are the
+//!   docs of a test function (`#[test]`, `#[tokio::test]`), which is not compiled. One
+//!   under a `cfg` that cannot be evaluated from the source (a feature, a target), on
+//!   the item or on the way to it in its file, or on a declaration of its file's module
+//!   (`#[cfg(feature = "x")] mod x;`), is counted, so that the places after it hold,
+//!   and cannot be told.
+//!
+//! What the scan does not name, though rustdoc may run it, makes the listing of its
+//! file not whole, and a doc test not found in that file cannot be told: a doc test on
+//! a field or a variant, in the body of a function, of a macro or of an `extern` block,
+//! in a macro call, in an `impl` whose self type the scan cannot read, or on an item
+//! with an attribute that is not inert (`#[async_trait]`, an attribute macro of a
+//! crate, a derive of a crate: what it writes may change the docs), and under it; a
+//! block whose info string holds `{`, a character rustdoc's words do not hold (a
+//! quote, a parenthesis, `=`, one that is not ASCII) or a word that starts with one no
+//! word starts with, an error code (`E0277`, which rustdoc reads as one on a nightly
+//! toolchain alone), or `compile_fail` or `standalone_crate` beside another word. Such a
+//! doc test still takes its place, so the places of the others of its path do not hang
+//! on it. So do docs the scan does not read: `#[doc = include_str!(…)]` and any `doc`
+//! that is no string literal, a `doc` under a `cfg_attr` (at any depth), a `doc`
+//! written as an attribute whose text is more than one line, and a block doc comment
+//! (`/** */`, `/*! */`). An attribute `doc(…)` (`doc(hidden)`, `doc(cfg(…))`) is no
+//! docs. The docs inside the body of an `impl` or a `trait` (`//!`) are its own, after
+//! those outside it. A test attribute under a `cfg_attr` stands as its condition comes
+//! to for doc tests: under `cfg_attr(test, test)` the function is an ordinary one, and
+//! its docs are counted; under a condition not evaluated, they are counted and cannot be
+//! told.
+//!
+//! The text of a doc test is its info string, trimmed, then its lines as the reader
+//! gives them (the hidden lines `# …` as written), a line end between two and none
+//! after the last. It holds nothing: a doc test is built as a crate of its own against
+//! the public items of its crate, which are the code under test, so the prose around
+//! it, another doc test and the item it documents are not compared, and an edit of
+//! its code or of its info string is; its white space counts.
+//!
+//! A doc test is there only where `cargo test` runs it: cargo runs the doc tests of the
+//! library of a package alone, unless its `[lib]` says `doctest = false`. So one is
+//! there when the tree of such a library has its file as a module compiled always,
+//! the `cfg`s on the way to it holding for doc tests; it cannot be told in a file of a
+//! binary, an integration test or an example alone, in a module of a library compiled
+//! only under test, in a library with `doctest = false`, in a file no crate compiles,
+//! and where what may hold it could not be read (a `doctest` that is no boolean, a
+//! tree past its bounds, a manifest not read). It lives in its file alone, and its
+//! answer does not wait on what the tests of the file hold.
+//!
 //! # The answers
 //!
 //! | answer | when |
 //! |---|---|
-//! | there | the test is found, with its text |
-//! | absent | no file is there; or it is scanned, and has no module or no function of the name with a test attribute, and nothing on the way may make one |
-//! | cannot tell | a symbolic link on the path leaves the root or is broken; the file cannot be read, is too large, is not UTF-8, does not lex, or nests too deep; the test is not found, and a twin of a module on the way is declared out of line or a macro on the way may make it; or the test is found, and what it holds cannot be told (R5) |
-//! | not a name | the text is not of the grammar above |
+//! | there | the test is found, with its text; a doc test is found, under no `cfg` not evaluated, in a file whose doc tests cargo runs |
+//! | absent | no file is there; or it is scanned, and has no module or no function of the name with a test attribute, and nothing on the way may make one; of a doc test, no doc test at its place and nothing in the file the scan does not name |
+//! | cannot tell | a symbolic link on the path leaves the root or is broken; the file cannot be read, is too large, is not UTF-8, does not lex, or nests too deep; the test is not found, and a twin of a module on the way is declared out of line or a macro on the way may make it; or the test is found, and what it holds cannot be told (R5); a doc test is not found and the file holds one the scan does not name or docs it does not read, or is found under a `cfg` not evaluated, or in a file whose doc tests cargo does not run or of which that cannot be told |
+//! | not a name | the text is not of the grammar above; under version 1 of the interpretation, a doc test |
 //!
 //! # Listing the names of a selection
 //!
@@ -349,7 +467,10 @@
 //! file, the modules on the way and the function, each segment as the source spells
 //! it (`fn r#type` is `<file>::r#type`), and read back by the grammar of the names.
 //! Twins (a function or a module of one name under two `#[cfg]`s, or spelled raw and
-//! plain) are one name, the first in the order of the file. A module declared out of
+//! plain) are one name, the first in the order of the file. After them, each doc test
+//! of the file is listed, by its item and its place ("Doc tests", above), whatever
+//! compiles the file: the listing reads no tree, so a doc test of a file whose doc
+//! tests cargo does not run is listed too, and its answer cannot be told. A module declared out of
 //! line is in another file, whose tests are listed when the selection takes that
 //! file. A test listed lives where "Where a name lives" (below) says of the file it
 //! is listed of.
@@ -408,7 +529,9 @@
 //! `path` the scan cannot read as one literal, is never taken by a listing, so its
 //! tests would be passed over: the file that declares it is not whole. Such an
 //! attribute beside a test does not change how the test itself is resolved: the
-//! test named is there, with its text, while the listing of its file is not whole.
+//! test named is there, with its text, while the listing of its file is not whole. A
+//! doc test the scan does not name, and docs it does not read ("Doc tests", above),
+//! make the file not whole too, with why.
 //!
 //! # Where it reads
 //!
@@ -435,7 +558,8 @@
 //! told, on the way to any of the files, places it nowhere ([`Placement::Unplaced`]),
 //! with the reason `resolve` gives; so does what it holds when it cannot be told, the
 //! reason naming the files that were told; and so does a text that is not of the
-//! grammar, by the grammar alone, with nothing read.
+//! grammar, by the grammar alone, with nothing read. A doc test lives in its file
+//! alone, as a test that is not there does: it holds nothing.
 //!
 //! # Known limits
 //!
@@ -492,18 +616,56 @@
 //!   than the listing does (`foo` for a function written `r#foo`) does not reach it,
 //!   though `resolve` reads both as the one test: write the name as the listing
 //!   spells it.
+//! - A doc test added or removed before another in the docs of the same path changes
+//!   the place, so the name, of the ones after it (`judge moved` moves an approval).
+//! - The listing reads no tree, so it lists the doc tests of a file whose doc tests
+//!   cargo does not run (a binary, an integration test or an example alone, a module of
+//!   a library compiled only under test, a library with `doctest = false`, a file no
+//!   crate compiles); each of them cannot be told.
+//! - No `cfg` but `test`, `doctest` and `doc` is evaluated: a doc test under a feature
+//!   or a target (on its way in its file, or on the declaration of its file's module)
+//!   is listed, and cannot be told, so it cannot be approved.
+//! - The answer is about what `cargo test` runs; what another runner runs
+//!   (`cargo-nextest`, which runs no doc test) is not told.
+//! - The docs of an item with an attribute that is not inert are not named, since what
+//!   it writes may change them: its file is not whole.
+//! - Markdown is read by `pulldown-cmark` 0.11.3, the one of rustdoc 1.95.0: a later
+//!   rustdoc that reads another block as a doc test is not followed until the
+//!   interpretation is raised.
+//! - What a doc test is compiled with besides its info string (`#![doc(test(attr(..)))]`
+//!   of the crate) changes no text: an edit of it leaves the doc tests fresh.
+//! - `#[cfg(not(doctest))]` is read; the same written another way (by a `cfg_attr`, by
+//!   a macro) is not.
+//! - An edit of the white space of the code of a doc test changes its text.
+//! - A doc test on a field or a variant, in an `extern` block, in the body of a
+//!   function, in a macro call, or in an `impl` whose self type the scan cannot read,
+//!   is not named, and its file is not whole; so are docs included from a file, docs
+//!   that are no string literal, and a block doc comment.
+//! - Of the words of an info string, `compile_fail` and `standalone_crate` beside
+//!   another word, a `{`, a character or a start of a word rustdoc's words do not
+//!   have, and an error code are not read as rustdoc reads them: not named.
+//! - A `doc` written as an attribute over more than one line (`#[doc = "a\nb"]`),
+//!   which rustc trims before rustdoc reads it, is not read: the file is not whole.
+//! - `judge reinterpret` takes in, unseen, what version 1 did not read of a test (the
+//!   other of two twins, a module reached through a second target, the part of a
+//!   second compile) as it is now.
+//! - Two parts of one module print the same line `@ <file> <module>`: which compile is
+//!   which is told by their order alone (always first; twins in the order of the
+//!   file).
 //!
 //! [`PathGlob`]: whyshelf_core::domain::location::PathGlob
 //! [`PartRead`]: whyshelf_core::domain::shelf::artifact::PartRead
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
+use std::num::NonZeroU32;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use proc_macro2::{Delimiter, Group, Ident, Punct, Spacing, TokenStream, TokenTree};
 use whyshelf_core::app::shelf::{
     Answers, CannotSuggest, NameList, NamePlaces, NamePrefixes, NoReadBack, Side, SpaceAdapter,
+    SpaceEarlier,
 };
 use whyshelf_core::domain::error::ValueError;
 use whyshelf_core::domain::location::RelPath;
@@ -525,9 +687,13 @@ use super::test_listing::{
     FileTests, ListedTest, Never, ReadFault, Step, TestsOfText, WalkBounds, list_tests, said,
 };
 
+mod doc;
+#[cfg(test)]
+mod doc_tests;
 mod tree;
 
-use tree::{Held, ModuleTrees, Reached, Refs, TreeBounds};
+use doc::DocCfg;
+use tree::{DocTested, Held, ModuleTrees, Reached, Reading, Refs, TreeBounds, Version1, Version2};
 
 /// The name of the space this adapter resolves names in.
 pub const RUST_TEST_SPACE: &str = "rust-test";
@@ -536,9 +702,18 @@ pub const RUST_TEST_SPACE: &str = "rust-test";
 pub const TEST_PRESET: &str = "test";
 
 /// The version of what this space extracts of a name, the text of a test with the
-/// items beside it and what it holds, before a comparison makes a hash of it: raised
-/// when that changes (the golden test of this module fixes it).
-const INTERPRETATION: InterpretationVersion = InterpretationVersion::FIRST;
+/// items beside it and what it holds (or the text of a doc test), before a comparison
+/// makes a hash of it: raised when that changes (the golden test of this module fixes
+/// it). Version 1 held a module by its file and its path and named no doc test;
+/// version 2 holds a module by its place in its target's tree and names doc tests (the
+/// module page, "What a test holds" and "Doc tests"). The versions are types
+/// ([`Version1`], [`Version2`]); this is the current one's.
+const INTERPRETATION: InterpretationVersion = <Version2 as Reading>::VERSION;
+
+/// The earlier version of the interpretation this space keeps, so that `judge
+/// reinterpret` reads a pin made under it as it was made: the same walk, read as
+/// [`Version1`] reads it.
+const EARLIER: InterpretationVersion = <Version1 as Reading>::VERSION;
 
 /// The most bytes of a file read: the largest file the space `file` reads when it
 /// searches for moves ([`ScanLimits::file_bytes`](super::file::ScanLimits::file_bytes));
@@ -713,7 +888,7 @@ pub enum RustTestError {
 
 /// The space [`RUST_TEST_SPACE`]: it answers a move of a prefix, cannot suggest where
 /// a test moved, keeps nothing by address, lists the tests of the files a selection
-/// takes, and says where a test lives.
+/// takes, says where a test lives, and keeps version 1 of its interpretation.
 impl SpaceAdapter for RustTestSpace {
     type Error = RustTestError;
     type Prefixes = Answers;
@@ -721,7 +896,7 @@ impl SpaceAdapter for RustTestSpace {
     type ReadBack = NoReadBack;
     type List = Answers;
     type Places = Answers;
-    type Earlier = whyshelf_core::app::shelf::NoEarlier;
+    type Earlier = Answers;
 
     fn space(&self) -> &str {
         RUST_TEST_SPACE
@@ -741,7 +916,9 @@ impl SpaceAdapter for RustTestSpace {
         side: Side,
         asks: &SpaceAsks,
     ) -> Result<Noticed<SpaceReadings>, RustTestError> {
-        self.resolve_at(side, asks).await.map(Noticed::quiet)
+        self.resolve_at::<Version2>(side, asks)
+            .await
+            .map(Noticed::quiet)
     }
 
     async fn current(
@@ -749,7 +926,41 @@ impl SpaceAdapter for RustTestSpace {
         side: Side,
         name: &ArtifactName,
     ) -> Result<Option<Vec<u8>>, RustTestError> {
-        self.current_at(side, name).await
+        self.current_at::<Version2>(side, name).await
+    }
+}
+
+/// Version 1 of the interpretation, a module held by its file and its path and no doc
+/// test among the names, is kept: the same walk, read as `Version1` reads it.
+impl SpaceEarlier for RustTestSpace {
+    fn earlier(&self) -> NonEmptySet<InterpretationVersion> {
+        NonEmptySet::new(EARLIER, [])
+    }
+
+    /// Under version 1, each name as `resolve` answered it before version 2. A version
+    /// it does not keep (the dispatch asks none) cannot tell, each name.
+    async fn resolve_earlier(
+        &self,
+        version: InterpretationVersion,
+        side: Side,
+        asks: &SpaceAsks,
+    ) -> Result<Noticed<SpaceReadings>, RustTestError> {
+        if version != EARLIER {
+            self.state.reads(side)?;
+            let why = reason(format!(
+                "the space {RUST_TEST_SPACE} keeps version {} of its interpretation and no other earlier one, so it cannot read version {}",
+                EARLIER.get(),
+                version.get()
+            ))?;
+            let mut readings = SpaceReadings::new();
+            for name in asks.keys() {
+                readings.insert(name.clone(), ArtifactReading::cannot_tell(why.clone()));
+            }
+            return Ok(Noticed::quiet(readings));
+        }
+        self.resolve_at::<Version1>(side, asks)
+            .await
+            .map(Noticed::quiet)
     }
 }
 
@@ -806,10 +1017,14 @@ impl NamePlaces for RustTestSpace {
         for (path, tests) in by_file {
             let wanted: Vec<Wanted> = tests.iter().map(|(_, t)| t.wanted()).collect();
             let found = self.find_in(side, &path, wanted).await;
-            let found = self.holding(side, &path, found).await;
+            let found = self.holding::<Version2>(side, &path, found).await;
             for ((name, _), found) in tests.into_iter().zip(found) {
                 let placement = match &found {
                     Found::Text(text) => self.placed_holding(side, &path, &text.held).await?,
+                    // A doc test lives in its file alone: it holds nothing.
+                    Found::Doc(_) => file::placed_only(&self.state, side, &path)
+                        .await
+                        .map_err(RustTestError::Reason)?,
                     // What it holds cannot be told: nowhere, the files told named.
                     Found::CannotTell(why @ Untellable::Helper { told, .. }) => {
                         let told: Vec<&str> = told.iter().map(RelPath::as_str).collect();
@@ -850,12 +1065,16 @@ enum NotAName {
     NotReadBack(String),
     #[error("`{name}` is refused as a name: {why}")]
     Refused { name: String, why: String },
+    #[error("`{0}` names a doc test, and no prefix names one")]
+    DocTestNoPrefix(String),
 }
 
 impl NotAName {
-    /// The reason a reading gives.
+    /// The reason a reading gives; the names are the module page's.
     fn reason(&self) -> String {
-        format!("no test name (`<file>.rs::<module>::<function>`): {self}")
+        format!(
+            "no test name (a test function or a doc test of the space rust-test, as its page names them): {self}"
+        )
     }
 }
 
@@ -894,6 +1113,19 @@ enum Untellable {
         why: String,
         told: Vec<RelPath>,
     },
+    /// A doc test not found, in a file that may hold one the scan does not name.
+    #[error("{path} has no such doc test as the scan names, but {why}")]
+    DocNotNamed { path: RelPath, why: String },
+    /// A doc test found under a `cfg` the scan does not evaluate.
+    #[error("the doc test in {path} stands under a cfg that is not evaluated: {why}")]
+    DocUnevaluated { path: RelPath, why: String },
+    /// A doc test found in a file whose doc tests cargo does not run.
+    #[error("cargo runs no doc test of {path}: {why}")]
+    DocNotRun { path: RelPath, why: String },
+    /// A doc test found in a file of which it cannot be told whether cargo runs its doc
+    /// tests.
+    #[error("whether cargo runs the doc tests of {path} cannot be told: {why}")]
+    DocUntold { path: RelPath, why: String },
 }
 
 /// Where in a file the lexer stopped, when it can say.
@@ -928,9 +1160,19 @@ pub struct RustTestSpace {
     trees: TreeCache,
 }
 
-/// The trees of the crates of a project, one for each [`Side`], read when first asked.
+/// The trees of the crates of a project, one for each version of the interpretation
+/// and each [`Side`], read when first asked.
 #[derive(Clone, Default)]
-struct TreeCache(Arc<[tokio::sync::OnceCell<ModuleTrees>; 2]>);
+struct TreeCache(Arc<TreeCells>);
+
+/// The cells of the trees: those read as version 1 (only when `judge reinterpret` reads
+/// a pin of it) and those read as version 2, each for each [`Side`]. A version's cell
+/// holds trees of that version alone.
+#[derive(Default)]
+struct TreeCells {
+    v1: [tokio::sync::OnceCell<ModuleTrees<Version1>>; 2],
+    v2: [tokio::sync::OnceCell<ModuleTrees<Version2>>; 2],
+}
 
 impl fmt::Debug for TreeCache {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -939,14 +1181,12 @@ impl fmt::Debug for TreeCache {
 }
 
 impl TreeCache {
-    /// The trees at `side`, read now when they are not yet. The one place a side is
-    /// mapped to its cell.
-    async fn at(&self, space: &RustTestSpace, side: Side) -> &ModuleTrees {
-        let cell = match side {
-            Side::Before => &self.0[0],
-            Side::After => &self.0[1],
-        };
-        cell.get_or_init(|| ModuleTrees::of(space, side)).await
+    /// The trees at `side`, read as `R` reads them, now when they are not yet. The
+    /// version and the side are mapped to a cell in one place ([`Reading::cell`]).
+    async fn at<R: Reading>(&self, space: &RustTestSpace, side: Side) -> &ModuleTrees<R> {
+        R::cell(&self.0, side)
+            .get_or_init(|| ModuleTrees::of(space, side))
+            .await
     }
 }
 
@@ -991,17 +1231,18 @@ impl RustTestSpace {
     /// test's text under each comparison asked, absent, or cannot tell (with why).
     /// Every name asked about has an answer; each file is read and lexed once.
     pub async fn resolve(&self, asks: &SpaceAsks) -> Result<SpaceReadings, RustTestError> {
-        self.resolve_at(Side::After, asks).await
+        self.resolve_at::<Version2>(Side::After, asks).await
     }
 
     /// The text of a test as the project is ([`Side::After`], what is compared), or
     /// none when the name is none, or the test is not there or cannot be told.
     pub async fn current(&self, name: &ArtifactName) -> Result<Option<Vec<u8>>, RustTestError> {
-        self.current_at(Side::After, name).await
+        self.current_at::<Version2>(Side::After, name).await
     }
 
-    /// [`resolve`](Self::resolve), at `side`.
-    async fn resolve_at(
+    /// [`resolve`](Self::resolve), at `side`, read as the version `R` reads it: under a
+    /// version that names no doc test, the name of one is no name.
+    async fn resolve_at<R: Reading>(
         &self,
         side: Side,
         asks: &SpaceAsks,
@@ -1011,6 +1252,15 @@ impl RustTestSpace {
         let mut by_file: BTreeMap<RelPath, Vec<Asked<'_>>> = BTreeMap::new();
         for (name, comparisons) in asks {
             match TestName::parse(name.as_str()) {
+                Ok(test) if test.is_doc() && !R::NAMES_DOC_TESTS => {
+                    readings.insert(
+                        name.clone(),
+                        ArtifactReading::not_a_name(reason(format!(
+                            "version {} of {RUST_TEST_SPACE} names no doc test",
+                            R::VERSION.get()
+                        ))?),
+                    );
+                }
                 Ok(test) => {
                     by_file
                         .entry(test.file.clone())
@@ -1028,13 +1278,15 @@ impl RustTestSpace {
         for (path, tests) in by_file {
             let wanted: Vec<Wanted> = tests.iter().map(|(_, _, t)| t.wanted()).collect();
             let found = self.find_in(side, &path, wanted).await;
-            let found = self.holding(side, &path, found).await;
+            let found = self.holding::<R>(side, &path, found).await;
+            let found = self.doc_told(side, &path, found).await;
             // The texts may be as large as the file: large ones are hashed on a
             // blocking thread.
             let asked: Vec<BTreeSet<Comparison>> =
                 tests.iter().map(|(_, c, _)| (*c).clone()).collect();
             let len = found.iter().fold(0_usize, |len, found| match found {
                 Found::Text(text) => len.saturating_add(text.len()),
+                Found::Doc(doc) => len.saturating_add(doc.text.len()),
                 Found::Absent | Found::CannotTell(_) => len,
             });
             let told = super::on_blocking(len, move || {
@@ -1047,6 +1299,9 @@ impl RustTestSpace {
                             // beside, which every test of a part shares, are held once.
                             Found::Text(text) => {
                                 ArtifactReading::of_bytes(text.joined().as_bytes(), &asked, None)
+                            }
+                            Found::Doc(doc) => {
+                                ArtifactReading::of_bytes(doc.text.as_bytes(), &asked, None)
                             }
                             Found::Absent => ArtifactReading::absent(),
                             Found::CannotTell(why) => {
@@ -1074,8 +1329,8 @@ impl RustTestSpace {
         Ok(readings)
     }
 
-    /// [`current`](Self::current), at `side`.
-    async fn current_at(
+    /// [`current`](Self::current), at `side`, read as the version `R` reads it.
+    async fn current_at<R: Reading>(
         &self,
         side: Side,
         name: &ArtifactName,
@@ -1084,24 +1339,35 @@ impl RustTestSpace {
         let Ok(test) = TestName::parse(name.as_str()) else {
             return Ok(None);
         };
+        if test.is_doc() && !R::NAMES_DOC_TESTS {
+            return Ok(None);
+        }
         let found = self.find_in(side, &test.file, vec![test.wanted()]).await;
-        let found = self.holding(side, &test.file, found).await;
+        let found = self.holding::<R>(side, &test.file, found).await;
+        let found = self.doc_told(side, &test.file, found).await;
         Ok(match found.into_iter().next() {
             Some(Found::Text(text)) => Some(text.joined().into_bytes()),
+            Some(Found::Doc(doc)) => Some(doc.text.into_bytes()),
             Some(Found::Absent | Found::CannotTell(_)) | None => None,
         })
     }
 
     /// Each of `found` in the file at `path` at `side`, a test found with what it holds
-    /// ([`ModuleTrees::held_by`]), one whose holding cannot be told as cannot tell. The
-    /// trees are read when a first test is found, once for the life of the space; a
-    /// reading that finds no test reads none.
-    async fn holding(&self, side: Side, path: &RelPath, found: Vec<Found>) -> Vec<Found> {
+    /// as the version `R` reads it ([`ModuleTrees::held_by`]), one whose holding cannot
+    /// be told as cannot tell. A doc test holds nothing and passes as it is. The trees
+    /// are read when a first test is found, once for the life of the space; a reading
+    /// that finds no test reads none.
+    async fn holding<R: Reading>(
+        &self,
+        side: Side,
+        path: &RelPath,
+        found: Vec<Found>,
+    ) -> Vec<Found> {
         let mut holding = Vec::with_capacity(found.len());
         for found in found {
             holding.push(match found {
                 Found::Text(mut text) => {
-                    let trees = self.trees.at(self, side).await;
+                    let trees = self.trees.at::<R>(self, side).await;
                     match trees.held_by(self, side, &text, path).await {
                         Ok(held) => {
                             text.held = held;
@@ -1114,6 +1380,41 @@ impl RustTestSpace {
             });
         }
         holding
+    }
+
+    /// Each of `found` in the file at `path` at `side`, a doc test found there only when
+    /// it stands under no `cfg` that is not evaluated and cargo runs the doc tests of
+    /// the file ([`ModuleTrees::doc_tested`], read from the trees of the current
+    /// version, the only one that names doc tests); else it cannot be told. Any other
+    /// passes as it is.
+    async fn doc_told(&self, side: Side, path: &RelPath, found: Vec<Found>) -> Vec<Found> {
+        let mut told = Vec::with_capacity(found.len());
+        for found in found {
+            told.push(match found {
+                Found::Doc(doc) => match doc.unevaluated() {
+                    Some(why) => Found::CannotTell(Untellable::DocUnevaluated {
+                        path: path.clone(),
+                        why,
+                    }),
+                    None => {
+                        let trees = self.trees.at::<Version2>(self, side).await;
+                        match trees.doc_tested(path) {
+                            DocTested::Runs => Found::Doc(doc),
+                            DocTested::NotRun(why) => Found::CannotTell(Untellable::DocNotRun {
+                                path: path.clone(),
+                                why: why.as_str().to_owned(),
+                            }),
+                            DocTested::Untold(why) => Found::CannotTell(Untellable::DocUntold {
+                                path: path.clone(),
+                                why: why.as_str().to_owned(),
+                            }),
+                        }
+                    }
+                },
+                other => other,
+            });
+        }
+        told
     }
 
     /// Where a test of the file at `path` that holds `held` lives: the files of its
@@ -1285,12 +1586,15 @@ impl TestsOfText for RustTexts {
 /// test is gathered over every item, by the rule on the page of the module ("Listing
 /// the names of a selection"): an item macro call, an inner attribute that is not
 /// inert, an attribute that is not inert on any item, and on a test, one beside its
-/// test attribute; the file then may hold more than it lists. A file that does not
-/// lex, or nests too deep, cannot be walked.
+/// test attribute; the file then may hold more than it lists. The doc tests of the
+/// file follow its tests, in the order of the file, each named by its item and its
+/// place ([`TestName::of_doc`]); a doc test the scan does not name and docs it does
+/// not read make the file one that may hold more too ("Doc tests" on the page of the
+/// module). A file that does not lex, or nests too deep, cannot be walked.
 fn tests_of(path: &RelPath, text: &str) -> Result<FileTests, NonBlank> {
     let mut written: Vec<(Vec<String>, String)> = Vec::new();
     let mut makers = Makers::default();
-    {
+    let docs = {
         let _spans = Spans;
         let top = Items::scan(lexed(path, text).map_err(|why| said(why.to_string()))?);
         let mut twins = BTreeSet::new();
@@ -1300,25 +1604,36 @@ fn tests_of(path: &RelPath, text: &str) -> Result<FileTests, NonBlank> {
             written: &mut written,
         };
         walk_tests(&top, &mut Vec::new(), &mut walk);
-    }
+        // The docs are read while the spans of the file are kept.
+        doc::scan(&top)
+    };
     // Read back once the spans of the file are dropped: reading a name lexes it.
-    let found = written
+    let tests = written
         .iter()
-        .map(
-            |(modules, function)| match TestName::of(path, modules, function) {
-                Ok(name) => ListedTest::Named(name),
-                Err(_) => ListedTest::Unwritable,
-            },
-        )
+        .map(|(modules, function)| TestName::of(path, modules, function));
+    let doc_tests = docs
+        .found
+        .iter()
+        .map(|found| TestName::of_doc(path, &found.item, found.index));
+    let found = tests
+        .chain(doc_tests)
+        .map(|name| match name {
+            Ok(name) => ListedTest::Named(name),
+            Err(_) => ListedTest::Unwritable,
+        })
         .collect();
-    Ok(match makers.first() {
-        Some(maker) => FileTests::MayHoldMore {
+    Ok(match (makers.first(), docs.unnamed.first()) {
+        (Some(maker), _) => FileTests::MayHoldMore {
             found,
             why: said(format!(
                 "{maker} may make a test, and macros are not expanded"
             )),
         },
-        None => FileTests::Whole(found),
+        (None, Some(unnamed)) => FileTests::MayHoldMore {
+            found,
+            why: said(unnamed.to_owned()),
+        },
+        (None, None) => FileTests::Whole(found),
     })
 }
 
@@ -1529,23 +1844,63 @@ impl fmt::Display for Segment {
     }
 }
 
-/// A name of the space, read.
+/// A name of the space, read: a file, and what it names in it. The grammar is the
+/// page of the module's ("The names of the space").
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct TestName {
     file: RelPath,
-    /// The inline modules, outermost first.
-    modules: Vec<Segment>,
-    function: Segment,
+    kind: Named,
+}
+
+/// What a name names in its file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Named {
+    /// A test function: the inline modules, outermost first, and the function.
+    Function {
+        modules: Vec<Segment>,
+        function: Segment,
+    },
+    /// A doc test: the path of its item in the file (none: the docs of the file), and
+    /// its place among the doc tests of that path.
+    Doc { item: Vec<Segment>, index: DocIndex },
+}
+
+/// The place of a doc test among those of the docs of its item: 1, 2, …
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct DocIndex(NonZeroU32);
+
+impl fmt::Display for DocIndex {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+
+impl DocIndex {
+    /// The place written after the last `#` of a name: `[1-9][0-9]*`, as a number;
+    /// none for any other text (`0`, `01`, empty, past the largest).
+    fn read(text: &str) -> Option<Self> {
+        let first = text.chars().next()?;
+        if !('1'..='9').contains(&first) || !text.chars().all(|c| c.is_ascii_digit()) {
+            return None;
+        }
+        text.parse::<NonZeroU32>().ok().map(Self)
+    }
 }
 
 /// A name asked about, the comparisons asked of it, and the name read.
 type Asked<'a> = (&'a ArtifactName, &'a BTreeSet<Comparison>, TestName);
 
-/// What is looked for in one file: the modules and the function of a name.
+/// What is looked for in one file: what a name names in it.
 #[derive(Debug, Clone)]
-struct Wanted {
-    modules: Vec<Segment>,
-    function: Segment,
+enum Wanted {
+    Function {
+        modules: Vec<Segment>,
+        function: Segment,
+    },
+    Doc {
+        item: Vec<Segment>,
+        index: DocIndex,
+    },
 }
 
 impl TestName {
@@ -1554,8 +1909,17 @@ impl TestName {
         Self::parse_spelled(text).map(|(name, _)| name)
     }
 
-    /// The name read, and its segments (the modules, then the function) as the text
-    /// wrote each: `r#type` stays so, though it reads as the segment `type`.
+    /// Whether it names a doc test.
+    fn is_doc(&self) -> bool {
+        matches!(self.kind, Named::Doc { .. })
+    }
+
+    /// The name read, and its segments as the text wrote each (`r#type` stays so,
+    /// though it reads as the segment `type`): of a test function, the modules then the
+    /// function; of a doc test, the path of its item (the place after the last `#` is
+    /// no segment). The last part after a `::` is a doc test's when what follows its
+    /// last `#` is `[1-9][0-9]*` and what is before it is a segment, or is empty with
+    /// no segment before it; any other text is read as the name of a test function.
     fn parse_spelled(text: &str) -> Result<(Self, Vec<Spelled<Segment>>), NotAName> {
         let Some((file, rest)) = text.split_once("::") else {
             return Err(NotAName::NoFunction);
@@ -1567,9 +1931,36 @@ impl TestName {
             path: file.to_owned(),
             why: e.to_string(),
         })?;
-        let written = rest
-            .split("::")
-            .map(|part| Segment::new(part).map(|segment| Spelled::new(segment, part)))
+        let mut parts: Vec<&str> = rest.split("::").collect();
+        let last = parts.pop().unwrap_or_default();
+        let doc = last.rsplit_once('#').and_then(|(before, after)| {
+            let index = DocIndex::read(after)?;
+            match (before.is_empty(), parts.is_empty()) {
+                (true, true) => Some((None, index)),
+                (true, false) => None,
+                (false, _) => Segment::new(before).ok().map(|_| (Some(before), index)),
+            }
+        });
+        let spelled = |part: &&str| Segment::new(part).map(|segment| Spelled::new(segment, part));
+        if let Some((item_last, index)) = doc {
+            let written = parts
+                .iter()
+                .chain(item_last.as_ref())
+                .map(spelled)
+                .collect::<Result<Vec<_>, _>>()?;
+            let item = written.iter().map(|s| s.value.clone()).collect();
+            return Ok((
+                Self {
+                    file: path,
+                    kind: Named::Doc { item, index },
+                },
+                written,
+            ));
+        }
+        let written = parts
+            .iter()
+            .chain(std::iter::once(&last))
+            .map(spelled)
             .collect::<Result<Vec<_>, _>>()?;
         let mut segments: Vec<Segment> = written.iter().map(|s| s.value.clone()).collect();
         let Some(function) = segments.pop() else {
@@ -1578,11 +1969,60 @@ impl TestName {
         Ok((
             Self {
                 file: path,
-                modules: segments,
-                function,
+                kind: Named::Function {
+                    modules: segments,
+                    function,
+                },
             },
             written,
         ))
+    }
+
+    /// The parts a name reads as, each as written: its file, then its segments, the
+    /// place of a doc test (`#<n>`) after the last of them, or alone after the file
+    /// when there is none. What a name built under a prefix is read back as.
+    fn parts(&self, written: Vec<Spelled<Segment>>) -> Vec<String> {
+        let mut parts: Vec<String> = std::iter::once(self.file.as_str().to_owned())
+            .chain(written.into_iter().map(|part| part.text))
+            .collect();
+        if let Named::Doc { index, .. } = &self.kind {
+            match parts.len() {
+                1 => parts.push(format!("#{index}")),
+                _ => {
+                    if let Some(last) = parts.last_mut() {
+                        last.push_str(&format!("#{index}"));
+                    }
+                }
+            }
+        }
+        parts
+    }
+
+    /// The name of the doc test at `index` of the docs of the item at `item` (each
+    /// segment as the source spells it; none for the docs of the file) of the file at
+    /// `file`: `<file>::<item>#<n>`, or `<file>::#<n>`. The one place a name of a doc
+    /// test is built; it is read back by the one reader of the grammar to the same
+    /// file, item and place, or it is none, with why.
+    fn of_doc(file: &RelPath, item: &[String], index: DocIndex) -> Result<ArtifactName, NotAName> {
+        let text = match item.is_empty() {
+            true => format!("{file}::#{index}"),
+            false => format!("{file}::{}#{index}", item.join("::")),
+        };
+        let (read, spelled) = Self::parse_spelled(&text)?;
+        let same = matches!(&read.kind, Named::Doc { index: at, .. } if *at == index);
+        if read.file != *file
+            || !same
+            || spelled
+                .iter()
+                .map(|s| s.text.as_str())
+                .ne(item.iter().map(String::as_str))
+        {
+            return Err(NotAName::NotReadBack(text));
+        }
+        ArtifactName::new(text.as_str()).map_err(|why| NotAName::Refused {
+            name: text.clone(),
+            why: why.to_string(),
+        })
     }
 
     /// The name of the test the source writes as `function` under the inline
@@ -1604,7 +2044,10 @@ impl TestName {
             .collect::<Vec<_>>()
             .join("::");
         let (read, spelled) = Self::parse_spelled(&text)?;
-        if read.file != *file || spelled.iter().map(|s| s.text.as_str()).ne(segments) {
+        if read.file != *file
+            || read.is_doc()
+            || spelled.iter().map(|s| s.text.as_str()).ne(segments)
+        {
             return Err(NotAName::NotReadBack(text));
         }
         ArtifactName::new(text.as_str()).map_err(|why| NotAName::Refused {
@@ -1614,9 +2057,15 @@ impl TestName {
     }
 
     fn wanted(&self) -> Wanted {
-        Wanted {
-            modules: self.modules.clone(),
-            function: self.function.clone(),
+        match &self.kind {
+            Named::Function { modules, function } => Wanted::Function {
+                modules: modules.clone(),
+                function: function.clone(),
+            },
+            Named::Doc { item, index } => Wanted::Doc {
+                item: item.clone(),
+                index: *index,
+            },
         }
     }
 }
@@ -1649,7 +2098,10 @@ impl TestPrefix {
             })?;
             return Ok(Self::FileParts(path));
         }
-        let (TestName { file, .. }, segments) = TestName::parse_spelled(text)?;
+        let (TestName { file, kind }, segments) = TestName::parse_spelled(text)?;
+        if matches!(kind, Named::Doc { .. }) {
+            return Err(NotAName::DocTestNoPrefix(text.to_owned()));
+        }
         Ok(Self::Items {
             file,
             segments: NonEmptyVec::from_vec(segments).map_err(|_| NotAName::NoFunction)?,
@@ -1657,14 +2109,16 @@ impl TestPrefix {
     }
 
     /// The name of the same test under `to`, when the test (its `file` and its
-    /// `items`, the modules and then the function, as written) is under this prefix: of
-    /// the two forms, the form of this prefix only. None when it is not under it. The
-    /// name is built of the parts of `to` as it writes them, then the rest of the
-    /// test's as it writes them.
+    /// `items`, the modules and then the function, or the path of the item of a doc
+    /// test, as written) is under this prefix: of the two forms, the form of this
+    /// prefix only. None when it is not under it. The name is built of the parts of `to`
+    /// as it writes them, then the rest of the test's as it writes them, then the place
+    /// of a doc test (`doc`, `#<n>`; empty for a test function) after the last.
     fn rename(
         &self,
         file: &RelPath,
         items: &[Spelled<Segment>],
+        doc: &str,
         to: &Result<Self, NotAName>,
     ) -> Option<super::Rename> {
         use super::Rename;
@@ -1679,7 +2133,7 @@ impl TestPrefix {
                         let joined: Vec<file::Part> =
                             to.parts().iter().chain(rest).cloned().collect();
                         match file::path_from(&joined) {
-                            Ok(path) => built(path.as_str(), items.iter()),
+                            Ok(path) => built(path.as_str(), items.iter(), doc),
                             Err(e) => Rename::NoPrefix(e.to_string()),
                         }
                     }
@@ -1697,7 +2151,7 @@ impl TestPrefix {
                     Err(why) => Rename::NoPrefix(why.to_string()),
                     Ok(Self::FileParts(_)) => Rename::OtherForm,
                     Ok(Self::Items { file, segments }) => {
-                        built(file.as_str(), segments.iter().chain(rest))
+                        built(file.as_str(), segments.iter().chain(rest), doc)
                     }
                 })
             }
@@ -1705,15 +2159,35 @@ impl TestPrefix {
     }
 }
 
-/// The name of the file and the segments, each as written, joined with `::`, and the
-/// parts it is to be read back as.
-fn built<'a>(file: &str, items: impl Iterator<Item = &'a Spelled<Segment>>) -> super::Rename {
+/// The name of the file and the segments, each as written, joined with `::`, then
+/// `doc` (the place of a doc test, `#<n>`, or nothing) after the last segment, or after
+/// `::` when there is none; and the parts it is to be read back as
+/// ([`TestName::parts`]).
+fn built<'a>(
+    file: &str,
+    items: impl Iterator<Item = &'a Spelled<Segment>>,
+    doc: &str,
+) -> super::Rename {
     let mut text = file.to_owned();
     let mut parts = vec![file.to_owned()];
     for item in items {
         text.push_str("::");
         text.push_str(&item.text);
         parts.push(item.text.clone());
+    }
+    if !doc.is_empty() {
+        match parts.len() {
+            1 => {
+                text.push_str("::");
+                parts.push(doc.to_owned());
+            }
+            _ => {
+                if let Some(last) = parts.last_mut() {
+                    last.push_str(doc);
+                }
+            }
+        }
+        text.push_str(doc);
     }
     super::Rename::Built { text, parts }
 }
@@ -1740,13 +2214,15 @@ pub(super) fn renamed(
         TestPrefix::parse,
         |from, name, to| {
             let (test, items) = TestName::parse_spelled(name).ok()?;
-            from.rename(&test.file, &items, to)
+            let doc = match &test.kind {
+                Named::Doc { index, .. } => format!("#{index}"),
+                Named::Function { .. } => String::new(),
+            };
+            from.rename(&test.file, &items, &doc, to)
         },
         |text| {
             let (test, items) = TestName::parse_spelled(text)?;
-            Ok(std::iter::once(test.file.as_str().to_owned())
-                .chain(items.into_iter().map(|item| item.text))
-                .collect())
+            Ok(test.parts(items))
         },
     )
 }
@@ -1754,9 +2230,30 @@ pub(super) fn renamed(
 /// What a name comes to in a file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Found {
+    /// A test function: its text, then what it holds.
     Text(Text),
+    /// A doc test: its text, holding nothing.
+    Doc(DocText),
     Absent,
     CannotTell(Untellable),
+}
+
+/// A doc test found: its text (the module page, "Doc tests"), and what the `cfg`s over
+/// it in its file come to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct DocText {
+    text: String,
+    cfg: DocCfg,
+}
+
+impl DocText {
+    /// The `cfg` over it that is not evaluated, as written; none when every one holds.
+    fn unevaluated(&self) -> Option<String> {
+        match &self.cfg {
+            DocCfg::Holds => None,
+            DocCfg::Unevaluated(why) => Some(why.as_str().to_owned()),
+        }
+    }
 }
 
 /// The text of a test found, in parts: its own text, then the text of the items
@@ -1838,7 +2335,8 @@ impl Text {
 }
 
 /// What each of `wanted` comes to in the source `text` of the file at `path`: the
-/// file is lexed once, and its items scanned for each.
+/// file is lexed once, and its items scanned for each; its docs are read once, when a
+/// doc test is wanted.
 fn look_up(path: &RelPath, text: &str, wanted: &[Wanted]) -> Vec<Found> {
     let _spans = Spans;
     let tokens = match lexed(path, text) {
@@ -1848,17 +2346,51 @@ fn look_up(path: &RelPath, text: &str, wanted: &[Wanted]) -> Vec<Found> {
     let top = Items::scan(tokens);
     // The text of the items beside of each test part, by its place, made once.
     let mut parts = BTreeMap::new();
+    let mut docs: Option<doc::DocScan> = None;
     wanted
         .iter()
-        .map(|w| match find(path, &top, &w.modules, &w.function) {
-            Ok(test) => {
-                let mut text = test.text(&top, &mut parts);
-                text.reached.module = w.modules.iter().map(ToString::to_string).collect();
-                Found::Text(text)
+        .map(|w| match w {
+            Wanted::Function { modules, function } => match find(path, &top, modules, function) {
+                Ok(test) => {
+                    let mut text = test.text(&top, &mut parts);
+                    text.reached.module = modules.iter().map(ToString::to_string).collect();
+                    Found::Text(text)
+                }
+                Err(found) => found,
+            },
+            Wanted::Doc { item, index } => {
+                let docs = docs.get_or_insert_with(|| doc::scan(&top));
+                found_doc(path, docs, item, *index)
             }
-            Err(found) => found,
         })
         .collect()
+}
+
+/// What the doc test at `index` of the item at `item` comes to among the doc tests
+/// `docs` of the file at `path`: there (its text, and what the `cfg`s over it come to)
+/// when the scan names it; else cannot tell where the file may hold one the scan does
+/// not name, and absent where it may not.
+fn found_doc(path: &RelPath, docs: &doc::DocScan, item: &[Segment], index: DocIndex) -> Found {
+    let named = docs.found.iter().find(|found| {
+        found.index == index
+            && found.item.len() == item.len()
+            && found
+                .item
+                .iter()
+                .zip(item)
+                .all(|(spelled, wanted)| Segment::of(spelled) == *wanted)
+    });
+    match (named, docs.unnamed.first()) {
+        (Some(found), _) => Found::Doc(DocText {
+            text: found.text.clone(),
+            cfg: found.cfg.clone(),
+        }),
+        (None, Some(_)) => Found::CannotTell(Untellable::DocNotNamed {
+            path: path.clone(),
+            why: docs.unnamed.to_string(),
+        }),
+        (None, None) => Found::Absent,
+    }
 }
 
 /// One list of items (of a file or of an inline module), scanned: its inner
@@ -2963,7 +3495,13 @@ mod tests {
             let mut tree = conformance::Tree::of(self.adapter_at(&root));
             tree.present = vec![n("src/a.rs::one"), n("src/a.rs::tests::inner")];
             tree.absent = vec![n("src/a.rs::missing"), n("src/none.rs::t")];
-            tree.not_names = vec![n("src/a.rs"), n("src/a.txt::t"), n("src/a.rs::fn")];
+            // `#0`: no place of a doc test (they count from 1), and no identifier.
+            tree.not_names = vec![
+                n("src/a.rs"),
+                n("src/a.txt::t"),
+                n("src/a.rs::fn"),
+                n("src/a.rs::#0"),
+            ];
             // A test lives in the file it names, there or not.
             let only = |file: &str| {
                 Placement::Only(NonEmptySet::new(file.parse::<RelPath>().unwrap(), []))
@@ -3099,7 +3637,7 @@ mod tests {
 
     /// What `function` under `modules` comes to in the source `text`.
     fn in_source(text: &str, modules: &[&str], function: &str) -> Found {
-        let wanted = [Wanted {
+        let wanted = [Wanted::Function {
             modules: modules.iter().map(|m| Segment::new(m).unwrap()).collect(),
             function: Segment::new(function).unwrap(),
         }];
@@ -3290,49 +3828,190 @@ mod tests {
             "include src/lib.rs::tests::reads",
             "802c2e26d7a72cb1afa17e8d975c50a97eb92b2f7b2f9a77fdfde17ba17871f6",
         ),
+        // Version 2: none of these reaches two modules of one path, so each reads as
+        // it read under version 1.
+        (
+            2,
+            "loose src/a.rs::one",
+            "03e4074e705523ebb96a8921618c68b72c2756aa89634fb639ef29b9ac73941b",
+        ),
+        (
+            2,
+            "loose src/a.rs::twin",
+            "acaba360c00454f1513c77ee74dd6f42059411728600198d6b1260638cdaa997",
+        ),
+        (
+            2,
+            "loose src/a.rs::tests::inner",
+            "0bb20a23c2993a2b086558a4e8f66be9b7581e16b7c8f50e9668ce466cb8ef9b",
+        ),
+        (
+            2,
+            "loose src/lib.rs::top",
+            "6721d4e31b031bc39ba1e2d45eeac85fa907e53ac4805b97210d622988d37cdf",
+        ),
+        (
+            2,
+            "loose src/lib.rs::tests::holds",
+            "512923928558b11051c4867b8d19a7c9630927d247b06e737cd26b0f98591f27",
+        ),
+        (
+            2,
+            "loose src/lib.rs::tests::waits",
+            "6d162e6b9950f932884ee08dd7ffc1ec84346a5626ba26c2f575f17a5de3f4f9",
+        ),
+        (
+            2,
+            "loose src/lib.rs::tests::r#try",
+            "c28fb54012bbeb0e43436d57e38b956790ac0353a8a6cf803fc0d4cd25d71e65",
+        ),
+        (
+            2,
+            "loose src/lib.rs::tests::deeper::deepest::far",
+            "7880b5580dc9b9392ad775939307cc897befbb11bf62784dc180828d5ab11952",
+        ),
+        (
+            2,
+            "loose src/part.rs::tests::one",
+            "b0b21eb3a6c5bc571b049130af471bc4c246bb0db0286cfd3d7e03cd092b7f48",
+        ),
+        (
+            2,
+            "loose src/part.rs::tests::inner::nested",
+            "737d25fe00b982649d4d8dcf1d3b50d2252d48d69fdd8fa59ac78de0f6cf469b",
+        ),
+        (
+            2,
+            "held src/lib.rs::tests::names_the_helper",
+            "0b41c0b7630f65ebc9af3bb91490e001f5c1f45e666bf7fb3ddd28af3eb38f85",
+        ),
+        (
+            2,
+            "held src/lib.rs::tests::names_nothing",
+            "44bb3d8af2fd19f5c17873401c8594df5f0ffa83237ff75f7d72505a78913282",
+        ),
+        (
+            2,
+            "include src/lib.rs::tests::reads",
+            "802c2e26d7a72cb1afa17e8d975c50a97eb92b2f7b2f9a77fdfde17ba17871f6",
+        ),
     ];
 
-    /// What each fixture is extracted as now, against the rows of [`EXTRACTED`]:
-    /// every mismatch, a row of each version up to the current one, and a row of
-    /// the current one for each fixture. A fixture of which nothing is extracted is
-    /// no fixture of what is extracted.
-    fn golden_wrongs(extracted: &[(String, Option<Vec<u8>>)]) -> Vec<String> {
-        let current = INTERPRETATION.get();
+    /// What the space extracted of each fixture whose rows hold the text, which the
+    /// test hashes and compares, so that a change is shown as text: by the version of
+    /// [`INTERPRETATION`] it was fixed at, `(version, fixture, text)`. Append only, as
+    /// [`EXTRACTED`]. The rows of version 1 are checked against version 1 as the space
+    /// keeps it ([`EARLIER`], what `resolve_earlier` reads), on every run; a doc test is
+    /// no name under version 1, so its fixtures have rows of version 2 alone.
+    const EXTRACTED_TEXT: &[(u32, &str, &str)] = &[
+        (
+            1,
+            "twins src/lib.rs::tests::seeds",
+            "# [test] fn seeds () { assert_eq ! (crate :: fixtures :: seed () , crate :: code ()) ; }\n\n@ src/lib.rs crate::fixtures\npub fn seed () -> u8 { 1 }",
+        ),
+        (
+            1,
+            "targets src/shared.rs::tests::t",
+            "# [test] fn t () { crate :: fixtures :: seed () ; }\n\n@ src/fixtures.rs crate::fixtures\npub fn seed () { crate :: lib_only :: a () ; crate :: bin_only :: b () ; }\n@ src/lib_only.rs crate::lib_only\npub fn a () { }",
+        ),
+        (
+            1,
+            "compiles src/lib.rs::tests::t",
+            "# [test] fn t () { crate :: imp :: seed () ; }\n\n@ src/imp.rs crate::imp\npub fn code () -> u8 { 1 }\n# [cfg (test)] pub fn seed () -> u8 { 1 }",
+        ),
+        (
+            1,
+            "compiles-across src/shared.rs::tests::t",
+            "# [test] fn t () { crate :: imp :: seed () ; }\n\n@ src/imp.rs crate::imp\npub fn code () -> u8 { 1 }\n# [cfg (test)] pub fn seed () -> u8 { 1 }",
+        ),
+        (
+            2,
+            "twins src/lib.rs::tests::seeds",
+            "# [test] fn seeds () { assert_eq ! (crate :: fixtures :: seed () , crate :: code ()) ; }\n\n@ src/lib.rs crate::fixtures\npub fn seed () -> u8 { 1 }\n@ src/lib.rs crate::fixtures\npub fn seed () -> u8 { 2 }",
+        ),
+        (
+            2,
+            "targets src/shared.rs::tests::t",
+            "# [test] fn t () { crate :: fixtures :: seed () ; }\n\n@ src/bin_only.rs crate::bin_only\npub fn b () { }\n@ src/fixtures.rs crate::fixtures\npub fn seed () { crate :: lib_only :: a () ; crate :: bin_only :: b () ; }\n@ src/lib_only.rs crate::lib_only\npub fn a () { }",
+        ),
+        (
+            2,
+            "compiles src/lib.rs::tests::t",
+            "# [test] fn t () { crate :: imp :: seed () ; }\n\n@ src/imp.rs crate::imp\n# [cfg (test)] pub fn seed () -> u8 { 1 }\n@ src/imp.rs crate::imp\npub fn code () -> u8 { 1 }\n# [cfg (test)] pub fn seed () -> u8 { 1 }",
+        ),
+        (
+            2,
+            "compiles-across src/shared.rs::tests::t",
+            "# [test] fn t () { crate :: imp :: seed () ; }\n\n@ src/imp.rs crate::imp\n# [cfg (test)] pub fn seed () -> u8 { 1 }\n@ src/imp.rs crate::imp\npub fn code () -> u8 { 1 }\n# [cfg (test)] pub fn seed () -> u8 { 1 }",
+        ),
+        (2, "docs src/lib.rs::#1", "\nlet one = 1;"),
+        (
+            2,
+            "docs src/lib.rs::Item#1",
+            "compile_fail\nlet x: u8 = \"no\";",
+        ),
+        (
+            2,
+            "docs src/lib.rs::Item::method#1",
+            "no_run\ndemo::Item::method();",
+        ),
+        (2, "docs src/lib.rs::m::f#2", "rust,ignore\ndemo::m::f();"),
+        (2, "docs src/lib.rs::r#type#1", "\nlet _ = 2;"),
+    ];
+
+    /// What a golden row expects: the SHA-256 of the text, or the text itself.
+    enum Expected {
+        Sha(&'static str),
+        Text(&'static str),
+    }
+
+    /// Every golden row, `(version, fixture, expected)`: those of [`EXTRACTED`], then
+    /// those of [`EXTRACTED_TEXT`].
+    fn golden_rows() -> impl Iterator<Item = (u32, &'static str, Expected)> {
+        EXTRACTED
+            .iter()
+            .map(|&(v, f, sha)| (v, f, Expected::Sha(sha)))
+            .chain(
+                EXTRACTED_TEXT
+                    .iter()
+                    .map(|&(v, f, text)| (v, f, Expected::Text(text))),
+            )
+    }
+
+    /// What each fixture is extracted as under `version`, against the golden rows of
+    /// that version: every mismatch (a row of text shown as text), a row of the version
+    /// for each fixture, and a fixture for each row of it. A fixture of which nothing is
+    /// extracted is no fixture of what is extracted.
+    fn golden_wrongs(version: u32, extracted: &[(String, Option<Vec<u8>>)]) -> Vec<String> {
         let mut wrong = Vec::new();
-        let mut now = Vec::new();
+        for (v, fixture, _) in golden_rows() {
+            if v == version && !extracted.iter().any(|(f, _)| f == fixture) {
+                wrong.push(format!(
+                    "a row of version {version} of {fixture:?}, no fixture"
+                ));
+            }
+        }
         for (fixture, bytes) in extracted {
-            match bytes {
-                Some(bytes) => now.push((fixture.as_str(), sha256_hex(bytes))),
-                None => wrong.push(format!("{fixture:?}: nothing is extracted of it")),
-            }
-        }
-        for version in 1..=current {
-            if !EXTRACTED.iter().any(|(v, _, _)| *v == version) {
-                wrong.push(format!("no row of version {version}: keep the old rows"));
-            }
-        }
-        for (version, fixture, _) in EXTRACTED {
-            if *version > current {
+            let Some(bytes) = bytes else {
                 wrong.push(format!(
-                    "a row of {fixture:?} of version {version}, past {current}"
+                    "{fixture:?}: nothing is extracted of it under version {version}"
                 ));
-            } else if *version == current && !now.iter().any(|(f, _)| f == fixture) {
-                wrong.push(format!(
-                    "a row of version {current} of {fixture:?}, no fixture"
-                ));
-            }
-        }
-        for (fixture, hex) in &now {
-            let row = EXTRACTED
-                .iter()
-                .find(|(v, f, _)| *v == current && f == fixture);
+                continue;
+            };
+            let hex = sha256_hex(bytes);
+            let row = golden_rows().find(|(v, f, _)| *v == version && f == fixture);
             match row {
-                Some((_, _, expected)) if *expected == hex.as_str() => {}
-                Some((_, _, expected)) => wrong.push(format!(
-                    "{fixture:?} was {expected}, now: ({current}, {fixture:?}, {hex:?}),"
+                Some((_, _, Expected::Sha(expected))) if expected == hex => {}
+                Some((_, _, Expected::Sha(expected))) => wrong.push(format!(
+                    "{fixture:?} was {expected}, now: ({version}, {fixture:?}, {hex:?}),"
+                )),
+                Some((_, _, Expected::Text(text))) if sha256_hex(text.as_bytes()) == hex => {}
+                Some((_, _, Expected::Text(text))) => wrong.push(format!(
+                    "{fixture:?} of version {version}:\n  was {text:?}\n  now {:?}",
+                    String::from_utf8_lossy(bytes)
                 )),
                 None => wrong.push(format!(
-                    "{fixture:?} has no row, now: ({current}, {fixture:?}, {hex:?}),"
+                    "{fixture:?} has no row, now: ({version}, {fixture:?}, {hex:?}),"
                 )),
             }
         }
@@ -3347,15 +4026,25 @@ mod tests {
     /// beside it in its test part, a module in it read through and marked by depth,
     /// tests left out; a test at the top of a file with the file for its part; a
     /// module compiled only under test that a path names (R1), and none when no path
-    /// does; and an include with a literal path (R4). In three trees: one in no
-    /// crate, one package whose test names a helper module, one whose test includes
-    /// a file.
+    /// does; and an include with a literal path (R4); two inline modules of one path,
+    /// a module reached through a file of two targets, and a file read under two
+    /// compiles, in one tree and across two; and the doc tests of the docs of a file,
+    /// of an item, of an item of an `impl`, of a function in a module and of an item
+    /// named raw. In trees: one in no crate, one package whose test names a helper
+    /// module, one whose test includes a file, and one of each of the others. Each is
+    /// checked under the current version and under version 1, which the space keeps
+    /// (the doc tests, no names under version 1, under the current one alone).
     #[tokio::test]
     async fn what_the_rust_test_space_extracts_is_fixed_for_its_interpretation() {
         let include = "#[cfg(test)]\nmod tests {\n    #[test]\n    fn reads() { let _ = include_str!(\"data/x.txt\"); }\n}\n";
+        let shared_test =
+            "#[cfg(test)]\nmod tests { #[test] fn t() { crate::fixtures::seed(); } }\n";
+        let imp = "pub fn code() -> u8 { 1 }\n#[cfg(test)]\npub fn seed() -> u8 { 1 }\n";
+        let imp_test = "#[cfg(test)]\nmod tests { #[test] fn t() { crate::imp::seed(); } }\n";
+        let compiles = format!("#[cfg(not(test))]\nmod imp;\n#[cfg(test)]\nmod imp;\n{imp_test}");
         // A tree: its name, its files and their texts, and the names to read in it.
         type Tree<'t> = (&'t str, Vec<(&'t str, &'t str)>, Vec<&'t str>);
-        let trees: [Tree<'_>; 3] = [
+        let trees: [Tree<'_>; 8] = [
             (
                 "loose",
                 vec![
@@ -3400,24 +4089,309 @@ mod tests {
                 ],
                 vec!["src/lib.rs::tests::reads"],
             ),
+            (
+                "twins",
+                vec![
+                    ("Cargo.toml", PACKAGE),
+                    (
+                        "src/lib.rs",
+                        "pub fn code() -> u8 { 1 }\n#[cfg(all(test, unix))]\nmod fixtures { pub fn seed() -> u8 { 1 } }\n#[cfg(all(test, not(unix)))]\nmod fixtures { pub fn seed() -> u8 { 2 } }\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn seeds() { assert_eq!(crate::fixtures::seed(), crate::code()); }\n}\n",
+                    ),
+                ],
+                vec!["src/lib.rs::tests::seeds"],
+            ),
+            (
+                "targets",
+                vec![
+                    ("Cargo.toml", PACKAGE),
+                    (
+                        "src/lib.rs",
+                        "mod shared;\n#[cfg(test)]\nmod fixtures;\n#[cfg(test)]\nmod lib_only;\n",
+                    ),
+                    (
+                        "src/main.rs",
+                        "mod shared;\n#[cfg(test)]\nmod fixtures;\n#[cfg(test)]\nmod bin_only;\nfn main() {}\n",
+                    ),
+                    (
+                        "src/fixtures.rs",
+                        "pub fn seed() { crate::lib_only::a(); crate::bin_only::b(); }\n",
+                    ),
+                    ("src/lib_only.rs", "pub fn a() {}\n"),
+                    ("src/bin_only.rs", "pub fn b() {}\n"),
+                    ("src/shared.rs", shared_test),
+                ],
+                vec!["src/shared.rs::tests::t"],
+            ),
+            (
+                "compiles",
+                vec![
+                    ("Cargo.toml", PACKAGE),
+                    ("src/lib.rs", compiles.as_str()),
+                    ("src/imp.rs", imp),
+                ],
+                vec!["src/lib.rs::tests::t"],
+            ),
+            (
+                "compiles-across",
+                vec![
+                    ("Cargo.toml", PACKAGE),
+                    ("src/lib.rs", "mod shared;\nmod imp;\n"),
+                    (
+                        "src/main.rs",
+                        "mod shared;\n#[cfg(test)]\nmod imp;\nfn main() {}\n",
+                    ),
+                    ("src/imp.rs", imp),
+                    ("src/shared.rs", imp_test),
+                ],
+                vec!["src/shared.rs::tests::t"],
+            ),
+            (
+                "docs",
+                vec![("Cargo.toml", PACKAGE), ("src/lib.rs", DOCS)],
+                vec![
+                    "src/lib.rs::#1",
+                    "src/lib.rs::Item#1",
+                    "src/lib.rs::Item::method#1",
+                    "src/lib.rs::m::f#2",
+                    "src/lib.rs::r#type#1",
+                ],
+            ),
         ];
-        let mut extracted = Vec::new();
+        let bytes = BTreeSet::from([Comparison::Bytes]);
+        let mut now = Vec::new();
+        let mut earlier = Vec::new();
         for (tree, files, names) in trees {
             let dir = tempfile::tempdir().unwrap();
             for (at, text) in files {
                 write(dir.path(), at, text).await;
             }
             let space = RustTestSpace::new(dir.path().to_path_buf());
-            for name in names {
-                let bytes = space.current(&n(name)).await.unwrap();
-                extracted.push((format!("{tree} {name}"), bytes));
+            // A doc test is no name under version 1: nothing is extracted of it there.
+            let of_version_1 = tree != "docs";
+            for name in &names {
+                let text = space.current(&n(name)).await.unwrap();
+                now.push((format!("{tree} {name}"), text));
+                if of_version_1 {
+                    let text = space
+                        .current_at::<Version1>(Side::After, &n(name))
+                        .await
+                        .unwrap();
+                    earlier.push((format!("{tree} {name}"), text));
+                }
+            }
+            // What `resolve` and `resolve_earlier` answer are the hashes of the texts
+            // checked against the rows.
+            let asked = asks(&names);
+            let read = space.resolve(&asked).await.unwrap();
+            let read_earlier = SpaceEarlier::resolve_earlier(&space, EARLIER, Side::After, &asked)
+                .await
+                .unwrap()
+                .answer;
+            for name in &names {
+                let fixture = format!("{tree} {name}");
+                if let Some((_, Some(text))) = now.iter().find(|(f, _)| *f == fixture) {
+                    assert_eq!(
+                        read[&n(name)],
+                        ArtifactReading::of_bytes(text, &bytes, None),
+                        "{fixture}"
+                    );
+                }
+                if let Some((_, Some(text))) = earlier.iter().find(|(f, _)| *f == fixture) {
+                    assert_eq!(
+                        read_earlier[&n(name)],
+                        ArtifactReading::of_bytes(text, &bytes, None),
+                        "{fixture}"
+                    );
+                }
             }
         }
-        let wrong = golden_wrongs(&extracted);
+        let current = INTERPRETATION.get();
+        let mut wrong = Vec::new();
+        for (version, fixture, _) in golden_rows() {
+            if version > current {
+                wrong.push(format!(
+                    "a row of {fixture:?} of version {version}, past {current}"
+                ));
+            }
+        }
+        for version in 1..=current {
+            if !golden_rows().any(|(v, _, _)| v == version) {
+                wrong.push(format!("no row of version {version}: keep the old rows"));
+            }
+        }
+        wrong.extend(golden_wrongs(current, &now));
+        wrong.extend(golden_wrongs(EARLIER.get(), &earlier));
         assert!(
             wrong.is_empty(),
             "what the rust-test space extracts changed: raise INTERPRETATION and add rows for the new version (keep the old rows)\n{}",
             wrong.join("\n")
+        );
+    }
+
+    /// The source of the fixture of doc tests: the docs of the file, of an item (a
+    /// doc test that does not build, then one with a hidden line), of an item of an
+    /// `impl`, of a function in a module (after a block that is no doc test), and of
+    /// an item named raw.
+    const DOCS: &str = r##"//! The crate.
+//!
+//! ```
+//! let one = 1;
+//! ```
+
+/// An item.
+///
+/// ```compile_fail
+/// let x: u8 = "no";
+/// ```
+///
+/// ```
+/// # let hidden = 1;
+/// demo::Item::method();
+/// ```
+pub struct Item;
+
+impl Item {
+    /// A method.
+    ///
+    /// ```no_run
+    /// demo::Item::method();
+    /// ```
+    pub fn method() {}
+}
+
+pub mod m {
+    /// Two.
+    ///
+    /// ```text
+    /// not a test
+    /// ```
+    ///
+    /// ```
+    /// assert_eq!(1, 1);
+    /// ```
+    ///
+    /// ```rust,ignore
+    /// demo::m::f();
+    /// ```
+    pub fn f() {}
+}
+
+/// Raw.
+///
+/// ```
+/// let _ = 2;
+/// ```
+#[allow(non_camel_case_types)]
+pub struct r#type;
+"##;
+
+    #[tokio::test]
+    async fn the_space_keeps_version_1_and_reads_under_it_for_judge_reinterpret_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "Cargo.toml", PACKAGE).await;
+        write(
+            r,
+            "src/lib.rs",
+            "pub fn code() -> u8 { 1 }\n#[cfg(all(test, unix))]\nmod fixtures { pub fn seed() -> u8 { 1 } }\n#[cfg(all(test, not(unix)))]\nmod fixtures { pub fn seed() -> u8 { 2 } }\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn seeds() { assert_eq!(crate::fixtures::seed(), crate::code()); }\n}\n",
+        )
+        .await;
+        let space = RustTestSpace::new(r.to_path_buf());
+        assert_eq!(
+            SpaceAdapter::interpretation(&space),
+            InterpretationVersion::new(2).unwrap()
+        );
+        assert_eq!(
+            SpaceEarlier::earlier(&space),
+            NonEmptySet::new(InterpretationVersion::FIRST, [])
+        );
+        let name = "src/lib.rs::tests::seeds";
+        let asked = asks(&[name]);
+        let bytes = BTreeSet::from([Comparison::Bytes]);
+        let then = space
+            .current_at::<Version1>(Side::After, &n(name))
+            .await
+            .unwrap()
+            .unwrap();
+        let now = space.current(&n(name)).await.unwrap().unwrap();
+        // The test reaches two twins: version 1 holds one, version 2 both.
+        assert_ne!(then, now);
+        let earlier = SpaceEarlier::resolve_earlier(
+            &space,
+            InterpretationVersion::FIRST,
+            Side::After,
+            &asked,
+        )
+        .await
+        .unwrap()
+        .answer;
+        assert_eq!(
+            earlier[&n(name)],
+            ArtifactReading::of_bytes(&then, &bytes, None)
+        );
+        let read = space.resolve(&asked).await.unwrap();
+        assert_eq!(
+            read[&n(name)],
+            ArtifactReading::of_bytes(&now, &bytes, None)
+        );
+        // A version it does not keep: each name cannot be told.
+        let other = InterpretationVersion::new(3).unwrap();
+        let other = SpaceEarlier::resolve_earlier(&space, other, Side::After, &asked)
+            .await
+            .unwrap()
+            .answer;
+        match other[&n(name)].state(&Comparison::Bytes) {
+            ArtifactState::Unknown(Untold::Said(why)) => {
+                assert!(why.as_str().contains("keeps version 1"), "{why}");
+            }
+            state => panic!("{state:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn a_doc_test_name_is_no_name_under_version_1() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "Cargo.toml", PACKAGE).await;
+        write(r, "src/lib.rs", DOCS).await;
+        let space = RustTestSpace::new(r.to_path_buf());
+        let name = "src/lib.rs::Item#1";
+        // The docs of the file too: before version 2, `#1` was no segment, so no name,
+        // as `f#1` was (the answer is of the same kind; only the reason differs).
+        let file = "src/lib.rs::#1";
+        let asked = asks(&[name, file]);
+        let earlier = SpaceEarlier::resolve_earlier(
+            &space,
+            InterpretationVersion::FIRST,
+            Side::After,
+            &asked,
+        )
+        .await
+        .unwrap()
+        .answer;
+        for one in [name, file] {
+            let why = earlier[&n(one)].not_a_name_why().map(|w| w.as_str());
+            assert!(
+                why.is_some_and(|w| w.contains("version 1 of rust-test names no doc test")),
+                "{one}: {why:?}"
+            );
+            assert_eq!(
+                space
+                    .current_at::<Version1>(Side::After, &n(one))
+                    .await
+                    .unwrap(),
+                None,
+                "{one}"
+            );
+        }
+        let read = space.resolve(&asked).await.unwrap();
+        assert_eq!(
+            read[&n(name)],
+            ArtifactReading::of_bytes(
+                b"compile_fail\nlet x: u8 = \"no\";",
+                &BTreeSet::from([Comparison::Bytes]),
+                None
+            )
         );
     }
 
@@ -4156,12 +5130,18 @@ mod tests {
             TestName::parse("crates/x/src/git.rs::tests::r#a_call").unwrap(),
             TestName {
                 file: "crates/x/src/git.rs".parse().unwrap(),
-                modules: vec![Segment("tests".to_owned())],
-                function: Segment("a_call".to_owned()),
+                kind: Named::Function {
+                    modules: vec![Segment("tests".to_owned())],
+                    function: Segment("a_call".to_owned()),
+                },
             }
         );
-        assert_eq!(TestName::parse("t.rs::über").unwrap().function.0, "über");
-        assert_eq!(TestName::parse("t.rs::gen").unwrap().function.0, "gen");
+        let function = |text: &str| match TestName::parse(text).unwrap().kind {
+            Named::Function { function, .. } => function.0,
+            Named::Doc { .. } => panic!("{text} names a doc test"),
+        };
+        assert_eq!(function("t.rs::über"), "über");
+        assert_eq!(function("t.rs::gen"), "gen");
     }
 
     #[test]

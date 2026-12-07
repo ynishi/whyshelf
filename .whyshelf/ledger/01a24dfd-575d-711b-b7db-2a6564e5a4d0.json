@@ -1,0 +1,54 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24ca6-0ab5-766e-a8a0-3c3242a8474b",
+  "at": 1796604738433,
+  "declaration": "01a24dfd-575d-711b-b7db-2a64cc437001",
+  "id": "01a24dfd-575d-711b-b7db-2a6564e5a4d0",
+  "kind": "reinterpreted_hashes",
+  "pins": [
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/fmt_tests.rs::a_file_edited_between_the_reading_and_the_write_is_left_alone",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/fmt_tests.rs::a_port_that_fails_is_an_error_of_the_run",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/fmt_tests.rs::a_read_only_file_and_a_hard_link_are_left_alone",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/fmt_tests.rs::every_file_is_in_the_form_only_when_none_is_to_write_or_left_alone",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/fmt_tests.rs::fmt_changes_no_hash_and_no_approval",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/fmt_tests.rs::fmt_check_writes_nothing_and_lists_the_files",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/fmt_tests.rs::fmt_rewrites_a_file_not_in_the_form_and_leaves_the_rest",
+      "space": "rust-test"
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

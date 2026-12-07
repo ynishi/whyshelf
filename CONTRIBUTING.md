@@ -321,8 +321,9 @@ issue -> finding -> requirement / decision / verification (pending)
 - `tests` names files whole, by path, in the space `file` through the default
   of `.whyshelf/books.toml`: its names are paths, compared as written, case
   included. Write a path as Git tracks it (`Justfile`, not `justfile`), or it
-  names no file, on every system. `cases` names test functions
-  (`<file>.rs::<module>::<fn>`, the preset `test`). Which of the two names a
+  names no file, on every system. `cases` names test functions and doc tests
+  (the preset `test`: a test function or a doc test, named as the page of
+  `whyshelf_infra::shelf::artifact::rust_test` says). Which of the two names a
   file follows from the include of the cover of `cases`: DEC-112. `check` lists
   the names with nothing there (`absent`) and those that cannot be told now
   (`unknown`); it lists a part of a listing that is not reached with `of: part`

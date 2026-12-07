@@ -1,0 +1,205 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:168b3f4a348b3618edd3df28a5aa802f8894277e88881094815a59eb14708262",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::every_command_of_the_guide_parses_with_its_words_left_as_they_are",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6f871c9ffb1b5eab979a4b325ac75a75340a24d71d9371b9397067741c746b24",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::the_guide_and_stale_write_one_verb_by_one_builder",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3edc17d407b8c3f33df511c301c1be1c5b51f771658659030cb0c81399a1de26",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/later_cost_tests.rs::a_declaration_of_the_same_meaning_makes_no_approval_again_and_the_next_edit_is_stale_again",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e49d8bfa30ea3ca23823939480bfde3f975ca667fbb21b5b4e95582500282db2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/later_cost_tests.rs::approving_again_after_an_edit_counts_one_made_again_with_the_edit_as_its_origin",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "1cafb6bbac5720730f052318fdb2630b276ab979",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:58a9150821c14376ad27a72f4a26277613809e5e27d4d541454b28f8151f60ef",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/after-change.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "9651ebfef59404ff3c111148627ac8d780f0d9cc",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:39f11f6688baba53a88edceaa260c27212f34e94914b78b1efcf346c4585d300",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/before-change.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "022d696251414cbc9b11db9fb1e3bef8408f0c34",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:1d54830b7002c8bb0be6cfc141787c9480e8eaf05bf590ab9df90d4bf7697e12",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/project.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "2b545d0cae178a60f9f06d1df68341272bc17ae4",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:b79a20aa7cba7879278b7fc38564bdebf22440a0ae8ce4c33fe885b67426a4d6",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/start.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "a961338fef61f070accaacc33a5582edb621618e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:e6f5b3eec7a5533c62ad31dcb22acad288fcfbc301af25a509b6ea466c4f7b41",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/tests.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "5b25d89a2c90569ba25ec7b95503a13262f7042f",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f9da5ba10ce3fe230ae3852ba8c69bb18530cc826adf4a59693a16df848403ac",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/wide.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "fe9cc28cdd68f686e47ef5bca1a90ee57612de3b",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7be9cbf8d1ad7e825b26616b8718f5f69ca4093ca4a67f5ca2764def8b5bfee7",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/write.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "2f3fad7381d5ccf4431089eba0fc5b674798eca4",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:a7df5830d14781cb833b6a434394ddd240cbc444923426ef4d17e729ebfeb537",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/output/guide.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "974c5acde1d7cc88cd6794f899a94f6b5eae7f5b",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:989223de46476ec181c6fd9933dc156f94b47abb1b432dce9099d8612cc900e9",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/output/topic.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796604963606,
+  "expires": null,
+  "frame": [
+    {
+      "address": "106d2bd1312b2f097b7534f1632b1ca89ccf6da1",
+      "hash": "sha256:58aade9621414c11162156d3cb67ba00e9c380cb673d741d879a8c7cee1a7ab5",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "121"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2322-7232-8a03-5c1d2e3f4a03"
+    }
+  ],
+  "id": "01a24e01-303d-7130-894b-9502f7dbc323",
+  "kind": "decision",
+  "reason": "For #242 and #207 the decisions were revised to say what the code now does (a module held by its place in its target's tree, version 1 kept for the migration, doc tests as names of the space), and the files the verifications name changed with it. What each verifies holds as written: the code reviews compared every existing test with its form before and found none lost or weakened, over this repository the released binary and this one name the same stale causes and every standing pin of rust-test keeps its hash under version 2, and the tests of the workspace pass",
+  "revision": "4e865b29c52f91944eef68afcb2b3117f94722ea",
+  "seen": "sha256:b19b314499dd43d4b2a8ea199bccf6cf049c4305f15e2ce8a6fd457104893084",
+  "seen_address": "e10a3ac2c4c0bc5817193a186fe35f22b892a6d8",
+  "subject": "01a24b20-2325-7232-8a06-5c1d2e3f4a06",
+  "v": 1,
+  "verb": "approve"
+}
