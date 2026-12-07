@@ -1,0 +1,130 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:5cd35d2e8310df3d1916f901439db525ceba413da8536b915df466b91e65f350",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/guide.rs::a_value_its_parser_refuses_is_the_error_json_of_a_request_with_its_text_on_stderr",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:be558454cb5c0bc78e2712b694b3d24f8dd039ead5b149eb43b40aa339120ab6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/guide.rs::stale_gives_each_command_with_what_it_does_and_the_guide",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d620f98b6ca68f07934ded26010761114b39b026cc21715b101b12648779a59a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/guide.rs::the_guide_answers_each_topic_as_text_in_its_json",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2a09abc7ca33f1e0eee60eb227f829be77daa8f4952b4e5cc33ad4d00a438d46",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/guide.rs::the_help_lists_the_commands_in_their_groups_on_one_screen",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796651801667,
+  "expires": null,
+  "frame": [
+    {
+      "address": "a0fd6d7c9569173efcc54a424e59fc4fb1320f63",
+      "hash": "sha256:cf9125b01846eca0cd37787576126b89184375347877f62c68a93b275816df30",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "31"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-d99a-72ad-86a3-e75931d0b50a"
+    },
+    {
+      "address": "55692a6b8344991f6f35c1a3c316727615e7d788",
+      "hash": "sha256:6506a4a5994f572c69d2f5653f0d378c155da5d64e0efe721888631e01293f95",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "121"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2322-7232-8a03-5c1d2e3f4a03"
+    },
+    {
+      "address": "cb435864d377071afaacf841e60b2501a0e63534",
+      "hash": "sha256:95f4a8df875368b5e902fb13c67bc6b442e258cda479c860562bf8bdcb7273d1",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "122"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2323-7232-8a04-5c1d2e3f4a04"
+    },
+    {
+      "address": "3319135520ec8aba85edf290b4a63415fd1cd710",
+      "hash": "sha256:16ae5d5a1d933e2e249fef75b3e88b198ade0bfd2b7cf8361b2a8c959178ae4c",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "123"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2324-7232-8a05-5c1d2e3f4a05"
+    }
+  ],
+  "id": "01a250ca-ff18-71e7-8020-e01475d804f6",
+  "kind": "decision",
+  "reason": "For #264: what these approvals pin changed only by that change. The guide gained the topic adopt, the commands new --from and judge exempt, and marks for a text kept in a file of its own and for the list of topics (guide.rs, topic.rs); the topic start takes its list from the topics, the topic tests says how a test of js-test and of py-test is named, and the topic write says what a link to artifacts takes. DEC-121 and V-155 were corrected to say what a mark may put in, and V-157 stands on DEC-121. The code review read each of these, and every test passed on them in the one run before main at the 0.4.0 release was taken in; what each document says still holds.",
+  "revision": "d71b1f38889b003ab166f9807ba16bdc4a00825f",
+  "seen": "sha256:635781b03f8f15b372c168c06165387c17b9ce0315c03d56f0462d5c709656d5",
+  "seen_address": "cdc3d3e4429d28a0f16f6280f6c210ce977a87c4",
+  "subject": "01a24b20-2327-7232-8a08-5c1d2e3f4a08",
+  "v": 1,
+  "verb": "approve"
+}

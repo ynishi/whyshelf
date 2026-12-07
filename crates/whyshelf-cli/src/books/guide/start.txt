@@ -29,20 +29,4 @@ reason. whyshelf runs none of these commands for you.
 
 The topics, in the order of the work:
 
-  {{guide-start}}
-      this one
-  {{guide-write}}
-      write a document, link it, check it and approve it
-  {{guide-before-change}}
-      what a change will reach, before it is made
-  {{guide-after-change}}
-      what a change made stale, what each command that settles it does,
-      and what it costs later
-  {{guide-wide}}
-      a change that makes many approvals stale
-  {{guide-tests}}
-      naming tests: test functions under `cases`, files under `tests`
-  {{guide-commits}}
-      who may commit a record under which name, as the gate checks it
-  {{guide-project}}
-      a section for your project's own guide for contributors
+{{topics}}

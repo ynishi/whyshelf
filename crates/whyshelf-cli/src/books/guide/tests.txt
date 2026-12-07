@@ -11,8 +11,11 @@ A verification names the tests that show it holds, two ways. The templates
   stale. A doc test of a Rust library is named by its item and its place,
   such as `src/lib.rs::Notes::save#1`, and only an edit of its code or of
   its info string makes the verification stale. For JavaScript or
-  TypeScript, set the preset of `cases` to `js-test`; for Python, to
-  `py-test`.
+  TypeScript, set the preset of `cases` to `js-test`, and name a test
+  `<file>::<title>::...`, such as `tests/cart.test.ts::Cart::adds an item`;
+  for Python, set it to `py-test`, and name a test `<file>::<function>`, or
+  `<file>::<class>::<function>` in a test class, such as
+  `tests/test_cart.py::TestCart::test_adds`.
 - Under `tests` it names a file whole, compared by its lines, with
   indentation, blank lines and `//` comments left out: use it for what cannot
   be named by function, such as a script or a fixture. A file named whole

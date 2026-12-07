@@ -297,6 +297,9 @@
 //!
 //! ## A book in an existing directory
 //!
+//! A file that another tool reads (a spec, say) is not made a book: a link to
+//! artifacts names it where it is, and `guide adopt` says how.
+//!
 //! By default every `.md` file under a book's `dir` is a document of it, and a file
 //! with no front matter is an invalid one. A project that brings a book into a
 //! directory that already holds other files says which are the book's:
@@ -1642,15 +1645,9 @@
 //!                             written); --dry-run writes nothing
 //!   schema                    the JSON Schema of the answer of every command
 //!   guide [<topic>]           one topic of the guide, the commands in the order of the work:
-//!                             `start` (the default, with the list of topics), `write`,
-//!                             `before-change`, `after-change` (what each command that can
-//!                             settle an origin does, and what it costs later), `wide`,
-//!                             `tests` (test functions under `cases`, files under `tests`, and
-//!                             how a shelf moves from the second to the first), `commits`
-//!                             (who may commit a record under which name, as the gate
-//!                             checks it: `.whyshelf/commits.toml`) and `project`
-//!                             (a section for a project's own guide for contributors); it
-//!                             reads nothing of the project and writes nothing
+//!                             `guide --help` and the `topics` of the answer list the topics,
+//!                             in that order, each with what it is; the default is `start`;
+//!                             it reads nothing of the project and writes nothing
 //! ```
 //!
 //! `--help` lists the commands in five groups, in the order of the work: start

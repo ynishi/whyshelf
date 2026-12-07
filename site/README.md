@@ -34,4 +34,4 @@ The repository owner sets this up once:
 2. In the `github-pages` environment, add required reviewers, and limit deployment branches to `main`.
 3. To make the `site` job a required check, add it to the ruleset of `main`.
 
-To publish, run the `pages` workflow from the Actions tab.
+To publish, run the `pages` workflow from the Actions tab. Publish after a release that has the commands the pages say: a page can name a command that only the next release has.

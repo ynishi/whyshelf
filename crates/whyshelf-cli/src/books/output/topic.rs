@@ -11,6 +11,8 @@ pub enum GuideTopic {
     /// Start a project, check it and approve its first documents.
     #[default]
     Start,
+    /// Bring a project that already exists onto a shelf.
+    Adopt,
     /// Write a document, link it, check it and approve it.
     Write,
     /// Before a change: what it reaches, and whether it stays inside.
@@ -81,6 +83,8 @@ guide_commands! {
     Get,
     /// `new <book> --title <title>`.
     NewTitle,
+    /// `new --from <file>`.
+    NewFrom,
     /// `judge approve <doc> --reason ...`.
     Approve,
     /// `judge approve --pending <doc> --reason ...`.
@@ -103,6 +107,8 @@ guide_commands! {
     Moves,
     /// `judge moved <file> <new name> --reason ...`.
     Moved,
+    /// `judge exempt <doc> --from book.link --reason ...`.
+    Exempt,
     /// `judge approve <doc> --until <time> --reason ...`.
     ApproveUntil,
     /// `judge approve --stale --reason ...`.

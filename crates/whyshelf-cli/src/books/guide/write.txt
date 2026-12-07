@@ -1,9 +1,12 @@
 WRITE A DOCUMENT
 
 1. Write one new document, valid for its book, at <book dir>/<key>.md; give
-   its links and fields as `<entry>=<value>` (a link takes keys):
+   its links and fields as `<entry>=<value>` (a link to a book takes keys):
 
      {{new}}
+
+   A link to artifacts takes the names of the files or tests, as its space
+   writes them, such as `tests=tests/notes.rs`.
 
    `new` never writes over a file. A document edited by hand is put back in
    the one form by `fmt`.

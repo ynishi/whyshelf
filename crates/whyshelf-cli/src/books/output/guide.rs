@@ -9,20 +9,16 @@
 //! ([`next::guide_command`]),
 //! the one that makes the commands `stale` gives, with a word in `<...>` for what a
 //! person names. A mark that is no command fails the answer, and a test renders
-//! every topic. The mark `{{verification-tests}}` is the links of a verification to
-//! tests as the templates of `init` declare them
-//! ([`VERIFICATION_TESTS`]), put in as they are.
+//! every topic. Two kinds of mark are no command, and are put in as they are:
 //!
-//! | topic | what it is |
-//! |---|---|
-//! | `start` | a project from nothing: a template, `check`, `map`, the first approval, and the list of topics |
-//! | `write` | a document: `new`, its links, `check`, and its approval |
-//! | `before-change` | what a change will reach, and whether it stays inside the documents it is meant for |
-//! | `after-change` | what `stale` lists, what each command of `next` does (`steps`), and what it costs later |
-//! | `wide` | a change that makes many approvals stale: units of work, and approving again |
-//! | `tests` | naming tests by function under `cases` and files under `tests`, and moving a shelf from the second to the first |
-//! | `commits` | who may commit a record under which name (`.whyshelf/commits.toml`), as the gate checks it |
-//! | `project` | a short section a project puts in its own guide for contributors |
+//! - a text of a file ([`TEXTS`]): the links of a verification to tests as the
+//!   templates of `init` declare them ([`VERIFICATION_TESTS`]), and the examples of
+//!   the topic `adopt` (the declaration and the lines), which a test also reads;
+//! - `{{topics}}`, the list of the topics, each with the command that opens it and
+//!   what it is, made from [`GuideTopic`] in its order.
+//!
+//! The topics, their order and what each is are those of [`GuideTopic`]; `guide
+//! --help` and the `topics` of an answer list them.
 
 use clap::ValueEnum;
 use schemars::JsonSchema;
@@ -37,6 +33,7 @@ use super::topic::{GuideCommand, GuideTopic};
 fn source(topic: GuideTopic) -> &'static str {
     match topic {
         GuideTopic::Start => include_str!("../guide/start.txt"),
+        GuideTopic::Adopt => include_str!("../guide/adopt.txt"),
         GuideTopic::Write => include_str!("../guide/write.txt"),
         GuideTopic::BeforeChange => include_str!("../guide/before-change.txt"),
         GuideTopic::AfterChange => include_str!("../guide/after-change.txt"),
@@ -58,6 +55,8 @@ fn mark(command: GuideCommand) -> String {
         GuideCommand::Trace => "trace",
         GuideCommand::Get => "get",
         GuideCommand::NewTitle => "new",
+        GuideCommand::NewFrom => "new-from",
+        GuideCommand::Exempt => "exempt",
         GuideCommand::Approve => "approve",
         GuideCommand::ApprovePending => "approve-pending",
         GuideCommand::Reach => "reach",
@@ -84,18 +83,31 @@ fn mark(command: GuideCommand) -> String {
 enum Mark {
     /// A command.
     Command(GuideCommand),
-    /// The links of a verification to tests, as the templates declare them.
-    VerificationTests,
+    /// A text of a file, put in as it is.
+    Text(&'static str),
+    /// The list of the topics, each with its command and what it is.
+    Topics,
 }
 
-/// The mark of [`Mark::VerificationTests`].
-const VERIFICATION_TESTS_MARK: &str = "verification-tests";
+/// The marks that are a text put in as it is, each with its name: the one table of
+/// them, which [`Mark::read`] reads.
+const TEXTS: [(&str, &str); 3] = [
+    ("verification-tests", VERIFICATION_TESTS),
+    ("adopt-books", include_str!("../guide/adopt-books.toml")),
+    ("adopt-lines", include_str!("../guide/adopt-lines.jsonl")),
+];
+
+/// The mark of [`Mark::Topics`].
+const TOPICS_MARK: &str = "topics";
 
 impl Mark {
     /// The mark `text` is, or none.
     fn read(text: &str) -> Option<Self> {
-        if text == VERIFICATION_TESTS_MARK {
-            return Some(Self::VerificationTests);
+        if text == TOPICS_MARK {
+            return Some(Self::Topics);
+        }
+        if let Some((_, put)) = TEXTS.iter().find(|(name, _)| *name == text) {
+            return Some(Self::Text(put));
         }
         GuideCommand::all()
             .into_iter()
@@ -113,7 +125,7 @@ pub enum GuideError {
         /// The topic.
         topic: String,
     },
-    /// A mark that is no command.
+    /// A mark that is none of the guide's marks (a command, a text or the topics).
     UnknownMark {
         /// The topic.
         topic: String,
@@ -133,7 +145,7 @@ impl std::fmt::Display for GuideError {
             }
             Self::UnknownMark { topic, mark } => write!(
                 f,
-                "the guide's topic {topic} has the mark {mark}, which is no command"
+                "the guide's topic {topic} has the mark {mark}, which the guide does not know"
             ),
         }
     }
@@ -165,6 +177,16 @@ pub struct GuideOut {
     pub commands: Vec<String>,
 }
 
+/// The command `command` as the builder of its verb writes it, which is also one of
+/// the `commands` of the answer (each once, in the order they first come).
+fn give(command: &GuideCommand, program: &str, commands: &mut Vec<String>) -> String {
+    let line = next::guide_command(command, program);
+    if !commands.contains(&line) {
+        commands.push(line.clone());
+    }
+    line
+}
+
 /// The answer of `guide` for `topic`. `root` is the `--root` the run had, which each
 /// command carries; one that is no UTF-8 text is left out of them, since the guide
 /// is the same for every project.
@@ -182,13 +204,19 @@ pub fn guide(topic: GuideTopic, root: NextRoot<'_>) -> Result<GuideOut, GuideErr
         let mark = &after[..end];
         match Mark::read(mark) {
             Some(Mark::Command(command)) => {
-                let line = next::guide_command(&command, &program);
-                text.push_str(&line);
-                if !commands.contains(&line) {
-                    commands.push(line);
-                }
+                text.push_str(&give(&command, &program, &mut commands));
             }
-            Some(Mark::VerificationTests) => text.push_str(VERIFICATION_TESTS),
+            Some(Mark::Text(put)) => text.push_str(put),
+            Some(Mark::Topics) => {
+                let list: Vec<String> = GuideTopic::value_variants()
+                    .iter()
+                    .map(|topic| {
+                        let line = give(&GuideCommand::Guide(*topic), &program, &mut commands);
+                        format!("  {line}\n      {}", topic.about())
+                    })
+                    .collect();
+                text.push_str(&list.join("\n"));
+            }
             None => {
                 return Err(GuideError::UnknownMark {
                     topic: topic.name(),
@@ -231,6 +259,14 @@ mod tests {
                 assert!(answer.text.contains(line.as_str()), "{line}");
             }
         }
+        // The start lists every topic: its command, then what it is, as the enum says.
+        let start = guide(GuideTopic::Start, NextRoot::Current).unwrap();
+        for topic in GuideTopic::value_variants() {
+            let command = format!("whyshelf guide {}", topic.name());
+            let item = format!("  {command}\n      {}", topic.about());
+            assert!(start.text.contains(&item), "{item}: {}", start.text);
+            assert!(start.commands.contains(&command), "{command}");
+        }
     }
 
     #[test]
@@ -271,10 +307,22 @@ mod tests {
                 "{command:?}"
             );
         }
-        assert!(matches!(
-            Mark::read(VERIFICATION_TESTS_MARK),
-            Some(Mark::VerificationTests)
-        ));
+        // Each text of a file is read as itself, and no command has its name.
+        let commands: Vec<String> = GuideCommand::all().into_iter().map(mark).collect();
+        for (name, put) in TEXTS {
+            assert!(
+                matches!(Mark::read(name), Some(Mark::Text(read)) if read == put),
+                "{name}"
+            );
+            assert!(!put.is_empty(), "{name}");
+            assert!(!commands.contains(&name.to_owned()), "{name}");
+        }
+        let names: std::collections::BTreeSet<&str> = TEXTS.iter().map(|(name, _)| *name).collect();
+        assert_eq!(names.len(), TEXTS.len());
+        // The list of the topics is read as itself too, and is no command's mark.
+        assert!(matches!(Mark::read(TOPICS_MARK), Some(Mark::Topics)));
+        assert!(!commands.contains(&TOPICS_MARK.to_owned()));
+        assert!(!names.contains(TOPICS_MARK));
         assert!(Mark::read("no-such-command").is_none());
     }
 

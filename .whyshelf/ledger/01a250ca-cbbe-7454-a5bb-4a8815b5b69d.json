@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796651790747,
+  "expires": null,
+  "frame": [],
+  "id": "01a250ca-cbbe-7454-a5bb-4a8815b5b69d",
+  "kind": "decision",
+  "reason": "For #264: the topic adopt of the guide says how a project that already exists gets onto a shelf, from a declaration of two books and lines of new --from that a test runs. Read against the code by an independent design review (no anti-pattern at its fifth version) and a code review that passed at the fourth version of the patch, and these documents were read sentence by sentence against the code by the same reviewer. Format, clippy, the docs and every test passed on the change in one run before main at the 0.4.0 release was taken in, and the docs and the site's gate pass on the tree with it. Tried twice on small projects of three forms by agents given only the public material.",
+  "revision": "d71b1f38889b003ab166f9807ba16bdc4a00825f",
+  "seen": "sha256:4a7a8de626e36d1f9852b8989884444a94341e3efaedaf0705cab9fb86f44d95",
+  "seen_address": "2530e864b278a9444f587682c0b34f6bc3feefbb",
+  "subject": "01a24f15-f7cc-703b-9fef-54b6c9466386",
+  "v": 1,
+  "verb": "approve"
+}

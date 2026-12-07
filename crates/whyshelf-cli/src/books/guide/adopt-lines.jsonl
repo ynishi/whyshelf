@@ -1,0 +1,3 @@
+{"book": "requirement", "as": "ids", "entries": {"title": "A new task takes the next id", "spec": ["docs/spec.md"]}, "body": "In docs/spec.md, under the heading Task ids."}
+{"book": "requirement", "as": "again", "entries": {"title": "Completing a completed task succeeds", "source": "CHANGELOG.md, 0.2.0"}, "body": "No record says why."}
+{"book": "verification", "entries": {"title": "Ids are sequential", "checks": [{"as": "ids"}], "cases": ["tests/test_store.py::test_add_assigns_next_id"]}, "body": "One test checks the first requirement."}

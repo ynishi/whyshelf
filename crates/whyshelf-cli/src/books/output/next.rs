@@ -52,6 +52,13 @@ const WHY_SAME_THING: &str = "<why it is the same thing>";
 const WHY_HOLDS: &str = "<why it holds>";
 /// What a person writes in place of the reason several approvals hold.
 const WHY_THEY_HOLD: &str = "<why they hold>";
+/// What a person writes in place of the reason a document stays unreached.
+const WHY_EXEMPT: &str = "<why it stays unreached>";
+/// What a person writes in place of the covering link, in the guide: the book that
+/// declares it and its name. It is no word in `<...>`, since the parser of `--from`
+/// reads names of lowercase letters, digits, `-` and `_` only, and the test that
+/// parses every command of the guide would refuse one.
+const BOOK_LINK: &str = "book.link";
 /// What a person writes in place of the time an approval lapses.
 const UNTIL: &str = "<time>";
 /// What a person writes in place of a name that has not approved the document.
@@ -136,6 +143,8 @@ pub(super) fn program() -> String {
 const SAME: [&str; 2] = ["judge", "same"];
 /// The path of `judge approve`.
 const APPROVE: [&str; 2] = ["judge", "approve"];
+/// The path of `judge exempt`.
+const EXEMPT: [&str; 2] = ["judge", "exempt"];
 /// The path of `judge moved`.
 const MOVED: [&str; 2] = ["judge", "moved"];
 
@@ -406,6 +415,19 @@ pub(super) fn guide_command(command: &GuideCommand, program: &str) -> String {
         GuideCommand::Trace => doc_command(program, &["trace"], &doc),
         GuideCommand::Get => doc_command(program, &["get"], &doc),
         GuideCommand::NewTitle => new_title_command(program, &shell_word(BOOK), &shell_word(TITLE)),
+        GuideCommand::NewFrom => format!(
+            "{program} {} {} {file}",
+            word(&["new"], None),
+            word(&["new"], Some("from"))
+        ),
+        GuideCommand::Exempt => format!(
+            "{program} {} {doc} {} {} {} {}",
+            word(&EXEMPT, None),
+            word(&EXEMPT, Some("from")),
+            shell_word(BOOK_LINK),
+            word(&EXEMPT, Some("reason")),
+            shell_word(WHY_EXEMPT)
+        ),
         GuideCommand::Approve => approve_command(program, &doc),
         GuideCommand::ApprovePending => {
             approve_pending_command(program, &doc, &shell_word(WHY_THEY_HOLD))

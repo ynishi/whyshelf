@@ -17,6 +17,8 @@ Nothing about freshness is stored; it is derived again each time.
 cargo install --path crates/whyshelf-cli   # from a checkout: installs the `whyshelf` command
 ```
 
+A project that already exists, with a spec, written rules or tests, starts here: `whyshelf guide adopt | jq -r .text` says how to bring what holds today onto a shelf, without editing the files of the project. The steps below are for a new project.
+
 In the root of a project:
 
 ```sh
