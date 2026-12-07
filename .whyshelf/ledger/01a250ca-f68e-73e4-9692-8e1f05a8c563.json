@@ -1,0 +1,57 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::init::VERIFICATION_TESTS",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796651801667,
+  "expires": null,
+  "frame": [
+    {
+      "address": "676b8b843713deb9450ec26c48c804c3f5d3daa5",
+      "hash": "sha256:078906ea081b3d18518cff383be7355711dde12559591737e0c89726bb03fbd6",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "49"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a24b20-2321-7232-8a02-5c1d2e3f4a02"
+    }
+  ],
+  "id": "01a250ca-f68e-73e4-9692-8e1f05a8c563",
+  "kind": "decision",
+  "reason": "For #264: what these approvals pin changed only by that change. The guide gained the topic adopt, the commands new --from and judge exempt, and marks for a text kept in a file of its own and for the list of topics (guide.rs, topic.rs); the topic start takes its list from the topics, the topic tests says how a test of js-test and of py-test is named, and the topic write says what a link to artifacts takes. DEC-121 and V-155 were corrected to say what a mark may put in, and V-157 stands on DEC-121. The code review read each of these, and every test passed on them in the one run before main at the 0.4.0 release was taken in; what each document says still holds.",
+  "revision": "d71b1f38889b003ab166f9807ba16bdc4a00825f",
+  "seen": "sha256:6506a4a5994f572c69d2f5653f0d378c155da5d64e0efe721888631e01293f95",
+  "seen_address": "55692a6b8344991f6f35c1a3c316727615e7d788",
+  "subject": "01a24b20-2322-7232-8a03-5c1d2e3f4a03",
+  "v": 1,
+  "verb": "approve"
+}

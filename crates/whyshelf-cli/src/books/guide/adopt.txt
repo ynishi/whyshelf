@@ -1,0 +1,111 @@
+ADOPT IN A PROJECT THAT EXISTS
+
+Bring onto a shelf what holds in the project today, and nothing else.
+Bringing it in approves nothing: every document starts pending. A release, a
+merge or the conclusion of an agent is no approval. A person reads the
+documents and approves them (step 5).
+
+1. Decide what a requirement is. There are two cases.
+
+   (a) A spec says it, in a file that other tools read too. Do not edit that
+       file. Write one requirement for each requirement of the spec, and
+       name the file in its link `spec`. Give the document a title and say
+       where in the file the requirement is. Do not copy the spec into it.
+       A limit: when one file holds many requirements, any edit of the file
+       makes every requirement that names it stale together, and whyshelf
+       does not say which requirement the edit changed.
+
+   (b) The rules are spread over a README, a changelog, notes on the design,
+       tags, merged pull requests and issues. Write one requirement for each
+       rule that holds today. A commit or a pull request is evidence, not a
+       document: say in the field `source` where you read the rule. If
+       nothing says why the rule holds, do not make up a reason. Write in
+       the body that no record says why.
+
+2. Write the declaration to .whyshelf/books.toml. It declares two books, the
+   requirements and the verifications that check them, and who may exempt a
+   gap:
+
+{{adopt-books}}
+
+   Then change it to fit the project:
+
+   - Put in `members` the names of the people who decide: the name each
+     one gives by `--actor`, WHYSHELF_ACTOR or Git's user name. The rule
+     limits exemptions only. Anyone can write an approval under any name.
+   - `cover = "warn"` lists each requirement no verification reaches, and
+     each test no verification names. `"error"` fails `check` on them: set
+     it once the gaps are closed. Until then they stay in the list.
+   - The preset of `cases` and the glob of its cover go together: change
+     both for your language, as the comments say. `js-test` lists no tests,
+     so it has no cover.
+   - A book of findings and a book of decisions come later, when you learn
+     why a rule holds. Add them then.
+   - Do not run `check` yet: a book whose directory is not there fails it.
+
+3. Write every document in one run, from a file of JSON lines, one document
+   on each line. `as` names a document for the lines that link to it, and is
+   not written to the file. If one line is refused, nothing is written. The
+   file is no document: delete it once the documents are made, or give the
+   lines on the standard input with `-`:
+
+     {{new-from}}
+
+   The first line below is case (a), the second case (b), and the third a
+   verification that names one test. The second requirement has none yet:
+
+{{adopt-lines}}
+
+4. Check what you wrote, see that every document is pending, and see the
+   books and their links:
+
+     {{check}}
+     {{status}}
+     {{map}}
+
+   `check` exits 0. Its warnings are what is left to do: a requirement no
+   verification reaches is a rule with no test. If you edit a document by
+   hand, `fmt` puts it back in the one form.
+
+5. Read the documents, then approve them, upstream first, with a reason:
+
+     {{approve-pending}}
+
+6. A gap can stay in two ways. Leave the cover at "warn", and the gap stays
+   in the list. Or a person exempts it: a decision with a reason, which
+   `judge withdraw` takes back.
+
+     {{exempt}}
+
+   For `book.link`, write the book that declares the link and the link's
+   name: `verification.checks` for a requirement. For a test no verification
+   names, give `--artifact <test>` in place of the document, with
+   `verification.cases`.
+
+   The declaration above lets only the group `maintainers` exempt. If an
+   exemption is refused, look for your name in `members`. The rule reads the
+   name as it is given, and proves nothing about who wrote it. To tie a name
+   to who committed:
+
+     {{guide-commits}}
+
+7. From now on, a build or a pull request fails on what no longer holds:
+
+     {{stale-exit-code}}
+     {{gate}}
+
+   Three topics go on from here: after a change, naming tests, and a section
+   for your project's own guide for contributors:
+
+     {{guide-after-change}}
+     {{guide-tests}}
+     {{guide-project}}
+
+What to know:
+
+- The limit of case (a), in step 1, lasts until a document can name a part
+  of a file. Do not copy the file to get around it.
+- `stale` exits 0 whether or not something is stale. Give it `--exit-code`
+  to exit 1.
+- A decision, an approval or an exemption carries the name given by
+  `--actor`, else WHYSHELF_ACTOR, else Git's user name.

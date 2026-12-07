@@ -1,0 +1,65 @@
+[[book]]
+name = "verification"
+dir = "books/verification"
+key = { prefix = "V" }
+description = "the tests that show a requirement holds"
+
+[[book.field]]
+name = "title"
+type = "line"
+required = true
+
+[[book.link]]
+name = "checks"
+target = "requirement"
+means = "depends"
+count = "at-least-one"
+# Lists each requirement no verification reaches; "error" fails `check`.
+cover = "warn"
+
+[[book.link]]
+name = "cases"
+target = "artifact"
+preset = "py-test"
+cover = { strength = "warn", include = ["tests/**/*.py"] }
+# Rust: preset = "test" with include = ["**/*.rs"] (or the directories of
+# your tests). JavaScript or TypeScript: preset = "js-test", and no cover
+# (its tests are not listed).
+
+# [book.decide]: who may exempt from a link of this book (`checks`,
+# `cases`); keep it in verification. It limits exemptions only: anyone
+# may approve.
+[book.decide]
+exempt = ["maintainers"]
+
+[[book]]
+name = "requirement"
+dir = "books/requirement"
+key = { prefix = "REQ" }
+description = "what holds today, and where it is written"
+
+[[book.field]]
+name = "title"
+type = "line"
+required = true
+
+[[book.field]]
+name = "source"
+type = "text"
+
+[[book.link]]
+name = "spec"
+target = "artifact"
+preset = "file"
+count = "optional"
+
+# [decide]: for the records of no book (a move, say). Needed once any
+# book has a rule, as verification does.
+[decide]
+exempt = ["maintainers"]
+
+[[group]]
+name = "maintainers"
+# The names of the people who decide, as each gives it (`--actor`,
+# WHYSHELF_ACTOR or Git's user name); nothing proves who wrote a name.
+members = ["ana"]
