@@ -1,0 +1,58 @@
+---
+title: Supported languages
+weight: 5
+---
+
+This page says what a document can stand on in each language, and what to do when your language is missing.
+
+A document stands on *artifacts*: things of the project outside the documents, such as a test or a file. It names each artifact in a *space*, a kind of name that whyshelf knows how to read. An *approval* is a record that a person read a document and decided it holds. When an artifact changes, each document with a `depends` link to it goes stale: its approval no longer holds.
+
+## Spaces by language
+
+whyshelf reads the tests from the source and runs no program. It reads Rust items from the docs that `cargo doc` builds: build them before you check.
+
+| What you name | Space | A name | What makes the document stale |
+|---|---|---|---|
+| A public Rust item | `rust-item` | `notes::Store::save` | With the preset `rustdoc-promise`, an edit of its declaration or its docs. With the preset `rustdoc`, its presence alone counts. |
+| A Rust test | `rust-test` | `tests/notes.rs::saves_whole` | An edit of that test, of the items beside it in its test part, or of a test-only module or included file it uses. An edit of the code under test does not count. |
+| A Rust doc test | `rust-test` | `src/lib.rs::Notes::save#1` | An edit of its code or of its info string. The prose around it does not count. |
+| A JavaScript or TypeScript test | `js-test` | `tests/cart.test.ts::Cart::adds an item` | An edit of that test, or of what runs with it: the hooks and helpers of its file, the files of the test side it loads (by their name or directory, such as `test-utils.ts` or `__mocks__/`), and the manual mocks of what it mocks. Another test of the file does not count. |
+| A Python test | `py-test` | `tests/test_cart.py::TestCart::test_adds` | An edit of that test, or of what runs with it: the context of its file and its classes, the classes of the project its class builds on, the fixtures it asks for wherever pytest finds them (such as a `conftest.py` in a directory that holds it), and the test modules it imports. Its docstring and the other tests of the file do not count. |
+
+A *book* is one kind of document that a project declares, such as a verification. In `.whyshelf/books.toml`, a link to tests takes the *preset* of its space, a short name for the usual settings of a link: `test` for Rust tests, `js-test`, and `py-test`. In the templates `sample`, `qa-first`, and `experiment`, the book `verification` names tests under its link `cases`.
+
+Each space has a page in the reference with its rules and its known limits: `whyshelf_infra::shelf::artifact::rust_item`, `rust_test`, `js_test` and `py_test`. The manual's section [Links to artifacts]({{< reference-url >}}#links-to-artifacts-things-outside-the-documents) points to them.
+
+## Any language: name the whole file
+
+The space `file` names a file of the project by its path, and compares the file whole. A test in a language with no space of its own can therefore stand only as a file today.
+
+The cost: any edit of the file's code makes stale every document that names the file, whatever test in it the document stands on.
+
+The templates `sample`, `qa-first` and `experiment` give the book `verification` a link `tests` for such files. A verification names the file under `tests`:
+
+```yaml
+tests: ["spec/cart_spec.rb"]
+```
+
+The link `tests` compares the lines of the file with their white space collapsed, and leaves out blank lines and the lines that start with a prefix of its `ignore`. In `.whyshelf/books.toml`, set `ignore` on the link `tests` of the book `verification` to the line comment of your language, such as `ignore = ["#"]` for Ruby. It holds for every file the link names: in Rust, `#` would also drop attributes. Run `whyshelf guide tests | jq -r .text` to read how a verification names its tests.
+
+## Known limits of the space `py-test`
+
+The space `py-test` has these known limits. Each has an open issue, and the [changelog](https://github.com/ynishi/whyshelf/blob/main/CHANGELOG.md) says which release holds a fix.
+
+- A base class of the project that a test file imports under a name that starts with `Test`, such as `TestBase`, keeps whyshelf from listing the file whole ([#280](https://github.com/ynishi/whyshelf/issues/280)).
+- A class whose name starts with `Test`, that defines `__init__`, and whose bases reach a `unittest` test case, reads as no test class, though pytest runs its tests ([#288](https://github.com/ynishi/whyshelf/issues/288)).
+- A class that takes all its tests from its bases and defines none of its own reads as no test class, though pytest runs them ([#289](https://github.com/ynishi/whyshelf/issues/289)).
+- `__test__ = False` on a base class does not reach the classes that inherit from it, so a document can pin a test that pytest never runs ([#290](https://github.com/ynishi/whyshelf/issues/290)).
+
+## A language you need is missing
+
+Open an issue with the form *A language for tests*, from the [new issue page](https://github.com/ynishi/whyshelf/issues/new/choose) of the repository. The form asks for the language and its test runner, how a test file looks, how it loads other files, where fixtures and helpers live, and what your project does today. Until a space for your language exists, name its test files whole under `tests`, as the preceding section shows.
+
+Two open issues ask for spaces that reach past tests:
+
+- named items of source files, such as a function or a type, in Rust (private ones too) and in other languages, read from the source without a build ([#251](https://github.com/ynishi/whyshelf/issues/251));
+- named parts of data files, such as a key or a table, not the whole file ([#298](https://github.com/ynishi/whyshelf/issues/298)).
+
+The [roadmap](../roadmap) says where they stand.

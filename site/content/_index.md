@@ -40,7 +40,7 @@ Declare the kinds of document your project keeps. whyshelf checks them, links th
   >}}
   {{< hextra/feature-card
     title="Links to what they stand on"
-    subtitle="Documents link to each other, and to files, public Rust items and test functions. When the target of a `depends` link changes, the document goes stale: its approval no longer holds. An `informs` link does not."
+    subtitle="Documents link to each other, and to public Rust items, tests in Rust, JavaScript, TypeScript and Python, Rust doc tests, and any file. When the target of a `depends` link changes, the document goes stale: its approval no longer holds. An `informs` link does not."
   >}}
   {{< hextra/feature-card
     title="Approvals that pin"
@@ -91,13 +91,6 @@ Run this on pull requests and on the main branch:
 whyshelf gate --since "$(git merge-base origin/main HEAD)"
 ```
 
-On GitHub, the step `ynishi/whyshelf@v<version>` runs it on every pull request and writes the answer in words to the job summary.
+On GitHub, the step `ynishi/whyshelf@v<version>` runs it on every pull request and writes the answer in words to the job summary. Give the step the input `version`, the version of `whyshelf-cli` it installs (needed unless `install: none`).
 
-It fails in any of these cases:
-
-- whyshelf cannot use the declaration.
-- A cover has a gap that you configured as an error.
-- A file is not in the form that `whyshelf fmt` writes.
-- An approval no longer holds.
-- The change deletes or rewrites a record of the ledger.
-- The change reaches a document outside the documents it names.
+The gate fails when any of its parts fails. For example, it fails for an approval that no longer holds, a file not in the form that `whyshelf fmt` writes, a link to no document, or a change that deletes or rewrites a record of the ledger. The README's section [In CI](https://github.com/ynishi/whyshelf#in-ci) lists every case, and the page [Ways past the gate](docs/gate) lists each known way a change could pass.
