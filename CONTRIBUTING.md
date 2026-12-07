@@ -34,6 +34,17 @@ make possible, written apart from the means its text proposes (DEC-87).
 | `refactor`    | behaviour unchanged                                  |
 | `chore`       | production code untouched — CI, tests, tooling, docs |
 
+### Milestones
+
+A release is planned as a milestone named `v<version>`, and the milestone is the
+list of the work of that release. The Roadmap page of the site gives the
+direction of each release and links its milestone.
+
+An issue goes on a milestone only when all of it is in that release. When only a
+part is, split that part into an issue of its own first, and keep the original as
+the umbrella, off the milestone (PUBLIC_DEVELOPMENT.md, "Role of each public
+artifact"). A fix of a defect may join any milestone.
+
 ### A way past the gate
 
 A change that could pass `whyshelf gate` while an approval no longer holds is
