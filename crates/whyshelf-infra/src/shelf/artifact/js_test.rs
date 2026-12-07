@@ -301,10 +301,18 @@
 //!   `import '<s>'`, `export … from '<s>'`, `require('<s>')`, `import('<s>')`),
 //!   read in the text of its call and in the context held. A specifier that does not
 //!   start with `./` or `../` names a package: outside the project, nothing of it is
-//!   held. A relative one is looked for as written, then with each ending of
-//!   [`EXTENSIONS`] added in that order, then with `/index` and each of them; the
-//!   first file there is the one it loads. When the file found is of the test side, it
-//!   is held:
+//!   held. A relative one is looked for as written; then, when it ends in a
+//!   JavaScript ending, under each TypeScript ending a runner may load in its place,
+//!   in this order: `.ts` and `.tsx` for `.js`, `.tsx` and `.ts` for `.jsx`, `.mts`
+//!   for `.mjs`, `.cts` for `.cjs` (an ending in capitals, or a name that is an ending
+//!   alone, has none). These substitutes are looked for whether or not the path as
+//!   written holds a file, and every file there of them and of the path as written is
+//!   one it loads: which of them runs is for the configuration of the runner to
+//!   choose, and that is not read. A declaration file (`.d.ts`) is no substitute, and is found
+//!   only where the specifier names it so (`./x.d.js` finds `x.d.ts`). When none of
+//!   them holds a file, it is looked for with each ending of [`EXTENSIONS`] added in
+//!   that order, then with `/index` and each of them; the first file there is the one
+//!   it loads. When a file found is of the test side, it is held:
 //!   - a file of one of [`EXTENSIONS`] by its context (every token but its test calls
 //!     and its `describe` calls), and what that loads in turn, each file once;
 //!   - any other file (`.json`, `.svg`, …) by the sha256 of its bytes;
@@ -364,9 +372,10 @@
 //!
 //! There is no address: the text is made, not stored, so nothing is read back. Each
 //! file is read up to [`MAX_FILE_BYTES`] and lexed to [`MAX_DEPTH`] (reading the
-//! file, above). The walk of what one test holds asks for at most 128 other files,
-//! and uses at most 16 MiB of them; a file another test's walk read before is
-//! counted again, so what one test holds does not depend on what else is asked.
+//! file, above). The walk of what one test holds asks for at most 128 paths, a path
+//! that holds no file counted, and uses at most 16 MiB of the files there; a file
+//! another test's walk read before is counted again, so what one test holds does not
+//! depend on what else is asked.
 //!
 //! # What it costs
 //!
@@ -435,10 +444,18 @@
 //! - The test side is a rule of names: a helper of the tests under no such name is
 //!   not held, and code tried that is under one is held.
 //! - No setting of a runner is read: the `setupFiles`, `setupFilesAfterEach` and
-//!   `globalSetup` of Jest or Vitest, the `paths` of `tsconfig.json`. A specifier is
-//!   looked for by the order above alone, so TypeScript's own rule that `./a.js`
-//!   loads `a.ts` is not followed: such a specifier finds no file, and is held by its
-//!   absence when its path is of the test side.
+//!   `globalSetup` of Jest or Vitest. A helper imported through an alias of the
+//!   compiler or of the runner (the `paths` or `baseUrl` of `tsconfig.json`,
+//!   Vitest's `resolve.alias`, Jest's `moduleNameMapper`) is read as a package, and
+//!   not held (#308).
+//! - A specifier with a JavaScript ending asks for its TypeScript substitutes too,
+//!   also when its file is there: one that ends in `.js` or `.jsx` uses three paths
+//!   of the bound of the walk, and one in `.mjs` or `.cjs` two, where it used one.
+//!   One whose file is not there but a substitute is uses three or two where it used
+//!   seventeen; one that finds none of them uses two or one more than before.
+//! - Where the path as written holds no file and a substitute is found, the path as
+//!   written with an ending added (a file named with both endings, `h.js.ts`) is not
+//!   looked for.
 //! - A package, the files of `node_modules`, and the manual mocks of a package are
 //!   not held. Nor is anything a relative specifier names that leaves the root of the
 //!   project or names no path of it: it is not read. A module loaded by another call
@@ -4127,6 +4144,16 @@ test('a \\ b', () => {});
             Expected::Text("it ( \"reads\" , ( ) => { } )"),
         ),
         (
+            1,
+            "web/esm.test.ts::sums",
+            Expected::Text("it ( \"sums\" , ( ) => { total ( 1 ) ; } )"),
+        ),
+        (
+            1,
+            "web/both.test.ts::both",
+            Expected::Text("it ( \"both\" , ( ) => { } )"),
+        ),
+        (
             2,
             "tests/basket.test.ts::basket::adds an item",
             Expected::Text(concat!(
@@ -4331,6 +4358,38 @@ test('a \\ b', () => {});
                 after: "\n",
             },
         ),
+        // A helper imported by a JavaScript ending, whose file has the TypeScript
+        // ending: held from that file.
+        (
+            2,
+            "web/esm.test.ts::sums",
+            Expected::Text(concat!(
+                "#@ 15 40 web/esm.test.ts\n",
+                "it ( \"sums\" , ( ) => { total ( 1 ) ; } )",
+                "#@ 15 41 web/esm.test.ts\n",
+                "import { total } from \"./test-utils.js\" ;",
+                "#@ 17 42 web/test-utils.ts\n",
+                "export const total = ( n : number ) => n ;",
+            )),
+        ),
+        // The file as written and both its TypeScript substitutes, all there: each
+        // held, in the order of their paths.
+        (
+            2,
+            "web/both.test.ts::both",
+            Expected::Text(concat!(
+                "#@ 16 26 web/both.test.ts\n",
+                "it ( \"both\" , ( ) => { } )",
+                "#@ 16 25 web/both.test.ts\n",
+                "import \"./testing/h.js\" ;",
+                "#@ 16 22 web/testing/h.js\n",
+                "module . exports = 1 ;",
+                "#@ 16 20 web/testing/h.ts\n",
+                "export const h = 1 ;",
+                "#@ 17 20 web/testing/h.tsx\n",
+                "export const h = 2 ;",
+            )),
+        ),
     ];
 
     /// What each fixture is extracted as under `version`, against the rows of
@@ -4387,7 +4446,9 @@ test('a \\ b', () => {});
     /// what runs with a test: the hooks of the file and of a `describe` on its way,
     /// two `describe`s of one title, a constant of the file, a module of the test
     /// side, a package and a module tried, a manual mock, a path that holds no file,
-    /// and a file that holds no context of its own. Each fixture is the name asked.
+    /// a file that holds no context of its own, a helper imported by a JavaScript
+    /// ending held from its TypeScript file, and a file as written held with its
+    /// substitutes. Each fixture is the name asked.
     /// Each is checked under the current version and under version 1, which the space
     /// keeps.
     #[tokio::test]
@@ -4431,7 +4492,24 @@ test('a \\ b', () => {});
             "web/cart.test.ts::adds",
             "web/load.test.ts::loads",
             "web/data.test.ts::reads",
+            "web/esm.test.ts::sums",
+            "web/both.test.ts::both",
         ];
+        write(
+            r,
+            "web/esm.test.ts",
+            "import { total } from \"./test-utils.js\";\nit(\"sums\", () => { total(1); });\n",
+        )
+        .await;
+        write(
+            r,
+            "web/both.test.ts",
+            "import \"./testing/h.js\";\nit(\"both\", () => {});\n",
+        )
+        .await;
+        write(r, "web/testing/h.js", "module.exports = 1;\n").await;
+        write(r, "web/testing/h.ts", "export const h = 1;\n").await;
+        write(r, "web/testing/h.tsx", "export const h = 2;\n").await;
         write(
             r,
             "web/data.test.ts",
@@ -5966,6 +6044,365 @@ describe("other", () => {
         assert_ne!(before[0], after[0]);
         assert_ne!(before[1], after[1]);
         assert_eq!(before[2], after[2]);
+    }
+
+    /// The places of a test that lives in `files`.
+    fn lives_in(files: &[&str]) -> Placement {
+        let mut paths = files.iter().map(|f| f.parse::<RelPath>().unwrap());
+        let first = paths.next().unwrap();
+        Placement::Only(NonEmptySet::new(first, paths))
+    }
+
+    /// Where the test `name` lives, as the project at `r` is.
+    async fn places_of(r: &Path, name: &str) -> Placement {
+        let names = BTreeSet::from([n(name)]);
+        let placed = NamePlaces::places(&JsTestSpace::new(r.to_path_buf()), Side::After, &names)
+            .await
+            .unwrap();
+        placed[&n(name)].clone()
+    }
+
+    #[tokio::test]
+    async fn a_helper_imported_with_a_javascript_ending_is_held_from_its_typescript_file() {
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        let name = "web/esm.test.ts::sums";
+        write(
+            r,
+            "web/esm.test.ts",
+            "import { total } from \"./test-utils.js\";\nit(\"sums\", () => { total(1); });\n",
+        )
+        .await;
+        write(
+            r,
+            "web/test-utils.ts",
+            "export const total = (n: number) => n;\n",
+        )
+        .await;
+        let before = text(r, name).await.unwrap();
+        // Held by its file, not by the absence of the path as written.
+        assert_eq!(
+            framed(&before),
+            [
+                f('@', "web/esm.test.ts"),
+                f('@', "web/esm.test.ts"),
+                f('@', "web/test-utils.ts"),
+            ]
+        );
+        assert_eq!(
+            frames(&before)[2].2,
+            "export const total = ( n : number ) => n ;"
+        );
+        write(
+            r,
+            "web/test-utils.ts",
+            "export const total = (n: number) => n + 1;\n",
+        )
+        .await;
+        assert_ne!(text(r, name).await.unwrap(), before);
+        assert_eq!(
+            places_of(r, name).await,
+            lives_in(&["web/esm.test.ts", "web/test-utils.ts"])
+        );
+    }
+
+    #[tokio::test]
+    async fn the_file_as_written_and_every_typescript_substitute_are_held() {
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        write(
+            r,
+            "web/one.test.ts",
+            "import \"./testing/one.js\";\nit(\"t\", () => {});\n",
+        )
+        .await;
+        write(
+            r,
+            "web/all.test.ts",
+            "import \"./testing/all.js\";\nit(\"t\", () => {});\n",
+        )
+        .await;
+        let files = [
+            "web/testing/one.js",
+            "web/testing/one.ts",
+            "web/testing/all.js",
+            "web/testing/all.ts",
+            "web/testing/all.tsx",
+        ];
+        for path in files {
+            write(r, path, "export const x = 1;\n").await;
+        }
+        // The file as written and one substitute; the file as written and both.
+        let cases: [(&str, &[&str]); 2] = [
+            ("web/one.test.ts", &files[..2]),
+            ("web/all.test.ts", &files[2..]),
+        ];
+        for (own, held) in cases {
+            let name = format!("{own}::t");
+            let before = text(r, &name).await.unwrap();
+            let mut wanted = vec![f('@', own), f('@', own)];
+            wanted.extend(held.iter().map(|path| f('@', path)));
+            assert_eq!(framed(&before), wanted, "{own}");
+            // An edit of any of them changes the text.
+            for path in held {
+                write(r, path, "export const x = 2;\n").await;
+                assert_ne!(text(r, &name).await.unwrap(), before, "{path}");
+                write(r, path, "export const x = 1;\n").await;
+            }
+            assert_eq!(text(r, &name).await.unwrap(), before);
+            let mut lives = vec![own];
+            lives.extend(held.iter().copied());
+            assert_eq!(places_of(r, &name).await, lives_in(&lives), "{own}");
+        }
+    }
+
+    #[tokio::test]
+    async fn each_javascript_ending_finds_its_typescript_files() {
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        write(
+            r,
+            "web/ends.test.ts",
+            "import \"./testing/a.jsx\";\nimport \"./testing/b.js\";\nimport \"./testing/c.mjs\";\nimport \"./testing/d.cjs\";\nimport \"./testing/e.js\";\nit(\"t\", () => {});\n",
+        )
+        .await;
+        // `.jsx`: `.tsx` and `.ts`; `.js`: `.tsx` alone; `.mjs`: `.mts`; `.cjs`:
+        // `.cts`; `.js`: `.ts` and `.tsx`. No file as written is there.
+        let held = [
+            "web/testing/a.ts",
+            "web/testing/a.tsx",
+            "web/testing/b.tsx",
+            "web/testing/c.mts",
+            "web/testing/d.cts",
+            "web/testing/e.ts",
+            "web/testing/e.tsx",
+        ];
+        for path in held {
+            write(r, path, "export const x = 1;\n").await;
+        }
+        let mut wanted = vec![f('@', "web/ends.test.ts"), f('@', "web/ends.test.ts")];
+        wanted.extend(held.iter().map(|path| f('@', path)));
+        let ends = text(r, "web/ends.test.ts::t").await.unwrap();
+        assert_eq!(framed(&ends), wanted);
+    }
+
+    #[tokio::test]
+    async fn a_typescript_substitute_comes_before_an_ending_added_to_the_path_as_written() {
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        write(
+            r,
+            "web/first.test.ts",
+            "import \"./testing/h.js\";\nit(\"t\", () => {});\n",
+        )
+        .await;
+        write(r, "web/testing/h.ts", "export const x = 1;\n").await;
+        write(r, "web/testing/h.js.ts", "export const x = 2;\n").await;
+        let held = text(r, "web/first.test.ts::t").await.unwrap();
+        assert_eq!(
+            framed(&held),
+            [
+                f('@', "web/first.test.ts"),
+                f('@', "web/first.test.ts"),
+                f('@', "web/testing/h.ts"),
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_substitute_not_of_the_test_side_is_not_held() {
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        write(
+            r,
+            "web/tried.test.ts",
+            "import \"../src/cart.js\";\nit(\"t\", () => {});\n",
+        )
+        .await;
+        write(r, "src/cart.ts", "export const add = 1;\n").await;
+        let held = text(r, "web/tried.test.ts::t").await.unwrap();
+        assert_eq!(
+            framed(&held),
+            [f('@', "web/tried.test.ts"), f('@', "web/tried.test.ts")]
+        );
+        // An edit of it changes nothing.
+        write(r, "src/cart.ts", "export const add = 2;\n").await;
+        assert_eq!(text(r, "web/tried.test.ts::t").await.unwrap(), held);
+    }
+
+    #[tokio::test]
+    async fn a_substitute_that_does_not_lex_makes_the_test_cannot_tell() {
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        // The file as written there too; the substitute alone.
+        write(
+            r,
+            "web/there.test.ts",
+            "import \"./testing/a.js\";\nit(\"t\", () => {});\n",
+        )
+        .await;
+        write(r, "web/testing/a.js", "export const a = 1;\n").await;
+        write(r, "web/testing/a.ts", "x = (\n").await;
+        write(
+            r,
+            "web/alone.test.ts",
+            "import \"./testing/b.js\";\nit(\"t\", () => {});\n",
+        )
+        .await;
+        write(r, "web/testing/b.ts", "x = (\n").await;
+        for (name, path) in [
+            ("web/there.test.ts::t", "web/testing/a.ts"),
+            ("web/alone.test.ts::t", "web/testing/b.ts"),
+        ] {
+            let why = unknown_why(r, name).await;
+            let said = format!("{path}, which the test holds, cannot be read");
+            assert!(why.contains(&said), "{name}: {why}");
+            assert!(why.contains("it does not lex"), "{name}: {why}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_manual_mock_is_found_for_a_module_mocked_with_a_javascript_ending() {
+        // The module as written and its substitute; the substitute alone.
+        let both = ["web/api.js", "web/api.ts"];
+        let alone = ["web/api.ts"];
+        for modules in [&both[..], &alone[..]] {
+            let root = tempfile::tempdir().unwrap();
+            let r = root.path();
+            write(
+                r,
+                "web/api.test.ts",
+                "jest.mock(\"./api.js\");\nit(\"t\", () => {});\n",
+            )
+            .await;
+            for module in modules {
+                write(r, module, "export const get = () => 1;\n").await;
+            }
+            write(r, "web/__mocks__/api.ts", "export const get = () => 0;\n").await;
+            let held = text(r, "web/api.test.ts::t").await.unwrap();
+            assert_eq!(
+                framed(&held),
+                [
+                    f('@', "web/api.test.ts"),
+                    f('@', "web/api.test.ts"),
+                    f('@', "web/__mocks__/api.ts"),
+                ],
+                "{modules:?}"
+            );
+        }
+    }
+
+    /// A tree for the bound of the walk of one test: a chain `src/testing/f0.ts`, …,
+    /// one shorter than the bound, each importing the next by its `.ts` ending (one
+    /// path each) and the last `./h.js`; `helpers` in `src/testing`, which import
+    /// nothing; and a test `src/b<k>.test.ts::t` that imports `f<k>` for each `k` of
+    /// 0, 1 and 2, whose walk so asks for 127, 126 or 125 paths of the chain (its own
+    /// file is not one of them).
+    async fn bound_tree(r: &Path, helpers: &[&str]) {
+        let chain = MAX_HELD_FETCHES - 1;
+        for i in 0..chain {
+            let next = if i + 1 < chain {
+                format!("import \"./f{}.ts\";\n", i + 1)
+            } else {
+                "import \"./h.js\";\n".to_owned()
+            };
+            write(
+                r,
+                &format!("src/testing/f{i}.ts"),
+                &format!("{next}export const f{i} = {i};\n"),
+            )
+            .await;
+        }
+        for name in helpers {
+            write(r, &format!("src/testing/{name}"), "export const h = 1;\n").await;
+        }
+        for k in 0..3 {
+            write(
+                r,
+                &format!("src/b{k}.test.ts"),
+                &format!("import \"./testing/f{k}.ts\";\ntest(\"t\", () => {{}});\n"),
+            )
+            .await;
+        }
+    }
+
+    #[tokio::test]
+    async fn a_substitute_past_the_bound_of_the_walk_makes_the_test_cannot_tell() {
+        // The file as written and a substitute: after 127 paths of the chain, `h.js` is
+        // the 128th path and `h.ts` the 129th; after 126, `h.tsx` is the 129th.
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        bound_tree(r, &["h.js", "h.ts"]).await;
+        for (name, past) in [
+            ("src/b0.test.ts::t", "src/testing/h.ts"),
+            ("src/b1.test.ts::t", "src/testing/h.tsx"),
+        ] {
+            let why = unknown_why(r, name).await;
+            assert!(why.contains(&format!("goes past {past}:")), "{name}: {why}");
+        }
+        // A substitute alone: after 125 paths of the chain, `h.js`, `h.ts` and `h.tsx`
+        // are the 126th to the 128th, and the test is there; after 126, `h.tsx` is the
+        // 129th.
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        bound_tree(r, &["h.ts"]).await;
+        let held = text(r, "src/b2.test.ts::t").await.unwrap();
+        let framed = framed(&held);
+        assert!(framed.contains(&f('@', "src/testing/h.ts")), "{framed:?}");
+        assert!(!framed.iter().any(|(mark, _)| *mark == '!'), "{framed:?}");
+        let why = unknown_why(r, "src/b1.test.ts::t").await;
+        assert!(why.contains("goes past src/testing/h.tsx:"), "{why}");
+    }
+
+    #[tokio::test]
+    async fn version_1_reads_no_substitute() {
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        let name = "web/one.test.ts::t";
+        write(
+            r,
+            "web/one.test.ts",
+            "import \"./testing/h.js\";\nit(\"t\", () => {});\n",
+        )
+        .await;
+        // A substitute that does not lex: version 2 cannot tell; version 1 does not
+        // read it.
+        write(r, "web/testing/h.ts", "x = (\n").await;
+        let space = JsTestSpace::new(r.to_path_buf());
+        let asked = asks(&[name]);
+        let earlier = SpaceEarlier::resolve_earlier(&space, EARLIER, Side::After, &asked)
+            .await
+            .unwrap()
+            .answer;
+        assert!(earlier[&n(name)].is_present());
+        assert_eq!(
+            own_text(r, name).await.unwrap(),
+            "it ( \"t\" , ( ) => { } )"
+        );
+        assert!(unknown_why(r, name).await.contains("web/testing/h.ts"));
+    }
+
+    #[tokio::test]
+    async fn an_import_whose_substitute_is_the_tests_own_file_adds_nothing() {
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        write(
+            r,
+            "web/self.test.ts",
+            "import \"./self.test.js\";\nit(\"t\", () => {});\n",
+        )
+        .await;
+        let held = text(r, "web/self.test.ts::t").await.unwrap();
+        // Its own file, walked already, is not held again; the path as written, which
+        // holds no file, is not held by its absence.
+        assert_eq!(
+            framed(&held),
+            [f('@', "web/self.test.ts"), f('@', "web/self.test.ts")]
+        );
+        assert_eq!(
+            places_of(r, "web/self.test.ts::t").await,
+            lives_in(&["web/self.test.ts"])
+        );
     }
 
     /// The rows of js-test in the table of the answers of version 1 and of version 2

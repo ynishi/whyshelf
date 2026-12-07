@@ -606,9 +606,10 @@
 //! that what it holds loads by a literal relative path (`import … from "./helpers"`,
 //! `require("../fixtures/cart.json")`), followed in turn, a file that is no script by
 //! its bytes and a path that holds no file by its absence; and the manual mock under
-//! `__mocks__` of a module it mocks. A specifier is looked for as written and then
-//! with each ending added, so TypeScript's rule that `./helpers.js` loads `helpers.ts`
-//! is not followed: such a helper is not held, and its path is held by its absence. A
+//! `__mocks__` of a module it mocks. A specifier is looked for as written and, for a
+//! JavaScript ending (`./helpers.js`), under the TypeScript endings a runner may load
+//! (`helpers.ts`), every file found held; when none is there, with each ending added,
+//! in the order its page gives. A
 //! file is of the test side by its name or a directory on its path (`cart.test.ts`,
 //! `test-utils.ts`, `__tests__/`, `fixtures/`, as its page lists). So an edit of white space or comments (but for the
 //! white space inside a JSX text), or of another test, changes nothing; an edit of the

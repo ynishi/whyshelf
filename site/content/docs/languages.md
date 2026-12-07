@@ -48,7 +48,7 @@ The space `py-test` has these known limits. Each has an open issue, and the [cha
 
 ## A known limit of the space `js-test`
 
-TypeScript lets an import name a helper with a JavaScript ending while the file has a TypeScript ending, as the module settings for Node ask. The space `js-test` looks for the path as the import writes it, so it does not hold such a helper, and an edit of the helper leaves an approval fresh ([#305](https://github.com/ynishi/whyshelf/issues/305)). An import that writes no ending, or the ending of the file, holds the helper.
+The space `js-test` reads a helper that a test imports through an alias of the compiler or of the runner as a package, so it does not hold the helper. Such aliases include the `paths` or `baseUrl` of `tsconfig.json`, Vitest's `resolve.alias`, and Jest's `moduleNameMapper`. An edit of such a helper leaves an approval fresh ([#308](https://github.com/ynishi/whyshelf/issues/308)). An import by a relative path holds the helper.
 
 ## A language you need is missing
 

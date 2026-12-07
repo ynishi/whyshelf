@@ -1,0 +1,136 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "93150945b531ef58ebafff4489eb5a9a86eeef94",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:b21a25ee37de5b3778a3541088f3055b4e0ad813b2a98aa056dda87867cea184",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/conformance.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "673c1a6dd0ae610877f20e0987effbb1718d6f55",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:8eece8b18ff273a5be144dc75263b4b8fb623cac7d1f45804f18954b692f07ff",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/file.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "6881727cce39cda5a8d851d737ff9f5eaf7291e5",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:2120fd7f037491f9fdd6139a734141b6a30ef61d0445cdb067ab79f46cca495d",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "ee62ca12bbaccf16a002582ebd85a07c491eea23",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:caf3d13a67f4b2fa038cbc8fd7b065ef069489853076c33506081316fc7865cc",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "5c90515cc76d77c015a5e80fdd44a72d40391a17",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:24d229c201a2da4a0e9d9b7e1aa083e6c1b9c2c240123af601a444179e024dd7",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "1a954f33eb0fa549478cd30f026b1cc6fd2df3d0",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:fbee31725490065682d0f0eadd0c77290ad28c879d59d4b3f137b36a91a64698",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796619207324,
+  "expires": null,
+  "frame": [
+    {
+      "address": "d4f4667ce722f906cbee4737c592b6b74f9552a6",
+      "hash": "sha256:c5e223cede5a4afc2f9a0c5dea69774e4122a9b46eede08701ac6bf2eb140aa9",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "84"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f3c4-16db-7158-a8f3-5fb875ef9cb6"
+    },
+    {
+      "address": "8b30c059c954ca4982b781be4527b247e4cc8510",
+      "hash": "sha256:969bb9324d7a31ca9dff838217cea880755d22fffc21e5c71aac4b22e02f1edf",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "85"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f3c4-569c-711e-af85-e6456a1155fc"
+    }
+  ],
+  "id": "01a24ed9-ab84-77ce-a0bc-31e3f2c1454e",
+  "kind": "decision",
+  "reason": "For #305 the decision on what a test of js-test holds was revised to say how a specifier with a JavaScript ending is looked for (as written, then under its TypeScript endings, every file found held), why version 2 was changed in place, and the limits that remain; the files the verifications name changed with it. What each verifies holds as written: the code review compared the lookup of every other specifier and the existing tests with their form before and found them unchanged, and the tests of the workspace pass",
+  "revision": "9ff6252118a606ed74f22feb23f4ca449f63a49b",
+  "seen": "sha256:f9d6f97296d5b607b02d7c6044a0a56adfb2b3303c3c9b068631252fc47431e9",
+  "seen_address": "2e6286cc59a13386c7a10b774d6cc692892c2224",
+  "subject": "01a1f3d1-807b-7752-9685-97d1055a7641",
+  "v": 1,
+  "verb": "approve"
+}
