@@ -15,7 +15,10 @@ and this project adheres to
   to it. `just site-check` builds it and checks its words with Vale, and the job
   `site` of the workflow `check` runs that gate. Publishing to GitHub Pages is the
   workflow `pages`, which a person starts from `main`. The writing rules for the
-  site are in `site/WRITING.md`.
+  site are in `site/WRITING.md`. The site also has a roadmap and pages on
+  upgrading (what to do when a release raises an interpretation) and on the
+  supported languages, and the issue form `language.yml` asks for a language whyshelf
+  does not read yet.
 - `just changes <base>` says which gates a change needs, and both the job
   `changes` of the workflow `check` and `just pre-push` ask it: `pre-push` now
   runs `check` only for a change outside the skip list and `site-check` only for
@@ -60,7 +63,8 @@ and this project adheres to
   file whose tokens it holds. No release has shipped `py-test`, so its
   interpretation stays at version 1 and nothing is migrated: an approval of a
   `py-test` pin made with an unreleased build, whose test now holds more, reads
-  as changed once, to be read (`diff`) and approved again; a test that now
+  as changed once, to be read (`diff` names the pin; the test and what it
+  holds are read in Git) and approved again; a test that now
   cannot be told for what it holds (a base bound to nothing, classes Python
   cannot order, a module loaded by no literal, a file it holds that cannot be
   read, or a walk past its bound) cannot be approved until that is resolved.
@@ -480,7 +484,8 @@ and this project adheres to
   `whyshelf judge reinterpret`. It reads each such pin of `js-test` or `rust-test`
   under version 1, which this release keeps, and raises the pins whose content did
   not change since the approval; a test whose content changed stays stale, listed
-  under `kept_stale`, to be read (`diff`) and approved again. The migration takes
+  under `kept_stale`, to be read (`diff` names the pin; the test is read in
+  Git since the approval) and approved again. The migration takes
   in, unseen, what a test holds that version 1 did not read as it is now (for
   `js-test`, a helper or a hook; for `rust-test`, the other of two modules of one
   path, a module reached through a second target, or the part of a second compile),
@@ -489,8 +494,8 @@ and this project adheres to
   whyshelf of 0.3.0 reads the declaration of version 2 and refuses every command
   that reads the shelf (exit 2, naming the whyshelf to install), and its `judge`
   refuses to write while a record of kind `reinterpreted_hashes` is there. A pin of
-  `rust-test` approved with this release, a doc test among them, is of version 2
-  too, so 0.3.0 refuses such a shelf whether it was migrated or not. If a
+  `js-test` or `rust-test` approved with this release, a doc test among them, is of
+  version 2 too, so 0.3.0 refuses such a shelf whether it was migrated or not. If a
   declaration is withdrawn and no earlier whole one is left, the pin is of version 1
   again: 0.3.0 may then answer it fresh, where this release answers
   `artifact_reinterpreted` (#259, #242).
