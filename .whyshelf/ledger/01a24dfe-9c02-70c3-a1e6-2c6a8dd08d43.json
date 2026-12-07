@@ -1,0 +1,123 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24a1d-8228-7450-86eb-6f7c4d6d11d6",
+  "at": 1796604738433,
+  "id": "01a24dfe-9c02-70c3-a1e6-2c6a8dd08d43",
+  "kind": "reinterpreted",
+  "pins": [
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stale_tests.rs::each_approval_the_frame_refuses_is_told_with_its_document_kind_and_sentence",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stale_tests.rs::each_withheld_approval_is_one_line_with_its_kind_and_the_same_document_twice_is_two_lines",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stale_tests.rs::nothing_withheld_is_no_line",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stale_tests.rs::what_is_withheld_is_told_when_the_root_is_no_text_and_no_command_is_written",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::a_pending_upstream_the_frame_refuses_is_withheld_whatever_the_refusal",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::an_approval_the_frame_takes_is_listed_and_nothing_is_withheld",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::by_name_is_the_approval_of_each_kind_and_none_of_the_other_settlements",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::two_approvals_of_one_document_the_frame_refuses_are_two_withheld_in_the_order_of_the_list",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

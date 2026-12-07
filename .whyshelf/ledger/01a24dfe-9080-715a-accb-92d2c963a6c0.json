@@ -1,0 +1,123 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24ca6-c618-77fa-ae04-55a2de869d22",
+  "at": 1796604738433,
+  "id": "01a24dfe-9080-715a-accb-92d2c963a6c0",
+  "kind": "reinterpreted",
+  "pins": [
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/book_links_tests.rs::a_declared_book_with_no_document_is_empty_and_a_book_not_declared_is_an_error",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/book_links_tests.rs::a_file_of_the_book_that_is_no_valid_document_is_named_apart_with_no_id_among_them",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/book_links_tests.rs::a_null_an_empty_list_and_a_blank_text_name_nothing_and_are_valid",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/book_links_tests.rs::each_document_of_the_book_names_its_artifacts_in_the_order_written_and_no_document",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::tally_by_book_counts_an_unreadable_file_as_invalid_in_its_book",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::tally_by_book_counts_valid_docs_and_invalid_files_per_book",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::tally_by_book_lists_an_empty_declared_book_with_zeros",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    },
+    {
+      "from": {
+        "comparison": 1,
+        "space": 1
+      },
+      "kind": "artifact",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::the_files_that_are_no_valid_document_are_the_invalid_the_unreadable_and_the_anonymous_in_that_order",
+      "space": "rust-test",
+      "to": {
+        "comparison": 1,
+        "space": 2
+      }
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

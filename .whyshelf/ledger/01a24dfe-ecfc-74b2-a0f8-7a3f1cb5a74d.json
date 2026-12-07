@@ -1,0 +1,48 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24d04-562c-765b-bce3-0d2c72671e49",
+  "at": 1796604738433,
+  "declaration": "01a24dfe-ecfc-74b2-a0f8-7a3ecce7d731",
+  "id": "01a24dfe-ecfc-74b2-a0f8-7a3f1cb5a74d",
+  "kind": "reinterpreted_hashes",
+  "pins": [
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_class_on_a_base_outside_the_project_stays_a_part_with_why",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_cover_of_cases_lists_each_python_test_no_verification_names",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_cover_of_cases_reaches_a_class_built_on_a_helper_base_of_the_project",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_test_in_a_file_that_does_not_lex_is_unknown_and_no_approval_stands_on_it",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_text_out_of_the_grammar_or_with_a_parameter_id_makes_the_verification_invalid",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_verification_stands_on_the_text_of_the_python_tests_it_names",
+      "space": "rust-test"
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

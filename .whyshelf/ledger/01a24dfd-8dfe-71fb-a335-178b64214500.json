@@ -1,0 +1,96 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24ca6-2568-712a-ad32-ef6c96cee8a0",
+  "at": 1796604738433,
+  "declaration": "01a24dfd-8dfe-71fb-a335-178a097635d4",
+  "id": "01a24dfd-8dfe-71fb-a335-178b64214500",
+  "kind": "reinterpreted_hashes",
+  "pins": [
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::the_commands_after_init_parse_and_are_the_ones_meant",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_book_directory_that_is_no_directory_is_in_the_way_though_no_document_goes_there",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_declaration_in_the_way_refuses_and_writes_nothing",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_declaration_that_is_not_sound_is_refused_before_anything_is_written",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_document_its_book_refuses_is_refused_before_anything_is_written",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_document_path_in_the_way_refuses_and_writes_nothing",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_file_that_appears_before_its_write_is_a_request_error_part_way",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_parent_that_is_no_directory_is_in_the_way_and_named",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_text_that_is_no_declaration_is_refused_before_anything_is_written",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_write_that_fails_part_way_says_what_was_written_and_what_was_not",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::every_file_elsewhere_in_a_book_that_writes_a_key_is_named_and_nothing_is_written",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::everything_in_the_way_is_named_the_declaration_first",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::init_with_no_document_writes_the_declaration_alone",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::init_writes_the_declaration_and_then_each_document_linked_to_the_one_before",
+      "space": "rust-test"
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

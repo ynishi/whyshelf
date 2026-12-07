@@ -515,13 +515,9 @@
 //! `check` still exits 0 for such a name (an approval cannot stand on it, and one that
 //! stands is unchanged by it); `stale --exit-code` exits 1 while an approval pins one.
 //!
-//! The space `rust-test` holds the test functions of the project's Rust source,
-//! each by its file and its path in the file: `<file>.rs::<module>::<function>`,
-//! the file a path of the space `file` ending in `.rs` (as written, case included,
-//! never out of the root), then the inline modules it is in, outermost first, then
-//! the function, each a Rust identifier (a raw one, `r#type`, included), compared
-//! as written (not normalized). A function is a test when it carries an attribute
-//! whose path ends in `test` (`#[test]`, `#[tokio::test]`), itself or in a
+//! The space `rust-test` holds a test function or a doc test, named as the page of
+//! `whyshelf_infra::shelf::artifact::rust_test` says. A function is a test when it
+//! carries an attribute whose path ends in `test` (`#[test]`, `#[tokio::test]`), itself or in a
 //! `cfg_attr`; `#[rstest]`, `#[test_case]` and `#[cfg(test)]` are not such an
 //! attribute. Twin modules or functions of the name (each under its own `#[cfg]`)
 //! are all searched, and twin tests are one. Finding them runs no program: the file

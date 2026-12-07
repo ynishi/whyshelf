@@ -1,0 +1,30 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24ca6-43f9-72ce-92c9-191b9e4f8eb8",
+  "at": 1796604738433,
+  "declaration": "01a24dfd-b885-755d-aae0-3fe7a813679b",
+  "id": "01a24dfd-b885-755d-aae0-3fe837ad3cf5",
+  "kind": "reinterpreted_hashes",
+  "pins": [
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/js_tests.rs::a_test_in_a_file_that_does_not_lex_is_unknown_and_no_approval_stands_on_it",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/js_tests.rs::a_text_out_of_the_grammar_makes_the_verification_invalid",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/js_tests.rs::a_verification_stands_on_the_text_of_the_test_calls_it_names",
+      "space": "rust-test"
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

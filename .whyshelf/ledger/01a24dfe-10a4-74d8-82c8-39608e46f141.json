@@ -1,0 +1,42 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24ca6-6e00-76de-82bb-17038838ec51",
+  "at": 1796604738433,
+  "declaration": "01a24dfe-10a4-74d8-82c8-395f70781f85",
+  "id": "01a24dfe-10a4-74d8-82c8-39608e46f141",
+  "kind": "reinterpreted_hashes",
+  "pins": [
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/ledger_run_tests.rs::a_write_that_fails_before_any_record_was_written_is_its_own_error",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/ledger_run_tests.rs::a_write_that_fails_part_way_is_told_as_the_records_written",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/ledger_run_tests.rs::every_use_case_puts_its_records_on_disk_once_with_the_path_of_each",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/ledger_run_tests.rs::no_module_but_run_writes_appends_a_record",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/ledger_run_tests.rs::records_all_written_and_not_put_on_disk_are_not_durable_and_are_named",
+      "space": "rust-test"
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

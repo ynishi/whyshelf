@@ -1,0 +1,96 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::rust_test",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::rust_test::INERT_ATTRIBUTES",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::rust_test::INERT_DERIVES",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::rust_test::RustTestSpace",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796604963606,
+  "expires": null,
+  "frame": [
+    {
+      "address": "7caffcb86324a0de01fd6fdb1af696fee5296937",
+      "hash": "sha256:da4400e50c4645fbb1ed3c9028302053e58da039407d2a8e91d092ebc33f2f00",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "27"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1cad2-34df-74f6-b9c7-64f09ffc1dd4"
+    },
+    {
+      "address": "da6f779c4b17bcbcc3a61c9245763f6edb1eee96",
+      "hash": "sha256:b46560fec898e7deffa76683965adb2424fe4687ace26c296ce6a2d0bbf2a4a2",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "40"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1fbcb-ad29-72b5-abcc-3f913aa58d51"
+    }
+  ],
+  "id": "01a24e01-080a-7251-9a25-89c574524605",
+  "kind": "decision",
+  "reason": "For #242 and #207 the decisions were revised to say what the code now does (a module held by its place in its target's tree, version 1 kept for the migration, doc tests as names of the space), and the files the verifications name changed with it. What each verifies holds as written: the code reviews compared every existing test with its form before and found none lost or weakened, over this repository the released binary and this one name the same stale causes and every standing pin of rust-test keeps its hash under version 2, and the tests of the workspace pass",
+  "revision": "4e865b29c52f91944eef68afcb2b3117f94722ea",
+  "seen": "sha256:be248ac81224a5e44d578bdbb89c109c0c2956d12fc052d917dd4076c7e8c11d",
+  "seen_address": "7a3b950dcc3a37c6815c7c98cc9b47df3de52f12",
+  "subject": "01a20e06-b79e-7071-b438-62a7fe44a70c",
+  "v": 1,
+  "verb": "approve"
+}

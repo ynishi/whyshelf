@@ -1,0 +1,114 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a23f80-26b5-741b-b364-b57a3d47d878",
+  "at": 1796604738433,
+  "declaration": "01a24dfe-5d73-7106-92f8-1bb73ab78b0f",
+  "id": "01a24dfe-5d73-7106-92f8-1bb806bb23b1",
+  "kind": "reinterpreted_hashes",
+  "pins": [
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/now_tests.rs::a_diff_tells_a_name_that_cannot_be_told_changed_and_a_name_as_it_was_unchanged",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/now_tests.rs::a_document_that_cannot_be_told_has_its_own_presence",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/now_tests.rs::a_document_that_cannot_be_told_is_named_as_none_that_is_gone",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/now_tests.rs::a_document_that_cannot_be_told_is_not_gone_to_a_lookup",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/now_tests.rs::a_document_that_cannot_be_told_is_not_valid_and_not_gone_in_what_it_fails_with",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/now_tests.rs::a_document_that_is_not_valid_has_changed_from_what_was_approved_whatever_it_cannot_be",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/now_tests.rs::a_move_is_to_a_name_that_is_there_and_is_refused_to_one_that_is_not_or_cannot_be_told",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/now_tests.rs::a_name_that_cannot_be_told_is_no_cause_and_a_notice_where_one_there_or_not_is_a_cause",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/now_tests.rs::a_retirement_keeps_the_tag_of_a_document_that_cannot_be_told",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/now_tests.rs::a_snapshot_keeps_a_document_that_cannot_be_told_apart_from_one_that_is_gone",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/now_tests.rs::an_approval_pins_what_can_be_told_and_is_refused_what_cannot",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/now_tests.rs::only_a_valid_or_an_invalid_document_has_a_file_that_carries_it",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/now_tests.rs::the_files_of_an_invalid_identity_are_in_the_order_of_its_files_and_the_snapshot_names_the_first",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/now_tests.rs::two_approvals_are_beside_each_other_by_what_they_pinned_alone",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/now_tests.rs::what_an_adapter_said_is_told_as_what_an_approval_can_pin_or_why_it_cannot",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/rekey/rekey_tests.rs::a_target_is_one_document_on_the_new_file_whether_it_reads_valid_or_invalid_there",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/rekey/rekey_tests.rs::a_target_that_is_gone_or_cannot_be_told_on_the_new_file_is_not_the_document_planned",
+      "space": "rust-test"
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

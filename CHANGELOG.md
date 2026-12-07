@@ -206,6 +206,29 @@ and this project adheres to
   `ApprovalView::effective_artifact`, `ReadPin::seen`, and `Ledger::raised_step`,
   `settled_of`, `reinterpretation_warnings`, `earlier_asks`, `reinterpretation`
   and `reinterpret_candidates`.
+- `rust-test` names doc tests (#207): `src/lib.rs::Shelf::open#1` is the first doc
+  test of the docs of `Shelf::open` in that file, counted in the order of the file;
+  the page of `whyshelf_infra::shelf::artifact::rust_test` gives the names. A doc
+  test is a code block rustdoc runs, read as rustdoc 1.95.0 reads one (its Markdown
+  by `pulldown-cmark` 0.11.3, a new dependency), and its text is the block's info
+  string and its lines, so an edit of the prose around it, of another doc test or
+  of the item it documents changes nothing, and an edit of its code or of its info
+  string (`compile_fail` to `no_run`) does. A block
+  under a `cfg` that is false for doc tests (`#[cfg(test)]`,
+  `#[cfg(not(doctest))]`) or on a test function is none. A doc test is there only
+  in a file a library compiles whose doc tests `cargo test` runs (not one with
+  `doctest = false`), under no `cfg` it cannot evaluate (a feature, a target);
+  elsewhere it cannot be told. It is listed with the tests of its file, so a cover
+  of a link with the preset `test` expects it to be named. A doc test the scan does
+  not name (on a field or a variant, in a function body, a macro call or an
+  `extern` block, in an `impl` whose self type it cannot read, on an item with an
+  attribute macro or a derive of a crate, whose expansion may change its docs, or
+  in a block whose info string rustdoc may read otherwise, such as an error code
+  or `compile_fail` beside another word) and docs it does not read
+  (`#[doc = include_str!(…)]`, a `doc` that is no string literal, a `doc` under a
+  `cfg_attr`, a `#[doc = "…"]` over more than one line, a block doc comment) make
+  the listing of the file not whole, and a doc test not found there cannot be
+  told. The rules and the limits are on that page.
 
 ### Changed
 
@@ -381,6 +404,28 @@ and this project adheres to
   `Reinterpretable::pins` holds `PinRaise`; `Record` has `ReinterpretedHashes`. A
   type of your own that implements these traits does not build until it names
   them.
+- `rust-test` (its interpretation goes to version 2: "Interpretations" below): a
+  module a test holds is taken by its place in its target's tree (#242). Of two
+  inline modules of one path under their own `cfg`, each is held; a module reached
+  from a file of two targets is followed in each; and a file read as a module under
+  two compiles (always, and only under test) is a part under each, the one compiled
+  always first. Each part is a line `@ <file> <module>` and its text, so two parts of
+  one module are two such lines. A test that reaches none of these keeps its text.
+  A file and a path read under two compiles count once toward the bounds of a tree;
+  where one of the two declarations is by `#[path]`, the modules that file declares
+  out of line may be two files, each counted, or one that cannot be read, so such a
+  tree may now pass its bounds, or a test reach a module that cannot be read, and
+  its tests cannot be told.
+- After the upgrade, a cover of a link with the preset `test` lists the doc tests of
+  the files it takes (#207): one no document names is a gap, a file named whole
+  under another link because `rust-test` listed no test in it now lists some, and an
+  exemption of a part stands no more once a doc test is found in it. Name the doc
+  tests, or name the file whole where it is a part.
+- The reason `rust-test` gives for a text that is no name of the space points at
+  the page of the space (`no test name (a test function or a doc test of the space
+  rust-test, as its page names them)`) instead of writing the grammar (#207).
+- In the library, breaking (#242): `RustTestSpace` keeps version 1 of its
+  interpretation (`type Earlier = Answers`, and it implements `SpaceEarlier`).
 
 ### Fixed
 
@@ -418,20 +463,31 @@ and this project adheres to
   a hook, a helper, a module of helpers, a fixture file or a manual mock a test
   runs with makes it stale. Nearly every approval of the text of a test (`bytes`,
   `lines`) gets another hash; one of `presence` does not (#259).
+- `rust-test` goes from version 1 to version 2: a module a test holds is taken by
+  its place in its target's tree ("Changed" above), and doc tests are names of the
+  space ("Added" above). The text of a test changes only where it reaches two inline
+  modules of one path, a module through a file of two targets, or a file under two
+  compiles; a test whose newly held part reaches a module that cannot be read, or
+  whose tree now passes its bounds, cannot be told. A doc test was no name under
+  version 1, so no approval holds one (#242, #207).
 - Migrate with `whyshelf judge reinterpret --dry-run`, to see what it raises, then
-  `whyshelf judge reinterpret`. It reads each such pin under version 1, which this
-  release keeps, and raises the pins whose content did not change since the
-  approval; a test whose content changed stays stale, listed under `kept_stale`,
-  to be read (`diff`) and approved again. The migration takes in, unseen, what a
-  test holds beyond its call as it is now (a helper or a hook changed since the
-  approval), since version 1 did not read it (#259).
+  `whyshelf judge reinterpret`. It reads each such pin of `js-test` or `rust-test`
+  under version 1, which this release keeps, and raises the pins whose content did
+  not change since the approval; a test whose content changed stays stale, listed
+  under `kept_stale`, to be read (`diff`) and approved again. The migration takes
+  in, unseen, what a test holds that version 1 did not read as it is now (for
+  `js-test`, a helper or a hook; for `rust-test`, the other of two modules of one
+  path, a module reached through a second target, or the part of a second compile),
+  since version 1 did not read it (#259, #242).
 - Upgrade the team and CI before the migration is run. On a migrated ledger a
   whyshelf of 0.3.0 reads the declaration of version 2 and refuses every command
   that reads the shelf (exit 2, naming the whyshelf to install), and its `judge`
-  refuses to write while a record of kind `reinterpreted_hashes` is there. If a
-  declaration is withdrawn and no earlier whole one is left, the pin is of
-  version 1 again: 0.3.0 may then answer it fresh, where this release answers
-  `artifact_reinterpreted` (#259).
+  refuses to write while a record of kind `reinterpreted_hashes` is there. A pin of
+  `rust-test` approved with this release, a doc test among them, is of version 2
+  too, so 0.3.0 refuses such a shelf whether it was migrated or not. If a
+  declaration is withdrawn and no earlier whole one is left, the pin is of version 1
+  again: 0.3.0 may then answer it fresh, where this release answers
+  `artifact_reinterpreted` (#259, #242).
 - A run that stopped before writing both records leaves one of them: `check` warns
   of a declaration alone, and a record of hashes alone raises nothing; run
   `judge reinterpret` again (#259).
@@ -439,9 +495,10 @@ and this project adheres to
   applies. A test that then reads changed is shown with the earlier raise as
   `superseded` under `settled` in `get <doc>`. When the content the earlier
   branch raised is the one meant, read it and approve it again (#259).
-- Version 1 of `js-test` is kept for the migration alone. It is removed at the
-  next raise of `js-test` or before 1.0, whichever comes first, and the
-  changelog of the release before its removal says what to run first (#259).
+- Version 1 of `js-test` and of `rust-test` is kept for the migration alone. Each is
+  removed at the next raise of its space or before 1.0, whichever comes first, and
+  the changelog of the release before its removal says what to run first (#259,
+  #242).
 
 ## [0.3.0] - 2026-12-04
 

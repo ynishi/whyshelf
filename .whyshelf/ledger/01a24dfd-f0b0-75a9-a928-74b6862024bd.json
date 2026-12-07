@@ -1,0 +1,240 @@
+{
+  "actor": "Yutaka Nishimura",
+  "approval": "01a24ca6-5ae5-704a-a1d1-c59e4ed41753",
+  "at": 1796604738433,
+  "declaration": "01a24dfd-f0af-717f-9f8a-b2ce405c656a",
+  "id": "01a24dfd-f0b0-75a9-a928-74b6862024bd",
+  "kind": "reinterpreted_hashes",
+  "pins": [
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::a_field_given_with_nothing_is_not_written",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::a_null_entry_is_given_to_the_domain_and_not_written",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::an_item_of_nothing_for_a_list_field_is_an_item_blank_after_the_items_before_it",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/nonempty.rs::tests::a_blank_text_is_refused",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/nonempty.rs::tests::a_count_tells_none_one_and_many_and_keeps_the_order",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/nonempty.rs::tests::a_list_can_be_extended_mapped_and_flattened_and_stays_in_order",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/nonempty.rs::tests::a_set_made_of_a_first_and_the_rest_holds_a_repeated_element_once_in_order",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/nonempty.rs::tests::an_empty_set_is_refused_and_the_elements_are_kept_once_in_order",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/nonempty.rs::tests::empty_vec_is_refused",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/nonempty.rs::tests::one_line_refuses_blank_and_line_breaks_and_keeps_the_text_as_given",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/nonempty.rs::tests::order_and_length_are_kept",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/nonempty.rs::tests::two_or_more_keeps_the_order_and_has_no_shorter_form",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/empty_tests.rs::a_file_under_no_book_with_an_empty_id_is_unreadable_too",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/empty_tests.rs::a_key_written_with_nothing_is_empty_and_not_missing",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/empty_tests.rs::a_line_and_a_text_of_the_same_value_have_the_same_hash",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/empty_tests.rs::a_line_holds_one_line_and_a_line_break_is_a_problem_even_at_the_end",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/empty_tests.rs::a_line_of_another_kind_is_a_mismatch_told_with_the_word_line",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/empty_tests.rs::a_line_written_with_nothing_is_told_as_any_field_is",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/empty_tests.rs::a_link_written_with_nothing_is_a_link_with_no_key",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/empty_tests.rs::a_link_written_with_nothing_is_counted_as_one_with_no_key",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/empty_tests.rs::a_required_field_written_with_nothing_is_empty_and_one_left_out_is_missing",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/empty_tests.rs::a_required_list_written_with_nothing_is_empty",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/empty_tests.rs::a_text_that_says_something_is_kept_as_written_with_its_spaces_and_line_breaks",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/empty_tests.rs::an_id_written_with_nothing_is_empty_and_its_file_may_still_carry_an_identity",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/empty_tests.rs::an_item_that_says_nothing_does_not_hide_a_count_the_link_does_not_admit",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/empty_tests.rs::an_item_that_says_nothing_does_not_stop_the_names_of_a_link_to_artifacts_being_judged",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/empty_tests.rs::an_item_that_says_nothing_is_a_problem_in_a_link_into_a_book_too",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/empty_tests.rs::an_item_that_says_nothing_is_a_problem_in_a_link_to_artifacts_before_it_is_a_name",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/empty_tests.rs::an_item_that_says_nothing_is_a_problem_told_with_its_place",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/empty_tests.rs::an_optional_field_written_with_nothing_is_no_value_and_hashes_as_if_left_out",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/empty_tests.rs::every_item_that_says_nothing_is_a_problem_not_only_the_first",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/empty_tests.rs::the_names_of_a_list_with_an_item_that_says_nothing_are_asked_but_not_that_item",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/new_tests.rs::a_new_document_with_an_item_that_says_nothing_is_refused_with_its_place",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/new_tests.rs::an_entry_the_build_reads_as_saying_nothing_is_not_written",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doc.rs::tests::a_line_and_a_text_of_the_same_value_have_the_same_canonical_form",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doc.rs::tests::a_line_is_read_as_itself_unless_it_has_a_line_break",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doc.rs::tests::text_is_read_as_itself_with_its_line_breaks_and_its_spaces",
+      "space": "rust-test"
+    },
+    {
+      "as": "pinned",
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doc.rs::tests::the_canonical_form_of_a_value_is_what_it_was_before_a_value_said_something",
+      "space": "rust-test"
+    }
+  ],
+  "reason": "whyshelf found each hash the same under this version of its interpretation",
+  "v": 1
+}

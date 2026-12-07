@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796604963606,
+  "expires": null,
+  "frame": [],
+  "id": "01a24e01-1dfe-7328-a171-15da35354313",
+  "kind": "decision",
+  "reason": "For #242 and #207 the decisions were revised to say what the code now does (a module held by its place in its target's tree, version 1 kept for the migration, doc tests as names of the space), and the files the verifications name changed with it. What each verifies holds as written: the code reviews compared every existing test with its form before and found none lost or weakened, over this repository the released binary and this one name the same stale causes and every standing pin of rust-test keeps its hash under version 2, and the tests of the workspace pass",
+  "revision": "4e865b29c52f91944eef68afcb2b3117f94722ea",
+  "seen": "sha256:c891e7362cc28a16b7757878d5a7da1d0bcf3199663bd1a3767f757300bfbb00",
+  "seen_address": "815f6d03590bede99153f5b1ff5afc3c0ea0b213",
+  "subject": "01a210e4-99ef-744d-8c70-4aa0f9c604e3",
+  "v": 1,
+  "verb": "approve"
+}
