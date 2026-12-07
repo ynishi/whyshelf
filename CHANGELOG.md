@@ -465,6 +465,12 @@ and this project adheres to
   `test*` function of its own, and one whose bases reach no test case or hold
   `__test__ = False` are read as before; the page of `py_test` lists these
   limits (#262).
+- The manual (the crate docs of `whyshelf`) described the spaces `rust-test`,
+  `js-test` and `py-test` as they were before a test held what runs with it: that
+  nothing outside a test's call, its own text or its test part counted, and that a
+  Python class was a test class only by a base of `unittest` bound by an import. It
+  now says what each holds and what it cannot tell, as the page of each space does,
+  and that the preset `test` takes doc tests; the README's line on `rust-test` too.
 
 ### Interpretations
 

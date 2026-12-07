@@ -46,6 +46,10 @@ The space `py-test` has these known limits. Each has an open issue, and the [cha
 - A class that takes all its tests from its bases and defines none of its own reads as no test class, though pytest runs them ([#289](https://github.com/ynishi/whyshelf/issues/289)).
 - `__test__ = False` on a base class does not reach the classes that inherit from it, so a document can pin a test that pytest never runs ([#290](https://github.com/ynishi/whyshelf/issues/290)).
 
+## A known limit of the space `js-test`
+
+TypeScript lets an import name a helper with a JavaScript ending while the file has a TypeScript ending, as the module settings for Node ask. The space `js-test` looks for the path as the import writes it, so it does not hold such a helper, and an edit of the helper leaves an approval fresh ([#305](https://github.com/ynishi/whyshelf/issues/305)). An import that writes no ending, or the ending of the file, holds the helper.
+
 ## A language you need is missing
 
 Open an issue with the form *A language for tests*, from the [new issue page](https://github.com/ynishi/whyshelf/issues/new/choose) of the repository. The form asks for the language and its test runner, how a test file looks, how it loads other files, where fixtures and helpers live, and what your project does today. Until a space for your language exists, name its test files whole under `tests`, as the preceding section shows.
