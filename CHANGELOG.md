@@ -22,6 +22,18 @@ and this project adheres to
   `guide` is made from the topics themselves, and the README and the site point
   to the topic.
 
+### Changed
+
+- Releases are cut by workflows (#310). The workflow `release-plz`, which a
+  person starts and approves in the environment `release`, opens the pull
+  request that raises the version and, once that is merged, publishes the crates
+  and pushes the tag. The workflow `release`, which cargo-dist generates from
+  `dist-workspace.toml`, builds the command for Linux, macOS and Windows from the
+  tag and makes the release page, with checksums and install scripts. A merge
+  publishes nothing. The steps, what to do when one of them fails, and the
+  settings kept outside the repository are the section Releases of
+  CONTRIBUTING.md.
+
 ### Security
 
 - The lock file takes `serde_json` 1.0.157, which fixes RUSTSEC-2026-0649 (a
