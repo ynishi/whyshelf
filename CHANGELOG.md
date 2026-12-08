@@ -21,6 +21,12 @@ and this project adheres to
   gives `new --from` and `judge exempt` as commands, the list of topics of
   `guide` is made from the topics themselves, and the README and the site point
   to the topic.
+- The answer of `judge approve --stale` and `--pending` carries a `summary`
+  beside its lists (#301): the approvals made by how each document was taken
+  (pending, expired, stale), the origins they were made again under, as the
+  project stood before the run, and the documents left out by the kind of reason.
+  The lists `judged` and `left_out` are as they were, and the command line counts
+  nothing of its own.
 
 ### Changed
 
