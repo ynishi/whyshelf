@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::domain::id::DocId;
 use crate::domain::shelf::artifact::Listings;
 use crate::domain::shelf::build::{DocReading, RawValue};
-use crate::domain::shelf::freshness::{Cause, Degradation, Freshness, Severity, Standing};
+use crate::domain::shelf::freshness::{Cause, Degradation, Freshness, Origin, Severity, Standing};
 use crate::domain::shelf::ledger::{
     DecisionProblem, DecisionVerb, DeclaredStatus, FrameRefusal, JudgedAt, Record,
 };
@@ -20,8 +20,8 @@ use super::fake_tests::{
 };
 use super::load::load;
 use super::{
-    ApproveStaleRequest, ChosenApproved, ErrorClass, JudgeRequest, Judgement, LeftOutWhy, ShelfApp,
-    ShelfError,
+    ApproveChosenRequest, ApproveStaleRequest, ApprovedCounts, Choose, ChosenApproved, ErrorClass,
+    JudgeRequest, Judgement, LeftOutKind, LeftOutWhy, PendingScope, ShelfApp, ShelfError,
 };
 
 fn approve(reference: &str, until: Option<i64>) -> JudgeRequest {
@@ -268,6 +268,67 @@ fn a_pending_document_is_not_touched() {
     let spec = status.rows.iter().find(|r| r.id == docid(2)).unwrap();
     assert_eq!(spec.declared, DeclaredStatus::Pending);
     assert_eq!(spec.standing, Standing::Pending);
+}
+
+#[test]
+fn a_run_is_counted_by_rule_by_origin_and_by_why_a_document_was_left_out() {
+    // FR-1 expires; SP-2 and SP-3 each pin tests/a.rs, which is edited; SP-4 pins
+    // tests/b.rs, which goes (broken); FR-6 is pending.
+    let fake = FakeShelf::new().with_files(vec![
+        fr(1, "slow", &[]),
+        sp_tested(2, "cache", &[], &["tests/a.rs"]),
+        sp_tested(3, "index", &[], &["tests/a.rs"]),
+        sp_tested(4, "queue", &[], &["tests/b.rs"]),
+        fr(6, "new", &[]),
+    ]);
+    fake.put_file("tests/a.rs", b"assert!(fast);\n");
+    fake.put_file("tests/b.rs", b"assert!(queued);\n");
+    let mut app = ShelfApp::new(fake);
+    block_on(app.judge(approve("FR-1", Some(2000)))).unwrap();
+    block_on(app.judge_all(vec![
+        approve("SP-2", None),
+        approve("SP-3", None),
+        approve("SP-4", None),
+    ]))
+    .unwrap();
+    app.ports().set_now(3000);
+    app.ports().put_file("tests/a.rs", b"assert!(faster);\n");
+    app.ports().remove_file("tests/b.rs");
+
+    let done = block_on(app.approve_chosen(ApproveChosenRequest {
+        choose: Choose::StaleAndPending(PendingScope::All),
+        reason: reason("reviewed"),
+        by: Default::default(),
+        until: None,
+    }))
+    .unwrap();
+
+    let summary = &done.summary;
+    assert_eq!(
+        summary.approved,
+        ApprovedCounts {
+            pending: 1,
+            expired: 1,
+            stale: 2,
+        }
+    );
+    // The two under the edited file come first, the expired document after them.
+    assert_eq!(summary.origins.len(), 2);
+    assert!(matches!(summary.origins[0].origin, Origin::Artifact(_)));
+    assert_eq!(summary.origins[0].approved, 2);
+    assert_eq!(summary.origins[1].origin, Origin::Doc(docid(1)));
+    assert_eq!(summary.origins[1].approved, 1);
+    assert_eq!(summary.left_out, BTreeMap::from([(LeftOutKind::Broken, 1)]));
+    // The counts are of the lists the run answers.
+    let approved = summary.approved;
+    assert_eq!(
+        approved.pending + approved.expired + approved.stale,
+        done.judged.len()
+    );
+    assert_eq!(
+        summary.left_out.values().sum::<usize>(),
+        done.left_out.len()
+    );
 }
 
 #[test]

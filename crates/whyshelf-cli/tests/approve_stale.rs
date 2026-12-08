@@ -6,9 +6,12 @@
 
 mod common;
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
+use std::thread::sleep;
+use std::time::{Duration, Instant};
 
-use common::{BOOKS, Project, json};
+use common::{BOOKS, Project, in_seconds, json, succeeded};
 
 /// Notes that stand on other notes (`on`) and on files (`files`).
 fn linked_books() -> String {
@@ -180,6 +183,94 @@ fn approve_stale_tells_a_name_it_pinned_with_nothing_there() {
         String::from_utf8_lossy(&output.stderr),
         "warning: note:N-1 pins later.txt in file, which has nothing behind it\n"
     );
+}
+
+#[test]
+fn a_run_tells_its_counts_and_each_agrees_with_the_lists_beside_it() {
+    // N-1 expires; N-2 and N-3 pin a.txt, which is edited; N-4 pins b.txt, which goes;
+    // N-5 is pending.
+    let project = Project::with("approve-summary", &linked_books(), &note(1, ""));
+    for (n, entries) in [(2, "files: [a.txt]\n"), (3, "files: [a.txt]\n")] {
+        fs::write(project.0.join(format!("notes/N-{n}.md")), note(n, entries)).unwrap();
+    }
+    fs::write(project.0.join("notes/N-4.md"), note(4, "files: [b.txt]\n")).unwrap();
+    fs::write(project.0.join("a.txt"), "evidence\n").unwrap();
+    fs::write(project.0.join("b.txt"), "evidence\n").unwrap();
+    let start = Instant::now();
+    succeeded(&project.run(&[
+        "judge",
+        "approve",
+        "N-1",
+        "--until",
+        &in_seconds(6),
+        "--reason",
+        "for now",
+    ]));
+    succeeded(&project.run(&["judge", "approve", "N-2", "N-3", "N-4"]));
+    fs::write(project.0.join("notes/N-5.md"), note(5, "")).unwrap();
+    fs::write(project.0.join("a.txt"), "edited evidence\n").unwrap();
+    fs::remove_file(project.0.join("b.txt")).unwrap();
+    sleep(Duration::from_millis(7_000).saturating_sub(start.elapsed()));
+    let before = json(&project.run(&["stale"]));
+
+    let output = project.run(&["judge", "approve", "--stale", "--pending", "--reason", "x"]);
+    succeeded(&output);
+    let answer = json(&output);
+    let summary = &answer["summary"];
+    let judged = answer["judged"].as_array().unwrap();
+    let left_out = answer["left_out"].as_array().unwrap();
+
+    // The reasons of `left_out`: each word counted, and no other word is a key.
+    let mut reasons: BTreeMap<&str, usize> = BTreeMap::new();
+    for one in left_out {
+        *reasons.entry(one["reason"].as_str().unwrap()).or_default() += 1;
+    }
+    assert!(!reasons.is_empty());
+    let counted = summary["left_out"].as_object().unwrap();
+    assert_eq!(counted.len(), reasons.len());
+    for (word, count) in &reasons {
+        assert_eq!(counted[*word], *count, "{word}");
+    }
+
+    // The rules of `judged`, and how the stale ones had lapsed.
+    let by_rule = |rule: &str| judged.iter().filter(|one| one["rule"] == rule).count();
+    assert_eq!(summary["approved"]["pending"], by_rule("pending"));
+    assert_eq!(
+        summary["approved"]["expired"].as_u64().unwrap()
+            + summary["approved"]["stale"].as_u64().unwrap(),
+        by_rule("stale") as u64
+    );
+    assert_eq!(summary["approved"]["pending"], 1);
+    assert_eq!(summary["approved"]["expired"], 1);
+    assert_eq!(summary["approved"]["stale"], 2);
+
+    // Each origin: the approvals of the run among those it degraded before the run.
+    let judged_keys: BTreeSet<&str> = judged
+        .iter()
+        .map(|one| one["doc"]["key"].as_str().unwrap())
+        .collect();
+    let mut expected = Vec::new();
+    for origin in before["origins"].as_array().unwrap() {
+        let hit = origin["degraded"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|doc| judged_keys.contains(doc["key"].as_str().unwrap()))
+            .count();
+        if hit > 0 {
+            expected.push((origin["start"].clone(), hit));
+        }
+    }
+    let told = summary["origins"].as_array().unwrap();
+    assert_eq!(told.len(), expected.len());
+    for one in told {
+        let hit = expected
+            .iter()
+            .find(|(start, _)| *start == one["start"])
+            .unwrap_or_else(|| panic!("an origin of the run before it: {}", one["start"]))
+            .1;
+        assert_eq!(one["approved"], hit, "{}", one["start"]);
+    }
 }
 
 #[test]

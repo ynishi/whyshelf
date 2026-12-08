@@ -4,9 +4,10 @@
 use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::Value;
+use std::collections::BTreeMap;
 use whyshelf_core::app::shelf::{
     ChosenApproved, Declared, DeclaredAbout, Exempted, Judged, JudgedAll, LeftOut, LeftOutWhy,
-    MovedPrefix, Names, ReinterpretAnswer, ReinterpretMode, ReinterpretedOne,
+    MovedPrefix, Names, ReinterpretAnswer, ReinterpretMode, ReinterpretedOne, RunSummary,
 };
 use whyshelf_core::domain::shelf::ledger::{
     Declared as DeclaredRaise, KeptPin, KeptStale, Moved, PinRaise, PinReinterpretation, Record,
@@ -16,7 +17,8 @@ use whyshelf_core::domain::shelf::order::{Hold, Rule};
 use whyshelf_infra::shelf::ledger::to_json;
 
 use super::cause::absent_detail;
-use super::words::hold_word;
+use super::stale::{StartOut, start_out};
+use super::words::{hold_word, left_out_word};
 use super::{CauseOut, DocRef, Namer};
 
 /// The answer of `judge`: every record written, and every approval left out, each in
@@ -42,6 +44,50 @@ pub struct ChosenApprovedOut {
     /// The documents taken and not approved, by identity, each with the rule that
     /// took it.
     pub left_out: Vec<ChosenLeftOutOut>,
+    /// The run counted, always present: the approvals by rule, where the lapses they
+    /// made again started, and the documents left out by reason. The counts are of
+    /// `judged` and `left_out`, made once by the use case: `approved.pending`,
+    /// `approved.expired` and `approved.stale` add up to the number of `judged`, and
+    /// the counts of `summary.left_out` to the number of `left_out`.
+    pub summary: RunSummaryOut,
+}
+
+/// The counts of a run of `judge approve --stale` or `--pending`.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct RunSummaryOut {
+    /// The approvals made, by how the document was taken.
+    pub approved: ApprovedCountsOut,
+    /// Where the lapses the run approved again started, as the project stood before
+    /// the run (the `start` of an entry of `origins` of `stale`), with the number of
+    /// approvals the run made again under it; the one with the most first. An origin
+    /// the run approved nothing again under is not listed. One approval under two
+    /// origins is counted under both, so these need not add up to the number of
+    /// `judged`.
+    pub origins: Vec<RunOriginOut>,
+    /// The documents left out, by the `reason` word of `left_out`. A reason that did
+    /// not occur has no key, and reads as 0.
+    pub left_out: BTreeMap<&'static str, usize>,
+}
+
+/// The approvals of a run, by how the document was taken.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct ApprovedCountsOut {
+    /// Approved with no decision standing about it before (`rule` `pending`).
+    pub pending: usize,
+    /// Approved again, the approval having expired (`rule` `stale`).
+    pub expired: usize,
+    /// Approved again, the approval having gone stale (`rule` `stale`).
+    pub stale: usize,
+}
+
+/// One origin of the lapses, with the approvals the run made again under it.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct RunOriginOut {
+    /// Where the lapses started.
+    pub start: StartOut,
+    /// The approvals of the run that were degraded under this origin before it; at
+    /// least 1.
+    pub approved: usize,
 }
 
 /// The rule that took a document into a run of `judge approve --stale` or
@@ -507,7 +553,7 @@ pub fn chosen_approved(done: &ChosenApproved) -> ChosenApprovedOut {
             .iter()
             .map(|one| ChosenJudgedOut {
                 judged: namer.judged(&one.judged),
-                rule: rule_out(one.rule),
+                rule: rule_out(one.rule()),
             })
             .collect(),
         left_out: done
@@ -517,6 +563,32 @@ pub fn chosen_approved(done: &ChosenApproved) -> ChosenApprovedOut {
                 left: namer.left_out(&one.left),
                 rule: rule_out(one.rule),
             })
+            .collect(),
+        summary: run_summary_out(&namer, &done.summary),
+    }
+}
+
+/// The counts the use case made, written as the answer writes them; nothing is counted
+/// here.
+fn run_summary_out(namer: &Namer<'_>, summary: &RunSummary) -> RunSummaryOut {
+    RunSummaryOut {
+        approved: ApprovedCountsOut {
+            pending: summary.approved.pending,
+            expired: summary.approved.expired,
+            stale: summary.approved.stale,
+        },
+        origins: summary
+            .origins
+            .iter()
+            .map(|one| RunOriginOut {
+                start: start_out(namer, &one.origin),
+                approved: one.approved,
+            })
+            .collect(),
+        left_out: summary
+            .left_out
+            .iter()
+            .map(|(kind, count)| (left_out_word(*kind), *count))
             .collect(),
     }
 }
@@ -650,14 +722,7 @@ impl Namer<'_> {
                 id: left.doc.to_string(),
                 key: left.key.as_ref().map(ToString::to_string),
             },
-            reason: match left.why {
-                LeftOutWhy::Broken(_) => "broken",
-                LeftOutWhy::Refused(_) => "refused",
-                LeftOutWhy::StandsOn { .. } => "stands_on",
-                LeftOutWhy::Repeats { .. } => "repeats",
-                LeftOutWhy::SecondReading { .. } => "second_reading",
-                LeftOutWhy::NotAdmitted(_) => "not_admitted",
-            },
+            reason: left_out_word(left.why.kind()),
             detail: left_out_detail(self, left),
             upstream,
             link,

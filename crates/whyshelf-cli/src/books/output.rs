@@ -421,6 +421,10 @@ mod tests {
         for word in ["\"const\":\"stale\"", "\"const\":\"pending\"", "\"rule\""] {
             assert!(chosen.contains(word), "{word}");
         }
+        // The run is counted in a field of its own, beside the lists.
+        for field in ["summary", "approved", "expired", "origins"] {
+            assert!(chosen.contains(&format!("\"{field}\"")), "{field}");
+        }
         let init = serde_json::to_string(&outputs["init"]).unwrap();
         for field in ["declaration", "documents", "key", "path", "next"] {
             assert!(init.contains(&format!("\"{field}\"")), "{field}");

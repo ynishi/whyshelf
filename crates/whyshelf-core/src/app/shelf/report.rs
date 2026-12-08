@@ -1370,6 +1370,38 @@ pub enum LeftOutWhy {
     NotAdmitted(NotAdmitted),
 }
 
+/// The kind of a [`LeftOutWhy`], without what it carries: the one place the kinds
+/// of reason are listed, and the one place a reason is put under one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum LeftOutKind {
+    /// [`LeftOutWhy::Broken`].
+    Broken,
+    /// [`LeftOutWhy::Refused`].
+    Refused,
+    /// [`LeftOutWhy::StandsOn`].
+    StandsOn,
+    /// [`LeftOutWhy::Repeats`].
+    Repeats,
+    /// [`LeftOutWhy::SecondReading`].
+    SecondReading,
+    /// [`LeftOutWhy::NotAdmitted`].
+    NotAdmitted,
+}
+
+impl LeftOutWhy {
+    /// The kind of this reason.
+    pub fn kind(&self) -> LeftOutKind {
+        match self {
+            Self::Broken(_) => LeftOutKind::Broken,
+            Self::Refused(_) => LeftOutKind::Refused,
+            Self::StandsOn { .. } => LeftOutKind::StandsOn,
+            Self::Repeats { .. } => LeftOutKind::Repeats,
+            Self::SecondReading { .. } => LeftOutKind::SecondReading,
+            Self::NotAdmitted(_) => LeftOutKind::NotAdmitted,
+        }
+    }
+}
+
 impl From<LeaveOut> for LeftOutWhy {
     fn from(leave: LeaveOut) -> Self {
         match leave {
