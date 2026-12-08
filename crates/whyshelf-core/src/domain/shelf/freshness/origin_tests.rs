@@ -620,7 +620,7 @@ fn an_edit_of_an_approval_on_a_pending_upstream_is_not_settled_by_stale() {
     let now = shelf(vec![fr_titled(1, "edited", &["FR-9"]), fr(9, &[])]);
     let l = approved(&at_approval, &[1]);
     let assessment = assess(&now, &l, JudgedAt::new(100));
-    assert!(order::stale(&assessment).again.contains(&docid(1)));
+    assert!(order::stale(&assessment).again.contains_key(&docid(1)));
     let taken = order::stale_taken(&now, &l, &assessment);
     assert!(taken.is_empty(), "{taken:?}");
     let groups = assessment.origins();
@@ -642,7 +642,7 @@ fn an_edit_of_an_approval_on_a_pending_upstream_is_not_settled_by_stale() {
 /// taken.
 fn not_settled_by_stale_where_the_frame_refuses(now: &Shelf, l: &Ledger) {
     let assessment = assess(now, l, JudgedAt::new(100));
-    assert!(order::stale(&assessment).again.contains(&docid(1)));
+    assert!(order::stale(&assessment).again.contains_key(&docid(1)));
     let taken = order::stale_taken(now, l, &assessment);
     assert!(taken.is_empty(), "{taken:?}");
     let groups = assessment.origins();

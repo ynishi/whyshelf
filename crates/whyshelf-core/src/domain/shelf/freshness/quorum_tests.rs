@@ -163,7 +163,10 @@ fn an_upstream_short_of_names_stales_and_holds_back_what_stands_on_it_even_expir
 
     // `--stale` takes both, and FR-1, expired, holds FR-2 back: its quorum is read
     // before the expiry would let it through.
-    let run = stale(&assessment).again;
+    let run = stale(&assessment)
+        .again
+        .into_keys()
+        .collect::<BTreeSet<_>>();
     assert_eq!(run, BTreeSet::from([docid(1), docid(2)]));
     let held = held_back(&shelf, &assessment, docid(2), &run, &BTreeSet::new()).unwrap();
     assert_eq!((held.upstream, held.hold), (docid(1), Hold::Awaiting));
@@ -172,7 +175,10 @@ fn an_upstream_short_of_names_stales_and_holds_back_what_stands_on_it_even_expir
     // and FR-2 holds, with a notice.
     let assessment = assess(&shelf, &ledger(records), JudgedAt::new(100));
     assert!(assessment.standing_of(docid(2)).is_fresh_met());
-    let run = stale(&assessment).again;
+    let run = stale(&assessment)
+        .again
+        .into_keys()
+        .collect::<BTreeSet<_>>();
     assert_eq!(run, BTreeSet::from([docid(1)]));
     let held = held_back(&shelf, &assessment, docid(2), &run, &BTreeSet::new());
     assert_eq!(held, None);

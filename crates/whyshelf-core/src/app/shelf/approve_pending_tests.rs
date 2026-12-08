@@ -48,7 +48,7 @@ fn run(app: &mut ShelfApp<FakeShelf>, choose: Choose) -> Result<ChosenApproved, 
 fn judged(done: &ChosenApproved) -> Vec<(DocId, Rule)> {
     done.judged
         .iter()
-        .map(|j| (j.judged.subject, j.rule))
+        .map(|j| (j.judged.subject, j.rule()))
         .collect()
 }
 

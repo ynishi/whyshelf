@@ -1,0 +1,118 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:563f65a838a02a58ece2179e0dbb1c58b28e2f71fa2785e864eb479908d4ad2c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/approve_stale.rs::a_run_tells_its_counts_and_each_agrees_with_the_lists_beside_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cbc6987dc733616a21053354d8cef59039768027ba26603f4b03f168f784a73a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/approve_stale.rs::approve_stale_approves_again_what_an_edit_made_stale_upstream_first",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7831532c8512c100e6a6b8b5466abfb18ef172aa30c32bd60f762ed496312529",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/approve_stale.rs::approve_stale_leaves_out_a_broken_approval_and_warns_of_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:77d1249b64a3fcd68d889165a104f0aa05f970dc60de3cb80503ef9a6187de75",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/approve_stale.rs::approve_stale_leaves_out_one_it_cannot_approve_and_writes_the_rest",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:28a4b986bd4ae11692e68a68ce4f9dd224dfff76b3260a941a000ad053d897bb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/approve_stale.rs::approve_stale_takes_no_document_and_needs_a_reason",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:89276b4c6799842d1ba676e4ccdbc9579f0e87694c78cf2409f28a4eb50b9b55",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/approve_stale.rs::approve_stale_tells_a_name_it_pinned_with_nothing_there",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796725874411,
+  "expires": null,
+  "frame": [
+    {
+      "address": "b9f7bf18c2f806edf8706eb024654596741e2927",
+      "hash": "sha256:8d5c07353d2285bcbe95f0fa4f772221dd3ad68c3d8b51cb99429bd1e8e0957f",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "51"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c6a9-7880-7658-9fdc-915180d46b03"
+    },
+    {
+      "address": "2266fbce6f516074d85cce6df43a45ca6f2698c8",
+      "hash": "sha256:e66d6c1f85bbd0e6b5733f6b7669d89c9f34a0437d0a18d69cacaa83f804fb85",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "145"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2551f-cc16-789b-a89e-cbe46249c52f"
+    }
+  ],
+  "id": "01a25535-4efa-7502-b53f-d13ba57a076f",
+  "kind": "decision",
+  "reason": "Reviewed for #301: the changed files add the run summary and keep what each approval states; the review read each changed test and the books that check them",
+  "revision": "bb184cbeb77c5e33cfcf27b8c3143b9d937767ae",
+  "seen": "sha256:f93d51aead4a8644a1b1818d30199af57a48ea04a751ada92408310537dd5e48",
+  "seen_address": "11da6e8f682cdbf1600f3f1b03994806ab8b1347",
+  "subject": "01a1c6a9-7aa1-7043-95a3-0a89a1618ae7",
+  "v": 1,
+  "verb": "approve"
+}

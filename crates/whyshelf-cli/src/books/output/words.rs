@@ -10,6 +10,7 @@
 
 use schemars::JsonSchema;
 use serde::Serialize;
+use whyshelf_core::app::shelf::LeftOutKind;
 use whyshelf_core::domain::actor::{Actor, Attribution};
 use whyshelf_core::domain::shelf::artifact::{ArtifactState, NotOfSourcesWhy, Untold};
 use whyshelf_core::domain::shelf::contrast::Content;
@@ -304,6 +305,21 @@ pub(super) fn hold_word(hold: Hold) -> &'static str {
         Hold::Stale => "stale",
         Hold::Awaiting => "awaiting",
         Hold::LeftOut => "left_out",
+    }
+}
+
+/// The word of the kind of a reason a run left a document out, as the answer writes it
+/// (`reason` of a document left out, and the keys of `summary.left_out`): the one place
+/// the words are written. The match is exhaustive, so a new kind does not build until it
+/// has a word.
+pub(super) fn left_out_word(kind: LeftOutKind) -> &'static str {
+    match kind {
+        LeftOutKind::Broken => "broken",
+        LeftOutKind::Refused => "refused",
+        LeftOutKind::StandsOn => "stands_on",
+        LeftOutKind::Repeats => "repeats",
+        LeftOutKind::SecondReading => "second_reading",
+        LeftOutKind::NotAdmitted => "not_admitted",
     }
 }
 

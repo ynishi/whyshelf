@@ -216,8 +216,8 @@ pub use adapter::{
     ReadBackWay, SpaceAdapter, SpaceEarlier, SpaceReadBack, SpaceSuggest, SuggestWay, Visit,
 };
 pub use approve_chosen::{
-    ApproveChosenRequest, ApproveStaleRequest, Choose, ChosenApproved, ChosenJudged, ChosenLeftOut,
-    PendingScope,
+    ApproveChosenRequest, ApproveStaleRequest, ApprovedCounts, Choose, ChosenApproved,
+    ChosenJudged, ChosenLeftOut, OriginApproved, PendingScope, RunSummary,
 };
 pub use attribution::AttributionAsk;
 pub use cover::CoverLinkAsk;
@@ -247,11 +247,11 @@ pub use report::{
     BookLinksReport, BooksCheck, CheckFault, CommitsCheck, ContrastReport, CoverReport,
     DeclarationCheck, DiffItem, DiffReport, DoctorReport, DownstreamEdge, ExemptArtifact,
     ExemptEntry, Gate, GetReport, Health, HealthFault, ImpactReport, Judged, JudgedAll, LeftOut,
-    LeftOutWhy, MapReport, MovedAway, MovesReport, Names, ReachReport, ReachedArtifact, ReachedDoc,
-    RepeatedArtifact, RepeatedExemption, Row, SettledOrigin, StaleEntry, StaleReport, StatsReport,
-    StatusReport, TraceReport, Uncovered, UncoveredArtifact, UncoveredOf, UnitsReport, Unknown,
-    UnlinkedEntry, UnlinkedLists, UnlinkedReport, UnneededArtifact, UnneededExemption,
-    UpstreamEdge, UpstreamEnd,
+    LeftOutKind, LeftOutWhy, MapReport, MovedAway, MovesReport, Names, ReachReport,
+    ReachedArtifact, ReachedDoc, RepeatedArtifact, RepeatedExemption, Row, SettledOrigin,
+    StaleEntry, StaleReport, StatsReport, StatusReport, TraceReport, Uncovered, UncoveredArtifact,
+    UncoveredOf, UnitsReport, Unknown, UnlinkedEntry, UnlinkedLists, UnlinkedReport,
+    UnneededArtifact, UnneededExemption, UpstreamEdge, UpstreamEnd,
 };
 pub use run_writes::Edited;
 pub use same_meaning::{Declared, DeclaredAbout, SameMeaningAbout, SameMeaningRequest};

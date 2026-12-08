@@ -32,11 +32,41 @@ pub enum Rule {
     Pending,
 }
 
+/// How an approval that `--stale` takes again had lapsed before the run: the one
+/// reading of [`Severity`] for it, made by [`stale`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Lapse {
+    /// Its approval had expired.
+    Expired,
+    /// Its approval no longer holds, for what it stood on changed.
+    Stale,
+}
+
+/// Why a run took a document: the rule, and for a stale one how its approval had
+/// lapsed. It says nothing of what a frame makes of the approval.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum TakenAs {
+    /// No decision stood about it ([`pending`]).
+    Pending,
+    /// Its approval had lapsed this way ([`stale`]).
+    Again(Lapse),
+}
+
+impl TakenAs {
+    /// The rule that took the document.
+    pub fn rule(self) -> Rule {
+        match self {
+            Self::Pending => Rule::Pending,
+            Self::Again(_) => Rule::Stale,
+        }
+    }
+}
+
 /// What [`stale`] takes: the approvals to make again, and the broken ones, left out.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StaleChoice {
-    /// The documents whose approval is expired or stale.
-    pub again: BTreeSet<DocId>,
+    /// The documents whose approval is expired or stale, each with how it lapsed.
+    pub again: BTreeMap<DocId, Lapse>,
     /// The documents whose approval is broken, by identity, each with why.
     pub broken: Vec<(DocId, Degradation)>,
 }
@@ -49,13 +79,16 @@ pub struct StaleChoice {
 /// not a run.
 pub fn stale(assessment: &Assessment) -> StaleChoice {
     let mut choice = StaleChoice {
-        again: BTreeSet::new(),
+        again: BTreeMap::new(),
         broken: Vec::new(),
     };
     for (id, degradation) in assessment.degraded() {
         match degradation.level() {
-            Severity::Expired | Severity::Stale => {
-                choice.again.insert(id);
+            Severity::Expired => {
+                choice.again.insert(id, Lapse::Expired);
+            }
+            Severity::Stale => {
+                choice.again.insert(id, Lapse::Stale);
             }
             Severity::Broken => choice.broken.push((id, degradation.clone())),
         }
@@ -79,7 +112,7 @@ pub fn stale(assessment: &Assessment) -> StaleChoice {
 /// approves again by fewer names than its rule asks for then awaits others,
 /// [`Hold::Awaiting`]).
 pub fn stale_taken(shelf: &Shelf, ledger: &Ledger, assessment: &Assessment) -> BTreeSet<DocId> {
-    let run = stale(assessment).again;
+    let run: BTreeSet<DocId> = stale(assessment).again.into_keys().collect();
     let mut left_out = BTreeSet::new();
     let mut taken = BTreeSet::new();
     for id in upstream_first(shelf, ledger, &run) {
@@ -865,7 +898,14 @@ mod tests {
         let ledger = ledger(records);
         let assessment = assess(&now, &ledger, JudgedAt::new(100));
         let choice = stale(&assessment);
-        assert_eq!(choice.again, ids(&[1, 2, 3]));
+        assert_eq!(
+            choice.again,
+            BTreeMap::from([
+                (docid(1), Lapse::Stale),
+                (docid(2), Lapse::Stale),
+                (docid(3), Lapse::Expired),
+            ])
+        );
         let broken: Vec<DocId> = choice.broken.iter().map(|(id, _)| *id).collect();
         assert_eq!(broken, vec![docid(5)]);
     }

@@ -85,10 +85,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::domain::id::DocId;
 use crate::domain::nonempty::{NonBlank, NonEmptyVec};
 use crate::domain::shelf::artifact::Listings;
+use crate::domain::shelf::freshness::{Origin, OriginGroup};
 use crate::domain::shelf::ledger::{JudgedAt, Taking};
 use crate::domain::shelf::lookup::Reference;
 use crate::domain::shelf::order::{
-    Rule, held_back, pending, pending_of, pending_upstream, stale, upstream_first,
+    Lapse, Rule, TakenAs, held_back, pending, pending_of, pending_upstream, stale, upstream_first,
 };
 
 use super::ShelfApp;
@@ -98,7 +99,7 @@ use super::judge::{Decided, JudgeRequest, Judgement, RunRevision, expires_after_
 use super::load::load;
 use super::ports::ShelfWrite;
 use super::read::identity;
-use super::report::{Judged, LeftOut, LeftOutWhy, Names};
+use super::report::{Judged, LeftOut, LeftOutKind, LeftOutWhy, Names};
 
 /// Which pending documents `--pending` takes.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -161,13 +162,20 @@ pub struct ApproveStaleRequest {
     pub until: Option<JudgedAt>,
 }
 
-/// One approval of the run, with the rule that took its document.
+/// One approval of the run, with why its document was taken.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChosenJudged {
-    /// The rule.
-    pub rule: Rule,
+    /// Why the run took the document.
+    pub taken: TakenAs,
     /// The approval, as `judge` makes it.
     pub judged: Judged,
+}
+
+impl ChosenJudged {
+    /// The rule that took the document.
+    pub fn rule(&self) -> Rule {
+        self.taken.rule()
+    }
 }
 
 /// One document the run took and did not approve, with the rule that took it.
@@ -188,6 +196,97 @@ pub struct ChosenApproved {
     pub left_out: Vec<ChosenLeftOut>,
     /// The keys of the documents, as the project was read.
     pub names: Names,
+    /// The run counted: by rule, by where the lapses started, by why a document was
+    /// left out.
+    pub summary: RunSummary,
+}
+
+/// What a run did, counted once, from the list it answers ([`ChosenApproved::judged`]
+/// and [`ChosenApproved::left_out`]) and from the origins of the project before the
+/// run, which the run's own approvals take away.
+///
+/// The three of [`approved`](Self::approved) add up to the number of approvals made,
+/// and the counts of [`left_out`](Self::left_out) to the number of documents left out.
+/// The counts of [`origins`](Self::origins) need not add up to either: an approval
+/// under two origins is counted under both.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunSummary {
+    /// The approvals made, by how the document was taken.
+    pub approved: ApprovedCounts,
+    /// The origins of the lapses that the approvals made again, as the project stood
+    /// before the run: the one with the most approvals made again first, and
+    /// otherwise in the order [`Assessment::origins`] gives. An origin under which
+    /// nothing was approved again is not here.
+    ///
+    /// [`Assessment::origins`]: crate::domain::shelf::freshness::Assessment::origins
+    pub origins: Vec<OriginApproved>,
+    /// The documents left out, by the kind of reason. Only a kind that occurred is a
+    /// key; one that is not is none.
+    pub left_out: BTreeMap<LeftOutKind, usize>,
+}
+
+/// The approvals of a run, by how the document was taken.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ApprovedCounts {
+    /// Approved with no decision standing about it before.
+    pub pending: usize,
+    /// Approved again, the approval having expired.
+    pub expired: usize,
+    /// Approved again, the approval having gone stale.
+    pub stale: usize,
+}
+
+/// One origin of the lapses, with the approvals the run made again under it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OriginApproved {
+    /// Where the lapses started.
+    pub origin: Origin,
+    /// The approvals of the run that were degraded under this origin before it: never
+    /// 0.
+    pub approved: usize,
+}
+
+/// Count a run, once: the one place the counts of [`RunSummary`] are made. `before` is
+/// the origins of the project as the run found it.
+fn summarize(
+    judged: &[ChosenJudged],
+    left_out: &[ChosenLeftOut],
+    before: &[OriginGroup],
+) -> RunSummary {
+    let mut approved = ApprovedCounts::default();
+    for one in judged {
+        match one.taken {
+            TakenAs::Pending => approved.pending += 1,
+            TakenAs::Again(Lapse::Expired) => approved.expired += 1,
+            TakenAs::Again(Lapse::Stale) => approved.stale += 1,
+        }
+    }
+    let again: BTreeSet<DocId> = judged
+        .iter()
+        .filter(|one| matches!(one.taken, TakenAs::Again(_)))
+        .map(|one| one.judged.subject)
+        .collect();
+    let mut origins: Vec<OriginApproved> = before
+        .iter()
+        .filter_map(|group| {
+            let approved = group.degraded.intersection(&again).count();
+            (approved > 0).then(|| OriginApproved {
+                origin: group.origin.clone(),
+                approved,
+            })
+        })
+        .collect();
+    // A stable sort: the origins with as many keep the order `origins()` gave.
+    origins.sort_by_key(|one| std::cmp::Reverse(one.approved));
+    let mut by_kind: BTreeMap<LeftOutKind, usize> = BTreeMap::new();
+    for one in left_out {
+        *by_kind.entry(one.left.why.kind()).or_default() += 1;
+    }
+    RunSummary {
+        approved,
+        origins,
+        left_out: by_kind,
+    }
 }
 
 impl<P: ShelfWrite> ShelfApp<P> {
@@ -236,10 +335,13 @@ impl<P: ShelfWrite> ShelfApp<P> {
         let mut loaded = load(&self.ports).await?;
         expires_after_now(&loaded.answer, request.until)?;
         let assessment = loaded.answer.assess(&Listings::NotAsked);
+        // The origins before the run: its approvals take them away, so they are kept for
+        // the summary, which is made once at the end.
+        let before = assessment.origins();
         let names = loaded.answer.names();
         let key_of = |id: DocId| names.key_of(id).cloned();
 
-        let mut rules: BTreeMap<DocId, Rule> = BTreeMap::new();
+        let mut rules: BTreeMap<DocId, TakenAs> = BTreeMap::new();
         if let Some(scope) = request.choose.pending() {
             let chosen = match scope {
                 PendingScope::All => pending(&loaded.answer.shelf, &assessment),
@@ -259,12 +361,17 @@ impl<P: ShelfWrite> ShelfApp<P> {
                     pending_upstream(&loaded.answer.shelf, &assessment, &named)
                 }
             };
-            rules.extend(chosen.into_iter().map(|id| (id, Rule::Pending)));
+            rules.extend(chosen.into_iter().map(|id| (id, TakenAs::Pending)));
         }
         let mut left_out: Vec<ChosenLeftOut> = Vec::new();
         if request.choose.stale() {
             let choice = stale(&assessment);
-            rules.extend(choice.again.into_iter().map(|id| (id, Rule::Stale)));
+            rules.extend(
+                choice
+                    .again
+                    .into_iter()
+                    .map(|(id, lapse)| (id, TakenAs::Again(lapse))),
+            );
             left_out.extend(
                 choice
                     .broken
@@ -282,11 +389,11 @@ impl<P: ShelfWrite> ShelfApp<P> {
         let by = self.attribution(request.by).await?;
         let run: BTreeSet<DocId> = rules.keys().copied().collect();
         // upstream_first orders exactly the members of `run`, the keys of `rules`, so
-        // each comes with its rule.
-        let order: Vec<(DocId, Rule)> =
+        // each comes with why it was taken.
+        let order: Vec<(DocId, TakenAs)> =
             upstream_first(&loaded.answer.shelf, &loaded.answer.ledger, &run)
                 .into_iter()
-                .filter_map(|id| rules.get(&id).map(|rule| (id, *rule)))
+                .filter_map(|id| rules.get(&id).map(|taken| (id, *taken)))
                 .collect();
 
         // Hold-back reads standings as the run has left them: the assessment is made
@@ -296,7 +403,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
         let mut judged: Vec<ChosenJudged> = Vec::new();
         let mut admitted = Vec::new();
         let mut revision = RunRevision::default();
-        for (id, rule) in order {
+        for (id, taken) in order {
             // An upstream left out because an approval would repeat a reading, or be
             // a second one, stands, and holds nothing back: what stands on it is
             // decided as any other.
@@ -311,7 +418,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
                 .map(|l| l.left.doc)
                 .collect();
             let leave = |why: LeftOutWhy| ChosenLeftOut {
-                rule,
+                rule: taken.rule(),
                 left: LeftOut {
                     doc: id,
                     key: key_of(id),
@@ -350,7 +457,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
                     Ok(record) => {
                         now = loaded.answer.assess(&Listings::NotAsked);
                         admitted.push(record);
-                        judged.push(ChosenJudged { rule, judged: one });
+                        judged.push(ChosenJudged { taken, judged: one });
                     }
                     // The actor may not approve in the document's book: the others are
                     // approved, and what stands on it is held back.
@@ -363,7 +470,10 @@ impl<P: ShelfWrite> ShelfApp<P> {
                 // (stale only through its upstream's upstream, whose hash is new,
                 // when this run approved its upstream again on the same hash), or be
                 // another actor's second reading, which a chosen run does not write.
-                Ok(Decided::LeftOut(left)) => left_out.push(ChosenLeftOut { rule, left }),
+                Ok(Decided::LeftOut(left)) => left_out.push(ChosenLeftOut {
+                    rule: taken.rule(),
+                    left,
+                }),
                 Err(ShelfError::Refused(refusal)) => {
                     left_out.push(leave(LeftOutWhy::Refused(refusal)));
                 }
@@ -372,10 +482,12 @@ impl<P: ShelfWrite> ShelfApp<P> {
         }
         self.write(&admitted).await?;
         left_out.sort_by_key(|l| l.left.doc);
+        let summary = summarize(&judged, &left_out, &before);
         Ok(ChosenApproved {
             judged,
             left_out,
             names,
+            summary,
         })
     }
 }

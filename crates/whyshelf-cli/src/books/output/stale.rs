@@ -26,6 +26,25 @@ pub struct StaleEntryOut {
     pub roots: Vec<RootOut>,
 }
 
+/// Where an origin starts, as the answers write it: the one place an [`Origin`] is
+/// written as a [`StartOut`], for `stale` and for the run of `judge approve --stale`.
+pub(super) fn start_out(namer: &Namer<'_>, origin: &Origin) -> StartOut {
+    match origin {
+        Origin::Doc(id) => StartOut::Doc(DocNamed {
+            doc: namer.doc(*id),
+        }),
+        Origin::Artifact(artifact) => StartOut::Artifact(ArtifactNamed::of(artifact)),
+        Origin::Declaration => StartOut::Declaration,
+        Origin::Cycle(cycle) => StartOut::Cycle {
+            among: match cycle.source {
+                CycleSource::Links => "links",
+                CycleSource::Frames => "frames",
+            },
+            smallest: namer.doc(cycle.min),
+        },
+    }
+}
+
 /// The answer of `stale`.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct StaleOut {
@@ -217,20 +236,7 @@ pub fn stale(report: &StaleReport, root: NextRoot<'_>) -> StaleOut {
                         detail: withheld.why.to_string(),
                     })
                     .collect(),
-                start: match &settled.group.origin {
-                    Origin::Doc(id) => StartOut::Doc(DocNamed {
-                        doc: namer.doc(*id),
-                    }),
-                    Origin::Artifact(artifact) => StartOut::Artifact(ArtifactNamed::of(artifact)),
-                    Origin::Declaration => StartOut::Declaration,
-                    Origin::Cycle(cycle) => StartOut::Cycle {
-                        among: match cycle.source {
-                            CycleSource::Links => "links",
-                            CycleSource::Frames => "frames",
-                        },
-                        smallest: namer.doc(cycle.min),
-                    },
-                },
+                start: start_out(&namer, &settled.group.origin),
                 degraded: settled
                     .group
                     .degraded
