@@ -355,3 +355,27 @@ fn a_word_that_is_none_is_told_with_the_other_problems_of_the_declaration() {
         "{found:?}"
     );
 }
+
+/// The counts a link may be written with admit, as the table says. It pins what each
+/// count admits as it is today; it is not the source of the rule, which is `admits`.
+#[test]
+fn each_count_admits_the_numbers_of_links_the_table_says() {
+    let table: [(Cardinality, [bool; 4]); 4] = [
+        // Counts 0, 1, 2 and 3.
+        (Cardinality::One, [false, true, false, false]),
+        (Cardinality::Optional, [true, true, false, false]),
+        (Cardinality::Many, [true, true, true, true]),
+        (Cardinality::AtLeastOne, [false, true, true, true]),
+    ];
+    for (count, admitted) in table {
+        for (links, expected) in admitted.into_iter().enumerate() {
+            assert_eq!(count.admits(links), expected, "{count:?} admits {links}");
+        }
+        let many = matches!(count, Cardinality::Many | Cardinality::AtLeastOne);
+        assert_eq!(count.admits(usize::MAX), many, "{count:?}");
+    }
+    // A count left unwritten is any number, which admits a document with no link.
+    assert!(Cardinality::WHEN_UNWRITTEN.admits(0));
+    // The count of every one is in the table, so none is left out of it.
+    assert_eq!(table.len(), Cardinality::ALL.len());
+}

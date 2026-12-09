@@ -196,4 +196,72 @@ mod tests {
             "sha256:2a1a9a41a5fe8a3ba277d08c1a8f3dd1f4fc362413d150daa8b263f4847b0c5b"
         );
     }
+
+    // The tests below pin which text a hash reads and which problem a text that is none
+    // is told with, in the order the problems are looked for. They are not the source of
+    // the rule: `ContentHash::from_str` is.
+
+    const DIGEST: &str = "2a1a9a41a5fe8a3ba277d08c1a8f3dd1f4fc362413d150daa8b263f4847b0c5b";
+
+    #[test]
+    fn a_text_that_does_not_start_with_the_scheme_is_told_so_before_its_length() {
+        for text in [
+            String::new(),
+            "sha256".to_owned(),
+            DIGEST.to_owned(),
+            format!("SHA256:{DIGEST}"),
+            format!("sha256-{DIGEST}"),
+            format!(" sha256:{DIGEST}"),
+            format!("blake3:{DIGEST}"),
+            "blake3:00".to_owned(),
+            "é".to_owned(),
+        ] {
+            assert_eq!(
+                text.parse::<ContentHash>(),
+                Err(ValueError::HashPrefix),
+                "{text:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_digest_that_is_not_64_bytes_long_is_told_its_length_before_its_characters() {
+        for len in [0, 1, 2, 63, 65, 128] {
+            let text = format!("sha256:{}", "Z".repeat(len));
+            assert_eq!(
+                text.parse::<ContentHash>(),
+                Err(ValueError::HashLength { len }),
+                "{len}"
+            );
+        }
+        // The length is of the bytes: 32 two-byte characters are 64.
+        let wide = format!("sha256:{}", "é".repeat(32));
+        assert_eq!(
+            wide.parse::<ContentHash>(),
+            Err(ValueError::HashNotLowerHex)
+        );
+        let wide_and_short = format!("sha256:{}", "é".repeat(31));
+        assert_eq!(
+            wide_and_short.parse::<ContentHash>(),
+            Err(ValueError::HashLength { len: 62 })
+        );
+    }
+
+    #[test]
+    fn a_digest_of_64_bytes_that_is_not_lowercase_hex_is_told_so_without_a_panic() {
+        let upper = DIGEST.replacen('a', "A", 1);
+        let before_last = format!("{}é", &DIGEST[..62]);
+        let last_g = format!("{}g", &DIGEST[..63]);
+        let space = format!("{} ", &DIGEST[..63]);
+        for digest in [upper, before_last, last_g, space, "0x".repeat(32)] {
+            let text = format!("sha256:{digest}");
+            assert_eq!(
+                text.parse::<ContentHash>(),
+                Err(ValueError::HashNotLowerHex),
+                "{text:?}"
+            );
+        }
+        let ok = format!("sha256:{DIGEST}");
+        assert_eq!(ok.parse::<ContentHash>().map(|h| h.to_string()), Ok(ok));
+    }
 }

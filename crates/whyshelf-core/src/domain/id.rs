@@ -323,4 +323,98 @@ mod tests {
             "12345678"
         );
     }
+
+    // The tests below pin which text an identifier reads and which problem a text that
+    // is none is told with, so that a change in how the text is read keeps every answer.
+    // They are not the source of the rule: `EntityId::from_str` is.
+
+    /// The text of `eid(42)` with the version digit replaced by `version`.
+    fn with_version(version: char) -> String {
+        let mut text = eid(42).to_string();
+        text.replace_range(14..15, &version.to_string());
+        text
+    }
+
+    #[test]
+    fn a_text_that_is_no_uuid_is_told_so_whatever_it_looks_like() {
+        let text = eid(42).to_string();
+        for other in [
+            String::new(),
+            " ".to_owned(),
+            "x".to_owned(),
+            text[..35].to_owned(),
+            format!("{text}0"),
+            format!(" {text}"),
+            format!("{text} "),
+            format!("{text}\n"),
+            text.replace('-', "_"),
+            text.replacen('0', "g", 1),
+        ] {
+            assert!(
+                matches!(other.parse::<EntityId>(), Err(ValueError::IdNotUuid(_))),
+                "{other:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_uuid_in_another_spelling_is_not_canonical_before_its_version_is_looked_at() {
+        let text = eid(42).to_string();
+        let simple = text.replace('-', "");
+        for other in [
+            simple.clone(),
+            simple.to_uppercase(),
+            text.to_uppercase(),
+            format!("{{{text}}}"),
+            format!("{{{}}}", text.to_uppercase()),
+            format!("urn:uuid:{text}"),
+        ] {
+            assert_eq!(
+                other.parse::<EntityId>(),
+                Err(ValueError::IdNotCanonical),
+                "{other}"
+            );
+        }
+        // Capitals of a version that is not 7 are told as not canonical: the spelling is
+        // looked at first.
+        assert_eq!(
+            with_version('4').to_uppercase().parse::<EntityId>(),
+            Err(ValueError::IdNotCanonical)
+        );
+        // A text with only some capitals is not canonical either.
+        let mut mixed = text.clone();
+        mixed.replace_range(0..1, "A");
+        mixed.replace_range(1..2, "B");
+        assert_eq!(mixed.parse::<EntityId>(), Err(ValueError::IdNotCanonical));
+    }
+
+    #[test]
+    fn a_canonical_text_of_a_version_other_than_7_is_told_its_version() {
+        for (version, number) in [('0', 0), ('1', 1), ('4', 4), ('6', 6), ('8', 8), ('f', 15)] {
+            assert_eq!(
+                with_version(version).parse::<EntityId>(),
+                Err(ValueError::IdNotV7 { version: number }),
+                "{version}"
+            );
+        }
+        assert_eq!(
+            "00000000-0000-0000-0000-000000000000".parse::<EntityId>(),
+            Err(ValueError::IdNotV7 { version: 0 })
+        );
+        assert_eq!(
+            "ffffffff-ffff-ffff-ffff-ffffffffffff".parse::<EntityId>(),
+            Err(ValueError::IdNotV7 { version: 15 })
+        );
+    }
+
+    #[test]
+    fn the_variant_of_a_uuid_v7_is_not_looked_at() {
+        let text = eid(42).to_string();
+        for variant in ['0', '3', '7', '8', 'b', 'c', 'f'] {
+            let mut other = text.clone();
+            other.replace_range(19..20, &variant.to_string());
+            let read = other.parse::<EntityId>();
+            assert_eq!(read.map(|id| id.to_string()), Ok(other), "{variant}");
+        }
+    }
 }

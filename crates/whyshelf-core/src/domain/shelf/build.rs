@@ -2813,6 +2813,8 @@ mod new_tests;
 #[cfg(test)]
 mod plan_tests;
 #[cfg(test)]
+mod read_order_tests;
+#[cfg(test)]
 mod said_tests;
 #[cfg(test)]
 mod tests;

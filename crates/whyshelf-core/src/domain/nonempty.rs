@@ -488,4 +488,73 @@ mod tests {
         }
         assert_eq!(OneLine::new(" a b ").unwrap().as_str(), " a b ");
     }
+
+    // The tests below pin what these two read of every character of Unicode as it is
+    // today, so that a rewrite of how they decide keeps every answer. They are not the
+    // source of the rule: the code above is.
+
+    /// Every character of Unicode.
+    fn every_char() -> impl Iterator<Item = char> {
+        (0..=0x10_FFFF_u32).filter_map(char::from_u32)
+    }
+
+    /// A text of one character is blank exactly when `char::is_whitespace` says so.
+    #[test]
+    fn a_text_of_one_character_is_blank_when_the_character_is_white_space() {
+        for c in every_char() {
+            let read = NonBlank::new(c.to_string());
+            if c.is_whitespace() {
+                assert_eq!(read, Err(ValueError::BlankText), "{c:?}");
+            } else {
+                assert_eq!(read.map(NonBlank::into_string), Ok(c.to_string()), "{c:?}");
+            }
+            assert_eq!(
+                NonBlank::is_blank(&c.to_string()),
+                c.is_whitespace(),
+                "{c:?}"
+            );
+        }
+    }
+
+    /// A text with a character after a letter has a line break exactly when the
+    /// character is `\n` or `\r`: no other line separator counts as one.
+    #[test]
+    fn one_line_refuses_only_the_two_characters_a_line_break_is() {
+        for c in every_char() {
+            let alone = OneLine::new(c.to_string());
+            if c.is_whitespace() {
+                assert_eq!(alone, Err(ValueError::BlankText), "{c:?}");
+            } else {
+                assert_eq!(
+                    alone.map(|l| l.as_str().to_owned()),
+                    Ok(c.to_string()),
+                    "{c:?}"
+                );
+            }
+            let text = format!("a{c}");
+            let after = OneLine::new(text.clone());
+            if c == '\n' || c == '\r' {
+                assert_eq!(after, Err(ValueError::LineBreak), "{c:?}");
+            } else {
+                assert_eq!(after.map(|l| l.as_str().to_owned()), Ok(text), "{c:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_characters_that_look_blank_but_are_not_white_space_are_text() {
+        // Next line, no-break space and the line and paragraph separators are white
+        // space; the zero width characters and the byte order mark are not.
+        for blank in ['\u{85}', '\u{a0}', '\u{2028}', '\u{2029}', '\u{3000}'] {
+            assert_eq!(NonBlank::new(blank.to_string()), Err(ValueError::BlankText));
+        }
+        for text in ['\u{200b}', '\u{feff}', '\u{2060}', '\0'] {
+            assert!(NonBlank::new(text.to_string()).is_ok(), "{text:?}");
+            assert!(OneLine::new(text.to_string()).is_ok(), "{text:?}");
+        }
+        // The other line separators do not break a line for a text of one line.
+        for kept in ["a\u{85}b", "a\u{2028}b", "a\u{2029}b", "a\u{b}b", "a\u{c}b"] {
+            assert!(OneLine::new(kept).is_ok(), "{kept:?}");
+        }
+    }
 }
