@@ -88,6 +88,14 @@ and this project adheres to
   publishes nothing. The steps, what to do when one of them fails, and the
   settings kept outside the repository are the section Releases of
   CONTRIBUTING.md.
+- The declarations that `init` writes for the templates `sample`, `qa-first` and
+  `experiment` are put together at build time from parts, each written once
+  (#241). They were three whole copies, and the parts they share were kept equal
+  by two tests that wrote the differences out again. What `init` writes is as it
+  was, byte for byte, and so are the texts of the library constants `SAMPLE`,
+  `QA_FIRST` and `EXPERIMENT`; the page of each constant now shows its
+  declaration whole, where only the sample's was shown. A new test holds the
+  rules of the parts and the marks that the templates' own parts carry.
 
 ### Security
 
