@@ -9,7 +9,7 @@ use whyshelf_core::domain::shelf::freshness::Origin;
 use whyshelf_core::domain::shelf::graph::CycleSource;
 use whyshelf_core::domain::shelf::untold::untold_causes;
 
-use super::step::StepOut;
+use super::step::{StepOut, next_of};
 use super::topic::GuideTopic;
 use super::untold::{STALE_UNTOLD, untold_sentence};
 use super::words::{approve_phrase, approve_word, untold_out};
@@ -225,7 +225,7 @@ pub fn stale(report: &StaleReport, root: NextRoot<'_>) -> StaleOut {
                 (settled, steps)
             })
             .map(|(settled, steps)| OriginOut {
-                next: steps.iter().map(|step| step.command.clone()).collect(),
+                next: next_of(&steps),
                 steps,
                 withheld: settled
                     .withheld

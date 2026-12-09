@@ -77,10 +77,15 @@
 //!                                                        judged in again;
 //!                                                      Foreseen::of ──► Foreseen (what the
 //!                                                        approving commands of stale would approve)
-//!   settle    ──► freshness, artifact, ledger, order   origins_asked ──► OriginsAsked;
-//!                                                      settle_all ──► Settled (what can settle
+//!   notice    ──► artifact, coverage, exemption,       subjects ──► NoticeSubject (what each gap,
+//!                 freshness, ledger, schema              exemption and name with nothing there
+//!                                                        that `check` tells is about)
+//!   settle    ──► freshness, artifact, ledger, order,  origins_asked ──► OriginsAsked;
+//!                 coverage, notice                     settle_all ──► Settled (what can settle
 //!                                                        an origin: read, declare, approve; and the
-//!                                                        approvals the frame refuses, with why)
+//!                                                        approvals the frame refuses, with why);
+//!                                                      settle_notice ──► what can settle a notice
+//!                                                        of `check`
 //!   units     ──► doc, build, ledger, graph,           plan ──► UnitsPlan (what does not hold,
 //!                 freshness, order, footing,             what each stands on and what holds it
 //!                 placement                              back, and the places to ask);
@@ -226,6 +231,9 @@
 //! | where a degradation starts | [`Assessment::roots_of`] | [`RootCause`]s |
 //! | where a cause starts and what happened there | [`Cause::located`](freshness::Cause::located), gathered by [`Assessment::origins`](freshness::Assessment::origins) | an [`Origin`](freshness::Origin) and an [`OriginEvent`](freshness::OriginEvent); per origin, the events and the approvals that hold a cause there |
 //! | what can settle each origin | [`origins_asked`](settle::origins_asked), for the documents the settlements approve by name, then [`Foreseen::of`](order::Foreseen::of), for what the approving commands would approve (what `--stale` would approve again, [`order::stale_taken`], and what the frame says of each approval by name), then [`settle_all`](settle::settle_all) | the [`Settled`](settle::Settled) of each origin: its [`Settlement`](settle::Settlement)s, read first, then declare, then approve, and the approvals the frame refuses, each with its [`FrameRefusal`](ledger::FrameRefusal) |
+//! | which of the exemptions that stand of one subject from one link can be withdrawn with no decision of a person (all but the one that stays when two or more stand, and the one that stays when it is unneeded for a reason that leaves nothing to look at again) | [`ExemptionGroup::surplus`](coverage::ExemptionGroup::surplus), from the reading of the group | the [`Surplus`](coverage::Surplus) of the group, in the order of identity |
+//! | what a gap, an exemption not needed, exemptions repeated, or a name with nothing there that `check` tells is about | [`notice::subjects`], from the [`Assessment`] and the names pinned with nothing behind them; whether a name with nothing there is one an approval pinned is [`GoneNames::absent`](ledger::GoneNames::absent) | a [`NoticeSubject`](notice::NoticeSubject) per notice, by its [`NoticeKey`](notice::NoticeKey) |
+//! | what can settle a notice of `check` | [`settle_notice`](settle::settle_notice), from its [`NoticeSubject`](notice::NoticeSubject) | its [`Settlement`](settle::Settlement)s, in the order a person would try them |
 //! | which documents a run of approvals takes: the expired or stale ones, or the pending ones | [`order::stale`], [`order::pending`] and [`order::pending_upstream`] (one document: [`order::pending_of`]), from an [`Assessment`] | the identities, each with how it lapsed (`Lapse`), with the broken ones told apart for `stale` |
 //! | the order a set of approvals is judged in again | [`upstream_first`](order::upstream_first), from the links and the pins | the identities, upstream first |
 //! | which documents that do not hold (and, asked, which pending ones) share nothing, so that each part can be mended and approved again apart | [`units::plan`], then [`units::divide`] with where the artifacts live, by the rules of [`units`] | [`Units`](units::Units): the units, each with its documents upstream first, its files, its artifacts and the upstreams it waits on, and the artifacts whose place cannot be told |
@@ -485,6 +493,7 @@ pub mod kept;
 pub mod ledger;
 pub mod lookup;
 pub mod map;
+pub mod notice;
 pub mod order;
 pub mod placement;
 pub mod reach;

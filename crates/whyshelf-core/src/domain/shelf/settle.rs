@@ -1,5 +1,6 @@
-//! What can settle an origin of stale approvals: the things a person can say or do
-//! about it, in the order a person would try them.
+//! What can settle an origin of stale approvals, and what can settle a notice of
+//! `check` about the covering links and the names of documents: the things a person can
+//! say or do about it, in the order a person would try them.
 //!
 //! [`origins_asked`], then [`Foreseen::of`], then [`settle_all`] is the one way: it
 //! reads the [`OriginGroup`]s (where degradations start, what happened there and who
@@ -70,6 +71,27 @@
 //! module: a settlement is a fact of the model, and the command that carries it out
 //! is its surface's.
 //!
+//! # What settles a notice
+//!
+//! [`settle_notice`] is the one place that says what can settle a notice of `check`,
+//! from what the notice is about ([`NoticeSubject`], which [`subjects`] makes). One row
+//! per subject, in the order a person would try them:
+//!
+//! | what the notice is about | what can settle it |
+//! |---|---|
+//! | an exemption not needed that is surplus ([`NoticeSubject::UnneededSurplus`]) | `Withdraw` of it, and `WithdrawSurplus` |
+//! | an exemption not needed that a person is to look at ([`NoticeSubject::UnneededHeld`]) | `Withdraw` of it |
+//! | exemptions repeated ([`NoticeSubject::Repeated`]) | `Withdraw` of the surplus (every one but the one that stays), and `WithdrawSurplus` |
+//! | a document, a name or a part no covering link reaches, of either strength ([`NoticeSubject::Uncovered`]) | `Exempt` it from the link; an error strength included, since the gap is a state an exemption is for, and the frame takes it |
+//! | a name with nothing there that an approval pinned ([`NoticeSubject::AbsentGone`]) | `FindMoves`, `DeclareMoved` of the name: the same as an origin that is gone |
+//! | a name with nothing there that none pinned ([`NoticeSubject::AbsentNever`]) | none: it is mended by editing the document that writes it |
+//!
+//! `WithdrawSurplus` acts on the whole shelf, as `ApproveStale` does: it withdraws
+//! every exemption that [`ExemptionGroup::surplus`] names, not only those of the
+//! notice, and decides nothing of what a person is to look at. It is listed beside
+//! the `Withdraw` of the notice so that a person who sees the notice can settle all
+//! of them in one run, and knows that it is all of them.
+//!
 //! # What carrying one out does
 //!
 //! [`Settlement::effect`] says, for each settlement, what carrying it out acts on
@@ -87,6 +109,10 @@
 //! | [`Approval::AsAnother`] | one document | an approval | dropped: the approval made has no expiry unless `--until` is given, and one with another expiry than the approval that stands renews it |
 //! | [`Approval::Until`] | one document | an approval | given: a new expiry |
 //! | `ApproveStale` | every stale or expired approval of the shelf | approvals | dropped: no expiry unless `--until` is given |
+//! | `Withdraw` | the records named | a withdrawal of them, one revocation | untouched |
+//! | `WithdrawSurplus` | every exemption of the shelf that is surplus | a withdrawal of them, one revocation (none when there is none) | untouched |
+//! | `Exempt` of a document | one document | an exemption | untouched |
+//! | `Exempt` of an artifact | one artifact | an exemption | untouched |
 //!
 //! What a settlement costs later is not part of its effect: it is what the ledger
 //! and [`stats`](super::stats) read of what it wrote. An approval is counted by
@@ -96,12 +122,17 @@
 //!
 //! [`stale_taken`]: super::order::stale_taken
 //! [`order::stale`]: super::order::stale
+//! [`subjects`]: super::notice::subjects
+//! [`ExemptionGroup::surplus`]: super::coverage::ExemptionGroup::surplus
 
 use crate::domain::id::DocId;
+use crate::domain::nonempty::NonEmptySet;
 
 use super::artifact::ArtifactKey;
+use super::coverage::Surplus;
 use super::freshness::{Origin, OriginEvent, OriginGroup};
-use super::ledger::FrameRefusal;
+use super::ledger::{ExemptOf, ExemptSubject, FrameRefusal, JudgementId};
+use super::notice::NoticeSubject;
 use super::order::{Foreseen, Framed, OriginsAsked};
 
 /// One thing a person can say or do that may settle an origin.
@@ -126,6 +157,49 @@ pub enum Settlement {
     /// Approve again every approval of the shelf that an edit made stale (`judge
     /// approve --stale`): not only those of this origin, and with no expiry.
     ApproveStale,
+    /// Withdraw these records by their identity (`judge withdraw`), with one
+    /// revocation.
+    Withdraw(WithdrawTargets),
+    /// Withdraw every exemption of the shelf that is surplus (`judge withdraw
+    /// --surplus`): not only those of the notice, and none that a person is to look at
+    /// ([`ExemptionGroup::surplus`](super::coverage::ExemptionGroup::surplus)).
+    WithdrawSurplus,
+    /// Declare that a document or an artifact is not expected to be reached by one
+    /// covering link (`judge exempt`).
+    Exempt(ExemptTarget),
+}
+
+/// The records a [`Settlement::Withdraw`] withdraws: at least one, each once.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WithdrawTargets(NonEmptySet<JudgementId>);
+
+impl WithdrawTargets {
+    /// The records to withdraw.
+    pub fn new(ids: NonEmptySet<JudgementId>) -> Self {
+        Self(ids)
+    }
+
+    /// The records, smallest identity first.
+    pub fn ids(&self) -> impl Iterator<Item = JudgementId> + '_ {
+        self.0.iter().copied()
+    }
+}
+
+/// What a [`Settlement::Exempt`] declares an exemption of: a document or an artifact,
+/// and the covering link it is not expected to be reached by.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExemptTarget(ExemptOf);
+
+impl ExemptTarget {
+    /// The exemption to make.
+    pub fn new(of: ExemptOf) -> Self {
+        Self(of)
+    }
+
+    /// What it is of: the subject, the book that declares the link and its name.
+    pub fn of(&self) -> &ExemptOf {
+        &self.0
+    }
 }
 
 /// An approval of one document by naming it, in a run of one (`judge approve <d>`):
@@ -200,6 +274,11 @@ pub enum EffectScope {
     /// The whole shelf: every name pinned with nothing behind it, not only those of
     /// the origin.
     EveryMissingName,
+    /// The records named, each by its identity.
+    NamedRecords,
+    /// The whole shelf: every exemption that is surplus, not only those of the
+    /// notice.
+    EverySurplusExemption,
 }
 
 /// What carrying out a settlement writes.
@@ -214,6 +293,11 @@ pub enum EffectWrites {
     Moved,
     /// Approvals, each with a reason.
     Approvals,
+    /// A withdrawal of records, one revocation with a reason; none when there is
+    /// nothing to withdraw.
+    Withdrawal,
+    /// An exemption, with a reason.
+    Exemption,
 }
 
 /// What carrying out a settlement does to an expiry.
@@ -277,6 +361,24 @@ impl Settlement {
                 EffectScope::EveryStale,
                 EffectWrites::Approvals,
                 EffectExpiry::Dropped,
+            ),
+            Self::Withdraw(_) => (
+                EffectScope::NamedRecords,
+                EffectWrites::Withdrawal,
+                EffectExpiry::Untouched,
+            ),
+            Self::WithdrawSurplus => (
+                EffectScope::EverySurplusExemption,
+                EffectWrites::Withdrawal,
+                EffectExpiry::Untouched,
+            ),
+            Self::Exempt(target) => (
+                match target.of().subject() {
+                    ExemptSubject::Doc(_) => EffectScope::OneDoc,
+                    ExemptSubject::Artifact(_) => EffectScope::OneArtifact,
+                },
+                EffectWrites::Exemption,
+                EffectExpiry::Untouched,
             ),
         };
         Effect {
@@ -388,7 +490,10 @@ fn by_name(settlement: &Settlement) -> Option<Approval> {
         | Settlement::DeclareSame(_)
         | Settlement::FindMoves
         | Settlement::DeclareMoved(_)
-        | Settlement::ApproveStale => None,
+        | Settlement::ApproveStale
+        | Settlement::Withdraw(_)
+        | Settlement::WithdrawSurplus
+        | Settlement::Exempt(_) => None,
     }
 }
 
@@ -433,10 +538,7 @@ fn of_event(event: OriginEvent, origin: &Origin, read: Option<DocId>) -> Vec<Set
             read.map(Settlement::ReadDiff).into_iter().collect()
         }
         OriginEvent::Gone => match origin {
-            Origin::Artifact(artifact) => vec![
-                Settlement::FindMoves,
-                Settlement::DeclareMoved(artifact.clone()),
-            ],
+            Origin::Artifact(artifact) => gone(artifact),
             Origin::Doc(_) | Origin::Declaration | Origin::Cycle(_) => Vec::new(),
         },
         OriginEvent::Expired => match origin {
@@ -456,6 +558,38 @@ fn of_event(event: OriginEvent, origin: &Origin, read: Option<DocId>) -> Vec<Set
         | OriginEvent::UpstreamRefused
         | OriginEvent::NotValid
         | OriginEvent::Cycle => Vec::new(),
+    }
+}
+
+/// The settlements of an artifact that is gone, an origin and a notice alike: look for
+/// where it went, and declare that it moved. The one place the row is written.
+fn gone(artifact: &ArtifactKey) -> Vec<Settlement> {
+    vec![
+        Settlement::FindMoves,
+        Settlement::DeclareMoved(artifact.clone()),
+    ]
+}
+
+/// What can settle a notice of `check`, in the order a person would try it: the rows
+/// of the second table of the module page. A notice nothing can settle has none.
+pub fn settle_notice(subject: &NoticeSubject) -> Vec<Settlement> {
+    let withdraw = |ids: NonEmptySet<JudgementId>| Settlement::Withdraw(WithdrawTargets::new(ids));
+    match subject {
+        NoticeSubject::UnneededSurplus { surplus } => vec![
+            withdraw(NonEmptySet::new(surplus.id(), [])),
+            Settlement::WithdrawSurplus,
+        ],
+        NoticeSubject::UnneededHeld { id, .. } => vec![withdraw(NonEmptySet::new(*id, []))],
+        NoticeSubject::Repeated { surplus } => vec![
+            withdraw(NonEmptySet::new(
+                surplus.first().id(),
+                surplus.iter().map(Surplus::id),
+            )),
+            Settlement::WithdrawSurplus,
+        ],
+        NoticeSubject::Uncovered { of } => vec![Settlement::Exempt(ExemptTarget::new(of.clone()))],
+        NoticeSubject::AbsentGone(name) => gone(name.artifact()),
+        NoticeSubject::AbsentNever => Vec::new(),
     }
 }
 
@@ -495,6 +629,9 @@ fn rank(settlement: &Settlement) -> u8 {
         Settlement::Approve(Approval::AsAnother(_)) => 5,
         Settlement::Approve(Approval::Until(_)) => 6,
         Settlement::ApproveStale => 7,
+        Settlement::Withdraw(_) => 8,
+        Settlement::WithdrawSurplus => 9,
+        Settlement::Exempt(_) => 10,
     }
 }
 
@@ -502,15 +639,16 @@ fn rank(settlement: &Settlement) -> u8 {
 mod tests {
     use std::collections::{BTreeMap, BTreeSet};
 
-    use crate::domain::nonempty::NonEmptySet;
+    use crate::domain::nonempty::{NonEmptySet, NonEmptyVec};
     use crate::domain::shelf::artifact::Untold;
-    use crate::domain::shelf::build::DocFailure;
+    use crate::domain::shelf::build::{DocFailure, FailureTag};
+    use crate::domain::shelf::exemption::Unneeded;
     use crate::domain::shelf::fixtures_tests::{
-        approve, deny, docid, file_artifact, fr, ledger, shelf,
+        approve, deny, docid, file_artifact, fr, jid, ledger, shelf,
     };
     use crate::domain::shelf::graph::{CycleId, CycleSource};
     use crate::domain::shelf::ledger::frame_approve;
-    use crate::domain::shelf::schema::EntryName;
+    use crate::domain::shelf::schema::{BookName, EntryName};
 
     use super::*;
 
@@ -1007,6 +1145,9 @@ mod tests {
             Settlement::FindMoves,
             Settlement::DeclareMoved(file_artifact("tests/a.rs")),
             Settlement::ApproveStale,
+            withdraw(&[2001]),
+            Settlement::WithdrawSurplus,
+            Settlement::Exempt(ExemptTarget::new(grounds_of_doc())),
         ] {
             assert_eq!(by_name(&other), None, "{other:?}");
         }
@@ -1015,14 +1156,18 @@ mod tests {
     #[test]
     fn each_settlement_has_the_effect_of_the_table() {
         use EffectExpiry::{Dropped, Given, Untouched};
-        use EffectScope::{EveryMissingName, EveryStale, OneArtifact, OneDoc};
-        use EffectWrites::{Approvals, Moved, Nothing, SameMeaning};
+        use EffectScope::{
+            EveryMissingName, EveryStale, EverySurplusExemption, NamedRecords, OneArtifact, OneDoc,
+        };
+        use EffectWrites::{Approvals, Exemption, Moved, Nothing, SameMeaning, Withdrawal};
         let effect = |scope, writes, expiry| Effect {
             scope,
             writes,
             expiry,
         };
         let artifact = file_artifact("tests/a.rs");
+        let book = BookName::new("spec").unwrap();
+        let link = EntryName::new("grounds").unwrap();
         for (settlement, expected) in [
             (
                 Settlement::ReadDiff(docid(1)),
@@ -1060,9 +1205,168 @@ mod tests {
                 Settlement::ApproveStale,
                 effect(EveryStale, Approvals, Dropped),
             ),
+            (
+                withdraw(&[2001, 2002]),
+                effect(NamedRecords, Withdrawal, Untouched),
+            ),
+            (
+                Settlement::WithdrawSurplus,
+                effect(EverySurplusExemption, Withdrawal, Untouched),
+            ),
+            (
+                Settlement::Exempt(ExemptTarget::new(ExemptOf::new(
+                    docid(1),
+                    book.clone(),
+                    link.clone(),
+                ))),
+                effect(OneDoc, Exemption, Untouched),
+            ),
+            (
+                Settlement::Exempt(ExemptTarget::new(ExemptOf::of_artifact(
+                    file_artifact("tests/a.rs"),
+                    book,
+                    link,
+                ))),
+                effect(OneArtifact, Exemption, Untouched),
+            ),
         ] {
             assert_eq!(settlement.effect(), expected, "{settlement:?}");
         }
+    }
+
+    /// A `Withdraw` of the records `ids`.
+    fn withdraw(ids: &[u128]) -> Settlement {
+        Settlement::Withdraw(WithdrawTargets::new(NonEmptySet::new(
+            jid(ids[0]),
+            ids.iter().map(|n| jid(*n)),
+        )))
+    }
+
+    /// The exemption of document 1 from `spec.grounds`.
+    fn grounds_of_doc() -> ExemptOf {
+        ExemptOf::new(
+            docid(1),
+            BookName::new("spec").unwrap(),
+            EntryName::new("grounds").unwrap(),
+        )
+    }
+
+    fn surplus_unneeded(id: u128) -> Surplus {
+        Surplus::Unneeded {
+            id: jid(id),
+            why: Unneeded::Reached {
+                by: NonEmptyVec::new(docid(2), Vec::new()),
+            },
+        }
+    }
+
+    #[test]
+    fn an_exemption_not_needed_that_is_surplus_is_withdrawn_by_name_or_with_all_the_surplus() {
+        let subject = NoticeSubject::UnneededSurplus {
+            surplus: surplus_unneeded(2001),
+        };
+        assert_eq!(
+            settle_notice(&subject),
+            vec![withdraw(&[2001]), Settlement::WithdrawSurplus]
+        );
+        // A surplus that is a repeat is of the same row.
+        let repeats = NoticeSubject::UnneededSurplus {
+            surplus: Surplus::Repeats {
+                id: jid(2002),
+                kept: jid(2001),
+            },
+        };
+        assert_eq!(
+            settle_notice(&repeats),
+            vec![withdraw(&[2002]), Settlement::WithdrawSurplus]
+        );
+    }
+
+    #[test]
+    fn an_exemption_not_needed_that_a_person_is_to_look_at_is_withdrawn_by_name_alone() {
+        let held = NoticeSubject::UnneededHeld {
+            id: jid(2001),
+            why: Unneeded::NotValid(FailureTag::Gone),
+        };
+        assert_eq!(settle_notice(&held), vec![withdraw(&[2001])]);
+    }
+
+    #[test]
+    fn exemptions_repeated_are_withdrawn_but_the_one_that_stays_or_with_all_the_surplus() {
+        let repeated = NoticeSubject::Repeated {
+            surplus: NonEmptyVec::new(
+                Surplus::Repeats {
+                    id: jid(2002),
+                    kept: jid(2001),
+                },
+                vec![Surplus::Repeats {
+                    id: jid(2003),
+                    kept: jid(2001),
+                }],
+            ),
+        };
+        assert_eq!(
+            settle_notice(&repeated),
+            vec![withdraw(&[2002, 2003]), Settlement::WithdrawSurplus]
+        );
+        // When the one that stays is surplus too, every one is named.
+        let all = NoticeSubject::Repeated {
+            surplus: NonEmptyVec::new(
+                surplus_unneeded(2001),
+                vec![Surplus::Repeats {
+                    id: jid(2002),
+                    kept: jid(2001),
+                }],
+            ),
+        };
+        assert_eq!(
+            settle_notice(&all),
+            vec![withdraw(&[2001, 2002]), Settlement::WithdrawSurplus]
+        );
+    }
+
+    #[test]
+    fn a_gap_is_exempted_from_its_link_whatever_its_strength() {
+        let doc = NoticeSubject::Uncovered {
+            of: grounds_of_doc(),
+        };
+        assert_eq!(
+            settle_notice(&doc),
+            vec![Settlement::Exempt(ExemptTarget::new(grounds_of_doc()))]
+        );
+        let of_artifact = ExemptOf::of_artifact(
+            file_artifact("tests/a.rs"),
+            BookName::new("spec").unwrap(),
+            EntryName::new("tests").unwrap(),
+        );
+        assert_eq!(
+            settle_notice(&NoticeSubject::Uncovered {
+                of: of_artifact.clone()
+            }),
+            vec![Settlement::Exempt(ExemptTarget::new(of_artifact))]
+        );
+    }
+
+    #[test]
+    fn a_name_with_nothing_there_that_no_approval_pinned_has_nothing_to_settle_it() {
+        assert_eq!(settle_notice(&NoticeSubject::AbsentNever), Vec::new());
+    }
+
+    #[test]
+    fn what_a_gone_name_is_settled_by_is_what_a_gone_origin_is_settled_by() {
+        let artifact = file_artifact("tests/a.rs");
+        assert_eq!(
+            gone(&artifact),
+            of_file(&[OriginEvent::Gone]),
+            "a notice and an origin say one row"
+        );
+        assert_eq!(
+            gone(&artifact),
+            vec![
+                Settlement::FindMoves,
+                Settlement::DeclareMoved(artifact.clone())
+            ]
+        );
     }
 
     #[test]

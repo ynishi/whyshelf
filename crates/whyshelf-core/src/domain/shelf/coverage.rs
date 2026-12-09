@@ -54,6 +54,15 @@
 //!   (branches merged leave them), told once, whatever the subject.
 //! - **Selects nothing.** A link to artifacts whose selection takes nothing of what
 //!   is assessed whole.
+//! - **Surplus.** What of the exemptions that stand of one subject from one link can
+//!   be withdrawn with no decision of a person ([`ExemptionGroup::surplus`]): of two
+//!   or more that stand (repeated), every one but the one that is kept, whatever they
+//!   read as, since one is enough and the group reads the same whichever is kept; and
+//!   the kept one too, when it reads as unneeded for a reason that leaves nothing to
+//!   look at again. An exemption unneeded because a document is not valid now, because
+//!   a selection does not list the artifact now, or because names are found in a part
+//!   is not surplus: what it says may come back, or is to be looked at again, and
+//!   that is for a person to decide.
 //!
 //! The listings are an argument: [`Listings::NotAsked`] for a command that reads no
 //! cover of artifacts, which then has the completeness [`Completeness::NotAsked`],
@@ -78,7 +87,7 @@ use super::build::Shelf;
 use super::cover::{
     ListingRead, counts, covering_reach, decided_of, part_reach, read_listing, whole_space_of,
 };
-use super::exemption::{ExemptionReading, by_subject, read_exemption};
+use super::exemption::{CoverMiss, ExemptionReading, Unneeded, by_subject, read_exemption};
 use super::ledger::{ExemptOf, JudgementId, Ledger};
 use super::schema::{BookName, CoverSeverity, EntryName};
 
@@ -191,13 +200,113 @@ impl ExemptionGroup {
         self.repeated.as_ref()
     }
 
-    /// The first of them that is needed, in the order of the ledger: the one that
-    /// makes the subject exempt from the link.
+    /// The one of them that is kept when only one is: the first, in the order of
+    /// identity. Every record of the group reads the same (the reading is of the
+    /// subject and the link), so the one rule of which stays is this, whether the
+    /// reader asks which one exempts ([`exempting`](Self::exempting)) or which are
+    /// surplus ([`surplus`](Self::surplus)).
+    fn kept(&self) -> Option<&ReadExemption> {
+        self.reads.first()
+    }
+
+    /// The one of them that makes the subject exempt from the link: the one that is
+    /// kept, when it is needed.
     fn exempting(&self) -> Option<JudgementId> {
-        self.reads
-            .iter()
-            .find(|read| read.reading.is_needed())
+        self.kept()
+            .filter(|read| read.reading.is_needed())
             .map(|read| read.id)
+    }
+
+    /// The exemptions of the group that can be withdrawn with no decision of a person,
+    /// in the order of identity: the rule is on the page of the module (Surplus), and
+    /// decided here and nowhere else.
+    ///
+    /// | the group | surplus |
+    /// |---|---|
+    /// | two or more stand | every one but the kept one: [`Surplus::Repeats`], whatever it reads as |
+    /// | the kept one reads as unneeded: reached now, the link no covering link of the subject (declared no more, no cover, another book or space), or the document decided against | the kept one too: [`Surplus::Unneeded`] |
+    /// | the kept one reads as unneeded: the document is not valid now, the selection does not list the artifact now, or names are found in the part | not the kept one: it is for a person to look at again |
+    /// | the kept one reads as needed, or cannot be told | not the kept one |
+    ///
+    /// Withdrawing the surplus leaves what the group reads as it was: the kept one is
+    /// the one that exempts, when one does.
+    pub fn surplus(&self) -> Vec<Surplus> {
+        let Some(kept) = self.kept() else {
+            return Vec::new();
+        };
+        let mut surplus = Vec::new();
+        if let ExemptionReading::Unneeded(why) = &kept.reading
+            && withdrawn_without_deciding(why)
+        {
+            surplus.push(Surplus::Unneeded {
+                id: kept.id,
+                why: why.clone(),
+            });
+        }
+        if self.repeated.is_some() {
+            surplus.extend(self.reads.iter().skip(1).map(|read| Surplus::Repeats {
+                id: read.id,
+                kept: kept.id,
+            }));
+        }
+        surplus
+    }
+}
+
+/// An exemption of a group that can be withdrawn with no decision of a person
+/// ([`ExemptionGroup::surplus`]), and why.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Surplus {
+    /// One of two or more that stand of one subject from one link: one is enough, and
+    /// `kept` stays.
+    Repeats {
+        /// The exemption.
+        id: JudgementId,
+        /// The one that stays.
+        kept: JudgementId,
+    },
+    /// The only one, or the kept one of several, that is not needed now, for a reason
+    /// that leaves nothing to look at again.
+    Unneeded {
+        /// The exemption.
+        id: JudgementId,
+        /// Why it is not needed.
+        why: Unneeded,
+    },
+}
+
+impl Surplus {
+    /// The exemption.
+    pub fn id(&self) -> JudgementId {
+        match self {
+            Self::Repeats { id, .. } | Self::Unneeded { id, .. } => *id,
+        }
+    }
+}
+
+/// Whether an exemption that is not needed for this reason is withdrawn with no
+/// decision of a person: the one match that says it for every reason, so that a reason
+/// cannot be added without saying it.
+///
+/// Withdrawn: the link reaches the subject now (the evidence is there), the link is no
+/// covering link of the subject (what the declaration says changed, which is written
+/// down), and the document was decided against (nothing expects it to be reached).
+/// Not withdrawn: the document is not valid now (an edit may be half way), the
+/// selection does not list the artifact now (a listing may change for a while), and
+/// names are found in the part (the part is a gap again, which a person is to look
+/// at).
+fn withdrawn_without_deciding(why: &Unneeded) -> bool {
+    match why {
+        Unneeded::Reached { .. } | Unneeded::DecidedAgainst(_) => true,
+        Unneeded::Cover(miss) => match miss {
+            CoverMiss::NotDeclared
+            | CoverMiss::NotDeclaredToArtifacts
+            | CoverMiss::NoCover
+            | CoverMiss::OtherBook { .. }
+            | CoverMiss::OtherSpace { .. } => true,
+            CoverMiss::NotListed => false,
+        },
+        Unneeded::NotValid(_) | Unneeded::NamesFound { .. } => false,
     }
 }
 
@@ -655,3 +764,6 @@ pub fn assess(shelf: &Shelf, ledger: &Ledger, listings: &Listings) -> CoverAsses
         listed,
     }
 }
+
+#[cfg(test)]
+mod tests;

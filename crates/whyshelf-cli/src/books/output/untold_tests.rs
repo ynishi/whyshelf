@@ -290,6 +290,7 @@ fn the_lines_of_causes_stand_between_the_gaps_and_the_names_with_nothing_behind_
             key: key("one"),
             link: EntryName::new("items").unwrap(),
             artifact: artifact("rust-item", "demo::Missing"),
+            next: Vec::new(),
         });
     }
     let lines = check_warnings(&check);

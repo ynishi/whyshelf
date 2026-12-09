@@ -1,0 +1,46 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:ba4163f847f686c20c17315a9f20fffd581529d4a507f1930bb77219ea428df8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/warn_cover.rs::a_warn_cover_lists_the_document_it_does_not_reach_and_leaves_check_clean",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796788356200,
+  "expires": null,
+  "frame": [
+    {
+      "address": "a4859815fc2b37be622353353e4ea36acbc4a976",
+      "hash": "sha256:72dd64ce99e864a8c58bfcf2eb7cb51aed910794cc9b9c949fa6ca3650a6383f",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "50"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c690-6834-77b2-8c4a-bd554e7eb233"
+    }
+  ],
+  "id": "01a258ee-abe6-7193-8b7a-3e4047bc0445",
+  "kind": "decision",
+  "reason": "Reviewed for #317: the changed files add next and steps to the notices of check and the surplus run of judge withdraw, and keep what each approval states; the review read each changed test (the expected entries of check gained next and steps) and the books that check them, and the tests of the workspace pass",
+  "revision": "ca5dfedda36d21e75a32a09028a132978ec5af19",
+  "seen": "sha256:e4decfb45be28dba65ccb75a9d1f14bd3edaf1f14f6e96772d45fb9389562f3e",
+  "seen_address": "82a841fd95f1e2fb8a72da9b2ed9d0f09f05b588",
+  "subject": "01a1c690-6a53-711f-a112-a6171d377d5f",
+  "v": 1,
+  "verb": "approve"
+}

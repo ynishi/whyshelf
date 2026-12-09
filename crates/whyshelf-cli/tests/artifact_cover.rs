@@ -108,11 +108,20 @@ fn an_error_cover_fails_check_while_a_file_is_reached_by_no_document_and_passes_
     assert_eq!(check.status.code(), Some(1), "{}", stderr(&check));
     let answer = json(&check);
     assert_eq!(answer["clean"], false);
+    let exempt = format!(
+        "whyshelf --root={} judge exempt --artifact src/b.rs --from note.files --reason '<why it stays unreached>'",
+        project.0.display()
+    );
     assert_eq!(
         answer["artifact_uncovered"],
         serde_json::json!([{
             "book": "note", "link": "files", "name": "src/b.rs", "space": "file", "severity": "error",
-            "of": "name", "whole": null
+            "of": "name", "whole": null,
+            "next": [exempt],
+            "steps": [{
+                "command": exempt,
+                "effect": { "scope": "one_artifact", "writes": "exemption", "expiry": "untouched" },
+            }],
         }])
     );
     // The file outside the selection is no gap, and the listing is the whole.

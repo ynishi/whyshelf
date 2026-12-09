@@ -253,6 +253,28 @@
 //!   warning: 2 exemptions exempt <key> from `<book>.<link>` (<record id>, <record id>): one is enough, withdraw the others, with `judge withdraw <id>`
 //! ```
 //!
+//! `judge withdraw --surplus --reason <text>` takes back, with one revocation, every
+//! exemption of the project that needs no decision of a person to take back: of two
+//! or more of one subject from one link, every one but the first in the order of
+//! identity (the one that stays is the one that exempts), whatever they read as; and an
+//! exemption that is not needed because the link reaches the subject now, because the
+//! link is no covering link of it any more (not declared, declared with no cover, or
+//! pointing into another book or covering another space), or because the document is
+//! decided against, the one that stays included. An exemption that is not needed
+//! because the document is not valid now (an edit may be half way), because the
+//! selection does not list the artifact now, or because names are found in a part is
+//! left for you to look at, and is taken back by naming its id. `--surplus` reads the
+//! project as `check` does, so what `check` lists as not needed or repeated is what it
+//! takes back, and the next `check` says none of it; it takes no record id with it. It
+//! answers `{"outcome": "withdrawn", "record", "withdrawn": [...]}`, `record` the
+//! revocation, each of `withdrawn` one exemption as `{"why": "exemption_unneeded",
+//! "exemption", "subject", "book", "link", "reason"}` (`reason` one of the `why` words
+//! of `exemption_unneeded`) or `{"why": "exemption_repeated", "exemption", "subject",
+//! "book", "link", "kept"}` (`kept` the one that stays), `subject` `{"kind": "doc",
+//! "doc"}` or `{"kind": "artifact", "name", "space"}`, and writes one line of stderr for
+//! each, starting `note: withdrew`. With nothing to take back it answers
+//! `{"outcome": "nothing"}` and writes nothing, and exits 0.
+//!
 //! `judge exempt --artifact <name>... --from <book>.<link> --reason <text>` does the
 //! same for a name of a link to artifacts (the space is the link's; not given with
 //! document references). It is accepted by the same rule, for an artifact: the link
@@ -1137,9 +1159,13 @@
 //! `{"command", "effect"}`, where `effect` says what carrying it out does, in three
 //! words: `scope`, what it acts on (`one_doc`, `one_artifact`, `every_stale`: every
 //! approval of the shelf that is stale or expired, or `every_missing_name`: every
-//! name of the shelf pinned with nothing behind it, which `moves` reads); `writes`,
+//! name of the shelf pinned with nothing behind it, which `moves` reads,
+//! `named_records`: the records the command names, or `every_surplus_exemption`: every
+//! exemption of the shelf that needs no decision to take back; the last two are of the
+//! `steps` of a notice of `check`, which has them as an origin has); `writes`,
 //! what it writes (`nothing`, `same_meaning`: a declaration of one edit and no
-//! approval, `moved`: a declaration of a move and no approval, or `approvals`); and
+//! approval, `moved`: a declaration of a move and no approval, `approvals`,
+//! `withdrawal`: one revocation, or `exemption`); and
 //! `expiry` (`untouched`, `given`: a new one, or `dropped`: the approval made has
 //! none unless `--until` is given, as for an approval by another name or of every
 //! stale approval, so an expiry the approval that stood had is gone). The rule is the table
@@ -1627,7 +1653,10 @@
 //!                             by that covering link: no `not_covered` for it, and `check`
 //!                             lists them apart
 //!   judge withdraw <record id>... --reason <text>
-//!                             take back decisions or declarations by the id of their record
+//!   judge withdraw --surplus --reason <text>
+//!                             take back decisions or declarations by the id of their record;
+//!                             with --surplus, in one run, every exemption that needs no
+//!                             decision to take back (see "Books")
 //!   new <book> [--title <text>] [--key <key>] [<entry>=<value> | <entry>+=<item>]... [--body <text>]
 //!                             one new document, valid for its book, at <book dir>/<key>.md
 //!   fmt [--check] [--drop <name>]...
@@ -2151,7 +2180,25 @@
 //! `exemption_unneeded` and `exemption_repeated` carry the `book` and the `link`;
 //! `exempt` and `exemption_unneeded` carry the exemption in `declared`, and
 //! `exemption_repeated` every one of them; `exemption_unneeded` carries the same
-//! `why`, and its `detail` names the document `it`. `check`'s `collisions` (left
+//! `why`, and its `detail` names the document `it`. Each entry of `uncovered`,
+//! `absent`, `exemption_unneeded` and `exemption_repeated` also has `next` and `steps`,
+//! as an origin of `stale` has them (see "What settles an origin"): the commands that
+//! can settle it, as they are typed, each with the `--root` the run had, and `steps`,
+//! the same commands each as `{"command", "effect": {"scope", "writes", "expiry"}}`;
+//! a person completes what is in `<...>` and runs them, and whyshelf runs none. An
+//! entry of `uncovered` has the `judge exempt` of the document from its link, whatever
+//! its strength (the gap is what an exemption is for); one of `exemption_unneeded` has
+//! `judge withdraw <record id>`, and, when it is surplus, `judge withdraw --surplus`
+//! after it; one of `exemption_repeated` has `judge withdraw` of every record that
+//! `--surplus` would take back of the group, and `judge withdraw --surplus`; an entry
+//! of `absent` has `moves` and `judge moved` when an approval that stands pinned
+//! something at the name (it may have moved), and none when only a document writes it
+//! (the document is mended by editing it). Their `effect` words are `named_records`
+//! or `every_surplus_exemption` for `scope` of a withdrawal (`one_doc` or `one_artifact`
+//! for an exemption), and `withdrawal` or `exemption` for `writes`. `next` and `steps`
+//! are empty together, and for every entry when the root is no UTF-8 text; then `check`
+//! (and `cover`) write on stderr the same warning `stale` writes, that no next command
+//! is given. `check`'s `collisions` (left
 //! out when there is none) lists each key that two or more files write, once, as
 //! `{"key", "files": [{"path", "id"}], "detail"}`, every file and its identity
 //! (null when it cannot be read), without saying which to renumber.
@@ -2241,7 +2288,11 @@
 //! null, it tells no gap, and no exemption from it can be told needed or not. A gap is told only of a link that is `assessed_whole`; a
 //! part that is a gap, whatever was read of it (one read with no name found in it as
 //! well), is in `artifact_uncovered` in the space it is in, and is exempt by that
-//! name with `judge exempt --artifact <name> --from <book>.<covering link>`. `clean`
+//! name with `judge exempt --artifact <name> --from <book>.<covering link>`. Each entry
+//! of `artifact_uncovered`, `artifact_exemption_unneeded` and
+//! `artifact_exemption_repeated` has `next` and `steps` as the entries of documents
+//! have them (the `judge exempt --artifact` of a name or a part, or a `judge
+//! withdraw`). `clean`
 //! is false for a gap of an `error` link, for such a link that is not
 //! `assessed_whole`, for such a link that `selects_nothing`, and for a link of either
 //! strength with `problems`. On stderr, for a `warn` link, `check`

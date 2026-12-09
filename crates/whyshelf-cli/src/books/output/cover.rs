@@ -23,8 +23,10 @@ use whyshelf_core::domain::shelf::schema::CoverSeverity;
 
 use super::cause::{SeverityOut, unneeded_word};
 use super::map::SelectionOut;
+use super::next::next_and_steps;
+use super::step::StepOut;
 use super::words::{plural, ran_by, schema_problem};
-use super::{HealthOut, Namer};
+use super::{HealthOut, Namer, NextRoot};
 
 /// A name of an artifact a covering link expects to reach and nobody does.
 #[derive(Debug, Serialize, JsonSchema)]
@@ -46,6 +48,15 @@ pub struct UncoveredArtifactOut {
     /// For a `part`, the link of the book it is reached through (the link of
     /// `parts = { whole = "<link>" }`); null for a `name`.
     pub whole: Option<String>,
+    /// The commands that can settle it, as they are typed: exempt the name or the part
+    /// from the link, of either strength. Each is for a person to run (whyshelf runs
+    /// none) and to complete: the reason is a word in `<...>`. Each carries the
+    /// `--root` the run had; empty when that root is no UTF-8 text. They are the
+    /// commands of `steps`, in the same order.
+    pub next: Vec<String>,
+    /// The same commands, each with what carrying it out does (`effect`); empty
+    /// whenever `next` is.
+    pub steps: Vec<StepOut>,
 }
 
 /// An exemption of an artifact that stands and takes the place of a gap.
@@ -107,6 +118,14 @@ pub struct UnneededArtifactOut {
     pub why: &'static str,
     /// A sentence for a person.
     pub detail: String,
+    /// The commands that can settle it, as they are typed: withdraw it by its id, and,
+    /// when it needs no decision to withdraw, every exemption that needs none
+    /// (`--surplus`). Each carries the `--root` the run had; empty when that root is no
+    /// UTF-8 text. They are the commands of `steps`, in the same order.
+    pub next: Vec<String>,
+    /// The same commands, each with what carrying it out does (`effect`); empty
+    /// whenever `next` is.
+    pub steps: Vec<StepOut>,
 }
 
 /// Two or more exemptions that stand of one artifact from one link.
@@ -124,6 +143,14 @@ pub struct RepeatedArtifactOut {
     pub exemptions: Vec<String>,
     /// A sentence for a person.
     pub detail: String,
+    /// The commands that can settle it, as they are typed: withdraw all but the one
+    /// that stays, or every exemption that needs no decision to withdraw
+    /// (`--surplus`). Each carries the `--root` the run had; empty when that root is no
+    /// UTF-8 text. They are the commands of `steps`, in the same order.
+    pub next: Vec<String>,
+    /// The same commands, each with what carrying it out does (`effect`); empty
+    /// whenever `next` is.
+    pub steps: Vec<StepOut>,
 }
 
 /// A covering link to artifacts: its selection, and whether the listing of the names
@@ -332,25 +359,34 @@ pub(super) fn cover_link(link: &LinkCover) -> CoverLinkOut {
 }
 
 /// The gaps and the exemptions of artifacts as the answers tell them.
-pub(super) fn artifact_lists(lists: &ArtifactCoverLists, namer: &Namer<'_>) -> ArtifactListsOut {
+pub(super) fn artifact_lists(
+    lists: &ArtifactCoverLists,
+    namer: &Namer<'_>,
+    root: NextRoot<'_>,
+) -> ArtifactListsOut {
     ArtifactListsOut {
         uncovered: lists
             .uncovered
             .iter()
-            .map(|u| UncoveredArtifactOut {
-                book: u.book.to_string(),
-                link: u.link.to_string(),
-                name: u.artifact.name().to_string(),
-                space: u.artifact.space().to_string(),
-                severity: u.severity.into(),
-                of: match u.of {
-                    UncoveredOf::Name => "name",
-                    UncoveredOf::Part { .. } => "part",
-                },
-                whole: match &u.of {
-                    UncoveredOf::Name => None,
-                    UncoveredOf::Part { whole } => Some(whole.to_string()),
-                },
+            .map(|u| {
+                let (next, steps) = next_and_steps(&u.next, namer.0, root);
+                UncoveredArtifactOut {
+                    book: u.book.to_string(),
+                    link: u.link.to_string(),
+                    name: u.artifact.name().to_string(),
+                    space: u.artifact.space().to_string(),
+                    severity: u.severity.into(),
+                    of: match u.of {
+                        UncoveredOf::Name => "name",
+                        UncoveredOf::Part { .. } => "part",
+                    },
+                    whole: match &u.of {
+                        UncoveredOf::Name => None,
+                        UncoveredOf::Part { whole } => Some(whole.to_string()),
+                    },
+                    next,
+                    steps,
+                }
             })
             .collect(),
         exempt: lists
@@ -374,6 +410,7 @@ pub(super) fn artifact_lists(lists: &ArtifactCoverLists, namer: &Namer<'_>) -> A
             .iter()
             .map(|u| {
                 let of = u.record.of();
+                let (next, steps) = next_and_steps(&u.next, namer.0, root);
                 UnneededArtifactOut {
                     name: u.artifact.name().to_string(),
                     space: u.artifact.space().to_string(),
@@ -386,19 +423,26 @@ pub(super) fn artifact_lists(lists: &ArtifactCoverLists, namer: &Namer<'_>) -> A
                     reason: u.record.reason().as_str().to_owned(),
                     why: unneeded_word(&u.why),
                     detail: unneeded_detail(namer, u),
+                    next,
+                    steps,
                 }
             })
             .collect(),
         repeated: lists
             .repeated
             .iter()
-            .map(|r| RepeatedArtifactOut {
-                name: r.artifact.name().to_string(),
-                space: r.artifact.space().to_string(),
-                book: r.book.to_string(),
-                link: r.link.to_string(),
-                exemptions: r.exemptions.iter().map(ToString::to_string).collect(),
-                detail: repeated_detail(r),
+            .map(|r| {
+                let (next, steps) = next_and_steps(&r.next, namer.0, root);
+                RepeatedArtifactOut {
+                    name: r.artifact.name().to_string(),
+                    space: r.artifact.space().to_string(),
+                    book: r.book.to_string(),
+                    link: r.link.to_string(),
+                    exemptions: r.exemptions.iter().map(ToString::to_string).collect(),
+                    detail: repeated_detail(r),
+                    next,
+                    steps,
+                }
             })
             .collect(),
     }
@@ -509,8 +553,9 @@ pub struct CoverOut {
     pub health: Option<HealthOut>,
 }
 
-/// The answer of `cover`.
-pub fn cover(report: &CoverReport) -> CoverOut {
+/// The answer of `cover`. `root` is the `--root` the run had, which each command of a
+/// notice's `next` carries.
+pub fn cover(report: &CoverReport, root: NextRoot<'_>) -> CoverOut {
     match report {
         CoverReport::SchemaInvalid(problems) => CoverOut {
             schema_problems: problems.iter().map(schema_problem).collect(),
@@ -530,7 +575,7 @@ pub fn cover(report: &CoverReport) -> CoverOut {
             notice: _,
         } => {
             let namer = Namer(names);
-            let lists = artifact_lists(lists, &namer);
+            let lists = artifact_lists(lists, &namer, root);
             CoverOut {
                 schema_problems: Vec::new(),
                 links: links.iter().map(link_names).collect(),

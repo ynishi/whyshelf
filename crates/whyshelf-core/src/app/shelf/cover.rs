@@ -22,13 +22,18 @@
 //!
 //! [`coverage::assess`]: crate::domain::shelf::coverage::assess
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::domain::shelf::artifact::ArtifactKey;
-use crate::domain::shelf::coverage::{Assessed, CoverAssessment, NameCover, PartCover};
+use crate::domain::shelf::coverage::{
+    Assessed, CoverAssessment, CoverTarget, NameCover, PartCover,
+};
 use crate::domain::shelf::exemption::{ExemptionReading, artifact_cover_of, artifact_space_of};
-use crate::domain::shelf::ledger::Ledger;
+use crate::domain::shelf::freshness::Assessment;
+use crate::domain::shelf::ledger::{GoneNames, Ledger};
+use crate::domain::shelf::notice::{NoticeKey, subjects};
 use crate::domain::shelf::schema::{BookName, EntryName};
+use crate::domain::shelf::settle::{Settlement, settle_notice};
 use crate::domain::shelf::store::Noticed;
 
 use super::ShelfApp;
@@ -57,14 +62,39 @@ impl CoverLinkAsk {
     }
 }
 
+/// What can settle each notice of the assessment, by the key of the notice: the
+/// subjects the domain made of them ([`subjects`]) settled by the one rule
+/// ([`settle_notice`]). A notice this does not know has nothing to settle it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct NoticeNext(BTreeMap<NoticeKey, Vec<Settlement>>);
+
+impl NoticeNext {
+    /// What can settle each notice of `assessment`; `gone` is the names pinned with
+    /// nothing behind them, by which a name with nothing there is told.
+    pub(super) fn of(assessment: &Assessment, gone: &GoneNames) -> Self {
+        Self(
+            subjects(assessment, gone)
+                .into_iter()
+                .map(|(key, subject)| (key, settle_notice(&subject)))
+                .collect(),
+        )
+    }
+
+    /// What can settle the notice `key`.
+    pub(super) fn of_key(&self, key: &NoticeKey) -> Vec<Settlement> {
+        self.0.get(key).cloned().unwrap_or_default()
+    }
+}
+
 /// The gaps and the exemptions of the covering links to artifacts, as the assessment of
 /// coverage read them, of the link `only` or of every one: the one place they are
 /// made, for `check` and for `cover`. An exemption that cannot be told is in none of
-/// them.
+/// them. What can settle each is what `next` says of it.
 pub(super) fn artifact_lists(
     ledger: &Ledger,
     cover: &CoverAssessment,
     only: Option<&CoverLinkAsk>,
+    next: &NoticeNext,
 ) -> ArtifactCoverLists {
     let asked = |book: &BookName, link: &EntryName| only.is_none_or(|ask| ask.is(book, link));
     let mut lists = ArtifactCoverLists::default();
@@ -72,18 +102,27 @@ pub(super) fn artifact_lists(
         let Assessed::Whole { names, parts } = link.assessed() else {
             continue;
         };
-        let uncovered = |artifact: ArtifactKey, of: UncoveredOf| UncoveredArtifact {
-            book: link.book().clone(),
-            link: link.link().clone(),
-            artifact,
-            severity: link.severity(),
-            of,
+        let uncovered = |artifact: ArtifactKey, of: UncoveredOf, target: CoverTarget| {
+            let key = NoticeKey::Uncovered {
+                target,
+                book: link.book().clone(),
+                link: link.link().clone(),
+            };
+            UncoveredArtifact {
+                book: link.book().clone(),
+                link: link.link().clone(),
+                artifact,
+                severity: link.severity(),
+                of,
+                next: next.of_key(&key),
+            }
         };
         for (name, state) in names {
             if *state == NameCover::Gap {
                 lists.uncovered.push(uncovered(
                     ArtifactKey::new(link.space().clone(), name.clone()),
                     UncoveredOf::Name,
+                    CoverTarget::Artifact(name.clone()),
                 ));
             }
         }
@@ -96,6 +135,7 @@ pub(super) fn artifact_lists(
                         UncoveredOf::Part {
                             whole: whole.clone(),
                         },
+                        CoverTarget::Part(part.key().clone()),
                     ));
                 }
             }
@@ -123,6 +163,7 @@ pub(super) fn artifact_lists(
                     artifact: artifact.clone(),
                     record: record.clone(),
                     why: why.clone(),
+                    next: next.of_key(&NoticeKey::Unneeded(read.id())),
                 }),
                 ExemptionReading::CannotTell(_) => {}
             }
@@ -133,6 +174,7 @@ pub(super) fn artifact_lists(
                 book: of.book().clone(),
                 link: of.link().clone(),
                 exemptions: repeated.clone(),
+                next: next.of_key(&NoticeKey::Repeated(of.clone())),
             });
         }
     }
@@ -186,6 +228,8 @@ impl<P: ShelfRead> ShelfApp<P> {
             assessment: &assessment,
         };
         let cover = assessment.cover();
+        // `cover` tells no name with nothing there, so no name is looked up as gone.
+        let next = NoticeNext::of(&assessment, &GoneNames::default());
         Ok(CoverReport::Covered {
             links: cover
                 .links()
@@ -193,7 +237,7 @@ impl<P: ShelfRead> ShelfApp<P> {
                 .filter(|l| link.as_ref().is_none_or(|ask| ask.is(l.book(), l.link())))
                 .cloned()
                 .collect(),
-            lists: artifact_lists(&loaded.ledger, cover, link.as_ref()),
+            lists: artifact_lists(&loaded.ledger, cover, link.as_ref(), &next),
             names: loaded.names(),
             health: view.health(),
             notice: notice.merge(listed),

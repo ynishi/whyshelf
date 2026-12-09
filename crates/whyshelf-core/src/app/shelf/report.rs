@@ -331,6 +331,9 @@ pub struct UncoveredArtifact {
     pub severity: CoverSeverity,
     /// What it is of the link's listing: a name, or a part taken whole.
     pub of: UncoveredOf,
+    /// What can settle it, in the order a person would try it
+    /// ([`settle_notice`](crate::domain::shelf::settle::settle_notice)).
+    pub next: Vec<Settlement>,
 }
 
 /// What an artifact a covering link expects and nobody reaches is of its listing, as
@@ -367,6 +370,8 @@ pub struct UnneededArtifact {
     pub record: Exempt,
     /// Why it is not needed.
     pub why: Unneeded,
+    /// What can settle it, in the order a person would try it.
+    pub next: Vec<Settlement>,
 }
 
 /// Two or more exemptions that stand of one artifact from one link.
@@ -380,6 +385,8 @@ pub struct RepeatedArtifact {
     pub link: EntryName,
     /// The exemptions, in the order of identity.
     pub exemptions: TwoOrMore<JudgementId>,
+    /// What can settle it, in the order a person would try it.
+    pub next: Vec<Settlement>,
 }
 
 /// What the covering links to artifacts and the exemptions of artifacts come to,
@@ -429,6 +436,8 @@ pub struct RepeatedExemption {
     pub link: EntryName,
     /// The exemptions, in the order of identity.
     pub exemptions: TwoOrMore<JudgementId>,
+    /// What can settle it, in the order a person would try it.
+    pub next: Vec<Settlement>,
 }
 
 /// An exemption that stands and takes the place of a gap.
@@ -455,6 +464,8 @@ pub struct UnneededExemption {
     pub record: Exempt,
     /// Why it is not needed.
     pub why: Unneeded,
+    /// What can settle it, in the order a person would try it.
+    pub next: Vec<Settlement>,
 }
 
 /// A name a link writes that an approval pinned, declared moved since.
@@ -486,6 +497,9 @@ pub struct Absent {
     pub link: EntryName,
     /// The space and the name as written.
     pub artifact: ArtifactKey,
+    /// What can settle it: where the name went, when an approval pinned it, else
+    /// nothing.
+    pub next: Vec<Settlement>,
 }
 
 /// A name a link to artifacts writes that its adapter cannot tell about now.
@@ -530,6 +544,8 @@ pub struct Uncovered {
     pub link: EntryName,
     /// How strongly the link expects to reach it.
     pub severity: CoverSeverity,
+    /// What can settle it, in the order a person would try it.
+    pub next: Vec<Settlement>,
 }
 
 impl BooksCheck {

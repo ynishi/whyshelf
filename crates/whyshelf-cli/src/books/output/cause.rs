@@ -23,6 +23,7 @@ use whyshelf_core::domain::shelf::schema::{
 };
 use whyshelf_core::domain::words::{Join, Mark, listed};
 
+use super::step::StepOut;
 use super::words::{UntoldOut, severity};
 use super::{DocRef, Namer, standing};
 
@@ -285,6 +286,16 @@ pub struct UnneededOut {
     pub why: &'static str,
     /// A sentence for a person.
     pub detail: String,
+    /// The commands that can settle it, as they are typed, in the order a person
+    /// would try them: withdraw it by its id, and, when it needs no decision to
+    /// withdraw, every exemption that needs none (`--surplus`). Each is for a person
+    /// to run (whyshelf runs none) and to complete: the reason is a word in `<...>`.
+    /// Each carries the `--root` the run had; empty when that root is no UTF-8 text.
+    /// They are the commands of `steps`, in the same order.
+    pub next: Vec<String>,
+    /// The same commands, each with what carrying it out does (`effect`); empty
+    /// whenever `next` is.
+    pub steps: Vec<StepOut>,
 }
 
 /// Two or more exemptions that stand of one document from one link.
@@ -300,6 +311,15 @@ pub struct RepeatedOut {
     pub exemptions: Vec<String>,
     /// A sentence for a person.
     pub detail: String,
+    /// The commands that can settle it, as they are typed: withdraw all but the one
+    /// that stays (the first of `exemptions`, unless every one is to be withdrawn), or
+    /// every exemption that needs no decision to withdraw (`--surplus`). Each carries
+    /// the `--root` the run had; empty when that root is no UTF-8 text. They are the
+    /// commands of `steps`, in the same order.
+    pub next: Vec<String>,
+    /// The same commands, each with what carrying it out does (`effect`); empty
+    /// whenever `next` is.
+    pub steps: Vec<StepOut>,
 }
 
 /// A name a link writes that an approval pinned, declared moved since.
@@ -337,6 +357,15 @@ pub struct AbsentOut {
     pub space: String,
     /// A sentence for a person.
     pub detail: String,
+    /// The commands that can settle it, as they are typed: when an approval that
+    /// stands pinned something at the name, look for where it went (`moves`) and
+    /// declare it moved (`judge moved`); empty for a name only a document writes
+    /// (mend the document), and when the root is no UTF-8 text. They are the commands
+    /// of `steps`, in the same order.
+    pub next: Vec<String>,
+    /// The same commands, each with what carrying it out does (`effect`); empty
+    /// whenever `next` is.
+    pub steps: Vec<StepOut>,
 }
 
 /// A name a link to artifacts writes that its adapter cannot tell about now.

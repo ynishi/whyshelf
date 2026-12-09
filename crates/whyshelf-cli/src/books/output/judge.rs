@@ -8,15 +8,17 @@ use std::collections::BTreeMap;
 use whyshelf_core::app::shelf::{
     ChosenApproved, Declared, DeclaredAbout, Exempted, Judged, JudgedAll, LeftOut, LeftOutWhy,
     MovedPrefix, Names, ReinterpretAnswer, ReinterpretMode, ReinterpretedOne, RunSummary,
+    SurplusWithdrawn, WithdrawnExemption,
 };
+use whyshelf_core::domain::shelf::coverage::Surplus;
 use whyshelf_core::domain::shelf::ledger::{
-    Declared as DeclaredRaise, KeptPin, KeptStale, Moved, PinRaise, PinReinterpretation, Record,
-    SpaceRaise,
+    Declared as DeclaredRaise, ExemptSubject, KeptPin, KeptStale, Moved, PinRaise,
+    PinReinterpretation, Record, SpaceRaise,
 };
 use whyshelf_core::domain::shelf::order::{Hold, Rule};
 use whyshelf_infra::shelf::ledger::to_json;
 
-use super::cause::absent_detail;
+use super::cause::{absent_detail, unneeded_word};
 use super::stale::{StartOut, start_out};
 use super::words::{hold_word, left_out_word};
 use super::{CauseOut, DocRef, Namer};
@@ -251,6 +253,88 @@ pub struct WithdrawnOut {
     /// The record written, as it is in the ledger (its `targets` are the records
     /// withdrawn).
     pub record: Value,
+}
+
+/// The answer of `judge withdraw --surplus`: what the run did, by `outcome`, with the
+/// fields of that outcome beside it.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct SurplusWithdrawnOut {
+    /// What the run did.
+    #[serde(flatten)]
+    pub outcome: SurplusOutcomeOut,
+}
+
+/// What a run of `judge withdraw --surplus` did, by `outcome`.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(tag = "outcome", rename_all = "snake_case")]
+pub enum SurplusOutcomeOut {
+    /// No exemption needs no decision to withdraw: nothing was written. It is no
+    /// failure, as an empty run of `judge approve --stale` is none.
+    Nothing {},
+    /// The exemptions that need no decision to withdraw, withdrawn with one
+    /// revocation.
+    Withdrawn {
+        /// The revocation written: its record id.
+        record: String,
+        /// What it withdrew, at least one: in the order of the subject and the link,
+        /// and in each group of the identity. Each is by `why` it was.
+        withdrawn: Vec<WithdrawnExemptionOut>,
+    },
+}
+
+/// One exemption `judge withdraw --surplus` withdrew, by `why`.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(tag = "why", rename_all = "snake_case")]
+pub enum WithdrawnExemptionOut {
+    /// It was not needed now, for a reason that leaves nothing to look at again: the
+    /// link reaches the subject now (`reached`), it is no covering link of it any more
+    /// (`not_declared`, `no_cover`, `other_book`, `other_space`), or the document was
+    /// decided against (`decided_against`).
+    ExemptionUnneeded {
+        /// The exemption's record id.
+        exemption: String,
+        /// What it was of.
+        subject: ExemptSubjectOut,
+        /// The book that declares the link.
+        book: String,
+        /// The link the exemption names.
+        link: String,
+        /// Why it was not needed, as `exemption_unneeded` of `check` words it (`why`
+        /// there).
+        reason: &'static str,
+    },
+    /// It was one of two or more of one subject from one link: one is enough, and
+    /// `kept` stays.
+    ExemptionRepeated {
+        /// The exemption's record id.
+        exemption: String,
+        /// What it was of.
+        subject: ExemptSubjectOut,
+        /// The book that declares the link.
+        book: String,
+        /// The link the exemption names.
+        link: String,
+        /// The exemption that stays (its record id).
+        kept: String,
+    },
+}
+
+/// What an exemption is of: a document or an artifact.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ExemptSubjectOut {
+    /// A document (its key is null when no valid document has it now).
+    Doc {
+        /// The document.
+        doc: DocRef,
+    },
+    /// An artifact.
+    Artifact {
+        /// Its name: for the space `file`, a path under the root.
+        name: String,
+        /// Its space.
+        space: String,
+    },
 }
 
 /// The answer of `judge reinterpret`: one declaration for each approval whose pins it
@@ -855,6 +939,100 @@ pub fn withdrawn(record: &Record) -> WithdrawnOut {
     WithdrawnOut {
         record: to_json(&record.to_canon()),
     }
+}
+
+/// The answer of `judge withdraw --surplus`.
+pub fn surplus_withdrawn(done: &SurplusWithdrawn) -> SurplusWithdrawnOut {
+    SurplusWithdrawnOut {
+        outcome: match done {
+            SurplusWithdrawn::Nothing => SurplusOutcomeOut::Nothing {},
+            SurplusWithdrawn::Withdrawn {
+                record,
+                withdrawn,
+                names,
+            } => {
+                let namer = Namer(names);
+                SurplusOutcomeOut::Withdrawn {
+                    record: record.to_string(),
+                    withdrawn: withdrawn
+                        .iter()
+                        .map(|one| withdrawn_exemption(one, &namer))
+                        .collect(),
+                }
+            }
+        },
+    }
+}
+
+/// One exemption withdrawn, as the answer says it.
+fn withdrawn_exemption(one: &WithdrawnExemption, namer: &Namer<'_>) -> WithdrawnExemptionOut {
+    let of = &one.of;
+    let subject = match of.subject() {
+        ExemptSubject::Doc(id) => ExemptSubjectOut::Doc {
+            doc: namer.doc(*id),
+        },
+        ExemptSubject::Artifact(artifact) => ExemptSubjectOut::Artifact {
+            name: artifact.name().to_string(),
+            space: artifact.space().to_string(),
+        },
+    };
+    let (book, link) = (of.book().to_string(), of.link().to_string());
+    match &one.surplus {
+        Surplus::Unneeded { id, why } => WithdrawnExemptionOut::ExemptionUnneeded {
+            exemption: id.to_string(),
+            subject,
+            book,
+            link,
+            reason: unneeded_word(why),
+        },
+        Surplus::Repeats { id, kept } => WithdrawnExemptionOut::ExemptionRepeated {
+            exemption: id.to_string(),
+            subject,
+            book,
+            link,
+            kept: kept.to_string(),
+        },
+    }
+}
+
+/// The lines `judge withdraw --surplus` writes on stderr: one per exemption withdrawn,
+/// in the order of `withdrawn`, with what it was of and why; none for a run that
+/// withdrew nothing.
+pub fn surplus_withdrawn_lines(done: &SurplusWithdrawn) -> Vec<String> {
+    let SurplusWithdrawn::Withdrawn {
+        withdrawn, names, ..
+    } = done
+    else {
+        return Vec::new();
+    };
+    withdrawn
+        .iter()
+        .map(|one| {
+            let of = &one.of;
+            let subject = match of.subject() {
+                ExemptSubject::Doc(id) => names
+                    .key_of(*id)
+                    .map_or_else(|| id.to_string(), ToString::to_string),
+                ExemptSubject::Artifact(artifact) => {
+                    format!("`{}` in `{}`", artifact.name(), artifact.space())
+                }
+            };
+            let exemption = format!(
+                "the exemption of {subject} from {}.{}",
+                of.book(),
+                of.link()
+            );
+            match &one.surplus {
+                Surplus::Unneeded { id, why } => format!(
+                    "note: withdrew {id}, {exemption}, which is not needed now ({})",
+                    unneeded_word(why)
+                ),
+                Surplus::Repeats { id, kept } => {
+                    format!("note: withdrew {id}, a repeat of {exemption}; {kept} stays")
+                }
+            }
+        })
+        .collect()
 }
 
 /// The answer of `judge reinterpret`: the one place the words of a raise (`why`) and

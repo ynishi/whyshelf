@@ -984,6 +984,19 @@ impl GoneName {
     }
 }
 
+/// What a name a link writes with nothing there is, as [`GoneNames::absent`] tells it.
+// One per absent name, read once into a notice; boxing the gone name would add an
+// allocation and a deref for nothing.
+#[allow(clippy::large_enum_variant)]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AbsentName {
+    /// An approval that stands pinned something there: the thing may have moved.
+    Gone(GoneName),
+    /// No approval that stands pinned something there: the evidence is not written
+    /// yet, or the name is wrong.
+    Never,
+}
+
 /// The names of [`PinnedNames::gone`], by space, each space's in the order of the
 /// names.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -1007,6 +1020,21 @@ impl GoneNames {
     /// Whether no name is gone.
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
+    }
+
+    /// What a name a link writes, that has nothing there now, is: a name an approval
+    /// that stands pinned (it is among these gone names), or one that only a document
+    /// writes. The name is compared as the link writes it with the name a pin is read
+    /// as now ([`ReadPin::read_as`]), as [`PinnedNames::of`] keys them; a name behind a
+    /// move is not one a link writes (a link behind a move is told as its own cause).
+    ///
+    /// The one place it is told, for a notice of a name with nothing there: of the
+    /// first, a person can say where it went; of the second, there is nothing to find.
+    pub fn absent(&self, written: &ArtifactKey) -> AbsentName {
+        self.0
+            .get(written.space())
+            .and_then(|names| names.iter().find(|gone| gone.artifact == *written))
+            .map_or(AbsentName::Never, |gone| AbsentName::Gone(gone.clone()))
     }
 
     /// Every gone name, those pinned in more than one space among them, by space and
