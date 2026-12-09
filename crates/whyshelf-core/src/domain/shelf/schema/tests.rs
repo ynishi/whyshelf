@@ -366,13 +366,44 @@ fn a_link_to_artifacts_names_a_space_the_adapters_offer() {
     );
     assert!(problems[0].to_string().contains("no adapter offers"));
     // Offered by none at all.
-    let problems = Schema::validate(with_space(Some("file")), &BTreeSet::new())
+    let problems = Schema::validate(with_space(Some("file")), &KnownSpaces::default())
         .unwrap_err()
         .into_vec();
     assert!(matches!(
         problems.as_slice(),
         [SchemaProblem::UnknownSpace { offered, .. }] if offered == "none"
     ));
+    // A space kept for later is refused by a word of its own, with what it is kept
+    // for, and one neither offered nor kept stays an unknown one.
+    let kept = KnownSpaces::new(
+        BTreeSet::from([Space::new("file").unwrap()]),
+        BTreeMap::from([(
+            Space::new("later").unwrap(),
+            NonBlank::new("a later form").unwrap(),
+        )]),
+    )
+    .unwrap();
+    let problems = Schema::validate(with_space(Some("later")), &kept)
+        .unwrap_err()
+        .into_vec();
+    assert!(
+        matches!(problems.as_slice(), [SchemaProblem::ReservedSpace { space, held_for, .. }]
+            if space.as_str() == "later" && held_for.as_str() == "a later form"),
+        "{problems:?}"
+    );
+    assert_eq!(
+        problems[0].to_string(),
+        "book `one`: the link `tests` names the space `later`, kept for a later form, which this whyshelf does not read yet"
+    );
+    let problems = Schema::validate(with_space(Some("other")), &kept)
+        .unwrap_err()
+        .into_vec();
+    assert!(
+        matches!(problems.as_slice(), [SchemaProblem::UnknownSpace { offered, .. }]
+            if offered == "`file`"),
+        "{problems:?}"
+    );
+    assert!(Schema::validate(with_space(Some("file")), &kept).is_ok());
     // A text that is no space.
     assert!(matches!(
         problems_of(with_space(Some("File"))).as_slice(),

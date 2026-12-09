@@ -2,7 +2,7 @@
 //! ([`Registry::of_tree`]): generated between markers, compared by a test, and
 //! rewritten only when `WHYSHELF_BLESS_DOC_LISTS=1` asks.
 //!
-//! Three docs hold a list, each between a pair of markers:
+//! Four docs hold a list, each between a pair of markers:
 //!
 //! - `README.md`: the names of the presets, between `<!-- whyshelf:presets -->` and
 //!   `<!-- /whyshelf:presets -->`, on one line;
@@ -10,17 +10,24 @@
 //!   `//! <!-- whyshelf:presets -->` and `//! <!-- /whyshelf:presets -->`;
 //! - `crates/whyshelf-infra/src/shelf/artifact/mod.rs`: a table of each space with the
 //!   presets it offers, between `//! <!-- whyshelf:spaces -->` and
-//!   `//! <!-- /whyshelf:spaces -->`.
+//!   `//! <!-- /whyshelf:spaces -->`;
+//! - `crates/whyshelf-infra/src/shelf/artifact/part.rs`: a table of each format of the
+//!   table of the formats (`PartFormat::ALL`) with its space, its endings, whether it is
+//!   read or kept, and an example name or what it is kept for, between
+//!   `//! <!-- whyshelf:parts -->` and `//! <!-- /whyshelf:parts -->`.
 //!
-//! No set is written here: the spaces and the presets come from the registry. The
-//! prose that is no list stays hand-written, and the second test holds the spaces it
-//! names to the registry's.
+//! No set is written here: the spaces and the presets come from the registry, and the
+//! formats from the table of them. The prose that is no list stays hand-written, and the
+//! second test holds the spaces it names to the registry's, but for the spaces of the
+//! table of the formats, which the prose does not name (their list is the fourth one).
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use whyshelf::app::shelf::{ArtifactSource, Spaces};
+use whyshelf::domain::nonempty::NonBlank;
 use whyshelf::domain::shelf::schema::PresetValues;
+use whyshelf::infra::shelf::artifact::part::PartFormat;
 use whyshelf::infra::shelf::artifact::{ArtifactSpaces, Registry};
 use whyshelf::infra::shelf::state::ProjectTree;
 use whyshelf::infra::shelf::state::files::FileStates;
@@ -86,6 +93,45 @@ struct Blocks {
     manual: String,
     /// Each space with its presets, a table, as lines of a doc comment.
     page: String,
+    /// Each format of the table of the formats, a table, as lines of a doc comment.
+    parts: String,
+}
+
+/// The table of the formats as the docs show it: each format with its space, its endings,
+/// whether it is read or kept, and an example of a name (read) or what it is kept for.
+/// Made of `PartFormat::ALL` alone, with a `match` of each format into what the table
+/// says of it.
+fn render_parts() -> String {
+    let mut rows = vec![
+        "//! | format | space | endings | state | example name, or what it is kept for |"
+            .to_owned(),
+        "//! |---|---|---|---|---|".to_owned(),
+    ];
+    for format in PartFormat::ALL {
+        let (name, state, last) = match format {
+            PartFormat::Read(read) => (
+                format!("{read:?}"),
+                "read",
+                format!("`{}`", read.example_name()),
+            ),
+            PartFormat::Reserved(kept) => (
+                format!("{kept:?}"),
+                "kept",
+                NonBlank::from(kept.held_for()).to_string(),
+            ),
+        };
+        let endings: Vec<String> = format
+            .endings()
+            .iter()
+            .map(|ending| format!("`{ending}`"))
+            .collect();
+        rows.push(format!(
+            "//! | `{name}` | `{}` | {} | {state} | {last} |",
+            format.space(),
+            endings.join(", ")
+        ));
+    }
+    format!("\n{}\n", rows.join("\n"))
 }
 
 /// The blocks of the docs, from the dispatch over the adapters alone.
@@ -103,7 +149,7 @@ fn render(spaces: &ArtifactSpaces) -> Blocks {
         "//! | space | presets |".to_owned(),
         "//! |---|---|".to_owned(),
     ];
-    for space in spaces.spaces() {
+    for space in spaces.spaces().offered() {
         let offered: Vec<String> = presets
             .iter()
             .filter(|(_, preset)| preset.space.as_deref() == Some(space.as_str()))
@@ -119,6 +165,7 @@ fn render(spaces: &ArtifactSpaces) -> Blocks {
         readme: format!("({})", names.join(", ")),
         manual: format!("\n{}\n", bullets.join("\n")),
         page: format!("\n{}\n", rows.join("\n")),
+        parts: render_parts(),
     }
 }
 
@@ -151,6 +198,12 @@ fn lists(blocks: Blocks) -> Vec<List> {
             open: "//! <!-- whyshelf:spaces -->",
             close: "//! <!-- /whyshelf:spaces -->",
             rendered: blocks.page,
+        },
+        List {
+            path: root.join("crates/whyshelf-infra/src/shelf/artifact/part.rs"),
+            open: "//! <!-- whyshelf:parts -->",
+            close: "//! <!-- /whyshelf:parts -->",
+            rendered: blocks.parts,
         },
     ]
 }
@@ -246,10 +299,18 @@ fn named_after(text: &str, after: &str) -> BTreeSet<String> {
 
 #[test]
 fn the_spaces_the_prose_names_are_the_registered_ones() {
+    // The spaces of the table of the formats are listed by the generated table of its
+    // page, and the prose does not write them: it names the others.
+    let of_formats: BTreeSet<&str> = PartFormat::ALL
+        .iter()
+        .map(|format| format.space())
+        .collect();
     let registered: BTreeSet<String> = registry()
         .spaces()
+        .offered()
         .iter()
         .map(|space| space.as_str().to_owned())
+        .filter(|space| !of_formats.contains(space.as_str()))
         .collect();
     let root = workspace();
 

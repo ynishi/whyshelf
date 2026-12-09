@@ -1,0 +1,93 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:b411a7a7b4b89312882763e305832221f15f5607f6dd0ee5cce5b07057426d4e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/admit_tests.rs::a_record_naming_no_book_is_read_with_decide_when_only_a_file_without_an_identity_may_hold_its_document",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9f10e1dc5af96c190e41c4cf4a1c8562544cc48f9beac20cea7ba8ac2275dcff",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/front_matter.rs::tests::a_line_is_a_delimiter_or_a_marker_whatever_ends_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4ae721d6106686c9c394bdd3aa410a9a3e671ea8f4b677bff21d55c0c23e05c6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/front_matter.rs::tests::a_text_as_written_and_after_the_normalization_rule_have_the_same_answer",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:113308ce88f3d13b8722c07b534c1958dad50edfa5425a7da48c0029ad25e4b2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/front_matter.rs::tests::what_is_no_front_matter_is_stated_once_and_its_edges_are_exact",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "4744ee89b72e501d5a6872dee9cd5d6679a3294a",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:1b8d7f18f22b301bab7f1bb867f953c2b46e7ee8b3b616cf399d60daa6127c49",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/docs.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796847059754,
+  "expires": null,
+  "frame": [
+    {
+      "address": "b336620fd21ff43fa07c3b8b635317435d15b544",
+      "hash": "sha256:2a9a1ac000a44bbe4ba7a0015ac684a8dbf9a497109d610d9798d7074a458855",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "113"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a21d1c-14f4-76a5-8d36-a9a72bc6c6a8"
+    }
+  ],
+  "id": "01a25c6e-5ecb-745a-b55c-5f34ac654364",
+  "kind": "decision",
+  "reason": "Reviewed for #315: the judgement of a front matter (the delimiter, a byte order mark and blank lines before it, a misspelt opening and the conflict markers) moved from the reader of the documents to the shared module front_matter, so the tests of front_matter.rs that hold it at its edges are named under cases; the tests were moved or added with their expectations unchanged, and what each document says is still true of the code",
+  "revision": "52ba31fa4dc3ebc49f66de0340741da1fa870288",
+  "seen": "sha256:ca5629db0744bdaef7eb39ce4c3332b4fffadf96d2618e92c46e1086f0cd6fdd",
+  "seen_address": "51ef2b94090a62d49d32f4fc8baeec529c92755a",
+  "subject": "01a21d1c-291c-77b7-8e67-8824d74f1d69",
+  "v": 1,
+  "verb": "approve"
+}

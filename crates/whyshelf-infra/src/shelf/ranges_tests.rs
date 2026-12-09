@@ -2,8 +2,6 @@
 //! given (the core makes them from a declaration only) and the readings they give back
 //! as one list.
 
-use std::collections::BTreeSet;
-
 use whyshelf_core::domain::shelf::build::{DocReading, NamedRange, RangeReading};
 use whyshelf_core::domain::shelf::schema::{BookSchemaDecl, KeyPatternDecl, Schema};
 
@@ -23,7 +21,7 @@ pub(super) fn named(dirs: &[&str]) -> Vec<NamedRange> {
             links: Vec::new(),
         })
         .collect();
-    Schema::validate(decls, &BTreeSet::new())
+    Schema::validate(decls, &Default::default())
         .expect("a sound declaration")
         .ranges()
 }

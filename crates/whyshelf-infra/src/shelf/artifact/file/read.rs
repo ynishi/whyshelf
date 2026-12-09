@@ -468,8 +468,17 @@ pub(in super::super) enum Cause {
 pub(in super::super) enum Unit {
     /// Files, whose path is too long for a name.
     Files,
-    /// Tests, whose name cannot be written as a name of the space.
+    /// Things found inside a file, whose name cannot be written as a name of the space.
+    Items(Item),
+}
+
+/// What an adapter that lists the names inside the files finds there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(in super::super) enum Item {
+    /// Tests.
     Tests,
+    /// Sections, each led by a heading.
+    Sections,
 }
 
 impl From<Short> for Cause {
@@ -512,8 +521,14 @@ impl Cause {
             } => format!("{count} file(s) the selection takes with a path too long for a name"),
             Self::Unnameable {
                 count,
-                of: Unit::Tests,
+                of: Unit::Items(Item::Tests),
             } => format!("{count} test(s) whose name cannot be written as a name of the space"),
+            Self::Unnameable {
+                count,
+                of: Unit::Items(Item::Sections),
+            } => {
+                format!("{count} section(s) whose heading cannot be written as a name of the space")
+            }
             Self::Untold(count) => format!(
                 "{count} file(s) the selection takes that a reading cannot tell (past the bound of bytes, leading out of the project, or not readable)"
             ),

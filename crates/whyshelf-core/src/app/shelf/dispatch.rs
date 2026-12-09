@@ -35,8 +35,8 @@ use crate::domain::nonempty::{NonBlank, NonEmptySet, TextLiteral};
 use crate::domain::shelf::artifact::{
     ArtifactAsks, ArtifactKey, ArtifactName, ArtifactReading, ArtifactReadings, ContentAddress,
     EarlierAnswer, EarlierAsks, EarlierReadings, InterpretationVersion, KeptInterpretations,
-    NameListing, PrefixAnswers, PrefixAsks, PrefixMove, Selection, SelectionCheck, Space,
-    SpaceAsks, SpacePrefixes, SpaceProblem, SpaceReadings, SpaceRenamed,
+    KnownSpaces, NameListing, PrefixAnswers, PrefixAsks, PrefixMove, Selection, SelectionCheck,
+    Space, SpaceAsks, SpacePrefixes, SpaceProblem, SpaceReadings, SpaceRenamed,
 };
 use crate::domain::shelf::ledger::{GoneName, SpaceSuggestions};
 use crate::domain::shelf::placement::Placement;
@@ -52,7 +52,9 @@ use super::state::Side;
 
 /// The adapters of the spaces, as a list: what [`Spaces`] dispatches to. It holds no
 /// rule and names no space; it hands an ask to the adapter at a number, whatever its
-/// type.
+/// type. It also says the spaces kept for later ([`reserved`](Self::reserved)), which
+/// have no adapter: the dispatch holds them beside the spaces the adapters name, as
+/// [`KnownSpaces`].
 pub trait SpaceRegistry: Send + Sync {
     /// The registry's error, which the error of every adapter goes into. A reason the
     /// dispatch could not write goes into it too (a bug if it ever happens: the
@@ -70,6 +72,21 @@ pub trait SpaceRegistry: Send + Sync {
         at: usize,
         visit: V,
     ) -> impl Future<Output = Option<V::Output>> + Send;
+
+    /// The spaces kept for later, which no adapter reads: each with what it is kept
+    /// for. A registry that keeps none returns none; a space is never both kept and
+    /// named by an adapter ([`DispatchError::ReservedAndOffered`]).
+    fn reserved(&self) -> Vec<ReservedText>;
+}
+
+/// A space kept for later, as a registry says it: the text of its name, which
+/// [`Spaces::new`] reads as a [`Space`], and what it is kept for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReservedText {
+    /// The name of the space, as a text.
+    pub space: &'static str,
+    /// What the space is kept for.
+    pub held_for: TextLiteral,
 }
 
 /// Why the adapters of a registry cannot be dispatched to: each space has one adapter
@@ -80,9 +97,12 @@ pub enum DispatchError {
     /// An adapter names, as its space, a text that is no space.
     #[error("an adapter names no space")]
     NotASpace(#[source] SpaceProblem),
-    /// Two adapters name one space.
+    /// Two adapters name one space, or the registry keeps one space for later twice.
     #[error("two adapters name the space `{0}`")]
     SpaceTwice(Space),
+    /// A space is both named by an adapter and kept for later.
+    #[error("the space `{0}` is both named by an adapter and kept for later")]
+    ReservedAndOffered(Space),
     /// The adapters of two spaces offer a built-in preset of one name.
     #[error("the adapters of `{first}` and `{second}` both offer a built-in preset `{preset}`")]
     PresetTwice {
@@ -118,6 +138,8 @@ pub struct Spaces<R> {
     adapters: R,
     /// The number of the adapter of each space.
     at: BTreeMap<Space, usize>,
+    /// The spaces the adapters name and the spaces the registry keeps for later.
+    known: KnownSpaces,
     /// The built-in presets of every adapter, each for its own space.
     presets: BuiltinPresets,
     /// The version of the interpretation of each space, as its adapter says it.
@@ -129,9 +151,10 @@ pub struct Spaces<R> {
 impl<R: SpaceRegistry> Spaces<R> {
     /// The dispatch over `adapters`: each adapter keyed by the space it names, with
     /// the presets it offers, the version of its interpretation and the earlier
-    /// versions it keeps. A text that is no space, a space two adapters name, a preset
-    /// of one name two adapters offer, and a preset an adapter offers for another space
-    /// than its own are each an error.
+    /// versions it keeps; then the spaces the registry keeps for later. A text that is
+    /// no space, a space two adapters name, a space kept twice, a space both named by
+    /// an adapter and kept, a preset of one name two adapters offer, and a preset an
+    /// adapter offers for another space than its own are each an error.
     pub fn new(adapters: R) -> Result<Self, DispatchError> {
         let mut at = BTreeMap::new();
         let mut presets = BuiltinPresets::new();
@@ -172,9 +195,22 @@ impl<R: SpaceRegistry> Spaces<R> {
             }
             number += 1;
         }
+        let mut reserved = BTreeMap::new();
+        for kept in adapters.reserved() {
+            let space = Space::new(kept.space).map_err(DispatchError::NotASpace)?;
+            if reserved
+                .insert(space.clone(), NonBlank::from(kept.held_for))
+                .is_some()
+            {
+                return Err(DispatchError::SpaceTwice(space));
+            }
+        }
+        let known = KnownSpaces::new(at.keys().cloned().collect(), reserved)
+            .map_err(DispatchError::ReservedAndOffered)?;
         Ok(Self {
             adapters,
             at,
+            known,
             presets,
             interpretations,
             kept,
@@ -219,8 +255,8 @@ impl<R: SpaceRegistry> Spaces<R> {
 impl<R: SpaceRegistry> ArtifactSource for Spaces<R> {
     type Error = R::Error;
 
-    fn spaces(&self) -> BTreeSet<Space> {
-        self.at.keys().cloned().collect()
+    fn spaces(&self) -> KnownSpaces {
+        self.known.clone()
     }
 
     fn presets(&self) -> BuiltinPresets {
@@ -615,7 +651,7 @@ mod tests {
     use crate::domain::location::RelPath;
     use crate::domain::nonempty::NonEmptySet;
     use crate::domain::shelf::artifact::{
-        ArtifactState, Comparison, NamePrefix, NotASelection, Renamed, Untold,
+        ArtifactState, Comparison, NamePrefix, NotASelection, Renamed, SpaceStanding, Untold,
     };
     use crate::domain::shelf::ledger::NameSuggestions;
     use crate::domain::shelf::schema::{PresetValues, Propagation};
@@ -954,11 +990,16 @@ mod tests {
         Reason(#[from] ValueError),
     }
 
-    /// The fake registry: the adapters in a list, and the two matches.
-    pub(super) struct Registry(Vec<Fake>);
+    /// The fake registry: the adapters in a list, and the two matches, and the
+    /// spaces it keeps for later.
+    pub(super) struct Registry(Vec<Fake>, Vec<ReservedText>);
 
     impl SpaceRegistry for Registry {
         type Error = Fault;
+
+        fn reserved(&self) -> Vec<ReservedText> {
+            self.1.clone()
+        }
 
         fn visit<V: Visit<Fault>>(&self, at: usize, visit: V) -> Option<V::Output> {
             Some(match self.0.get(at)? {
@@ -1005,14 +1046,78 @@ mod tests {
     }
 
     pub(super) fn dispatch(adapters: Vec<Fake>) -> Spaces<Registry> {
-        Spaces::new(Registry(adapters)).unwrap()
+        Spaces::new(Registry(adapters, Vec::new())).unwrap()
     }
 
     fn refused(adapters: Vec<Fake>) -> DispatchError {
-        match Spaces::new(Registry(adapters)) {
+        match Spaces::new(Registry(adapters, Vec::new())) {
             Ok(_) => panic!("the registry is dispatched to"),
             Err(e) => e,
         }
+    }
+
+    /// A space kept for later, for what.
+    fn kept(space: &'static str, held_for: &'static str) -> ReservedText {
+        ReservedText {
+            space,
+            held_for: TextLiteral::new(held_for),
+        }
+    }
+
+    /// The dispatch over `adapters` that keeps `reserved` for later.
+    fn keeping(
+        adapters: Vec<Fake>,
+        reserved: Vec<ReservedText>,
+    ) -> Result<Spaces<Registry>, DispatchError> {
+        Spaces::new(Registry(adapters, reserved))
+    }
+
+    #[test]
+    fn the_spaces_kept_for_later_are_known_beside_the_ones_the_adapters_name() {
+        let spaces = keeping(
+            vec![answering("file", &[])],
+            vec![kept("beta", "the second"), kept("alpha", "the first")],
+        )
+        .unwrap();
+        let known = spaces.spaces();
+        assert_eq!(known.offered(), &BTreeSet::from([space("file")]));
+        assert_eq!(
+            known
+                .reserved()
+                .map(|(space, held_for)| (space.as_str(), held_for.as_str()))
+                .collect::<Vec<_>>(),
+            [("alpha", "the first"), ("beta", "the second")]
+        );
+        assert_eq!(known.standing(&space("file")), SpaceStanding::Offered);
+        assert!(matches!(
+            known.standing(&space("alpha")),
+            SpaceStanding::Reserved { held_for } if held_for.as_str() == "the first"
+        ));
+        assert_eq!(known.standing(&space("other")), SpaceStanding::Unknown);
+    }
+
+    #[test]
+    fn a_space_kept_twice_or_kept_and_named_or_not_a_space_is_refused() {
+        assert_eq!(
+            keeping(
+                Vec::new(),
+                vec![kept("alpha", "the first"), kept("alpha", "the same again")]
+            )
+            .err(),
+            Some(DispatchError::SpaceTwice(space("alpha")))
+        );
+        assert_eq!(
+            keeping(
+                vec![answering("file", &[])],
+                vec![kept("file", "something else")]
+            )
+            .err(),
+            Some(DispatchError::ReservedAndOffered(space("file")))
+        );
+        assert!(matches!(
+            keeping(Vec::new(), vec![kept("Not A Space", "nothing")]).err(),
+            Some(DispatchError::NotASpace(_))
+        ));
     }
 
     #[test]
@@ -1024,7 +1129,11 @@ mod tests {
         ]);
         assert_eq!(
             spaces.spaces(),
-            BTreeSet::from([space("file"), space("quiet"), space("rust-test")])
+            KnownSpaces::from(BTreeSet::from([
+                space("file"),
+                space("quiet"),
+                space("rust-test")
+            ]))
         );
         assert_eq!(
             spaces.presets(),

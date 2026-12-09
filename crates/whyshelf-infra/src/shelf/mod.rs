@@ -99,6 +99,7 @@ pub mod books;
 pub mod commits;
 mod create;
 pub mod docs;
+mod front_matter;
 pub mod git;
 pub mod init;
 pub mod ledger;

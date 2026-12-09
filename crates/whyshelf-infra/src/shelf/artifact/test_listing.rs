@@ -1,10 +1,12 @@
-//! The one listing of the spaces of tests (`rust-test`, `py-test`): the files a
-//! selection takes, read within the bounds, each walked for the tests it holds, and
-//! the names, the parts and the causes that come of them.
+//! The one listing of the spaces of the names inside a file (`rust-test`, `py-test`,
+//! the sections of a Markdown file): the files a selection takes, read within the
+//! bounds, each walked for the tests or sections it holds, and the names, the parts and
+//! the causes that come of them.
 //!
 //! This module owns every judgement of a listing that is not about a language:
 //!
-//! - the files taken ([`Lister::taken`]) and the ending of their path;
+//! - the files taken ([`Lister::taken`]) and the endings of their path
+//!   ([`Endings`](super::part::Endings));
 //! - the bound of files, the bound of bytes in all and the bound of names;
 //! - the reader of a listing ([`Sources`]): each file of the side read within the
 //!   bounds ([`file::read_within`]), each module a walk asks for read once and kept,
@@ -34,7 +36,7 @@
 //! own answer for a walk given up is taken.
 //!
 //! ```text
-//!   list_tests(selection, ending, adapter)
+//!   list_tests(selection, endings, adapter)
 //!     └─ the files taken ── for each ──► walk (private)
 //!                                          ├─ PastBytes ────────────► the listing stops
 //!                                          ├─ Unread(why) ──────────► a part, Unread
@@ -59,7 +61,8 @@ use whyshelf_core::domain::shelf::artifact::{
 use whyshelf_core::domain::shelf::store::Noticed;
 
 use super::super::state::{ProjectTree, StateError};
-use super::file::{self, Bounded, Cause, FileSelection, Lister, Take, Taken, Unit};
+use super::file::{self, Bounded, Cause, FileSelection, Item, Lister, Take, Taken, Unit};
+use super::part::Endings;
 
 /// The words of a why that came out blank, which no adapter is to write.
 const NO_WHY: TextLiteral = TextLiteral::new("the file cannot be walked");
@@ -472,6 +475,10 @@ pub(super) trait TestsOfText: Clone + Send + Sync + 'static {
 
     /// The bounds of one walk of a file.
     fn walk_bounds(&self) -> WalkBounds;
+
+    /// What the adapter finds in a file: what a count of names that cannot be written
+    /// is of in the reason of a listing.
+    fn item(&self) -> Item;
 }
 
 /// No walk pending: what an adapter that needs no other file holds, which is nothing
@@ -603,8 +610,8 @@ impl Unlisted {
     }
 }
 
-/// The listing of the files `selection` takes at `side` whose path ends in `ending`:
-/// the files are those the state lists, taken as the space `file` takes them; each is
+/// The listing of the files `selection` takes at `side` whose path ends in one of
+/// `endings`: the files are those the state lists, taken as the space `file` takes them; each is
 /// read within the bounds and walked by `tests`; and the listing is all of them only
 /// when nothing kept it from being so ([`file::listing`]). A selection that is none,
 /// and a state that cannot list, give no listing, and no error; where Git cannot read
@@ -615,7 +622,7 @@ pub(super) async fn list_tests<T, E>(
     state: &ProjectTree,
     side: Side,
     selection: &Selection,
-    ending: &str,
+    endings: Endings,
     tests: &T,
 ) -> Result<Noticed<NameListing>, E>
 where
@@ -627,7 +634,7 @@ where
         Err(not) => return Ok(Noticed::quiet(NameListing::CannotList(not.why().clone()))),
     };
     let takes = |path: &RelPath| {
-        if path.as_str().ends_with(ending) && chosen.takes(path.as_str()) {
+        if endings.matches(path.as_str()) && chosen.takes(path.as_str()) {
             Take::Named(path.clone())
         } else {
             Take::Skip
@@ -708,7 +715,7 @@ where
     if let Some(count) = NonZeroUsize::new(unwritten) {
         causes.push(Cause::Unnameable {
             count,
-            of: Unit::Tests,
+            of: Unit::Items(tests.item()),
         });
     }
     let Unlisted { parts, unnamed } = unlisted;

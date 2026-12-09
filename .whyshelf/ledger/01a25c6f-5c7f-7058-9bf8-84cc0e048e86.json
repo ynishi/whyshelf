@@ -1,0 +1,49 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "4c1b61f3721b27559d3857d67736f95141460171",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:9d5d9d2e0264940d65b1fce5eabae95b81ee2ca6c849e6981cacb35c3561b2a5",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796847087174,
+  "expires": null,
+  "frame": [
+    {
+      "address": "2d3e262a86dd781468a7c5db04c12ffe7e0eca58",
+      "hash": "sha256:ef5817b8e081f0bfb221935fa5bf191ad592e6cff767ffe33dcdb5aeec310a17",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "68"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1cb78-d2d4-770d-9d90-5aa3f5577115"
+    }
+  ],
+  "id": "01a25c6f-5c7f-7058-9bf8-84cc0e048e86",
+  "kind": "decision",
+  "reason": "Reviewed for #315 and #316: the spaces the dispatch answers became one value (KnownSpaces) and a listing takes a set of endings, so the fake shelf, the fixtures of the domain and the tests that hold them changed in their types only, with every expectation unchanged; the reader of the documents now asks the one shared judgement of a front matter, and its tests, unchanged, read and refuse the same files and say the same line of a comment; the adapters of the tests list the same files and names; the review read each changed test and file these approvals pin, and none of their texts says anything the change made untrue",
+  "revision": "52ba31fa4dc3ebc49f66de0340741da1fa870288",
+  "seen": "sha256:ddf122e726d92fe58de416e537b617b6f6d31883a058b5710c98fdb240d68f19",
+  "seen_address": "8df2ae5c242e9267fc5912e849d1ee7252842fce",
+  "subject": "01a1cb78-d506-7713-a7ec-8a792c57d276",
+  "v": 1,
+  "verb": "approve"
+}

@@ -42,8 +42,8 @@ use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 use crate::domain::shelf::artifact::{
     ArtifactAsks, ArtifactHash, ArtifactKey, ArtifactName, ArtifactReading, ArtifactReadings,
     Comparison, ContentAddress, EarlierAnswer, EarlierAsks, EarlierReadings, InterpretationVersion,
-    KeptInterpretations, NameListing, PrefixAnswers, PrefixAsks, PrefixMove, Renamed, Revision,
-    Selection, SelectionCheck, Space, SpacePrefixes,
+    KeptInterpretations, KnownSpaces, NameListing, PrefixAnswers, PrefixAsks, PrefixMove, Renamed,
+    Revision, Selection, SelectionCheck, Space, SpacePrefixes,
 };
 use crate::domain::shelf::committed::{
     ChangeCommits, NotCommits, PathWriters, RecordFiles, WriterAsk, WriterAsks,
@@ -730,8 +730,11 @@ impl FakeShelf {
     /// the fake renders it from the entries the form holds: the file is in the form.
     pub(super) fn put_in_form(&self, at: &str) {
         let at = path(at);
-        let schema = Schema::validate(lock(&self.decls).clone(), &lock(&self.spaces).clone())
-            .expect("the fake's books are declared whole");
+        let schema = Schema::validate(
+            lock(&self.decls).clone(),
+            &KnownSpaces::from(lock(&self.spaces).clone()),
+        )
+        .expect("the fake's books are declared whole");
         let readings = lock(&self.readings);
         let Some(DocReading::Parsed { entries, body, .. }) = readings
             .iter()
@@ -1603,8 +1606,8 @@ impl EarlierSource for FakeShelf {
 impl ArtifactSource for FakeShelf {
     type Error = FakeError;
 
-    fn spaces(&self) -> BTreeSet<Space> {
-        lock(&self.spaces).clone()
+    fn spaces(&self) -> KnownSpaces {
+        KnownSpaces::from(lock(&self.spaces).clone())
     }
 
     fn presets(&self) -> BuiltinPresets {

@@ -31,7 +31,7 @@
 //! | [`DocReplace`] | a document's file that is there, replaced whole by its text in the form, after a comparison with what was read (an edit saved just after it is overwritten); and, to undo that, the bytes it had put back as they were |
 //! | [`DocRemove`] | a document's file that is there, removed after a comparison with what was read |
 //! | [`ActorSource`] | who is acting |
-//! | [`ArtifactSource`] | the spaces it offers, and the presets of links to artifacts each adapter offers for its own; for each name a document links to in one: there (hashes, an address?), absent, cannot tell (why), or not a name (why); for a move of a prefix, which names are under it and what each is under the new one, by the space's own grammar of names; whether a space reads a selection, and the names a selection takes there now (all, some, or that the space cannot list); the bytes of an artifact now; and where each artifact asked lives in the files of the project (a [`Placement`]) |
+//! | [`ArtifactSource`] | the spaces it offers and the spaces kept for later, and the presets of links to artifacts each adapter offers for its own; for each name a document links to in one: there (hashes, an address?), absent, cannot tell (why), or not a name (why); for a move of a prefix, which names are under it and what each is under the new one, by the space's own grammar of names; whether a space reads a selection, and the names a selection takes there now (all, some, or that the space cannot list); the bytes of an artifact now; and where each artifact asked lives in the files of the project (a [`Placement`]) |
 //! | [`ContentStore`] | content read back by its [`ContentAddress`], by the adapter of the document or the space it is of, or "not readable" |
 //! | [`RevisionSource`] | the point of the project's history now, if there is one |
 //! | [`MoveSource`] | for the names of a space with nothing behind them now, the names each may have moved to, each with how it was found, or that the space cannot suggest |
@@ -83,8 +83,8 @@ use crate::domain::location::RelPath;
 use crate::domain::nonempty::NonEmptyVec;
 use crate::domain::shelf::artifact::{
     ArtifactAsks, ArtifactKey, ArtifactReadings, ContentAddress, EarlierAsks, EarlierReadings,
-    InterpretationVersion, KeptInterpretations, NameListing, PrefixAnswers, PrefixAsks, PrefixMove,
-    Revision, Selection, SelectionCheck, Space,
+    InterpretationVersion, KeptInterpretations, KnownSpaces, NameListing, PrefixAnswers,
+    PrefixAsks, PrefixMove, Revision, Selection, SelectionCheck, Space,
 };
 #[cfg(doc)]
 use crate::domain::shelf::build::Shelf;
@@ -773,10 +773,11 @@ pub trait ArtifactSource: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
 
-    /// The spaces it can resolve names in: what
+    /// The spaces it can resolve names in, and the spaces kept for later that it
+    /// cannot ([`KnownSpaces`]): what
     /// [`Schema::validate`](crate::domain::shelf::schema::Schema::validate) holds the
     /// declaration's spaces against.
-    fn spaces(&self) -> BTreeSet<Space>;
+    fn spaces(&self) -> KnownSpaces;
 
     /// The presets of links to artifacts it offers, each by the adapter of a space
     /// for its own, as values: what

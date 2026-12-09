@@ -1,0 +1,244 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:0199186d094f477fffb144e5edc635e68741d4ac3436fd59af92935db45da455",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/exempt_tests.rs::a_declaration_that_is_not_sound_is_an_error_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:884a99ef486da3e32a4ede10302c888165fd41222075acdb0a3d6209a21c52a8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/exempt_tests.rs::a_name_with_nothing_there_is_settled_by_looking_for_where_it_went_only_when_it_was_pinned",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5851107d800713f63964c1807c613c91d7df6ceedb971e5f37f7ccb975464645",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/exempt_tests.rs::of_exemptions_repeated_every_one_but_the_one_that_stays_is_withdrawn_whatever_they_read_as",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3469dbeed8099d08a7b01477d6b1712ba1ea8b606e88c226047e056af6ae3ae2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/exempt_tests.rs::of_two_exemptions_not_needed_for_a_reason_that_leaves_nothing_to_look_at_both_are_withdrawn",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fd1fbad50702022348522084160a06890c12880e1ee772b0430300934035a4c5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/exempt_tests.rs::one_run_withdraws_what_needs_no_decision_and_leaves_what_a_person_is_to_look_at",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8886e9e904f35eb834f552b16c31e0e19811ad4342e1c02ec59d4c4c4f50a1a4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/coverage/tests.rs::a_group_with_no_exemption_has_no_surplus",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1749744c9a37d629341d6e3b11704999931b5f5fadd3fa86e10d51e60cd31ab2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/coverage/tests.rs::a_repeated_group_always_has_a_surplus",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:19fafb1471e7c2f89c20430579e1c15378b88220fe4ecde917f2b2a532e61b93",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/coverage/tests.rs::a_surplus_is_told_by_the_exemption_it_is_of",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2eefa654613325fd645657a45bd2d46c2e44dd465d35f639ccab063b0638c6a0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/coverage/tests.rs::an_exemption_that_is_needed_or_cannot_be_told_is_no_surplus",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cc8c2cafc1a4b3dbc8a2acc0e48ef4b4ff63996b8cc47a6b57c1084d417e057b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/coverage/tests.rs::of_two_or_more_every_one_but_the_first_in_identity_is_surplus_whatever_they_read_as",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:89e87606cc9a8418a736ee747e7ccf07ad10856463f36d166b52c3bd1620e593",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/coverage/tests.rs::the_one_that_stays_is_the_one_that_exempts",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fd41302d6f71d07f813e9fa1e453b9f3cda485aba27ce41f9b9f514b3b1a5c0b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/coverage/tests.rs::the_only_exemption_not_needed_is_no_surplus_when_a_person_is_to_look_at_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6ce0c0cf516041037bd586d736dc3695b933663656f7616edf82d028c596a953",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/coverage/tests.rs::the_only_exemption_not_needed_is_surplus_for_the_reasons_that_leave_nothing_to_look_at",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:de82548ceb7b50c1bed4439f41e1dbf0b1241688fbd9def06ae6114b0a797d06",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::a_gap_is_exempted_from_its_link_whatever_its_strength",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d6882fcc839416882fd23dcd79973f5718db9d1e584e38b953cb3c13dc0406ae",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::a_name_with_nothing_there_that_no_approval_pinned_has_nothing_to_settle_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4266ce1c5046e42fd844b80ff2a9428a2ba60c08720a93cfe41e4c152bcfac5d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::an_exemption_not_needed_that_a_person_is_to_look_at_is_withdrawn_by_name_alone",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:74280c116ae9b5608f7efcd5467c5b1ca06ee8df891e1a88f47f02feb1cf9fa9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::an_exemption_not_needed_that_is_surplus_is_withdrawn_by_name_or_with_all_the_surplus",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:66625386854da5ded482e167125ac0ef6cac4427119350cdd84b5fc48c9c4d96",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::exemptions_repeated_are_withdrawn_but_the_one_that_stays_or_with_all_the_surplus",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:969f7fb908b417d7c92ed3416a1e3126a471d1200ff6815983e504d175b43760",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::what_a_gone_name_is_settled_by_is_what_a_gone_origin_is_settled_by",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796847087174,
+  "expires": null,
+  "frame": [
+    {
+      "address": "a6f248a9f3f5d00cada95a1e4503a52865469052",
+      "hash": "sha256:4928221f01bf2e1f1e621d6f5108abe93f70671c84715cbf61d0bded30459a56",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "146"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25628-43e5-7990-8ae3-03b5a0d7677f"
+    }
+  ],
+  "id": "01a25c70-1c9a-71a8-84d1-b70972d02b4c",
+  "kind": "decision",
+  "reason": "Reviewed for #315 and #316: the spaces the dispatch answers became one value (KnownSpaces) and a listing takes a set of endings, so the fake shelf, the fixtures of the domain and the tests that hold them changed in their types only, with every expectation unchanged; the reader of the documents now asks the one shared judgement of a front matter, and its tests, unchanged, read and refuse the same files and say the same line of a comment; the adapters of the tests list the same files and names; the review read each changed test and file these approvals pin, and none of their texts says anything the change made untrue",
+  "revision": "52ba31fa4dc3ebc49f66de0340741da1fa870288",
+  "seen": "sha256:4b0bfb730431a97d6ee11d5311261181ec423b6874605c298122ac6f232ed71e",
+  "seen_address": "2fa1cb960411b38653299b4995020c0ad81d5756",
+  "subject": "01a25628-4663-7222-a4c5-61821c8daa3d",
+  "v": 1,
+  "verb": "approve"
+}

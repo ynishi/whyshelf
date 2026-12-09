@@ -11,8 +11,8 @@ use whyshelf_core::app::shelf::{
 use whyshelf_core::domain::id::{DocId, EntityId};
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec};
 use whyshelf_core::domain::shelf::artifact::{
-    ArtifactKey, ArtifactName, ArtifactReadings, ListingPart, Listings, NameListing, PartRead,
-    Selection, SelectionCheck, SelectionChecks, Space,
+    ArtifactKey, ArtifactName, ArtifactReadings, KnownSpaces, ListingPart, Listings, NameListing,
+    PartRead, Selection, SelectionCheck, SelectionChecks, Space,
 };
 use whyshelf_core::domain::shelf::build::{DirFound, DocReading, RangeReading, RawValue, Shelf};
 use whyshelf_core::domain::shelf::coverage::{CoverAssessment, assess as assess_cover};
@@ -132,7 +132,7 @@ fn assessed(severity: CoverSeverity) -> CoverAssessment {
                 cover: Some(CoverDecl::Word(severity.word().to_owned())),
             }],
         }],
-        &BTreeSet::new(),
+        &KnownSpaces::default(),
     )
     .unwrap();
     let readings = vec![DocReading::Parsed {
@@ -442,7 +442,7 @@ fn two_books() -> Schema {
             book("spec", "specs", "SP", vec![grounds]),
             book("note", "notes", "NT", Vec::new()),
         ],
-        &BTreeSet::new(),
+        &KnownSpaces::default(),
     )
     .unwrap()
 }
@@ -777,7 +777,7 @@ fn artifact_assessed(strength: &str, parts: bool, listing: NameListing) -> Cover
         fields: Vec::new(),
         links,
     };
-    let spaces = BTreeSet::from([file_space(), Space::new("other").unwrap()]);
+    let spaces = KnownSpaces::from(BTreeSet::from([file_space(), Space::new("other").unwrap()]));
     let checks = SelectionChecks::from([((file_space(), tests_selection()), SelectionCheck::Ok)]);
     let schema = Schema::declared(
         ShelfDecl::of_books(vec![decl]),

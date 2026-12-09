@@ -9,7 +9,7 @@ use whyshelf_core::domain::id::{DocId, EntityId};
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptySet};
 use whyshelf_core::domain::shelf::artifact::{
-    ArtifactKey, ArtifactName, ArtifactReading, ArtifactReadings, Listings, Space,
+    ArtifactKey, ArtifactName, ArtifactReading, ArtifactReadings, KnownSpaces, Listings, Space,
 };
 use whyshelf_core::domain::shelf::build::{DocReading, RawValue, Shelf};
 use whyshelf_core::domain::shelf::freshness::assess;
@@ -96,7 +96,7 @@ fn schema() -> Schema {
                 ],
             ),
         ],
-        &BTreeSet::from([file()]),
+        &KnownSpaces::from(BTreeSet::from([file()])),
     )
     .unwrap()
 }

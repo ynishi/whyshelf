@@ -111,6 +111,9 @@ use whyshelf_core::domain::shelf::build::{
 };
 use whyshelf_core::domain::shelf::doc::normalize;
 
+use super::front_matter::{
+    FrontMatter, Marker, front_matter, is_delimiter, marker, tries_to_open, without_mark,
+};
 use super::git::{Git, GitError};
 use super::state::files::FileStates;
 use super::state::{ProjectTree, StateError};
@@ -204,141 +207,99 @@ fn not_text(origin: RelPath) -> DocReading {
     }
 }
 
-/// How a text stands to a front matter: the one place "no front matter" is defined.
-///
-/// A front matter is opened by a line that is exactly `---` as the very first line
-/// of the text (after the normalization rule, so a CRLF, and spaces or tabs at the
-/// end of the line, do not matter). The rule, on the text after the normalization
-/// rule:
-///
-/// 1. It begins with the line `---`: a front matter opens
-///    ([`FrontMatterStart::Opens`]); one never closed is
-///    [`RawProblem::Unclosed`].
-/// 2. Otherwise, set aside a leading byte order mark (U+FEFF) and every blank line
-///    before the first line with anything on it. When there is no such line (the
-///    empty text, a text of blank lines, a lone mark), or that line neither
-///    begins with `---` nor starts a merge conflict (4.), the text holds *no front
-///    matter at all*
-///    ([`FrontMatterStart::None`]): a Markdown file that begins with a heading or
-///    a paragraph, with `---` only later (a thematic break), is one.
-/// 3. Otherwise that line begins with `---` and is not the exact opening at the
-///    first byte: the text tried to open a front matter, and did not. It is
-///    invalid, and a book that skips files with no front matter never skips it, so
-///    a mistyped delimiter is not passed over. In a book that does not skip, the
-///    shelf tells it as [`RawProblem::NoFrontMatter`], as before a book could skip
-///    (`Shelf::told`). Two ways it did not:
-///    - The line is exactly `---`, in the wrong place (a mark or blank lines come
-///      before it): a front matter in the wrong place
-///      ([`FrontMatterStart::Displaced`]). What follows it is read as that of a
-///      front matter that opened, so a conflict that touches it is
-///      [`RawProblem::ConflictMarkers`] (`conflict`); when none does, it is
-///      [`RawProblem::BadOpening`].
-///    - The line is `----`, `---x` or `--- x`: the delimiter is misspelt
-///      ([`FrontMatterStart::BadOpening`], [`RawProblem::BadOpening`]).
-/// 4. Otherwise that line is the start of a merge conflict (`<<<<<<<`,
-///    [`Marker::Start`]): the text may be a file whose two sides each open a front
-///    matter ([`FrontMatterStart::MarkerOpens`]). Only the shape of the line is
-///    judged here; whether the text is a conflict of front matters is
-///    [`conflict`]'s.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum FrontMatterStart<'a> {
-    /// The first line is `---`; `rest` is the text after it.
-    Opens {
-        /// What follows the opening line.
-        rest: &'a str,
+/// What a normalized text was read as. Its arms are those of a reading without the
+/// file, and only a front matter read as a mapping carries its YAML (what the line of
+/// a comment is counted in).
+enum NormalizedRead<'t> {
+    /// A front matter read as a mapping: its entries, the body after it, and the YAML
+    /// it was read from.
+    Parsed {
+        entries: BTreeMap<String, RawValue>,
+        body: &'t str,
+        yaml: &'t str,
     },
-    /// The first line with anything on it is exactly `---`, but a mark or blank
-    /// lines come before it; `rest` is the text after that line.
-    Displaced {
-        /// What follows the misplaced opening line.
-        rest: &'a str,
+    /// A text that is no document, with the `id:` line it still holds, if any.
+    Unparsed { id: ReadId, why: RawProblem },
+    /// A front matter read as a mapping that holds values of kinds it does not hold.
+    Unheld {
+        id: ReadId,
+        values: NonEmptyVec<UnheldValue>,
     },
-    /// The first line with anything on it begins with `---` and is not exactly it:
-    /// the delimiter is misspelt.
-    BadOpening,
-    /// The first line with anything on it starts a merge conflict.
-    MarkerOpens,
-    /// No front matter at all.
-    None,
 }
 
-/// Whether a line is the delimiter of a front matter, opening or closing: exactly
-/// `---`, without its line break. The one place the question is answered.
-fn is_delimiter(line: &str) -> bool {
-    line.trim_end_matches('\n') == "---"
-}
-
-/// Whether a line tries to be the delimiter that opens a front matter: it begins
-/// with `---`. One that is not exactly the delimiter ([`is_delimiter`]) is a
-/// mistyped opening. The one place the question is answered.
-fn tries_to_open(line: &str) -> bool {
-    line.starts_with("---")
-}
-
-/// A line of the markers a merge conflict leaves in a text.
-///
-/// ```text
-///   <<<<<<< ours        Start    the side that was here
-///   ||||||| base        Base     the common ancestor (diff3 and zdiff3 only)
-///   =======             Middle   between the sides
-///   >>>>>>> theirs      End      the side that came
-/// ```
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Marker {
-    Start,
-    Base,
-    Middle,
-    End,
-}
-
-/// The marker a line is, if it is one: seven of the marker's character, then white
-/// space or the end of the line. The one place the shape of a marker is known. The
-/// length is fixed at seven; the `conflict-marker-size` attribute is not read.
-fn marker(line: &str) -> Option<Marker> {
-    let line = line.trim_end_matches('\n');
-    [
-        ("<<<<<<<", Marker::Start),
-        ("|||||||", Marker::Base),
-        ("=======", Marker::Middle),
-        (">>>>>>>", Marker::End),
-    ]
-    .into_iter()
-    .find_map(|(seven, marker)| {
-        let rest = line.strip_prefix(seven)?;
-        rest.chars()
-            .next()
-            .is_none_or(char::is_whitespace)
-            .then_some(marker)
-    })
-}
-
-/// A text without the byte order mark it may begin with: what the first line with
-/// anything on it is looked for in, and what the lines of a conflict are read from.
-/// The one place the mark is set aside.
-fn without_mark(text: &str) -> &str {
-    text.strip_prefix('\u{feff}').unwrap_or(text)
-}
-
-/// How a text, already normalized by [`normalize`], stands to a front matter
-/// ([`FrontMatterStart`]).
-fn front_matter_start(normalized: &str) -> FrontMatterStart<'_> {
-    if let Some((first, rest)) = normalized.split_once('\n')
-        && is_delimiter(first)
-    {
-        return FrontMatterStart::Opens { rest };
+impl NormalizedRead<'_> {
+    /// The reading of the file `origin`: the one place a reading is made from a text.
+    fn into_reading(self, origin: RelPath) -> DocReading {
+        match self {
+            NormalizedRead::Parsed { entries, body, .. } => DocReading::Parsed {
+                origin,
+                entries,
+                body: body.to_owned(),
+            },
+            NormalizedRead::Unparsed { id, why } => DocReading::Unparsed { origin, id, why },
+            NormalizedRead::Unheld { id, values } => DocReading::Unheld { origin, id, values },
+        }
     }
-    let from_content = without_mark(normalized).trim_start_matches('\n');
-    let (line, rest) = from_content.split_once('\n').unwrap_or((from_content, ""));
-    if line.is_empty() {
-        FrontMatterStart::None
-    } else if is_delimiter(line) {
-        FrontMatterStart::Displaced { rest }
-    } else if tries_to_open(line) {
-        FrontMatterStart::BadOpening
-    } else if marker(line) == Some(Marker::Start) {
-        FrontMatterStart::MarkerOpens
-    } else {
-        FrontMatterStart::None
+}
+
+/// What a text, already normalized by [`normalize`], reads as: the one place the
+/// judgement of a front matter ([`front_matter`]) is turned into what it comes to.
+///
+/// A text whose front matter cannot be read is also asked whether it is a merge
+/// conflict that touches its front matter (`conflict`); if it is, that is what it is
+/// said to be, and its identity is the one the sides agree on.
+fn read_normalized(text: &str) -> NormalizedRead<'_> {
+    let unparsed = |why, id| NormalizedRead::Unparsed { id, why };
+    // The reading of a text that could not be read, read as `opened` says: a conflict
+    // if it is one, else for `why`, with `id`. The one place a conflict is put before
+    // another problem.
+    let or_conflict = |opened: Opened<'_>, why: RawProblem, id: ReadId| match conflict(opened) {
+        Some(conflict_id) => unparsed(RawProblem::ConflictMarkers, conflict_id),
+        None => unparsed(why, id),
+    };
+    // `rest` is the text after the opening line: the YAML, the closing line, the body.
+    let (rest, yaml, body) = match front_matter(text) {
+        FrontMatter::Closed { yaml, body } => (&text[yaml.start..], &text[yaml], &text[body..]),
+        FrontMatter::Unclosed { rest } => {
+            let rest = &text[rest..];
+            return or_conflict(
+                Opened::Common { rest },
+                RawProblem::Unclosed,
+                seen_id(rest.lines()),
+            );
+        }
+        FrontMatter::Displaced { rest } => {
+            return or_conflict(
+                Opened::Common {
+                    rest: &text[rest..],
+                },
+                RawProblem::BadOpening,
+                ReadId::Unreadable,
+            );
+        }
+        FrontMatter::BadOpening => {
+            return unparsed(RawProblem::BadOpening, ReadId::Unreadable);
+        }
+        FrontMatter::MarkerOpens => {
+            return or_conflict(
+                Opened::None { text },
+                RawProblem::NoFrontMatter,
+                ReadId::Unreadable,
+            );
+        }
+        FrontMatter::None => return unparsed(RawProblem::NoFrontMatter, ReadId::Unreadable),
+    };
+    match entries(yaml) {
+        Ok(entries) => NormalizedRead::Parsed {
+            entries,
+            body,
+            yaml,
+        },
+        Err(Unread::Whole(why)) => or_conflict(Opened::Common { rest }, why, seen_id(yaml.lines())),
+        Err(Unread::Values(values)) => NormalizedRead::Unheld {
+            id: seen_id(yaml.lines()),
+            values,
+        },
     }
 }
 
@@ -348,72 +309,7 @@ fn front_matter_start(normalized: &str) -> FrontMatterStart<'_> {
 /// conflict that touches its front matter (`conflict`); if it is, that is what it
 /// is said to be, and its identity is the one the sides agree on.
 pub fn read(origin: RelPath, text: &str) -> DocReading {
-    let text = normalize(text);
-    let unparsed = |why, id| DocReading::Unparsed {
-        origin: origin.clone(),
-        id,
-        why,
-    };
-    // The reading of a file that could not be read, read as `opened` says: a
-    // conflict if it is one, else for `why`, with `id`. The one place a conflict is
-    // put before another problem.
-    let or_conflict = |opened: Opened<'_>, why: RawProblem, id: ReadId| match conflict(opened) {
-        Some(conflict_id) => unparsed(RawProblem::ConflictMarkers, conflict_id),
-        None => unparsed(why, id),
-    };
-    let rest = match front_matter_start(&text) {
-        FrontMatterStart::Opens { rest } => rest,
-        FrontMatterStart::Displaced { rest } => {
-            return or_conflict(
-                Opened::Common { rest },
-                RawProblem::BadOpening,
-                ReadId::Unreadable,
-            );
-        }
-        FrontMatterStart::BadOpening => {
-            return unparsed(RawProblem::BadOpening, ReadId::Unreadable);
-        }
-        FrontMatterStart::MarkerOpens => {
-            return or_conflict(
-                Opened::None { text: &text },
-                RawProblem::NoFrontMatter,
-                ReadId::Unreadable,
-            );
-        }
-        FrontMatterStart::None => return unparsed(RawProblem::NoFrontMatter, ReadId::Unreadable),
-    };
-    let Some((yaml, body)) = split_closing(rest) else {
-        return or_conflict(
-            Opened::Common { rest },
-            RawProblem::Unclosed,
-            seen_id(rest.lines()),
-        );
-    };
-    match entries(yaml) {
-        Ok(entries) => DocReading::Parsed {
-            origin,
-            entries,
-            body: body.to_owned(),
-        },
-        Err(Unread::Whole(why)) => or_conflict(Opened::Common { rest }, why, seen_id(yaml.lines())),
-        Err(Unread::Values(values)) => DocReading::Unheld {
-            origin,
-            id: seen_id(yaml.lines()),
-            values,
-        },
-    }
-}
-
-/// The YAML up to the closing `---` line, and the body after it.
-fn split_closing(rest: &str) -> Option<(&str, &str)> {
-    let mut offset = 0;
-    for line in rest.split_inclusive('\n') {
-        if is_delimiter(line) {
-            return Some((&rest[..offset], &rest[offset + line.len()..]));
-        }
-        offset += line.len();
-    }
-    None
+    read_normalized(&normalize(text)).into_reading(origin)
 }
 
 /// A file as `fmt` is given it: its reading, its bytes, and the line of the first
@@ -427,25 +323,20 @@ pub fn file_read(origin: RelPath, bytes: Vec<u8>) -> FileRead {
             comment: None,
         };
     };
-    let reading = read(origin, text);
-    let comment = match &reading {
-        DocReading::Parsed { .. } => comment_in(text),
-        DocReading::Unparsed { .. } | DocReading::Unheld { .. } => None,
+    let text = normalize(text);
+    let read = read_normalized(&text);
+    // The front matter starts on the second line of the file.
+    let comment = match &read {
+        NormalizedRead::Parsed { yaml, .. } => {
+            comment_line(yaml).map(|line| line.saturating_add(1))
+        }
+        NormalizedRead::Unparsed { .. } | NormalizedRead::Unheld { .. } => None,
     };
     FileRead {
-        reading,
+        reading: read.into_reading(origin),
         read: bytes,
         comment,
     }
-}
-
-/// The line of the file the first comment of its front matter is on, if it holds
-/// one ([`comment_line`] of its front matter after the normalization rule).
-fn comment_in(text: &str) -> Option<u32> {
-    let text = normalize(text);
-    let (yaml, _) = split_closing(text.strip_prefix("---\n")?)?;
-    // The front matter starts on the second line of the file.
-    comment_line(yaml).map(|line| line.saturating_add(1))
 }
 
 /// The line (counted from 1) of the first YAML comment in a front matter, if it
@@ -985,14 +876,15 @@ fn seen_id<'a>(lines: impl Iterator<Item = &'a str>) -> ReadId {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Opened<'a> {
     /// By the line `---` the sides share, outside every conflict: it is already
-    /// read, and `rest` is the text after it ([`FrontMatterStart::Opens`], and
-    /// [`FrontMatterStart::Displaced`], where the line is not the first of the text).
+    /// read, and `rest` is the text after it ([`FrontMatter::Closed`] and
+    /// [`FrontMatter::Unclosed`], and [`FrontMatter::Displaced`], where the line is not
+    /// the first of the text).
     Common {
         /// What follows the shared opening line.
         rest: &'a str,
     },
     /// By nothing outside the conflict: the first line of `text` starts it
-    /// ([`FrontMatterStart::MarkerOpens`]), so a side opens its own front matter
+    /// ([`FrontMatter::MarkerOpens`]), so a side opens its own front matter
     /// or has none.
     None {
         /// The whole text, with the byte order mark it may begin with.
@@ -1046,7 +938,7 @@ struct ConflictSide {
 /// the first line of its part of the conflict the text starts with
 /// ([`Opened::None`]). A side whose part begins with
 /// a line that begins with `---` and is not exactly that (`----`, `--- x`) tried to
-/// open one and did not, as [`FrontMatterStart::BadOpening`]: it touches the front
+/// open one and did not, as [`FrontMatter::BadOpening`]: it touches the front
 /// matter and shows no identity, so a mistyped delimiter is not passed over as a
 /// file with no front matter. One that opens with anything else has none, a `---`
 /// later in it is a thematic break, and so is one that begins a side of a later
@@ -1540,7 +1432,7 @@ mod tests {
             fields: Vec::new(),
             links: Vec::new(),
         }];
-        let schema = Schema::validate(decls, &BTreeSet::new()).expect("a sound declaration");
+        let schema = Schema::validate(decls, &Default::default()).expect("a sound declaration");
         let form = Shelf::form_entries(
             &schema,
             &BookName::new("spec").unwrap(),
@@ -1601,7 +1493,7 @@ mod tests {
             fields: Vec::new(),
             links: Vec::new(),
         }];
-        let schema = Schema::validate(decls, &BTreeSet::new()).expect("a sound declaration");
+        let schema = Schema::validate(decls, &Default::default()).expect("a sound declaration");
         let ranges = vec![RangeReading::listed(
             schema.ranges().remove(0),
             vec![reading],
@@ -1991,7 +1883,6 @@ mod tests {
 
     /// The range of a book `spec` over `docs/specs` with these settings.
     fn ranges_of(include: Option<&[&str]>, exclude: &[&str]) -> Vec<NamedRange> {
-        use std::collections::BTreeSet;
         use whyshelf_core::domain::shelf::schema::{
             BookSchemaDecl, KeyPatternDecl, Schema, ScopeDecl,
         };
@@ -2009,7 +1900,7 @@ mod tests {
             fields: Vec::new(),
             links: Vec::new(),
         };
-        Schema::validate(vec![decl], &BTreeSet::new())
+        Schema::validate(vec![decl], &Default::default())
             .unwrap()
             .ranges()
     }
@@ -2146,24 +2037,19 @@ mod tests {
 
     #[test]
     fn what_is_no_front_matter_is_stated_once_and_its_edges_are_exact() {
-        let none =
-            |text: &str| matches!(front_matter_start(&normalize(text)), FrontMatterStart::None);
+        let none = |text: &str| matches!(front_matter(&normalize(text)), FrontMatter::None);
         let opens = |text: &str| {
             matches!(
-                front_matter_start(&normalize(text)),
-                FrontMatterStart::Opens { .. }
+                front_matter(&normalize(text)),
+                FrontMatter::Closed { .. } | FrontMatter::Unclosed { .. }
             )
         };
-        let bad_opening = |text: &str| {
-            matches!(
-                front_matter_start(&normalize(text)),
-                FrontMatterStart::BadOpening
-            )
-        };
+        let bad_opening =
+            |text: &str| matches!(front_matter(&normalize(text)), FrontMatter::BadOpening);
         let displaced = |text: &str| {
             matches!(
-                front_matter_start(&normalize(text)),
-                FrontMatterStart::Displaced { .. }
+                front_matter(&normalize(text)),
+                FrontMatter::Displaced { .. }
             )
         };
         // An empty file, blank lines and white space only: none.
@@ -2238,7 +2124,6 @@ mod tests {
     /// What every invalid file of a book `spec` over `docs` is told as, with this
     /// `without_front_matter`.
     fn told(without_front_matter: Option<&str>, text: &str) -> String {
-        use std::collections::BTreeSet;
         use whyshelf_core::domain::shelf::artifact::ArtifactReadings;
         use whyshelf_core::domain::shelf::build::Shelf;
         use whyshelf_core::domain::shelf::schema::{
@@ -2258,7 +2143,7 @@ mod tests {
                 fields: Vec::new(),
                 links: Vec::new(),
             }],
-            &BTreeSet::new(),
+            &Default::default(),
         )
         .unwrap();
         let ranges = vec![RangeReading::listed(
@@ -2305,7 +2190,6 @@ mod tests {
 
     #[test]
     fn a_skipping_book_skips_none_and_only_none_by_the_readers_own_answer() {
-        use std::collections::BTreeSet;
         use whyshelf_core::domain::shelf::build::Shelf;
         use whyshelf_core::domain::shelf::schema::{
             BookSchemaDecl, KeyPatternDecl, Schema, ScopeDecl,
@@ -2324,7 +2208,7 @@ mod tests {
                 fields: Vec::new(),
                 links: Vec::new(),
             }],
-            &BTreeSet::new(),
+            &Default::default(),
         )
         .unwrap();
         let skipped = |text: &str| Shelf::skip_of(&schema, &read(origin(), text)).is_some();

@@ -7,7 +7,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::domain::nonempty::{Count, NonBlank, NonEmptySet, TextLiteral};
 
 use super::super::artifact::{
-    Comparison, ComparisonProblem, Selection, SelectionCheck, SelectionChecks, Space,
+    Comparison, ComparisonProblem, KnownSpaces, Selection, SelectionCheck, SelectionChecks, Space,
+    SpaceStanding,
 };
 use super::link::{CoverRefusal, CoverTo, PartsLink, ReadCover, read_cover};
 use super::{
@@ -54,7 +55,7 @@ struct DraftLink {
 impl Draft {
     pub(super) fn read(
         decl: BookSchemaDecl,
-        spaces: &BTreeSet<Space>,
+        spaces: &KnownSpaces,
         checks: &SelectionChecks,
         origins: &Origins,
         problems: &mut Vec<SchemaProblem>,
@@ -300,7 +301,7 @@ fn read_links(
     book: &str,
     entries: Vec<LinkEntryDecl>,
     fields: &Declared<EntryName, FieldDecl>,
-    spaces: &BTreeSet<Space>,
+    spaces: &KnownSpaces,
     checks: &SelectionChecks,
     problems: &mut Vec<SchemaProblem>,
 ) -> Declared<EntryName, DraftEntry> {
@@ -526,7 +527,7 @@ fn selection_problem(
 /// asked about, and its problem is told, once, by [`read_links`].
 pub(super) fn asked_selections(
     books: &[BookSchemaDecl],
-    spaces: &BTreeSet<Space>,
+    spaces: &KnownSpaces,
 ) -> BTreeSet<(Space, Selection)> {
     let mut asks = BTreeSet::new();
     // The problems are told by `read_links`: here only the links they leave out.
@@ -562,12 +563,13 @@ pub(super) fn asked_selections(
 
 /// The space of a link to artifacts: written, a space, and one the adapters offer
 /// (the spaces come from the port, as a value). Each of the three that is not so is
-/// reported.
+/// reported, and a space kept for later is reported as that, with what it is kept
+/// for, and not as one that is unknown.
 fn read_space(
     book: &str,
     link: &EntryName,
     written: Option<&str>,
-    spaces: &BTreeSet<Space>,
+    spaces: &KnownSpaces,
     problems: &mut Vec<SchemaProblem>,
 ) -> Option<Space> {
     let Some(written) = written else {
@@ -588,16 +590,27 @@ fn read_space(
             return None;
         }
     };
-    if !spaces.contains(&space) {
-        problems.push(SchemaProblem::UnknownSpace {
-            book: book.to_owned(),
-            link: link.clone(),
-            space,
-            offered: offered(spaces),
-        });
-        return None;
+    match spaces.standing(&space) {
+        SpaceStanding::Offered => Some(space),
+        SpaceStanding::Reserved { held_for } => {
+            problems.push(SchemaProblem::ReservedSpace {
+                book: book.to_owned(),
+                link: link.clone(),
+                space,
+                held_for: held_for.clone(),
+            });
+            None
+        }
+        SpaceStanding::Unknown => {
+            problems.push(SchemaProblem::UnknownSpace {
+                book: book.to_owned(),
+                link: link.clone(),
+                space,
+                offered: offered(spaces),
+            });
+            None
+        }
     }
-    Some(space)
 }
 
 /// The names of the books declared, each once; a name written twice is reported

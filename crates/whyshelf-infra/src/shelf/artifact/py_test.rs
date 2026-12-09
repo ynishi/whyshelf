@@ -495,7 +495,8 @@ use whyshelf_core::domain::shelf::store::Noticed;
 use super::super::state::ProjectTree;
 use super::super::state::StateError;
 use super::super::state::files::FileStates;
-use super::file::{self, FileSelection, Lister};
+use super::file::{self, FileSelection, Item, Lister};
+use super::part::Endings;
 use super::test_held::hold;
 use super::test_listing::{
     FileTests, ListedTest, Reached, ReadFault, Settled, Sources, Step, TakenFile, TestsOfText,
@@ -706,7 +707,15 @@ impl NameList for PyTestSpace {
     ) -> Result<Noticed<NameListing>, PyTestError> {
         self.state.reads(side)?;
         let texts = PyTexts { bases: self.bases };
-        list_tests(&self.lister, &self.state, side, selection, ".py", &texts).await
+        list_tests(
+            &self.lister,
+            &self.state,
+            side,
+            selection,
+            Endings::one(".py"),
+            &texts,
+        )
+        .await
     }
 }
 
@@ -1544,6 +1553,10 @@ impl TestsOfText for PyTexts {
 
     fn walk_bounds(&self) -> WalkBounds {
         self.bases
+    }
+
+    fn item(&self) -> Item {
+        Item::Tests
     }
 }
 

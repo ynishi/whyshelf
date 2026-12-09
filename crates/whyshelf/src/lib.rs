@@ -724,6 +724,19 @@
 //!   tests: ["tests/test_cart.py::TestCart::test_adds"]
 //! ```
 //!
+//! The parts of a file are named by the file and a path in it. The sections of a
+//! Markdown file are named by the file and the headings that lead to them, outermost
+//! first, each after `::`. A section runs to the next heading of its own level or a
+//! higher one and holds the sections under it; what is compared is its bytes, as the
+//! file writes them, so an edit of the section makes the approvals that name it stale,
+//! and a heading renamed or removed breaks them. Finding them runs no program. A `:`
+//! or a `\` in a file name or a heading is written `\:` or `\\`; in a YAML list, write
+//! such a name in single quotes, or write `\\:` inside double quotes, so that YAML
+//! does not read it first. Each such format has its word, its endings and an example
+//! name in the generated list on the page of `whyshelf_infra::shelf::artifact::part`,
+//! which says which are read and which are kept for later; the rules of the sections
+//! are on the page of `whyshelf_infra::shelf::artifact::md_section`.
+//!
 //! A text that is no name of the link's space makes the document invalid, with a
 //! problem that names the link, the text and why. For each name, its adapter answers
 //! one of four: the thing is there (with its hash), not there, it cannot tell now
@@ -847,6 +860,7 @@
 //! - `code`: `space = "file"`, `compare = "presence"`, `means = "depends"`
 //! - `file`: `space = "file"`, `compare = "bytes"`, `means = "depends"`
 //! - `js-test`: `space = "js-test"`, `compare = "bytes"`, `means = "depends"`
+//! - `md-section`: `space = "md-section"`, `compare = "bytes"`, `means = "depends"`
 //! - `py-test`: `space = "py-test"`, `compare = "bytes"`, `means = "depends"`
 //! - `rustdoc`: `space = "rust-item"`, `compare = "presence"`, `means = "depends"`
 //! - `rustdoc-promise`: `space = "rust-item"`, `compare = "lines"`, `means = "depends"`

@@ -428,7 +428,7 @@ mod ask {
             Ok(spaces) => spaces,
             Err(e) => panic!("the adapter cannot be dispatched to: {e}"),
         };
-        let named: Vec<Space> = spaces.spaces().into_iter().collect();
+        let named: Vec<Space> = spaces.spaces().offered().iter().cloned().collect();
         match named.as_slice() {
             [space] => (spaces, space.clone()),
             other => panic!("the adapter names one space, not {other:?}"),

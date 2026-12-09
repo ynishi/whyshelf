@@ -22,7 +22,7 @@ use crate::domain::location::RelPath;
 
 use super::artifact::{
     ArtifactHash, ArtifactKey, ArtifactName, ArtifactReading, ArtifactReadings, Comparison,
-    LinePrefix, Space,
+    KnownSpaces, LinePrefix, Space,
 };
 use super::build::{DirFound, DocReading, RangeReading, RawProblem, RawValue, ReadId, Shelf};
 use super::ledger::{
@@ -59,8 +59,8 @@ pub(super) fn file_space() -> Space {
 }
 
 /// The spaces the adapters of these tests offer: `file` and `other`.
-pub(super) fn spaces() -> BTreeSet<Space> {
-    BTreeSet::from([file_space(), Space::new("other").unwrap()])
+pub(super) fn spaces() -> KnownSpaces {
+    KnownSpaces::from(BTreeSet::from([file_space(), Space::new("other").unwrap()]))
 }
 
 /// A name of an artifact.

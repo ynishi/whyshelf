@@ -10,6 +10,30 @@ and this project adheres to
 
 ### Added
 
+- The sections of a Markdown file as artifacts (#315): the space `md-section`
+  names a section by the file and the plain text of the headings that lead to
+  it, outermost first, as `docs/spec.md::Rules::Retention`. A section is its
+  bytes as written, from its heading to the next heading of its own level or a
+  higher one, and holds the sections under it, so a document that names a
+  section is made stale by an edit in it or under it and by no other edit of the
+  file. The level of a heading is no part of a name, and sections with the same
+  headings are one. A front matter that is closed is left out of the file before
+  it is cut, by the one judgement the reader of the documents makes. The preset
+  `md-section` compares bytes. A cover over Markdown files lists every section,
+  and `doctor` says that a document that names a Markdown file whole could name a
+  section. A binary from before this release refuses a declaration that names the
+  space `md-section`.
+- The formats whose parts a space will name are settled in one table (#316): a
+  name is the file and a path in it, and the segments of the formats of data
+  files are fixed now, so that the names written for Markdown are not read again
+  under another form when those formats come. Markdown is read. TOML, JSON, lines
+  of JSON and YAML are kept for later, with the spaces `toml-value`, `json-value`,
+  `jsonl-value` and `yaml-value` and their endings, and no parser of them is
+  added. A declaration that names one of those spaces in a link or a preset, and
+  a name in a file of one of those formats, are refused with the words that
+  whyshelf does not read that format yet (`check` exits 1; a command that needs
+  the declaration exits 2). The reference page of the table lists each format
+  with an example name.
 - The shape of the three files a project writes (#273): the answer of `schema`
   has `files` with a JSON Schema (draft 2020-12) of the declaration
   `.whyshelf/books.toml`, of a record of the ledger (read only, since only `judge`

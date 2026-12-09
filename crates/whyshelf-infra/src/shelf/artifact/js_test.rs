@@ -525,6 +525,7 @@ use super::super::state::StateError;
 use super::super::state::files::FileStates;
 use super::Spelled;
 use super::file::{self, Bounded};
+use super::names::{EscapeProblem, split_parts, unescape_part};
 use super::test_held::{TokenRange, hold};
 use super::test_listing::{Settled, Sources, Step};
 
@@ -908,6 +909,16 @@ impl NotAName {
     }
 }
 
+impl From<EscapeProblem> for NotAName {
+    /// A title that is empty, or that holds an escape no name has.
+    fn from(problem: EscapeProblem) -> Self {
+        match problem {
+            EscapeProblem::Empty => Self::EmptyTitle,
+            EscapeProblem::BadEscape(escape) => Self::BadEscape(escape),
+        }
+    }
+}
+
 /// Why a test cannot be told.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 enum Untellable {
@@ -1267,7 +1278,7 @@ impl TestName {
     /// The name read, and its titles (the `describe`s, then the test) as the text wrote
     /// each, escapes and all: `Cart\:\:x` stays so, though it reads as `Cart::x`.
     fn parse_spelled(text: &str) -> Result<(Self, Vec<Spelled<String>>), NotAName> {
-        let parts = split_titles(text);
+        let parts = split_parts(text);
         let Some((file, titles)) = parts.split_first() else {
             return Err(NotAName::NoTitle);
         };
@@ -1283,7 +1294,11 @@ impl TestName {
         })?;
         let written = titles
             .iter()
-            .map(|t| decode_title(t).map(|title| Spelled::new(title, t)))
+            .map(|t| {
+                unescape_part(t)
+                    .map(|title| Spelled::new(title, t))
+                    .map_err(NotAName::from)
+            })
             .collect::<Result<Vec<_>, _>>()?;
         let mut describes: Vec<String> = written.iter().map(|t| t.value.clone()).collect();
         let Some(test) = describes.pop() else {
@@ -1297,51 +1312,6 @@ impl TestName {
             written,
         ))
     }
-}
-
-/// The parts of a name between the `::` that no `\` escapes, as written.
-fn split_titles(text: &str) -> Vec<&str> {
-    let b = text.as_bytes();
-    let mut parts = Vec::new();
-    let mut from = 0;
-    let mut i = 0;
-    // Only ASCII bytes are compared, and a part is cut only at a `:`, so every cut
-    // is at a character's boundary, even after an escape of a wider character.
-    while i < b.len() {
-        if b[i] == b'\\' {
-            i += 2;
-        } else if b[i] == b':' && b.get(i + 1) == Some(&b':') {
-            parts.push(&text[from..i]);
-            i += 2;
-            from = i;
-        } else {
-            i += 1;
-        }
-    }
-    parts.push(&text[from.min(text.len())..]);
-    parts
-}
-
-/// A title as written in a name, its escapes read.
-fn decode_title(raw: &str) -> Result<String, NotAName> {
-    if raw.is_empty() {
-        return Err(NotAName::EmptyTitle);
-    }
-    let mut out = String::with_capacity(raw.len());
-    let mut chars = raw.chars();
-    while let Some(c) = chars.next() {
-        if c != '\\' {
-            out.push(c);
-            continue;
-        }
-        match chars.next() {
-            Some(':') => out.push(':'),
-            Some('\\') => out.push('\\'),
-            Some(other) => return Err(NotAName::BadEscape(format!("\\{other}"))),
-            None => return Err(NotAName::BadEscape("\\".to_owned())),
-        }
-    }
-    Ok(out)
 }
 
 /// A prefix of the names of the space, read: of one of two forms, and a text is of one
@@ -1367,7 +1337,7 @@ impl JsPrefix {
     /// without, as a path ([`file::FilePrefix::parse`], which drops one `/` at its
     /// end).
     fn parse(text: &str) -> Result<Self, NotAName> {
-        if split_titles(text).len() == 1 {
+        if split_parts(text).len() == 1 {
             let path = file::FilePrefix::parse(text).map_err(|e: ValueError| NotAName::NoPath {
                 path: text.to_owned(),
                 why: e.to_string(),

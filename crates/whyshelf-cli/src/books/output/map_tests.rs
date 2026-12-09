@@ -3,7 +3,9 @@
 use std::collections::BTreeSet;
 
 use whyshelf_core::domain::nonempty::NonEmptyVec;
-use whyshelf_core::domain::shelf::artifact::{Selection, SelectionCheck, SelectionChecks, Space};
+use whyshelf_core::domain::shelf::artifact::{
+    KnownSpaces, Selection, SelectionCheck, SelectionChecks, Space,
+};
 use whyshelf_core::domain::shelf::map::ShelfMap;
 use whyshelf_core::domain::shelf::schema::{Schema, SchemaProblem};
 use whyshelf_infra::shelf::books::parse;
@@ -75,7 +77,7 @@ fn schema_of(books: &str) -> Schema {
     Schema::declared(
         parse(books).unwrap(),
         &builtins,
-        &BTreeSet::from([space]),
+        &KnownSpaces::from(BTreeSet::from([space])),
         &Default::default(),
     )
     .unwrap()
@@ -341,7 +343,7 @@ fn a_link_to_artifacts_that_covers_shows_its_selection_in_the_json_and_the_drawi
     let schema = Schema::declared(
         parse(SELECTING).unwrap(),
         &whyshelf_infra::shelf::artifact::file::presets(),
-        &BTreeSet::from([space.clone()]),
+        &KnownSpaces::from(BTreeSet::from([space.clone()])),
         &SelectionChecks::from([((space, selection), SelectionCheck::Ok)]),
     )
     .unwrap();
@@ -391,7 +393,7 @@ fn a_problem_of_the_declaration_says_its_reason() {
     let problems = Schema::declared(
         parse(books).unwrap(),
         &builtins,
-        &BTreeSet::from([space]),
+        &KnownSpaces::from(BTreeSet::from([space])),
         &Default::default(),
     )
     .unwrap_err();

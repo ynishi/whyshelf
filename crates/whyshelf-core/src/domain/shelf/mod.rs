@@ -207,7 +207,7 @@
 //! | what the pins of the approval that stands come to now | `StandingApproval::compared` (visible to the shelf's modules only), each pin once by the kind of its content | an `ApprovalPins`, told in causes by [`assess`] |
 //! | what a person typed | [`resolve`] | a [`Resolution`] (an identity only the ledger knows has an [`Absence`], which cannot be invalid) |
 //! | what a link that names a preset, or the default, declares | [`expand`](schema::expand), before [`Schema::validate`]; the presets of the adapters come as a value, as the spaces do | the declaration with the values put in, and the preset of each link for `map` alone |
-//! | which spaces a declaration may name | [`Schema::validate`], given the spaces the adapters offer as a value; a link to artifacts that names none, or one not offered, is a [`SchemaProblem::NoSpace`] or a [`SchemaProblem::UnknownSpace`] | an [`ArtifactLinkKind`] with its [`Space`] |
+//! | which spaces a declaration may name | [`Schema::validate`], given the spaces the adapters offer and the spaces kept for later as a value ([`KnownSpaces`]); a link to artifacts that names none, or one not offered, is a [`SchemaProblem::NoSpace`] or a [`SchemaProblem::UnknownSpace`], and one kept for later a [`SchemaProblem::ReservedSpace`] | an [`ArtifactLinkKind`] with its [`Space`] |
 //! | what a link's `cover` is, and which selections of a space to ask its adapter about | the one reader of a `cover` (a strength on a link into a book, a table of a strength and a selection on a link to artifacts), which [`Schema::validate`] and [`Schema::selection_asks`](schema::Schema::selection_asks) both read with; [`Schema::declared`](schema::Schema::declared) is given what the adapters answered, and refuses a selection a space does not read, a space that lists nothing, and one nobody asked about | an [`ArtifactCover`](schema::ArtifactCover), or a [`SchemaProblem`](schema::SchemaProblem) |
 //! | which names a document's links to artifacts write (A1) | [`Shelf::artifact_asks`], before the build, per space, and [`Shelf::build`], which makes each name an [`Artifact`] that is there, absent or unknown (never unresolved); a text that is no [`ArtifactName`] is a [`DocProblem::ArtifactNameInvalid`], one its adapter says is no name of the space a [`DocProblem::NotAnArtifactName`] | the names, with their comparisons; an [`Artifact`] |
 //! | whether a text is a name of its space, and what a name comes to now | the adapter of the space, through the port of the application, as an [`ArtifactReading`]: there, absent, cannot tell (why), or not a name (why) | an [`ArtifactReading`] |
@@ -336,6 +336,8 @@
 //! [`DocProblem::NotAnArtifactName`]: build::DocProblem::NotAnArtifactName
 //! [`SchemaProblem::NoSpace`]: schema::SchemaProblem::NoSpace
 //! [`SchemaProblem::UnknownSpace`]: schema::SchemaProblem::UnknownSpace
+//! [`SchemaProblem::ReservedSpace`]: schema::SchemaProblem::ReservedSpace
+//! [`KnownSpaces`]: artifact::KnownSpaces
 //! [`Space`]: artifact::Space
 //! [`ArtifactName`]: artifact::ArtifactName
 //! [`ArtifactReading`]: artifact::ArtifactReading

@@ -29,7 +29,8 @@ use crate::domain::nonempty::{NonBlank, NonEmptyVec, TwoOrMore};
 use crate::domain::words::{Join, Mark, listed};
 
 use super::artifact::{
-    ComparisonProblem, Selection, SelectionChecks, SelectionProblem, Space, SpaceProblem,
+    ComparisonProblem, KnownSpaces, Selection, SelectionChecks, SelectionProblem, Space,
+    SpaceProblem,
 };
 use super::build::NamedRange;
 
@@ -534,6 +535,20 @@ pub enum SchemaProblem {
         /// The spaces offered, as one text.
         offered: String,
     },
+    /// A link to artifacts whose space is kept for later: no adapter reads it yet.
+    #[error(
+        "book `{book}`: the link `{link}` names the space `{space}`, kept for {held_for}, which this whyshelf does not read yet"
+    )]
+    ReservedSpace {
+        /// The book, as written.
+        book: String,
+        /// The link.
+        link: EntryName,
+        /// The space it names.
+        space: Space,
+        /// What the space is kept for.
+        held_for: NonBlank,
+    },
     /// `space` on a link into a book: only artifacts are in a space.
     #[error(
         "book `{book}`: the link `{link}` points into a book, and only a link to artifacts takes `space`"
@@ -710,6 +725,18 @@ pub enum SchemaProblem {
         space: Space,
         /// The spaces offered, as one text.
         offered: String,
+    },
+    /// A preset whose `space` is kept for later: no adapter reads it yet.
+    #[error(
+        "the preset `{preset}` names the space `{space}`, kept for {held_for}, which this whyshelf does not read yet"
+    )]
+    PresetReservedSpace {
+        /// The preset, as written.
+        preset: String,
+        /// The space it names.
+        space: Space,
+        /// What the space is kept for.
+        held_for: NonBlank,
     },
     /// A preset whose `compare` and `ignore`, as it writes them over those it comes
     /// from, are no comparison.
@@ -969,11 +996,12 @@ pub enum Undeclared {
 }
 
 /// The spaces offered, as a problem says them: `` `a`, `b` ``, or `none`.
-fn offered(spaces: &BTreeSet<Space>) -> String {
-    if spaces.is_empty() {
+fn offered(spaces: &KnownSpaces) -> String {
+    let offered = spaces.offered();
+    if offered.is_empty() {
         "none".to_owned()
     } else {
-        listed(spaces, Mark::Backtick, Join::Comma)
+        listed(offered, Mark::Backtick, Join::Comma)
     }
 }
 
@@ -985,8 +1013,9 @@ impl Schema {
     /// a field and a link, a link into a book that is not declared, an enum with no
     /// word, two books that use one key prefix, two directories that are the same or
     /// nest, a `Replaces` link that leaves its own book, a link to artifacts that
-    /// replaces, one that names no space, a text that is no space, or a space not in
-    /// `spaces` (the spaces the adapters offer, given as a value), a book named
+    /// replaces, one that names no space, a text that is no space, a space kept for
+    /// later ([`SchemaProblem::ReservedSpace`]) or one not in `spaces` (the spaces the
+    /// adapters offer and keep, given as a value), a book named
     /// [`ARTIFACT_TARGET`], a description that is no [`BookDescription`], a
     /// pattern of `include` or `exclude` that is no [`Pattern`], an `include` with
     /// none, a `without_front_matter` that is no [`WithoutFrontMatter`], and a type
@@ -1004,7 +1033,7 @@ impl Schema {
     #[allow(clippy::result_large_err)]
     pub fn validate(
         decls: Vec<BookSchemaDecl>,
-        spaces: &BTreeSet<Space>,
+        spaces: &KnownSpaces,
     ) -> Result<Self, NonEmptyVec<SchemaProblem>> {
         Self::validate_expanded(Expanded::plain(decls), spaces, &SelectionChecks::new())
     }
@@ -1021,7 +1050,7 @@ impl Schema {
     /// twice). Two links that declare one selection in one space ask one question.
     pub fn selection_asks(
         decl: &ShelfDecl,
-        spaces: &BTreeSet<Space>,
+        spaces: &KnownSpaces,
         builtins: &BuiltinPresets,
     ) -> BTreeSet<(Space, Selection)> {
         let (expanded, _told_by_declared) = expand_all(decl.clone(), builtins, spaces);
@@ -1050,7 +1079,7 @@ impl Schema {
     pub fn declared(
         mut decl: ShelfDecl,
         builtins: &BuiltinPresets,
-        spaces: &BTreeSet<Space>,
+        spaces: &KnownSpaces,
         selection_checks: &SelectionChecks,
     ) -> Result<Self, NonEmptyVec<SchemaProblem>> {
         let decide = std::mem::take(&mut decl.decide);
@@ -1115,7 +1144,7 @@ impl Schema {
     #[allow(clippy::result_large_err)]
     fn validate_expanded(
         expanded: Expanded,
-        spaces: &BTreeSet<Space>,
+        spaces: &KnownSpaces,
         selection_checks: &SelectionChecks,
     ) -> Result<Self, NonEmptyVec<SchemaProblem>> {
         let (decls, origins) = expanded.into_parts();

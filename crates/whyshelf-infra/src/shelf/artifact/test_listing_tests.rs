@@ -59,6 +59,10 @@ impl TestsOfText for Fake {
         WalkBounds::NONE
     }
 
+    fn item(&self) -> Item {
+        Item::Tests
+    }
+
     fn unread_why(&self, path: &RelPath, fault: &ReadFault) -> NonBlank {
         let kind = match fault {
             ReadFault::TooLarge { max } => format!("too large for {max}"),
@@ -123,9 +127,16 @@ async fn list(
     tree: &ProjectTree,
     include: &[&str],
 ) -> Result<NameListing, Failed> {
-    list_tests(lister, tree, Side::After, &select(include), ".t", &Fake)
-        .await
-        .map(|listed| listed.answer)
+    list_tests(
+        lister,
+        tree,
+        Side::After,
+        &select(include),
+        Endings::one(".t"),
+        &Fake,
+    )
+    .await
+    .map(|listed| listed.answer)
 }
 
 #[tokio::test]
@@ -156,10 +167,56 @@ async fn the_files_taken_are_those_of_the_selection_that_end_as_asked_and_each_i
     ));
     // A side the run does not read is an error.
     assert!(
-        list_tests::<_, Failed>(&lister, &tree, Side::Before, &select(&["**"]), ".t", &Fake)
-            .await
-            .is_err()
+        list_tests::<_, Failed>(
+            &lister,
+            &tree,
+            Side::Before,
+            &select(&["**"]),
+            Endings::one(".t"),
+            &Fake
+        )
+        .await
+        .is_err()
     );
+}
+
+#[test]
+fn the_endings_of_a_format_are_the_first_and_any_more_and_a_path_ends_in_one_of_them() {
+    let two = Endings::with(".t", &[".u"]);
+    assert_eq!(two.first(), ".t");
+    assert_eq!(two.iter().collect::<Vec<_>>(), [".t", ".u"]);
+    assert!(two.matches("a.t") && two.matches("dir/b.u"));
+    assert!(!two.matches("a.v") && !two.matches("a.t.v") && !two.matches("t"));
+    let one = Endings::one(".t");
+    assert_eq!(one.first(), ".t");
+    assert_eq!(one.iter().collect::<Vec<_>>(), [".t"]);
+    assert!(one.matches("a.t") && !one.matches("a.u"));
+}
+
+#[tokio::test]
+async fn a_listing_takes_the_files_that_end_in_any_of_its_endings() {
+    let Some(dir) = in_git(&[
+        ("a.t", b"test one\n"),
+        ("b.u", b"test two\n"),
+        ("c.v", b"test not_taken\n"),
+    ])
+    .await
+    else {
+        return;
+    };
+    let (lister, tree) = lister(dir.path());
+    let listing = list_tests::<_, Failed>(
+        &lister,
+        &tree,
+        Side::After,
+        &select(&["**"]),
+        Endings::with(".t", &[".u"]),
+        &Fake,
+    )
+    .await
+    .unwrap()
+    .answer;
+    assert_eq!(listing, NameListing::All(names(&["a.t::one", "b.u::two"])));
 }
 
 #[tokio::test]
@@ -373,13 +430,24 @@ impl TestsOfText for Reader {
     fn unread_why(&self, path: &RelPath, _: &ReadFault) -> NonBlank {
         said(format!("reader: {path} is not read"))
     }
+
+    fn item(&self) -> Item {
+        Item::Tests
+    }
 }
 
 async fn read_listing(lister: &Lister, tree: &ProjectTree) -> NameListing {
-    list_tests::<_, Failed>(lister, tree, Side::After, &select(&["**"]), ".t", &Reader)
-        .await
-        .unwrap()
-        .answer
+    list_tests::<_, Failed>(
+        lister,
+        tree,
+        Side::After,
+        &select(&["**"]),
+        Endings::one(".t"),
+        &Reader,
+    )
+    .await
+    .unwrap()
+    .answer
 }
 
 #[tokio::test]
