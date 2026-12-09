@@ -1,0 +1,134 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:7047a1c131252132f555167e1d658814e092f7f675c4adc0e35a0266a29025ad",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/conflict_markers.rs::a_document_no_side_shows_whose_file_is_gone_is_gone_while_a_conflict_is_there",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2434ba1e571755b6723e68183bf9c8db98e3a8d82377f861625f8637c434d50f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/conflict_markers.rs::a_document_of_a_side_with_no_record_is_found_by_its_id_and_told_unknown_in_the_file",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:73e03b3af682c857ee6a8c2ccf61a00432e3ee2070a274fb19949e2f8b66af67",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/conflict_markers.rs::a_record_of_a_side_that_names_no_book_is_read_with_the_rule_of_the_book_of_the_file",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e336ff6d93df189cc03fe9c2e6897ee164d07feb8a589414fac807dca4168e89",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/conflict_markers.rs::another_file_of_the_identity_of_a_side_and_the_file_of_the_conflict_are_both_invalid",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:75c279558f38d3bc1a950924e230a769dab489e2ed43ec28e3a23180422d78ae",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/conflict_markers.rs::check_tells_the_identities_the_sides_of_the_file_show",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f5c07ae46b80b92028339a83f71abad4797eb2af167f4da4f289b49f89173e04",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/conflict_markers.rs::impact_within_does_not_pass_while_a_file_is_left_in_a_conflict",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ec0cef8994ab6c28809446701dfe750c576f285e7555a97a26b2816348f29c04",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/conflict_markers.rs::status_of_a_book_lists_the_documents_of_both_sides_with_their_records",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bee32980cf7b6b2fafa2074fbb1e126d789d8b6336d6d952fc5e15a3f6a8e32a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/reach.rs::a_file_left_in_a_merge_conflict_whose_sides_are_not_reached_is_counted_and_said",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1861f609d755c5fff272e649256e0fea13135d5d77f4abffb18f5e4035cf8cad",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/units.rs::a_file_left_in_a_merge_conflict_whose_side_is_divided_is_counted_and_said",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796823965164,
+  "expires": null,
+  "frame": [
+    {
+      "address": "3175d920edc27f300f70db581a479b0d80a3924f",
+      "hash": "sha256:baa66d9c33d1c41d44ccc9e4f6a27f378cd443ccd5040e05987989218d6a08b3",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "115"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a22124-cc85-770f-a545-bfdbd5f53974"
+    }
+  ],
+  "id": "01a25b0f-7da3-7132-a512-2a74dab543e7",
+  "kind": "decision",
+  "reason": "Reviewed for #273: the change adds the shapes of the files and the command that answers them, reads one more command in the helper of the command-line tests, and moves what an artifact link means to one judgement; the behaviour the approved documents state is kept, the review read each changed file and test these approvals pin; DEC-73 and V-83 take in the meanings a link to artifacts can have, with the one judgement of them and its tests, DEC-144 points to the page of the file formats, DEC-147 and V-200 now serve REQ-60, and the tests of the workspace pass",
+  "revision": "a30bfb30f39ee90f9b31cd6f65c5ae82726e99c0",
+  "seen": "sha256:a1bd46b32c84416c8d5d8cf5c627a087b80cc059b981b9b1748945b6e55acc31",
+  "seen_address": "687a32f435ba702df457e425404061fc49e096a0",
+  "subject": "01a22125-2876-752b-8a78-b21833a93ac5",
+  "v": 1,
+  "verb": "approve"
+}

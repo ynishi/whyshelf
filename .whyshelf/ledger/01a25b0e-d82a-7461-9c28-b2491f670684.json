@@ -1,0 +1,338 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:ea692c452b517ec00b56932b26b5a575f857e895029248e5f04f35333b136016",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::a_document_is_written_by_its_key_in_its_book_else_by_its_identity",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6702ede2ccd5f345da6f642d55aab0b88adaf0b1364234982f0fb604f1ce0870",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::each_settlement_is_one_command_with_what_a_person_writes_in_angle_brackets",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fdc2171d1f1c23ffc4301fb688a5690a72f6c1f2a2381f75ea86bb635bc18985",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::every_command_parses_with_the_placeholders_left_as_they_are",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:94ce38e012d7f574fc18af1d9fe2577e4f715114a1d0507de1b572afda116d30",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::stale_gives_each_origin_its_commands_and_none_when_the_root_is_no_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ad3cbce3b1843c857de96403c0891684a8306a0e48c083a541764931159da355",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::the_names_are_drawn_from_the_definition_of_the_command_line",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2d7c53e40340555c28869eb9ee754887034476e02ba8c26ebf2d92cab5850e98",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::the_root_the_run_had_is_carried_as_one_word_and_none_gives_no_command",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d92222e213ed31965c8158cd698e051d9f8c54a853267e96b416dd38f88afb06",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::the_stale_approval_takes_no_document_and_the_until_one_takes_a_time",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4af54acfaab26908d4e6e87723740e31d103dc48a5a3743493f2718730edb077",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::a_document_not_asked_about_is_neither_listed_nor_withheld",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:23d5363ba75aff80b39e13c47aaa4b5238fd05351c42d2a25ec3dd9f1a2ab8fc",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::a_gone_artifact_is_looked_for_and_declared_moved_and_never_approved_again",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:82a6e446148819fb2203519f409e96387cb0321bc95af68c5c1faef9b0bac761",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::a_lapsed_approval_is_approved_again_with_a_new_expiry_and_not_by_stale",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:925d0911dffc536ec28c2ef025f63d02e52d6aab77a81669f5d26b83c98d8144",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::a_pending_upstream_is_approved_and_approving_again_would_change_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bafbfdade390b84d9b0cd120c4bdfb1257205cfb42235efde6b712e3e2c6ac93",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::an_approval_by_name_the_frame_refuses_is_not_listed_and_is_withheld_with_why",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2fc00366b4b662b20efce6dbcc10eb9c04670609734be1076a1029395eeb3247",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::an_artifact_that_arrived_or_a_link_that_changed_is_read_and_approved_again",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f17a83b864d8112e492d92fdc9722d7a337e298a7a4476e5fe8a2e06405db4f6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::an_edited_artifact_is_declared_about_by_its_name",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7f46620663b64655f40556549ff7af0fa696bb876160556292c4ca01144392fb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::an_edited_document_is_read_declared_and_approved_again_in_that_order",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8f50a40552ad31450fd52af2b9336452929b68e7155f01a42b9c4ff7ace7662c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::an_expiry_beside_an_edit_lists_both_and_the_second_drops_the_expiry",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:170983bafaa39df8ecad82b64ffd03f9da3fa29470417070b65fb895c74c50d3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::an_origin_none_of_whose_approvals_the_shelf_takes_has_no_approve_stale",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:62ab38a461b4ba354ed6275907d8f00cdc366aa3e108164a450010275ac2343b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::an_upstream_that_awaits_is_approved_by_another_name_and_not_by_stale",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d136e6e188c7f547a45f50733281aab864bf1c5732f0442b16a28c3e1af0c2c2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::approving_again_is_listed_only_for_the_events_it_settles",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:23d2d261fd1858594756e9872b9fd8b1fe34f25199c2c0b395dc387de77f6dc6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::many_events_and_approvals_list_a_settlement_once",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:136f80ac6f63e2e51e9e2a19e908a59fc2301537dfb5fbf71420a61023bf36ff",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::origins_asked_names_the_documents_the_settlements_approve_by_name",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0cd6c44c45a9aa7c31a663f20292b9675686b5cc2145a8ad9ae450da7b70f1cb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::the_declaration_is_read_and_approved_again_and_nothing_is_declared_about_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:907c3eb2fb3508c0d273c976f8190fe125ba0dde5bf11704764f94ef22f80f50",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::the_diff_is_of_an_approval_that_holds_the_edit_and_not_of_one_that_only_lapsed",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e10b5a1dc96cafc482f420a1a54d454449a41db58cff240b8be5acf2614ee51d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::the_diff_is_of_the_smallest_approval_that_holds_the_cause_and_not_one_below_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f8459b1330f21b05f0ec9155cd11b1115586010e81a12b92262364d71d6b4f24",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::what_has_no_command_has_no_settlement",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "5c4931f41002facfcfc710e59763a9eb823163eb",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:da951ff566d53bdacf9a050b9587db07fad170704ec551613c5f76e36d8ff4f7",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/output.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "8fd961685f92938f36ceed9b3f16721088b2e767",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:e8613e0494bddbc9649464181da1df21f6b6b385bd9ba88d3d8898a00fcbc01e",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/origin_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796823965164,
+  "expires": null,
+  "frame": [
+    {
+      "address": "0824300d8c66fb278070895637d904b5bf4cc5f7",
+      "hash": "sha256:5ad618cd962dcad62d995f7242718d880ff7b7dca7c08d0927304943c471385a",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "71"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1db32-2c6f-7019-be31-9436bee5c856"
+    }
+  ],
+  "id": "01a25b0e-d82a-7461-9c28-b2491f670684",
+  "kind": "decision",
+  "reason": "Reviewed for #273: the change adds the shapes of the files and the command that answers them, reads one more command in the helper of the command-line tests, and moves what an artifact link means to one judgement; the behaviour the approved documents state is kept, the review read each changed file and test these approvals pin; DEC-73 and V-83 take in the meanings a link to artifacts can have, with the one judgement of them and its tests, DEC-144 points to the page of the file formats, DEC-147 and V-200 now serve REQ-60, and the tests of the workspace pass",
+  "revision": "a30bfb30f39ee90f9b31cd6f65c5ae82726e99c0",
+  "seen": "sha256:a019f35d0b7f2ee2362fa8319a4314fb490044c6babb4bc826ae22bd38c602e9",
+  "seen_address": "0a574beb3399f1f6cf253be5b35d6c31d92e4e52",
+  "subject": "01a1db32-2f0d-760c-b870-8844f72644d6",
+  "v": 1,
+  "verb": "approve"
+}

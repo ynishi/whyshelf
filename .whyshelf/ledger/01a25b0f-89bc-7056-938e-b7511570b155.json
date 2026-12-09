@@ -1,0 +1,79 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:cd3733e8ff9111e96d9d6eb39a1250a353b5575963b5ad97a5faac55712fa603",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/answers.rs::a_pin_of_a_newer_interpretation_is_refused_by_check_stale_and_judge_with_exit_2",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0f7fd81ae50417a6b1bea4be26863f26815d52e644967cc7b7cd5b294e7b5017",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/answers.rs::a_record_of_a_newer_form_stops_judge_with_exit_2_and_stale_still_answers",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5d497d19b6f99c0e48b92b57060a3c224d0c49a43a5cbb10e32cc90183b3f002",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/answers.rs::an_approval_of_the_first_interpretation_writes_no_interpretation_key",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bee9ccee6460601655531386f06e72d391cc0e0ac0b2af843914ae36de6130ed",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/answers.rs::judge_reinterpret_with_nothing_to_raise_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796823965164,
+  "expires": null,
+  "frame": [
+    {
+      "address": "8293115b72454bd12a4bccb9c01c9d981318aef8",
+      "hash": "sha256:2ca55d211d2dae0ac88ff0d61f62b6a442739f72ad40887d4754da1ece131246",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "117"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a221c7-6b1b-7014-bd12-a2c1a4f7093b"
+    }
+  ],
+  "id": "01a25b0f-89bc-7056-938e-b7511570b155",
+  "kind": "decision",
+  "reason": "Reviewed for #273: the change adds the shapes of the files and the command that answers them, reads one more command in the helper of the command-line tests, and moves what an artifact link means to one judgement; the behaviour the approved documents state is kept, the review read each changed file and test these approvals pin; DEC-73 and V-83 take in the meanings a link to artifacts can have, with the one judgement of them and its tests, DEC-144 points to the page of the file formats, DEC-147 and V-200 now serve REQ-60, and the tests of the workspace pass",
+  "revision": "a30bfb30f39ee90f9b31cd6f65c5ae82726e99c0",
+  "seen": "sha256:e49d48f2acf58c859c2e3e9b6c799588ec7b65db33baaecb34218f713438d751",
+  "seen_address": "dee8286fc5c332cf33c47fd31f5d5a7a4b3e8425",
+  "subject": "01a221c7-6b1b-7014-bd12-a2c25d8e1f06",
+  "v": 1,
+  "verb": "approve"
+}

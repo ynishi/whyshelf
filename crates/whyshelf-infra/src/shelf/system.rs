@@ -49,17 +49,74 @@ impl Clock for SystemClock {
 /// which instant it means depends on a zone it does not say, and reading it as its
 /// date alone would drop the time unseen. So is a date in another form
 /// (`20261231`).
+///
+/// The forms are tried in one order (`TimeForm::ALL`): the first that reads the text
+/// wins; when none does, the error is the one of the last form that claims it.
 pub fn parse_time(text: &str) -> Result<JudgedAt, TimeError> {
-    let at = match text.parse::<jiff::Timestamp>() {
-        Ok(at) => at,
-        Err(error) if !is_plain_date(text) => return Err(TimeError::Unreadable(error)),
-        Err(_) => text
-            .parse::<jiff::civil::Date>()
-            .and_then(|date| date.to_zoned(jiff::tz::TimeZone::UTC))
-            .map_err(TimeError::NoDay)?
-            .timestamp(),
-    };
-    Ok(JudgedAt::new(at.as_millisecond()))
+    TimeForm::ALL
+        .into_iter()
+        .map(TimeForm::rule)
+        .filter(|rule| (rule.claims)(text))
+        .map(|rule| (rule.read)(text))
+        .reduce(|best, next| if best.is_ok() { best } else { next })
+        // The first form claims every text, so there is always one.
+        .unwrap_or_else(|| read_timestamp(text))
+        .map(|at| JudgedAt::new(at.as_millisecond()))
+}
+
+/// A way a time may be typed: the one list of them, in the order [`parse_time`] tries
+/// them. The `format` each gives is the one a JSON Schema of a file names for it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TimeForm {
+    /// An RFC 3339 time with an offset or `Z`.
+    DateTime,
+    /// A date written exactly `YYYY-MM-DD`.
+    Date,
+}
+
+/// What a [`TimeForm`] is: which texts it claims, how it reads one, and the format a
+/// JSON Schema names for it.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct TimeRule {
+    /// Whether the form claims the text.
+    pub(crate) claims: fn(&str) -> bool,
+    /// How the form reads a text it claims.
+    pub(crate) read: fn(&str) -> Result<jiff::Timestamp, TimeError>,
+    /// The `format` of a JSON Schema for the form.
+    pub(crate) format: &'static str,
+}
+
+impl TimeForm {
+    /// Every form, in the order [`parse_time`] tries them.
+    pub(crate) const ALL: [Self; 2] = [Self::DateTime, Self::Date];
+
+    /// The rule of the form: one arm per form.
+    pub(crate) fn rule(self) -> TimeRule {
+        match self {
+            Self::DateTime => TimeRule {
+                claims: |_| true,
+                read: read_timestamp,
+                format: "date-time",
+            },
+            Self::Date => TimeRule {
+                claims: is_plain_date,
+                read: read_date,
+                format: "date",
+            },
+        }
+    }
+}
+
+fn read_timestamp(text: &str) -> Result<jiff::Timestamp, TimeError> {
+    text.parse::<jiff::Timestamp>()
+        .map_err(TimeError::Unreadable)
+}
+
+fn read_date(text: &str) -> Result<jiff::Timestamp, TimeError> {
+    text.parse::<jiff::civil::Date>()
+        .and_then(|date| date.to_zoned(jiff::tz::TimeZone::UTC))
+        .map(|zoned| zoned.timestamp())
+        .map_err(TimeError::NoDay)
 }
 
 /// Whether a text is written `YYYY-MM-DD`, digits and dashes, whatever the digits.

@@ -1,0 +1,57 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:0088e31059da1ec3d867e416e90962104974b471664c886764bc744d8cfce1ce",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/git_unreadable.rs::in_a_repository_git_cannot_read_reading_commands_tell_it_once_and_answer_as_before",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6b93221e5c6b53df2bf817f23b051409c7ca632590140444aa6e94486af44027",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/git_unreadable.rs::outside_a_repository_no_warning_is_written",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796823965164,
+  "expires": null,
+  "frame": [
+    {
+      "address": "2df66dbbf6e1a7a2a46813b107f269d6aed5a79f",
+      "hash": "sha256:a4ffe7530bcb2082023b015176622cb77c0c14c675e866929d6fffceb4fe5a43",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "133"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2f261-0000-7000-8000-000000000133"
+    }
+  ],
+  "id": "01a25b0f-c8c0-77c9-ab54-9d6ecabac762",
+  "kind": "decision",
+  "reason": "Reviewed for #273: the change adds the shapes of the files and the command that answers them, reads one more command in the helper of the command-line tests, and moves what an artifact link means to one judgement; the behaviour the approved documents state is kept, the review read each changed file and test these approvals pin; DEC-73 and V-83 take in the meanings a link to artifacts can have, with the one judgement of them and its tests, DEC-144 points to the page of the file formats, DEC-147 and V-200 now serve REQ-60, and the tests of the workspace pass",
+  "revision": "a30bfb30f39ee90f9b31cd6f65c5ae82726e99c0",
+  "seen": "sha256:59043f1ceed6a0b7f2586291432fb19e2f9b407fb50005df62cf2715206089ce",
+  "seen_address": "c9075ad1a5446a155f0dde616bb043d27085b28a",
+  "subject": "01a2f261-0000-7000-8000-000000000180",
+  "v": 1,
+  "verb": "approve"
+}

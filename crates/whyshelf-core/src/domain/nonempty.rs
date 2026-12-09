@@ -264,18 +264,18 @@ impl<T> Count<T> {
 ///
 /// The one list of them: a text that is only these is blank ([`NonBlank`]), and an
 /// opaque value or a line prefix holds none.
-pub(crate) const WHITE_SPACE: [char; 25] = [
+pub const WHITE_SPACE: [char; 25] = [
     '\u{9}', '\u{a}', '\u{b}', '\u{c}', '\u{d}', ' ', '\u{85}', '\u{a0}', '\u{1680}', '\u{2000}',
     '\u{2001}', '\u{2002}', '\u{2003}', '\u{2004}', '\u{2005}', '\u{2006}', '\u{2007}', '\u{2008}',
     '\u{2009}', '\u{200a}', '\u{2028}', '\u{2029}', '\u{202f}', '\u{205f}', '\u{3000}',
 ];
 
 /// The characters that break a line of text: the two a [`OneLine`] refuses.
-pub(crate) const LINE_BREAKS: [char; 2] = ['\n', '\r'];
+pub const LINE_BREAKS: [char; 2] = ['\n', '\r'];
 
 /// The control characters (the `Cc` category, the set `char::is_control` reads), as the
 /// two ranges that hold them.
-pub(crate) const CONTROL: [RangeInclusive<char>; 2] = ['\u{0}'..='\u{1f}', '\u{7f}'..='\u{9f}'];
+pub const CONTROL: [RangeInclusive<char>; 2] = ['\u{0}'..='\u{1f}', '\u{7f}'..='\u{9f}'];
 
 /// A free text that has at least one non-white-space character.
 ///

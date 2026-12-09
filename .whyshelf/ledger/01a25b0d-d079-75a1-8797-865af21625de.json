@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796823949793,
+  "expires": null,
+  "frame": [],
+  "id": "01a25b0d-d079-75a1-8797-865af21625de",
+  "kind": "decision",
+  "reason": "Reviewed for #273 by a second reader against the code: schema answers the shape of the declaration, of a record of the ledger and of a front matter as JSON Schema, made from the rules the readers use (the derive of the declaration's types, the tables of the record forms, the rules a build reads a book by), and says no more than the readers do but for a time with a zone name, which a test pins; what an artifact link means is judged once by ArtifactPropagation::of; each sentence of the documents is true of the code, and the tests they name pass",
+  "revision": "a30bfb30f39ee90f9b31cd6f65c5ae82726e99c0",
+  "seen": "sha256:ee53bdf4560a3c6252e00f5cd35cbd799525bdbc92eb6d654c4983bfdf6f43e2",
+  "seen_address": "01e296199b694e4cf6f6e3f4d9866a2c6500b468",
+  "subject": "01a25a5e-3d8b-75e8-ab2e-5d75b190bb0a",
+  "v": 1,
+  "verb": "approve"
+}

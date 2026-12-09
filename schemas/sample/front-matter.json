@@ -1,0 +1,362 @@
+{
+  "decision": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "The front matter of a document of the book `decision`: the entries listed, and no other.",
+    "properties": {
+      "id": {
+        "description": "The identity of the document: a UUID version 7, as it is written.",
+        "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+        "type": "string"
+      },
+      "key": {
+        "description": "The key of the document, in the grammar of the keys of the book.",
+        "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+        "type": "string"
+      },
+      "rejected": {
+        "oneOf": [
+          {
+            "items": {
+              "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "pattern": "^[\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]*$",
+                "type": "string"
+              },
+              {
+                "maxItems": 0,
+                "type": "array"
+              }
+            ]
+          }
+        ]
+      },
+      "replaces": {
+        "description": "The keys of the documents of the book `decision` this document links to.",
+        "oneOf": [
+          {
+            "items": {
+              "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+              "type": "string"
+            },
+            "maxItems": 1,
+            "minItems": 1,
+            "type": "array"
+          },
+          {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "pattern": "^[\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]*$",
+                "type": "string"
+              },
+              {
+                "maxItems": 0,
+                "type": "array"
+              }
+            ]
+          }
+        ]
+      },
+      "serves": {
+        "description": "The keys of the documents of the book `requirement` this document links to.",
+        "items": {
+          "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+          "type": "string"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "title": {
+        "allOf": [
+          {
+            "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]"
+          },
+          {
+            "pattern": "^[^\\u000a\\u000d]*$"
+          }
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "key",
+      "title",
+      "serves"
+    ],
+    "title": "decision front matter, under books/decision",
+    "type": "object"
+  },
+  "finding": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "The front matter of a document of the book `finding`: the entries listed, and no other.",
+    "properties": {
+      "id": {
+        "description": "The identity of the document: a UUID version 7, as it is written.",
+        "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+        "type": "string"
+      },
+      "key": {
+        "description": "The key of the document, in the grammar of the keys of the book.",
+        "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+        "type": "string"
+      },
+      "source": {
+        "oneOf": [
+          {
+            "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+            "type": "string"
+          },
+          {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "pattern": "^[\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]*$",
+                "type": "string"
+              },
+              {
+                "maxItems": 0,
+                "type": "array"
+              }
+            ]
+          }
+        ]
+      },
+      "title": {
+        "allOf": [
+          {
+            "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]"
+          },
+          {
+            "pattern": "^[^\\u000a\\u000d]*$"
+          }
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "key",
+      "title"
+    ],
+    "title": "finding front matter, under books/finding",
+    "type": "object"
+  },
+  "requirement": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "The front matter of a document of the book `requirement`: the entries listed, and no other.",
+    "properties": {
+      "grounds": {
+        "description": "The keys of the documents of the book `finding` this document links to.",
+        "oneOf": [
+          {
+            "items": {
+              "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "pattern": "^[\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]*$",
+                "type": "string"
+              },
+              {
+                "maxItems": 0,
+                "type": "array"
+              }
+            ]
+          }
+        ]
+      },
+      "id": {
+        "description": "The identity of the document: a UUID version 7, as it is written.",
+        "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+        "type": "string"
+      },
+      "key": {
+        "description": "The key of the document, in the grammar of the keys of the book.",
+        "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+        "type": "string"
+      },
+      "replaces": {
+        "description": "The keys of the documents of the book `requirement` this document links to.",
+        "oneOf": [
+          {
+            "items": {
+              "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+              "type": "string"
+            },
+            "maxItems": 1,
+            "minItems": 1,
+            "type": "array"
+          },
+          {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "pattern": "^[\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]*$",
+                "type": "string"
+              },
+              {
+                "maxItems": 0,
+                "type": "array"
+              }
+            ]
+          }
+        ]
+      },
+      "title": {
+        "allOf": [
+          {
+            "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]"
+          },
+          {
+            "pattern": "^[^\\u000a\\u000d]*$"
+          }
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "key",
+      "title"
+    ],
+    "title": "requirement front matter, under books/requirement",
+    "type": "object"
+  },
+  "verification": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "description": "The front matter of a document of the book `verification`: the entries listed, and no other.",
+    "properties": {
+      "cases": {
+        "description": "The names of the artifacts in the space `rust-test` this document links to.",
+        "oneOf": [
+          {
+            "items": {
+              "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "pattern": "^[\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]*$",
+                "type": "string"
+              },
+              {
+                "maxItems": 0,
+                "type": "array"
+              }
+            ]
+          }
+        ]
+      },
+      "checks": {
+        "description": "The keys of the documents of the book `decision` this document links to.",
+        "items": {
+          "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+          "type": "string"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "id": {
+        "description": "The identity of the document: a UUID version 7, as it is written.",
+        "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+        "type": "string"
+      },
+      "key": {
+        "description": "The key of the document, in the grammar of the keys of the book.",
+        "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+        "type": "string"
+      },
+      "method": {
+        "enum": [
+          "review",
+          "test"
+        ],
+        "type": "string"
+      },
+      "tests": {
+        "description": "The names of the artifacts in the space `file` this document links to.",
+        "oneOf": [
+          {
+            "items": {
+              "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "pattern": "^[\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]*$",
+                "type": "string"
+              },
+              {
+                "maxItems": 0,
+                "type": "array"
+              }
+            ]
+          }
+        ]
+      },
+      "title": {
+        "allOf": [
+          {
+            "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]"
+          },
+          {
+            "pattern": "^[^\\u000a\\u000d]*$"
+          }
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "key",
+      "title",
+      "method",
+      "checks"
+    ],
+    "title": "verification front matter, under books/verification",
+    "type": "object"
+  }
+}

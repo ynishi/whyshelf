@@ -1,0 +1,33 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796823965164,
+  "expires": null,
+  "frame": [
+    {
+      "address": "25bbf2c24bc3698310cf072886c8cf963bd0bf3d",
+      "hash": "sha256:bc6e2bcc13ce28504c77ed2922ab8418cb4eebd03c9d2053d0e863bb8e7ac28b",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "59"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a24f15-f7cc-703b-9fef-54b7051c1fae"
+    }
+  ],
+  "id": "01a25b0f-ae91-7303-9c46-5a9a38831eed",
+  "kind": "decision",
+  "reason": "Reviewed for #273: the change adds the shapes of the files and the command that answers them, reads one more command in the helper of the command-line tests, and moves what an artifact link means to one judgement; the behaviour the approved documents state is kept, the review read each changed file and test these approvals pin; DEC-73 and V-83 take in the meanings a link to artifacts can have, with the one judgement of them and its tests, DEC-144 points to the page of the file formats, DEC-147 and V-200 now serve REQ-60, and the tests of the workspace pass",
+  "revision": "a30bfb30f39ee90f9b31cd6f65c5ae82726e99c0",
+  "seen": "sha256:2ddb3c4db5518f5a12877521b51c263b29185ee9a9ab674308d100af38ce84f9",
+  "seen_address": "ebb2ea6f63f5f5b76c85723552dafb42e1ffc985",
+  "subject": "01a24f15-f7cc-703b-9fef-54b8d67129af",
+  "v": 1,
+  "verb": "approve"
+}

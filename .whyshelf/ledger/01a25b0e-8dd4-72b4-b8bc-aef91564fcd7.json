@@ -1,0 +1,148 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:22e81aed6baece530eeeb5e93734442241f11902b16a9a44936ef21a44713c3f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stats_tests.rs::a_cjk_name_is_aligned_by_its_display_width_and_cut_by_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c0a2d67d45e3314f2040c0fdcb4386162f8cd254b30d16a4bb6948ed6612d7c1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stats_tests.rs::a_duration_is_hours_and_minutes_and_a_time_is_utc_to_the_second",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:280511a75e0c9c1cc2f95af28e124d03d3f1040f4f2c734dd12d87ed54be0338",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stats_tests.rs::a_list_drawn_short_says_how_many_it_shows_of_how_many",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e51f68b24757e3ea74095b3b1f3f412f4913e535d1c95dae42ba28c0c87a44aa",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stats_tests.rs::a_small_answer_is_drawn_section_by_section_in_aligned_columns",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a56dba7d4240b5b9be3c6d3c1272a7fc6c592fad9b50afc56a20eb2dfdc18656",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stats_tests.rs::a_time_rfc_3339_cannot_write_is_its_milliseconds_and_said_so",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:de6711b963ad55e384bdc790aaf5f0989673deaf9317dcdcd11535bafb831c85",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stats_tests.rs::an_artifact_outside_the_files_is_named_with_its_space",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:89de5de2a7bc7da59e231e3032e647242e604555ec14c5741837fee3ce59251b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stats_tests.rs::an_empty_ledger_says_so_in_every_section",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e83cb1730703eb7a031d1a53921813f42f6b485830efcf986befe1723ac07e4e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stats_tests.rs::every_line_stays_under_the_width_and_a_long_name_is_cut",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8aefce7ddf9e01dfa75bab224d8106d002b19b29662d3d795dd786940cb123f6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stats_tests.rs::the_same_answer_is_the_same_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "4c005054ae939eed0f31b1a9b59b9be26abd0062",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:8ec55411f5ae9c45a077f8a07f2d7149b9cd88e8c19ead0b55421edc8efea05a",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/system.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796823965164,
+  "expires": null,
+  "frame": [
+    {
+      "address": "3400dbc2f7d06a0abae6df7e3c489bd5f4a8f624",
+      "hash": "sha256:d6fe01cfa0864a168ed390e185d99b585cb5416067bf091d402792186f174438",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "57"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c8ad-9bab-71bd-a155-f52d9ae7d16d"
+    }
+  ],
+  "id": "01a25b0e-8dd4-72b4-b8bc-aef91564fcd7",
+  "kind": "decision",
+  "reason": "Reviewed for #273: the change adds the shapes of the files and the command that answers them, reads one more command in the helper of the command-line tests, and moves what an artifact link means to one judgement; the behaviour the approved documents state is kept, the review read each changed file and test these approvals pin; DEC-73 and V-83 take in the meanings a link to artifacts can have, with the one judgement of them and its tests, DEC-144 points to the page of the file formats, DEC-147 and V-200 now serve REQ-60, and the tests of the workspace pass",
+  "revision": "a30bfb30f39ee90f9b31cd6f65c5ae82726e99c0",
+  "seen": "sha256:18f6a11a1f7e98ad3ca6a7595bd30be410d525f8328ec6915beef0aa693a7a34",
+  "seen_address": "7acf0f17c0ade8998d4168f32f853cd4a9f3b1cb",
+  "subject": "01a1c8ad-9d35-7282-94a1-975d88e8c664",
+  "v": 1,
+  "verb": "approve"
+}

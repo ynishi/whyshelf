@@ -1,0 +1,101 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:88aea7c02d8cee70be69697a90a75eebbd71c74d432cf61456ecb16e2e397d60",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/actor.rs::the_actor_given_on_the_command_line_wins_over_the_variable",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5be42deb134baffd88088af15de8b9c464720625a933097dba517f5ebca02a66",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/actor.rs::the_variable_wins_over_gits_user_name",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:40865e9f9680d157e449998bf1bb343992a4d9c99baf35ce76dba90bcad2220a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/actor.rs::with_no_actor_a_run_that_would_only_repeat_is_refused_too",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6e6bd4f62bf599d1b90ba8e3c3e7ca396b20d72ab4158eaf7dc723c340583d53",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/actor.rs::with_no_actor_a_verb_the_documents_state_would_refuse_fails_on_the_name_first",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:34a771e5bb28663e450b851c56c47cb34e868060529e8ab7b5cbd3df06e359c8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/actor.rs::with_no_actor_the_judgement_is_refused_and_no_file_names_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4dac2ab007fb5513017bbfceb5c7238974cce7f7a8904d413599ca8b9f847850",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/actor.rs::with_no_variable_gits_user_name_of_the_project_is_used",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796823965164,
+  "expires": null,
+  "frame": [
+    {
+      "address": "68b661feed9ce1d903ff29853d287c3033c1c286",
+      "hash": "sha256:3282dc64c4c5f0a8f1dfc0b02030549f8cf65385277e04e382fcd25aefb9b77c",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "34"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-e310-703a-82cc-fecc69ebdc07"
+    }
+  ],
+  "id": "01a25b0e-886d-76b1-9db2-74bdce443ab6",
+  "kind": "decision",
+  "reason": "Reviewed for #273: the change adds the shapes of the files and the command that answers them, reads one more command in the helper of the command-line tests, and moves what an artifact link means to one judgement; the behaviour the approved documents state is kept, the review read each changed file and test these approvals pin; DEC-73 and V-83 take in the meanings a link to artifacts can have, with the one judgement of them and its tests, DEC-144 points to the page of the file formats, DEC-147 and V-200 now serve REQ-60, and the tests of the workspace pass",
+  "revision": "a30bfb30f39ee90f9b31cd6f65c5ae82726e99c0",
+  "seen": "sha256:62f1d581806e149cde33c443bddea31357a8d6b2ccc79c7995a32a37f8603384",
+  "seen_address": "49910ffa09531bc24cd363bbcb34eb98b98e4c0d",
+  "subject": "01a1c887-35f7-7582-ade1-d6717c584690",
+  "v": 1,
+  "verb": "approve"
+}

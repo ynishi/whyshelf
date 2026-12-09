@@ -45,7 +45,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::domain::id::DocId;
 use crate::domain::location::RelPath;
 use crate::domain::nonempty::{NonEmptySet, NonEmptyVec};
+use crate::domain::shape::{FileShape, Writer};
 use crate::domain::shelf::artifact::{ArtifactKey, Listings};
+use crate::domain::shelf::build::front_matter_shape;
 use crate::domain::shelf::commits::{CommitsFile, MapState};
 use crate::domain::shelf::coverage::CoverTarget;
 use crate::domain::shelf::doc::LinkNamed;
@@ -77,11 +79,11 @@ use super::ports::{
     ShelfSharing, commits_file, port,
 };
 use super::report::{
-    Absent, Awaiting, BookCount, BookLinks, BookLinksReport, BooksCheck, CommitsCheck,
-    DeclarationCheck, DownstreamEdge, ExemptEntry, Gate, GetReport, ImpactReport, MapReport,
-    MovedAway, ReachReport, ReachedArtifact, ReachedDoc, RepeatedExemption, SettledOrigin,
-    StaleEntry, StaleReport, StatsReport, StatusReport, TraceReport, Uncovered, UnitsReport,
-    Unknown, UnneededExemption, UpstreamEdge, UpstreamEnd,
+    Absent, Awaiting, BookCount, BookFrontMatter, BookLinks, BookLinksReport, BooksCheck,
+    CommitsCheck, DeclarationCheck, DownstreamEdge, ExemptEntry, FrontMatterShapes, Gate,
+    GetReport, ImpactReport, MapReport, MovedAway, ReachReport, ReachedArtifact, ReachedDoc,
+    RepeatedExemption, SettledOrigin, StaleEntry, StaleReport, StatsReport, StatusReport,
+    TraceReport, Uncovered, UnitsReport, Unknown, UnneededExemption, UpstreamEdge, UpstreamEnd,
 };
 use super::state::Side;
 
@@ -475,6 +477,31 @@ impl<P: ShelfRead> ShelfApp<P> {
             Ok(schema) => MapReport::Mapped(ShelfMap::of(&schema)),
             Err(problems) => MapReport::SchemaInvalid(problems),
         })
+    }
+
+    /// What the front matter of a document of each book may hold, in the order the
+    /// declaration writes the books ([`front_matter_shape`]).
+    ///
+    /// It reads the declaration and nothing else, no document and no ledger. A
+    /// declaration that is not sound is [`ShelfError::Schema`] with its problems, and
+    /// none is [`ShelfError::NoDeclaration`].
+    pub async fn front_matter_shapes(&self) -> Result<FrontMatterShapes, ShelfError> {
+        let schema = schema_of(&self.ports, Side::After)
+            .await?
+            .map_err(ShelfError::Schema)?;
+        let books = schema
+            .books()
+            .values()
+            .map(|book| BookFrontMatter {
+                book: book.name().clone(),
+                dir: book.dir().clone(),
+                file: FileShape {
+                    writer: Writer::Project,
+                    shape: front_matter_shape(book),
+                },
+            })
+            .collect();
+        Ok(FrontMatterShapes { books })
     }
 
     /// Every document with what was decided about it and whether the decision still

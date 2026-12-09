@@ -17,13 +17,13 @@ use super::error::ValueError;
 use super::hash::HEX_DIGITS;
 
 /// How many digits each group of a written identifier has, in order.
-const ID_GROUPS: [usize; 5] = [8, 4, 4, 4, 12];
+pub const ID_GROUPS: [usize; 5] = [8, 4, 4, 4, 12];
 
 /// What sets the groups of a written identifier apart.
-const ID_SEPARATOR: char = '-';
+pub const ID_SEPARATOR: char = '-';
 
 /// The version of the UUID an identifier is.
-const ID_VERSION: usize = 7;
+pub const ID_VERSION: usize = 7;
 
 /// Whether `text` is spelled as an identifier is written: groups of lowercase
 /// hexadecimal digits of the lengths of `ID_GROUPS`, set apart by `ID_SEPARATOR`, and

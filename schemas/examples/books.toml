@@ -1,0 +1,41 @@
+# The books of a project: the findings it keeps, and the requirements that stand on them.
+
+[[book]]
+name = "finding"
+dir = "docs/findings"
+key = { prefix = "F" }
+description = "what was seen"
+
+[[book.field]]
+name = "title"
+type = "line"
+required = true
+
+[[book]]
+name = "requirement"
+dir = "docs/requirements"
+key = { prefix = "REQ" }
+description = "what is needed, and why"
+
+[[book.field]]
+name = "title"
+type = "line"
+required = true
+
+[[book.field]]
+name = "level"
+type = { enum = ["must", "should"] }
+
+[[book.link]]
+name = "grounds"
+target = "finding"
+count = "at-least-one"
+means = "depends"
+
+[[book.link]]
+name = "tests"
+target = "artifact"
+space = "file"
+means = "depends"
+compare = "lines"
+ignore = ["//"]

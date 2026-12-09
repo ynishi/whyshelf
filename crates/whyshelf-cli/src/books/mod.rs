@@ -187,7 +187,13 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
                 exit
             })
         }
-        BooksCommand::Start(StartCommand::Schema) => Ok(print(&output::schemas())),
+        BooksCommand::Start(StartCommand::Schema {
+            front_matter: false,
+        }) => Ok(print(&output::schemas())),
+        BooksCommand::Start(StartCommand::Schema { front_matter: true }) => ShelfApp::new(project)
+            .front_matter_shapes()
+            .await
+            .map(|shapes| print(&output::schemas_with_front_matter(&shapes))),
         // The guide reads nothing of the project; a text of it that cannot be made is
         // a text this whyshelf ships, as a template of `init` is.
         BooksCommand::Read(ReadCommand::Guide { topic }) => {

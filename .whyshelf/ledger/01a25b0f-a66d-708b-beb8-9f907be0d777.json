@@ -1,0 +1,118 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:7fb7d0148e8c83aeeac679b9e3a3889f6e8f4e5e1184429e7a846e551c9cc0f1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_class_on_a_base_outside_the_project_stays_a_part_with_why",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:25b29e1e43050563ad7d958fe06113e2fb39ea7ec085ae414bd0ec8ae39e16e5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_cover_of_cases_lists_each_python_test_no_verification_names",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a556566d0998b64f15e030894608123b8939c9f6cb3379dd25074574e2a8df54",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_cover_of_cases_reaches_a_class_built_on_a_helper_base_of_the_project",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ae375ba240157b615357928e9829670aff274e9de4807224e24dba2be57a2c64",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_test_in_a_file_that_does_not_lex_is_unknown_and_no_approval_stands_on_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f31acf056dbd7dd69a1b216e16663a287998c60960a1873393a5a5a9256c06e5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_text_out_of_the_grammar_or_with_a_parameter_id_makes_the_verification_invalid",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:25fa0fc067b73578b97a341b50a651b1f3edde0cfaff193b2c41c9af60527e75",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/py_tests.rs::a_verification_stands_on_the_text_of_the_python_tests_it_names",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796823965164,
+  "expires": null,
+  "frame": [
+    {
+      "address": "f92d7f25300ff621a767ff1574b31088398c207c",
+      "hash": "sha256:e44986f3e45958ea4b6cca8c56de5b5d2c636666274270d1669f214207632c1e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "127"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e11-7a02-9c02-2a3b4c5d6e02"
+    },
+    {
+      "address": "d5f486c92e999762ce7ec1528a98b1b5ab9eb309",
+      "hash": "sha256:3e35c70c1a00cdd3b15a72ef8b284514ccf201360805fbd0d2a4d602554725eb",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "128"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e12-7a03-9c03-3b4c5d6e7f03"
+    }
+  ],
+  "id": "01a25b0f-a66d-708b-beb8-9f907be0d777",
+  "kind": "decision",
+  "reason": "Reviewed for #273: the change adds the shapes of the files and the command that answers them, reads one more command in the helper of the command-line tests, and moves what an artifact link means to one judgement; the behaviour the approved documents state is kept, the review read each changed file and test these approvals pin; DEC-73 and V-83 take in the meanings a link to artifacts can have, with the one judgement of them and its tests, DEC-144 points to the page of the file formats, DEC-147 and V-200 now serve REQ-60, and the tests of the workspace pass",
+  "revision": "a30bfb30f39ee90f9b31cd6f65c5ae82726e99c0",
+  "seen": "sha256:c5c9dbaee655e92d367fdb3bc47dbadec00a9a94e3a512d75ba09c748bf86dfb",
+  "seen_address": "a7388b4eab3a1102e39018e2a001de89f73634f7",
+  "subject": "01a24c80-5e16-7a07-9c07-7f8a9b0c1d07",
+  "v": 1,
+  "verb": "approve"
+}

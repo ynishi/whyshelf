@@ -1672,7 +1672,10 @@
 //!                             approval or by a --follow, --stay or --both, and one that is
 //!                             neither is refused with every such one listed (nothing is
 //!                             written); --dry-run writes nothing
-//!   schema                    the JSON Schema of the answer of every command
+//!   schema [--front-matter]   the JSON Schema of the answer of every command, and under `files`
+//!                             of what the declaration, a record of the ledger and (with
+//!                             --front-matter, read from the declaration of the project) the front
+//!                             matter of each book may hold; reads no document and no record
 //!   guide [<topic>]           one topic of the guide, the commands in the order of the work:
 //!                             `guide --help` and the `topics` of the answer list the topics,
 //!                             in that order, each with what it is; the default is `start`;
@@ -1986,6 +1989,21 @@
 //! Every command prints one JSON document on stdout, with a `version` field (now
 //! `1`; within a version the shape only grows: new fields, new words in a field of
 //! words); `schema` prints the JSON Schema of each, made from the same types.
+//!
+//! `schema` also prints, under `files`, the JSON Schema (draft 2020-12) of the three
+//! files a project writes: `declaration` (`.whyshelf/books.toml`, as JSON), `record`
+//! (`.whyshelf/ledger/<id>.json`, which only `judge` writes, so the schema is read
+//! only) and, with `--front-matter`, `front_matter`, the schema of the front matter of
+//! each book by its name (null without the flag). A schema is made from the rules the
+//! reader reads the file with, so it names no key the reader refuses. It can say less
+//! than the reader: a name's grammar, the order of the lines a comparison ignores and
+//! the invariants of a decision are the reader's alone. A file that holds a key, a word,
+//! a version or a hash scheme this version does not know was written by a newer one.
+//! The repository keeps a copy of each schema in `schemas/`, and the site shows them
+//! on the page of the file formats. `schema --front-matter` of a project with no
+//! declaration, or with one that cannot be used, answers with an error, as the commands
+//! that read the books do.
+//!
 //! Arguments that are no command (an unknown command, a missing value, none at all)
 //! are answered too, with the error of a request and exit 2, and their text on
 //! stderr; only `--help` and `--version` answer in text. A value the parser of an

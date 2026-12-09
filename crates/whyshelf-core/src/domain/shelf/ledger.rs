@@ -1757,7 +1757,7 @@ pub use same_meaning::{
 };
 
 pub use admit::{Admit, AdmittedRecord, NotAdmitted, RecordBook};
-pub use canon::{RecordForm, RecordProblem};
+pub use canon::{RecordForm, RecordProblem, record_shape};
 pub(in crate::domain::shelf) use compared::{ApprovalPins, PinNow, SubjectPins};
 pub use decision::{Decision, DecisionProblem, DecisionVerb, RecordOrder};
 pub use frame::{

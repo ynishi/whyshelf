@@ -306,7 +306,7 @@ impl Comparison {
     }
 
     /// The kind of the comparison, without its prefixes.
-    pub(in crate::domain::shelf) fn kind(&self) -> ComparisonKind {
+    pub fn kind(&self) -> ComparisonKind {
         match self {
             Self::Bytes => ComparisonKind::Bytes,
             Self::Lines { .. } => ComparisonKind::Lines,
@@ -456,7 +456,7 @@ fn text_of(bytes: &[u8]) -> String {
 /// it: the one table of those words, which [`Comparison::parse`] searches and
 /// [`Comparison::kind_word`] reads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(in crate::domain::shelf) enum ComparisonKind {
+pub enum ComparisonKind {
     /// [`Comparison::Bytes`].
     Bytes,
     /// [`Comparison::Lines`].
@@ -467,11 +467,11 @@ pub(in crate::domain::shelf) enum ComparisonKind {
 
 impl ComparisonKind {
     /// Every kind, in the order a problem lists their words.
-    pub(in crate::domain::shelf) const ALL: [Self; 3] = [Self::Bytes, Self::Lines, Self::Presence];
+    pub const ALL: [Self; 3] = [Self::Bytes, Self::Lines, Self::Presence];
 
     /// The word of the kind in a declaration and in a record: `bytes`, `lines` or
     /// `presence`.
-    pub(in crate::domain::shelf) fn word(self) -> &'static str {
+    pub const fn word(self) -> &'static str {
         match self {
             Self::Bytes => "bytes",
             Self::Lines => "lines",

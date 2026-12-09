@@ -211,8 +211,16 @@ pub enum StartCommand {
     /// them; it reads nothing else, and exits 1 as `check` does when the
     /// declaration cannot be used.
     Map,
-    /// The JSON Schema of the answer of every command.
-    Schema,
+    /// The JSON Schema of the answer of every command, and of the files whyshelf reads.
+    ///
+    /// The JSON Schema of the answer of every command, and under `files` what the
+    /// declaration, a document's front matter and a record of the ledger may hold.
+    Schema {
+        /// Also the schema of the front matter of the documents of each book, made
+        /// from the declaration of this project.
+        #[arg(long)]
+        front_matter: bool,
+    },
 }
 
 /// The commands that read the documents and what was decided about them, and the

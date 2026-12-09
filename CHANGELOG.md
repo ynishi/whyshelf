@@ -10,6 +10,16 @@ and this project adheres to
 
 ### Added
 
+- The shape of the three files a project writes (#273): the answer of `schema`
+  has `files` with a JSON Schema (draft 2020-12) of the declaration
+  `.whyshelf/books.toml`, of a record of the ledger (read only, since only `judge`
+  writes one) and, with the new flag `--front-matter`, of the front matter of each
+  book of the project, by its name (null without the flag). Each is made from the
+  rules the reader reads the file with, so a key the reader refuses is a key the
+  schema does not name; what a schema cannot say (the grammar of a name, the
+  invariants of a decision) stays with the reader. The repository keeps a copy of
+  each in `schemas/`, and the site has a page of the file formats with an example
+  and a schema of each. The answers `schema` gave are as they were.
 - `whyshelf guide adopt` (#264): how a project that already exists gets onto a
   shelf without editing its files. It brings in only what holds today, names a
   specification another tool reads by a link and does not copy it, and starts

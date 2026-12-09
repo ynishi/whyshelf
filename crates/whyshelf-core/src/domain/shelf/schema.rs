@@ -547,7 +547,8 @@ pub enum SchemaProblem {
     /// A link to artifacts that says it replaces them: an artifact takes no
     /// document's place, so such a link `depends` or `informs`.
     #[error(
-        "book `{book}`: the link `{link}` points at artifacts, so it depends or informs and does not replace"
+        "book `{book}`: the link `{link}` points at artifacts, so it {means} and does not replace",
+        means = ArtifactPropagation::in_words()
     )]
     ArtifactReplaces {
         /// The book, as written.
@@ -742,7 +743,8 @@ pub enum SchemaProblem {
     /// another kind is no part of a preset at all, and the adapter that reads the
     /// declaration refuses it).
     #[error(
-        "the preset `{preset}` means `replaces`, and a preset of links to artifacts depends or informs"
+        "the preset `{preset}` means `replaces`, and a preset of links to artifacts {means}",
+        means = ArtifactPropagation::in_words()
     )]
     PresetReplaces {
         /// The preset, as written.
@@ -1257,9 +1259,13 @@ use crate::domain::nonempty::NonEmptySet;
 use validate::read_key_pattern;
 
 #[cfg(test)]
+mod bounds_tests;
+#[cfg(test)]
 mod comparison_tests;
 #[cfg(test)]
 mod cover_tests;
+#[cfg(test)]
+mod means_tests;
 #[cfg(test)]
 mod preset_tests;
 #[cfg(test)]

@@ -1,0 +1,15 @@
+{{- /*
+  An example of a file a project writes, as a code block. The files are the ones in
+  schemas/examples/ at the root of the repository, mounted at assets/schemas in
+  hugo.yaml, and a test holds each to its schema. Use it as
+  {{< file-example "books.toml" >}}; the second word is the language of the block
+  (it is the extension of the file when it is left out). The build fails when the file
+  is missing, so no block is empty.
+*/ -}}
+{{- $name := .Get 0 -}}
+{{- $resource := resources.Get (printf "schemas/examples/%s" $name) -}}
+{{- if not $resource -}}
+  {{- errorf "file-example: no file schemas/examples/%s; see the mount in hugo.yaml (used in %s)" $name .Position -}}
+{{- end -}}
+{{- $language := .Get 1 | default (strings.TrimPrefix "." (path.Ext $name)) -}}
+{{ highlight $resource.Content $language "" }}

@@ -19,6 +19,7 @@
 //! | [`location`] | a path relative to the project root |
 //! | [`actor`] | who decides |
 //! | [`nonempty`] | collections and texts that cannot be empty |
+//! | [`shape`] | what a file whyshelf reads may hold, as a value |
 //! | [`words`] | names put in a row, for a sentence |
 //! | [`error`] | why a value is refused by its rule |
 //!
@@ -35,5 +36,6 @@ pub mod hash;
 pub mod id;
 pub mod location;
 pub mod nonempty;
+pub mod shape;
 pub mod shelf;
 pub mod words;

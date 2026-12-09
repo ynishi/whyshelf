@@ -1,0 +1,71 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:0df016b3a7c826889dcedad06e091e63512e5bb6595b6f528bcd0d66bc5b0625",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/stale_tests.rs::stale_parses_with_and_without_the_flag",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:69f3a58532aa0f4f9fd86840e529432db31793aae8ad84e96f4fc4ce65e53407",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/stale_exit_code.rs::stale_exit_code_follows_whether_an_approval_holds",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "b031c5644b2d25c72c43cfaa8c12cd9e9fd14790",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:adf64271fb94575db01eff55be4447948b826d3b706c0a5cf6c4092396bc07e2",
+      "link": "tests",
+      "name": "Justfile",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796823965164,
+  "expires": null,
+  "frame": [
+    {
+      "address": "a5fafec30328bb4853ae5f52b12cd7e3d8b6da26",
+      "hash": "sha256:7c69ef722d8d07713a4b4d0b6df27c59b8b57bfe59f2e71fa16dabd58a76fd4f",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "26"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c532-68dc-71dd-a7c8-35e9618f81f6"
+    }
+  ],
+  "id": "01a25b0e-35fc-71ef-b11b-571f23693398",
+  "kind": "decision",
+  "reason": "Reviewed for #273: the change adds the shapes of the files and the command that answers them, reads one more command in the helper of the command-line tests, and moves what an artifact link means to one judgement; the behaviour the approved documents state is kept, the review read each changed file and test these approvals pin; DEC-73 and V-83 take in the meanings a link to artifacts can have, with the one judgement of them and its tests, DEC-144 points to the page of the file formats, DEC-147 and V-200 now serve REQ-60, and the tests of the workspace pass",
+  "revision": "a30bfb30f39ee90f9b31cd6f65c5ae82726e99c0",
+  "seen": "sha256:5a8cc598d343b74b82f5da3013edc7f63f3ab83ae5808e4518e5bab748e6c193",
+  "seen_address": "be693ce840a8ccb6bd6f99af4ba3d86be6736781",
+  "subject": "01a1c532-6b46-7549-a494-9b3bfa21561d",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,115 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:1e4ae5e0817bfc46f09dde4db0066239113b8fbbd5a70592f7acbbd021112d79",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/contrast_kept.rs::a_side_before_init_has_no_ledger_and_loses_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f8d14f58740901a1ec37fc8c6a20db817da6832ac3d83d01f385f558515c79be",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/contrast_kept.rs::deleting_every_record_of_the_ledger_fails_the_gate_and_names_the_documents",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:48ff70326d95f0275fc2178771fc525fcec4dce2caa921456b3b8c7ceb514f80",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/contrast_kept.rs::deleting_the_whole_whyshelf_directory_fails_the_gate",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8212dabc9d46357d694f0e2d1f2b10bd5c7799ec4091f56b70779f0e911d985f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/contrast_kept.rs::rewriting_a_record_fails_the_gate_as_rewritten",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a12ab2895d2fd40aec7dc2772461cdd46e4f68e1498958d165540d5faf669b30",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/contrast_kept.rs::withdrawing_an_approval_adds_a_record_and_passes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:52fe66ce5a2eebdb53a30976e80f728b5e1f36101ac404ef8bd65e6452e11981",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/contrast_kept.rs::without_the_flag_the_answer_is_the_same_and_the_exit_is_0",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "6c2606f3999cf4c65bba97d7cc940fd58df19c21",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:c570b0bee09bcaa6d70450a84d934d87a32f6271537196459f0052d6272d1244",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/output/contrast.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796823965164,
+  "expires": null,
+  "frame": [
+    {
+      "address": "412e015156a48c6b7f712fd62db7c00e255b1674",
+      "hash": "sha256:53661305c0bac9cd8b16234ad0e7c08160122a4466ad10002d49e45c1fd2461a",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "134"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2f261-0000-7000-8000-000000000134"
+    }
+  ],
+  "id": "01a25b0f-cce8-707f-97de-740facba5698",
+  "kind": "decision",
+  "reason": "Reviewed for #273: the change adds the shapes of the files and the command that answers them, reads one more command in the helper of the command-line tests, and moves what an artifact link means to one judgement; the behaviour the approved documents state is kept, the review read each changed file and test these approvals pin; DEC-73 and V-83 take in the meanings a link to artifacts can have, with the one judgement of them and its tests, DEC-144 points to the page of the file formats, DEC-147 and V-200 now serve REQ-60, and the tests of the workspace pass",
+  "revision": "a30bfb30f39ee90f9b31cd6f65c5ae82726e99c0",
+  "seen": "sha256:6b2c2c7c34ae3f3342a9caf043038404128f6385180b2cb2650528d9a4137a25",
+  "seen_address": "aa9347356cade09acc9e4ef37936ef18c0964e2b",
+  "subject": "01a2f261-0000-7000-8000-000000000182",
+  "v": 1,
+  "verb": "approve"
+}

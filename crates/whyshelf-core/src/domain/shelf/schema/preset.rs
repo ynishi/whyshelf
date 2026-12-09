@@ -33,9 +33,9 @@ use crate::domain::nonempty::NonEmptyVec;
 
 use super::super::artifact::{Comparison, Space};
 use super::{
-    BookSchemaDecl, Cardinality, CompareDecl, CoverDecl, DecideDecl, LinkEntryDecl, LinkTargetDecl,
-    NamePlace, NameProblem, PresetName, Propagation, SchemaProblem, WordAt, offered, read_word,
-    report,
+    ArtifactPropagation, BookSchemaDecl, Cardinality, CompareDecl, CoverDecl, DecideDecl,
+    LinkEntryDecl, LinkTargetDecl, NamePlace, NameProblem, PresetName, Propagation, SchemaProblem,
+    WordAt, offered, read_word, report,
 };
 
 /// The values a preset gives a link to artifacts: each is given only when it is
@@ -587,7 +587,7 @@ impl<'a> Presets<'a> {
                     }
                 }
             }
-            if means == Some(Propagation::Replaces) {
+            if means.is_some_and(|read| ArtifactPropagation::of(read).is_none()) {
                 problems.push(SchemaProblem::PresetReplaces {
                     preset: decl.name.clone(),
                 });

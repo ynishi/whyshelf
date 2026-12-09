@@ -24,15 +24,15 @@ use super::canon::Canon;
 use super::error::ValueError;
 
 /// What a written hash starts with: the name of the digest, and `:`.
-const SCHEME: &str = "sha256:";
+pub const SCHEME: &str = "sha256:";
 
 /// The digits a hash is written with, each lowercase hexadecimal digit once, in the order
 /// of its value: what `hex` writes, what `from_str` reads, and what an identifier is
 /// spelled with.
-pub(crate) const HEX_DIGITS: &[u8; 16] = b"0123456789abcdef";
+pub const HEX_DIGITS: &[u8; 16] = b"0123456789abcdef";
 
 /// How many digits a written hash has after its scheme: two for each byte of the digest.
-const HEX_LEN: usize = 64;
+pub const HEX_LEN: usize = 64;
 
 /// What a hash is of. Part of every digest as a domain separation tag.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

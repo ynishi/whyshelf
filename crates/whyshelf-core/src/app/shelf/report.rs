@@ -15,6 +15,7 @@ use crate::domain::actor::Actor;
 use crate::domain::id::DocId;
 use crate::domain::location::RelPath;
 use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec, TwoOrMore};
+use crate::domain::shape::FileShape;
 use crate::domain::shelf::artifact::{Artifact, ArtifactKey, Untold};
 use crate::domain::shelf::build::{BookTally, DocPresence, InvalidDoc, NowNamed, SkippedFile};
 use crate::domain::shelf::commits::BaseUnusable;
@@ -728,6 +729,24 @@ pub enum MapReport {
     SchemaInvalid(NonEmptyVec<SchemaProblem>),
     /// The declaration is sound: its books and links, in its order.
     Mapped(ShelfMap),
+}
+
+/// What the front matter of the documents of each book may hold.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FrontMatterShapes {
+    /// Each book, in the order the declaration writes them.
+    pub books: Vec<BookFrontMatter>,
+}
+
+/// What the front matter of the documents of one book may hold.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BookFrontMatter {
+    /// The book.
+    pub book: BookName,
+    /// The directory its documents are under.
+    pub dir: BookDir,
+    /// The shape of the front matter of a document; the project's people write it.
+    pub file: FileShape,
 }
 
 /// A document `unlinked` lists: the book it is in, and the document as the answers
