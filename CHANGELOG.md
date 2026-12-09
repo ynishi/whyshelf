@@ -27,6 +27,21 @@ and this project adheres to
   project stood before the run, and the documents left out by the kind of reason.
   The lists `judged` and `left_out` are as they were, and the command line counts
   nothing of its own.
+- Each gap, exemption no longer needed, group of repeated exemptions and name
+  with nothing there that `check` lists carries `next` and `steps` (#317), as an
+  origin of `stale` does: the commands that settle it, and what carrying each out
+  does. A gap is settled by an exemption from its link, an exemption by its
+  withdrawal, and a name an approval pinned by `moves` and `judge moved`; a name
+  that only a document writes has none. Both are empty when the root is no UTF-8
+  text, and `check` and `cover` then warn on stderr, as `stale` does; apart from
+  that warning, the sentences on stderr and the exit code of `check` are as they
+  were.
+- `judge withdraw --surplus --reason` (#317) withdraws, with one revocation,
+  every exemption that needs no decision: all but one of those that stand of one
+  subject from one link, and the one that stays when the link reaches its subject,
+  is no covering link of it any more, or its document was decided against. It
+  answers each exemption withdrawn with why, and a run with nothing to withdraw
+  answers `nothing` and writes nothing.
 
 ### Changed
 
