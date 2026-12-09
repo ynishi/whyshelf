@@ -1,0 +1,112 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:c1cdd5a0971a36382a2d206aff4d13fad6d9a257747960d80365dcfab814dbca",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::a_chosen_key_chosen_again_asks_the_artifact_source_once",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a1c0f442367ca8e4f7682a80efc756c61e3e31b3f668f532e72792f817e3a2e0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::a_chosen_key_whose_file_appears_before_the_write_is_followed_by_the_next_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:47d40f14cef6f5fe38ab1bd605367efb4f8bbf6390021ff9b8b653fa2f7fb834",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::a_file_whose_front_matter_cannot_be_read_does_not_stop_a_new_document",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2b7192b43fd5f1a486936b8dec50117fb55c16614e506a6f7f62bc782bb79735",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::a_given_key_whose_file_appears_before_the_write_is_refused_and_not_moved",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d90262ea66ed1fcb10dd8711513e23556e54417c56b0a92c4655411b29a6c6be",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::a_key_chosen_again_that_has_no_next_is_the_error_of_the_next_key",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1f5749a1cfae99f5bdd891f81e8dcac04eef952a0611a77b8ac90a8b4af19474",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/new_doc_tests.rs::after_sixty_four_keys_with_a_file_each_nothing_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b8a9a4cb42b43c2c432314f9d6bf99ce67d992090f0eb6996a95db2be2638f16",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/new_tests.rs::the_number_after_the_longest_is_refused_by_the_grammar",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796847087174,
+  "expires": null,
+  "frame": [
+    {
+      "address": "6435d5a6b20e37fee75a605ed4b3ab33aa3b3095",
+      "hash": "sha256:a166c621a3f56d49226550e2ea032d1f19420c217245e5fe4a269f66fe9c1209",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "74"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1e20f-84aa-7350-905c-6c3af70e7219"
+    }
+  ],
+  "id": "01a25c6f-6fc5-75c1-8d26-b39373c8db9f",
+  "kind": "decision",
+  "reason": "Reviewed for #315 and #316: the spaces the dispatch answers became one value (KnownSpaces) and a listing takes a set of endings, so the fake shelf, the fixtures of the domain and the tests that hold them changed in their types only, with every expectation unchanged; the reader of the documents now asks the one shared judgement of a front matter, and its tests, unchanged, read and refuse the same files and say the same line of a comment; the adapters of the tests list the same files and names; the review read each changed test and file these approvals pin, and none of their texts says anything the change made untrue",
+  "revision": "52ba31fa4dc3ebc49f66de0340741da1fa870288",
+  "seen": "sha256:9bf9c80301cce82b111e4d744f2c1b9b58d199f55993813d5b6f682f27e1f07a",
+  "seen_address": "1c19160152d0aef4faa173339842ca7c344f1990",
+  "subject": "01a1e20f-a71c-759a-bb2c-533dd2e9c8cd",
+  "v": 1,
+  "verb": "approve"
+}

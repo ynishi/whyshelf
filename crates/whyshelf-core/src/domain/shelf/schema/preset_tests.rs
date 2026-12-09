@@ -3,7 +3,8 @@
 use std::collections::BTreeSet;
 
 use super::*;
-use crate::domain::shelf::artifact::Space;
+use crate::domain::nonempty::NonBlank;
+use crate::domain::shelf::artifact::{KnownSpaces, Space};
 
 fn pname(text: &str) -> PresetName {
     PresetName::new(text).unwrap()
@@ -37,8 +38,23 @@ fn builtins() -> BuiltinPresets {
 }
 
 /// The spaces offered in these tests: `file` and `other`.
-fn spaces() -> BTreeSet<Space> {
-    BTreeSet::from([Space::new("file").unwrap(), Space::new("other").unwrap()])
+fn spaces() -> KnownSpaces {
+    KnownSpaces::from(BTreeSet::from([
+        Space::new("file").unwrap(),
+        Space::new("other").unwrap(),
+    ]))
+}
+
+/// The same, and the space `later`, kept for the form "a later form".
+fn spaces_keeping_later() -> KnownSpaces {
+    KnownSpaces::new(
+        BTreeSet::from([Space::new("file").unwrap()]),
+        BTreeMap::from([(
+            Space::new("later").unwrap(),
+            NonBlank::new("a later form").unwrap(),
+        )]),
+    )
+    .unwrap()
 }
 
 fn preset(name: &str, from: Option<&str>, values: WrittenPresetValues) -> PresetDecl {
@@ -212,9 +228,12 @@ fn without_a_default_a_link_that_names_no_space_is_refused_as_before() {
     let expanded = expand(shelf(vec![link], Vec::new(), None), &builtins(), &spaces()).unwrap();
     assert_eq!(expanded.books()[0].links[0].space, None);
     let (books, _) = expanded.into_parts();
-    let problems = Schema::validate(books, &BTreeSet::from([Space::new("file").unwrap()]))
-        .unwrap_err()
-        .into_vec();
+    let problems = Schema::validate(
+        books,
+        &KnownSpaces::from(BTreeSet::from([Space::new("file").unwrap()])),
+    )
+    .unwrap_err()
+    .into_vec();
     assert!(
         matches!(&problems[..], [SchemaProblem::NoSpace { link, .. }] if link.as_str() == "tests"),
         "{problems:?}"
@@ -471,7 +490,7 @@ fn a_link_left_with_no_means_is_a_problem() {
 
 #[test]
 fn a_declaration_with_a_default_is_the_schema_of_one_that_writes_the_space() {
-    let spaces = BTreeSet::from([Space::new("file").unwrap()]);
+    let spaces = KnownSpaces::from(BTreeSet::from([Space::new("file").unwrap()]));
     let written = Schema::declared(
         shelf(vec![artifact("tests", None)], Vec::new(), Some("file")),
         &builtins(),
@@ -673,6 +692,58 @@ fn a_link_on_a_preset_with_a_bad_value_tells_only_the_preset() {
     assert!(
         matches!(&found[..], [SchemaProblem::PresetUnknownSpace { preset, .. }] if preset == "far"),
         "{found:?}"
+    );
+}
+
+#[test]
+fn a_preset_of_a_space_kept_for_later_is_refused_by_a_word_of_its_own() {
+    let found = expand(
+        shelf(
+            vec![artifact("tests", Some("later"))],
+            vec![preset(
+                "later",
+                Some("file"),
+                written(Some("later"), None, None),
+            )],
+            None,
+        ),
+        &builtins(),
+        &spaces_keeping_later(),
+    )
+    .unwrap_err()
+    .into_vec();
+    assert!(
+        matches!(
+            &found[..],
+            [SchemaProblem::PresetReservedSpace { preset, space, held_for }]
+                if preset == "later" && space.as_str() == "later"
+                    && held_for.as_str() == "a later form"
+        ),
+        "{found:?}"
+    );
+    assert_eq!(
+        found[0].to_string(),
+        "the preset `later` names the space `later`, kept for a later form, which this whyshelf does not read yet"
+    );
+    // A space that is neither offered nor kept stays an unknown one.
+    let unknown = expand(
+        shelf(
+            vec![artifact("tests", Some("far"))],
+            vec![preset(
+                "far",
+                Some("file"),
+                written(Some("nowhere"), None, None),
+            )],
+            None,
+        ),
+        &builtins(),
+        &spaces_keeping_later(),
+    )
+    .unwrap_err()
+    .into_vec();
+    assert!(
+        matches!(&unknown[..], [SchemaProblem::PresetUnknownSpace { offered, .. }] if offered == "`file`"),
+        "{unknown:?}"
     );
 }
 

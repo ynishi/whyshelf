@@ -1,7 +1,7 @@
 //! Tests of [`Project`] as the port that puts the files of a run on disk: the paths
 //! the three writers wrote at are the paths it is given, from the one root.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use whyshelf_core::app::shelf::{
     Creation, DeclarationText, DeclarationWrite, DocWrite, FileSync, FileWrite, Initialized,
@@ -41,7 +41,7 @@ fn entries_of(key: &str) -> FormEntries {
         fields: Vec::new(),
         links: Vec::new(),
     }];
-    let schema = Schema::validate(decls, &BTreeSet::new()).unwrap();
+    let schema = Schema::validate(decls, &Default::default()).unwrap();
     let entries = BTreeMap::from([("key".to_owned(), RawValue::Text(key.to_owned()))]);
     Shelf::form_entries(
         &schema,

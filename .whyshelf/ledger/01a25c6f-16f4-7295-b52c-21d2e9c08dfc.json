@@ -1,0 +1,90 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:dbec7534d72dc920686c55359901765da9da294a9ce371d3911619ec5fc60701",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::a_denial_and_a_retirement_are_recorded_with_their_reasons",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:805c96ace7581db4c00190c6bdc465500b6f3507848c750f812fa3e69e42074b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::a_failing_port_is_an_error_of_the_run_not_an_answer",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8696ad5700c34ceec10fb061ced4e3778a675353f0f6b07a5c739c202fa82532",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::a_row_carries_the_decision_that_stands_with_who_when_and_why",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:51c079f32e0d3ea6d1510a9f8606edd6c7ff830f34f83a8d232d3b22d4093f4a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::revoke_withdraws_the_standing_decision_and_needs_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:19559082da8c6003f5c657b26b7b84a67f000bc9814c0d2b7530c2c66f02539c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::status_lists_every_document_pending_before_any_decision",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796847087174,
+  "expires": null,
+  "frame": [
+    {
+      "address": "46c4939df8a0de5c96e7b1d2f3e23c9408a05946",
+      "hash": "sha256:8a7484e072bdb063dd1c2cfc2af5c5ac0d055149aa9ee10f83fc58495f330902",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "40"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c577-33e1-735e-b992-19f40a27438a"
+    }
+  ],
+  "id": "01a25c6f-16f4-7295-b52c-21d2e9c08dfc",
+  "kind": "decision",
+  "reason": "Reviewed for #315 and #316: the spaces the dispatch answers became one value (KnownSpaces) and a listing takes a set of endings, so the fake shelf, the fixtures of the domain and the tests that hold them changed in their types only, with every expectation unchanged; the reader of the documents now asks the one shared judgement of a front matter, and its tests, unchanged, read and refuse the same files and say the same line of a comment; the adapters of the tests list the same files and names; the review read each changed test and file these approvals pin, and none of their texts says anything the change made untrue",
+  "revision": "52ba31fa4dc3ebc49f66de0340741da1fa870288",
+  "seen": "sha256:74cbd62c2efb61fd253a32b3fa34e0d90acc8f898a188cada7cee6a3196f94d8",
+  "seen_address": "2a3e8f2a91ca356e390c87b795c795f96676177a",
+  "subject": "01a1c577-367b-725d-b911-25170a16cfd6",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796847034745,
+  "expires": null,
+  "frame": [],
+  "id": "01a25c6d-fd20-7455-9ecb-bfb1affdaba5",
+  "kind": "decision",
+  "reason": "Reviewed for #315 and #316 by a second reader against the code: the sections of a Markdown file are named by the file and the plain text of their headings, a section is its bytes as written with its sub-sections, and a closed front matter is set aside by the one judgement the reader of the documents shares; one table of the formats says each format's space, endings and whether it is read or kept for later, and a space kept for later is refused in a declaration and in a name, saying it is not read yet; each sentence of the documents is true of the code, and the tests they name show it",
+  "revision": "52ba31fa4dc3ebc49f66de0340741da1fa870288",
+  "seen": "sha256:c40ca8c65d544d962a9bf9267bf6083d19e6c0e2a73fe1e77ea7366a57e09bfa",
+  "seen_address": "3ec835b5633d980f8287e450ae6197bde3aadd34",
+  "subject": "01a25c6d-81ac-7343-b857-93f57c498f45",
+  "v": 1,
+  "verb": "approve"
+}

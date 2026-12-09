@@ -50,6 +50,12 @@ The space `py-test` has these known limits. Each has an open issue, and the [cha
 
 The space `js-test` reads a helper that a test imports through an alias of the compiler or of the runner as a package, so it does not hold the helper. Such aliases include the `paths` or `baseUrl` of `tsconfig.json`, Vitest's `resolve.alias`, and Jest's `moduleNameMapper`. An edit of such a helper leaves an approval fresh ([#308](https://github.com/ynishi/whyshelf/issues/308)). An import by a relative path holds the helper.
 
+## Parts of a file
+
+A document can also stand on one part of a file instead of the whole file. The sections of a Markdown file are named by the file and the headings that lead to them, outermost first: a section runs to the next heading of its own level or a higher one, and holds the sections under it. An edit of that section makes the document stale, and an edit elsewhere in the file does not.
+
+The other formats of data files, such as TOML, JSON, JSON lines and YAML, have a place in the table of formats, where each has its word and its endings. whyshelf does not read them yet: a declaration that names one is refused, with the reason. The reference page `whyshelf_infra::shelf::artifact::part` lists each format with an example name, and `whyshelf_infra::shelf::artifact::md_section` has the rules for the sections of a Markdown file.
+
 ## A language you need is missing
 
 Open an issue with the form *A language for tests*, from the [new issue page](https://github.com/ynishi/whyshelf/issues/new/choose) of the repository. The form asks for the language and its test runner, how a test file looks, how it loads other files, where fixtures and helpers live, and what your project does today. Until a space for your language exists, name its test files whole under `tests`, as the preceding section shows.
@@ -57,6 +63,6 @@ Open an issue with the form *A language for tests*, from the [new issue page](ht
 Two open issues ask for spaces that reach past tests:
 
 - named items of source files, such as a function or a type, in Rust (private ones too) and in other languages, read from the source without a build ([#251](https://github.com/ynishi/whyshelf/issues/251));
-- named parts of data files, such as a key or a table, not the whole file ([#298](https://github.com/ynishi/whyshelf/issues/298)).
+- named parts of the other data files, such as a key or a table, not the whole file ([#298](https://github.com/ynishi/whyshelf/issues/298)).
 
 The [roadmap](../roadmap) says where they stand.

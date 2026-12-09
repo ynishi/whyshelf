@@ -1,0 +1,114 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "8cbff9ea4b98db268139cf2a29ea6b66011f5015",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:dfa9e00a87e08146b144962cada1a3df4d91b6cdd11e8eaaf30e79d29318f8f5",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "0eae4cfd470b3659a65252a5eb8e2c08e6980e0a",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:247a4ba05122be87ef18eee603fdfeaea1a81fd10f1fcc7c4fc8e2f49dda158e",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test/tree.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796847087174,
+  "expires": null,
+  "frame": [
+    {
+      "address": "e2aa5dcc889a0d802b86e0c68f10c1353650400e",
+      "hash": "sha256:18c234411f3f68f3a86a871154fbbb4b9a89ddf47015feb6f60c165cf19a6b92",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "64"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1cad2-37e9-76e8-8c16-174a6c7ee1f5"
+    },
+    {
+      "address": "22cf31cf6ad2dfe09e7852e88de39e94847a1736",
+      "hash": "sha256:7d8ec16283bc496a8adf866ed879d2f202bf76f08f27e77214a41b6b9dd0e14e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "90"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f9c4-5e21-7a3b-9d47-6c1e2b8f0a55"
+    },
+    {
+      "address": "5a921453918db1d274cb37adaca7a5aee05bc029",
+      "hash": "sha256:0d3f2ee58f776560099f6108e1dd05cc0eff1146fedf7c8636850c1e2ae884fb",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "125"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a23d1b-9e24-7293-b594-aa09c580925f"
+    },
+    {
+      "address": "9e75d933d8aef39c3e0f0897caa50f0248d87c0f",
+      "hash": "sha256:67e2cd1334dfed31df5e6c1092d25f0cf0d5b3d481847282ad622f447a8be1e2",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "124"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24df6-c661-7c24-9e51-4a7f2d0b3c12"
+    }
+  ],
+  "id": "01a25c6f-aa71-74a3-a449-20dcc1f3f21b",
+  "kind": "decision",
+  "reason": "Reviewed for #315 and #316: the spaces the dispatch answers became one value (KnownSpaces) and a listing takes a set of endings, so the fake shelf, the fixtures of the domain and the tests that hold them changed in their types only, with every expectation unchanged; the reader of the documents now asks the one shared judgement of a front matter, and its tests, unchanged, read and refuse the same files and say the same line of a comment; the adapters of the tests list the same files and names; the review read each changed test and file these approvals pin, and none of their texts says anything the change made untrue",
+  "revision": "52ba31fa4dc3ebc49f66de0340741da1fa870288",
+  "seen": "sha256:dc46fc79a38072f5caa4f4a42b07cae464415f46ee80cbf6d396049e085a2f11",
+  "seen_address": "5db1e0b61629fa6770e87b581638fdc80203f296",
+  "subject": "01a1f9c4-5e22-7c18-a6d3-2f9b4e7c1d08",
+  "v": 1,
+  "verb": "approve"
+}

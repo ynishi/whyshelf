@@ -31,7 +31,7 @@ use std::fmt;
 
 use crate::domain::nonempty::NonEmptyVec;
 
-use super::super::artifact::{Comparison, Space};
+use super::super::artifact::{Comparison, KnownSpaces, Space, SpaceStanding};
 use super::{
     ArtifactPropagation, BookSchemaDecl, Cardinality, CompareDecl, CoverDecl, DecideDecl,
     LinkEntryDecl, LinkTargetDecl, NamePlace, NameProblem, PresetName, Propagation, SchemaProblem,
@@ -352,7 +352,7 @@ impl Expanded {
 pub fn expand(
     decl: ShelfDecl,
     builtins: &BuiltinPresets,
-    spaces: &BTreeSet<Space>,
+    spaces: &KnownSpaces,
 ) -> Result<Expanded, NonEmptyVec<SchemaProblem>> {
     let (expanded, problems) = expand_all(decl, builtins, spaces);
     match NonEmptyVec::from_vec(problems) {
@@ -366,7 +366,7 @@ pub fn expand(
 pub(super) fn expand_all(
     decl: ShelfDecl,
     builtins: &BuiltinPresets,
-    spaces: &BTreeSet<Space>,
+    spaces: &KnownSpaces,
 ) -> (Expanded, Vec<SchemaProblem>) {
     let mut problems = Vec::new();
     let mut presets = Presets::read(&decl.presets, builtins, spaces, &mut problems);
@@ -539,7 +539,7 @@ struct Presets<'a> {
     broken: BTreeSet<&'a str>,
     builtins: &'a BuiltinPresets,
     /// The spaces offered, which a preset's `space` is checked against.
-    spaces: &'a BTreeSet<Space>,
+    spaces: &'a KnownSpaces,
     /// The presets resolved so far: their values, or none when they failed.
     done: BTreeMap<String, Option<PresetValues>>,
 }
@@ -551,7 +551,7 @@ impl<'a> Presets<'a> {
     fn read(
         decls: &'a [PresetDecl],
         builtins: &'a BuiltinPresets,
-        spaces: &'a BTreeSet<Space>,
+        spaces: &'a KnownSpaces,
         problems: &mut Vec<SchemaProblem>,
     ) -> Self {
         let mut presets = Self {
@@ -716,12 +716,21 @@ impl<'a> Presets<'a> {
         let before = problems.len();
         if let Some(written) = decl.values.space.as_deref() {
             match Space::new(written) {
-                Ok(space) if self.spaces.contains(&space) => {}
-                Ok(space) => problems.push(SchemaProblem::PresetUnknownSpace {
-                    preset: decl.name.clone(),
-                    space,
-                    offered: offered(self.spaces),
-                }),
+                Ok(space) => match self.spaces.standing(&space) {
+                    SpaceStanding::Offered => {}
+                    SpaceStanding::Reserved { held_for } => {
+                        problems.push(SchemaProblem::PresetReservedSpace {
+                            preset: decl.name.clone(),
+                            space,
+                            held_for: held_for.clone(),
+                        });
+                    }
+                    SpaceStanding::Unknown => problems.push(SchemaProblem::PresetUnknownSpace {
+                        preset: decl.name.clone(),
+                        space,
+                        offered: offered(self.spaces),
+                    }),
+                },
                 Err(why) => problems.push(SchemaProblem::PresetBadSpace {
                     preset: decl.name.clone(),
                     why,

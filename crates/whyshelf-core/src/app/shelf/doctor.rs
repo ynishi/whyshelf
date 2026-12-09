@@ -70,7 +70,7 @@ impl<P: ShelfRead> ShelfApp<P> {
         let gone = pinned.gone(&readings.answer);
 
         let artifacts = self.ports.artifacts();
-        let files = ListingAsks::of(&loaded.shelf, &artifacts.spaces());
+        let files = ListingAsks::of(&loaded.shelf, artifacts.spaces().offered());
         let mut listed = FileListings::new();
         for space in files.spaces() {
             for (file, selection) in files.files() {

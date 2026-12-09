@@ -496,7 +496,7 @@ fn the_files_asked_are_those_a_depends_link_to_the_files_names_put_to_every_othe
         vec![spec(1, &["t.rs"], &["x"]), spec(2, &["t.rs", "u.rs"], &[])],
         b"one",
     );
-    let asks = ListingAsks::of(&shelf, &spaces());
+    let asks = ListingAsks::of(&shelf, spaces().offered());
     let files: Vec<(&ArtifactKey, &Selection)> = asks.files().collect();
     assert_eq!(
         files.iter().map(|(f, _)| (*f).clone()).collect::<Vec<_>>(),

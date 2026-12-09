@@ -1,0 +1,233 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:40eb6959a16c7e95e7d9c731386b9af5d2ab8455c64990eb993eee19c2071e21",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::get_finds_a_document_by_its_key_and_says_what_is_not_there",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8266ae5b060af0468a9314303c1bcd6a00acc35938ece00411241e5333299e4a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::get_of_a_book_nobody_declared_is_an_unknown_book",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:36f6ed62f7692afd3f498ce40ad4f67d8711530e98682d6322e7b5af1852068e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::get_of_a_short_id_two_documents_end_with_is_ambiguous",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:aeb2c12da0ebd564abc38f1f68deefe37fbb808c49961067ce90b5411ddc7677",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/id.rs::tests::a_short_id_has_a_length_and_an_alphabet",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ddda387a716e5a1ef1a1cbf614952a82c37a26099dc4250cd2ad7ba94d33ed55",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/id.rs::tests::a_short_id_is_the_end_of_an_identifier_and_not_its_start",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f7bdc8d0fb5de92757f9219871cde5b8b4a8604f82a83a30df734d258d695514",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/lookup/tests.rs::a_bare_key_no_book_accepts_is_not_a_key_of_any_book",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7ebdc0bc9c398bb822bc46dbef1331a0bc0d7e873756785bbfdcb3965079e2d2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/lookup/tests.rs::a_book_that_is_no_name_is_refused_at_the_reading",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cb3f3116d11e3de00fbdc64b0f7b10ca2b575a269422d08708ac766fec76b81d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/lookup/tests.rs::a_book_the_schema_does_not_declare_is_an_unknown_book_not_a_missing_key",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d6d6d56af4237753a2971450455635db72dc14df2817364bbf11cd8109f49164",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/lookup/tests.rs::a_document_whose_file_is_gone_is_still_named_by_the_ledger",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1f46a17faa5cf0d935c2f13aca47984312998bf4a722abf045b4f157494265a2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/lookup/tests.rs::a_key_is_found_with_or_without_its_book",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9db9304fa68e4aead9201c29ebf0180f3abf5a4a8c02482529931457989757a8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/lookup/tests.rs::a_key_the_books_grammar_refuses_is_not_a_key_of_the_book",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0c93704080eee01f7d4dd88cdc19211dfedd2466552221e313caf69581157828",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/lookup/tests.rs::a_key_with_a_space_a_colon_or_nothing_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a8a6730e230e652f1c16110cd4e1371de7127b2e112bdb7f2eceac7e954a70d1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/lookup/tests.rs::a_reference_is_read_into_one_of_four_shapes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c1e086b9f1240948ae04e2d77e0ecd4b23f10da9c5d59101083c4b6f982f6769",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/lookup/tests.rs::a_reference_written_out_reads_back_the_same",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d155b7d790c5834877b1aa9e236f5af1215a4055b044a10c6022023a93d8a8ba",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/lookup/tests.rs::a_short_id_that_two_identities_end_with_is_listed_not_chosen",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6fc5fc293e3bdc9aaec2bebd6e6a7bd39dce142e8c25ab4c706fa3504f256950",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/lookup/tests.rs::a_well_formed_key_nothing_carries_is_missing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4769957ec28dd47d73211845c64118308b2d0ac39358ea297505ea5a2ea2f5e3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/lookup/tests.rs::an_empty_text_is_no_reference",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d20a2ef5a693f1b7faa8d71d0d5f1800a0adf685739df0730942132fd427b4e7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/lookup/tests.rs::an_identity_and_a_short_id_name_a_document",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796847087174,
+  "expires": null,
+  "frame": [
+    {
+      "address": "014b7fd938d651a0e82777b8b292528cd330d466",
+      "hash": "sha256:94dfb3915b3d8e52fde888846d2d6fcb958a36557c2eaa6b11a42c81a8cc53de",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "17"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c4ba-13c1-71ff-8447-3222d6d270df"
+    }
+  ],
+  "id": "01a25c6e-fbf2-751e-9c8d-41b404f6b008",
+  "kind": "decision",
+  "reason": "Reviewed for #315 and #316: the spaces the dispatch answers became one value (KnownSpaces) and a listing takes a set of endings, so the fake shelf, the fixtures of the domain and the tests that hold them changed in their types only, with every expectation unchanged; the reader of the documents now asks the one shared judgement of a front matter, and its tests, unchanged, read and refuse the same files and say the same line of a comment; the adapters of the tests list the same files and names; the review read each changed test and file these approvals pin, and none of their texts says anything the change made untrue",
+  "revision": "52ba31fa4dc3ebc49f66de0340741da1fa870288",
+  "seen": "sha256:25410e1ba74de9982abe267a694c619362aad97d5901900a292f429849b32197",
+  "seen_address": "d33bee8d6836e997fd2d003cdedf39ccf3f80a9d",
+  "subject": "01a1c4ba-1878-7520-ab7b-54358c7ed69e",
+  "v": 1,
+  "verb": "approve"
+}

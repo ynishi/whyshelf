@@ -682,7 +682,8 @@ use super::super::state::ProjectTree;
 use super::super::state::StateError;
 use super::super::state::files::FileStates;
 use super::Spelled;
-use super::file::{self, Bounded, FileSelection, Lister};
+use super::file::{self, Bounded, FileSelection, Item, Lister};
+use super::part::Endings;
 use super::test_listing::{
     FileTests, ListedTest, Never, ReadFault, Step, TestsOfText, WalkBounds, list_tests, said,
 };
@@ -1463,7 +1464,7 @@ impl RustTestSpace {
             &self.state,
             side,
             selection,
-            ".rs",
+            Endings::one(".rs"),
             &RustTexts,
         )
         .await
@@ -1575,6 +1576,10 @@ impl TestsOfText for RustTexts {
 
     fn walk_bounds(&self) -> WalkBounds {
         WalkBounds::NONE
+    }
+
+    fn item(&self) -> Item {
+        Item::Tests
     }
 }
 

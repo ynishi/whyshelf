@@ -1,0 +1,147 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:82b4332f390700059a0503608b41f3003e15033aa3ddb67905c7ed9658b9a069",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/doc_lists.rs::the_lists_of_spaces_and_presets_in_the_docs_are_generated_from_the_registry",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:51e4622a18110c8fad1eeb0b4506e32110efbf570f7a25844e9f265f08d44bfb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/doc_lists.rs::the_spaces_the_prose_names_are_the_registered_ones",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "77ac74ec3cbd21eefe2c81d14249907b9746091c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:9d023ab1bddbea08b90c66881d224d6d58e9b7ad30e56a2333062ea21d90234f",
+      "link": "tests",
+      "name": "arch-lint.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "98c0ebb885cda511704aab1064945d83647a99b0",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:ce66a46a94c7d4569898dd4d8c67150d7d1fa2c451dcc8ceee6821ff4d912fa6",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/app/shelf/dispatch.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "e6fab0d26ae95daf85195a93a58bd2fa8f46d03e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6a6b93763ff2d9365c884a4215016e44862bf4988af1cee7aa10e61ed5db1965",
+      "link": "tests",
+      "name": "crates/whyshelf-core/tests/architecture.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "8f7c8c3f98deeebdfb20e1423ad6cd598c86479f",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5460cac0ae33d08fc4c1c6bad626210f732fe9f256d07f4caa97fb51d8374914",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/registry.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796847087174,
+  "expires": null,
+  "frame": [
+    {
+      "address": "6aea36cbd0131a74221f2c622e163883e510ce8b",
+      "hash": "sha256:b0841e8db9e215edaa422b41edca5eba7a4e16b0b5f8d41be135d8b990bd097c",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "84"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f3c4-16db-7158-a8f3-5fb875ef9cb6"
+    },
+    {
+      "address": "4a0eee9736f3aa2e091eff98eee22ecb509d9409",
+      "hash": "sha256:3005006e18997f519c125ea6a61a6889e15b2ec50afe75176be736a24329d282",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "86"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f44e-7ea5-700b-90ca-49a9faa991ca"
+    },
+    {
+      "address": "4fa926beff24e050f0d5e31301f6412b283a20ec",
+      "hash": "sha256:2f520a98f3505e617beafc299267bb7abba5e10c11a4dbb4591da994119275c4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "129"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e13-7a04-9c04-4c5d6e7f8a04"
+    }
+  ],
+  "id": "01a25c6f-96e5-743a-afe5-cd86cda085da",
+  "kind": "decision",
+  "reason": "Reviewed for #315 and #316: the spaces the dispatch answers became one value (KnownSpaces) and a listing takes a set of endings, so the fake shelf, the fixtures of the domain and the tests that hold them changed in their types only, with every expectation unchanged; the reader of the documents now asks the one shared judgement of a front matter, and its tests, unchanged, read and refuse the same files and say the same line of a comment; the adapters of the tests list the same files and names; the review read each changed test and file these approvals pin, and none of their texts says anything the change made untrue",
+  "revision": "52ba31fa4dc3ebc49f66de0340741da1fa870288",
+  "seen": "sha256:a0fd7cc6a7356e69a549e3da6e0d2b786b58358c39d3d7616167c4e7f0528abd",
+  "seen_address": "44a7a5e4b7a317561cc120ed9b17ef45cd370d9d",
+  "subject": "01a1f44e-ba3e-7339-a475-d1d5a9a24315",
+  "v": 1,
+  "verb": "approve"
+}

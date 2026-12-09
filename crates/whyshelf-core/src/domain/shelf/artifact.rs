@@ -15,6 +15,7 @@
 //! | value | what it is | who makes it |
 //! |---|---|---|
 //! | [`Space`] | the name of a space of names | a book's declaration of a link, checked against the spaces the adapters offer |
+//! | [`KnownSpaces`], [`SpaceStanding`] | the spaces the adapters offer and the spaces kept for later (each with what it is kept for), and where one space stands among them: offered, kept, or neither | the adapters, through [`ArtifactSource::spaces`](crate::app::shelf::ArtifactSource::spaces) |
 //! | [`ArtifactName`] | a name in a space, as a link writes it; opaque | the build, from the text written (rule A1) |
 //! | [`ArtifactReading`] | the adapter's answer for one name: there (a hash per comparison asked, an address?), absent, cannot tell now (why), or not a name of the space (why) | the adapter, through [`ArtifactReading::of_bytes`] and its siblings |
 //! | [`Artifact`] | a space, a name, and whether the thing is there now with which [`ArtifactHash`], absent, or unknown | the build of a shelf, from an [`ArtifactReading`] |
@@ -67,7 +68,8 @@ use super::schema::{Words, find_word};
 /// A space is only a name to the domain: what its names are, and what each comes to,
 /// is its adapter's. A declaration names the space of each link to artifacts, and
 /// [`Schema::validate`](super::schema::Schema::validate) refuses one that no adapter
-/// offers; there is no space a link has when it names none.
+/// offers and one that is kept for later ([`KnownSpaces`]); there is no space a link
+/// has when it names none.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Space(String);
 
@@ -110,6 +112,80 @@ impl fmt::Display for Space {
 pub struct SpaceProblem {
     /// What was written.
     pub found: String,
+}
+
+/// The spaces the adapters answer for: those they offer, and those kept for later,
+/// which nothing reads yet, each with what it is kept for. A space is never both.
+///
+/// It is the one value that says which spaces a declaration may name
+/// ([`KnownSpaces::standing`] decides, once, whether a space is offered, kept for
+/// later or neither), so that a space kept for later is refused by a word of its own
+/// and is never taken for one that does not exist.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct KnownSpaces {
+    offered: BTreeSet<Space>,
+    reserved: BTreeMap<Space, NonBlank>,
+}
+
+/// Where a space stands among [`KnownSpaces`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SpaceStanding<'k> {
+    /// An adapter offers it.
+    Offered,
+    /// It is kept for later: nothing reads it yet.
+    Reserved {
+        /// What it is kept for.
+        held_for: &'k NonBlank,
+    },
+    /// It is neither offered nor kept.
+    Unknown,
+}
+
+impl KnownSpaces {
+    /// The spaces `offered`, and those `reserved` with what each is kept for; the
+    /// first space that is both is the error.
+    pub fn new(
+        offered: BTreeSet<Space>,
+        reserved: BTreeMap<Space, NonBlank>,
+    ) -> Result<Self, Space> {
+        match reserved.keys().find(|space| offered.contains(*space)) {
+            Some(both) => Err(both.clone()),
+            None => Ok(Self { offered, reserved }),
+        }
+    }
+
+    /// The spaces an adapter offers.
+    pub fn offered(&self) -> &BTreeSet<Space> {
+        &self.offered
+    }
+
+    /// The spaces kept for later, each with what it is kept for, in the order of the
+    /// spaces.
+    pub fn reserved(&self) -> std::collections::btree_map::Iter<'_, Space, NonBlank> {
+        self.reserved.iter()
+    }
+
+    /// Where `space` stands: offered, kept for later (with what for), or neither. The
+    /// one place the question is answered.
+    pub fn standing(&self, space: &Space) -> SpaceStanding<'_> {
+        if self.offered.contains(space) {
+            SpaceStanding::Offered
+        } else if let Some(held_for) = self.reserved.get(space) {
+            SpaceStanding::Reserved { held_for }
+        } else {
+            SpaceStanding::Unknown
+        }
+    }
+}
+
+impl From<BTreeSet<Space>> for KnownSpaces {
+    /// The spaces `offered`, and none kept for later.
+    fn from(offered: BTreeSet<Space>) -> Self {
+        Self {
+            offered,
+            reserved: BTreeMap::new(),
+        }
+    }
 }
 
 /// A name in a space, as a link to artifacts writes it.

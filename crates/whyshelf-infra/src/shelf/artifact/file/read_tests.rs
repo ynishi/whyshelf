@@ -260,7 +260,7 @@ fn a_listing_is_all_when_nothing_kept_it_from_being_so_and_says_every_cause_in_o
     // Tests whose name cannot be written are tests, not files or paths.
     let tests = said(vec![Cause::Unnameable {
         count: count(3),
-        of: Unit::Tests,
+        of: Unit::Items(Item::Tests),
     }]);
     assert_eq!(
         tests,
@@ -269,6 +269,19 @@ fn a_listing_is_all_when_nothing_kept_it_from_being_so_and_says_every_cause_in_o
     assert!(
         !tests.contains("file") && !tests.contains("path"),
         "{tests}"
+    );
+    // Sections whose heading cannot be written are sections, not tests, files or paths.
+    let sections = said(vec![Cause::Unnameable {
+        count: count(2),
+        of: Unit::Items(Item::Sections),
+    }]);
+    assert_eq!(
+        sections,
+        "2 section(s) whose heading cannot be written as a name of the space"
+    );
+    assert!(
+        !sections.contains("test") && !sections.contains("file") && !sections.contains("path"),
+        "{sections}"
     );
 }
 

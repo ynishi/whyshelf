@@ -899,7 +899,7 @@ mod tests {
     use whyshelf_core::app::shelf::{
         BookSchemaSource, Creation, DeclarationText, DeclarationWrite, Side,
     };
-    use whyshelf_core::domain::shelf::artifact::Space;
+    use whyshelf_core::domain::shelf::artifact::{KnownSpaces, Space};
     use whyshelf_core::domain::shelf::schema::{
         Approvals, Cardinality, Propagation, Schema, SchemaProblem, WordAt, WordOf,
     };
@@ -1035,7 +1035,12 @@ means = "informs"
         decls: ShelfDecl,
     ) -> Result<Schema, whyshelf_core::domain::nonempty::NonEmptyVec<SchemaProblem>> {
         let builtins = crate::shelf::artifact::file::presets();
-        Schema::declared(decls, &builtins, &spaces(), &Default::default())
+        Schema::declared(
+            decls,
+            &builtins,
+            &KnownSpaces::from(spaces()),
+            &Default::default(),
+        )
     }
 
     #[test]
@@ -1586,7 +1591,13 @@ means = "informs"
         builtins.extend(crate::shelf::artifact::rust_test::presets());
         let mut offered = spaces();
         offered.insert(Space::new(crate::shelf::artifact::rust_test::RUST_TEST_SPACE).unwrap());
-        let schema = Schema::declared(decls, &builtins, &offered, &Default::default()).unwrap();
+        let schema = Schema::declared(
+            decls,
+            &builtins,
+            &KnownSpaces::from(offered),
+            &Default::default(),
+        )
+        .unwrap();
         assert_eq!(schema.books().len(), 4);
     }
 

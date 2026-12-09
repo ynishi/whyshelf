@@ -1,0 +1,119 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "c1af7018c0e0eeb94a94ebf589768cbc44981d57",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:33490a5cf302a2c5ee5e6b7081bcf6972fb9ab1213aa5fdec8d5fce742254710",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/conformance.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "7c26da35905341104243bf27f8a5f61449186f0c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:42bf691a5e9ac427776fcbc6c47c86dc62074a4f395ffa979f3d8be691f1c56e",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/file/read_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "a70d1b32b83d0405eb0e594b44149eba9c9e1d35",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:28e38a8179121ad239678796274386eb810032cfbb5b05ec769ed1d31dd13d6f",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/mod.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "8cbff9ea4b98db268139cf2a29ea6b66011f5015",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:dfa9e00a87e08146b144962cada1a3df4d91b6cdd11e8eaaf30e79d29318f8f5",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "7006209b313d992b32819cf820b380083c67199d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:46551d6600b5e918473d52a792de8821b3ea615102d159c204469aebda00de21",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/test_listing.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "7c9d23299ee5492187f2a75a83ba7f25a5a79d77",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:c8caeba0d5a9b117badae4a17e020f4998039e233f9fa407bb66b9b8d642c4b7",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/test_listing_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796847087174,
+  "expires": null,
+  "frame": [
+    {
+      "address": "7a3b950dcc3a37c6815c7c98cc9b47df3de52f12",
+      "hash": "sha256:be248ac81224a5e44d578bdbb89c109c0c2956d12fc052d917dd4076c7e8c11d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "111"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a20e06-b79e-7071-b438-62a7fe44a70c"
+    }
+  ],
+  "id": "01a25c6f-ddb9-750e-a8bd-c62e6d31c0d4",
+  "kind": "decision",
+  "reason": "Reviewed for #315 and #316: the spaces the dispatch answers became one value (KnownSpaces) and a listing takes a set of endings, so the fake shelf, the fixtures of the domain and the tests that hold them changed in their types only, with every expectation unchanged; the reader of the documents now asks the one shared judgement of a front matter, and its tests, unchanged, read and refuse the same files and say the same line of a comment; the adapters of the tests list the same files and names; the review read each changed test and file these approvals pin, and none of their texts says anything the change made untrue",
+  "revision": "52ba31fa4dc3ebc49f66de0340741da1fa870288",
+  "seen": "sha256:bd963518f55d2430d8391226123e578026738ef56d62b9996ad63cdd30c04c80",
+  "seen_address": "0170661df200e38e241c622d21d75bd67b04c7ff",
+  "subject": "01a20e06-b79e-7071-b438-62a87fc86be8",
+  "v": 1,
+  "verb": "approve"
+}

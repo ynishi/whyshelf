@@ -223,7 +223,7 @@ pub use approve_chosen::{
 };
 pub use attribution::AttributionAsk;
 pub use cover::CoverLinkAsk;
-pub use dispatch::{DispatchError, SpaceRegistry, Spaces};
+pub use dispatch::{DispatchError, ReservedText, SpaceRegistry, Spaces};
 pub use error::{
     ErrorClass, Interpreter, NewerInterpretation, Obstacle, PersistProblem, ShelfError,
 };

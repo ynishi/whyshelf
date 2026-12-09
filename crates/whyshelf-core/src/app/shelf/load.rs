@@ -194,6 +194,8 @@ pub(super) fn declared_schema<A: ArtifactSource>(
     artifacts: &A,
 ) -> Result<Result<Schema, NonEmptyVec<SchemaProblem>>, ShelfError> {
     let (presets, spaces) = (artifacts.presets(), artifacts.spaces());
+    // `spaces` holds the spaces kept for later too: a link to one is refused by the
+    // check of the declaration, and no selection of it is asked.
     let mut checks = SelectionChecks::new();
     for (space, selection) in Schema::selection_asks(&decl, &spaces, &presets) {
         let check = artifacts

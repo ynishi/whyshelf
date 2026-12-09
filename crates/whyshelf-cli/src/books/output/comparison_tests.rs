@@ -8,7 +8,7 @@ use whyshelf_core::domain::actor::{Actor, Attribution};
 use whyshelf_core::domain::id::{DocId, EntityId};
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::shelf::artifact::{
-    ArtifactAsks, ArtifactReading, ArtifactReadings, Listings, Space,
+    ArtifactAsks, ArtifactReading, ArtifactReadings, KnownSpaces, Listings, Space,
 };
 use whyshelf_core::domain::shelf::build::{DocReading, RangeReading, RawValue, Shelf};
 use whyshelf_core::domain::shelf::freshness::assess;
@@ -73,7 +73,7 @@ fn schema(compare: Option<CompareDecl>) -> Schema {
                 cover: None,
             }],
         }],
-        &BTreeSet::from([Space::new("file").unwrap()]),
+        &KnownSpaces::from(BTreeSet::from([Space::new("file").unwrap()])),
     )
     .unwrap()
 }

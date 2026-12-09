@@ -257,7 +257,7 @@ use super::super::state::{ProjectTree, StateError};
 #[cfg(test)]
 pub(super) use read::OUTSIDE;
 pub(super) use read::{
-    Bounded, Cause, Lister, Placed, Take, Taken, Unit, listing, placed_within, read_within,
+    Bounded, Cause, Item, Lister, Placed, Take, Taken, Unit, listing, placed_within, read_within,
     refused_listing,
 };
 
@@ -1169,6 +1169,7 @@ mod tests {
 
     #[test]
     fn the_preset_code_expands_a_link_to_files_pinned_by_their_being_there() {
+        use whyshelf_core::domain::shelf::artifact::KnownSpaces;
         use whyshelf_core::domain::shelf::schema::Schema;
         let space = Space::new(FILE_SPACE).unwrap();
         let decls = super::super::super::books::parse(
@@ -1179,7 +1180,7 @@ mod tests {
         let schema = Schema::declared(
             decls,
             &presets(),
-            &BTreeSet::from([space]),
+            &KnownSpaces::from(BTreeSet::from([space])),
             &Default::default(),
         )
         .unwrap();

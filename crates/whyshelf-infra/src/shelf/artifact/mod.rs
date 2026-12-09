@@ -24,6 +24,10 @@
 //! | `js-test` | [`js_test::JsTestSpace`] | JavaScript and TypeScript tests by their file and titles (`<file>.ts::<describe>::<test>`), lexed from the source | cannot suggest | the parts of a file's path, or a file and the first titles of a path in it, titles with their escapes ([`js_test`](mod@js_test#prefixes-of-the-names)) |
 //! | `py-test` | [`py_test::PyTestSpace`] | Python tests by their file, classes and function (`<file>.py::<Class>::<function>`), lexed from the source | cannot suggest | the parts of a file's path, or a file and the first segments of a path in it ([`py_test`](mod@py_test#prefixes-of-the-names)) |
 //!
+//! The spaces that name the parts of a file by the file and a path in it (their words
+//! and the endings of their files) are in the generated list of the page of
+//! [`part`], and are not written here.
+//!
 //! The spaces and the presets each offers, as the one list of the adapters
 //! ([`Registry::of_tree`]) gives them. This table is generated: the test
 //! `crates/whyshelf/tests/doc_lists.rs` compares it with the registry, and rewrites it
@@ -36,6 +40,7 @@
 //! |---|---|
 //! | `file` | `code`: `space = "file"`, `compare = "presence"`, `means = "depends"`; `file`: `space = "file"`, `compare = "bytes"`, `means = "depends"` |
 //! | `js-test` | `js-test`: `space = "js-test"`, `compare = "bytes"`, `means = "depends"` |
+//! | `md-section` | `md-section`: `space = "md-section"`, `compare = "bytes"`, `means = "depends"` |
 //! | `py-test` | `py-test`: `space = "py-test"`, `compare = "bytes"`, `means = "depends"` |
 //! | `rust-item` | `rustdoc`: `space = "rust-item"`, `compare = "presence"`, `means = "depends"`; `rustdoc-promise`: `space = "rust-item"`, `compare = "lines"`, `means = "depends"` |
 //! | `rust-test` | `test`: `space = "rust-test"`, `compare = "bytes"`, `means = "depends"` |
@@ -129,7 +134,9 @@
 
 pub mod file;
 pub mod js_test;
+pub mod md_section;
 mod names;
+pub mod part;
 pub mod py_test;
 mod registry;
 pub mod rust_item;
