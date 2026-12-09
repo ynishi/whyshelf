@@ -419,16 +419,12 @@ fn read_links(
                         continue;
                     }
                 };
-                let propagation = match entry.propagation {
-                    Propagation::Depends => ArtifactPropagation::Depends,
-                    Propagation::Informs => ArtifactPropagation::Informs,
-                    Propagation::Replaces => {
-                        problems.push(SchemaProblem::ArtifactReplaces {
-                            book: book.to_owned(),
-                            link: name,
-                        });
-                        continue;
-                    }
+                let Some(propagation) = ArtifactPropagation::of(entry.propagation) else {
+                    problems.push(SchemaProblem::ArtifactReplaces {
+                        book: book.to_owned(),
+                        link: name,
+                    });
+                    continue;
                 };
                 let link = ArtifactLinkKind {
                     space,

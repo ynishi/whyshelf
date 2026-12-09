@@ -24,6 +24,11 @@ Run these from the root of the repository.
 
 `just site-build <base_url>` builds for another address. The deploy uses this.
 
+## What the site reads from outside `site/`
+
+- The ways past the gate: the data in `crates/whyshelf-cli/tests/gate/data`, made by a test.
+- The page of the file formats (`content/docs/file-formats.md`): the files in `schemas/` at the root of the repository, which `hugo.yaml` mounts at `assets/schemas`. The shortcodes `file-schema` and `file-example` show them, and the build fails when a file is missing. A test makes `declaration.json`, `record.json` and `sample/front-matter.json` from `whyshelf schema`; run it with `WHYSHELF_BLESS_DOC_LISTS=1` to write them again. The examples in `schemas/examples/` are written by hand, and a test holds each to its schema.
+
 ## Publishing
 
 Publishing is a person's decision. The workflow `pages.yml` runs only when someone starts it by hand, and only on `main`.

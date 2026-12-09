@@ -1,0 +1,101 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:e269c3ee7a4a6c1f6184a87c28388f6dd8f726a5aad697c84c1779fb32baf6e4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/empty_values.rs::fmt_keeps_an_entry_with_no_value_that_the_build_tells_a_problem_for",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:71e5231813b7d47074001f893a9bbe87c69493dbdaa90925212d70522c5420d1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/empty_values.rs::fmt_leaves_out_a_field_with_no_value_and_the_approval_still_holds",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:85aa13461fa0b6ff051b25a6956539876e92763b168e212d66070236464255e7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/empty_values.rs::fmt_leaves_out_what_the_build_reads_as_not_written_and_check_lists_the_file_until_then",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:80f2bf846c01c2e64eed091b2fbb4ccbb67667bea73d2938b6a2500cfad2e610",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/status_filters.rs::a_question_no_document_could_pass_is_exit_2_and_changes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:27c213c59b7702bffc900da527b7b59f413ca933bd9445c8f176d8713de7ed16",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/status_filters.rs::a_where_with_no_value_stays_a_request_error_and_without_is_the_way_to_ask",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:35f7e510bf3d902c6fab06e70fde2627ca9a39e3831880c377173cc025d48a1c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/status_filters.rs::without_answers_the_documents_that_hold_no_value_and_the_filters_say_it",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796823965164,
+  "expires": null,
+  "frame": [
+    {
+      "address": "8a417f9aeb881a0f28fe99b100dcfbe46f345e4b",
+      "hash": "sha256:afeb8ba63fbd85982166f075a580c4164d76f1f8a11b963b469acd3cda4dc1f6",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "77"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1e9bf-f4ea-76e3-8c9e-25d40627ad8e"
+    }
+  ],
+  "id": "01a25b0e-ff93-72f2-8783-bde11e124807",
+  "kind": "decision",
+  "reason": "Reviewed for #273: the change adds the shapes of the files and the command that answers them, reads one more command in the helper of the command-line tests, and moves what an artifact link means to one judgement; the behaviour the approved documents state is kept, the review read each changed file and test these approvals pin; DEC-73 and V-83 take in the meanings a link to artifacts can have, with the one judgement of them and its tests, DEC-144 points to the page of the file formats, DEC-147 and V-200 now serve REQ-60, and the tests of the workspace pass",
+  "revision": "a30bfb30f39ee90f9b31cd6f65c5ae82726e99c0",
+  "seen": "sha256:bd13c9b62292194e6b5bfd18c7b87b3df81314fd80cfc699a0f9c381b0033cbb",
+  "seen_address": "d012b95e159d567edcea55499289c236896185e1",
+  "subject": "01a1e9c0-1efe-7398-be72-cd5fd3d27753",
+  "v": 1,
+  "verb": "approve"
+}

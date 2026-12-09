@@ -1,0 +1,101 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:4ce421d295fc1d4b8c1cb8902eddeaf9ab9bcbc58b64a02cab4431118a9aeebe",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/gate_ignored.rs::a_project_whose_gitignore_holds_whyshelf_fails_check_naming_path_and_rule_and_passes_once_the_rule_is_gone",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:341e091d292957c5fcd5ee3b03d9cc82759f895307b01675798723d8915b02b8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/gate_ignored.rs::a_whyshelf_dir_linked_out_of_the_project_fails_check_with_beyond_link_and_one_linked_inside_passes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:25b8960fa98a5e5b7a4b4fa350f27ecc77b38b6e4d38c6d70bd2203684ac7d76",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/gate_ignored.rs::in_a_repository_git_cannot_read_judge_check_and_init_fail_the_run_and_write_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:388a3f396981b431916589be3b11a5659d469d840a71e621fa120f2ccac75eef",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/gate_ignored.rs::init_in_a_repository_that_ignores_whyshelf_warns_and_answers_what_to_commit",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a514620e823aee821a35e8ce7231604ae40411f6e887c48c6cb85b04c267c7d5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/gate_ignored.rs::only_the_ledger_ignored_fails_check_with_the_ledger_alone",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bff49bd62061a6836724a168075abc61caf9b0f8fc5c73f199ec8beeb680d586",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/gate_ignored.rs::outside_git_check_passes_and_says_not_a_repository",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796823965164,
+  "expires": null,
+  "frame": [
+    {
+      "address": "058dfbcf84f292ad3d575c443be4eddc34d0aae0",
+      "hash": "sha256:dd7f31d7d841dc98eaefb33a042bb8c1eeaac656d5b88c3719c7a82a2e36dda6",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "132"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2f248-0000-7000-8000-000000000132"
+    }
+  ],
+  "id": "01a25b0f-c4b1-75c9-bd33-dc53900945ae",
+  "kind": "decision",
+  "reason": "Reviewed for #273: the change adds the shapes of the files and the command that answers them, reads one more command in the helper of the command-line tests, and moves what an artifact link means to one judgement; the behaviour the approved documents state is kept, the review read each changed file and test these approvals pin; DEC-73 and V-83 take in the meanings a link to artifacts can have, with the one judgement of them and its tests, DEC-144 points to the page of the file formats, DEC-147 and V-200 now serve REQ-60, and the tests of the workspace pass",
+  "revision": "a30bfb30f39ee90f9b31cd6f65c5ae82726e99c0",
+  "seen": "sha256:4ec750d56f1a8410f6b233b24d7d70b7aa75cac36bc3cd72887bc4ee7cc80676",
+  "seen_address": "687ecf31dd358261b2e8079ab09c14362f21bf48",
+  "subject": "01a2f248-0000-7000-8000-000000000178",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,60 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:ccbfa2f6d05036fe31710f8c0dd9a058d9d05733b8b4b3682e1a21f714b5f9cf",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/guide_adopt.rs::following_adopt_gives_pending_documents_that_pass_check_and_approves_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "1fbb3005283b007b11f67826220dbeede9b8ac52",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7b2bb3512b029c8d7a7fe9cfa749bbe5090aea85bbc466915097cad7371e5c92",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/adopt.txt",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796823965164,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ebb2ea6f63f5f5b76c85723552dafb42e1ffc985",
+      "hash": "sha256:2ddb3c4db5518f5a12877521b51c263b29185ee9a9ab674308d100af38ce84f9",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "144"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24f15-f7cc-703b-9fef-54b8d67129af"
+    }
+  ],
+  "id": "01a25b0f-b2a4-7729-98b6-e50795852083",
+  "kind": "decision",
+  "reason": "Reviewed for #273: the change adds the shapes of the files and the command that answers them, reads one more command in the helper of the command-line tests, and moves what an artifact link means to one judgement; the behaviour the approved documents state is kept, the review read each changed file and test these approvals pin; DEC-73 and V-83 take in the meanings a link to artifacts can have, with the one judgement of them and its tests, DEC-144 points to the page of the file formats, DEC-147 and V-200 now serve REQ-60, and the tests of the workspace pass",
+  "revision": "a30bfb30f39ee90f9b31cd6f65c5ae82726e99c0",
+  "seen": "sha256:808a8743c26913ddba05ad1c95b92badb0ad59b3b2450a59b2cee1a4add7cda9",
+  "seen_address": "9bb5781c5bf5244e72044e369fc1588d541c5bbd",
+  "subject": "01a24f15-f7cc-703b-9fef-54b9f16bdfb8",
+  "v": 1,
+  "verb": "approve"
+}

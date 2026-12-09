@@ -17,6 +17,13 @@ module:
   mounts:
     - source: ../crates/whyshelf-cli/tests/gate/data
       target: data/gate
+    # The schemas and the examples of the files a project writes, at the root of
+    # the repository, read by the shortcodes `file-schema` and `file-example`. A
+    # mount of assets takes the place of the default one, so it is named too.
+    - source: assets
+      target: assets
+    - source: ../schemas
+      target: assets/schemas
 
 markup:
   goldmark:

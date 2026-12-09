@@ -1,0 +1,57 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:60b810b83f8720792e3968b1ab891d695aa12c825bd2e5becc3fc019499fdbeb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/rust_item_sources.rs::an_item_added_after_the_docs_were_built_is_not_told_absent_and_is_there_once_they_are_built_again",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d6fab72b9c090d677a7039342baa71bac48a29b05568a658576d79b29579ee0a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/rust_item_sources.rs::an_item_removed_after_the_docs_were_built_is_not_told_there_and_is_gone_once_they_are_built_again",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796823965164,
+  "expires": null,
+  "frame": [
+    {
+      "address": "c932f121301cf67ff92d1c4fbfb658029fe2acf5",
+      "hash": "sha256:6cf6f9d59858f4d51f5fe31f5e2d28c508d16bef8ff06ba57d9372e5096fdab8",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "116"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a221c7-6b1b-7014-bd12-a2bc64a49b96"
+    }
+  ],
+  "id": "01a25b0f-85b1-73c4-9f3b-ea6646313a13",
+  "kind": "decision",
+  "reason": "Reviewed for #273: the change adds the shapes of the files and the command that answers them, reads one more command in the helper of the command-line tests, and moves what an artifact link means to one judgement; the behaviour the approved documents state is kept, the review read each changed file and test these approvals pin; DEC-73 and V-83 take in the meanings a link to artifacts can have, with the one judgement of them and its tests, DEC-144 points to the page of the file formats, DEC-147 and V-200 now serve REQ-60, and the tests of the workspace pass",
+  "revision": "a30bfb30f39ee90f9b31cd6f65c5ae82726e99c0",
+  "seen": "sha256:43adfaf536516f864dcfc92bd35ff881b46d625814e94e3716190af73d206721",
+  "seen_address": "cfecbdda10035ccb3f7befd566824f981769969a",
+  "subject": "01a221c7-6b1b-7014-bd12-a2bef690da2a",
+  "v": 1,
+  "verb": "approve"
+}

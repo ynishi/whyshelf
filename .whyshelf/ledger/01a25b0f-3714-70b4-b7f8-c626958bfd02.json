@@ -1,0 +1,46 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:70f5859971bfb18081073269003359dbfdd8ace2c70ef24f66d47f3c6591b9a2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/parallel.rs::keys_taken_on_two_branches_are_found_on_the_merge_result_and_renumbering_keeps_the_approvals",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796823965164,
+  "expires": null,
+  "frame": [
+    {
+      "address": "31218213a9ce26d9397f23819f98647e0958b0e4",
+      "hash": "sha256:c15896c0c6ffe4d10dceb465872261cef38d08d76211ed9a418f3d3e824a8dae",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "92"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1fb17-df61-7261-b4ee-e0a9ecdf00fd"
+    }
+  ],
+  "id": "01a25b0f-3714-70b4-b7f8-c626958bfd02",
+  "kind": "decision",
+  "reason": "Reviewed for #273: the change adds the shapes of the files and the command that answers them, reads one more command in the helper of the command-line tests, and moves what an artifact link means to one judgement; the behaviour the approved documents state is kept, the review read each changed file and test these approvals pin; DEC-73 and V-83 take in the meanings a link to artifacts can have, with the one judgement of them and its tests, DEC-144 points to the page of the file formats, DEC-147 and V-200 now serve REQ-60, and the tests of the workspace pass",
+  "revision": "a30bfb30f39ee90f9b31cd6f65c5ae82726e99c0",
+  "seen": "sha256:cbdde60bc900608d04f0d28529c81f9267148d8af2274f43a3582893c7076622",
+  "seen_address": "01cab39839a02f94cbc9a3ac0a2d31bb7ee88fbc",
+  "subject": "01a1fb18-02ed-7353-a00e-3fc9446e9996",
+  "v": 1,
+  "verb": "approve"
+}

@@ -28,14 +28,22 @@ impl Cardinality {
     /// Every count, in the order a problem lists their words.
     pub const ALL: [Self; 4] = [Self::One, Self::Optional, Self::Many, Self::AtLeastOne];
 
+    /// The fewest and the most links of this kind a document may write; none for the
+    /// most is any number. The one table of the counts: `admits` is made from it, and so is
+    /// the shape of a link.
+    pub fn bounds(self) -> (usize, Option<usize>) {
+        match self {
+            Self::One => (1, Some(1)),
+            Self::Optional => (0, Some(1)),
+            Self::Many => (0, None),
+            Self::AtLeastOne => (1, None),
+        }
+    }
+
     /// Whether a document may write `count` links of this kind.
     pub(in crate::domain::shelf) fn admits(self, count: usize) -> bool {
-        match self {
-            Self::One => count == 1,
-            Self::Optional => count <= 1,
-            Self::Many => true,
-            Self::AtLeastOne => count >= 1,
-        }
+        let (least, most) = self.bounds();
+        count >= least && most.is_none_or(|most| count <= most)
     }
 
     /// How many links this count admits, in words, as a problem says it: `exactly
@@ -149,6 +157,16 @@ impl DeclWord for Propagation {
     const OF: WordOf = WordOf::Means;
 }
 
+impl Words for ArtifactPropagation {
+    fn all() -> &'static [Self] {
+        &Self::ALL
+    }
+
+    fn word(self) -> &'static str {
+        ArtifactPropagation::word(self)
+    }
+}
+
 /// What a link to an artifact (a thing outside the documents) means for freshness:
 /// one of the two meanings of [`Propagation`] an artifact can have.
 ///
@@ -165,6 +183,35 @@ pub enum ArtifactPropagation {
 }
 
 impl ArtifactPropagation {
+    /// Every meaning a link to artifacts can have: the meanings of
+    /// [`Propagation::ALL`] that [`of`](Self::of) takes, in their order. The schema of
+    /// the declaration lists their words from it, and so do the problems that refuse
+    /// `replaces` on a link to artifacts or on a preset
+    /// ([`in_words`](Self::in_words)).
+    pub const ALL: [Self; 2] = [Self::Depends, Self::Informs];
+
+    /// The meaning of a link to artifacts that a [`Propagation`] is, or none when an
+    /// artifact cannot have it (`replaces`): the one judgement of which meanings a link
+    /// to artifacts or a preset takes.
+    pub fn of(propagation: Propagation) -> Option<Self> {
+        match propagation {
+            Propagation::Depends => Some(Self::Depends),
+            Propagation::Informs => Some(Self::Informs),
+            Propagation::Replaces => None,
+        }
+    }
+
+    /// The words of [`ALL`](Self::ALL), as a problem says them: `depends or informs`.
+    pub fn in_words() -> String {
+        Self::ALL.map(Self::word).join(" or ")
+    }
+
+    /// The word of the meaning in a declaration: the word of the [`Propagation`] it
+    /// is one of.
+    pub fn word(self) -> &'static str {
+        self.propagation().word()
+    }
+
     /// The meaning as a [`Propagation`], for an answer that lists every link.
     pub fn propagation(self) -> Propagation {
         match self {

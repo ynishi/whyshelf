@@ -1,0 +1,1743 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Written by whyshelf and read back by it; a person does not edit this file. A file with a key, a word, a version or a hash scheme this whyshelf does not know was written by a newer one.",
+  "oneOf": [
+    {
+      "additionalProperties": false,
+      "description": "An approval of a document: what it saw, the pins it stands on, and when it expires.",
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "artifacts": {
+          "items": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "description": "An artifact an approval stands on, named by its space and its name.",
+                "properties": {
+                  "address": {
+                    "pattern": "^[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\u0000-\\u001f\\u007f-\\u009f]+$",
+                    "type": "string"
+                  },
+                  "compare": {
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "description": "The comparison an artifact pin was made with, when it is not `bytes`.",
+                        "properties": {
+                          "ignore": {
+                            "items": {
+                              "pattern": "^[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\u0000-\\u001f\\u007f-\\u009f]+$",
+                              "type": "string"
+                            },
+                            "type": "array",
+                            "uniqueItems": true
+                          },
+                          "kind": {
+                            "enum": [
+                              "lines"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "ignore"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "description": "The comparison an artifact pin was made with, when it is not `bytes`.",
+                        "properties": {
+                          "ignore": {
+                            "items": {
+                              "pattern": "^[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\u0000-\\u001f\\u007f-\\u009f]+$",
+                              "type": "string"
+                            },
+                            "maxItems": 0,
+                            "type": "array"
+                          },
+                          "kind": {
+                            "enum": [
+                              "presence"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "ignore"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "hash": {
+                    "pattern": "^sha256:[0123456789abcdef]{64}$",
+                    "type": "string"
+                  },
+                  "interpretation": {
+                    "allOf": [
+                      {
+                        "additionalProperties": false,
+                        "description": "The versions of the interpretation of a space and of a comparison.",
+                        "properties": {
+                          "comparison": {
+                            "maximum": 4294967295,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "space": {
+                            "maximum": 4294967295,
+                            "minimum": 1,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "space",
+                          "comparison"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "not": {
+                          "additionalProperties": false,
+                          "description": "The first version of both.",
+                          "properties": {
+                            "comparison": {
+                              "const": 1,
+                              "type": "integer"
+                            },
+                            "space": {
+                              "const": 1,
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "space",
+                            "comparison"
+                          ],
+                          "type": "object"
+                        }
+                      }
+                    ]
+                  },
+                  "link": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "space": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "enum": [
+                      "present"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "link",
+                  "state",
+                  "hash",
+                  "space",
+                  "name"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "description": "An artifact an approval stands on, named by its path alone (a record written before spaces existed).",
+                "properties": {
+                  "address": {
+                    "pattern": "^[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\u0000-\\u001f\\u007f-\\u009f]+$",
+                    "type": "string"
+                  },
+                  "compare": {
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "description": "The comparison an artifact pin was made with, when it is not `bytes`.",
+                        "properties": {
+                          "ignore": {
+                            "items": {
+                              "pattern": "^[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\u0000-\\u001f\\u007f-\\u009f]+$",
+                              "type": "string"
+                            },
+                            "type": "array",
+                            "uniqueItems": true
+                          },
+                          "kind": {
+                            "enum": [
+                              "lines"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "ignore"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "description": "The comparison an artifact pin was made with, when it is not `bytes`.",
+                        "properties": {
+                          "ignore": {
+                            "items": {
+                              "pattern": "^[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\u0000-\\u001f\\u007f-\\u009f]+$",
+                              "type": "string"
+                            },
+                            "maxItems": 0,
+                            "type": "array"
+                          },
+                          "kind": {
+                            "enum": [
+                              "presence"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "ignore"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "hash": {
+                    "pattern": "^sha256:[0123456789abcdef]{64}$",
+                    "type": "string"
+                  },
+                  "interpretation": {
+                    "allOf": [
+                      {
+                        "additionalProperties": false,
+                        "description": "The versions of the interpretation of a space and of a comparison.",
+                        "properties": {
+                          "comparison": {
+                            "maximum": 4294967295,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "space": {
+                            "maximum": 4294967295,
+                            "minimum": 1,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "space",
+                          "comparison"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "not": {
+                          "additionalProperties": false,
+                          "description": "The first version of both.",
+                          "properties": {
+                            "comparison": {
+                              "const": 1,
+                              "type": "integer"
+                            },
+                            "space": {
+                              "const": 1,
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "space",
+                            "comparison"
+                          ],
+                          "type": "object"
+                        }
+                      }
+                    ]
+                  },
+                  "link": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "enum": [
+                      "present"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "link",
+                  "state",
+                  "hash",
+                  "path"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "description": "An artifact an approval stands on, named by its space and its name. It has no `address`: an absent artifact has no address.",
+                "properties": {
+                  "compare": {
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "description": "The comparison an artifact pin was made with, when it is not `bytes`.",
+                        "properties": {
+                          "ignore": {
+                            "items": {
+                              "pattern": "^[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\u0000-\\u001f\\u007f-\\u009f]+$",
+                              "type": "string"
+                            },
+                            "type": "array",
+                            "uniqueItems": true
+                          },
+                          "kind": {
+                            "enum": [
+                              "lines"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "ignore"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "description": "The comparison an artifact pin was made with, when it is not `bytes`.",
+                        "properties": {
+                          "ignore": {
+                            "items": {
+                              "pattern": "^[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\u0000-\\u001f\\u007f-\\u009f]+$",
+                              "type": "string"
+                            },
+                            "maxItems": 0,
+                            "type": "array"
+                          },
+                          "kind": {
+                            "enum": [
+                              "presence"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "ignore"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "hash": {
+                    "type": "null"
+                  },
+                  "interpretation": {
+                    "allOf": [
+                      {
+                        "additionalProperties": false,
+                        "description": "The versions of the interpretation of a space and of a comparison.",
+                        "properties": {
+                          "comparison": {
+                            "maximum": 4294967295,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "space": {
+                            "maximum": 4294967295,
+                            "minimum": 1,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "space",
+                          "comparison"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "not": {
+                          "additionalProperties": false,
+                          "description": "The first version of both.",
+                          "properties": {
+                            "comparison": {
+                              "const": 1,
+                              "type": "integer"
+                            },
+                            "space": {
+                              "const": 1,
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "space",
+                            "comparison"
+                          ],
+                          "type": "object"
+                        }
+                      }
+                    ]
+                  },
+                  "link": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "space": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "enum": [
+                      "absent"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "link",
+                  "state",
+                  "hash",
+                  "space",
+                  "name"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "description": "An artifact an approval stands on, named by its path alone (a record written before spaces existed). It has no `address`: an absent artifact has no address.",
+                "properties": {
+                  "compare": {
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "description": "The comparison an artifact pin was made with, when it is not `bytes`.",
+                        "properties": {
+                          "ignore": {
+                            "items": {
+                              "pattern": "^[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\u0000-\\u001f\\u007f-\\u009f]+$",
+                              "type": "string"
+                            },
+                            "type": "array",
+                            "uniqueItems": true
+                          },
+                          "kind": {
+                            "enum": [
+                              "lines"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "ignore"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "description": "The comparison an artifact pin was made with, when it is not `bytes`.",
+                        "properties": {
+                          "ignore": {
+                            "items": {
+                              "pattern": "^[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\u0000-\\u001f\\u007f-\\u009f]+$",
+                              "type": "string"
+                            },
+                            "maxItems": 0,
+                            "type": "array"
+                          },
+                          "kind": {
+                            "enum": [
+                              "presence"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "ignore"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "hash": {
+                    "type": "null"
+                  },
+                  "interpretation": {
+                    "allOf": [
+                      {
+                        "additionalProperties": false,
+                        "description": "The versions of the interpretation of a space and of a comparison.",
+                        "properties": {
+                          "comparison": {
+                            "maximum": 4294967295,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "space": {
+                            "maximum": 4294967295,
+                            "minimum": 1,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "space",
+                          "comparison"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "not": {
+                          "additionalProperties": false,
+                          "description": "The first version of both.",
+                          "properties": {
+                            "comparison": {
+                              "const": 1,
+                              "type": "integer"
+                            },
+                            "space": {
+                              "const": 1,
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "space",
+                            "comparison"
+                          ],
+                          "type": "object"
+                        }
+                      }
+                    ]
+                  },
+                  "link": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "enum": [
+                      "absent"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "link",
+                  "state",
+                  "hash",
+                  "path"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "at": {
+          "type": "integer"
+        },
+        "book": {
+          "type": "string"
+        },
+        "expires": {
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "frame": {
+          "items": {
+            "additionalProperties": false,
+            "description": "A document an approval stands on: the link it was named by, and its hash.",
+            "properties": {
+              "address": {
+                "pattern": "^[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\u0000-\\u001f\\u007f-\\u009f]+$",
+                "type": "string"
+              },
+              "hash": {
+                "pattern": "^sha256:[0123456789abcdef]{64}$",
+                "type": "string"
+              },
+              "key": {
+                "additionalProperties": false,
+                "description": "The key of a pinned document: its book and its form.",
+                "properties": {
+                  "book": {
+                    "type": "string"
+                  },
+                  "form": {
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "description": "A key that is a slug.",
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "slug"
+                            ],
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "value"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "description": "A key that is a prefix and a tail.",
+                        "properties": {
+                          "kind": {
+                            "enum": [
+                              "prefixed"
+                            ],
+                            "type": "string"
+                          },
+                          "prefix": {
+                            "type": "string"
+                          },
+                          "tail": {
+                            "additionalProperties": false,
+                            "description": "The tail of a prefixed key: a number or a name, as its text reads.",
+                            "properties": {
+                              "kind": {
+                                "enum": [
+                                  "number",
+                                  "name"
+                                ],
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "value"
+                            ],
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "prefix",
+                          "tail"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "book",
+                  "form"
+                ],
+                "type": "object"
+              },
+              "link": {
+                "type": "string"
+              },
+              "target": {
+                "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "link",
+              "target",
+              "key",
+              "hash"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+          "type": "string"
+        },
+        "interpretation": {
+          "maximum": 4294967295,
+          "minimum": 2,
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "decision"
+          ],
+          "type": "string"
+        },
+        "ran_by": {
+          "type": "string"
+        },
+        "reason": {
+          "oneOf": [
+            {
+              "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revision": {
+          "pattern": "^[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\u0000-\\u001f\\u007f-\\u009f]+$",
+          "type": "string"
+        },
+        "seen": {
+          "pattern": "^sha256:[0123456789abcdef]{64}$",
+          "type": "string"
+        },
+        "seen_address": {
+          "pattern": "^[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\u0000-\\u001f\\u007f-\\u009f]+$",
+          "type": "string"
+        },
+        "subject": {
+          "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+          "type": "string"
+        },
+        "v": {
+          "const": 1,
+          "type": "integer"
+        },
+        "verb": {
+          "enum": [
+            "approve"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "v",
+        "kind",
+        "verb",
+        "id",
+        "subject",
+        "actor",
+        "at",
+        "reason",
+        "seen",
+        "frame",
+        "expires"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "A denial or a deprecation of a document: the hash of the document it saw.",
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "at": {
+          "type": "integer"
+        },
+        "book": {
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "decision"
+          ],
+          "type": "string"
+        },
+        "ran_by": {
+          "type": "string"
+        },
+        "reason": {
+          "oneOf": [
+            {
+              "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "seen": {
+          "pattern": "^sha256:[0123456789abcdef]{64}$",
+          "type": "string"
+        },
+        "subject": {
+          "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+          "type": "string"
+        },
+        "v": {
+          "const": 1,
+          "type": "integer"
+        },
+        "verb": {
+          "enum": [
+            "deny",
+            "deprecate"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "v",
+        "kind",
+        "verb",
+        "id",
+        "subject",
+        "actor",
+        "at",
+        "reason",
+        "seen"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "A retirement of a document: what it saw of the document, which may be gone.",
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "at": {
+          "type": "integer"
+        },
+        "book": {
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "decision"
+          ],
+          "type": "string"
+        },
+        "ran_by": {
+          "type": "string"
+        },
+        "reason": {
+          "oneOf": [
+            {
+              "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "seen": {
+          "oneOf": [
+            {
+              "additionalProperties": false,
+              "description": "What a retirement saw of the document: its hash, or why there was none.",
+              "properties": {
+                "hash": {
+                  "pattern": "^sha256:[0123456789abcdef]{64}$",
+                  "type": "string"
+                },
+                "state": {
+                  "enum": [
+                    "at"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "state",
+                "hash"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "description": "What a retirement saw of the document: its hash, or why there was none.",
+              "properties": {
+                "hash": {
+                  "type": "null"
+                },
+                "state": {
+                  "enum": [
+                    "invalid",
+                    "gone",
+                    "unknown"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "state",
+                "hash"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "subject": {
+          "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+          "type": "string"
+        },
+        "v": {
+          "const": 1,
+          "type": "integer"
+        },
+        "verb": {
+          "enum": [
+            "retire"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "v",
+        "kind",
+        "verb",
+        "id",
+        "subject",
+        "actor",
+        "at",
+        "reason",
+        "seen"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "A revocation of decisions and declarations that it names.",
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "at": {
+          "type": "integer"
+        },
+        "id": {
+          "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "revocation"
+          ],
+          "type": "string"
+        },
+        "ran_by": {
+          "type": "string"
+        },
+        "reason": {
+          "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+          "type": "string"
+        },
+        "targets": {
+          "items": {
+            "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "v": {
+          "const": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "v",
+        "kind",
+        "id",
+        "targets",
+        "actor",
+        "at",
+        "reason"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "A declaration that an edit of a document or of an artifact keeps its meaning.",
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "at": {
+          "type": "integer"
+        },
+        "book": {
+          "type": "string"
+        },
+        "from": {
+          "items": {
+            "pattern": "^sha256:[0123456789abcdef]{64}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "same_meaning"
+          ],
+          "type": "string"
+        },
+        "ran_by": {
+          "type": "string"
+        },
+        "reason": {
+          "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+          "type": "string"
+        },
+        "subject": {
+          "additionalProperties": false,
+          "description": "A document a declaration of the same meaning is about.",
+          "properties": {
+            "id": {
+              "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "doc"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "type": "object"
+        },
+        "to": {
+          "pattern": "^sha256:[0123456789abcdef]{64}$",
+          "type": "string"
+        },
+        "v": {
+          "const": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "v",
+        "kind",
+        "id",
+        "subject",
+        "from",
+        "to",
+        "actor",
+        "at",
+        "reason"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "A declaration that an edit of a document or of an artifact keeps its meaning. It has no `book`: an artifact is of no book.",
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "at": {
+          "type": "integer"
+        },
+        "from": {
+          "items": {
+            "pattern": "^sha256:[0123456789abcdef]{64}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "same_meaning"
+          ],
+          "type": "string"
+        },
+        "ran_by": {
+          "type": "string"
+        },
+        "reason": {
+          "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+          "type": "string"
+        },
+        "subject": {
+          "oneOf": [
+            {
+              "additionalProperties": false,
+              "description": "An artifact a declaration of the same meaning is about, named by its space and its name.",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "artifact"
+                  ],
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "space": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "space",
+                "name"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "description": "An artifact a declaration of the same meaning is about, named by its path alone.",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "artifact"
+                  ],
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "path"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "to": {
+          "pattern": "^sha256:[0123456789abcdef]{64}$",
+          "type": "string"
+        },
+        "v": {
+          "const": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "v",
+        "kind",
+        "id",
+        "subject",
+        "from",
+        "to",
+        "actor",
+        "at",
+        "reason"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "A declaration that an artifact moved from one name to another in its space.",
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "at": {
+          "type": "integer"
+        },
+        "from": {
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "moved"
+          ],
+          "type": "string"
+        },
+        "ran_by": {
+          "type": "string"
+        },
+        "reason": {
+          "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+          "type": "string"
+        },
+        "space": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "v": {
+          "const": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "v",
+        "kind",
+        "id",
+        "space",
+        "from",
+        "to",
+        "actor",
+        "at",
+        "reason"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "An exemption: a declaration that a document or an artifact is not expected to be reached by one covering link.",
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "at": {
+          "type": "integer"
+        },
+        "book": {
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "exempt"
+          ],
+          "type": "string"
+        },
+        "link": {
+          "type": "string"
+        },
+        "ran_by": {
+          "type": "string"
+        },
+        "reason": {
+          "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+          "type": "string"
+        },
+        "subject": {
+          "oneOf": [
+            {
+              "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+              "type": "string"
+            },
+            {
+              "additionalProperties": false,
+              "description": "An artifact an exemption is about, named by its space and its name.",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "space": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "space",
+                "name"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "v": {
+          "const": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "v",
+        "kind",
+        "id",
+        "subject",
+        "book",
+        "link",
+        "actor",
+        "at",
+        "reason"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "A declaration that the pins of an approval are raised from one version of the interpretation to another.",
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "approval": {
+          "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+          "type": "string"
+        },
+        "at": {
+          "type": "integer"
+        },
+        "id": {
+          "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "reinterpreted"
+          ],
+          "type": "string"
+        },
+        "pins": {
+          "items": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "description": "A pin of the approval's own document, raised from one version to another.",
+                "properties": {
+                  "from": {
+                    "maximum": 4294967295,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "kind": {
+                    "enum": [
+                      "own"
+                    ],
+                    "type": "string"
+                  },
+                  "to": {
+                    "maximum": 4294967295,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "from",
+                  "to"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "description": "A pin of an upstream document, raised from one version to another.",
+                "properties": {
+                  "from": {
+                    "maximum": 4294967295,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "kind": {
+                    "enum": [
+                      "upstream"
+                    ],
+                    "type": "string"
+                  },
+                  "link": {
+                    "type": "string"
+                  },
+                  "target": {
+                    "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+                    "type": "string"
+                  },
+                  "to": {
+                    "maximum": 4294967295,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "link",
+                  "target",
+                  "from",
+                  "to"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "description": "A pin of an artifact named by its space and its name, raised from one pair of versions to another.",
+                "properties": {
+                  "from": {
+                    "additionalProperties": false,
+                    "description": "The versions of the interpretation of a space and of a comparison.",
+                    "properties": {
+                      "comparison": {
+                        "maximum": 4294967295,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "space": {
+                        "maximum": 4294967295,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "space",
+                      "comparison"
+                    ],
+                    "type": "object"
+                  },
+                  "kind": {
+                    "enum": [
+                      "artifact"
+                    ],
+                    "type": "string"
+                  },
+                  "link": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "space": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "additionalProperties": false,
+                    "description": "The versions of the interpretation of a space and of a comparison.",
+                    "properties": {
+                      "comparison": {
+                        "maximum": 4294967295,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "space": {
+                        "maximum": 4294967295,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "space",
+                      "comparison"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "link",
+                  "from",
+                  "to",
+                  "space",
+                  "name"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "description": "A pin of an artifact named by its path alone, raised from one pair of versions to another.",
+                "properties": {
+                  "from": {
+                    "additionalProperties": false,
+                    "description": "The versions of the interpretation of a space and of a comparison.",
+                    "properties": {
+                      "comparison": {
+                        "maximum": 4294967295,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "space": {
+                        "maximum": 4294967295,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "space",
+                      "comparison"
+                    ],
+                    "type": "object"
+                  },
+                  "kind": {
+                    "enum": [
+                      "artifact"
+                    ],
+                    "type": "string"
+                  },
+                  "link": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "additionalProperties": false,
+                    "description": "The versions of the interpretation of a space and of a comparison.",
+                    "properties": {
+                      "comparison": {
+                        "maximum": 4294967295,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "space": {
+                        "maximum": 4294967295,
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "space",
+                      "comparison"
+                    ],
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "link",
+                  "from",
+                  "to",
+                  "path"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "ran_by": {
+          "type": "string"
+        },
+        "reason": {
+          "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+          "type": "string"
+        },
+        "v": {
+          "const": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "v",
+        "kind",
+        "id",
+        "approval",
+        "pins",
+        "actor",
+        "at",
+        "reason"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "The hashes of the artifacts of a reinterpretation, under the version it raised to.",
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "approval": {
+          "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+          "type": "string"
+        },
+        "at": {
+          "type": "integer"
+        },
+        "declaration": {
+          "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "reinterpreted_hashes"
+          ],
+          "type": "string"
+        },
+        "pins": {
+          "items": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "description": "An artifact named by its space and its name, with its hash under the version raised to, or that its pin is the one pinned. It has no `hash`: the hash of a pin that is the one pinned is not written again. It has no `address`: the hash of a pin that is the one pinned is not written again.",
+                "properties": {
+                  "as": {
+                    "enum": [
+                      "pinned"
+                    ],
+                    "type": "string"
+                  },
+                  "link": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "space": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "link",
+                  "as",
+                  "space",
+                  "name"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "description": "An artifact named by its path alone, with its hash under the version raised to, or that its pin is the one pinned. It has no `hash`: the hash of a pin that is the one pinned is not written again. It has no `address`: the hash of a pin that is the one pinned is not written again.",
+                "properties": {
+                  "as": {
+                    "enum": [
+                      "pinned"
+                    ],
+                    "type": "string"
+                  },
+                  "link": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "link",
+                  "as",
+                  "path"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "description": "An artifact named by its space and its name, with its hash under the version raised to, or that its pin is the one pinned.",
+                "properties": {
+                  "address": {
+                    "pattern": "^[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\u0000-\\u001f\\u007f-\\u009f]+$",
+                    "type": "string"
+                  },
+                  "as": {
+                    "enum": [
+                      "now"
+                    ],
+                    "type": "string"
+                  },
+                  "hash": {
+                    "pattern": "^sha256:[0123456789abcdef]{64}$",
+                    "type": "string"
+                  },
+                  "link": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "space": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "link",
+                  "as",
+                  "space",
+                  "name",
+                  "hash"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "description": "An artifact named by its path alone, with its hash under the version raised to, or that its pin is the one pinned.",
+                "properties": {
+                  "address": {
+                    "pattern": "^[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\u0000-\\u001f\\u007f-\\u009f]+$",
+                    "type": "string"
+                  },
+                  "as": {
+                    "enum": [
+                      "now"
+                    ],
+                    "type": "string"
+                  },
+                  "hash": {
+                    "pattern": "^sha256:[0123456789abcdef]{64}$",
+                    "type": "string"
+                  },
+                  "link": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "link",
+                  "as",
+                  "path",
+                  "hash"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "ran_by": {
+          "type": "string"
+        },
+        "reason": {
+          "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+          "type": "string"
+        },
+        "v": {
+          "const": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "v",
+        "kind",
+        "id",
+        "declaration",
+        "approval",
+        "pins",
+        "actor",
+        "at",
+        "reason"
+      ],
+      "type": "object"
+    }
+  ],
+  "readOnly": true,
+  "title": ".whyshelf/ledger/<id>.json"
+}

@@ -158,6 +158,12 @@ pub const BOOKS_FILE: PathLiteral = PathLiteral::new(".whyshelf/books.toml");
 /// its records are from.
 const LEDGER_DIR: PathLiteral = PathLiteral::new(".whyshelf/ledger");
 
+/// How a file of a record of the ledger is named, relative to the project root:
+/// `.whyshelf/ledger/<id>.json`, the title of the schema of a record.
+pub fn record_file_title() -> String {
+    format!("{}/<id>.json", RelPath::from(LEDGER_DIR).as_str())
+}
+
 /// The file of the map of who commits under which name, relative to the project root.
 const COMMITS_FILE: PathLiteral = PathLiteral::new(".whyshelf/commits.toml");
 

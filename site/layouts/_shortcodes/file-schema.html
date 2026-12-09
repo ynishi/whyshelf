@@ -1,0 +1,21 @@
+{{- /*
+  A JSON Schema of a file a project writes, as a code block, with the address it
+  has in the repository. The files are the ones in schemas/ at the root of the
+  repository, mounted at assets/schemas in hugo.yaml, and a test makes them from
+  `whyshelf schema`. Use it as {{< file-schema "declaration.json" >}}. The build
+  fails when the file is missing, so no block is empty.
+*/ -}}
+{{- $name := .Get 0 -}}
+{{- $resource := resources.Get (printf "schemas/%s" $name) -}}
+{{- if not $resource -}}
+  {{- errorf "file-schema: no file schemas/%s; see the mount in hugo.yaml (used in %s)" $name .Position -}}
+{{- end -}}
+{{- $github := "" -}}
+{{- range site.Menus.main -}}
+  {{- if eq .Identifier "github" -}}{{- $github = .URL -}}{{- end -}}
+{{- end -}}
+{{- if not $github -}}
+  {{- errorf "file-schema: hugo.yaml has no main menu entry with the identifier %q and a url (used in %s)" "github" .Position -}}
+{{- end -}}
+<p>The file in the repository: <a href="{{ $github }}/blob/main/schemas/{{ $name }}"><code>schemas/{{ $name }}</code></a>.</p>
+{{ highlight $resource.Content "json" "" }}

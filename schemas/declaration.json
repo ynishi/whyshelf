@@ -1,0 +1,569 @@
+{
+  "$defs": {
+    "Book": {
+      "additionalProperties": false,
+      "description": "A set of documents of one kind, in one directory, with the keys of its documents\nand the entries of their front matter.",
+      "properties": {
+        "decide": {
+          "$ref": "#/$defs/Rule",
+          "description": "Who may decide about the documents of the book."
+        },
+        "description": {
+          "description": "What the book is for, one line.",
+          "type": "string"
+        },
+        "dir": {
+          "description": "The directory of the documents, relative to the project root.",
+          "type": "string"
+        },
+        "exclude": {
+          "description": "Glob patterns relative to `dir`: files that are not documents.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "field": {
+          "description": "A `[[book.field]]`: an entry of the front matter that holds a value.",
+          "items": {
+            "$ref": "#/$defs/Field"
+          },
+          "type": "array"
+        },
+        "include": {
+          "description": "Glob patterns relative to `dir`: the files that are documents. Not written:\nevery `.md` file.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "key": {
+          "$ref": "#/$defs/Key",
+          "description": "The keys of the documents: `slug`, or a table with a `prefix`."
+        },
+        "link": {
+          "description": "A `[[book.link]]`: an entry of the front matter that points to documents of a\nbook or to artifacts.",
+          "items": {
+            "$ref": "#/$defs/Link"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "The name of the book, which a link of another book names.",
+          "type": "string"
+        },
+        "without_front_matter": {
+          "description": "What a file in range with no front matter is: `invalid` (default) or `skip`.",
+          "enum": [
+            "invalid",
+            "skip"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "dir",
+        "key"
+      ],
+      "type": "object"
+    },
+    "Cover": {
+      "anyOf": [
+        {
+          "description": "`true` is `error`; `false` is no cover.",
+          "type": "boolean"
+        },
+        {
+          "description": "The strength: `error` or `warn`.",
+          "enum": [
+            "warn",
+            "error"
+          ],
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/CoverSelection",
+          "description": "For a link to artifacts: a strength and a selection."
+        }
+      ],
+      "description": "How strongly every document of the target book is expected to be reached."
+    },
+    "CoverParts": {
+      "additionalProperties": false,
+      "description": "`parts` of the `cover` of a link to artifacts: the link each part a listing could\nnot list whole is taken whole through.",
+      "properties": {
+        "whole": {
+          "description": "The name of the link of the book that reads the whole content and depends.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "whole"
+      ],
+      "type": "object"
+    },
+    "CoverSelection": {
+      "additionalProperties": false,
+      "description": "The selection of the names of a space that a document is expected to reach.",
+      "properties": {
+        "exclude": {
+          "default": [],
+          "description": "Glob patterns: names left out of the selection.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "include": {
+          "default": [],
+          "description": "Glob patterns: the names of the space the selection takes.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "parts": {
+          "$ref": "#/$defs/CoverParts",
+          "description": "Each part the listing cannot list whole is expected to be reached whole."
+        },
+        "strength": {
+          "description": "`error` (default) or `warn`.",
+          "enum": [
+            "warn",
+            "error"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Defaults": {
+      "additionalProperties": false,
+      "description": "The defaults of the project.",
+      "properties": {
+        "artifact": {
+          "description": "The preset of a link to artifacts that names neither a preset nor a space.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Field": {
+      "additionalProperties": false,
+      "description": "An entry of the front matter that holds a value.",
+      "properties": {
+        "name": {
+          "description": "The name of the entry.",
+          "type": "string"
+        },
+        "required": {
+          "default": false,
+          "description": "Whether the entry must be written; a blank text or an empty list counts as\nnone. Default `false`.",
+          "type": "boolean"
+        },
+        "type": {
+          "$ref": "#/$defs/FieldType",
+          "description": "The kind of the value: a word, or a table `{ enum = [...] }`."
+        }
+      },
+      "required": [
+        "name",
+        "type"
+      ],
+      "type": "object"
+    },
+    "FieldEnum": {
+      "additionalProperties": false,
+      "description": "The words an entry may hold.",
+      "properties": {
+        "enum": {
+          "description": "The words.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "enum"
+      ],
+      "type": "object"
+    },
+    "FieldType": {
+      "anyOf": [
+        {
+          "description": "A kind of value.",
+          "enum": [
+            "text",
+            "line",
+            "integer",
+            "bool",
+            "list"
+          ],
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/FieldEnum",
+          "description": "One of the words listed."
+        }
+      ],
+      "description": "The kind of the value of a field: a word, or a table of the words it may hold."
+    },
+    "Group": {
+      "additionalProperties": false,
+      "description": "A group of actors: a name and its members, each a name or a table with the times\nit is in the group.",
+      "properties": {
+        "members": {
+          "description": "Who is in the group: a name, or a table of a name and the times it is in.",
+          "items": {
+            "$ref": "#/$defs/Member"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "The name of the group, as a rule names it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "members"
+      ],
+      "type": "object"
+    },
+    "Key": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/KeyPrefix",
+          "description": "Keys made of a prefix and a number, or a name after the prefix."
+        },
+        {
+          "description": "The grammar of the keys, as a word.",
+          "enum": [
+            "slug"
+          ],
+          "type": "string"
+        }
+      ],
+      "description": "The keys of the documents of a book."
+    },
+    "KeyPrefix": {
+      "additionalProperties": false,
+      "description": "The prefix of the keys of a book.",
+      "properties": {
+        "prefix": {
+          "description": "The prefix, such as `F` for the keys `F-1` and `F-name`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "prefix"
+      ],
+      "type": "object"
+    },
+    "Link": {
+      "additionalProperties": false,
+      "description": "An entry of the front matter that points to documents of a book or to artifacts.\n\nA link to artifacts (`target = \"artifact\"`) means `depends` or `informs`; a link to\na book may mean `replaces` too.",
+      "if": {
+        "properties": {
+          "target": {
+            "const": "artifact"
+          }
+        },
+        "required": [
+          "target"
+        ]
+      },
+      "properties": {
+        "compare": {
+          "description": "For a link to artifacts: how it compares what it names.",
+          "enum": [
+            "bytes",
+            "lines",
+            "presence"
+          ],
+          "type": "string"
+        },
+        "count": {
+          "description": "How many items the link holds: `one`, `optional`, `many` (default) or\n`at-least-one`.",
+          "enum": [
+            "one",
+            "optional",
+            "many",
+            "at-least-one"
+          ],
+          "type": "string"
+        },
+        "cover": {
+          "$ref": "#/$defs/Cover",
+          "description": "For a link into a book: how strongly every document of the target book is\nexpected to be reached by it, a truth value or a word; for a link to\nartifacts, a table of a strength and a selection."
+        },
+        "ignore": {
+          "description": "For `compare = \"lines\"`: the prefixes of the lines left out.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "means": {
+          "description": "What the link means for the document that has it. May be left out when the\npreset or the default gives it.",
+          "enum": [
+            "depends",
+            "informs",
+            "replaces"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "description": "The name of the entry.",
+          "type": "string"
+        },
+        "preset": {
+          "description": "For a link to artifacts: the preset whose values it takes.",
+          "type": "string"
+        },
+        "space": {
+          "description": "For a link to artifacts: the space its names are in.",
+          "type": "string"
+        },
+        "target": {
+          "description": "The book the link points into, or `artifact` for things outside the documents.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "target"
+      ],
+      "then": {
+        "properties": {
+          "means": {
+            "enum": [
+              "depends",
+              "informs"
+            ]
+          }
+        }
+      },
+      "type": "object"
+    },
+    "Member": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/MemberSpan"
+        }
+      ],
+      "description": "A member of a group: a name, or a table of a name and the times it is in."
+    },
+    "MemberSpan": {
+      "additionalProperties": false,
+      "description": "A member with the times it is in the group.",
+      "properties": {
+        "from": {
+          "anyOf": [
+            {
+              "format": "date-time"
+            },
+            {
+              "format": "date"
+            }
+          ],
+          "description": "From when the member is in the group: an RFC 3339 time or a date.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The name of the member.",
+          "type": "string"
+        },
+        "until": {
+          "anyOf": [
+            {
+              "format": "date-time"
+            },
+            {
+              "format": "date"
+            }
+          ],
+          "description": "Until when the member is in the group: an RFC 3339 time or a date.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "Preset": {
+      "additionalProperties": false,
+      "description": "A preset of the project: a name, the preset it comes from, and the values of a\nlink to artifacts it gives. Any other key is refused here, as on a link.",
+      "properties": {
+        "compare": {
+          "description": "How a link to artifacts compares what it names.",
+          "enum": [
+            "bytes",
+            "lines",
+            "presence"
+          ],
+          "type": "string"
+        },
+        "from": {
+          "description": "A built-in preset, or another preset of the project, this one starts from.",
+          "type": "string"
+        },
+        "ignore": {
+          "description": "For `compare = \"lines\"`: the prefixes of the lines it leaves out.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "means": {
+          "description": "What a link to artifacts means for the documents that have it: an artifact\nreplaces nothing.",
+          "enum": [
+            "depends",
+            "informs"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "description": "The name of the preset, which a link or `defaults` names.",
+          "type": "string"
+        },
+        "space": {
+          "description": "The space the names of a link to artifacts are in.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "Rule": {
+      "additionalProperties": false,
+      "description": "A rule of who may decide: the groups of each kind of judgement it names, of the\nkinds it does not, and from when it reads records. A key that names no kind is\nrefused here.",
+      "properties": {
+        "approvals": {
+          "description": "How many different names must approve the same content.",
+          "type": "integer"
+        },
+        "approve": {
+          "description": "The groups that may approve.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "default": {
+          "description": "The groups for the kinds that are not named.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "deny": {
+          "description": "The groups that may deny.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "deprecate": {
+          "description": "The groups that may deprecate.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "exempt": {
+          "description": "The groups that may exempt.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "moved": {
+          "description": "The groups that may say a document moved.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "retire": {
+          "description": "The groups that may retire.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "revoke": {
+          "description": "The groups that may revoke.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "same": {
+          "description": "The groups that may say two documents mean the same.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "since": {
+          "anyOf": [
+            {
+              "format": "date-time"
+            },
+            {
+              "format": "date"
+            }
+          ],
+          "description": "The records made from this time on are the ones the rule reads.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The shape of `.whyshelf/books.toml`: the books of a project, the presets it\ndefines, its defaults, the groups of actors and who may decide.",
+  "properties": {
+    "book": {
+      "description": "A `[[book]]`: a set of documents of one kind, in one directory.",
+      "items": {
+        "$ref": "#/$defs/Book"
+      },
+      "type": "array"
+    },
+    "decide": {
+      "$ref": "#/$defs/Rule",
+      "description": "The `[decide]` rule of the records of no book."
+    },
+    "defaults": {
+      "$ref": "#/$defs/Defaults",
+      "description": "The `[defaults]` of the project."
+    },
+    "group": {
+      "description": "A `[[group]]`: a name for actors, used to say who may decide.",
+      "items": {
+        "$ref": "#/$defs/Group"
+      },
+      "type": "array"
+    },
+    "preset": {
+      "description": "A `[[preset]]`: the values of a link to artifacts, under a name.",
+      "items": {
+        "$ref": "#/$defs/Preset"
+      },
+      "type": "array"
+    }
+  },
+  "title": ".whyshelf/books.toml",
+  "type": "object"
+}

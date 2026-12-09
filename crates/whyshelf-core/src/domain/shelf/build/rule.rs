@@ -16,15 +16,17 @@
 //! so does the rule of [`Shelf::form_entries`](super::Shelf::form_entries) that leaves out
 //! an entry a file need not hold.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use crate::domain::id::DocId;
 use crate::domain::location::RelPath;
-use crate::domain::nonempty::OneLine;
+use crate::domain::nonempty::{NonBlank, OneLine};
+use crate::domain::shape::{Entry, Presence, Shape, Table, TextForm};
 use crate::domain::shelf::doc::{DocKey, FieldValue};
 use crate::domain::shelf::schema::{
     ArtifactLinkKind, BookSchema, Cardinality, DeclaredEntry, EntryName, FieldDecl, FieldPresence,
-    FieldType, ScalarType, Schema, first_taking,
+    FieldType, ID_ENTRY, KEY_ENTRY, ScalarType, Schema, first_taking,
 };
 
 use super::{
@@ -66,25 +68,42 @@ fn by_count(cardinality: Cardinality) -> Omission {
     }
 }
 
-/// The rule of one entry: how it is read, with the answer of the reader as it is.
+/// Whether a file may leave an entry out, as the entry of a shape says it: the same
+/// judgement ([`Omission`]), told in the words of a shape.
+fn presence(omission: Omission) -> Presence {
+    match omission {
+        Omission::May => Presence::Optional,
+        Omission::MustNot => Presence::Required,
+    }
+}
+
+/// The rule of one entry: how it is read, with the answer of the reader as it is, and
+/// what a file may write for it.
 pub(super) struct Rule<R> {
     /// The reader of what a file wrote for the entry.
     pub(super) read: R,
+    /// What the reader takes: the shape of what a file may write for the entry.
+    pub(super) shape: Shape,
 }
 
 /// The reader of an `id:` entry: an identity, or why there is none.
 pub(super) type IdRead = for<'w> fn(Written<'w>) -> Result<DocId, IdFault>;
 
 /// The rule of `id:`: the same for every book, so it is made once and holds nothing.
-pub(super) const ID_RULE: Rule<IdRead> = Rule { read: read_id };
+pub(super) const ID_RULE: Rule<IdRead> = Rule {
+    read: read_id,
+    shape: Shape::Text(TextForm::Id),
+};
 
 /// The reader of a `key:` entry, in the grammar of a book: a key, or what is wrong with it.
 pub(super) type KeyRead<'b> = Box<dyn Fn(Written<'_>) -> Result<DocKey, DocProblem> + 'b>;
 
-/// The rule of `key:` in the grammar of `book`.
+/// The rule of `key:` in the grammar of `book`. The grammar is the reader's: a file may
+/// write any text that says something, and the reader tells whether it is a key.
 pub(super) fn key_rule(book: &BookSchema) -> Rule<KeyRead<'_>> {
     Rule {
         read: Box::new(move |written: Written<'_>| read_key(book, written)),
+        shape: Shape::Text(TextForm::NonBlank),
     }
 }
 
@@ -99,12 +118,18 @@ pub(super) fn field_rule<'b>(
     decl: &'b FieldDecl,
     omission: Omission,
 ) -> Rule<Reads<'b, FieldValue>> {
+    let ValueRule { shape, read } = value_rule(&decl.ty);
+    let shape = match omission {
+        Omission::May => Shape::OneOf(vec![shape, Shape::Nothing]),
+        Omission::MustNot => shape,
+    };
     Rule {
         read: Box::new(
             move |written: Written<'_>, problems: &mut Vec<DocProblem>| {
-                read_field(name, decl, omission, written, problems)
+                read_field(name, decl, omission, read, written, problems)
             },
         ),
+        shape,
     }
 }
 
@@ -120,6 +145,28 @@ pub(super) fn link_rule<'b>(
                 read_link(name, cardinality, written, problems)
             },
         ),
+        shape: link_shape(cardinality),
+    }
+}
+
+/// What a file may write for a link: a list of texts that say something, as many as
+/// `cardinality` admits ([`Cardinality::bounds`]), or nothing when none is admitted.
+///
+/// The two are the two arms of `read_link`: a list that is written holds an item
+/// (`Written::of` reads an empty list, like `null` and a blank text, as nothing), so the
+/// list has one item at the fewest even where the count admits none, and none is the
+/// arm of nothing. So no value is taken by both, and a file is one or the other.
+pub(super) fn link_shape(cardinality: Cardinality) -> Shape {
+    let (at_least, at_most) = cardinality.bounds();
+    let list = Shape::List {
+        item: Box::new(Shape::Text(TextForm::NonBlank)),
+        at_least: at_least.max(1),
+        at_most,
+        distinct: false,
+    };
+    match by_count(cardinality) {
+        Omission::May => Shape::OneOf(vec![list, Shape::Nothing]),
+        Omission::MustNot => list,
     }
 }
 
@@ -156,6 +203,30 @@ impl EntryRule<'_> {
             Self::Artifacts(..) => 2,
         }
     }
+
+    /// What a file may write for the entry: the shape its reader takes.
+    fn shape(&self) -> &Shape {
+        match self {
+            Self::Field(rule) => &rule.shape,
+            Self::Link(rule) | Self::Artifacts(rule, _) => &rule.shape,
+        }
+    }
+}
+
+/// What a declared entry holds, in a sentence, for a link; a field says no more than its
+/// name and type do.
+fn entry_about(entry: DeclaredEntry<'_>) -> String {
+    match entry {
+        DeclaredEntry::Field(_) => String::new(),
+        DeclaredEntry::Link(kind) => format!(
+            "The keys of the documents of the book `{}` this document links to.",
+            kind.target.as_str()
+        ),
+        DeclaredEntry::Artifacts(kind) => format!(
+            "The names of the artifacts in the space `{}` this document links to.",
+            kind.space.as_str()
+        ),
+    }
 }
 
 /// The rule of the entry `name`, of the kind `entry` says: the one match from the kind
@@ -189,85 +260,234 @@ fn read_field(
     field: &EntryName,
     decl: &FieldDecl,
     omission: Omission,
+    read: ReadValue,
     written: Written<'_>,
     problems: &mut Vec<DocProblem>,
 ) -> Option<FieldValue> {
-    let mut refuse = |problem: DocProblem| {
-        problems.push(problem);
-        None
+    let said = match written {
+        Written::Absent => {
+            return left_out(omission, problems, || DocProblem::FieldMissing {
+                field: field.clone(),
+            });
+        }
+        Written::Nothing => {
+            return left_out(omission, problems, || DocProblem::FieldEmpty {
+                field: field.clone(),
+            });
+        }
+        Written::Text(text) => Said::Text(text),
+        Written::Value(raw) => Said::Value(raw),
     };
-    let ty = &decl.ty;
-    let value = match (ty, written) {
-        (_, Written::Absent) => {
-            return match omission {
-                Omission::MustNot => refuse(DocProblem::FieldMissing {
+    read(field, &decl.ty, said, problems)
+}
+
+/// What an entry that says nothing, or is not written, comes to for a field: no value
+/// when it may be left out, and the problem `problem` makes when it may not.
+fn left_out(
+    omission: Omission,
+    problems: &mut Vec<DocProblem>,
+    problem: impl FnOnce() -> DocProblem,
+) -> Option<FieldValue> {
+    match omission {
+        Omission::MustNot => refuse(problems, problem()),
+        Omission::May => None,
+    }
+}
+
+/// What a field written with something says: a text that says something, or a value that
+/// is not a text (a whole number, a truth value, a list with an item).
+enum Said<'a> {
+    /// A text, as it was written.
+    Text(NonBlank),
+    /// A value of another kind, as the adapter read it.
+    Value(&'a RawValue),
+}
+
+/// The reader of a field's value, for one type of field: the value, or what is wrong with
+/// what was written (to `problems`, and there is no value then).
+type ReadValue = fn(&EntryName, &FieldType, Said<'_>, &mut Vec<DocProblem>) -> Option<FieldValue>;
+
+/// How one type of field takes what a file wrote: the reader of it, and what it may be.
+/// [`value_rule`] makes one for each type, and nowhere else says what a type takes.
+struct ValueRule {
+    /// What a file may write, for a field that is written with something.
+    shape: Shape,
+    /// The reader of it.
+    read: ReadValue,
+}
+
+/// The rule of the value of a field of type `ty`: one arm for each type, telling how it is
+/// read and what it takes in the same place.
+fn value_rule(ty: &FieldType) -> ValueRule {
+    match ty {
+        FieldType::Scalar(ScalarType::Text) => ValueRule {
+            shape: Shape::Text(TextForm::NonBlank),
+            read: read_text,
+        },
+        FieldType::Scalar(ScalarType::Line) => ValueRule {
+            shape: Shape::Text(TextForm::OneLine),
+            read: read_line,
+        },
+        FieldType::Scalar(ScalarType::Integer) => ValueRule {
+            shape: Shape::Integer {
+                at_least: None,
+                at_most: None,
+            },
+            read: read_integer,
+        },
+        FieldType::Scalar(ScalarType::Bool) => ValueRule {
+            shape: Shape::Bool,
+            read: read_bool,
+        },
+        FieldType::Scalar(ScalarType::TextList) => ValueRule {
+            shape: Shape::List {
+                item: Box::new(Shape::Text(TextForm::NonBlank)),
+                at_least: 1,
+                at_most: None,
+                distinct: false,
+            },
+            read: read_list,
+        },
+        FieldType::Enum(words) => ValueRule {
+            shape: Shape::Words(
+                words
+                    .iter()
+                    .map(|word| Cow::Owned(word.as_str().to_owned()))
+                    .collect(),
+            ),
+            read: read_enum,
+        },
+    }
+}
+
+/// Tells `problem`, and there is no value.
+fn refuse(problems: &mut Vec<DocProblem>, problem: DocProblem) -> Option<FieldValue> {
+    problems.push(problem);
+    None
+}
+
+/// What is wrong with a value of a kind the type of the field does not take.
+fn mismatch(
+    field: &EntryName,
+    ty: &FieldType,
+    said: &Said<'_>,
+    problems: &mut Vec<DocProblem>,
+) -> Option<FieldValue> {
+    let found = match said {
+        Said::Text(_) => RawKind::Text,
+        Said::Value(raw) => raw.kind(),
+    };
+    refuse(
+        problems,
+        DocProblem::FieldMismatch {
+            field: field.clone(),
+            expected: ty.clone(),
+            found,
+        },
+    )
+}
+
+/// A field of type `text`: a text, as it was written.
+fn read_text(
+    field: &EntryName,
+    ty: &FieldType,
+    said: Said<'_>,
+    problems: &mut Vec<DocProblem>,
+) -> Option<FieldValue> {
+    match said {
+        Said::Text(text) => Some(FieldValue::Text(text)),
+        other => mismatch(field, ty, &other, problems),
+    }
+}
+
+/// A field of type `line`: a text with no line break. Not blank is proved; only a line
+/// break is left for `OneLine` to refuse.
+fn read_line(
+    field: &EntryName,
+    ty: &FieldType,
+    said: Said<'_>,
+    problems: &mut Vec<DocProblem>,
+) -> Option<FieldValue> {
+    match said {
+        Said::Text(text) => match OneLine::new(text.into_string()) {
+            Ok(line) => Some(FieldValue::Line(line)),
+            Err(_) => refuse(
+                problems,
+                DocProblem::NotOneLine {
                     field: field.clone(),
-                }),
-                Omission::May => None,
-            };
-        }
-        (_, Written::Nothing) => {
-            return match omission {
-                Omission::MustNot => refuse(DocProblem::FieldEmpty {
-                    field: field.clone(),
-                }),
-                Omission::May => None,
-            };
-        }
-        (FieldType::Scalar(ScalarType::Text), Written::Text(text)) => FieldValue::Text(text),
-        (FieldType::Scalar(ScalarType::Line), Written::Text(text)) => {
-            // Not blank is proved; only a line break is left for `OneLine` to refuse.
-            match OneLine::new(text.into_string()) {
-                Ok(line) => FieldValue::Line(line),
-                Err(_) => {
-                    return refuse(DocProblem::NotOneLine {
-                        field: field.clone(),
-                    });
-                }
-            }
-        }
-        (FieldType::Scalar(ScalarType::Integer), Written::Value(RawValue::Integer(n))) => {
-            FieldValue::Integer(*n)
-        }
-        (FieldType::Scalar(ScalarType::Bool), Written::Value(RawValue::Bool(b))) => {
-            FieldValue::Bool(*b)
-        }
-        (FieldType::Scalar(ScalarType::TextList), Written::Value(RawValue::List(items))) => {
-            match read_items(field, items).whole() {
-                Ok(items) => FieldValue::TextList(items),
-                Err(blank) => {
-                    blank.into_iter().for_each(|problem| {
-                        refuse(problem);
-                    });
-                    return None;
-                }
-            }
-        }
-        (FieldType::Enum(_), Written::Text(word)) => match FieldValue::read(ty, &word) {
-            Some(value) => value,
-            None => {
-                return refuse(DocProblem::FieldNotInEnum {
-                    field: field.clone(),
-                    found: word.into_string(),
-                });
+                },
+            ),
+        },
+        other => mismatch(field, ty, &other, problems),
+    }
+}
+
+/// A field of type `integer`: a whole number.
+fn read_integer(
+    field: &EntryName,
+    ty: &FieldType,
+    said: Said<'_>,
+    problems: &mut Vec<DocProblem>,
+) -> Option<FieldValue> {
+    match said {
+        Said::Value(RawValue::Integer(n)) => Some(FieldValue::Integer(*n)),
+        other => mismatch(field, ty, &other, problems),
+    }
+}
+
+/// A field of type `bool`: a truth value.
+fn read_bool(
+    field: &EntryName,
+    ty: &FieldType,
+    said: Said<'_>,
+    problems: &mut Vec<DocProblem>,
+) -> Option<FieldValue> {
+    match said {
+        Said::Value(RawValue::Bool(b)) => Some(FieldValue::Bool(*b)),
+        other => mismatch(field, ty, &other, problems),
+    }
+}
+
+/// A field of type `list`: a list read item by item ([`read_items`]), every item that
+/// says nothing a problem of its own.
+fn read_list(
+    field: &EntryName,
+    ty: &FieldType,
+    said: Said<'_>,
+    problems: &mut Vec<DocProblem>,
+) -> Option<FieldValue> {
+    match said {
+        Said::Value(RawValue::List(items)) => match read_items(field, items).whole() {
+            Ok(items) => Some(FieldValue::TextList(items)),
+            Err(blank) => {
+                problems.extend(blank);
+                None
             }
         },
-        (_, Written::Text(_)) => {
-            return refuse(DocProblem::FieldMismatch {
-                field: field.clone(),
-                expected: ty.clone(),
-                found: RawKind::Text,
-            });
-        }
-        (_, Written::Value(raw)) => {
-            return refuse(DocProblem::FieldMismatch {
-                field: field.clone(),
-                expected: ty.clone(),
-                found: raw.kind(),
-            });
-        }
-    };
-    Some(value)
+        other => mismatch(field, ty, &other, problems),
+    }
+}
+
+/// A field that is an enum: a text that is one of its words.
+fn read_enum(
+    field: &EntryName,
+    ty: &FieldType,
+    said: Said<'_>,
+    problems: &mut Vec<DocProblem>,
+) -> Option<FieldValue> {
+    match said {
+        Said::Text(word) => match FieldValue::read(ty, &word) {
+            Some(value) => Some(value),
+            None => refuse(
+                problems,
+                DocProblem::FieldNotInEnum {
+                    field: field.clone(),
+                    found: word.into_string(),
+                },
+            ),
+        },
+        other => mismatch(field, ty, &other, problems),
+    }
 }
 
 /// The rules of one book, made once: its key's rule, and each entry's rule in the order of
@@ -312,6 +532,41 @@ impl<'b> BookRules<'b> {
         name: &str,
     ) -> Option<&(&'b EntryName, DeclaredEntry<'b>, EntryRule<'b>)> {
         self.by_name.get(name).and_then(|&at| self.entries.get(at))
+    }
+
+    /// What a front matter of a document of the book may hold: a closed table of `id`,
+    /// `key` and each declared entry, in the order of the declaration, each as its rule
+    /// takes it, and each left out as [`omission`] says.
+    pub(super) fn shape(&self) -> Shape {
+        let mut entries = vec![
+            Entry {
+                name: Cow::Borrowed(ID_ENTRY),
+                presence: Presence::Required,
+                shape: ID_RULE.shape,
+                about: "The identity of the document: a UUID version 7, as it is written."
+                    .to_owned(),
+            },
+            Entry {
+                name: Cow::Borrowed(KEY_ENTRY),
+                presence: Presence::Required,
+                shape: self.key.shape.clone(),
+                about: "The key of the document, in the grammar of the keys of the book."
+                    .to_owned(),
+            },
+        ];
+        entries.extend(self.entries.iter().map(|(name, entry, rule)| Entry {
+            name: Cow::Owned(name.as_str().to_owned()),
+            presence: presence(omission(*entry)),
+            shape: rule.shape().clone(),
+            about: entry_about(*entry),
+        }));
+        Shape::Table(Table {
+            about: format!(
+                "The front matter of a document of the book `{}`: the entries listed, and no other.",
+                self.book.name().as_str()
+            ),
+            entries,
+        })
     }
 
     /// What the entries a file leaves out come to, `written` being what it wrote: what is

@@ -10,6 +10,7 @@
 //! |---|---|---|
 //! | [`books_check`](ShelfApp::books_check) | no | [`BooksCheck`]: the problems of the map of who commits under which name, read apart from the declaration; and the problems of the declaration, or the faults around the documents, and what the version control leaves out of the declaration, the ledger and the map ([`DeclarationCheck`]) |
 //! | [`map`](ShelfApp::map) | no | [`MapReport`]: the problems of the declaration, or its books and links (nothing else is read) |
+//! | [`front_matter_shapes`](ShelfApp::front_matter_shapes) | no | [`FrontMatterShapes`]: what the front matter of a document of each book may hold, made from the declaration alone; a declaration that is not sound is [`ShelfError::Schema`] |
 //! | [`status`](ShelfApp::status) | no | [`StatusReport`]: every document's declared status and standing |
 //! | [`status_filtered`](ShelfApp::status_filtered) | no | [`StatusReport`]: the documents that pass a filter by book, standing and field, with the filter as given; a filter that does not fit the declaration is [`ShelfError::Filter`] |
 //! | [`get`](ShelfApp::get) | no | [`GetReport`]: one document, its standing, notices and root causes |
@@ -244,15 +245,15 @@ pub use ports::{
 pub use reinterpret::{ReinterpretAnswer, ReinterpretMode, ReinterpretRequest, ReinterpretedOne};
 pub use rekey::{RekeyReport, RekeyRequest, Rekeyed};
 pub use report::{
-    Absent, ApprovedItem, ApprovedReport, ArtifactCoverLists, Awaiting, BookCount, BookLinks,
-    BookLinksReport, BooksCheck, CheckFault, CommitsCheck, ContrastReport, CoverReport,
+    Absent, ApprovedItem, ApprovedReport, ArtifactCoverLists, Awaiting, BookCount, BookFrontMatter,
+    BookLinks, BookLinksReport, BooksCheck, CheckFault, CommitsCheck, ContrastReport, CoverReport,
     DeclarationCheck, DiffItem, DiffReport, DoctorReport, DownstreamEdge, ExemptArtifact,
-    ExemptEntry, Gate, GetReport, Health, HealthFault, ImpactReport, Judged, JudgedAll, LeftOut,
-    LeftOutKind, LeftOutWhy, MapReport, MovedAway, MovesReport, Names, ReachReport,
-    ReachedArtifact, ReachedDoc, RepeatedArtifact, RepeatedExemption, Row, SettledOrigin,
-    StaleEntry, StaleReport, StatsReport, StatusReport, TraceReport, Uncovered, UncoveredArtifact,
-    UncoveredOf, UnitsReport, Unknown, UnlinkedEntry, UnlinkedLists, UnlinkedReport,
-    UnneededArtifact, UnneededExemption, UpstreamEdge, UpstreamEnd,
+    ExemptEntry, FrontMatterShapes, Gate, GetReport, Health, HealthFault, ImpactReport, Judged,
+    JudgedAll, LeftOut, LeftOutKind, LeftOutWhy, MapReport, MovedAway, MovesReport, Names,
+    ReachReport, ReachedArtifact, ReachedDoc, RepeatedArtifact, RepeatedExemption, Row,
+    SettledOrigin, StaleEntry, StaleReport, StatsReport, StatusReport, TraceReport, Uncovered,
+    UncoveredArtifact, UncoveredOf, UnitsReport, Unknown, UnlinkedEntry, UnlinkedLists,
+    UnlinkedReport, UnneededArtifact, UnneededExemption, UpstreamEdge, UpstreamEnd,
 };
 pub use run_writes::Edited;
 pub use same_meaning::{Declared, DeclaredAbout, SameMeaningAbout, SameMeaningRequest};

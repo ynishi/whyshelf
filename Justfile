@@ -211,12 +211,13 @@ site-check: site-build site-lint
 # `check` runs unless every changed file is in `skip`; `site-check` runs unless
 # no changed file is in `site_files`. An empty base, a base that cannot be
 # read or an empty change runs both. The site reads the list's data and Vale its
-# words under crates/whyshelf-cli/tests/gate/.
+# words under crates/whyshelf-cli/tests/gate/. The page of the file formats
+# shows the files of schemas/, so a change of them runs the site too.
 changes $base="":
     #!/usr/bin/env bash
     set -euo pipefail
     skip='^(\.claude/|docs/|site/|AGENTS\.md$|CHANGELOG\.md$|CONTRIBUTING\.md$|LICENSE-APACHE$|LICENSE-MIT$|PUBLIC_DEVELOPMENT\.md$|README\.md$|SECURITY\.md$)'
-    site_files='^(site/|crates/whyshelf-cli/tests/gate/|Justfile$|\.github/workflows/|\.github/actions/)'
+    site_files='^(site/|schemas/|crates/whyshelf-cli/tests/gate/|Justfile$|\.github/workflows/|\.github/actions/)'
     code=true
     site=true
     changed=''

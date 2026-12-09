@@ -8,7 +8,11 @@
 use schemars::{JsonSchema, Schema, schema_for};
 use serde::Serialize;
 use serde_json::Value;
-use whyshelf_core::app::shelf::{GateReport, Names};
+use whyshelf_core::app::shelf::{FrontMatterShapes, GateReport, Names};
+use whyshelf_core::domain::location::RelPath;
+use whyshelf_core::domain::shelf::ledger::record_shape;
+use whyshelf_infra::shelf::books::declaration_schema;
+use whyshelf_infra::shelf::{BOOKS_FILE, record_file_title};
 
 use super::new_lines::NewLineIn;
 
@@ -144,9 +148,26 @@ pub struct SchemasOut {
     /// What a command reads, by command: the shape of one line of the file of
     /// `new --from`.
     pub inputs: serde_json::Map<String, Value>,
+    /// The files a project holds that whyshelf reads: what each may hold.
+    pub files: FilesOut,
 }
 
-/// The JSON Schema of every answer, by command.
+/// The JSON Schema of the files whyshelf reads, in the draft named by each `$schema`.
+#[derive(Debug, Serialize)]
+pub struct FilesOut {
+    /// The declaration of the books, `.whyshelf/books.toml`: as a person writes it in
+    /// TOML, shown here as JSON.
+    pub declaration: Value,
+    /// A record of the ledger, `.whyshelf/ledger/<id>.json`: written by `judge`, never by
+    /// a person.
+    pub record: Value,
+    /// The front matter of a document, by book, made from the declaration; null unless
+    /// `--front-matter` is given.
+    pub front_matter: Option<std::collections::BTreeMap<String, Value>>,
+}
+
+/// The JSON Schema of every answer, by command, and of the files whyshelf reads, with
+/// no schema of a front matter (`files.front_matter` is null).
 pub fn schemas() -> SchemasOut {
     let mut outputs = serde_json::Map::new();
     let mut put = |name: &str, schema: Schema| {
@@ -193,7 +214,36 @@ pub fn schemas() -> SchemasOut {
         version: FORMAT_VERSION,
         outputs,
         inputs,
+        files: FilesOut {
+            declaration: shape::titled(declaration_schema(), RelPath::from(BOOKS_FILE).as_str()),
+            record: shape::file_schema(&record_shape(), &record_file_title()),
+            front_matter: None,
+        },
     }
+}
+
+/// What [`schemas`] answers, and under `files.front_matter` the schema of the front
+/// matter of each book of `shapes` (`schema --front-matter`).
+pub fn schemas_with_front_matter(shapes: &FrontMatterShapes) -> SchemasOut {
+    let mut answer = schemas();
+    answer.files.front_matter = Some(front_matter_schemas(shapes));
+    answer
+}
+
+/// The schema of the front matter of each book, by the name of the book: titled as
+/// the files of the book are found.
+fn front_matter_schemas(shapes: &FrontMatterShapes) -> std::collections::BTreeMap<String, Value> {
+    shapes
+        .books
+        .iter()
+        .map(|book| {
+            let title = format!("{} front matter, under {}", book.book, book.dir);
+            (
+                book.book.to_string(),
+                shape::file_schema(&book.file, &title),
+            )
+        })
+        .collect()
 }
 
 /// The version of the JSON every command prints, as the `version` field of each
@@ -287,6 +337,7 @@ mod new;
 mod next;
 mod reach;
 mod rekey;
+mod shape;
 mod snapshot;
 mod stale;
 mod stats;
@@ -376,6 +427,8 @@ mod judge_tests;
 mod map_tests;
 #[cfg(test)]
 mod same_meaning_tests;
+#[cfg(test)]
+mod shape_tests;
 #[cfg(test)]
 mod stale_tests;
 #[cfg(test)]

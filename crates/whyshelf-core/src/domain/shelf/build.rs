@@ -67,6 +67,7 @@ use crate::domain::error::ValueError;
 use crate::domain::id::DocId;
 use crate::domain::location::RelPath;
 use crate::domain::nonempty::{Count, NonBlank, NonEmptyVec, TwoOrMore};
+use crate::domain::shape::Shape;
 use crate::domain::words::{Join, Mark, listed};
 
 use super::artifact::{
@@ -101,6 +102,18 @@ pub use new::{
 };
 pub use plan::{LinkItem, NewPlan, NewRequest, PlanAfterTaken, PlanProblem, PlannedValue, RunName};
 use rule::{BookRules, EntryRule, ID_RULE, Omission, RuleMembership, ShelfRules, omission};
+
+/// What a front matter of a document of `book` may hold, as a shape: a closed table of
+/// `id`, `key` and each entry the book declares, in the order of the declaration.
+///
+/// It is made by the rules the build reads a file with, so a front matter the shape
+/// takes is one the build reads without a problem of its entries, and the other way
+/// round, but for what a shape cannot say: the grammar of a key and of the name of an
+/// artifact, and whether a link can be followed. An entry is optional when a file may
+/// leave it out or write nothing in it.
+pub fn front_matter_shape(book: &BookSchema) -> Shape {
+    BookRules::of(book).shape()
+}
 
 /// A value of the front matter, as the adapter's YAML parser gave it: not yet
 /// checked against a field's type.
@@ -2655,6 +2668,8 @@ mod read_order_tests;
 mod rule_tests;
 #[cfg(test)]
 mod said_tests;
+#[cfg(test)]
+mod shape_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

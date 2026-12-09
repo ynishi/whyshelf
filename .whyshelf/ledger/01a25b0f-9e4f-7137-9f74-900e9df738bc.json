@@ -1,0 +1,228 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:1d88db0a7cd559815b2c3173d4a2dd8c24dbe541a35c9316ca88581da8a85576",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::a_directory_of_the_change_that_is_no_utf8_text_is_read_and_cannot_be_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3cfa7d49394c45c68acf0e9f5edb4ecef93957c17e4958e05b58483f0039f3b7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::a_file_no_approval_stands_on_passes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d652cd536fa74cf5ba45f6f2917f5261a4a0953e19e8731b8aa32d977ad587ec",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::a_flag_that_names_nothing_could_not_be_answered_as_impact_answers_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8dc0483a9634dadfe9c40c068940fedd8f91f0c50f88545ce55f76a3c15f3e79",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::a_ledger_deleted_fails_the_ledger_with_its_records_in_words",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9cfc202af41640cb4f1d8836f1b11a16d68a4bf744a6fbeea2fc71c56e221953",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::a_root_that_is_no_utf8_text_gives_no_command_to_run_it_again",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7d28824bfc735231a5a99b0af754ea665a310701db3e61aeecd2b91d2c6b02f0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::a_trailer_names_the_documents_and_an_edit_outside_their_reach_fails",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1806ef7e16d5a3ba22eddd723afda6f75471cfd5f79b958ab95dd056787cf1e1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::a_trailer_reference_that_names_nothing_is_a_fault_of_the_change_with_its_commit",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e6890c8b43634798d5b40479c0eee770d347b8b10da6ce8af68051702ce7cb98",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::a_trailer_word_that_is_no_reference_is_a_fault_of_the_change",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:21b0c775b76e6bf1c1cfeee2af16f191a555be7848c4b3d2caf8629ead2402be",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::check_answers_a_cover_that_selects_nothing_as_its_fault_and_warns_of_it_at_warn",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4714ddefe7dcb3ac7eac911f95eb8200234fb638fd6909b1b4677b537e9cfdd3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::each_part_answers_as_its_own_command_does",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:57f4642150be64ce0a708ba5d4da1b76a0bb86730474e0833152bf2d9edab907",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::editing_a_file_an_approval_stands_on_fails_the_approvals_with_the_commands_in_words",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5ca534410afb5837d4656a2e997cc5b01d2f74f698720c9f72c0a280104bece1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::the_flag_is_split_at_white_space_and_commas_and_holds_a_reference",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9fcc99b356f0003db3147496957277fb624aae2981c6feb88ee0d6416197f70a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::the_flag_wins_over_the_trailers",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8843df7db051c3c74d903ae2e748058b48d46f74067154f13a8a6bb95bd7e779",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::the_same_answer_is_the_same_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8a0ec456aff18b9cbb2f86cf0e58fc90874a6ed67d249026b80d90eb5b9a7ad2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::the_schema_has_gate_with_each_part_of_its_own_type_and_the_ends_and_again",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:489fecd4f1984fdec77464fc242d22d8c954e64e1eb24b5109849b37037e803e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/change_gate.rs::with_no_base_the_ledger_and_the_documents_named_are_not_asked",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796823965164,
+  "expires": null,
+  "frame": [
+    {
+      "address": "d8405adc8f8428b4ff4d5dff5d87376675f8e28e",
+      "hash": "sha256:9a9ee6f86ee72a1426615c186a9a25e3c6899294488098fba148462144528739",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "135"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24bae-cf54-778b-9c3b-6d69fb9c0c0b"
+    },
+    {
+      "address": "f2bd454a75196f5c96a182b266922064c54f40b7",
+      "hash": "sha256:ce0dbe6f0ca77a2d597329b6f2fa2d0d69fb5e46b66f3215324193a2fe1679b3",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "136"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24bae-cf54-778b-9c3b-6d6ad0e42e2c"
+    }
+  ],
+  "id": "01a25b0f-9e4f-7137-9f74-900e9df738bc",
+  "kind": "decision",
+  "reason": "Reviewed for #273: the change adds the shapes of the files and the command that answers them, reads one more command in the helper of the command-line tests, and moves what an artifact link means to one judgement; the behaviour the approved documents state is kept, the review read each changed file and test these approvals pin; DEC-73 and V-83 take in the meanings a link to artifacts can have, with the one judgement of them and its tests, DEC-144 points to the page of the file formats, DEC-147 and V-200 now serve REQ-60, and the tests of the workspace pass",
+  "revision": "a30bfb30f39ee90f9b31cd6f65c5ae82726e99c0",
+  "seen": "sha256:2e718836fbb75a9e89c983b21ca770163bec9d8d4db3da1a945a40d8e722419a",
+  "seen_address": "55b21b055037904acbfa2496131eeb2034739055",
+  "subject": "01a24bae-cf54-778b-9c3b-6d6ced1880e8",
+  "v": 1,
+  "verb": "approve"
+}

@@ -233,7 +233,7 @@ pub(crate) fn note(n: u32, entries: &str) -> String {
 }
 
 /// The reading commands, each with the arguments it runs with on [`NOTE`].
-pub(crate) const READS: [&[&str]; 16] = [
+pub(crate) const READS: [&[&str]; 17] = [
     &["fmt", "--check"],
     &["check"],
     &["map"],
@@ -248,6 +248,7 @@ pub(crate) const READS: [&[&str]; 16] = [
     &["get", "N-1", "--approved"],
     &["diff", "N-1"],
     &["schema"],
+    &["schema", "--front-matter"],
     &["stats"],
     &["moves"],
 ];

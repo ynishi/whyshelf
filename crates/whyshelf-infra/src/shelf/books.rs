@@ -97,13 +97,13 @@
 //!
 //! The words of `type`, `count` and `means` are kept as written, and the domain
 //! reads them: those of `type` are the words of
-//! [`ScalarType`](whyshelf_core::domain::shelf::schema::ScalarType) (an enum is
+//! [`ScalarType`] (an enum is
 //! written as a table, as above), those of `count` the words of
-//! [`Cardinality`](whyshelf_core::domain::shelf::schema::Cardinality) (a link that
+//! [`Cardinality`] (a link that
 //! writes none has
 //! [`WHEN_UNWRITTEN`](whyshelf_core::domain::shelf::schema::Cardinality::WHEN_UNWRITTEN)),
 //! and those of `means` the words of
-//! [`Propagation`](whyshelf_core::domain::shelf::schema::Propagation), on a link and
+//! [`Propagation`], on a link and
 //! on a preset alike. A word that is none of them is a problem of the declaration
 //! ([`SchemaProblem::UnknownWord`](whyshelf_core::domain::shelf::schema::SchemaProblem::UnknownWord)),
 //! not of the TOML.
@@ -120,6 +120,13 @@
 //! the project of the same name stands to one is stated on
 //! [`expand`](whyshelf_core::domain::shelf::schema::expand).
 //!
+//! The types this module reads the text with are also the source of the JSON Schema
+//! of the declaration ([`declaration_schema`]): a key a type names is a key the schema
+//! names, the doc of a field is its description, and a word of a field is listed from
+//! the words of the type the domain reads it as
+//! ([`Words`]). A time is a text of a
+//! format of each form [`parse_time`] reads. The schema takes no `null`, as TOML has none.
+//!
 //! This module reads the text and its shape; whether the books make sense (names,
 //! directories that overlap, links to a book that is not declared, presets that are
 //! not there) is
@@ -129,6 +136,8 @@
 //! domain twice and is reported there.
 
 mod read;
+#[cfg(test)]
+mod shape_tests;
 mod write;
 
 use std::io;
@@ -136,14 +145,18 @@ use std::path::{Path, PathBuf};
 
 use super::state::files::FileStates;
 use super::state::{ProjectTree, StateError};
-use super::system::parse_time;
+use super::system::{TimeForm, parse_time};
+use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::Deserialize;
+use std::borrow::Cow;
 use whyshelf_core::domain::location::RelPath;
+use whyshelf_core::domain::shelf::artifact::ComparisonKind;
 use whyshelf_core::domain::shelf::schema::{
-    ARTIFACT_TARGET, BookRuleDecl, BookSchemaDecl, CoverDecl, DecideDecl, DecideKind, DefaultsDecl,
-    FieldEntryDecl, FieldPresence, FieldTypeDecl, GroupDecl, KeyPatternDecl, LinkTargetDecl,
-    MemberDecl, PartsDecl, PresetDecl, RuleDecl, RuleTime, ScopeDecl, ShelfDecl, WrittenBookDecl,
-    WrittenLinkDecl, WrittenPresetValues,
+    ARTIFACT_TARGET, ArtifactPropagation, BookRuleDecl, BookSchemaDecl, Cardinality, CoverDecl,
+    CoverSeverity, DecideDecl, DecideKind, DefaultsDecl, FieldEntryDecl, FieldPresence,
+    FieldTypeDecl, GroupDecl, KeyPatternDecl, KeyWord, LinkTargetDecl, MemberDecl, PartsDecl,
+    PresetDecl, Propagation, RuleDecl, RuleTime, ScalarType, ScopeDecl, ShelfDecl,
+    WithoutFrontMatter, Words, WrittenBookDecl, WrittenLinkDecl, WrittenPresetValues,
 };
 
 /// Why the declaration of the books could not be read.
@@ -260,26 +273,102 @@ pub fn parse(text: &str) -> Result<ShelfDecl, toml::de::Error> {
     })
 }
 
-#[derive(Debug, Deserialize)]
+/// The shape of `.whyshelf/books.toml`: the books of a project, the presets it
+/// defines, its defaults, the groups of actors and who may decide.
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[schemars(rename = "Declaration")]
 struct FileDto {
+    /// A `[[book]]`: a set of documents of one kind, in one directory.
     #[serde(default)]
     book: Vec<BookDto>,
+    /// A `[[preset]]`: the values of a link to artifacts, under a name.
     #[serde(default)]
     preset: Vec<PresetDto>,
+    /// The `[defaults]` of the project.
     defaults: Option<DefaultsDto>,
+    /// A `[[group]]`: a name for actors, used to say who may decide.
     #[serde(default)]
     group: Vec<GroupDto>,
-    /// The rule of the records of no book.
+    /// The `[decide]` rule of the records of no book.
     decide: Option<RuleDto>,
+}
+
+/// The schema of the declaration `.whyshelf/books.toml`, as JSON, in the draft of
+/// JSON Schema 2020-12. It is made from the types this module reads the file with,
+/// so a key the reader takes is a key the schema names.
+pub fn declaration_schema() -> serde_json::Value {
+    let settings = schemars::generate::SchemaSettings::draft2020_12();
+    let schema = settings.into_generator().into_root_schema_for::<FileDto>();
+    let mut schema = serde_json::Value::from(schema);
+    without_null(&mut schema);
+    schema
+}
+
+/// Takes `null` out of every place the schema allows it. A key of an optional entry
+/// may be left out, but TOML has no `null` to write, and the reader takes none.
+fn without_null(value: &mut serde_json::Value) {
+    use serde_json::Value;
+    match value {
+        Value::Object(map) => {
+            if let Some(Value::Array(types)) = map.get_mut("type") {
+                types.retain(|kind| kind.as_str() != Some("null"));
+                if types.len() == 1 {
+                    let only = types.remove(0);
+                    map.insert("type".to_owned(), only);
+                }
+            }
+            if let Some(Value::Array(any)) = map.get_mut("anyOf") {
+                any.retain(|schema| schema.get("type").and_then(Value::as_str) != Some("null"));
+                if any.len() == 1 {
+                    let only = any.remove(0);
+                    map.remove("anyOf");
+                    if let Value::Object(only) = only {
+                        map.extend(only);
+                    }
+                }
+            }
+            // A field that may be left out says `#[serde(default)]`, and schemars writes
+            // the default of an `Option`: `null`. (A key of the declaration named
+            // `default`, under `properties`, is a schema and not `null`.)
+            if map.get("default").is_some_and(Value::is_null) {
+                map.remove("default");
+            }
+            for inner in map.values_mut() {
+                without_null(inner);
+            }
+        }
+        Value::Array(items) => items.iter_mut().for_each(without_null),
+        _ => {}
+    }
+}
+
+/// The schema of a text that is one of the words of a type (`T::all`), whatever the
+/// type of the field that holds it.
+///
+/// A field of `Option` given its schema this way is required in the schema unless it
+/// also says `#[serde(default)]` (schemars no longer sees the `Option`), so every such
+/// field that may be left out says it; for an `Option` it changes nothing of the
+/// reading, as a key left out is `None` either way.
+fn words<T: Words>(_: &mut SchemaGenerator) -> Schema {
+    let words: Vec<&str> = T::all().iter().map(|value| value.word()).collect();
+    json_schema!({ "type": "string", "enum": words })
+}
+
+/// The schema of a whole number, with no format.
+fn whole_number(_: &mut SchemaGenerator) -> Schema {
+    json_schema!({ "type": "integer" })
 }
 
 /// A group of actors: a name and its members, each a name or a table with the times
 /// it is in the group.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[schemars(rename = "Group")]
 struct GroupDto {
+    /// The name of the group, as a rule names it.
     name: String,
+    /// Who is in the group: a name, or a table of a name and the times it is in.
     members: Vec<MemberDto>,
 }
 
@@ -296,53 +385,75 @@ impl GroupDto {
                         from: None,
                         until: None,
                     },
-                    MemberDto::Spanned(SpannedDto { name, from, until }) => {
-                        MemberDecl { name, from, until }
-                    }
+                    MemberDto::Spanned(SpannedDto { name, from, until }) => MemberDecl {
+                        name,
+                        from: from.map(WrittenTime::into_inner),
+                        until: until.map(WrittenTime::into_inner),
+                    },
                 })
                 .collect(),
         }
     }
 }
 
-#[derive(Debug, Deserialize)]
+/// A member of a group: a name, or a table of a name and the times it is in.
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(
     untagged,
     expecting = "a member is a name, or a table { name, from, until } whose times are RFC 3339 with an offset or `Z`, or a date `YYYY-MM-DD`"
 )]
+#[schemars(rename = "Member")]
 enum MemberDto {
     Name(String),
     Spanned(SpannedDto),
 }
 
-#[derive(Debug, Deserialize)]
+/// A member with the times it is in the group.
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[schemars(rename = "MemberSpan")]
 struct SpannedDto {
+    /// The name of the member.
     name: String,
-    #[serde(default, deserialize_with = "time")]
-    from: Option<RuleTime>,
-    #[serde(default, deserialize_with = "time")]
-    until: Option<RuleTime>,
+    /// From when the member is in the group: an RFC 3339 time or a date.
+    #[serde(default)]
+    from: Option<WrittenTime>,
+    /// Until when the member is in the group: an RFC 3339 time or a date.
+    #[serde(default)]
+    until: Option<WrittenTime>,
 }
 
 /// A rule of who may decide: the groups of each kind of judgement it names, of the
 /// kinds it does not, and from when it reads records. A key that names no kind is
 /// refused here.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[schemars(rename = "Rule")]
 struct RuleDto {
+    /// The groups that may approve.
     approve: Option<Vec<String>>,
+    /// The groups that may deny.
     deny: Option<Vec<String>>,
+    /// The groups that may deprecate.
     deprecate: Option<Vec<String>>,
+    /// The groups that may retire.
     retire: Option<Vec<String>>,
+    /// The groups that may revoke.
     revoke: Option<Vec<String>>,
+    /// The groups that may say two documents mean the same.
     same: Option<Vec<String>>,
+    /// The groups that may exempt.
     exempt: Option<Vec<String>>,
+    /// The groups that may say a document moved.
     moved: Option<Vec<String>>,
+    /// The groups for the kinds that are not named.
     default: Option<Vec<String>>,
-    #[serde(default, deserialize_with = "time")]
-    since: Option<RuleTime>,
-    /// As written: the domain says whether it is in range.
+    /// The records made from this time on are the ones the rule reads.
+    #[serde(default)]
+    since: Option<WrittenTime>,
+    /// How many different names must approve the same content.
+    #[serde(default)]
+    #[schemars(schema_with = "whole_number")]
     approvals: Option<i64>,
 }
 
@@ -364,7 +475,7 @@ impl RuleDto {
                 .filter_map(|(kind, groups)| groups.map(|groups| (kind, groups)))
                 .collect(),
             default: self.default,
-            since: self.since,
+            since: self.since.map(WrittenTime::into_inner),
             approvals: self.approvals,
         }
     }
@@ -382,26 +493,53 @@ enum TimeDto {
 /// A time of a rule, read as a time typed on the command line is
 /// ([`parse_time`]), whether quoted or a TOML date (`since = 2026-12-01`); one that
 /// is neither form (a date-time with no offset, say) is a failure to read the TOML.
-fn time<'de, D>(deserializer: D) -> Result<Option<RuleTime>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    let written: Option<TimeDto> = Option::deserialize(deserializer)?;
-    written
-        .map(|written| {
-            let text = match written {
-                TimeDto::Text(text) => text,
-                TimeDto::Toml(at) => at.to_string(),
-            };
-            parse_time(&text)
-                .map(|at| RuleTime::from_millis(at.millis()))
-                .map_err(serde::de::Error::custom)
-        })
-        .transpose()
+/// Its schema is a text of any of the formats of [`TimeForm::ALL`].
+#[derive(Debug)]
+struct WrittenTime(RuleTime);
+
+impl WrittenTime {
+    fn into_inner(self) -> RuleTime {
+        self.0
+    }
 }
 
-#[derive(Debug, Deserialize)]
+impl<'de> Deserialize<'de> for WrittenTime {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let text = match TimeDto::deserialize(deserializer)? {
+            TimeDto::Text(text) => text,
+            TimeDto::Toml(at) => at.to_string(),
+        };
+        parse_time(&text)
+            .map(|at| Self(RuleTime::from_millis(at.millis())))
+            .map_err(serde::de::Error::custom)
+    }
+}
+
+impl JsonSchema for WrittenTime {
+    fn inline_schema() -> bool {
+        true
+    }
+
+    fn schema_name() -> Cow<'static, str> {
+        "WrittenTime".into()
+    }
+
+    fn json_schema(_: &mut SchemaGenerator) -> Schema {
+        let forms: Vec<serde_json::Value> = TimeForm::ALL
+            .iter()
+            .map(|form| serde_json::json!({ "format": form.rule().format }))
+            .collect();
+        json_schema!({ "type": "string", "anyOf": forms })
+    }
+}
+
+/// The defaults of the project.
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[schemars(rename = "Defaults")]
 struct DefaultsDto {
     /// The preset of a link to artifacts that names neither a preset nor a space.
     artifact: Option<String>,
@@ -409,16 +547,26 @@ struct DefaultsDto {
 
 /// A preset of the project: a name, the preset it comes from, and the values of a
 /// link to artifacts it gives. Any other key is refused here, as on a link.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[schemars(rename = "Preset")]
 struct PresetDto {
+    /// The name of the preset, which a link or `defaults` names.
     name: String,
+    /// A built-in preset, or another preset of the project, this one starts from.
     from: Option<String>,
+    /// The space the names of a link to artifacts are in.
     space: Option<String>,
+    /// How a link to artifacts compares what it names.
+    #[serde(default)]
+    #[schemars(schema_with = "words::<ComparisonKind>")]
     compare: Option<String>,
+    /// For `compare = "lines"`: the prefixes of the lines it leaves out.
     ignore: Option<Vec<String>>,
-    /// The word as written, read by the domain with the words of a link, which
-    /// refuses `replaces`.
+    /// What a link to artifacts means for the documents that have it: an artifact
+    /// replaces nothing.
+    #[serde(default)]
+    #[schemars(schema_with = "words::<ArtifactPropagation>")]
     means: Option<String>,
 }
 
@@ -437,106 +585,169 @@ impl PresetDto {
     }
 }
 
-#[derive(Debug, Deserialize)]
+/// A set of documents of one kind, in one directory, with the keys of its documents
+/// and the entries of their front matter.
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[schemars(rename = "Book")]
 struct BookDto {
+    /// The name of the book, which a link of another book names.
     name: String,
+    /// The directory of the documents, relative to the project root.
     dir: String,
     /// Glob patterns relative to `dir`: the files that are documents. Not written:
-    /// every `.md` file. Checked by the domain.
+    /// every `.md` file.
     include: Option<Vec<String>>,
-    /// Glob patterns relative to `dir`: files that are not documents. Checked by the
-    /// domain.
+    /// Glob patterns relative to `dir`: files that are not documents.
     exclude: Option<Vec<String>>,
-    /// `"invalid"` (default) or `"skip"`: what a file in range with no front matter
-    /// is. Checked by the domain.
+    /// What a file in range with no front matter is: `invalid` (default) or `skip`.
+    #[serde(default)]
+    #[schemars(schema_with = "words::<WithoutFrontMatter>")]
     without_front_matter: Option<String>,
+    /// The keys of the documents: `slug`, or a table with a `prefix`.
     key: KeyDto,
-    /// What the book is for, one line; checked by the domain.
+    /// What the book is for, one line.
     description: Option<String>,
+    /// A `[[book.field]]`: an entry of the front matter that holds a value.
     #[serde(default)]
     field: Vec<FieldDto>,
+    /// A `[[book.link]]`: an entry of the front matter that points to documents of a
+    /// book or to artifacts.
     #[serde(default)]
     link: Vec<LinkDto>,
     /// Who may decide about the documents of the book.
     decide: Option<RuleDto>,
 }
 
-#[derive(Debug, Deserialize)]
+/// The keys of the documents of a book.
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(untagged)]
+#[schemars(rename = "Key")]
 enum KeyDto {
+    /// Keys made of a prefix and a number, or a name after the prefix.
     Prefixed(PrefixDto),
-    /// A text, kept as written: the domain reads it.
-    Word(String),
+    /// The grammar of the keys, as a word.
+    Word(#[schemars(schema_with = "words::<KeyWord>")] String),
 }
 
-#[derive(Debug, Deserialize)]
+/// The prefix of the keys of a book.
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[schemars(rename = "KeyPrefix")]
 struct PrefixDto {
+    /// The prefix, such as `F` for the keys `F-1` and `F-name`.
     prefix: String,
 }
 
-#[derive(Debug, Deserialize)]
+/// An entry of the front matter that holds a value.
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[schemars(rename = "Field")]
 struct FieldDto {
+    /// The name of the entry.
     name: String,
+    /// The kind of the value: a word, or a table `{ enum = [...] }`.
     #[serde(rename = "type")]
     ty: TypeDto,
+    /// Whether the entry must be written; a blank text or an empty list counts as
+    /// none. Default `false`.
     #[serde(default)]
     required: bool,
 }
 
-/// A word as written, read by the domain, or the table of an enum.
-#[derive(Debug, Deserialize)]
+/// The kind of the value of a field: a word, or a table of the words it may hold.
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(untagged)]
+#[schemars(rename = "FieldType")]
 enum TypeDto {
-    Word(String),
+    /// A kind of value.
+    Word(#[schemars(schema_with = "words::<ScalarType>")] String),
+    /// One of the words listed.
     Enum(EnumDto),
 }
 
-#[derive(Debug, Deserialize)]
+/// The words an entry may hold.
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[schemars(rename = "FieldEnum")]
 struct EnumDto {
+    /// The words.
     #[serde(rename = "enum")]
     words: Vec<String>,
 }
 
-#[derive(Debug, Deserialize)]
+/// An entry of the front matter that points to documents of a book or to artifacts.
+///
+/// A link to artifacts (`target = "artifact"`) means `depends` or `informs`; a link to
+/// a book may mean `replaces` too.
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[schemars(rename = "Link", transform = artifact_link_means)]
 struct LinkDto {
+    /// The name of the entry.
     name: String,
+    /// The book the link points into, or `artifact` for things outside the documents.
     target: String,
-    /// The word as written; the domain reads it, and takes the count of a link that
-    /// writes none.
+    /// How many items the link holds: `one`, `optional`, `many` (default) or
+    /// `at-least-one`.
+    #[serde(default)]
+    #[schemars(schema_with = "words::<Cardinality>")]
     count: Option<String>,
-    /// The word as written. May be left out when the preset or the default gives
-    /// it; a link left with none is a problem of the declaration, which the domain
-    /// tells.
+    /// What the link means for the document that has it. May be left out when the
+    /// preset or the default gives it.
+    #[serde(default)]
+    #[schemars(schema_with = "words::<Propagation>")]
     means: Option<String>,
-    /// For a link to artifacts: the preset whose values it takes; checked by the
-    /// domain.
+    /// For a link to artifacts: the preset whose values it takes.
     preset: Option<String>,
-    /// For a link to artifacts: the space its names are in; checked by the domain.
+    /// For a link to artifacts: the space its names are in.
     space: Option<String>,
-    /// For a link to artifacts: `bytes`, `lines` or `presence`; checked by the domain.
+    /// For a link to artifacts: how it compares what it names.
+    #[serde(default)]
+    #[schemars(schema_with = "words::<ComparisonKind>")]
     compare: Option<String>,
     /// For `compare = "lines"`: the prefixes of the lines left out.
     ignore: Option<Vec<String>>,
     /// For a link into a book: how strongly every document of the target book is
     /// expected to be reached by it, a truth value or a word; for a link to
-    /// artifacts, a table of a strength and a selection; checked by the domain.
+    /// artifacts, a table of a strength and a selection.
     cover: Option<CoverDto>,
 }
 
-#[derive(Debug, Deserialize)]
+/// A link to artifacts means `depends` or `informs`: when the link names the target
+/// `artifact`, the word of `means` is one of those two.
+fn artifact_link_means(schema: &mut Schema) {
+    let means: Vec<&str> = ArtifactPropagation::all()
+        .iter()
+        .map(|value| value.word())
+        .collect();
+    schema.insert(
+        "if".to_owned(),
+        serde_json::json!({
+            "properties": { "target": { "const": ARTIFACT_TARGET } },
+            "required": ["target"],
+        }),
+    );
+    schema.insert(
+        "then".to_owned(),
+        serde_json::json!({ "properties": { "means": { "enum": means } } }),
+    );
+}
+
+/// How strongly every document of the target book is expected to be reached.
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(
     untagged,
     expecting = "`cover` takes true, false, \"error\" or \"warn\" (for a link to artifacts, a table of `strength`, `include`, `exclude` and `parts`)"
 )]
+#[schemars(rename = "Cover")]
 enum CoverDto {
+    /// `true` is `error`; `false` is no cover.
     Truth(bool),
-    Word(String),
-    Table(CoverTableDto),
+    /// The strength: `error` or `warn`.
+    Word(#[schemars(schema_with = "words::<CoverSeverity>")] String),
+    /// For a link to artifacts: a strength and a selection.
+    Table(#[schemars(with = "CoverFieldsDto")] CoverTableDto),
 }
 
 /// The `cover` of a link to artifacts: a strength (`error` when it is left out) and a
@@ -550,42 +761,55 @@ struct CoverTableDto {
     parts: Option<PartsDto>,
 }
 
-/// `parts` of the `cover` of a link to artifacts: the link each part a listing could
-/// not list whole is taken whole through, as written; the domain checks it.
-#[derive(Debug, Deserialize)]
+/// The selection of the names of a space that a document is expected to reach.
+#[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[schemars(rename = "CoverSelection")]
+struct CoverFieldsDto {
+    /// `error` (default) or `warn`.
+    #[serde(default)]
+    #[schemars(schema_with = "words::<CoverSeverity>")]
+    strength: Option<String>,
+    /// Glob patterns: the names of the space the selection takes.
+    #[serde(default)]
+    include: Vec<String>,
+    /// Glob patterns: names left out of the selection.
+    #[serde(default)]
+    exclude: Vec<String>,
+    /// Each part the listing cannot list whole is expected to be reached whole.
+    parts: Option<PartsDto>,
+}
+
+/// `parts` of the `cover` of a link to artifacts: the link each part a listing could
+/// not list whole is taken whole through.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(rename = "CoverParts")]
 struct PartsDto {
+    /// The name of the link of the book that reads the whole content and depends.
     whole: String,
 }
 
 impl<'de> Deserialize<'de> for CoverTableDto {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        #[derive(Deserialize)]
-        #[serde(deny_unknown_fields)]
-        struct Fields {
-            strength: Option<String>,
-            #[serde(default)]
-            include: Vec<String>,
-            #[serde(default)]
-            exclude: Vec<String>,
-            parts: Option<PartsDto>,
-        }
-
         struct OfAMap;
 
         impl<'de> serde::de::Visitor<'de> for OfAMap {
-            type Value = Fields;
+            type Value = CoverFieldsDto;
 
             fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
                 f.write_str("a table")
             }
 
-            fn visit_map<A: serde::de::MapAccess<'de>>(self, map: A) -> Result<Fields, A::Error> {
-                Fields::deserialize(serde::de::value::MapAccessDeserializer::new(map))
+            fn visit_map<A: serde::de::MapAccess<'de>>(
+                self,
+                map: A,
+            ) -> Result<CoverFieldsDto, A::Error> {
+                CoverFieldsDto::deserialize(serde::de::value::MapAccessDeserializer::new(map))
             }
         }
 
-        let Fields {
+        let CoverFieldsDto {
             strength,
             include,
             exclude,

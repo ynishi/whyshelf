@@ -13,6 +13,7 @@
 //! canonical map is ordered by key, so the order it puts them in does not reach the
 //! bytes.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use thiserror::Error;
@@ -23,11 +24,12 @@ use crate::domain::error::ValueError;
 use crate::domain::hash::{ContentHash, HashKind};
 use crate::domain::id::{DocId, EntityId};
 use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
+use crate::domain::shape::{Entry, FileShape, Presence, Shape, Table, TextForm, Writer};
 
 use super::super::artifact::{
     ArtifactHash, ArtifactInterpretation, ArtifactKey, ArtifactName, ArtifactNameProblem,
-    Comparison, ComparisonProblem, ContentAddress, InterpretationVersion, OpaqueProblem, Revision,
-    Space, SpaceProblem,
+    Comparison, ComparisonKind, ComparisonProblem, ContentAddress, InterpretationVersion,
+    OpaqueProblem, Revision, Space, SpaceProblem,
 };
 use super::super::build::FailureTag;
 use super::super::doc::{DocHash, DocKey};
@@ -314,29 +316,33 @@ fn entry<'a>(map: &'a CanonMap, key: &str) -> Result<&'a Canon, RecordProblem> {
     map.get(key).ok_or_else(|| missing(key))
 }
 
-/// Whether a form needs a key or may leave it out.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Presence {
-    /// Every map of the form has the key.
-    Required,
-    /// A map of the form may leave the key out: the keys added after the first version
-    /// of a record are optional, so a record written before them reads back as it was
-    /// (rule A5), as `ran_by` is.
-    Optional,
-}
-
-/// A kind of value a key of a record holds, and how a value of it is read: one impl for
-/// each kind, each with the one text a value of another type is told with.
+/// A kind of value a key of a record holds, how a value of it is read, and what a value
+/// of it may be: one impl for each kind, each with the one text a value of another type
+/// is told with.
 trait Kind {
     /// What a value of the kind is read as.
     type Out<'a>;
 
     /// The value under `key` read as a value of this kind.
     fn read<'a>(&self, key: &str, value: &'a Canon) -> Result<Self::Out<'a>, RecordProblem>;
+
+    /// What a value of this kind may be, as far as the kind says it: the keys of a map and
+    /// the words of a text are told by the form and the value of another key of its map.
+    fn shape(&self) -> Shape;
 }
 
-/// A text.
-struct Text;
+/// A text, of a form: the form says what its text may be.
+struct Text(TextForm);
+
+impl Text {
+    /// A text that holds anything, as far as the form of a record says.
+    const ANY: Self = Self(TextForm::Any);
+
+    /// A text of this form.
+    const fn of(form: TextForm) -> Self {
+        Self(form)
+    }
+}
 
 impl Kind for Text {
     type Out<'a> = &'a str;
@@ -347,10 +353,24 @@ impl Kind for Text {
             _ => Err(wrong(key, "a text")),
         }
     }
+
+    fn shape(&self) -> Shape {
+        Shape::Text(self.0)
+    }
 }
 
-/// A whole number.
-struct WholeNumber;
+/// A whole number: any, or the one the form of a record is written in.
+struct WholeNumber(Option<i64>);
+
+impl WholeNumber {
+    /// Any whole number.
+    const ANY: Self = Self(None);
+
+    /// This whole number and no other.
+    const fn is(n: i64) -> Self {
+        Self(Some(n))
+    }
+}
 
 impl Kind for WholeNumber {
     type Out<'a> = i64;
@@ -361,10 +381,54 @@ impl Kind for WholeNumber {
             _ => Err(wrong(key, "a whole number")),
         }
     }
+
+    fn shape(&self) -> Shape {
+        match self.0 {
+            Some(n) => Shape::IntegerIs(n),
+            None => Shape::Integer {
+                at_least: None,
+                at_most: None,
+            },
+        }
+    }
 }
 
-/// A list.
-struct List;
+/// A list, of the items its shape says.
+struct List {
+    /// The shape of each item.
+    item: fn() -> Shape,
+    /// The fewest items the reader takes.
+    at_least: usize,
+    /// Whether no item is there twice.
+    distinct: bool,
+}
+
+impl List {
+    /// A list of any number of items of this shape.
+    const fn of(item: fn() -> Shape) -> Self {
+        Self {
+            item,
+            at_least: 0,
+            distinct: false,
+        }
+    }
+
+    /// The same list, with at least `n` items.
+    const fn at_least(self, n: usize) -> Self {
+        Self {
+            at_least: n,
+            ..self
+        }
+    }
+
+    /// The same list, with no item twice.
+    const fn distinct(self) -> Self {
+        Self {
+            distinct: true,
+            ..self
+        }
+    }
+}
 
 impl Kind for List {
     type Out<'a> = &'a [Canon];
@@ -375,10 +439,20 @@ impl Kind for List {
             _ => Err(wrong(key, "a list")),
         }
     }
+
+    fn shape(&self) -> Shape {
+        Shape::List {
+            item: Box::new((self.item)()),
+            at_least: self.at_least,
+            at_most: None,
+            distinct: self.distinct,
+        }
+    }
 }
 
-/// A map, read by a form of its own.
-struct Map;
+/// A map, read by a form of its own: the function makes the shape of the forms it may
+/// take.
+struct Map(fn() -> Shape);
 
 impl Kind for Map {
     type Out<'a> = &'a CanonMap;
@@ -389,10 +463,14 @@ impl Kind for Map {
             _ => Err(wrong(key, "a map")),
         }
     }
+
+    fn shape(&self) -> Shape {
+        (self.0)()
+    }
 }
 
-/// A text, or null for none.
-struct TextOrNull;
+/// A text of a form, or null for none.
+struct TextOrNull(TextForm);
 
 impl Kind for TextOrNull {
     type Out<'a> = Option<&'a str>;
@@ -403,6 +481,10 @@ impl Kind for TextOrNull {
             Canon::Str(text) => Ok(Some(text.as_str())),
             _ => Err(wrong(key, "a text or null")),
         }
+    }
+
+    fn shape(&self) -> Shape {
+        Shape::OneOf(vec![Shape::Text(self.0), Shape::Null])
     }
 }
 
@@ -419,10 +501,17 @@ impl Kind for WholeNumberOrNull {
             _ => Err(wrong(key, "a whole number or null")),
         }
     }
+
+    fn shape(&self) -> Shape {
+        Shape::OneOf(vec![WholeNumber::ANY.shape(), Shape::Null])
+    }
 }
 
-/// A text or a map.
-struct TextOrMap;
+/// A text of a form, or a map of the shape the function makes.
+struct TextOrMap {
+    text: TextForm,
+    map: fn() -> Shape,
+}
 
 /// A value read as a text or a map.
 enum TextOrMapValue<'a> {
@@ -440,10 +529,30 @@ impl Kind for TextOrMap {
             _ => Err(wrong(key, "a text or a map")),
         }
     }
+
+    fn shape(&self) -> Shape {
+        Shape::OneOf(vec![Shape::Text(self.text), (self.map)()])
+    }
 }
 
-/// A version of the interpretation: a whole number, 1 and above.
-struct Version;
+/// A version of the interpretation: a whole number, 1 and above, and when it is the one a
+/// record leaves out for the first, after the first.
+struct Version {
+    after_first: bool,
+}
+
+impl Version {
+    /// Any version, the first included.
+    const ANY: Self = Self { after_first: false };
+
+    /// A version after the first: the first is written as no key.
+    const AFTER_FIRST: Self = Self { after_first: true };
+}
+
+/// The first version, as a whole number: the one every record that names none is of.
+fn first_version() -> i64 {
+    i64::from(InterpretationVersion::FIRST.get())
+}
 
 impl Kind for Version {
     type Out<'a> = InterpretationVersion;
@@ -459,10 +568,29 @@ impl Kind for Version {
                 key: key.to_owned(),
             })
     }
+
+    fn shape(&self) -> Shape {
+        let least = first_version() + i64::from(self.after_first);
+        Shape::Integer {
+            at_least: Some(least),
+            at_most: Some(i64::from(u32::MAX)),
+        }
+    }
 }
 
-/// The two versions of an artifact pin, as a map of `space` and `comparison`.
-struct Versions;
+/// The two versions of an artifact pin, as a map of `space` and `comparison`; when it is
+/// the one a record leaves out for the first, not both the first.
+struct Versions {
+    not_first: bool,
+}
+
+impl Versions {
+    /// Any two versions, the first of both included.
+    const ANY: Self = Self { not_first: false };
+
+    /// Two versions that are not the first of both: the first is written as no key.
+    const NOT_FIRST: Self = Self { not_first: true };
+}
 
 impl Kind for Versions {
     type Out<'a> = ArtifactInterpretation;
@@ -477,9 +605,28 @@ impl Kind for Versions {
             comparison: COMPARISON_VERSION.read(map)?,
         })
     }
+
+    fn shape(&self) -> Shape {
+        let versions = VERSIONS_BRANCH.shape();
+        if !self.not_first {
+            return versions;
+        }
+        let first = |spec: &dyn AnyKey| Entry {
+            name: Cow::Borrowed(spec.name()),
+            presence: Presence::Required,
+            shape: Shape::IntegerIs(first_version()),
+            about: String::new(),
+        };
+        let both_first = Shape::Table(Table {
+            about: "The first version of both.".to_owned(),
+            entries: vec![first(&SPACE_VERSION), first(&COMPARISON_VERSION)],
+        });
+        Shape::AllOf(vec![versions, Shape::Not(Box::new(both_first))])
+    }
 }
 
-/// Any value, as it is: what it may be is told by another key of its map.
+/// Any value, as it is: what it may be is told by another key of its map. It is a hash
+/// or null, and a form tells which.
 struct Value;
 
 impl Kind for Value {
@@ -487,6 +634,10 @@ impl Kind for Value {
 
     fn read<'a>(&self, _key: &str, value: &'a Canon) -> Result<Self::Out<'a>, RecordProblem> {
         Ok(value)
+    }
+
+    fn shape(&self) -> Shape {
+        Shape::OneOf(vec![Shape::Text(TextForm::Hash), Shape::Null])
     }
 }
 
@@ -540,6 +691,8 @@ impl<K: Kind> KeySpec<K> {
 trait AnyKey {
     fn name(&self) -> &'static str;
     fn presence(&self) -> Presence;
+    /// What a value under the key may be, as far as its kind says it.
+    fn shape(&self) -> Shape;
 }
 
 impl<K: Kind> AnyKey for KeySpec<K> {
@@ -550,11 +703,17 @@ impl<K: Kind> AnyKey for KeySpec<K> {
     fn presence(&self) -> Presence {
         self.presence
     }
+
+    fn shape(&self) -> Shape {
+        self.kind.shape()
+    }
 }
 
 /// The keys of one map of a record, closed: the keys of all the forms the map can take
 /// at once, the set a map is checked against whole.
 struct Form {
+    /// What the map is, in a sentence: the text a shape tells of it.
+    about: &'static str,
     /// The keys every map of the form has are in the order a missing one is told.
     keys: &'static [&'static dyn AnyKey],
 }
@@ -588,10 +747,56 @@ struct NotAllowed {
     why: &'static str,
 }
 
-/// The form a map takes for one value of what tells its forms apart, as the keys of its
-/// `Form` that it does not allow. The map is checked against the whole `Form` first;
-/// this refuses, after that, a key the value does not allow.
+/// What one value of what tells the forms apart says of a key of its `Form`, in the place
+/// of what the key's own kind says.
+enum Says {
+    /// The key holds one of these words.
+    Words(&'static str, &'static [&'static str]),
+    /// The key holds null.
+    Null(&'static str),
+    /// The key holds a hash.
+    Hash(&'static str),
+    /// The key is there, though the form may leave it out.
+    Needs(&'static str),
+    /// The key holds a value of this shape.
+    Is(&'static str, fn() -> Shape),
+}
+
+impl Says {
+    /// The key it says something of.
+    fn key(&self) -> &'static str {
+        match *self {
+            Self::Words(key, _)
+            | Self::Null(key)
+            | Self::Hash(key)
+            | Self::Needs(key)
+            | Self::Is(key, _) => key,
+        }
+    }
+
+    /// Puts what it says in the shape and the presence of the key.
+    fn put(&self, shape: &mut Shape, presence: &mut Presence) {
+        match self {
+            Self::Words(_, words) => {
+                *shape = Shape::Words(words.iter().map(|word| Cow::Borrowed(*word)).collect());
+            }
+            Self::Null(_) => *shape = Shape::Null,
+            Self::Hash(_) => *shape = Shape::Text(TextForm::Hash),
+            Self::Needs(_) => *presence = Presence::Required,
+            Self::Is(_, make) => *shape = make(),
+        }
+    }
+}
+
+/// The form a map takes for one value of what tells its forms apart: its `Form`, less the
+/// keys the value does not allow, with what the value says of the others. The map is
+/// checked against the whole `Form` first; `refuse` refuses, after that, a key the value
+/// does not allow, and `shape` is what a map of this form may hold.
 struct Narrowed {
+    /// The map the value is of, with every key of every value.
+    of: &'static Form,
+    /// What the value says of the keys it allows.
+    says: &'static [Says],
     /// In the order they are looked for.
     not_allowed: &'static [NotAllowed],
 }
@@ -610,136 +815,188 @@ impl Narrowed {
         }
         Ok(())
     }
+
+    /// What a map of this form may hold: a closed table of the keys of `of` that the
+    /// value allows, each as its kind and what the value says of it tell. The reason a
+    /// key is not allowed is told in the table's own words.
+    fn shape(&self) -> Shape {
+        let allowed = self
+            .of
+            .keys
+            .iter()
+            .filter(|key| !self.not_allowed.iter().any(|r| r.key == key.name()));
+        let entries = allowed
+            .map(|key| {
+                let mut shape = key.shape();
+                let mut presence = key.presence();
+                for says in self.says.iter().filter(|s| s.key() == key.name()) {
+                    says.put(&mut shape, &mut presence);
+                }
+                Entry {
+                    name: Cow::Borrowed(key.name()),
+                    presence,
+                    shape,
+                    about: String::new(),
+                }
+            })
+            .collect();
+        let mut about = self.of.about.to_owned();
+        for refused in self.not_allowed {
+            about = format!("{about} It has no `{}`: {}.", refused.key, refused.why);
+        }
+        Shape::Table(Table { about, entries })
+    }
+}
+
+/// The shape of a map that is one of these forms.
+fn one_of(forms: &[&Narrowed]) -> Shape {
+    match forms {
+        [only] => only.shape(),
+        several => Shape::OneOf(several.iter().map(|form| form.shape()).collect()),
+    }
 }
 
 /// The version of the canonical form a record is written in.
-const V: KeySpec<WholeNumber> = KeySpec::required("v", WholeNumber);
+const V: KeySpec<WholeNumber> = KeySpec::required("v", WholeNumber::is(VERSION));
 /// The `kind` of a record, and of every map inside one that is told apart by its kind.
-const KIND: KeySpec<Text> = KeySpec::required("kind", Text);
+const KIND: KeySpec<Text> = KeySpec::required("kind", Text::ANY);
 /// The identity of a record, and of the document a declaration of the same meaning is
 /// about.
-const ID: KeySpec<Text> = KeySpec::required("id", Text);
+const ID: KeySpec<Text> = KeySpec::required("id", Text::of(TextForm::Id));
 /// Who answers for a record.
-const ACTOR: KeySpec<Text> = KeySpec::required("actor", Text);
+const ACTOR: KeySpec<Text> = KeySpec::required("actor", Text::ANY);
 /// The optional key of every kind of record that holds who ran the command, when it
 /// was not the actor (left out otherwise, so a record of one name has the form, and
 /// the hash, a record made before had).
-const RAN_BY: KeySpec<Text> = KeySpec::optional("ran_by", Text);
+const RAN_BY: KeySpec<Text> = KeySpec::optional("ran_by", Text::ANY);
 /// When a record was made.
-const AT: KeySpec<WholeNumber> = KeySpec::required("at", WholeNumber);
+const AT: KeySpec<WholeNumber> = KeySpec::required("at", WholeNumber::ANY);
 /// The reason of a record other than a decision: a text, always.
-const REASON: KeySpec<Text> = KeySpec::required("reason", Text);
+const REASON: KeySpec<Text> = KeySpec::required("reason", Text::of(TextForm::NonBlank));
 /// The reason of a decision: a text, or null for none.
-const REASON_OR_NULL: KeySpec<TextOrNull> = KeySpec::required(REASON.name, TextOrNull);
+const REASON_OR_NULL: KeySpec<TextOrNull> =
+    KeySpec::required(REASON.name, TextOrNull(TextForm::NonBlank));
 /// The verb of a decision.
-const VERB: KeySpec<Text> = KeySpec::required("verb", Text);
+const VERB: KeySpec<Text> = KeySpec::required("verb", Text::ANY);
 /// The document a decision is about.
-const SUBJECT: KeySpec<Text> = KeySpec::required("subject", Text);
+const SUBJECT: KeySpec<Text> = KeySpec::required("subject", Text::of(TextForm::Id));
 /// What a declaration of the same meaning is about: a document or an artifact.
-const SUBJECT_MAP: KeySpec<Map> = KeySpec::required(SUBJECT.name, Map);
+const SUBJECT_MAP: KeySpec<Map> = KeySpec::required(SUBJECT.name, Map(same_meaning_subject_shape));
 /// What an exemption is about: a document as its identity, or an artifact as a map.
-const SUBJECT_TEXT_OR_MAP: KeySpec<TextOrMap> = KeySpec::required(SUBJECT.name, TextOrMap);
+const SUBJECT_TEXT_OR_MAP: KeySpec<TextOrMap> = KeySpec::required(
+    SUBJECT.name,
+    TextOrMap {
+        text: TextForm::Id,
+        map: exempt_subject_shape,
+    },
+);
 /// The hash of the document an approval, a denial or a deprecation saw.
-const SEEN_HASH: KeySpec<Text> = KeySpec::required("seen", Text);
+const SEEN_HASH: KeySpec<Text> = KeySpec::required("seen", Text::of(TextForm::Hash));
 /// What a retirement saw.
-const SEEN_MAP: KeySpec<Map> = KeySpec::required(SEEN_HASH.name, Map);
+const SEEN_MAP: KeySpec<Map> = KeySpec::required(SEEN_HASH.name, Map(seen_shape));
 /// The pins of the frame of an approval.
-const FRAME: KeySpec<List> = KeySpec::required("frame", List);
+const FRAME: KeySpec<List> = KeySpec::required("frame", List::of(frame_pin_shape));
 /// When an approval expires: a whole number, or null for never.
 const EXPIRES: KeySpec<WholeNumberOrNull> = KeySpec::required("expires", WholeNumberOrNull);
 /// The optional key of an approval that holds its pins of artifacts (left out when
 /// there is none, so an approval that stands on no artifact has the first form).
-const ARTIFACTS: KeySpec<List> = KeySpec::optional("artifacts", List);
+const ARTIFACTS: KeySpec<List> = KeySpec::optional("artifacts", List::of(artifact_pin_shape));
 /// The optional key of an approval that holds the [`ContentAddress`] of the approved
 /// document's file.
-const SEEN_ADDRESS: KeySpec<Text> = KeySpec::optional("seen_address", Text);
+const SEEN_ADDRESS: KeySpec<Text> = KeySpec::optional("seen_address", Text::of(TextForm::Opaque));
 /// The optional key of an approval that holds its [`Revision`].
-const REVISION: KeySpec<Text> = KeySpec::optional("revision", Text);
+const REVISION: KeySpec<Text> = KeySpec::optional("revision", Text::of(TextForm::Opaque));
 /// The book of an exemption, and of the key of a pinned document.
-const BOOK: KeySpec<Text> = KeySpec::required("book", Text);
+const BOOK: KeySpec<Text> = KeySpec::required("book", Text::ANY);
 /// The optional key of a decision and of a declaration of the same meaning of a
 /// document that holds the book its document was in when it was made, which who may
 /// decide reads (left out when the shelf could not tell one, so a record without it
 /// has the form, and the hash, a record made before had).
-const BOOK_IF_KNOWN: KeySpec<Text> = KeySpec::optional(BOOK.name, Text);
+const BOOK_IF_KNOWN: KeySpec<Text> = KeySpec::optional(BOOK.name, Text::ANY);
 /// The key of an approval that holds the version of the interpretation its hashes were
 /// made under (left out when it is the first, so a record made before versions existed
 /// has the form, and the hash, it had).
-const INTERPRETATION: KeySpec<Version> = KeySpec::optional("interpretation", Version);
+const INTERPRETATION: KeySpec<Version> = KeySpec::optional("interpretation", Version::AFTER_FIRST);
 /// The same key of an artifact pin: the versions its hash was made under, left out when
 /// both are the first.
-const PIN_INTERPRETATION: KeySpec<Versions> = KeySpec::optional(INTERPRETATION.name, Versions);
+const PIN_INTERPRETATION: KeySpec<Versions> =
+    KeySpec::optional(INTERPRETATION.name, Versions::NOT_FIRST);
 /// The decisions a revocation revokes.
-const TARGETS: KeySpec<List> = KeySpec::required("targets", List);
+const TARGETS: KeySpec<List> = KeySpec::required("targets", List::of(id_shape).at_least(1));
 /// The name an artifact moved from.
-const FROM: KeySpec<Text> = KeySpec::required("from", Text);
+const FROM: KeySpec<Text> = KeySpec::required("from", Text::ANY);
 /// The earlier hashes a declaration of the same meaning names.
-const FROM_LIST: KeySpec<List> = KeySpec::required(FROM.name, List);
+const FROM_LIST: KeySpec<List> = KeySpec::required(FROM.name, List::of(hash_shape).at_least(1));
 /// The version a declaration of a reinterpretation raises a pin of a document from.
-const FROM_VERSION: KeySpec<Version> = KeySpec::required(FROM.name, Version);
+const FROM_VERSION: KeySpec<Version> = KeySpec::required(FROM.name, Version::ANY);
 /// The versions a declaration of a reinterpretation raises a pin of an artifact from.
-const FROM_VERSIONS: KeySpec<Versions> = KeySpec::required(FROM.name, Versions);
-/// The name an artifact moved to, and the hash a declaration of the same meaning says
-/// means the same.
-const TO: KeySpec<Text> = KeySpec::required("to", Text);
+const FROM_VERSIONS: KeySpec<Versions> = KeySpec::required(FROM.name, Versions::ANY);
+/// The name an artifact moved to.
+const TO: KeySpec<Text> = KeySpec::required("to", Text::ANY);
+/// The hash a declaration of the same meaning says means the same.
+const TO_HASH: KeySpec<Text> = KeySpec::required(TO.name, Text::of(TextForm::Hash));
 /// The version a declaration of a reinterpretation raises a pin of a document to.
-const TO_VERSION: KeySpec<Version> = KeySpec::required(TO.name, Version);
+const TO_VERSION: KeySpec<Version> = KeySpec::required(TO.name, Version::ANY);
 /// The versions a declaration of a reinterpretation raises a pin of an artifact to.
-const TO_VERSIONS: KeySpec<Versions> = KeySpec::required(TO.name, Versions);
+const TO_VERSIONS: KeySpec<Versions> = KeySpec::required(TO.name, Versions::ANY);
 /// The space of an artifact in a record made now, and of a declaration of a move.
-const SPACE: KeySpec<Text> = KeySpec::required("space", Text);
+const SPACE: KeySpec<Text> = KeySpec::required("space", Text::ANY);
 /// The name of an artifact in a record made now.
-const NAME: KeySpec<Text> = KeySpec::required("name", Text);
+const NAME: KeySpec<Text> = KeySpec::required("name", Text::ANY);
 /// The key that names an artifact in a record written before spaces existed.
-const PATH: KeySpec<Text> = KeySpec::required("path", Text);
+const PATH: KeySpec<Text> = KeySpec::required("path", Text::ANY);
 /// The version of the interpretation of the space of an artifact pin.
-const SPACE_VERSION: KeySpec<Version> = KeySpec::required(SPACE.name, Version);
+const SPACE_VERSION: KeySpec<Version> = KeySpec::required(SPACE.name, Version::ANY);
 /// The version of the interpretation of the comparison of an artifact pin.
-const COMPARISON_VERSION: KeySpec<Version> = KeySpec::required("comparison", Version);
+const COMPARISON_VERSION: KeySpec<Version> = KeySpec::required("comparison", Version::ANY);
 /// The entry of a declaration that a pin names.
-const LINK: KeySpec<Text> = KeySpec::required("link", Text);
+const LINK: KeySpec<Text> = KeySpec::required("link", Text::ANY);
 /// The approval a declaration of a reinterpretation, or a record of its hashes, is of.
-const APPROVAL: KeySpec<Text> = KeySpec::required("approval", Text);
-/// The pins of a declaration of a reinterpretation, or the entries of a record of its
-/// hashes.
-const PINS: KeySpec<List> = KeySpec::required("pins", List);
+const APPROVAL: KeySpec<Text> = KeySpec::required("approval", Text::of(TextForm::Id));
+/// The pins of a declaration of a reinterpretation.
+const PINS: KeySpec<List> =
+    KeySpec::required("pins", List::of(pin_reinterpretation_shape).at_least(1));
+/// The entries of a record of the hashes of a reinterpretation.
+const RAISED_PINS: KeySpec<List> =
+    KeySpec::required(PINS.name, List::of(raised_entry_shape).at_least(1));
 /// The declaration of a reinterpretation a record of hashes is of.
-const DECLARATION: KeySpec<Text> = KeySpec::required("declaration", Text);
+const DECLARATION: KeySpec<Text> = KeySpec::required("declaration", Text::of(TextForm::Id));
 /// The document a pin is of.
-const TARGET: KeySpec<Text> = KeySpec::required("target", Text);
+const TARGET: KeySpec<Text> = KeySpec::required("target", Text::of(TextForm::Id));
 /// The key of the document a pin of a frame is of.
-const KEY_MAP: KeySpec<Map> = KeySpec::required("key", Map);
+const KEY_MAP: KeySpec<Map> = KeySpec::required("key", Map(pin_key_shape));
 /// The form of the key of a pinned document.
-const FORM_MAP: KeySpec<Map> = KeySpec::required("form", Map);
+const FORM_MAP: KeySpec<Map> = KeySpec::required("form", Map(key_form_shape));
 /// The prefix of a prefixed key.
-const PREFIX: KeySpec<Text> = KeySpec::required("prefix", Text);
+const PREFIX: KeySpec<Text> = KeySpec::required("prefix", Text::ANY);
 /// The tail of a prefixed key.
-const TAIL_MAP: KeySpec<Map> = KeySpec::required("tail", Map);
+const TAIL_MAP: KeySpec<Map> = KeySpec::required("tail", Map(tail_shape));
 /// The text of a slug, and of the tail of a prefixed key.
-const VALUE: KeySpec<Text> = KeySpec::required("value", Text);
+const VALUE: KeySpec<Text> = KeySpec::required("value", Text::ANY);
 /// What an approval saw of an artifact, and what a retirement saw.
-const STATE: KeySpec<Text> = KeySpec::required("state", Text);
+const STATE: KeySpec<Text> = KeySpec::required("state", Text::ANY);
 /// The hash of a pinned document, and the hash read where the state says there is one.
-const HASH: KeySpec<Text> = KeySpec::required("hash", Text);
+const HASH: KeySpec<Text> = KeySpec::required("hash", Text::of(TextForm::Hash));
 /// The hash of a pinned artifact and of what a retirement saw: a text or null, as the
 /// state says.
 const HASH_OR_NULL: KeySpec<Value> = KeySpec::required(HASH.name, Value);
 /// The hash an entry of a record of the hashes of a reinterpretation gives when the
 /// hash is the one now.
-const HASH_IF_NOW: KeySpec<Text> = KeySpec::optional(HASH.name, Text);
+const HASH_IF_NOW: KeySpec<Text> = KeySpec::optional(HASH.name, Text::of(TextForm::Hash));
 /// The optional key of a pin, and of what an approval saw of its subject and of an
 /// artifact, that holds a [`ContentAddress`] (rule A5).
-const ADDRESS: KeySpec<Text> = KeySpec::optional("address", Text);
+const ADDRESS: KeySpec<Text> = KeySpec::optional("address", Text::of(TextForm::Opaque));
 /// The optional key of an artifact pin that holds the comparison its hash was made
 /// with, when it is not `bytes`.
-const COMPARE_MAP: KeySpec<Map> = KeySpec::optional("compare", Map);
+const COMPARE_MAP: KeySpec<Map> = KeySpec::optional("compare", Map(compare_shape));
 /// The prefixes of the lines a comparison leaves out.
-const IGNORE: KeySpec<List> = KeySpec::required("ignore", List);
+const IGNORE: KeySpec<List> = KeySpec::required("ignore", List::of(opaque_shape).distinct());
 /// What an entry of a record of the hashes of a reinterpretation says of its pin.
-const AS: KeySpec<Text> = KeySpec::required("as", Text);
+const AS: KeySpec<Text> = KeySpec::required("as", Text::ANY);
 
 /// The keys of an approval.
 const DECISION_APPROVE: Form = Form {
+    about: "An approval of a document: what it saw, the pins it stands on, and when it expires.",
     keys: &[
         &V,
         &KIND,
@@ -763,6 +1020,7 @@ const DECISION_APPROVE: Form = Form {
 
 /// The keys of a denial and of a deprecation.
 const DECISION_DENY_OR_DEPRECATE: Form = Form {
+    about: "A denial or a deprecation of a document: the hash of the document it saw.",
     keys: &[
         &V,
         &KIND,
@@ -780,6 +1038,7 @@ const DECISION_DENY_OR_DEPRECATE: Form = Form {
 
 /// The keys of a retirement.
 const DECISION_RETIRE: Form = Form {
+    about: "A retirement of a document: what it saw of the document, which may be gone.",
     keys: &[
         &V,
         &KIND,
@@ -797,36 +1056,43 @@ const DECISION_RETIRE: Form = Form {
 
 /// The keys of what a retirement saw.
 const SEEN: Form = Form {
+    about: "What a retirement saw of the document: its hash, or why there was none.",
     keys: &[&STATE, &HASH_OR_NULL],
 };
 
 /// The keys of a pin of the frame of an approval.
 const FRAME_PIN: Form = Form {
+    about: "A document an approval stands on: the link it was named by, and its hash.",
     keys: &[&LINK, &TARGET, &KEY_MAP, &HASH, &ADDRESS],
 };
 
 /// The keys of the key of a pinned document.
 const PIN_KEY: Form = Form {
+    about: "The key of a pinned document: its book and its form.",
     keys: &[&BOOK, &FORM_MAP],
 };
 
 /// The keys of a key that is a slug.
 const KEY_SLUG: Form = Form {
+    about: "A key that is a slug.",
     keys: &[&KIND, &VALUE],
 };
 
 /// The keys of a key that is a prefix and a tail.
 const KEY_PREFIXED: Form = Form {
+    about: "A key that is a prefix and a tail.",
     keys: &[&KIND, &PREFIX, &TAIL_MAP],
 };
 
 /// The keys of the tail of a prefixed key.
 const TAIL: Form = Form {
+    about: "The tail of a prefixed key: a number or a name, as its text reads.",
     keys: &[&KIND, &VALUE],
 };
 
 /// The keys of a pin of an approval of an artifact named by its space and its name.
 const ARTIFACT_PIN_SPACED: Form = Form {
+    about: "An artifact an approval stands on, named by its space and its name.",
     keys: &[
         &LINK,
         &STATE,
@@ -841,6 +1107,7 @@ const ARTIFACT_PIN_SPACED: Form = Form {
 
 /// The keys of a pin of an approval of an artifact named by its path alone.
 const ARTIFACT_PIN_PATH: Form = Form {
+    about: "An artifact an approval stands on, named by its path alone (a record written before spaces existed).",
     keys: &[
         &LINK,
         &STATE,
@@ -854,28 +1121,32 @@ const ARTIFACT_PIN_PATH: Form = Form {
 
 /// The keys of the comparison of an artifact pin.
 const COMPARE: Form = Form {
+    about: "The comparison an artifact pin was made with, when it is not `bytes`.",
     keys: &[&KIND, &IGNORE],
 };
 
 /// The keys of the versions of an artifact pin.
 const VERSIONS: Form = Form {
+    about: "The versions of the interpretation of a space and of a comparison.",
     keys: &[&SPACE_VERSION, &COMPARISON_VERSION],
 };
 
 /// The keys of a revocation.
 const REVOCATION: Form = Form {
+    about: "A revocation of decisions and declarations that it names.",
     keys: &[&V, &KIND, &ID, &TARGETS, &ACTOR, &AT, &REASON, &RAN_BY],
 };
 
 /// The keys of a declaration of the same meaning.
 const SAME_MEANING: Form = Form {
+    about: "A declaration that an edit of a document or of an artifact keeps its meaning.",
     keys: &[
         &V,
         &KIND,
         &ID,
         &SUBJECT_MAP,
         &FROM_LIST,
-        &TO,
+        &TO_HASH,
         &ACTOR,
         &AT,
         &REASON,
@@ -886,23 +1157,27 @@ const SAME_MEANING: Form = Form {
 
 /// The keys of what a declaration of the same meaning of a document is about.
 const SUBJECT_DOC: Form = Form {
+    about: "A document a declaration of the same meaning is about.",
     keys: &[&KIND, &ID],
 };
 
 /// The keys of what a declaration of the same meaning of an artifact is about, named
 /// by its space and its name.
 const SUBJECT_ARTIFACT_SPACED: Form = Form {
+    about: "An artifact a declaration of the same meaning is about, named by its space and its name.",
     keys: &[&KIND, &SPACE, &NAME],
 };
 
 /// The keys of what a declaration of the same meaning of an artifact is about, named
 /// by its path alone.
 const SUBJECT_ARTIFACT_PATH: Form = Form {
+    about: "An artifact a declaration of the same meaning is about, named by its path alone.",
     keys: &[&KIND, &PATH],
 };
 
 /// The keys of a declaration of a move.
 const MOVED: Form = Form {
+    about: "A declaration that an artifact moved from one name to another in its space.",
     keys: &[
         &V, &KIND, &ID, &SPACE, &FROM, &TO, &ACTOR, &AT, &REASON, &RAN_BY,
     ],
@@ -910,6 +1185,7 @@ const MOVED: Form = Form {
 
 /// The keys of an exemption.
 const EXEMPT: Form = Form {
+    about: "An exemption: a declaration that a document or an artifact is not expected to be reached by one covering link.",
     keys: &[
         &V,
         &KIND,
@@ -926,15 +1202,20 @@ const EXEMPT: Form = Form {
 
 /// The keys of the artifact an exemption is about, named by its space and its name.
 const EXEMPT_SUBJECT_SPACED: Form = Form {
+    about: "An artifact an exemption is about, named by its space and its name.",
     keys: &[&SPACE, &NAME],
 };
 
 /// The keys of the artifact an exemption is about, named by its path alone: checked,
 /// and then refused, as an exemption of an artifact is newer than the spaces.
-const EXEMPT_SUBJECT_PATH: Form = Form { keys: &[&PATH] };
+const EXEMPT_SUBJECT_PATH: Form = Form {
+    about: "An artifact an exemption is about, named by its path alone: read, and then refused.",
+    keys: &[&PATH],
+};
 
 /// The keys of a declaration of a reinterpretation.
 const REINTERPRETED: Form = Form {
+    about: "A declaration that the pins of an approval are raised from one version of the interpretation to another.",
     keys: &[
         &V, &KIND, &ID, &APPROVAL, &PINS, &ACTOR, &AT, &REASON, &RAN_BY,
     ],
@@ -943,36 +1224,41 @@ const REINTERPRETED: Form = Form {
 /// The keys of a pin of the approval's own document a declaration of a
 /// reinterpretation raises.
 const PIN_OWN: Form = Form {
+    about: "A pin of the approval's own document, raised from one version to another.",
     keys: &[&KIND, &FROM_VERSION, &TO_VERSION],
 };
 
 /// The keys of a pin of an upstream document a declaration of a reinterpretation
 /// raises.
 const PIN_UPSTREAM: Form = Form {
+    about: "A pin of an upstream document, raised from one version to another.",
     keys: &[&KIND, &LINK, &TARGET, &FROM_VERSION, &TO_VERSION],
 };
 
 /// The keys of a pin of an artifact a declaration of a reinterpretation raises, named
 /// by its space and its name.
 const PIN_ARTIFACT_SPACED: Form = Form {
+    about: "A pin of an artifact named by its space and its name, raised from one pair of versions to another.",
     keys: &[&KIND, &LINK, &FROM_VERSIONS, &TO_VERSIONS, &SPACE, &NAME],
 };
 
 /// The keys of a pin of an artifact a declaration of a reinterpretation raises, named
 /// by its path alone.
 const PIN_ARTIFACT_PATH: Form = Form {
+    about: "A pin of an artifact named by its path alone, raised from one pair of versions to another.",
     keys: &[&KIND, &LINK, &FROM_VERSIONS, &TO_VERSIONS, &PATH],
 };
 
 /// The keys of a record of the hashes of a reinterpretation.
 const REINTERPRETED_HASHES: Form = Form {
+    about: "The hashes of the artifacts of a reinterpretation, under the version it raised to.",
     keys: &[
         &V,
         &KIND,
         &ID,
         &DECLARATION,
         &APPROVAL,
-        &PINS,
+        &RAISED_PINS,
         &ACTOR,
         &AT,
         &REASON,
@@ -983,49 +1269,481 @@ const REINTERPRETED_HASHES: Form = Form {
 /// The keys of an entry of a record of the hashes of a reinterpretation, of an artifact
 /// named by its space and its name.
 const RAISED_ENTRY_SPACED: Form = Form {
+    about: "An artifact named by its space and its name, with its hash under the version raised to, or that its pin is the one pinned.",
     keys: &[&LINK, &AS, &SPACE, &NAME, &HASH_IF_NOW, &ADDRESS],
 };
 
 /// The keys of an entry of a record of the hashes of a reinterpretation, of an artifact
 /// named by its path alone.
 const RAISED_ENTRY_PATH: Form = Form {
+    about: "An artifact named by its path alone, with its hash under the version raised to, or that its pin is the one pinned.",
     keys: &[&LINK, &AS, &PATH, &HASH_IF_NOW, &ADDRESS],
 };
 
-/// A pin of an artifact that was not there: it has no address.
-const ARTIFACT_PIN_ABSENT: Narrowed = Narrowed {
-    not_allowed: &[NotAllowed {
+/// What no value of a discriminator refuses.
+const ALLOWS_ALL: &[NotAllowed] = &[];
+
+/// What an absent artifact does not have: an address. The one list of it, for both ways
+/// the artifact is named.
+const ABSENT_PIN_NOT_ALLOWED: &[NotAllowed] = &[NotAllowed {
+    key: ADDRESS.name,
+    why: "an absent artifact has no address",
+}];
+
+/// Why an entry of the one pinned holds neither a hash nor an address.
+const PINNED_WHY: &str = "the hash of a pin that is the one pinned is not written again";
+
+/// What an entry that says its pin is the one pinned does not have: the hash is not
+/// written again, the hash before the address. The one list of it, for both ways the
+/// artifact is named.
+const PINNED_ENTRY_NOT_ALLOWED: &[NotAllowed] = &[
+    NotAllowed {
+        key: HASH_IF_NOW.name,
+        why: PINNED_WHY,
+    },
+    NotAllowed {
         key: ADDRESS.name,
-        why: "an absent artifact has no address",
-    }],
+        why: PINNED_WHY,
+    },
+];
+
+/// A pin of an artifact that was not there: it has no address, and no hash.
+const ARTIFACT_PIN_ABSENT: Narrowed = Narrowed {
+    of: &ARTIFACT_PIN_SPACED,
+    says: &[
+        Says::Words(STATE.name, &[ArtifactSeenState::Absent.as_str()]),
+        Says::Null(HASH.name),
+    ],
+    not_allowed: ABSENT_PIN_NOT_ALLOWED,
+};
+
+/// A pin of an artifact that was not there, named by its path alone.
+const ARTIFACT_PIN_ABSENT_PATH: Narrowed = Narrowed {
+    of: &ARTIFACT_PIN_PATH,
+    says: ARTIFACT_PIN_ABSENT.says,
+    not_allowed: ABSENT_PIN_NOT_ALLOWED,
+};
+
+/// A pin of an artifact that was there: its hash, named by its space and its name.
+const ARTIFACT_PIN_PRESENT: Narrowed = Narrowed {
+    of: &ARTIFACT_PIN_SPACED,
+    says: &[
+        Says::Words(STATE.name, &[ArtifactSeenState::Present.as_str()]),
+        Says::Hash(HASH.name),
+    ],
+    not_allowed: ALLOWS_ALL,
+};
+
+/// A pin of an artifact that was there, named by its path alone.
+const ARTIFACT_PIN_PRESENT_PATH: Narrowed = Narrowed {
+    of: &ARTIFACT_PIN_PATH,
+    says: ARTIFACT_PIN_PRESENT.says,
+    not_allowed: ALLOWS_ALL,
 };
 
 /// A declaration of the same meaning of an artifact: an artifact is of no book, so the
 /// declaration names none.
 const SAME_MEANING_ARTIFACT: Narrowed = Narrowed {
+    of: &SAME_MEANING,
+    says: &[
+        Says::Words(KIND.name, &[RecordKind::SameMeaning.as_str()]),
+        Says::Is(SUBJECT.name, same_meaning_artifact_shape),
+    ],
     not_allowed: &[NotAllowed {
         key: BOOK_IF_KNOWN.name,
         why: "an artifact is of no book",
     }],
 };
 
-/// Why an entry of the one pinned holds neither a hash nor an address.
-const PINNED_WHY: &str = "the hash of a pin that is the one pinned is not written again";
+/// A declaration of the same meaning of a document.
+const SAME_MEANING_DOC: Narrowed = Narrowed {
+    of: &SAME_MEANING,
+    says: &[
+        Says::Words(KIND.name, &[RecordKind::SameMeaning.as_str()]),
+        Says::Is(SUBJECT.name, same_meaning_doc_shape),
+    ],
+    not_allowed: ALLOWS_ALL,
+};
 
 /// An entry of a record of the hashes of a reinterpretation that says its pin is the
 /// one pinned: the hash is not written again, the hash before the address.
 const RAISED_ENTRY_PINNED: Narrowed = Narrowed {
-    not_allowed: &[
-        NotAllowed {
-            key: HASH_IF_NOW.name,
-            why: PINNED_WHY,
-        },
-        NotAllowed {
-            key: ADDRESS.name,
-            why: PINNED_WHY,
-        },
-    ],
+    of: &RAISED_ENTRY_SPACED,
+    says: &[Says::Words(AS.name, &[RaisedAs::Pinned.as_str()])],
+    not_allowed: PINNED_ENTRY_NOT_ALLOWED,
 };
+
+/// The same, for an artifact named by its path alone.
+const RAISED_ENTRY_PINNED_PATH: Narrowed = Narrowed {
+    of: &RAISED_ENTRY_PATH,
+    says: RAISED_ENTRY_PINNED.says,
+    not_allowed: PINNED_ENTRY_NOT_ALLOWED,
+};
+
+/// An entry that says its pin is the hash it has now: the hash is there.
+const RAISED_ENTRY_NOW: Narrowed = Narrowed {
+    of: &RAISED_ENTRY_SPACED,
+    says: &[
+        Says::Words(AS.name, &[RaisedAs::Now.as_str()]),
+        Says::Needs(HASH.name),
+    ],
+    not_allowed: ALLOWS_ALL,
+};
+
+/// The same, for an artifact named by its path alone.
+const RAISED_ENTRY_NOW_PATH: Narrowed = Narrowed {
+    of: &RAISED_ENTRY_PATH,
+    says: RAISED_ENTRY_NOW.says,
+    not_allowed: ALLOWS_ALL,
+};
+
+/// The forms of a record, one for each value of what tells them apart: its `kind`, and
+/// for a decision its `verb`. A map of a record is of one of these.
+const RECORD_FORMS: &[&Narrowed] = &[
+    &Narrowed {
+        of: &DECISION_APPROVE,
+        says: &[
+            Says::Words(KIND.name, &[RecordKind::Decision.as_str()]),
+            Says::Words(VERB.name, &[Verb::Approve.as_str()]),
+        ],
+        not_allowed: ALLOWS_ALL,
+    },
+    &Narrowed {
+        of: &DECISION_DENY_OR_DEPRECATE,
+        says: &[
+            Says::Words(KIND.name, &[RecordKind::Decision.as_str()]),
+            Says::Words(VERB.name, &[Verb::Deny.as_str(), Verb::Deprecate.as_str()]),
+        ],
+        not_allowed: ALLOWS_ALL,
+    },
+    &Narrowed {
+        of: &DECISION_RETIRE,
+        says: &[
+            Says::Words(KIND.name, &[RecordKind::Decision.as_str()]),
+            Says::Words(VERB.name, &[Verb::Retire.as_str()]),
+        ],
+        not_allowed: ALLOWS_ALL,
+    },
+    &Narrowed {
+        of: &REVOCATION,
+        says: &[Says::Words(KIND.name, &[RecordKind::Revocation.as_str()])],
+        not_allowed: ALLOWS_ALL,
+    },
+    &SAME_MEANING_DOC,
+    &SAME_MEANING_ARTIFACT,
+    &Narrowed {
+        of: &MOVED,
+        says: &[Says::Words(KIND.name, &[RecordKind::Moved.as_str()])],
+        not_allowed: ALLOWS_ALL,
+    },
+    &Narrowed {
+        of: &EXEMPT,
+        says: &[Says::Words(KIND.name, &[RecordKind::Exempt.as_str()])],
+        not_allowed: ALLOWS_ALL,
+    },
+    &Narrowed {
+        of: &REINTERPRETED,
+        says: &[Says::Words(
+            KIND.name,
+            &[RecordKind::Reinterpreted.as_str()],
+        )],
+        not_allowed: ALLOWS_ALL,
+    },
+    &Narrowed {
+        of: &REINTERPRETED_HASHES,
+        says: &[Says::Words(
+            KIND.name,
+            &[RecordKind::ReinterpretedHashes.as_str()],
+        )],
+        not_allowed: ALLOWS_ALL,
+    },
+];
+
+/// The versions of the interpretation of a space and of a comparison.
+const VERSIONS_BRANCH: Narrowed = Narrowed {
+    of: &VERSIONS,
+    says: &[],
+    not_allowed: ALLOWS_ALL,
+};
+
+/// What a record of the ledger may hold, as a shape: a map of one of the forms of a
+/// record, told apart by its `kind`, and for a decision by its `verb`.
+///
+/// It is made from the tables the reader and the writer of a record use, so a record the
+/// shape takes is one the reader reads as far as a shape can say it. What it cannot say
+/// is the reader's: the order of the `ignore` of a comparison, the invariants of a
+/// decision or of a declaration, a `ran_by` that is the actor, the grammar of a name, of
+/// a key and of an actor, and a number that is not whole. A record that is not of this
+/// shape is broken, or written by a newer whyshelf when it holds a key, a word, a version
+/// or a hash scheme that this one does not know.
+pub fn record_shape() -> FileShape {
+    FileShape {
+        writer: Writer::Whyshelf,
+        shape: one_of(RECORD_FORMS),
+    }
+}
+
+/// An item that is an identity.
+fn id_shape() -> Shape {
+    Shape::Text(TextForm::Id)
+}
+
+/// An item that is a hash.
+fn hash_shape() -> Shape {
+    Shape::Text(TextForm::Hash)
+}
+
+/// An item that is an opaque value.
+fn opaque_shape() -> Shape {
+    Shape::Text(TextForm::Opaque)
+}
+
+/// A pin of the frame of an approval.
+const FRAME_PIN_FORM: Narrowed = Narrowed {
+    of: &FRAME_PIN,
+    says: &[],
+    not_allowed: ALLOWS_ALL,
+};
+
+/// The key of a pinned document.
+const PIN_KEY_FORM: Narrowed = Narrowed {
+    of: &PIN_KEY,
+    says: &[],
+    not_allowed: ALLOWS_ALL,
+};
+
+/// A key that is a slug.
+const KEY_SLUG_FORM: Narrowed = Narrowed {
+    of: &KEY_SLUG,
+    says: &[Says::Words(KIND.name, &[KeyFormKind::Slug.as_str()])],
+    not_allowed: ALLOWS_ALL,
+};
+
+/// A key that is a prefix and a tail.
+const KEY_PREFIXED_FORM: Narrowed = Narrowed {
+    of: &KEY_PREFIXED,
+    says: &[Says::Words(KIND.name, &[KeyFormKind::Prefixed.as_str()])],
+    not_allowed: ALLOWS_ALL,
+};
+
+/// The tail of a prefixed key: a number or a name.
+const TAIL_FORM: Narrowed = Narrowed {
+    of: &TAIL,
+    says: &[Says::Words(
+        KIND.name,
+        &[TailKind::Number.as_str(), TailKind::Name.as_str()],
+    )],
+    not_allowed: ALLOWS_ALL,
+};
+
+/// A pin of the frame of an approval.
+fn frame_pin_shape() -> Shape {
+    one_of(&[&FRAME_PIN_FORM])
+}
+
+/// The key of a pinned document.
+fn pin_key_shape() -> Shape {
+    one_of(&[&PIN_KEY_FORM])
+}
+
+/// The form of the key of a pinned document: a slug, or a prefix and a tail.
+fn key_form_shape() -> Shape {
+    one_of(&[&KEY_SLUG_FORM, &KEY_PREFIXED_FORM])
+}
+
+/// The tail of a prefixed key: a number or a name.
+fn tail_shape() -> Shape {
+    one_of(&[&TAIL_FORM])
+}
+
+/// A pin of an artifact of an approval: there or not, named by its space and its name or
+/// by its path alone.
+fn artifact_pin_shape() -> Shape {
+    one_of(&[
+        &ARTIFACT_PIN_PRESENT,
+        &ARTIFACT_PIN_PRESENT_PATH,
+        &ARTIFACT_PIN_ABSENT,
+        &ARTIFACT_PIN_ABSENT_PATH,
+    ])
+}
+
+/// A comparison that counts lines, leaving out the lines that start with a prefix.
+const COMPARE_LINES: Narrowed = Narrowed {
+    of: &COMPARE,
+    says: &[Says::Words(KIND.name, &[ComparisonKind::Lines.word()])],
+    not_allowed: ALLOWS_ALL,
+};
+
+/// A comparison of whether the artifact is there, which leaves out no line.
+const COMPARE_PRESENCE: Narrowed = Narrowed {
+    of: &COMPARE,
+    says: &[
+        Says::Words(KIND.name, &[ComparisonKind::Presence.word()]),
+        Says::Is(IGNORE.name, nothing_to_ignore),
+    ],
+    not_allowed: ALLOWS_ALL,
+};
+
+/// The comparison of an artifact pin, when it is not `bytes`: `lines` with the prefixes
+/// it leaves out, or `presence` with none.
+fn compare_shape() -> Shape {
+    one_of(&[&COMPARE_LINES, &COMPARE_PRESENCE])
+}
+
+/// The prefixes of the lines a `presence` comparison leaves out: none.
+fn nothing_to_ignore() -> Shape {
+    Shape::List {
+        item: Box::new(opaque_shape()),
+        at_least: 0,
+        at_most: Some(0),
+        distinct: false,
+    }
+}
+
+/// What a retirement saw of a document that is there: its hash.
+const SEEN_AT_FORM: Narrowed = Narrowed {
+    of: &SEEN,
+    says: &[
+        Says::Words(STATE.name, &[SeenState::At.as_str()]),
+        Says::Hash(HASH.name),
+    ],
+    not_allowed: ALLOWS_ALL,
+};
+
+/// What a retirement saw of a document that is not there to be read: no hash.
+const SEEN_NOT_FORM: Narrowed = Narrowed {
+    of: &SEEN,
+    says: &[
+        Says::Words(
+            STATE.name,
+            &[
+                SeenState::Invalid.as_str(),
+                SeenState::Gone.as_str(),
+                SeenState::Unknown.as_str(),
+            ],
+        ),
+        Says::Null(HASH.name),
+    ],
+    not_allowed: ALLOWS_ALL,
+};
+
+/// What a retirement saw: a hash, or why there was none, with no hash.
+fn seen_shape() -> Shape {
+    one_of(&[&SEEN_AT_FORM, &SEEN_NOT_FORM])
+}
+
+/// A document a declaration of the same meaning is about.
+const SUBJECT_DOC_FORM: Narrowed = Narrowed {
+    of: &SUBJECT_DOC,
+    says: &[Says::Words(KIND.name, &[SubjectKind::Doc.as_str()])],
+    not_allowed: ALLOWS_ALL,
+};
+
+/// What an artifact a declaration of the same meaning is about says of its `kind`.
+const SUBJECT_ARTIFACT_SAYS: &[Says] = &[Says::Words(KIND.name, &[SubjectKind::Artifact.as_str()])];
+
+/// An artifact a declaration of the same meaning is about, named by its space and its
+/// name.
+const SUBJECT_ARTIFACT_SPACED_FORM: Narrowed = Narrowed {
+    of: &SUBJECT_ARTIFACT_SPACED,
+    says: SUBJECT_ARTIFACT_SAYS,
+    not_allowed: ALLOWS_ALL,
+};
+
+/// An artifact a declaration of the same meaning is about, named by its path alone.
+const SUBJECT_ARTIFACT_PATH_FORM: Narrowed = Narrowed {
+    of: &SUBJECT_ARTIFACT_PATH,
+    says: SUBJECT_ARTIFACT_SAYS,
+    not_allowed: ALLOWS_ALL,
+};
+
+/// A document a declaration of the same meaning is about.
+fn same_meaning_doc_shape() -> Shape {
+    one_of(&[&SUBJECT_DOC_FORM])
+}
+
+/// An artifact a declaration of the same meaning is about, named by its space and its
+/// name or by its path alone.
+fn same_meaning_artifact_shape() -> Shape {
+    one_of(&[&SUBJECT_ARTIFACT_SPACED_FORM, &SUBJECT_ARTIFACT_PATH_FORM])
+}
+
+/// What a declaration of the same meaning is about: a document or an artifact.
+fn same_meaning_subject_shape() -> Shape {
+    one_of(&[
+        &SUBJECT_DOC_FORM,
+        &SUBJECT_ARTIFACT_SPACED_FORM,
+        &SUBJECT_ARTIFACT_PATH_FORM,
+    ])
+}
+
+/// An artifact an exemption is about: named by its space and its name.
+const EXEMPT_SUBJECT_FORM: Narrowed = Narrowed {
+    of: &EXEMPT_SUBJECT_SPACED,
+    says: &[],
+    not_allowed: ALLOWS_ALL,
+};
+
+/// An artifact an exemption is about: named by its space and its name.
+fn exempt_subject_shape() -> Shape {
+    one_of(&[&EXEMPT_SUBJECT_FORM])
+}
+
+/// A pin of the approval's own document a declaration of a reinterpretation raises.
+const PIN_OWN_FORM: Narrowed = Narrowed {
+    of: &PIN_OWN,
+    says: &[Says::Words(KIND.name, &[PinKind::Own.as_str()])],
+    not_allowed: ALLOWS_ALL,
+};
+
+/// A pin of an upstream document a declaration of a reinterpretation raises.
+const PIN_UPSTREAM_FORM: Narrowed = Narrowed {
+    of: &PIN_UPSTREAM,
+    says: &[Says::Words(KIND.name, &[PinKind::Upstream.as_str()])],
+    not_allowed: ALLOWS_ALL,
+};
+
+/// What a pin of an artifact a declaration of a reinterpretation raises says of its
+/// `kind`.
+const PIN_ARTIFACT_SAYS: &[Says] = &[Says::Words(KIND.name, &[PinKind::Artifact.as_str()])];
+
+/// A pin of an artifact a declaration of a reinterpretation raises, named by its space
+/// and its name.
+const PIN_ARTIFACT_SPACED_FORM: Narrowed = Narrowed {
+    of: &PIN_ARTIFACT_SPACED,
+    says: PIN_ARTIFACT_SAYS,
+    not_allowed: ALLOWS_ALL,
+};
+
+/// A pin of an artifact a declaration of a reinterpretation raises, named by its path
+/// alone.
+const PIN_ARTIFACT_PATH_FORM: Narrowed = Narrowed {
+    of: &PIN_ARTIFACT_PATH,
+    says: PIN_ARTIFACT_SAYS,
+    not_allowed: ALLOWS_ALL,
+};
+
+/// A pin a declaration of a reinterpretation raises: of the approval's own document, of
+/// an upstream document, or of an artifact.
+fn pin_reinterpretation_shape() -> Shape {
+    one_of(&[
+        &PIN_OWN_FORM,
+        &PIN_UPSTREAM_FORM,
+        &PIN_ARTIFACT_SPACED_FORM,
+        &PIN_ARTIFACT_PATH_FORM,
+    ])
+}
+
+/// An entry of a record of the hashes of a reinterpretation: the pin is the one pinned,
+/// or it has the hash it has now.
+fn raised_entry_shape() -> Shape {
+    one_of(&[
+        &RAISED_ENTRY_PINNED,
+        &RAISED_ENTRY_PINNED_PATH,
+        &RAISED_ENTRY_NOW,
+        &RAISED_ENTRY_NOW_PATH,
+    ])
+}
 
 fn version_canon(version: InterpretationVersion) -> Canon {
     Canon::Int(i64::from(version.get()))
@@ -1790,7 +2508,7 @@ fn same_meaning_canon(s: &SameMeaning) -> Canon {
     ID.put(&mut entries, Canon::str(s.id.to_string()));
     SUBJECT_MAP.put(&mut entries, subject);
     FROM_LIST.put(&mut entries, from);
-    TO.put(&mut entries, to);
+    TO_HASH.put(&mut entries, to);
     AT.put(&mut entries, Canon::Int(s.at.millis()));
     REASON.put(&mut entries, Canon::str(s.reason.as_str()));
     push_attribution(&mut entries, &s.by);
@@ -1837,7 +2555,7 @@ fn same_meaning_from(map: &CanonMap) -> Result<SameMeaning, RecordProblem> {
                         .map(DocHash::restore)
                         .map_err(|e| bad(FROM_LIST.name, e))
                 })?,
-                to: doc_hash(map, &TO)?,
+                to: doc_hash(map, &TO_HASH)?,
             };
             (of, NameForm::Spaced)
         }
@@ -1849,7 +2567,7 @@ fn same_meaning_from(map: &CanonMap) -> Result<SameMeaning, RecordProblem> {
             let of = SameMeaningOf::Artifact {
                 artifact,
                 from: hashes_of(map, |s| artifact_hash_of(s, FROM_LIST.name))?,
-                to: artifact_hash_of(TO.read(map)?, TO.name)?,
+                to: artifact_hash_of(TO_HASH.read(map)?, TO_HASH.name)?,
             };
             (of, form)
         }
@@ -2118,7 +2836,7 @@ fn reinterpreted_hashes_canon(h: &ReinterpretedHashes) -> Canon {
     ID.put(&mut entries, Canon::str(h.id.to_string()));
     DECLARATION.put(&mut entries, Canon::str(h.declaration.to_string()));
     APPROVAL.put(&mut entries, Canon::str(h.approval.to_string()));
-    PINS.put(&mut entries, pins);
+    RAISED_PINS.put(&mut entries, pins);
     AT.put(&mut entries, Canon::Int(h.at.millis()));
     REASON.put(&mut entries, Canon::str(h.reason.as_str()));
     push_attribution(&mut entries, &h.by);
@@ -2130,13 +2848,13 @@ fn reinterpreted_hashes_from(map: &CanonMap) -> Result<ReinterpretedHashes, Reco
     let Common { id, by, at, reason } = read_common(map, required_reason)?;
     let declaration = judgement_id_of(DECLARATION.read(map)?, DECLARATION.name)?;
     let approval = judgement_id_of(APPROVAL.read(map)?, APPROVAL.name)?;
-    let pins = PINS
+    let pins = RAISED_PINS
         .read(map)?
         .iter()
         .map(raised_entry_from)
         .collect::<Result<Vec<_>, _>>()?;
-    let pins =
-        NonEmptyVec::from_vec(pins).map_err(|_| wrong(PINS.name, "a list of one entry or more"))?;
+    let pins = NonEmptyVec::from_vec(pins)
+        .map_err(|_| wrong(RAISED_PINS.name, "a list of one entry or more"))?;
     Ok(ReinterpretedHashes {
         id,
         declaration,
@@ -2148,6 +2866,9 @@ fn reinterpreted_hashes_from(map: &CanonMap) -> Result<ReinterpretedHashes, Reco
     })
 }
 
+#[cfg(test)]
+#[path = "canon_shape_tests.rs"]
+mod shape_tests;
 #[cfg(test)]
 #[path = "canon_tables_tests.rs"]
 mod tables_tests;
