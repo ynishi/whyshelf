@@ -308,11 +308,12 @@ impl CoverSeverity {
         }
     }
 
+    /// Every strength, in the order a problem lists their words.
+    pub(in crate::domain::shelf) const ALL: [Self; 2] = [Self::Warn, Self::Error];
+
     /// The strength a word names: `warn` or `error`.
     fn of_word(word: &str) -> Option<Self> {
-        [Self::Warn, Self::Error]
-            .into_iter()
-            .find(|s| s.word() == word)
+        find_word(word)
     }
 
     /// The word of the strength in a declaration and in the answers: `warn` or
@@ -322,6 +323,16 @@ impl CoverSeverity {
             Self::Warn => "warn",
             Self::Error => "error",
         }
+    }
+}
+
+impl Words for CoverSeverity {
+    fn all() -> &'static [Self] {
+        &Self::ALL
+    }
+
+    fn word(self) -> &'static str {
+        CoverSeverity::word(self)
     }
 }
 

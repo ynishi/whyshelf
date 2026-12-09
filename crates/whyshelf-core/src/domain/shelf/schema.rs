@@ -220,6 +220,82 @@ impl BookSchema {
     {
         self.presets.get(link)
     }
+
+    /// Every entry the book declares: fields, then links, each in the order of the
+    /// declaration.
+    ///
+    /// The one listing of what a book declares and of which kind each entry is, which
+    /// the build reads a front matter by.
+    pub(in crate::domain::shelf) fn entries(&self) -> DeclaredEntries<'_> {
+        let BookSchema {
+            name: _,
+            range: _,
+            key: _,
+            description: _,
+            presets: _,
+            fields,
+            links,
+        } = self;
+        DeclaredEntries {
+            fields: fields.into_iter(),
+            links: links.into_iter(),
+        }
+    }
+
+    /// What the book declares under `name`, with the name as declared: a field first,
+    /// then a link (a name is one of them, never both). None for a name it does not
+    /// declare.
+    pub(in crate::domain::shelf) fn entry(
+        &self,
+        name: &str,
+    ) -> Option<(&EntryName, DeclaredEntry<'_>)> {
+        if let Some((field, decl)) = self.fields.get_key_value(name) {
+            return Some((field, DeclaredEntry::Field(decl)));
+        }
+        let (link, declared) = self.links.get_key_value(name)?;
+        Some((link, DeclaredEntry::of_link(declared)))
+    }
+}
+
+/// An entry a book declares, of the kind it is: a field, a link into a book, or a link
+/// to artifacts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(in crate::domain::shelf) enum DeclaredEntry<'b> {
+    /// A field.
+    Field(&'b FieldDecl),
+    /// A link into a book.
+    Link(&'b LinkKind),
+    /// A link to artifacts.
+    Artifacts(&'b ArtifactLinkKind),
+}
+
+impl<'b> DeclaredEntry<'b> {
+    /// The entry a link is: the one place a [`DeclaredLink`] is told into the kind of an
+    /// entry.
+    fn of_link(link: &'b DeclaredLink) -> Self {
+        match link {
+            DeclaredLink::Book(kind) => Self::Link(kind),
+            DeclaredLink::Artifact(kind) => Self::Artifacts(kind),
+        }
+    }
+}
+
+/// The entries a book declares, in the order of the declaration ([`BookSchema::entries`]).
+pub(in crate::domain::shelf) struct DeclaredEntries<'b> {
+    fields: <&'b Declared<EntryName, FieldDecl> as IntoIterator>::IntoIter,
+    links: <&'b Declared<EntryName, DeclaredLink> as IntoIterator>::IntoIter,
+}
+
+impl<'b> Iterator for DeclaredEntries<'b> {
+    type Item = (&'b EntryName, DeclaredEntry<'b>);
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if let Some((name, decl)) = self.fields.next() {
+            return Some((name, DeclaredEntry::Field(decl)));
+        }
+        let (name, link) = self.links.next()?;
+        Some((name, DeclaredEntry::of_link(link)))
+    }
 }
 
 /// Where a name was written, for a problem to say so.
@@ -854,6 +930,21 @@ pub(super) enum Membership<'a> {
     Outside,
 }
 
+/// What goes with the first of `items` whose book takes `path`, or none when no book
+/// does.
+///
+/// The one place it is decided which book a file is under: [`Schema::membership`] asks
+/// it of the books, and whatever a caller keeps with each book asks it of the books
+/// paired with that, so the two never decide it apart.
+pub(in crate::domain::shelf) fn first_taking<'a, T>(
+    mut items: impl Iterator<Item = (&'a BookSchema, T)>,
+    path: &RelPath,
+) -> Option<T> {
+    items
+        .find(|(book, _)| book.takes(path))
+        .map(|(_, kept)| kept)
+}
+
 /// The books of a project, checked as a whole, and who may decide about their
 /// documents.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1059,11 +1150,11 @@ impl Schema {
 
     /// The book a file belongs to: the one whose directory it is under.
     ///
-    /// The one entry of the question; the shelf asks it of every file it reads.
+    /// The one entry of the question; the shelf asks it of every file it reads. What is
+    /// kept with each book (its rules, in the build) is asked the same way, through
+    /// [`first_taking`].
     pub(super) fn membership(&self, path: &RelPath) -> Membership<'_> {
-        self.books
-            .values()
-            .find(|book| book.takes(path))
+        first_taking(self.books.values().map(|book| (book, book)), path)
             .map_or(Membership::Outside, Membership::In)
     }
 
@@ -1152,6 +1243,7 @@ pub use name::{
 };
 pub(super) use name::{ID_ENTRY, KEY_ENTRY};
 use validate::{Draft, asked_selections, check_dirs, check_links, check_prefixes, declared_names};
+pub(in crate::domain::shelf) use word::find_word;
 pub use word::{BookWord, DeclWord, Words, read_book_word, read_word};
 use word::{quoted, report};
 

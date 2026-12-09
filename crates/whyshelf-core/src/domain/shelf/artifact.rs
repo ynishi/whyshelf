@@ -58,7 +58,9 @@ use thiserror::Error;
 use crate::domain::canon::Canon;
 use crate::domain::hash::{ContentHash, HashKind};
 use crate::domain::location::RelPath;
-use crate::domain::nonempty::{NonBlank, NonEmptySet};
+use crate::domain::nonempty::{CONTROL, NonBlank, NonEmptySet, WHITE_SPACE};
+
+use super::schema::{Words, find_word};
 
 /// The name of a space of names outside the documents, such as `file`.
 ///
@@ -298,18 +300,23 @@ impl Comparison {
             }
             Self::Presence => ArtifactHash(ContentHash::of(
                 HashKind::ShelfArtifactPresence,
-                &Canon::str(PRESENCE),
+                &Canon::str(ComparisonKind::Presence.word()),
             )),
+        }
+    }
+
+    /// The kind of the comparison, without its prefixes.
+    pub(in crate::domain::shelf) fn kind(&self) -> ComparisonKind {
+        match self {
+            Self::Bytes => ComparisonKind::Bytes,
+            Self::Lines { .. } => ComparisonKind::Lines,
+            Self::Presence => ComparisonKind::Presence,
         }
     }
 
     /// The word a declaration and a record write for its kind.
     pub fn kind_word(&self) -> &'static str {
-        match self {
-            Self::Bytes => BYTES,
-            Self::Lines { .. } => LINES,
-            Self::Presence => PRESENCE,
-        }
+        self.kind().word()
     }
 
     /// The prefixes of the lines it leaves out; none for `Bytes` and `Presence`.
@@ -326,20 +333,24 @@ impl Comparison {
     /// `presence`) and the prefixes, which only `lines` takes. The one reader of the
     /// words.
     pub fn parse(kind: &str, ignore: &[String]) -> Result<Self, ComparisonProblem> {
-        match kind {
-            BYTES if ignore.is_empty() => Ok(Self::Bytes),
-            PRESENCE if ignore.is_empty() => Ok(Self::Presence),
-            BYTES => Err(ComparisonProblem::IgnoreWithBytes),
-            PRESENCE => Err(ComparisonProblem::IgnoreWithPresence),
-            "" => Err(ComparisonProblem::NoKind),
-            LINES => Ok(Self::Lines {
+        if kind.is_empty() {
+            return Err(ComparisonProblem::NoKind);
+        }
+        let Some(read) = find_word::<ComparisonKind>(kind) else {
+            return Err(ComparisonProblem::UnknownKind {
+                found: kind.to_owned(),
+            });
+        };
+        match read {
+            ComparisonKind::Bytes if ignore.is_empty() => Ok(Self::Bytes),
+            ComparisonKind::Presence if ignore.is_empty() => Ok(Self::Presence),
+            ComparisonKind::Bytes => Err(ComparisonProblem::IgnoreWithBytes),
+            ComparisonKind::Presence => Err(ComparisonProblem::IgnoreWithPresence),
+            ComparisonKind::Lines => Ok(Self::Lines {
                 ignore: ignore
                     .iter()
                     .map(|p| LinePrefix::new(p))
                     .collect::<Result<_, _>>()?,
-            }),
-            other => Err(ComparisonProblem::UnknownKind {
-                found: other.to_owned(),
             }),
         }
     }
@@ -441,12 +452,43 @@ fn text_of(bytes: &[u8]) -> String {
     text
 }
 
-/// The word of [`Comparison::Bytes`].
-const BYTES: &str = "bytes";
-/// The word of [`Comparison::Lines`].
-const LINES: &str = "lines";
-/// The word of [`Comparison::Presence`].
-const PRESENCE: &str = "presence";
+/// The kinds of [`Comparison`], each with the word a declaration and a record write for
+/// it: the one table of those words, which [`Comparison::parse`] searches and
+/// [`Comparison::kind_word`] reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(in crate::domain::shelf) enum ComparisonKind {
+    /// [`Comparison::Bytes`].
+    Bytes,
+    /// [`Comparison::Lines`].
+    Lines,
+    /// [`Comparison::Presence`].
+    Presence,
+}
+
+impl ComparisonKind {
+    /// Every kind, in the order a problem lists their words.
+    pub(in crate::domain::shelf) const ALL: [Self; 3] = [Self::Bytes, Self::Lines, Self::Presence];
+
+    /// The word of the kind in a declaration and in a record: `bytes`, `lines` or
+    /// `presence`.
+    pub(in crate::domain::shelf) fn word(self) -> &'static str {
+        match self {
+            Self::Bytes => "bytes",
+            Self::Lines => "lines",
+            Self::Presence => "presence",
+        }
+    }
+}
+
+impl Words for ComparisonKind {
+    fn all() -> &'static [Self] {
+        &Self::ALL
+    }
+
+    fn word(self) -> &'static str {
+        ComparisonKind::word(self)
+    }
+}
 
 /// The start of a line a `lines` comparison leaves out, such as `//` or `#`.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -455,13 +497,12 @@ pub struct LinePrefix(String);
 impl LinePrefix {
     /// A prefix: not empty, and no white space or control character in it (a line
     /// is compared after its white space is collapsed, so a prefix with white space
-    /// could never match as written).
+    /// could never match as written). The text is held to the rule of an opaque value,
+    /// and both of its ways of failing are a bad prefix.
     pub fn new(text: &str) -> Result<Self, ComparisonProblem> {
-        if text.is_empty() || text.chars().any(|c| c.is_whitespace() || c.is_control()) {
-            return Err(ComparisonProblem::BadPrefix {
-                found: text.to_owned(),
-            });
-        }
+        check_opaque(text).map_err(|_| ComparisonProblem::BadPrefix {
+            found: text.to_owned(),
+        })?;
         Ok(Self(text.to_owned()))
     }
 
@@ -508,11 +549,15 @@ pub enum OpaqueProblem {
     BadChar,
 }
 
+/// The grammar of an opaque value: not empty (told first), and no character that is white
+/// space or a control character. The one place it is held: [`ContentAddress`] and
+/// [`Revision`] are made through it, and so is a [`LinePrefix`].
 fn check_opaque(raw: &str) -> Result<(), OpaqueProblem> {
     if raw.is_empty() {
         return Err(OpaqueProblem::Empty);
     }
-    if raw.chars().any(|c| c.is_whitespace() || c.is_control()) {
+    let bad = |c: char| WHITE_SPACE.contains(&c) || CONTROL.iter().any(|range| range.contains(&c));
+    if raw.chars().any(bad) {
         return Err(OpaqueProblem::BadChar);
     }
     Ok(())

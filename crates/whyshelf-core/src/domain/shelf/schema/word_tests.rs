@@ -355,3 +355,54 @@ fn a_word_that_is_none_is_told_with_the_other_problems_of_the_declaration() {
         "{found:?}"
     );
 }
+
+/// The counts a link may be written with admit, as the table says. It pins what each
+/// count admits as it is today; it is not the source of the rule, which is `admits`.
+#[test]
+fn each_count_admits_the_numbers_of_links_the_table_says() {
+    let table: [(Cardinality, [bool; 4]); 4] = [
+        // Counts 0, 1, 2 and 3.
+        (Cardinality::One, [false, true, false, false]),
+        (Cardinality::Optional, [true, true, false, false]),
+        (Cardinality::Many, [true, true, true, true]),
+        (Cardinality::AtLeastOne, [false, true, true, true]),
+    ];
+    for (count, admitted) in table {
+        for (links, expected) in admitted.into_iter().enumerate() {
+            assert_eq!(count.admits(links), expected, "{count:?} admits {links}");
+        }
+        let many = matches!(count, Cardinality::Many | Cardinality::AtLeastOne);
+        assert_eq!(count.admits(usize::MAX), many, "{count:?}");
+    }
+    // A count left unwritten is any number, which admits a document with no link.
+    assert!(Cardinality::WHEN_UNWRITTEN.admits(0));
+    // The count of every one is in the table, so none is left out of it.
+    assert_eq!(table.len(), Cardinality::ALL.len());
+}
+
+/// The strengths of a cover have their words in one table, as a count has: each reads
+/// back from its word, and no other text does.
+#[test]
+fn every_strength_of_a_cover_reads_back_from_its_word_and_no_other_text_does() {
+    assert_eq!(word_of(&CoverSeverity::ALL), ["warn", "error"]);
+    assert_eq!(word_of(CoverSeverity::all()), ["warn", "error"]);
+    for strength in CoverSeverity::ALL {
+        assert_eq!(find_word::<CoverSeverity>(strength.word()), Some(strength));
+        assert_eq!(
+            CoverSeverity::read(&CoverDecl::Word(strength.word().to_owned())),
+            Ok(Some(strength))
+        );
+    }
+    for unknown in ["", "warning", "Warn", " warn", "error ", "ERROR", "true"] {
+        assert_eq!(find_word::<CoverSeverity>(unknown), None, "{unknown:?}");
+        assert_eq!(
+            CoverSeverity::read(&CoverDecl::Word(unknown.to_owned())),
+            Err(unknown.to_owned())
+        );
+    }
+    // `true` is no word, and is the stronger strength.
+    assert_eq!(
+        CoverSeverity::read(&CoverDecl::Truth(true)),
+        Ok(Some(CoverSeverity::Error))
+    );
+}

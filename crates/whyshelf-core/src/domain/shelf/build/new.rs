@@ -56,6 +56,7 @@ use crate::domain::shelf::schema::{
 };
 
 use super::plan::{NewRequest, PlannedValue};
+use super::rule::ShelfRules;
 use super::{
     Candidate, DocProblem, DocReading, DropNames, FormEntries, Judged, KeyIndex, RawValue, Shelf,
     ask_of, resolve_artifacts, resolve_links,
@@ -597,7 +598,8 @@ impl Shelf {
             entries: entries.clone(),
             body,
         };
-        match Candidate::read(&self.schema, reading, artifacts).judge() {
+        let rules = ShelfRules::of(&self.schema);
+        match Candidate::read(&rules, reading, artifacts).judge() {
             Judged::Valid {
                 draft,
                 links,

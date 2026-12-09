@@ -1,0 +1,195 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:49a15a8ba36626629c37dfb604c33703d654f75efc8bbd5659d79d94707b932a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::an_approval_is_appended_and_holds_until_an_upstream_is_edited",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8fc3d45e9462ecb3c6a49e5bd3d6cc5ac3358e0eea6b7ae315b52d545e651c4c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::a_chain_is_no_cycle_and_informs_and_replaces_links_are_not_followed",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f94265d2c0c2dc19b20a4ac63139d5b06ddca376ec5dc0557911a9d6936a47b5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::a_cycle_through_an_invalid_document_is_not_followed",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:de5a234a29c92a12e178db49dc50b64e41d5d79befebf7c6e99e6dadba01d341",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::a_field_that_changes_type_changes_the_hash",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:31c871adb8c53370ba6d0c92055d5230d3465c9ef27166ed05b77ce1b087595d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::changing_a_field_or_the_body_changes_the_hash",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8b73284dfe06fe68c1270f37dec4c58ccc1de5a8c70d6e07838323c51ad6c651",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::links_that_stand_on_each_other_are_a_cycle_even_when_pending",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c5fc7b1cf22bbb0818e207054ef70a9ee19fa0caa919efef11eb0a0d8c90fd3f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::moving_a_document_to_another_book_changes_the_hash",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4e451814c01205c9e223407ee1b3cde7038568846dfa25e27fc3e1ce1bccd9fe",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::moving_the_file_within_its_book_does_not_change_the_hash",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:95208630f2dff7c533fd7f11512a3d4568f73c4d988390cfebf1ccdd53bea14f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::pointing_a_link_elsewhere_does_not_change_the_hash",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:60717ab48a60103554e17889a0394da4be2fdc161ee06b2d9c70b1e80996c92a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::renaming_an_upstream_key_does_not_change_the_downstream_hash",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3d3e5faa625c53f6dd46eaf00ad28f2f997b66459359fdf9a17ac31306613a67",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/tests.rs::an_approval_of_what_is_unchanged_holds",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:445f77afbaeb69191603be693b99e7c99e088d1f8ebc2ca1bf98bd484923b008",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/tests.rs::an_edited_upstream_degrades_what_stands_on_it_and_names_where_it_starts",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a799d9d5c8748b2e0ae0d023fc93aa7651174a12dcbae20fded9e503fc8a4e18",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/tests.rs::standing_of_a_listed_id_is_its_standing_and_of_an_unknown_id_is_pending",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796805598582,
+  "expires": null,
+  "frame": [
+    {
+      "address": "8ba3c117fdb4a0d0ceb43d04396fe74d06e7c223",
+      "hash": "sha256:d05433fd80e351ae6c08f5298c9109dc5cc36c482844ba6313fd7d12665ac88a",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "3"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c332-3c29-7041-9ec8-42f8da38f9c3"
+    },
+    {
+      "address": "a814c769b5a1a916732436f8d64e3baca93a2070",
+      "hash": "sha256:ca843dc3aa3fd15b1c6b35cf1c40a2a2c8e6024f3e8d6424958910dc1cb024e4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "4"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c332-3cd5-7944-ac64-25bd8640a4ca"
+    }
+  ],
+  "id": "01a259f5-bb07-705d-ae0f-74975081a2e5",
+  "kind": "decision",
+  "reason": "Reviewed for #273: the change moves the keys, the spellings and the judgements of the readers and writers of core to one place each and changes no behaviour; the tests that were there and the characterization tests added before it pass with their expectations unchanged, the review read each changed test and file these approvals pin, and DEC-73 and V-83 were extended to the words of the strength of a cover and of the kind of a comparison, read from one table each with their tests",
+  "revision": "d957d2ab29561583fe4bb08b4a345f343c900d8e",
+  "seen": "sha256:e0d7c3591d0826ebb033ab597216073d010b41605d9db92be92d9a55d3aefaf3",
+  "seen_address": "371f693cb9ed5afff56ee1284c00bf4ad286c6e0",
+  "subject": "01a1c332-3d7d-70c1-b5f4-22ab3a43d66f",
+  "v": 1,
+  "verb": "approve"
+}

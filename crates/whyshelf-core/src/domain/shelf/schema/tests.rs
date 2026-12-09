@@ -742,3 +742,87 @@ fn the_order_of_the_declaration_is_kept() {
     assert!(z.artifact_links().contains_key("code") && !z.links().contains_key("code"));
     assert_eq!(z.artifact_links().len(), 1);
 }
+
+/// What kind of entry each entry of a book is, told from its own lists: the fields, then
+/// the links in the order of the declaration.
+fn declared_kinds(book: &BookSchema) -> Vec<(&str, &'static str)> {
+    let fields = book.fields().keys().map(|name| (name.as_str(), "field"));
+    let links = book.all_links().iter().map(|(name, link)| match link {
+        DeclaredLink::Book(_) => (name.as_str(), "link"),
+        DeclaredLink::Artifact(_) => (name.as_str(), "artifacts"),
+    });
+    fields.chain(links).collect()
+}
+
+fn kind_of(entry: DeclaredEntry<'_>) -> &'static str {
+    match entry {
+        DeclaredEntry::Field(_) => "field",
+        DeclaredEntry::Link(_) => "link",
+        DeclaredEntry::Artifacts(_) => "artifacts",
+    }
+}
+
+#[test]
+fn a_book_lists_each_entry_it_declares_once_fields_then_links_and_finds_each_by_its_name() {
+    let schema = validate(decls()).unwrap();
+    for book in schema.books().values() {
+        let listed: Vec<(&str, &str)> = book
+            .entries()
+            .map(|(name, entry)| (name.as_str(), kind_of(entry)))
+            .collect();
+        assert_eq!(listed, declared_kinds(book), "{}", book.name());
+        for (name, entry) in book.entries() {
+            assert_eq!(book.entry(name.as_str()), Some((name, entry)), "{name}");
+        }
+        for undeclared in ["", "id", "key", "nowhere", "TITLE"] {
+            assert_eq!(book.entry(undeclared), None, "{undeclared:?}");
+        }
+    }
+    // The fixtures have the three kinds of entry, so none is left unchecked.
+    let kinds: BTreeSet<&str> = schema
+        .books()
+        .values()
+        .flat_map(|book| book.entries().map(|(_, entry)| kind_of(entry)))
+        .collect();
+    assert_eq!(kinds, BTreeSet::from(["field", "link", "artifacts"]));
+}
+
+#[test]
+fn an_entry_found_by_name_is_the_declaration_it_names() {
+    let schema = validate(decls()).unwrap();
+    let spec = schema.book("spec").unwrap();
+    let Some((name, DeclaredEntry::Field(decl))) = spec.entry("title") else {
+        panic!("a field");
+    };
+    assert_eq!(
+        (name.as_str(), decl),
+        ("title", spec.fields().get("title").unwrap())
+    );
+    let Some((_, DeclaredEntry::Link(kind))) = spec.entry("grounds") else {
+        panic!("a link into a book");
+    };
+    assert_eq!(Some(kind), spec.links().get("grounds"));
+    let Some((_, DeclaredEntry::Artifacts(kind))) = spec.entry("tests") else {
+        panic!("a link to artifacts");
+    };
+    assert_eq!(Some(kind), spec.artifact_links().get("tests"));
+}
+
+#[test]
+fn the_book_a_file_is_under_is_the_first_whose_directory_takes_it_whatever_is_kept_with_it() {
+    let schema = validate(decls()).unwrap();
+    for file in [
+        "findings/fr-1.md",
+        "specs/deep/sp-1.md",
+        "designs/x.md",
+        "readme.md",
+        "findings",
+    ] {
+        let kept = first_taking(
+            schema.books().values().map(|book| (book, book.name())),
+            &path(file),
+        );
+        let under = schema.book_of(&path(file)).map(BookSchema::name);
+        assert_eq!(kept, under, "{file}");
+    }
+}

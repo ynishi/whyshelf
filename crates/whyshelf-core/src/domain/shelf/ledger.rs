@@ -1814,6 +1814,12 @@ mod quorum_tests;
 #[cfg(test)]
 mod readers_tests;
 #[cfg(test)]
+mod record_form_cases_tests;
+#[cfg(test)]
+mod record_form_order_tests;
+#[cfg(test)]
+mod record_form_value_tests;
+#[cfg(test)]
 mod reinterpreted_tests;
 #[cfg(test)]
 mod revocation_tests;

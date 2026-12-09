@@ -256,3 +256,183 @@ fn a_reading_has_the_hash_of_each_comparison_asked_and_of_its_bytes() {
         ArtifactState::Unknown(Untold::NotAsked)
     );
 }
+
+// The tests below pin which problem a comparison that is none is told with and which
+// texts a prefix and an opaque value take, as they are today, so that a change in how
+// they are decided keeps every answer. They are not the source of the words or of the
+// rule: the code of `Comparison::parse`, `LinePrefix::new` and `check_opaque` is.
+
+fn texts(items: &[&str]) -> Vec<String> {
+    items.iter().map(|item| (*item).to_owned()).collect()
+}
+
+/// Every character of Unicode.
+fn every_char() -> impl Iterator<Item = char> {
+    (0..=0x10_FFFF_u32).filter_map(char::from_u32)
+}
+
+#[test]
+fn a_comparison_that_is_none_is_told_by_its_kind_before_its_prefixes() {
+    let none = |found: &str| ComparisonProblem::UnknownKind {
+        found: found.to_owned(),
+    };
+    let bad = |found: &str| ComparisonProblem::BadPrefix {
+        found: found.to_owned(),
+    };
+    let rows: [(&str, &[&str], Result<Comparison, ComparisonProblem>); 14] = [
+        ("bytes", &["a"], Err(ComparisonProblem::IgnoreWithBytes)),
+        ("bytes", &[""], Err(ComparisonProblem::IgnoreWithBytes)),
+        (
+            "bytes",
+            &["a", "b c"],
+            Err(ComparisonProblem::IgnoreWithBytes),
+        ),
+        (
+            "presence",
+            &["a"],
+            Err(ComparisonProblem::IgnoreWithPresence),
+        ),
+        (
+            "presence",
+            &["a b"],
+            Err(ComparisonProblem::IgnoreWithPresence),
+        ),
+        ("", &[], Err(ComparisonProblem::NoKind)),
+        ("", &["a"], Err(ComparisonProblem::NoKind)),
+        ("", &[""], Err(ComparisonProblem::NoKind)),
+        ("words", &[], Err(none("words"))),
+        ("words", &[""], Err(none("words"))),
+        ("lines", &["", "a b"], Err(bad(""))),
+        ("lines", &["a", "b c", ""], Err(bad("b c"))),
+        ("lines", &["a", "a"], Ok(lines(&["a"]))),
+        ("lines", &["b", "a"], Ok(lines(&["a", "b"]))),
+    ];
+    for (kind, ignore, expected) in rows {
+        assert_eq!(
+            Comparison::parse(kind, &texts(ignore)),
+            expected,
+            "{kind:?} {ignore:?}"
+        );
+    }
+}
+
+#[test]
+fn a_prefix_is_a_text_with_no_white_space_and_no_control_character_in_any_place() {
+    for c in every_char() {
+        let refused = c.is_whitespace() || c.is_control();
+        for text in [
+            c.to_string(),
+            format!("a{c}"),
+            format!("{c}a"),
+            format!("a{c}b"),
+        ] {
+            match LinePrefix::new(&text) {
+                Ok(prefix) => {
+                    assert!(!refused, "{text:?}");
+                    assert_eq!(prefix.as_str(), text);
+                }
+                Err(problem) => {
+                    assert!(refused, "{text:?}");
+                    assert_eq!(problem, ComparisonProblem::BadPrefix { found: text });
+                }
+            }
+        }
+    }
+    assert_eq!(
+        LinePrefix::new(""),
+        Err(ComparisonProblem::BadPrefix {
+            found: String::new()
+        })
+    );
+}
+
+#[test]
+fn an_opaque_value_is_a_text_that_is_not_empty_and_has_no_white_space_or_control_character() {
+    for c in every_char() {
+        let refused = c.is_whitespace() || c.is_control();
+        for text in [
+            c.to_string(),
+            format!("a{c}"),
+            format!("{c}a"),
+            format!("a{c}b"),
+        ] {
+            let address = ContentAddress::from_validated(text.clone());
+            let revision = Revision::from_validated(text.clone());
+            if refused {
+                assert_eq!(address, Err(OpaqueProblem::BadChar), "{text:?}");
+                assert_eq!(revision, Err(OpaqueProblem::BadChar), "{text:?}");
+            } else {
+                let address = address.map(|a| a.as_str().to_owned());
+                let revision = revision.map(|r| r.as_str().to_owned());
+                assert_eq!(address, Ok(text.clone()), "{text:?}");
+                assert_eq!(revision, Ok(text), "{c:?}");
+            }
+        }
+    }
+    // Nothing is told as empty but the empty text, before any character is looked at.
+    assert_eq!(
+        ContentAddress::from_validated(String::new()),
+        Err(OpaqueProblem::Empty)
+    );
+    assert_eq!(
+        Revision::from_validated(String::new()),
+        Err(OpaqueProblem::Empty)
+    );
+}
+
+#[test]
+fn the_characters_that_look_blank_but_are_not_white_space_are_taken_by_both() {
+    for taken in [
+        "\u{200b}",
+        "\u{feff}",
+        "\u{2060}",
+        "\u{ad}",
+        "é",
+        "sha256:ab",
+    ] {
+        assert!(LinePrefix::new(taken).is_ok(), "{taken:?}");
+        assert!(
+            ContentAddress::from_validated(taken.to_owned()).is_ok(),
+            "{taken:?}"
+        );
+    }
+    for refused in [
+        "\u{85}", "\u{a0}", "\u{2028}", "\u{3000}", "\u{7f}", "\u{80}", "\0",
+    ] {
+        assert!(LinePrefix::new(refused).is_err(), "{refused:?}");
+        assert_eq!(
+            ContentAddress::from_validated(refused.to_owned()),
+            Err(OpaqueProblem::BadChar),
+            "{refused:?}"
+        );
+    }
+}
+
+#[test]
+fn each_kind_of_comparison_has_one_word_that_names_it_and_no_other_text_does() {
+    let table = [
+        (ComparisonKind::Bytes, "bytes", Comparison::Bytes),
+        (ComparisonKind::Lines, "lines", lines(&[])),
+        (ComparisonKind::Presence, "presence", Comparison::Presence),
+    ];
+    assert_eq!(
+        ComparisonKind::ALL,
+        [
+            ComparisonKind::Bytes,
+            ComparisonKind::Lines,
+            ComparisonKind::Presence
+        ]
+    );
+    for (kind, word, comparison) in table {
+        assert_eq!(kind.word(), word);
+        assert_eq!(comparison.kind(), kind);
+        assert_eq!(comparison.kind_word(), word);
+        assert_eq!(Comparison::parse(word, &[]), Ok(comparison));
+        for other in [word.to_uppercase(), format!(" {word}"), format!("{word} ")] {
+            assert_eq!(
+                Comparison::parse(&other, &[]),
+                Err(ComparisonProblem::UnknownKind { found: other })
+            );
+        }
+    }
+}

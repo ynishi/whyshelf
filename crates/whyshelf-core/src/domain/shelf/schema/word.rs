@@ -36,8 +36,9 @@ pub trait BookWord: Words {
 }
 
 /// The value of a type whose word is `word`: the one search of `all` by `word` that
-/// every `from_word` and every read of a word is.
-pub(super) fn find_word<T: Words>(word: &str) -> Option<T> {
+/// every `from_word` and every read of a word is, and the one the words of a comparison
+/// ([`Comparison::parse`](crate::domain::shelf::artifact::Comparison::parse)) are read by.
+pub(in crate::domain::shelf) fn find_word<T: Words>(word: &str) -> Option<T> {
     T::all().iter().copied().find(|value| value.word() == word)
 }
 

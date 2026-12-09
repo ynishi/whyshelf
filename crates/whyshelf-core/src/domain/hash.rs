@@ -23,7 +23,16 @@ use sha2::{Digest, Sha256};
 use super::canon::Canon;
 use super::error::ValueError;
 
+/// What a written hash starts with: the name of the digest, and `:`.
 const SCHEME: &str = "sha256:";
+
+/// The digits a hash is written with, each lowercase hexadecimal digit once, in the order
+/// of its value: what `hex` writes, what `from_str` reads, and what an identifier is
+/// spelled with.
+pub(crate) const HEX_DIGITS: &[u8; 16] = b"0123456789abcdef";
+
+/// How many digits a written hash has after its scheme: two for each byte of the digest.
+const HEX_LEN: usize = 64;
 
 /// What a hash is of. Part of every digest as a domain separation tag.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -94,11 +103,10 @@ impl ContentHash {
 
     /// The 64 lowercase hex characters of the digest.
     pub fn hex(&self) -> String {
-        const DIGITS: &[u8; 16] = b"0123456789abcdef";
-        let mut out = String::with_capacity(64);
+        let mut out = String::with_capacity(HEX_LEN);
         for byte in self.0 {
-            out.push(char::from(DIGITS[usize::from(byte >> 4)]));
-            out.push(char::from(DIGITS[usize::from(byte & 0x0f)]));
+            out.push(char::from(HEX_DIGITS[usize::from(byte >> 4)]));
+            out.push(char::from(HEX_DIGITS[usize::from(byte & 0x0f)]));
         }
         out
     }
@@ -121,7 +129,7 @@ impl FromStr for ContentHash {
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let digest = s.strip_prefix(SCHEME).ok_or(ValueError::HashPrefix)?;
-        if digest.len() != 64 {
+        if digest.len() != HEX_LEN {
             return Err(ValueError::HashLength { len: digest.len() });
         }
         let mut bytes = [0u8; 32];
@@ -132,12 +140,13 @@ impl FromStr for ContentHash {
     }
 }
 
+/// The value of a hexadecimal digit of [`HEX_DIGITS`], or why the byte is none.
 fn nibble(c: u8) -> Result<u8, ValueError> {
-    match c {
-        b'0'..=b'9' => Ok(c - b'0'),
-        b'a'..=b'f' => Ok(c - b'a' + 10),
-        _ => Err(ValueError::HashNotLowerHex),
-    }
+    HEX_DIGITS
+        .iter()
+        .zip(0u8..)
+        .find_map(|(&digit, value)| (digit == c).then_some(value))
+        .ok_or(ValueError::HashNotLowerHex)
 }
 
 #[cfg(test)]
@@ -195,5 +204,94 @@ mod tests {
             ContentHash::of_bytes(HashKind::ShelfDoc, b"{\"a\":1}\n").to_string(),
             "sha256:2a1a9a41a5fe8a3ba277d08c1a8f3dd1f4fc362413d150daa8b263f4847b0c5b"
         );
+    }
+
+    // The tests below pin which text a hash reads and which problem a text that is none
+    // is told with, in the order the problems are looked for. They are not the source of
+    // the rule: `ContentHash::from_str` is.
+
+    const DIGEST: &str = "2a1a9a41a5fe8a3ba277d08c1a8f3dd1f4fc362413d150daa8b263f4847b0c5b";
+
+    #[test]
+    fn a_text_that_does_not_start_with_the_scheme_is_told_so_before_its_length() {
+        for text in [
+            String::new(),
+            "sha256".to_owned(),
+            DIGEST.to_owned(),
+            format!("SHA256:{DIGEST}"),
+            format!("sha256-{DIGEST}"),
+            format!(" sha256:{DIGEST}"),
+            format!("blake3:{DIGEST}"),
+            "blake3:00".to_owned(),
+            "é".to_owned(),
+        ] {
+            assert_eq!(
+                text.parse::<ContentHash>(),
+                Err(ValueError::HashPrefix),
+                "{text:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_digest_that_is_not_64_bytes_long_is_told_its_length_before_its_characters() {
+        for len in [0, 1, 2, 63, 65, 128] {
+            let text = format!("sha256:{}", "Z".repeat(len));
+            assert_eq!(
+                text.parse::<ContentHash>(),
+                Err(ValueError::HashLength { len }),
+                "{len}"
+            );
+        }
+        // The length is of the bytes: 32 two-byte characters are 64.
+        let wide = format!("sha256:{}", "é".repeat(32));
+        assert_eq!(
+            wide.parse::<ContentHash>(),
+            Err(ValueError::HashNotLowerHex)
+        );
+        let wide_and_short = format!("sha256:{}", "é".repeat(31));
+        assert_eq!(
+            wide_and_short.parse::<ContentHash>(),
+            Err(ValueError::HashLength { len: 62 })
+        );
+    }
+
+    #[test]
+    fn a_digest_of_64_bytes_that_is_not_lowercase_hex_is_told_so_without_a_panic() {
+        let upper = DIGEST.replacen('a', "A", 1);
+        let before_last = format!("{}é", &DIGEST[..62]);
+        let last_g = format!("{}g", &DIGEST[..63]);
+        let space = format!("{} ", &DIGEST[..63]);
+        for digest in [upper, before_last, last_g, space, "0x".repeat(32)] {
+            let text = format!("sha256:{digest}");
+            assert_eq!(
+                text.parse::<ContentHash>(),
+                Err(ValueError::HashNotLowerHex),
+                "{text:?}"
+            );
+        }
+        let ok = format!("sha256:{DIGEST}");
+        assert_eq!(ok.parse::<ContentHash>().map(|h| h.to_string()), Ok(ok));
+    }
+
+    /// The digits are the ones a hash is written with: each reads back as its place in
+    /// the list, and no other byte reads as a digit.
+    #[test]
+    fn the_hex_digits_are_the_bytes_a_hash_is_read_and_written_with() {
+        for (value, &digit) in HEX_DIGITS.iter().enumerate() {
+            assert_eq!(nibble(digit), Ok(u8::try_from(value).unwrap()), "{digit}");
+        }
+        for byte in 0..=u8::MAX {
+            assert_eq!(nibble(byte).is_ok(), HEX_DIGITS.contains(&byte), "{byte}");
+        }
+    }
+
+    #[test]
+    fn a_hash_is_written_as_many_digits_as_it_is_read_with_and_reads_back() {
+        let hash = ContentHash::of_bytes(HashKind::ShelfDoc, b"hello\n");
+        let hex = hash.hex();
+        assert_eq!(hex.len(), HEX_LEN);
+        assert!(hex.bytes().all(|b| HEX_DIGITS.contains(&b)));
+        assert_eq!(format!("{SCHEME}{hex}").parse::<ContentHash>(), Ok(hash));
     }
 }
