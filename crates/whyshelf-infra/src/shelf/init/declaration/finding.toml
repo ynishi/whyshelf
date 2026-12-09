@@ -1,0 +1,13 @@
+
+[[book]]
+name = "finding"
+dir = "books/finding"
+key = { prefix = "F" }      # F-1, F-2, ...
+description = "what was seen: a fault, a report, a measure"
+[[book.field]]
+name = "title"
+type = "line"
+required = true
+[[book.field]]
+name = "source"             # where it was seen
+type = "text"

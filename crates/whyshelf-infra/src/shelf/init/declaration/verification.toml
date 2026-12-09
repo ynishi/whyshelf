@@ -1,0 +1,5 @@
+
+[[book]]
+name = "verification"
+dir = "books/verification"
+key = { prefix = "V" }

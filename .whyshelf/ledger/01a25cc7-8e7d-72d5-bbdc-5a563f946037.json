@@ -1,0 +1,57 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::init::SAMPLE",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::init::VERIFICATION_TESTS",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796852904654,
+  "expires": null,
+  "frame": [
+    {
+      "address": "db6f51fe2d99e9409767716429df85cbe2bcc3de",
+      "hash": "sha256:785f2463798582b47dbc3a8d8fd00009f4506de4edb516f3e5c5dab58391d8b8",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "24"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1c9b4-0262-74b9-b0c8-d15f578bcdf5"
+    }
+  ],
+  "id": "01a25cc7-8e7d-72d5-bbdc-5a563f946037",
+  "kind": "decision",
+  "reason": "Reviewed for #241: the body now says each declaration is put together from parts (DEC-152) and names VERIFICATION_TESTS at its new path, init/declaration/verification-tests.toml; the revisit on making the other shared parts one text is removed, as DEC-152 did it, and the rejected way of making every template of parts keeps its reason of the time with how DEC-152 answers it; what it decides of the links to tests, and the value and doc of VERIFICATION_TESTS, are unchanged",
+  "revision": "162e5050cde977c534c53f2bb2def7c535f3a1ea",
+  "seen": "sha256:4835a20dcb251d7fe12428684191fbac0bb35dc8d168f810f3cefbcd5ad8a51b",
+  "seen_address": "4c65cd36b408c8c70093fb4ee92c91f7a4d468f4",
+  "subject": "01a24a10-2301-7230-9119-4b2e6f8a2302",
+  "v": 1,
+  "verb": "approve"
+}

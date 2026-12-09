@@ -1,0 +1,5 @@
+
+# A link to artifacts that names no preset and no space takes the preset `file`:
+# files of the project, by their path.
+[defaults]
+artifact = "file"

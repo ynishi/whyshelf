@@ -1,0 +1,107 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:afb48a46130cb7448ac0cf5a49265f42de55a4211604cf1761de1e6db86b6b56",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::another_file_in_the_way_is_named_after_the_declaration_and_nothing_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9be76e77a1a9d008c64b36db846cff2d7b9eb3cdeb168be0d414fcbd034d8ef3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::another_file_that_appears_before_its_write_stops_the_run_before_the_documents",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f08f963a056dce6455fc10ee9ee89b1cd0f2563500635d939875c4ce4ec5c7b8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::init_writes_the_other_files_as_they_are_after_the_declaration",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f16e4e431c2af2c0722e223c17cb5bac16e95b5f9dd3e58c0f650958c61bd088",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::two_writes_at_one_path_or_one_under_another_are_refused_before_anything_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "1add502abeb33f27c0ef84228a3fecff22820c9b",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:83fb2de192351719f4d3e203d240d728d08d3da4b0da54f57fed18b60ed15ac6",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/file.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "eba4f596d1fceaebf55095f532bd6635c687e685",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7ec870acd05cb5f7d0d9e6390696908c142a9ab565e796403ac618380803f287",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init/tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796852966057,
+  "expires": null,
+  "frame": [
+    {
+      "address": "8b706870cbac06039fa6de0e42af08f4ba530dcb",
+      "hash": "sha256:a6fb5160c904b99530d18041760c34aafc39a0c6d75b4ca92f70e630f1c5f0bf",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "67"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1cb50-fd1f-753b-a0ac-ff5f43dbf053"
+    }
+  ],
+  "id": "01a25cc8-844c-7272-8727-5ba2b078096a",
+  "kind": "decision",
+  "reason": "Reviewed for #241: init/tests.rs lost the two tests that wrote the differences of qa-first and experiment out as strings and gained the tests of the parts (V-206), and DEC-120 now says each declaration is put together from parts; the tests these verifications rely on (every template sound and init all or nothing, experiment's code, table and halves of a measurement, the readings of nothing, the sample on the binary) are unchanged and still show what each says; the review read each changed test and file these approvals pin, and none of their texts says anything the change made untrue",
+  "revision": "162e5050cde977c534c53f2bb2def7c535f3a1ea",
+  "seen": "sha256:b92973c24a3972ece42c11de088d0c0505ad3557a13e623d1ad4d182df1fe2d6",
+  "seen_address": "78abc90f736ce012203e002b0f6d6d6a65290abd",
+  "subject": "01a1cb50-ffb0-76e1-92c3-a31d7baca809",
+  "v": 1,
+  "verb": "approve"
+}

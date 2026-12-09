@@ -1,0 +1,4 @@
+#
+# whyshelf knows no kind of document of its own; these four are one way to keep
+# reasons, and every one of them is declared here. Change what you need:
+# `whyshelf check` says whether this file can be used, and `whyshelf map` draws it.

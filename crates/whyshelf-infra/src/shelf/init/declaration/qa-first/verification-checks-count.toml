@@ -1,0 +1,3 @@
+# qa-first: a verification may check no decision yet. At release, set it back to
+# `count = "at-least-one"`, so every verification must check a decision.
+count = "many"

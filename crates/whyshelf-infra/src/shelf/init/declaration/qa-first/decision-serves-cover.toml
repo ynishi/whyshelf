@@ -1,0 +1,4 @@
+# qa-first: a requirement no decision serves yet is listed by `check`, not a
+# failure. At release, set it back to `cover = true`, so every requirement must
+# have a decision that serves it.
+cover = "warn"

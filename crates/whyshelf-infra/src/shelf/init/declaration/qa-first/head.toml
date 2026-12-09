@@ -1,0 +1,4 @@
+#
+# This is for a flow where the checks come first: findings, requirements and
+# their verifications are written now, and the decisions at release. Two rules
+# are loose for that flow, each marked "qa-first" below; tighten both at release.

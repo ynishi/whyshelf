@@ -1,0 +1,18 @@
+
+[[book]]
+name = "decision"
+dir = "books/decision"
+key = { prefix = "DEC" }
+description = "how it is met, and what was rejected"
+[[book.field]]
+name = "title"
+type = "line"
+required = true
+[[book.field]]
+name = "rejected"           # the ways not taken
+type = "list"
+[[book.link]]
+name = "serves"             # depends: a changed requirement makes the decision stale
+target = "requirement"
+count = "at-least-one"
+means = "depends"

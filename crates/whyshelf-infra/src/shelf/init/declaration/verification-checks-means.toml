@@ -1,0 +1,2 @@
+means = "depends"
+cover = true                # every decision is expected to have a verification that checks it
