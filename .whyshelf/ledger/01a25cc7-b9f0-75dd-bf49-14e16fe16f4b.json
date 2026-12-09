@@ -1,0 +1,49 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "eba4f596d1fceaebf55095f532bd6635c687e685",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7ec870acd05cb5f7d0d9e6390696908c142a9ab565e796403ac618380803f287",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init/tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796852915703,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ea7e30bbcaf50649554c683c3db697dde11fa469",
+      "hash": "sha256:931ff81615e13c74975c5c62073c3aa2688bf107cb3a557b4d4890d039806b59",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "66"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1cb06-d455-710f-8a4e-5bd7fa7cd3c8"
+    }
+  ],
+  "id": "01a25cc7-b9f0-75dd-bf49-14e16fe16f4b",
+  "kind": "decision",
+  "reason": "Reviewed for #241: the declarations of sample, qa-first and experiment are joined from parts, each constant byte for byte the text it was; V-68 no longer says that qa-first with its head paragraph and marked rules taken out is the sample, as that test was removed and V-206 now holds the differences on the schema and the marks, and the rest of what it says the tests of init/tests.rs still show; V-153 names the links to tests at their new path, the same text, and the tests it relies on, and DEC-120 it checks, say the same of them; the review read each changed test and file these approvals pin, and none of their texts says anything the change made untrue",
+  "revision": "162e5050cde977c534c53f2bb2def7c535f3a1ea",
+  "seen": "sha256:90ea307bef6352dcf6e1b681d4e6e248109070d998d8d6d11b93a8de1057c6fd",
+  "seen_address": "ac9b7a0f5ccde6933c5896a86ba35339ed8a6f53",
+  "subject": "01a1cb06-d737-7530-9290-115fa03aad66",
+  "v": 1,
+  "verb": "approve"
+}

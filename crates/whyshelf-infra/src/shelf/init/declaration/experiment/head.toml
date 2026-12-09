@@ -1,0 +1,18 @@
+#                                                                   ^ plans
+#                                                          (a result, to its plan)
+#
+# This is for checks that are measurements registered before they are run. A
+# plan writes down what will be measured and a table of what is expected, and is
+# approved before the run; after the run, a result links the plan and the record
+# of the run, and is approved then. They are two verifications, not one: one
+# approval stands per document, so the record of the run added to the plan and
+# approved would stand in the place of the approval made before the run, and the
+# plan approved again unchanged is left out as `repeats`.
+#
+# Which half names what, and the order of the approvals, are conventions of this
+# template: `check` does not enforce them. A result may name a sheet, a plan a
+# log, and `plans` a verification that is no plan; a result may be approved
+# before its plan, as `plans` pins the plan's document, not its approval. The
+# ledger records the time of each approval, so a reader can see the order;
+# whyshelf does not refuse the other order, and the ledger does not record when
+# the run happened. Each choice made for this flow is marked "experiment" below.

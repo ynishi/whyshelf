@@ -1,0 +1,68 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::init::EXPERIMENT",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::init::QA_FIRST",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::init::SAMPLE",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796853006242,
+  "expires": null,
+  "frame": [
+    {
+      "address": "db6f51fe2d99e9409767716429df85cbe2bcc3de",
+      "hash": "sha256:785f2463798582b47dbc3a8d8fd00009f4506de4edb516f3e5c5dab58391d8b8",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "24"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1c9b4-0262-74b9-b0c8-d15f578bcdf5"
+    }
+  ],
+  "id": "01a25cc9-1cb8-73f3-af3b-4b07196f80d6",
+  "kind": "decision",
+  "reason": "Reviewed for #241: the decision says each declaration is joined at build time from parts written once, cut only where a template differs, with the marks and the rules of the parts it lists, and the review read the files of the declaration directory and the tests of init/tests.rs and found the parts, the marks, the part of the line that follows the links to tests, and the differences of qa-first and experiment as it says, with no copy of the text kept to compare with",
+  "revision": "162e5050cde977c534c53f2bb2def7c535f3a1ea",
+  "seen": "sha256:c0854200b49fb662c3f08c85a464200e8b7f1bced2f7e66ecdc232cee1333e25",
+  "seen_address": "0e9203df029891292c0bf7cdeb40f8594a3377b3",
+  "subject": "01a25cab-02aa-7133-ab47-4a0821413834",
+  "v": 1,
+  "verb": "approve"
+}

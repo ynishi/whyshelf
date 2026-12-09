@@ -1,0 +1,49 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "eba4f596d1fceaebf55095f532bd6635c687e685",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7ec870acd05cb5f7d0d9e6390696908c142a9ab565e796403ac618380803f287",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init/tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796853018989,
+  "expires": null,
+  "frame": [
+    {
+      "address": "0e9203df029891292c0bf7cdeb40f8594a3377b3",
+      "hash": "sha256:c0854200b49fb662c3f08c85a464200e8b7f1bced2f7e66ecdc232cee1333e25",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "152"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25cab-02aa-7133-ab47-4a0821413834"
+    }
+  ],
+  "id": "01a25cc9-4d6a-73d4-abfe-b6a9f9bc393f",
+  "kind": "decision",
+  "reason": "Reviewed for #241: the verification says five tests of crates/whyshelf-infra/src/shelf/init/tests.rs hold the parts (every part whole and in a list, no part copying another, qa-first loosening two rules and the description of one book, experiment adding its code, sheet, log and plans links and two words of the method, and the marks of each template's parts), and the review read each of the five tests and found each asserts what it says, with DEC-152 it checks saying the same of them",
+  "revision": "162e5050cde977c534c53f2bb2def7c535f3a1ea",
+  "seen": "sha256:b6457e64baca58cbd2b1dd30459203347a1d6f2c6ec08a793be494039e6e8644",
+  "seen_address": "3eb9a5116dce522a6115906a1d62f13746dd2dd9",
+  "subject": "01a25cab-02aa-7133-ab47-4a0902f5091f",
+  "v": 1,
+  "verb": "approve"
+}

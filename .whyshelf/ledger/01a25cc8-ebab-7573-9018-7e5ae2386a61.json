@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796852994001,
+  "expires": null,
+  "frame": [],
+  "id": "01a25cc8-ebab-7573-9018-7e5ae2386a61",
+  "kind": "decision",
+  "reason": "Reviewed for #241: the finding says the declarations of sample, qa-first and experiment were three copies of one text with a few differences, held equal only by two tests that wrote the differences out again as strings, and the review read the parts of the declaration and the tests of init/tests.rs that now hold each difference once, and found each difference it names (the head paragraphs, the cover of serves, the count of checks, the description and method of a verification, and the code, sheet, log and plans links of experiment) in the parts or the tests, so what it says of the copies and their tests is true",
+  "revision": "162e5050cde977c534c53f2bb2def7c535f3a1ea",
+  "seen": "sha256:a1bdb4bf71708810f9f6b0b7542082d81a4b5db5e9a61f3dc82e394066fd61ff",
+  "seen_address": "8a4f8ad449572a219ab005aa5def8324fadf4ee2",
+  "subject": "01a25cab-02aa-7133-ab47-4a07a4f9242b",
+  "v": 1,
+  "verb": "approve"
+}

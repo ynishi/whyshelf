@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "3041fb4acc8c06510d2566da15301c293207e88a",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:44bc526062fce254f1101a2fe968031c0333ba1022b8c51e7c7a22519d0d380a",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init/declaration/verification-tests.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "eba4f596d1fceaebf55095f532bd6635c687e685",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7ec870acd05cb5f7d0d9e6390696908c142a9ab565e796403ac618380803f287",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init/tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796852915703,
+  "expires": null,
+  "frame": [
+    {
+      "address": "4c65cd36b408c8c70093fb4ee92c91f7a4d468f4",
+      "hash": "sha256:4835a20dcb251d7fe12428684191fbac0bb35dc8d168f810f3cefbcd5ad8a51b",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "120"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24a10-2301-7230-9119-4b2e6f8a2302"
+    }
+  ],
+  "id": "01a25cc7-bc1f-75c0-95bf-8edb33a103f3",
+  "kind": "decision",
+  "reason": "Reviewed for #241: the declarations of sample, qa-first and experiment are joined from parts, each constant byte for byte the text it was; V-68 no longer says that qa-first with its head paragraph and marked rules taken out is the sample, as that test was removed and V-206 now holds the differences on the schema and the marks, and the rest of what it says the tests of init/tests.rs still show; V-153 names the links to tests at their new path, the same text, and the tests it relies on, and DEC-120 it checks, say the same of them; the review read each changed test and file these approvals pin, and none of their texts says anything the change made untrue",
+  "revision": "162e5050cde977c534c53f2bb2def7c535f3a1ea",
+  "seen": "sha256:dec3c8a0eed929a1a67ef06adbbc6b0eccefc9d0b7e16440ad071593f79b0bee",
+  "seen_address": "4e77bc04675872abf52f8db61eb1920432ca01c2",
+  "subject": "01a24a10-2302-7230-a151-7d3c9e0b2303",
+  "v": 1,
+  "verb": "approve"
+}

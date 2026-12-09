@@ -256,144 +256,427 @@ fn experiment_declares_a_decision_s_code_and_both_halves_of_a_measurement() {
     assert!(checks.cover.is_some());
 }
 
-#[test]
-fn qa_first_is_sample_with_the_two_rules_loosened_and_commented() {
-    // Take out the paragraph of the head on the flow, put the two rules and the
-    // verification's description back as the sample has them, comments and all,
-    // and the whole text is the sample's.
-    let head = "# This is for a flow where the checks come first: findings, requirements and\n\
-                # their verifications are written now, and the decisions at release. Two rules\n\
-                # are loose for that flow, each marked \"qa-first\" below; tighten both at release.\n\
-                #\n";
-    let description =
-        "description = \"how a requirement's promise is checked, before or after the decision\"\n";
-    let checks = "# qa-first: a verification may check no decision yet. At release, set it back to\n\
-                  # `count = \"at-least-one\"`, so every verification must check a decision.\n\
-                  count = \"many\"\n";
-    let serves = "# qa-first: a requirement no decision serves yet is listed by `check`, not a\n\
-                  # failure. At release, set it back to `cover = true`, so every requirement must\n\
-                  # have a decision that serves it.\n\
-                  cover = \"warn\"\n";
-    for part in [head, description, checks, serves] {
-        assert_eq!(QA_FIRST.matches(part).count(), 1, "{part}");
-    }
-    let tightened = QA_FIRST
-        .replace(head, "")
-        .replace(description, "description = \"how a decision is checked\"\n")
-        .replace(checks, "count = \"at-least-one\"\n")
-        .replace(
-            serves,
-            "cover = true                # every requirement is expected to have a decision that serves it\n",
-        );
-    assert_eq!(tightened, SAMPLE);
+// The parts of a declaration: the tests below read them through `Template::parts`
+// and `PARTS_DIR`, and hold the rules of the module's page on them.
+
+/// Whose a part of a declaration is: every template's, or one template's own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PartOwner {
+    /// A part with no `/` in its name, which any template may use.
+    Shared,
+    /// A part named `<template>/<part>`, which that template alone uses.
+    Own(Template),
 }
 
-/// The head of [`EXPERIMENT`] on its flow, by its exact text: the two lines added
-/// to the drawing, and the paragraphs on the flow and its conventions.
-const EXPERIMENT_HEAD: [&str; 2] = [
-    "#                                                                   ^ plans\n\
-     #                                                          (a result, to its plan)\n",
-    "# This is for checks that are measurements registered before they are run. A\n\
-     # plan writes down what will be measured and a table of what is expected, and is\n\
-     # approved before the run; after the run, a result links the plan and the record\n\
-     # of the run, and is approved then. They are two verifications, not one: one\n\
-     # approval stands per document, so the record of the run added to the plan and\n\
-     # approved would stand in the place of the approval made before the run, and the\n\
-     # plan approved again unchanged is left out as `repeats`.\n\
-     #\n\
-     # Which half names what, and the order of the approvals, are conventions of this\n\
-     # template: `check` does not enforce them. A result may name a sheet, a plan a\n\
-     # log, and `plans` a verification that is no plan; a result may be approved\n\
-     # before its plan, as `plans` pins the plan's document, not its approval. The\n\
-     # ledger records the time of each approval, so a reader can see the order;\n\
-     # whyshelf does not refuse the other order, and the ledger does not record when\n\
-     # the run happened. Each choice made for this flow is marked \"experiment\" below.\n\
-     #\n",
-];
+/// Whose a part is, by its name. A name under no template is a mistake of the
+/// parts, so it fails the test.
+fn owner(part: &str) -> PartOwner {
+    match part.split_once('/') {
+        None => PartOwner::Shared,
+        Some((template, _)) => PartOwner::Own(
+            Template::named(template)
+                .unwrap_or_else(|| panic!("the part {part} is under no template")),
+        ),
+    }
+}
 
-/// The tables [`EXPERIMENT`] adds, each by its exact text.
-const EXPERIMENT_TABLES: [&str; 4] = [
-    "[[book.link]]\nname = \"code\"\ntarget = \"artifact\"\n\
-     preset = \"code\"             # space = \"file\", compare = \"presence\", means = \"depends\"\n",
-    "[[book.link]]\nname = \"sheet\"\ntarget = \"artifact\"\npreset = \"file\"\ncount = \"many\"\n",
-    "[[book.link]]\nname = \"log\"\ntarget = \"artifact\"\npreset = \"file\"\ncount = \"many\"\n",
-    "[[book.link]]\nname = \"plans\"\ntarget = \"verification\"\ncount = \"optional\"\nmeans = \"depends\"\n",
-];
+/// Whether `part` is the head of `template`'s own, the paragraph on its flow: it
+/// carries no mark.
+fn is_head(template: Template, part: &str) -> bool {
+    part == format!("{}/head", template.name())
+}
 
-/// `text` with what [`EXPERIMENT`] adds to [`SAMPLE`] taken out, and the method's
-/// words put back as the sample has them; none when a part is not there exactly
-/// once. Only these are taken out: the head by its exact text, the comment lines
-/// of each block that starts `# experiment:` (comments only, never a key), and
-/// the four tables by their exact text.
-fn without_experiment(text: &str) -> Option<String> {
-    let once = |text: &str, part: &str| text.matches(part).count() == 1;
-    let mut text = text.to_owned();
-    for part in EXPERIMENT_HEAD {
-        if !once(&text, part) {
-            return None;
+/// The parts of its own that a template leaves unmarked: a mark would change the
+/// text `init` writes.
+const UNMARKED: &[&str] = &["qa-first/verification-description"];
+
+/// Whether every part of `template`'s own is marked, or carries on the mark of the
+/// part of its own before it, and no part of another template or mark of a
+/// template is among the shared ones; Err says which is not.
+fn marks_hold(template: Template, parts: &[(&str, &str)]) -> Result<(), String> {
+    let mark = format!("# {}:", template.name());
+    let mut before: Option<usize> = None;
+    for (at, &(name, text)) in parts.iter().enumerate() {
+        match owner(name) {
+            PartOwner::Shared => {
+                for other in Template::ALL {
+                    let other_mark = format!("# {}:", other.name());
+                    if text.lines().any(|line| line.starts_with(&other_mark)) {
+                        return Err(format!(
+                            "the shared part {name} holds the mark of {}",
+                            other.name()
+                        ));
+                    }
+                }
+            }
+            PartOwner::Own(other) if other != template => {
+                return Err(format!(
+                    "the part {name} is {}'s own, among the parts of {}",
+                    other.name(),
+                    template.name()
+                ));
+            }
+            PartOwner::Own(_) => {
+                let marked = text.starts_with(&mark);
+                if !marked && !is_head(template, name) && !UNMARKED.contains(&name) {
+                    // It may carry on the mark of the part of its own before it:
+                    // between the two, one table heading, the first line.
+                    let Some(prior) = before else {
+                        return Err(format!("the part {name} is not marked"));
+                    };
+                    let (prior_name, prior_text) = parts[prior];
+                    if !prior_text.starts_with(&mark) {
+                        return Err(format!(
+                            "the part {name} carries on {prior_name}, which is not marked"
+                        ));
+                    }
+                    let between: String = parts[prior + 1..at].iter().map(|&(_, t)| t).collect();
+                    let headings = between
+                        .lines()
+                        .filter(|line| line.starts_with("[["))
+                        .count();
+                    if headings != 1 || !between.starts_with("[[") {
+                        return Err(format!(
+                            "the part {name} is not marked, and is not on the table that the mark of {prior_name} is on"
+                        ));
+                    }
+                }
+                before = Some(at);
+            }
         }
-        text = text.replacen(part, "", 1);
     }
-    // The comment lines of each marked block: a run of whole-line comments whose
-    // first line starts `# experiment:`.
-    let mut kept = String::new();
-    let mut in_block = false;
-    let mut blocks = 0;
-    for line in text.split_inclusive('\n') {
-        if line.starts_with("# experiment:") {
-            in_block = true;
-            blocks += 1;
-            continue;
+    Ok(())
+}
+
+/// The names of the parts under `dir`, a directory of them: `<part>` for a file in
+/// it and `<dir>/<part>` for one a directory below, without `.toml`.
+fn part_names(dir: &std::path::Path, below: &str, found: &mut std::collections::BTreeSet<String>) {
+    // arch-lint: allow(no-sync-io) reason="a test with no async runtime lists the files of the parts"
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        let file = path.file_name().unwrap().to_str().unwrap().to_owned();
+        // arch-lint: allow(no-sync-io) reason="a test with no async runtime lists the files of the parts"
+        if path.is_dir() {
+            part_names(&path, &format!("{below}{file}/"), found);
+        } else if let Some(part) = file.strip_suffix(".toml") {
+            found.insert(format!("{below}{part}"));
         }
-        if in_block && line.starts_with('#') {
-            continue;
-        }
-        in_block = false;
-        kept.push_str(line);
     }
-    if blocks != 5 {
-        return None;
-    }
-    let mut text = kept;
-    for table in EXPERIMENT_TABLES {
-        if !once(&text, table) {
-            return None;
-        }
-        text = text.replacen(table, "", 1);
-    }
-    let words = "type = { enum = [\"test\", \"review\", \"plan\", \"result\"] }\n";
-    if !once(&text, words) {
-        return None;
-    }
-    Some(text.replacen(words, "type = { enum = [\"test\", \"review\"] }\n", 1))
 }
 
 #[test]
-fn experiment_is_sample_with_only_the_parts_marked_experiment_added() {
-    assert_eq!(without_experiment(EXPERIMENT).as_deref(), Some(SAMPLE));
-
-    // Each edit outside the marked parts is caught.
-    let appended = format!("{EXPERIMENT}[[book.link]]\nname = \"extra\"\ntarget = \"decision\"\n");
-    let between = EXPERIMENT.replacen(
-        "# experiment: a result's record",
-        "[[book.link]]\nname = \"between\"\ntarget = \"artifact\"\n# experiment: a result's record",
-        1,
-    );
-    let key_after_comment = EXPERIMENT.replacen(
-        "# the run gave, after it.\n",
-        "# the run gave, after it.\nunique = true\n",
-        1,
-    );
-    let header_line = EXPERIMENT.replacen("# checked.\n", "# checked.\n# One more line.\n", 1);
-    for (edit, text) in [
-        ("an appended link", appended),
-        ("a link between sheet and log", between),
-        ("a key after the method's comment", key_after_comment),
-        ("a line in the header", header_line),
-    ] {
-        assert_ne!(text, EXPERIMENT, "{edit}: the edit was not made");
-        assert_ne!(without_experiment(&text).as_deref(), Some(SAMPLE), "{edit}");
+fn every_part_of_a_declaration_is_named_and_ends_a_line() {
+    let mut listed = std::collections::BTreeSet::new();
+    for template in Template::ALL {
+        for &(name, text) in template.parts().unwrap_or_default() {
+            assert!(!text.is_empty(), "{name}");
+            assert!(text.ends_with('\n'), "{name}");
+            listed.insert(name.to_owned());
+        }
     }
+    // `init.rs` is in `src/shelf/`: that is where the path of a part is read from,
+    // and the directory of the parts is below it.
+    let dir =
+        std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/src/shelf/")).join(PARTS_DIR);
+    let mut on_disk = std::collections::BTreeSet::new();
+    part_names(&dir, "", &mut on_disk);
+    // A directory of no template is a mistake of the parts.
+    for name in &on_disk {
+        owner(name);
+    }
+    assert!(!on_disk.is_empty(), "no part under {}", dir.display());
+    assert_eq!(on_disk, listed);
+}
+
+/// The lines of a part that are neither empty nor a `#` alone: the lines a cut may
+/// not copy from the lines beside it.
+fn lines_that_say(text: &str) -> Vec<&str> {
+    text.lines()
+        .filter(|line| !line.trim().is_empty() && line.trim() != "#")
+        .collect()
+}
+
+#[test]
+fn no_part_copies_another_or_the_lines_beside_it() {
+    // Two parts of different names are not the same text.
+    let mut all: Vec<(&str, &str)> = Vec::new();
+    for template in Template::ALL {
+        for &(name, text) in template.parts().unwrap_or_default() {
+            if !all.iter().any(|&(seen, _)| seen == name) {
+                all.push((name, text));
+            }
+        }
+    }
+    for (at, &(name, text)) in all.iter().enumerate() {
+        for &(other, other_text) in &all[at + 1..] {
+            assert_ne!(text, other_text, "{name} and {other}");
+        }
+    }
+
+    // The sample is the base: it has no part of its own.
+    let sample = Template::Sample.parts().unwrap();
+    for &(name, _) in sample {
+        assert_eq!(owner(name), PartOwner::Shared, "{name}");
+    }
+
+    // The ends of a part of a template's own are not the lines beside it, nor the
+    // lines the sample has in its place: a cut that copies one is a line off.
+    for template in Template::ALL {
+        let parts = template.parts().unwrap_or_default();
+        for (at, &(name, text)) in parts.iter().enumerate() {
+            if owner(name) != PartOwner::Own(template) {
+                continue;
+            }
+            let shared = |&&(part, _): &&(&str, &str)| owner(part) == PartOwner::Shared;
+            let prev = parts[..at].iter().rev().find(shared).unwrap();
+            let next = parts[at + 1..].iter().find(shared).unwrap();
+            let place = |part: &str| sample.iter().position(|&(base, _)| base == part).unwrap();
+            let between = &sample[place(prev.0) + 1..place(next.0)];
+            assert!(between.len() <= 1, "{name}: {between:?}");
+
+            let own = lines_that_say(text);
+            let (first, last) = (own.first().unwrap(), own.last().unwrap());
+            let prev_last = *lines_that_say(prev.1).last().unwrap();
+            let next_first = *lines_that_say(next.1).first().unwrap();
+            assert_ne!(*first, next_first, "{name} starts as {}", next.0);
+            assert_ne!(*last, prev_last, "{name} ends as {}", prev.0);
+            for &(replaced, replaced_text) in between {
+                let sample_lines = lines_that_say(replaced_text);
+                assert_ne!(
+                    *first,
+                    *sample_lines.first().unwrap(),
+                    "{name} and {replaced}"
+                );
+                assert_ne!(
+                    *last,
+                    *sample_lines.last().unwrap(),
+                    "{name} and {replaced}"
+                );
+            }
+        }
+    }
+}
+
+/// The names of the books of a schema, in order.
+fn book_names(schema: &Schema) -> Vec<&str> {
+    schema.books().keys().map(|book| book.as_str()).collect()
+}
+
+#[test]
+fn qa_first_loosens_two_rules_of_the_sample_and_keeps_its_books() {
+    use whyshelf_core::domain::shelf::schema::Cardinality;
+    let sample = declared(SAMPLE);
+    let qa_first = declared(QA_FIRST);
+    assert_eq!(book_names(&qa_first), book_names(&sample));
+
+    let mut different_links = Vec::new();
+    let mut different_descriptions = Vec::new();
+    for (name, base) in sample.books() {
+        let book = qa_first.book(name.as_str()).unwrap();
+        assert_eq!(book.fields(), base.fields(), "{name}");
+        let links: Vec<&str> = base.all_links().keys().map(|l| l.as_str()).collect();
+        let loosened: Vec<&str> = book.all_links().keys().map(|l| l.as_str()).collect();
+        assert_eq!(loosened, links, "{name}");
+        for (link, kind) in base.all_links() {
+            if book.all_links().get(link) != Some(kind) {
+                different_links.push((name.as_str(), link.as_str()));
+            }
+        }
+        // The description of a book is no rule: it is told apart from the two.
+        if book.description() != base.description() {
+            different_descriptions.push(name.as_str());
+        }
+    }
+    assert_eq!(
+        different_links,
+        [("decision", "serves"), ("verification", "checks")]
+    );
+    assert_eq!(different_descriptions, ["verification"]);
+
+    // The two rules: a requirement no decision serves is listed, not failed, and a
+    // verification may check no decision; every other thing of the two links is the
+    // sample's.
+    let serves = |schema: &Schema| {
+        schema
+            .book("decision")
+            .unwrap()
+            .links()
+            .get("serves")
+            .unwrap()
+            .clone()
+    };
+    assert_eq!(serves(&sample).cover, Some(CoverSeverity::Error));
+    assert_eq!(serves(&qa_first).cover, Some(CoverSeverity::Warn));
+    let mut tightened = serves(&qa_first);
+    tightened.cover = serves(&sample).cover;
+    assert_eq!(tightened, serves(&sample));
+
+    let checks = |schema: &Schema| {
+        schema
+            .book("verification")
+            .unwrap()
+            .links()
+            .get("checks")
+            .unwrap()
+            .clone()
+    };
+    assert_eq!(checks(&sample).cardinality, Cardinality::AtLeastOne);
+    assert_eq!(checks(&qa_first).cardinality, Cardinality::Many);
+    let mut tightened = checks(&qa_first);
+    tightened.cardinality = checks(&sample).cardinality;
+    assert_eq!(tightened, checks(&sample));
+}
+
+/// The words of the `method` of a verification, as a set.
+fn method_words(schema: &Schema) -> std::collections::BTreeSet<&str> {
+    use whyshelf_core::domain::shelf::schema::FieldType;
+    let method = schema
+        .book("verification")
+        .unwrap()
+        .fields()
+        .get("method")
+        .unwrap();
+    let FieldType::Enum(words) = &method.ty else {
+        panic!("{method:?}");
+    };
+    words.iter().map(|word| word.as_str()).collect()
+}
+
+#[test]
+fn experiment_adds_to_the_sample_only_what_it_declares() {
+    let sample = declared(SAMPLE);
+    let experiment = declared(EXPERIMENT);
+    assert_eq!(book_names(&experiment), book_names(&sample));
+
+    let mut added = Vec::new();
+    for (name, base) in sample.books() {
+        let book = experiment.book(name.as_str()).unwrap();
+        assert_eq!(book.description(), base.description(), "{name}");
+        // The links of the sample are all there, as the sample has them.
+        for (link, kind) in base.all_links() {
+            assert_eq!(book.all_links().get(link), Some(kind), "{name}.{link}");
+        }
+        for link in book.all_links().keys() {
+            if !base.all_links().contains_key(link) {
+                added.push((name.as_str(), link.as_str()));
+            }
+        }
+        // The fields are the sample's but for the words of `method`.
+        let fields: Vec<&str> = base.fields().keys().map(|f| f.as_str()).collect();
+        let kept: Vec<&str> = book.fields().keys().map(|f| f.as_str()).collect();
+        assert_eq!(kept, fields, "{name}");
+        for (field, decl) in base.fields() {
+            if (name.as_str(), field.as_str()) != ("verification", "method") {
+                assert_eq!(book.fields().get(field), Some(decl), "{name}.{field}");
+            }
+        }
+    }
+    assert_eq!(
+        added,
+        [
+            ("decision", "code"),
+            ("verification", "sheet"),
+            ("verification", "log"),
+            ("verification", "plans"),
+        ]
+    );
+
+    let mut words = method_words(&sample);
+    words.extend(["plan", "result"]);
+    assert_eq!(method_words(&experiment), words);
+}
+
+#[test]
+fn every_part_of_a_variant_is_marked_as_its_template() {
+    // The templates with a part of their own: counted from the parts, not listed.
+    let variants: Vec<Template> = Template::ALL
+        .into_iter()
+        .filter(|&template| {
+            template
+                .parts()
+                .unwrap_or_default()
+                .iter()
+                .any(|&(name, _)| owner(name) == PartOwner::Own(template))
+        })
+        .collect();
+    assert!(!variants.is_empty());
+    for template in variants {
+        let parts = template.parts().unwrap();
+        marks_hold(template, parts).unwrap_or_else(|why| panic!("{}: {why}", template.name()));
+    }
+
+    // What is refused: the parts of experiment, written over, each is an Err and
+    // names the part at fault.
+    let base: Vec<(&str, String)> = Template::Experiment
+        .parts()
+        .unwrap()
+        .iter()
+        .map(|&(name, text)| (name, text.to_owned()))
+        .collect();
+    let judged = |parts: &[(&str, String)]| {
+        let parts: Vec<(&str, &str)> = parts.iter().map(|(n, t)| (*n, t.as_str())).collect();
+        marks_hold(Template::Experiment, &parts)
+    };
+    let at = |parts: &[(&str, String)], name: &str| {
+        parts.iter().position(|(part, _)| *part == name).unwrap()
+    };
+    assert_eq!(judged(&base), Ok(()));
+
+    // A key with no mark: the code of a decision, its comment taken out.
+    let mut unmarked = base.clone();
+    let code = at(&unmarked, "experiment/decision-code");
+    unmarked[code].1 = unmarked[code]
+        .1
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .map(|line| format!("{line}\n"))
+        .collect();
+    assert_ne!(unmarked[code].1, base[code].1);
+    let why = judged(&unmarked).unwrap_err();
+    assert!(why.contains("experiment/decision-code"), "{why}");
+
+    // A link between the sheet and the log, with no mark.
+    let mut between = base.clone();
+    let measurement = at(&between, "experiment/verification-measurement");
+    let text = between[measurement].1.clone();
+    let (first, rest) = text.split_at(text.find("# experiment: a result's record").unwrap());
+    between[measurement].1 = first.to_owned();
+    between.insert(
+        measurement + 1,
+        (
+            "experiment/verification-between",
+            "[[book.link]]\nname = \"between\"\ntarget = \"artifact\"\n".to_owned(),
+        ),
+    );
+    between.insert(
+        measurement + 2,
+        ("experiment/verification-rest", rest.to_owned()),
+    );
+    let why = judged(&between).unwrap_err();
+    assert!(why.contains("experiment/verification-between"), "{why}");
+
+    // The table that the mark is on is no longer the next: a shared part is put
+    // between the comment on the method and its `type`.
+    let mut moved = base.clone();
+    let required = at(&moved, "verification-method-required");
+    let kind = at(&moved, "experiment/verification-method-type");
+    assert_eq!(required, kind + 1);
+    moved.swap(required, kind);
+    let why = judged(&moved).unwrap_err();
+    assert!(why.contains("experiment/verification-method-type"), "{why}");
+
+    // A part of another template among them.
+    let mut mixed = base.clone();
+    let (strange, text) = Template::QaFirst
+        .parts()
+        .unwrap()
+        .iter()
+        .copied()
+        .find(|&(name, _)| name == "qa-first/verification-checks-count")
+        .unwrap();
+    mixed.insert(at(&mixed, "tests-lead"), (strange, text.to_owned()));
+    let why = judged(&mixed).unwrap_err();
+    assert!(why.contains("qa-first"), "{why}");
 }
 
 #[tokio::test]

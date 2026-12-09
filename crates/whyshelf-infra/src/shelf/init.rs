@@ -21,28 +21,45 @@
 //! A template's other files ([`InitFile`]) are what its documents name as
 //! artifacts, so a project starts with no name that has nothing behind it.
 //!
-//! The links of a verification to tests are one text, [`VERIFICATION_TESTS`],
-//! which [`SAMPLE`], [`QA_FIRST`] and [`EXPERIMENT`] each end with: each is put
-//! together at build time, its own file and that one joined, with no variable and
-//! no conditional, so what `init` writes is still one whole text. Each file of a
-//! template holds only what that template says; a test holds that [`QA_FIRST`] and
-//! [`EXPERIMENT`] differ from [`SAMPLE`] only where they are marked.
+//! The declaration of each template of four books is shown whole on the page of
+//! its const ([`SAMPLE`], [`QA_FIRST`], [`EXPERIMENT`]), and `init` writes that
+//! text: one whole text, with no variable and no conditional. It is put together
+//! at build time from parts, files under `init/declaration/`, and the list of the
+//! parts of each template is written once. [`SAMPLE`] is the base, and a part is
+//! cut where a template differs from it:
 //!
-//! A test of this module makes a project of each in an empty directory, through
-//! the real adapters, and holds it clean: `check` finds nothing wrong, no name
+//! - A part is whole lines, is not empty, and ends a line. It does not cross a
+//!   section of the declaration (the head, the defaults, one book, the links of a
+//!   verification to tests), and the defaults and each book start with the blank
+//!   line that sets them apart from what is before.
+//! - Within a section, a part is cut only where some template differs, by a line
+//!   replaced or lines inserted, and not where none does. The first and the last
+//!   line of a part that one template has of its own are not the line the sample
+//!   has in that place: when they are, the cut is a line off.
+//! - A part every template uses is a file of its own under `init/declaration/`,
+//!   written once. A part one template alone has is under the directory of that
+//!   template's name, and is named `<template>/<part>`. The sample has none of its
+//!   own.
+//! - A name says the section the part belongs to and the entry it starts at:
+//!   `verification-method-type` starts at the `type` of a verification's `method`.
+//! - A part of one template's own is marked, but for its head: it starts with a
+//!   comment block that begins `# <template>:`, or it carries on the mark of the
+//!   part of that template before it, when the only table heading between them is
+//!   the first line of the shared part after that mark (the comment of the marked
+//!   part is on that table). The description that [`QA_FIRST`] gives a
+//!   verification is the one part not marked, as a mark would change what `init`
+//!   writes. A part every template uses has no mark.
+//!
+//! The links of a verification to tests are the last part of each, and
+//! [`VERIFICATION_TESTS`] is that one text.
+//!
+//! A test of this module reads the parts and holds these rules. Another makes a
+//! project of each template in an empty directory, through the real adapters, and
+//! holds it clean: `check` finds nothing wrong, no name
 //! with nothing behind it, and no gap
 //! but the one a template means (under [`QA_FIRST`], REQ-1 reached by no
 //! `decision.serves`, a warning), every document is in the one form, and the
 //! links reach as the template draws them.
-//!
-//! The declaration of [`Template::Sample`]:
-//!
-#![doc = concat!(
-    "```toml\n",
-    include_str!("init/sample.toml"),
-    include_str!("init/verification-tests.toml"),
-    "```"
-)]
 
 use whyshelf_core::app::shelf::{
     DeclarationText, EntryInput, InitFile, InitRequest, NewDocRequest,
@@ -65,35 +82,143 @@ pub const MINIMAL: &str = include_str!("init/minimal.toml");
 /// The one book [`MINIMAL`] declares, for a command line to name what to make first.
 const MINIMAL_BOOK: &str = "note";
 
+/// The directory of the parts of the declarations, beside this file: the one
+/// place it is written.
+macro_rules! parts_dir {
+    () => {
+        "init/declaration/"
+    };
+}
+
+/// Puts the parts of a declaration together at build time, each the file
+/// `<part>.toml` under `parts_dir!`: as one text, or as the parts by name for the
+/// tests. The one place the path of a part is made.
+macro_rules! declaration {
+    (text; $($part:literal),+ $(,)?) => {
+        concat!($(include_str!(concat!(parts_dir!(), $part, ".toml"))),+)
+    };
+    (parts; $($part:literal),+ $(,)?) => {
+        [$(($part, include_str!(concat!(parts_dir!(), $part, ".toml")))),+]
+    };
+}
+
+/// The parts of `SAMPLE`, in order: the one list of them.
+macro_rules! sample {
+    ($form:ident) => {
+        declaration!(
+            $form;
+            "head",
+            "head-end",
+            "defaults",
+            "finding",
+            "requirement",
+            "decision",
+            "decision-serves-cover",
+            "decision-replaces",
+            "verification",
+            "verification-description",
+            "verification-title",
+            "verification-method",
+            "verification-method-type",
+            "verification-method-required",
+            "verification-checks-count",
+            "verification-checks-means",
+            "tests-lead",
+            "verification-tests"
+        )
+    };
+}
+
+/// The parts of `QA_FIRST`, in order: the one list of them. The parts of its own
+/// are under `qa-first/`.
+macro_rules! qa_first {
+    ($form:ident) => {
+        declaration!(
+            $form;
+            "head",
+            "qa-first/head",
+            "head-end",
+            "defaults",
+            "finding",
+            "requirement",
+            "decision",
+            "qa-first/decision-serves-cover",
+            "decision-replaces",
+            "verification",
+            "qa-first/verification-description",
+            "verification-title",
+            "verification-method",
+            "verification-method-type",
+            "verification-method-required",
+            "qa-first/verification-checks-count",
+            "verification-checks-means",
+            "tests-lead",
+            "verification-tests"
+        )
+    };
+}
+
+/// The parts of `EXPERIMENT`, in order: the one list of them. The parts of its
+/// own are under `experiment/`.
+macro_rules! experiment {
+    ($form:ident) => {
+        declaration!(
+            $form;
+            "head",
+            "experiment/head",
+            "head-end",
+            "defaults",
+            "finding",
+            "requirement",
+            "decision",
+            "decision-serves-cover",
+            "decision-replaces",
+            "experiment/decision-code",
+            "verification",
+            "verification-description",
+            "verification-title",
+            "experiment/verification-method-comment",
+            "verification-method",
+            "experiment/verification-method-type",
+            "verification-method-required",
+            "verification-checks-count",
+            "verification-checks-means",
+            "experiment/verification-measurement",
+            "tests-lead",
+            "verification-tests"
+        )
+    };
+}
+
 /// The links of a verification to tests, which every template of four books ends
 /// with: `cases`, test functions by name (the preset `test`), and `tests`, files
 /// whole, compared by their lines. It is the one place they are written; the
 /// language of a project is chosen in `cases` alone.
-pub const VERIFICATION_TESTS: &str = include_str!("init/verification-tests.toml");
+pub const VERIFICATION_TESTS: &str = declaration!(text; "verification-tests");
 
 /// The declaration of [`Template::Sample`]: four books in a chain of reasons,
-/// ending with [`VERIFICATION_TESTS`].
-// `concat!` takes literals only, so each declaration names the files it joins.
-pub const SAMPLE: &str = concat!(
-    include_str!("init/sample.toml"),
-    include_str!("init/verification-tests.toml")
-);
+/// ending with [`VERIFICATION_TESTS`]. In full:
+///
+#[doc = concat!("```toml\n", sample!(text), "```")]
+pub const SAMPLE: &str = sample!(text);
 
 /// The declaration of [`Template::QaFirst`]: the books of [`SAMPLE`], with a
 /// verification that may check no decision yet and a requirement no decision
-/// serves listed, not failed, until both rules are tightened at release.
-pub const QA_FIRST: &str = concat!(
-    include_str!("init/qa-first.toml"),
-    include_str!("init/verification-tests.toml")
-);
+/// serves listed, not failed, until both rules are tightened at release. In full:
+///
+#[doc = concat!("```toml\n", qa_first!(text), "```")]
+pub const QA_FIRST: &str = qa_first!(text);
 
 /// The declaration of [`Template::Experiment`]: the books of [`SAMPLE`], with a
 /// decision that names its code and a verification that is either half of a
-/// measurement registered before it is run, each choice commented.
-pub const EXPERIMENT: &str = concat!(
-    include_str!("init/experiment.toml"),
-    include_str!("init/verification-tests.toml")
-);
+/// measurement registered before it is run, each choice commented. In full:
+///
+#[doc = concat!("```toml\n", experiment!(text), "```")]
+pub const EXPERIMENT: &str = experiment!(text);
+
+/// The directory of the parts, for a test that reads it.
+#[cfg(test)]
+const PARTS_DIR: &str = parts_dir!();
 
 /// A document of a template: the book, the template's name, and its text.
 type DocTemplate = (&'static str, &'static str, &'static str);
@@ -219,6 +344,27 @@ impl Template {
             Self::Sample => SAMPLE,
             Self::QaFirst => QA_FIRST,
             Self::Experiment => EXPERIMENT,
+        }
+    }
+
+    /// Its parts by name, in order, for the tests; none for a template not put
+    /// together from parts.
+    #[cfg(test)]
+    const fn parts(self) -> Option<&'static [(&'static str, &'static str)]> {
+        match self {
+            Self::Minimal => None,
+            Self::Sample => {
+                const PARTS: &[(&str, &str)] = &sample!(parts);
+                Some(PARTS)
+            }
+            Self::QaFirst => {
+                const PARTS: &[(&str, &str)] = &qa_first!(parts);
+                Some(PARTS)
+            }
+            Self::Experiment => {
+                const PARTS: &[(&str, &str)] = &experiment!(parts);
+                Some(PARTS)
+            }
         }
     }
 

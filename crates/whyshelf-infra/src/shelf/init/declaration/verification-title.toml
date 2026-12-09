@@ -1,0 +1,4 @@
+[[book.field]]
+name = "title"
+type = "line"
+required = true

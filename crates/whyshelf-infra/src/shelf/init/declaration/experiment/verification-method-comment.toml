@@ -1,0 +1,3 @@
+# experiment: two more methods, the halves of a measurement. A `plan` says what
+# will be measured and what is expected, before the run; a `result` says what
+# the run gave, after it.

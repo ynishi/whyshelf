@@ -1,0 +1,4 @@
+required = true
+[[book.link]]
+name = "checks"             # depends: a changed decision makes its check stale
+target = "decision"

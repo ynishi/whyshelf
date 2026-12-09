@@ -1,0 +1,10 @@
+# experiment: the files of the code that carries the decision out, by path. Code
+# is edited all the time while the decision stays what it was, so the preset
+# `code` pins only that each file is there: an edit makes nothing stale, and a
+# file removed or renamed breaks the decision. `whyshelf judge moved` follows a
+# rename; `whyshelf moves` can suggest one only from Git's renames, as there is
+# no content to search for.
+[[book.link]]
+name = "code"
+target = "artifact"
+preset = "code"             # space = "file", compare = "presence", means = "depends"

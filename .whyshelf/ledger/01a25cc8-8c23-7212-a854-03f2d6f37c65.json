@@ -1,0 +1,46 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:0aab7fcce2049c4dafc30854962fce9dfbf2a12946cb4cb412c47c4a0a786b24",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/init_sample_cases.rs::init_sample_names_a_test_by_function_and_an_edit_of_another_test_leaves_it_fresh",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796852966057,
+  "expires": null,
+  "frame": [
+    {
+      "address": "4c65cd36b408c8c70093fb4ee92c91f7a4d468f4",
+      "hash": "sha256:4835a20dcb251d7fe12428684191fbac0bb35dc8d168f810f3cefbcd5ad8a51b",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "120"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24a10-2301-7230-9119-4b2e6f8a2302"
+    }
+  ],
+  "id": "01a25cc8-8c23-7212-a854-03f2d6f37c65",
+  "kind": "decision",
+  "reason": "Reviewed for #241: init/tests.rs lost the two tests that wrote the differences of qa-first and experiment out as strings and gained the tests of the parts (V-206), and DEC-120 now says each declaration is put together from parts; the tests these verifications rely on (every template sound and init all or nothing, experiment's code, table and halves of a measurement, the readings of nothing, the sample on the binary) are unchanged and still show what each says; the review read each changed test and file these approvals pin, and none of their texts says anything the change made untrue",
+  "revision": "162e5050cde977c534c53f2bb2def7c535f3a1ea",
+  "seen": "sha256:cd2d5e83d6e7b9d3a6733aa6a5cdf3af789ddbbdebd83cd9dc182ce3a91759f4",
+  "seen_address": "414a90d6ca7cdee6589beb6a810117230e4641ee",
+  "subject": "01a24a10-2303-7230-b152-2f4d8a1c2304",
+  "v": 1,
+  "verb": "approve"
+}
