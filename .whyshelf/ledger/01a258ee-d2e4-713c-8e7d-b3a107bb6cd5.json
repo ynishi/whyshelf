@@ -1,0 +1,156 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:43e5f99e951be41d55ce30436400d47b94b8ad343410005e665d26c50c822c16",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/artifact_cover.rs::a_cover_of_a_strength_alone_on_a_link_to_artifacts_is_a_problem_of_the_declaration",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a631ccb6772346959fdabcbd808375308f70981688b534f84be6df2d2f5b23a6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/artifact_cover.rs::a_cover_whose_names_cannot_be_listed_fails_instead_of_passing_unseen",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b72e1ce96a73e244770b301aab8b9da8168204ae324323d6354a5280afd8326e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/artifact_cover.rs::a_file_exempt_from_an_error_cover_passes_check_and_is_listed_apart",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8ba3039377707336fe33b23186c18bd185e16e64d8f854e49dd86d8ed09cb652",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/artifact_cover.rs::a_selection_a_space_does_not_read_is_a_problem_of_the_declaration",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e1974ff8ce0c6de5bbe0867a7d902e5c1265f66e0fc2926b5b142ea7ef71eab3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/artifact_cover.rs::a_selection_that_takes_no_file_fails_an_error_cover",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bd24b327810564ebb7848852a2eb193c8b3f148745cb545ff7e3866276172b8d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/artifact_cover.rs::a_warn_cover_lists_the_same_gap_and_check_exits_0",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:36393ad9a342d3d790d275380a22b16a3b8d2e498ac46977580ab68b6f57f7d1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/artifact_cover.rs::after_a_moved_declaration_the_exemption_of_the_old_name_is_not_listed",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:03f9e9520f55aa7d6a05440a3c500207754ce905a5fb1dd5f312a62cc709917e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/artifact_cover.rs::an_artifact_and_a_document_are_not_exempted_together",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9091b1fcb7e492385e85ccd9a65a324016b46763ec51c06df63f3e0bcdb68a6a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/artifact_cover.rs::an_error_cover_fails_check_while_a_file_is_reached_by_no_document_and_passes_once_one_links_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a2f85db0c6800e526c4259743120bea0ab4ff546e00d7680fd63e86733043641",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/artifact_cover.rs::cover_tells_each_name_per_link_and_fails_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bbeebb831ef83dcf6faf5b65e10f14ac1dd964d825cbb31a02a80eaeacbe81f2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/artifact_cover.rs::map_and_the_schema_show_the_selection_of_a_covering_link",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796788356200,
+  "expires": null,
+  "frame": [
+    {
+      "address": "2866b277280d6dddd8e9b1780faabb2157dbf3a5",
+      "hash": "sha256:fe0b0d9bf855db38e57c08f45298bd3ec6e055ea1b7a6613127b299bf1b090c2",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "93"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1fbcb-f119-7232-9db9-1d7c146688c7"
+    }
+  ],
+  "id": "01a258ee-d2e4-713c-8e7d-b3a107bb6cd5",
+  "kind": "decision",
+  "reason": "Reviewed for #317: the changed files add next and steps to the notices of check and the surplus run of judge withdraw, and keep what each approval states; the review read each changed test (the expected entries of check gained next and steps) and the books that check them, and the tests of the workspace pass",
+  "revision": "ca5dfedda36d21e75a32a09028a132978ec5af19",
+  "seen": "sha256:7f5ccc059f309ecfd8543e1eda3d30f90e5575195e15651315c294ebe62e3d6a",
+  "seen_address": "def7a93dd43498ff7eaef5b80bf8c9e581c1bba9",
+  "subject": "01a1fbcc-6c50-7638-b3dd-fdc86e5ff03c",
+  "v": 1,
+  "verb": "approve"
+}

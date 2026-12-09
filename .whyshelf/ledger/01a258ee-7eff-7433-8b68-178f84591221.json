@@ -1,0 +1,102 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::ShelfApp::withdraw_surplus",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::coverage::ExemptionGroup::surplus",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::settle::settle_notice",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796788348368,
+  "expires": null,
+  "frame": [
+    {
+      "address": "eb29b8436d18983978d9c88a17f71b8933caa15b",
+      "hash": "sha256:4fe061f2dae8478d4b21642264516358611d69f4a22bf075831549c56a6d2bad",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "28"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1cae7-153a-7047-88a5-4c1e34bc67e5"
+    },
+    {
+      "address": "813d169554f1182a4e70db639c72a9d2e99cc6ef",
+      "hash": "sha256:3089dc8bc851dd3981ccadb8dc5d8292a699315d044d77287a3421a757f1ccb3",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "31"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1db32-29d7-737d-bea9-8794eb43f223"
+    },
+    {
+      "address": "676b8b843713deb9450ec26c48c804c3f5d3daa5",
+      "hash": "sha256:078906ea081b3d18518cff383be7355711dde12559591737e0c89726bb03fbd6",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "49"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a24b20-2321-7232-8a02-5c1d2e3f4a02"
+    }
+  ],
+  "id": "01a258ee-7eff-7433-8b68-178f84591221",
+  "kind": "decision",
+  "reason": "Reviewed for #317 in three rounds of code review of the change against its design: check gives each notice the commands that settle it from settle_notice, the surplus of exemptions is told by ExemptionGroup::surplus alone, judge withdraw --surplus withdraws what check names and no more, and each sentence of the documents is true of the code; the tests they name pass",
+  "revision": "ca5dfedda36d21e75a32a09028a132978ec5af19",
+  "seen": "sha256:4928221f01bf2e1f1e621d6f5108abe93f70671c84715cbf61d0bded30459a56",
+  "seen_address": "a6f248a9f3f5d00cada95a1e4503a52865469052",
+  "subject": "01a25628-43e5-7990-8ae3-03b5a0d7677f",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,123 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:e48c69a8fdc61c833aaac9debb0352bd3b58fc3330568fcd37b670b6c2db506b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/stale_origins.rs::a_gone_file_is_looked_for_and_declared_moved_and_never_approved_again",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9f2d34f78812f341f59463c7a7c4778168dd3678bb3aa356541caa1fc84e5392",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/stale_origins.rs::a_lapsed_approval_is_approved_again_with_a_new_expiry_and_not_by_stale",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:10a7e358d4cdb50b2c23eb0c88e85eb3358f57ebdffd7d87fb8c3d4835dc9269",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/stale_origins.rs::a_pending_upstream_is_approved_and_stale_is_not_offered",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2d6ebcda220a96a041f1d2ac50384f374937917862c3c8ea9744d9a0e802f651",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/stale_origins.rs::a_pending_upstream_whose_link_names_a_denied_document_is_not_offered_its_approval",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2293c12d125b9fe900896e8a84cf3e52457b5b4ef865b9c786a4f93de32b29bc",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/stale_origins.rs::an_edited_document_is_read_declared_about_and_approved_again_by_its_next",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e81fecdd6ed03723ef84b63ce880de13a04fe026927f1d16408b107639dc551a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/stale_origins.rs::the_diff_is_of_the_approval_that_holds_the_cause_and_not_one_that_sees_it_through",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ce966e1a2b11f21e4bf765df057268f91ec7b60b3d08e32a634a08eb86cdf677",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/stale_origins.rs::the_last_of_the_next_of_an_edit_approves_again_and_settles_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:abc07e60be4967589df85929f14feed248dfa82fc08fc285d9f94befa8de6a27",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/stale_origins.rs::the_schema_of_stale_has_next_for_each_origin",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796788356200,
+  "expires": null,
+  "frame": [
+    {
+      "address": "0824300d8c66fb278070895637d904b5bf4cc5f7",
+      "hash": "sha256:5ad618cd962dcad62d995f7242718d880ff7b7dca7c08d0927304943c471385a",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "71"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1db32-2c6f-7019-be31-9436bee5c856"
+    }
+  ],
+  "id": "01a258ee-c13a-7706-83c3-89c412392890",
+  "kind": "decision",
+  "reason": "Reviewed for #317: the changed files add next and steps to the notices of check and the surplus run of judge withdraw, and keep what each approval states; the review read each changed test (the expected entries of check gained next and steps) and the books that check them, and the tests of the workspace pass",
+  "revision": "ca5dfedda36d21e75a32a09028a132978ec5af19",
+  "seen": "sha256:0d0ce1e4029ceac7324e44bca9cca1b9f591fb18da38d4c6f7e16997eaa063e8",
+  "seen_address": "7e35c56c4494e70dec4e6d3f73ace575b4dc2756",
+  "subject": "01a1db32-31ed-7567-8c87-09f427a88ec3",
+  "v": 1,
+  "verb": "approve"
+}

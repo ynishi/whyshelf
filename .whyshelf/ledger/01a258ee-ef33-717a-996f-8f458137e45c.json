@@ -1,0 +1,123 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:891440df6249b35f321fe77c7b42a0b057a80e78a85792f0e230c46faa60385d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stale_tests.rs::each_approval_the_frame_refuses_is_told_with_its_document_kind_and_sentence",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:dc7c3c37293d0681b6514ca7f6d3978b23d87d74da39dd395406476420478955",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stale_tests.rs::each_withheld_approval_is_one_line_with_its_kind_and_the_same_document_twice_is_two_lines",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cf25cfb262f52dc96b9daad23b46c608b842e2d31460fbbb88979aa86acb1920",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stale_tests.rs::nothing_withheld_is_no_line",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fd4fcdafc6dd651d91645bb2bba7213b89f5a43e2b793d881cb1ddd7ac3b407b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/stale_tests.rs::what_is_withheld_is_told_when_the_root_is_no_text_and_no_command_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8e66c13ff60afa8e768a005142763bfe7c2270a989ff9ebe178a5de413bcd8a2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::a_pending_upstream_the_frame_refuses_is_withheld_whatever_the_refusal",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9df2a3538e39eb9874743e30c95b995b9112abb7da94afad284f6d8053f29495",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::an_approval_the_frame_takes_is_listed_and_nothing_is_withheld",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7085695c21166c018179dad2a9823b09aee8be767601427081b682c86a51003e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::by_name_is_the_approval_of_each_kind_and_none_of_the_other_settlements",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3ef0fc9358c9cdb70f08e58b740ddecffbb6cd48bd34ccb9cb16df5639cfac06",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::two_approvals_of_one_document_the_frame_refuses_are_two_withheld_in_the_order_of_the_list",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796788356200,
+  "expires": null,
+  "frame": [
+    {
+      "address": "d92405f6833b15f00c30e2451a7d9bbf09874421",
+      "hash": "sha256:ac1ae1dfec2f4142f6ddfda1b0527bc5163ded12d41f2c7f2566d6e3a15cdbb7",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "114"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a21d4b-86b5-7116-a322-e10c714d1c2d"
+    }
+  ],
+  "id": "01a258ee-ef33-717a-996f-8f458137e45c",
+  "kind": "decision",
+  "reason": "Reviewed for #317: the changed files add next and steps to the notices of check and the surplus run of judge withdraw, and keep what each approval states; the review read each changed test (the expected entries of check gained next and steps) and the books that check them, and the tests of the workspace pass",
+  "revision": "ca5dfedda36d21e75a32a09028a132978ec5af19",
+  "seen": "sha256:538a3959e554c08c9ff019bf8569f708ffba1150696aa8100c9382051eebbc79",
+  "seen_address": "0317f54b7da0b6f40c565a87a903d61db23ed80b",
+  "subject": "01a21d4b-9962-772f-a34b-385acaeb1c07",
+  "v": 1,
+  "verb": "approve"
+}

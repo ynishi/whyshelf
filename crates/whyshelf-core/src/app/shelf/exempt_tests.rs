@@ -7,14 +7,15 @@
 use std::collections::BTreeSet;
 
 use crate::domain::actor::{Actor, Attribution};
-use crate::domain::nonempty::{NonBlank, NonEmptyVec};
+use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 use crate::domain::shelf::artifact::{ListingPart, NameListing, PartRead, Space};
 use crate::domain::shelf::build::DocReading;
 use crate::domain::shelf::exemption::{CoverMiss, ExemptRefusal, Unneeded};
 use crate::domain::shelf::freshness::Notice;
-use crate::domain::shelf::ledger::{Exempt, ExemptOf, JudgedAt, JudgementId, Record};
+use crate::domain::shelf::ledger::{Exempt, ExemptOf, JudgedAt, JudgementId, Record, RecordAbout};
 use crate::domain::shelf::lookup::Reference;
 use crate::domain::shelf::schema::{BookName, CoverDecl, CoverSeverity, EntryName, PartsDecl};
+use crate::domain::shelf::settle::{ExemptTarget, Settlement, WithdrawTargets};
 
 use super::fake_tests::{
     FakeShelf, aname, artifact, block_on, decls, docid, eid, file, file_space, fr, other_space,
@@ -22,7 +23,7 @@ use super::fake_tests::{
 };
 use super::{
     BooksCheck, DeclarationCheck, ErrorClass, ExemptAsk, ExemptRequest, JudgeRequest, Judgement,
-    ShelfApp, ShelfError, WithdrawRequest,
+    ShelfApp, ShelfError, SurplusWithdrawn, WithdrawRequest, WithdrawSurplusRequest,
 };
 
 /// The fake's books with `cover = true` on the spec's `grounds`, over these files.
@@ -314,6 +315,376 @@ fn an_exemption_is_withdrawn_by_its_record_id() {
     assert!(listed.is_empty(), "{listed:?}");
     // Withdrawn, the document may be exempted again.
     assert!(block_on(app.exempt(vec![exempt("FR-2")])).is_ok());
+}
+
+fn jid(n: u128) -> JudgementId {
+    JudgementId::new(eid(n))
+}
+
+/// A `Withdraw` of the records `ids`, as a notice is given it.
+fn withdraw_of(ids: &[u128]) -> Settlement {
+    Settlement::Withdraw(WithdrawTargets::new(NonEmptySet::new(
+        jid(ids[0]),
+        ids.iter().map(|n| jid(*n)),
+    )))
+}
+
+fn surplus_request() -> WithdrawSurplusRequest {
+    WithdrawSurplusRequest {
+        reason: NonBlank::new("nothing of them is to be looked at again").unwrap(),
+        by: Default::default(),
+    }
+}
+
+/// What `withdraw_surplus` withdrew: the exemptions, in the order told, and the
+/// revocation that withdrew them.
+fn withdrawn_ids(done: &SurplusWithdrawn) -> (JudgementId, Vec<JudgementId>) {
+    let SurplusWithdrawn::Withdrawn {
+        record, withdrawn, ..
+    } = done
+    else {
+        panic!("something was withdrawn");
+    };
+    (
+        *record,
+        withdrawn.iter().map(|one| one.surplus.id()).collect(),
+    )
+}
+
+/// The last record written: a revocation, with the records it withdraws.
+fn last_revocation(app: &ShelfApp<FakeShelf>) -> (JudgementId, Vec<JudgementId>) {
+    let last = app.ports().records().pop().expect("a record was written");
+    let RecordAbout::Records(targets) = last.about() else {
+        panic!("the last record is a revocation: {last:?}");
+    };
+    (last.id(), targets.iter().copied().collect())
+}
+
+#[test]
+fn one_run_withdraws_what_needs_no_decision_and_leaves_what_a_person_is_to_look_at() {
+    let mut app = two_alone();
+    // 7001: FR-1 is grounded by SP-3, so its exemption is not needed: reached.
+    // 7002 and 7003: two of FR-2, which nothing reaches. 7004: of a document no file
+    // holds, which is for a person to look at. FR-4 is a gap.
+    app.ports().records.lock().unwrap().extend([
+        written(7001, 1),
+        written(7002, 2),
+        written(7003, 2),
+        written(7004, 9),
+    ]);
+
+    // Each notice is given what can settle it.
+    let before = check(&app);
+    let DeclarationCheck::Checked {
+        uncovered,
+        unneeded,
+        repeated,
+        ..
+    } = &before.declaration
+    else {
+        panic!("the declaration is sound");
+    };
+    let unneeded_next: Vec<(JudgementId, Vec<Settlement>)> = unneeded
+        .iter()
+        .map(|one| (one.record.id(), one.next.clone()))
+        .collect();
+    assert_eq!(
+        unneeded_next,
+        [
+            (
+                jid(7001),
+                vec![withdraw_of(&[7001]), Settlement::WithdrawSurplus]
+            ),
+            // Not valid: named, and not withdrawn with the rest.
+            (jid(7004), vec![withdraw_of(&[7004])]),
+        ]
+    );
+    assert_eq!(repeated.len(), 1, "{repeated:?}");
+    assert_eq!(
+        repeated[0].next,
+        [withdraw_of(&[7003]), Settlement::WithdrawSurplus]
+    );
+    assert_eq!(uncovered.len(), 1, "{uncovered:?}");
+    assert_eq!(
+        uncovered[0].next,
+        [Settlement::Exempt(ExemptTarget::new(ExemptOf::new(
+            docid(4),
+            BookName::new("spec").unwrap(),
+            EntryName::new("grounds").unwrap(),
+        )))]
+    );
+
+    // One run, one revocation, of the two that need no decision.
+    let appends = app.ports().append_count();
+    let done = block_on(app.withdraw_surplus(surplus_request())).unwrap();
+    let (record, ids) = withdrawn_ids(&done);
+    assert_eq!(ids, [jid(7001), jid(7003)]);
+    assert_eq!(app.ports().append_count(), appends + 1);
+    assert_eq!(last_revocation(&app), (record, vec![jid(7001), jid(7003)]));
+
+    // The next `check` says neither the reached one nor the repeated one; the one for a
+    // person to look at is told still, and the one that stays exempts.
+    let after = check(&app);
+    let DeclarationCheck::Checked {
+        unneeded,
+        repeated,
+        exempt,
+        ..
+    } = &after.declaration
+    else {
+        panic!("the declaration is sound");
+    };
+    assert_eq!(
+        unneeded
+            .iter()
+            .map(|one| one.record.id())
+            .collect::<Vec<_>>(),
+        [jid(7004)]
+    );
+    assert!(repeated.is_empty(), "{repeated:?}");
+    assert_eq!(
+        exempt.iter().map(|e| e.record.id()).collect::<Vec<_>>(),
+        [jid(7002)]
+    );
+
+    // Run again: nothing to withdraw is no error and writes nothing.
+    let again = block_on(app.withdraw_surplus(surplus_request())).unwrap();
+    assert_eq!(again, SurplusWithdrawn::Nothing);
+    assert_eq!(app.ports().append_count(), appends + 1);
+}
+
+#[test]
+fn of_two_exemptions_not_needed_for_a_reason_that_leaves_nothing_to_look_at_both_are_withdrawn() {
+    let mut app = two_alone();
+    // Both are of FR-1, which SP-3 grounds: reached.
+    app.ports()
+        .records
+        .lock()
+        .unwrap()
+        .extend([written(7001, 1), written(7002, 1)]);
+
+    let before = check(&app);
+    let DeclarationCheck::Checked {
+        unneeded, repeated, ..
+    } = &before.declaration
+    else {
+        panic!("the declaration is sound");
+    };
+    // Each is surplus, the one that stays too: its notice has the run beside it.
+    for (one, id) in unneeded.iter().zip([7001, 7002]) {
+        assert_eq!(
+            one.next,
+            [withdraw_of(&[id]), Settlement::WithdrawSurplus],
+            "{id}"
+        );
+    }
+    assert_eq!(
+        repeated[0].next,
+        [withdraw_of(&[7001, 7002]), Settlement::WithdrawSurplus]
+    );
+
+    let done = block_on(app.withdraw_surplus(surplus_request())).unwrap();
+    assert_eq!(withdrawn_ids(&done).1, [jid(7001), jid(7002)]);
+
+    let after = check(&app);
+    let DeclarationCheck::Checked {
+        unneeded,
+        repeated,
+        exempt,
+        ..
+    } = &after.declaration
+    else {
+        panic!("the declaration is sound");
+    };
+    assert!(unneeded.is_empty(), "{unneeded:?}");
+    assert!(repeated.is_empty(), "{repeated:?}");
+    assert!(exempt.is_empty(), "{exempt:?}");
+}
+
+#[test]
+fn of_exemptions_repeated_every_one_but_the_one_that_stays_is_withdrawn_whatever_they_read_as() {
+    // Of a document no file holds: not valid, which a person is to look at, so the one
+    // that stays is named by itself, and the other is withdrawn with the run.
+    let mut app = two_alone();
+    app.ports()
+        .records
+        .lock()
+        .unwrap()
+        .extend([written(7001, 9), written(7002, 9)]);
+    let before = check(&app);
+    let DeclarationCheck::Checked {
+        unneeded, repeated, ..
+    } = &before.declaration
+    else {
+        panic!("the declaration is sound");
+    };
+    let unneeded_next: Vec<(JudgementId, Vec<Settlement>)> = unneeded
+        .iter()
+        .map(|one| (one.record.id(), one.next.clone()))
+        .collect();
+    assert_eq!(
+        unneeded_next,
+        [
+            (jid(7001), vec![withdraw_of(&[7001])]),
+            (
+                jid(7002),
+                vec![withdraw_of(&[7002]), Settlement::WithdrawSurplus]
+            ),
+        ]
+    );
+    assert_eq!(
+        repeated[0].next,
+        [withdraw_of(&[7002]), Settlement::WithdrawSurplus]
+    );
+    let done = block_on(app.withdraw_surplus(surplus_request())).unwrap();
+    assert_eq!(withdrawn_ids(&done).1, [jid(7002)]);
+    let after = check(&app);
+    let DeclarationCheck::Checked {
+        unneeded, repeated, ..
+    } = &after.declaration
+    else {
+        panic!("the declaration is sound");
+    };
+    assert_eq!(
+        unneeded
+            .iter()
+            .map(|one| one.record.id())
+            .collect::<Vec<_>>(),
+        [jid(7001)]
+    );
+    assert!(repeated.is_empty(), "{repeated:?}");
+
+    // Of an artifact the listing of which is not the whole: it cannot be told, and the
+    // repeat is withdrawn all the same.
+    let mut app = app_cases(NameListing::Some {
+        found: BTreeSet::from([aname("src/z.rs::t")]),
+        why: reason("cut at a bound"),
+    });
+    let of = ExemptOf::of_artifact(
+        artifact(&other_space(), "src/b.rs"),
+        BookName::new("spec").unwrap(),
+        EntryName::new("cases").unwrap(),
+    );
+    let by_other = |n: u128| {
+        Record::Exempt(Exempt::new(
+            jid(n),
+            of.clone(),
+            Attribution::one(Actor::new("bob").unwrap()),
+            JudgedAt::new(500),
+            NonBlank::new("holds no test").unwrap(),
+        ))
+    };
+    app.ports()
+        .records
+        .lock()
+        .unwrap()
+        .extend([by_other(7001), by_other(7002)]);
+    let before = check(&app);
+    let DeclarationCheck::Checked { artifacts, .. } = &before.declaration else {
+        panic!("the declaration is sound");
+    };
+    assert!(artifacts.unneeded.is_empty(), "{:?}", artifacts.unneeded);
+    assert_eq!(artifacts.repeated.len(), 1, "{:?}", artifacts.repeated);
+    assert_eq!(
+        artifacts.repeated[0].next,
+        [withdraw_of(&[7002]), Settlement::WithdrawSurplus]
+    );
+    let done = block_on(app.withdraw_surplus(surplus_request())).unwrap();
+    assert_eq!(withdrawn_ids(&done).1, [jid(7002)]);
+    let SurplusWithdrawn::Withdrawn { withdrawn, .. } = &done else {
+        panic!("something was withdrawn");
+    };
+    assert_eq!(withdrawn.first().of, of);
+    let after = check(&app);
+    let DeclarationCheck::Checked { artifacts, .. } = &after.declaration else {
+        panic!("the declaration is sound");
+    };
+    assert!(artifacts.repeated.is_empty(), "{:?}", artifacts.repeated);
+}
+
+#[test]
+fn a_declaration_that_is_not_sound_is_an_error_and_writes_nothing() {
+    // The fake lists nothing for `other`: a cover over it is refused by `declared`.
+    let mut covering = decls();
+    let link = covering
+        .iter_mut()
+        .find(|b| b.name == "spec")
+        .and_then(|b| b.links.iter_mut().find(|l| l.name == "tests"))
+        .expect("the fake declares it");
+    link.space = Some("other".to_owned());
+    link.cover = Some(CoverDecl::Table {
+        strength: None,
+        include: vec!["src/**".to_owned()],
+        exclude: Vec::new(),
+        parts: None,
+    });
+    let fake = FakeShelf::new();
+    *fake.decls.lock().unwrap() = covering;
+    let mut app = ShelfApp::new(fake);
+    let err = block_on(app.withdraw_surplus(surplus_request())).unwrap_err();
+    assert!(matches!(err, ShelfError::Schema(_)), "{err:?}");
+    assert_eq!(app.ports().append_count(), 0);
+}
+
+#[test]
+fn a_name_with_nothing_there_is_settled_by_looking_for_where_it_went_only_when_it_was_pinned() {
+    let fake = FakeShelf::new().with_files(vec![
+        fr(1, "slow", &[]),
+        file(
+            "specs/sp-2.md",
+            2,
+            "SP-2",
+            "cache",
+            &[("grounds", &["FR-1"]), ("tests", &["tests/a.rs"])],
+        ),
+    ]);
+    fake.put_file("tests/a.rs", b"a");
+    let mut app = ShelfApp::new(fake);
+    let approve = |reference: &str| JudgeRequest {
+        judgement: Judgement::Approve {
+            until: None,
+            reason: None,
+            again: false,
+        },
+        reference: reference.parse::<Reference>().unwrap(),
+        by: Default::default(),
+    };
+    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    // `tests/a.rs` was pinned and is gone; `tests/new.rs` is only written, with nothing
+    // there.
+    app.ports().remove_file("tests/a.rs");
+    app.ports().edit(
+        file(
+            "specs/sp-2.md",
+            2,
+            "SP-2",
+            "cache",
+            &[
+                ("grounds", &["FR-1"]),
+                ("tests", &["tests/a.rs", "tests/new.rs"]),
+            ],
+        ),
+        2,
+    );
+
+    let checked = check(&app);
+    let DeclarationCheck::Checked { absent, .. } = &checked.declaration else {
+        panic!("the declaration is sound");
+    };
+    let next_of = |name: &str| {
+        absent
+            .iter()
+            .find(|a| a.artifact.name().as_str() == name)
+            .map(|a| a.next.clone())
+    };
+    assert_eq!(
+        next_of("tests/a.rs"),
+        Some(vec![
+            Settlement::FindMoves,
+            Settlement::DeclareMoved(artifact(&file_space(), "tests/a.rs")),
+        ])
+    );
+    assert_eq!(next_of("tests/new.rs"), Some(Vec::new()));
 }
 
 /// The fake's books with a link `cases` of the spec, to the space `other`, covering

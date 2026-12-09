@@ -1,0 +1,104 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:6702ede2ccd5f345da6f642d55aab0b88adaf0b1364234982f0fb604f1ce0870",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::each_settlement_is_one_command_with_what_a_person_writes_in_angle_brackets",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:dcd9bab9fb366bf0074ec7c616d370ceb462753f8c1e2000d086bbf2ac37ea11",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::each_step_is_its_command_with_the_words_of_its_effect",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:94ce38e012d7f574fc18af1d9fe2577e4f715114a1d0507de1b572afda116d30",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::stale_gives_each_origin_its_commands_and_none_when_the_root_is_no_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1c0890cd82b9295c81e2a5aed98437e0b5c885107aa9a82379f434e4c0377ede",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/readers_tests.rs::another_actor_asking_another_expiry_than_the_approval_that_stands_renews_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0f7442e782e9cc20aa3d6a68886c60a7fb3f66e4350bbe0f58d9c82c7a996ee5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::each_settlement_has_the_effect_of_the_table",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "d950e2e9477d9c82d1e4923195c8256207affa7e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:59dec8468f92d5f3114940650a24f3f0b9f681b6a9d08190f8d22cfc04b7c121",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/output/step.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796788356200,
+  "expires": null,
+  "frame": [
+    {
+      "address": "3319135520ec8aba85edf290b4a63415fd1cd710",
+      "hash": "sha256:16ae5d5a1d933e2e249fef75b3e88b198ade0bfd2b7cf8361b2a8c959178ae4c",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "123"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2324-7232-8a05-5c1d2e3f4a05"
+    }
+  ],
+  "id": "01a258ee-f645-774a-b2da-f849c0446778",
+  "kind": "decision",
+  "reason": "Reviewed for #317: the changed files add next and steps to the notices of check and the surplus run of judge withdraw, and keep what each approval states; the review read each changed test (the expected entries of check gained next and steps) and the books that check them, and the tests of the workspace pass",
+  "revision": "ca5dfedda36d21e75a32a09028a132978ec5af19",
+  "seen": "sha256:3c3cc6df3c459cd409606d8c6dcffa657a8728a52dbc15510e800ac0e053eae1",
+  "seen_address": "fcb55c55ab345e8ff81e482f9f50f0902f954276",
+  "subject": "01a24b20-2328-7232-8a09-5c1d2e3f4a09",
+  "v": 1,
+  "verb": "approve"
+}

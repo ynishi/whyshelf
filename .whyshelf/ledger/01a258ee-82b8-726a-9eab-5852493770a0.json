@@ -1,0 +1,90 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:9091b1fcb7e492385e85ccd9a65a324016b46763ec51c06df63f3e0bcdb68a6a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/artifact_cover.rs::an_error_cover_fails_check_while_a_file_is_reached_by_no_document_and_passes_once_one_links_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f2f931751faf96517b674e89a7f4e89d97e03f911fa811358b1f6db3c275a39c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/reinterpret_rust.rs::a_doc_test_named_under_cases_is_listed_by_the_cover_and_made_stale_by_an_edit_of_its_code_alone",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:919548fbcfbad4dd126e413fb3b39e5d19b34c83972f6eb37b776b07394f47cf",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/surplus.rs::check_gives_the_commands_that_withdraw_what_is_not_needed_and_surplus_does_it_in_one_run",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0962c3d6b47425061cc35ecdcaba12dc1db668cc15aac9a2b5cf7475d10d869c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/surplus.rs::withdraw_takes_the_ids_or_surplus_and_never_both",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ba4163f847f686c20c17315a9f20fffd581529d4a507f1930bb77219ea428df8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/warn_cover.rs::a_warn_cover_lists_the_document_it_does_not_reach_and_leaves_check_clean",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796788348368,
+  "expires": null,
+  "frame": [
+    {
+      "address": "a6f248a9f3f5d00cada95a1e4503a52865469052",
+      "hash": "sha256:4928221f01bf2e1f1e621d6f5108abe93f70671c84715cbf61d0bded30459a56",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "146"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25628-43e5-7990-8ae3-03b5a0d7677f"
+    }
+  ],
+  "id": "01a258ee-82b8-726a-9eab-5852493770a0",
+  "kind": "decision",
+  "reason": "Reviewed for #317 in three rounds of code review of the change against its design: check gives each notice the commands that settle it from settle_notice, the surplus of exemptions is told by ExemptionGroup::surplus alone, judge withdraw --surplus withdraws what check names and no more, and each sentence of the documents is true of the code; the tests they name pass",
+  "revision": "ca5dfedda36d21e75a32a09028a132978ec5af19",
+  "seen": "sha256:9a69dfb4efef9c4d4b5edc480facc2723fbba43e3f60bfa0eaa4a99b0e4a2d03",
+  "seen_address": "169f152c0854f91f6a770087a9239d4f6e3f91b4",
+  "subject": "01a25628-4860-7e1d-8d12-d8de9569b1c1",
+  "v": 1,
+  "verb": "approve"
+}

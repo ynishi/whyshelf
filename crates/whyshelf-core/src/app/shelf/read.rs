@@ -7,7 +7,7 @@
 //!
 //! | use case | asks |
 //! |---|---|
-//! | `books_check` | first the map of who commits under which name, read by its port, whether it can be used told by [`CommitsFile::state`], and whether the ledger is read through a link while the map is there; then [`Schema::declared`] (the declaration expanded, then checked), then [`Shelf::tally_by_book`] and [`assess`] for the faults around the documents and the approvals that await other names, and [`Ledger::same_meaning_short`]; and [`SharingCheck::of`] of what the version control leaves out of [`SharedPart::GATE`] |
+//! | `books_check` | first the map of who commits under which name, read by its port, whether it can be used told by [`CommitsFile::state`], and whether the ledger is read through a link while the map is there; then [`Schema::declared`] (the declaration expanded, then checked), then [`Shelf::tally_by_book`] and [`assess`] for the faults around the documents and the approvals that await other names, and [`Ledger::same_meaning_short`]; and [`SharingCheck::of`] of what the version control leaves out of [`SharedPart::GATE`]; the reading of the covering links is [`cover_reading`](super::load::cover_reading)'s, the one `judge withdraw --surplus` reads too, and what can settle each gap, exemption and name with nothing there is [`subjects`](crate::domain::shelf::notice::subjects) then [`settle_notice`](crate::domain::shelf::settle::settle_notice) |
 //! | `map` | [`Schema::declared`], then [`ShelfMap::of`]; nothing else is read |
 //! | `status` | [`assess`]: every identity's [`Standing`], with [`Ledger::status_of`] beside it; with a filter ([`status_filtered`](ShelfApp::status_filtered)), [`StatusFilter::new`] against the declaration and [`StatusFilter::admits`] per identity |
 //! | `get` | [`resolve`] for the reference, then the same as `status` for the one document, and [`Assessment::roots_of`] |
@@ -47,13 +47,15 @@ use crate::domain::location::RelPath;
 use crate::domain::nonempty::{NonEmptySet, NonEmptyVec};
 use crate::domain::shelf::artifact::{ArtifactKey, Listings};
 use crate::domain::shelf::commits::{CommitsFile, MapState};
+use crate::domain::shelf::coverage::CoverTarget;
 use crate::domain::shelf::doc::LinkNamed;
 use crate::domain::shelf::filter::{StatusFilter, StatusFilterAsk};
 use crate::domain::shelf::freshness::{Cause, Holding, Notice};
 use crate::domain::shelf::impact;
-use crate::domain::shelf::ledger::{JudgedAt, MovedTo, Quorum};
+use crate::domain::shelf::ledger::{ExemptOf, JudgedAt, MovedTo, PinnedNames, Quorum};
 use crate::domain::shelf::lookup::{Reference, Resolution, resolve};
 use crate::domain::shelf::map::ShelfMap;
+use crate::domain::shelf::notice::NoticeKey;
 use crate::domain::shelf::order::Foreseen;
 use crate::domain::shelf::reach::{Reach, walk};
 use crate::domain::shelf::schema::BookName;
@@ -66,10 +68,10 @@ use crate::domain::shelf::units::{self, UnitsOf};
 use crate::domain::shelf::within::End;
 
 use super::ShelfApp;
-use super::cover::artifact_lists;
+use super::cover::{NoticeNext, artifact_lists};
 use super::ends::EndAsks;
 use super::error::ShelfError;
-use super::load::{Loaded, View, listings_of, load, load_with, now, schema_of};
+use super::load::{CoverRead, Loaded, View, cover_reading, load, load_with, now, schema_of};
 use super::ports::{
     ArtifactSource, CommitsRead, Linked, SharingSource, ShelfCommits, ShelfPort, ShelfRead,
     ShelfSharing, commits_file, port,
@@ -222,14 +224,18 @@ impl<P: ShelfSharing> ShelfApp<P> {
     /// The part of `check` read through the declaration (the page of
     /// [`books_check`](Self::books_check)).
     async fn declaration_check(&self) -> Result<DeclarationCheck, ShelfError> {
-        let schema = match schema_of(&self.ports, Side::After).await? {
-            Ok(schema) => schema,
+        // `check` is the gate on a cover of artifacts, so it always asks the adapters
+        // for the names the selections take: the reading is the one `judge withdraw
+        // --surplus` withdraws by.
+        let CoverRead {
+            schema,
+            loaded,
+            assessment,
+            notice,
+        } = match cover_reading(&self.ports).await? {
+            Ok(read) => read,
             Err(problems) => return Ok(DeclarationCheck::SchemaInvalid(problems)),
         };
-        let Noticed {
-            answer: loaded,
-            notice,
-        } = load_with(&self.ports, Side::After, &schema, now(&self.ports).await?).await?;
         let sharing = SharingCheck::of(
             self.ports
                 .sharing()
@@ -237,23 +243,16 @@ impl<P: ShelfSharing> ShelfApp<P> {
                 .await
                 .map_err(port(ShelfPort::Sharing))?,
         );
-        // `check` is the gate on a cover of artifacts, so it always asks the adapters
-        // for the names the selections take.
-        let Noticed {
-            answer: listings,
-            notice: listed,
-        } = listings_of(
-            self.ports.artifacts(),
-            Side::After,
-            schema.cover_selections(),
-        )
-        .await?;
-        let notice = notice.merge(listed);
-        let assessment = loaded.assess(&listings);
         let view = View {
             loaded: &loaded,
             assessment: &assessment,
         };
+        // What can settle each notice: the names pinned with nothing behind them, as
+        // the readings of the names the documents write say, and the subjects the
+        // domain makes of the notices.
+        let gone = PinnedNames::of(&loaded.ledger).gone(&loaded.artifacts);
+        let next = NoticeNext::of(&assessment, &gone);
+        let next = &next;
         let tally = loaded.shelf.tally_by_book();
         let books = schema
             .books()
@@ -290,6 +289,11 @@ impl<P: ShelfSharing> ShelfApp<P> {
                             book: book.clone(),
                             link: link.clone(),
                             severity: *severity,
+                            next: next.of_key(&NoticeKey::Uncovered {
+                                target: CoverTarget::Doc(*id),
+                                book: book.clone(),
+                                link: link.clone(),
+                            }),
                         }),
                         _ => None,
                     })
@@ -309,6 +313,11 @@ impl<P: ShelfSharing> ShelfApp<P> {
                             key: key.clone(),
                             link: link.clone(),
                             artifact: artifact.clone(),
+                            next: next.of_key(&NoticeKey::Absent {
+                                doc: *id,
+                                link: link.clone(),
+                                artifact: artifact.clone(),
+                            }),
                         }),
                         _ => None,
                     })
@@ -392,6 +401,11 @@ impl<P: ShelfSharing> ShelfApp<P> {
                         book: book.clone(),
                         link: link.clone(),
                         exemptions: exemptions.clone(),
+                        next: next.of_key(&NoticeKey::Repeated(ExemptOf::new(
+                            id,
+                            book.clone(),
+                            link.clone(),
+                        ))),
                     }),
                     Notice::ExemptionUnneeded { exemption, why, .. } => {
                         if let Some(record) = loaded.ledger.exemption(*exemption) {
@@ -400,6 +414,7 @@ impl<P: ShelfSharing> ShelfApp<P> {
                                 key: key.clone(),
                                 record: record.clone(),
                                 why: why.clone(),
+                                next: next.of_key(&NoticeKey::Unneeded(*exemption)),
                             });
                         }
                     }
@@ -440,7 +455,7 @@ impl<P: ShelfSharing> ShelfApp<P> {
             reinterpretable: loaded.ledger.reinterpret_candidates(&loaded.shelf),
             reinterpretation_warnings: loaded.ledger.reinterpretation_warnings(),
             collisions: loaded.shelf.collisions(),
-            artifacts: artifact_lists(&loaded.ledger, assessment.cover(), None),
+            artifacts: artifact_lists(&loaded.ledger, assessment.cover(), None, next),
             cover: assessment.cover().clone(),
             names: loaded.names(),
             sharing,

@@ -20,6 +20,12 @@ fn a_warn_cover_lists_the_document_it_does_not_reach_and_leaves_check_clean() {
     assert_eq!(output.status.code(), Some(0));
     let check = json(&output);
     assert_eq!(check["clean"], true, "{check}");
+    // The gap is given the command that settles it: exempt it, as a gap of either
+    // strength is.
+    let exempt = format!(
+        "whyshelf --root={} judge exempt note:N-1 --from note.see --reason '<why it stays unreached>'",
+        project.0.display()
+    );
     assert_eq!(
         check["uncovered"],
         serde_json::json!([{
@@ -27,6 +33,11 @@ fn a_warn_cover_lists_the_document_it_does_not_reach_and_leaves_check_clean() {
             "book": "note",
             "link": "see",
             "severity": "warn",
+            "next": [exempt],
+            "steps": [{
+                "command": exempt,
+                "effect": { "scope": "one_doc", "writes": "exemption", "expiry": "untouched" },
+            }],
         }])
     );
     // The gap is warned of on stderr, one line; stdout is the JSON answer alone.
@@ -45,6 +56,11 @@ fn a_warn_cover_lists_the_document_it_does_not_reach_and_leaves_check_clean() {
     let check = json(&output);
     assert_eq!(check["clean"], false);
     assert_eq!(check["uncovered"][0]["severity"], "error");
+    // An error gap has the same command: the exemption is for it too.
+    assert_eq!(
+        check["uncovered"][0]["steps"][0]["effect"]["writes"],
+        "exemption"
+    );
     // An error gap fails the answer, and writes no warning.
     assert_eq!(String::from_utf8_lossy(&output.stderr), "");
 }

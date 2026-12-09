@@ -14,8 +14,8 @@ use std::path::Path;
 use schemars::JsonSchema;
 use serde::Serialize;
 use whyshelf_core::app::shelf::{
-    ChangeAsk, ChangeFault, ContrastReport, ErrorClass, FmtReport, GateChange, GateReport,
-    GitAfter, PartError, PartView, ShelfError, StaleReport,
+    BooksCheck, ChangeAsk, ChangeFault, ContrastReport, ErrorClass, FmtReport, GateChange,
+    GateReport, GitAfter, PartError, PartView, ShelfError, StaleReport,
 };
 use whyshelf_core::domain::shelf::change_gate::{
     Named, NamedAnswer, NamedFault, Outcome, Part, PartVerdict, SkipWhy, WITHIN_KEY,
@@ -332,10 +332,8 @@ macro_rules! answer_of {
     (type Within) => {
         ImpactOut
     };
-    // A mapper that takes the report alone is named as it is (a closure around it would
-    // only forward).
     (out Check, $root:ident) => {
-        books_check
+        |r: &BooksCheck| books_check(r, $root)
     };
     (out Form, $root:ident) => {
         |r: &FmtReport| fmt(r, true)
@@ -346,6 +344,8 @@ macro_rules! answer_of {
     (out Ledger, $root:ident) => {
         |r: &ContrastReport| contrast(r, false)
     };
+    // A mapper that takes the report alone is named as it is (a closure around it would
+    // only forward).
     (out Within, $root:ident) => {
         impact
     };

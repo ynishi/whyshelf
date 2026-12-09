@@ -842,12 +842,26 @@ whyshelf judge approve <REFERENCES>... [--again] [--reason <REASON>] [--actor <A
         #[arg(long = "ran-by", value_name = "NAME")]
         ran_by: Option<String>,
     },
-    /// Withdraw decisions or declarations by the `id` of their record (needs
-    /// --reason), with one revocation.
+    /// Withdraw decisions or declarations by the `id` of their record, or with
+    /// `--surplus` the exemptions that need no decision to withdraw (needs --reason),
+    /// with one revocation.
     Withdraw {
         /// The ids of the records, as answers and notices show them.
-        #[arg(required = true, num_args = 1.., value_name = "RECORD_ID")]
+        #[arg(
+            num_args = 1..,
+            value_name = "RECORD_ID",
+            required_unless_present = "surplus",
+            conflicts_with = "surplus"
+        )]
         records: Vec<String>,
+        /// Withdraw, in one run, the exemptions that need no decision to withdraw:
+        /// unneeded exemptions (the link reaches the document or name now, is no
+        /// covering link of it any more, or the document was decided against), and
+        /// all but one of each repeated; one that is unneeded because the document
+        /// is not valid now, the listing does not take the name now, or names are
+        /// found in the part is left for you to look at and to withdraw by its id.
+        #[arg(long)]
+        surplus: bool,
         /// Why.
         #[arg(long, required = true)]
         reason: String,

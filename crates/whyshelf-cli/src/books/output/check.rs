@@ -34,11 +34,13 @@ use super::cover::{
     UnneededArtifactOut, artifact_lists, cover_link, exemption_lines, not_whole_sentence,
     problems_of, selects_nothing_sentence, warn_lines,
 };
+use super::next::next_and_steps;
+use super::step::StepOut;
 use super::untold::{CHECK_UNTOLD, untold_line};
 use super::words::{plural, ran_by, schema_problem, untold_out};
 use super::{
-    AbsentOut, DocRef, ExemptOut, HealthOut, MovedNameOut, Namer, RepeatedOut, UnknownOut,
-    UnneededOut, standing,
+    AbsentOut, DocRef, ExemptOut, HealthOut, MovedNameOut, Namer, NextRoot, RepeatedOut,
+    UnknownOut, UnneededOut, standing,
 };
 
 /// One book, counted.
@@ -902,6 +904,16 @@ pub struct UncoveredOut {
     pub link: String,
     /// How strongly the link expects to reach it: `warn` or `error`.
     pub severity: SeverityOut,
+    /// The commands that can settle it, as they are typed: exempt the document from
+    /// the link, of either strength (the exemption is for a gap, and `check` takes it
+    /// for one). Each is for a person to run (whyshelf runs none) and to complete: the
+    /// reason is a word in `<...>`. Each carries the `--root` the run had; empty when
+    /// that root is no UTF-8 text. They are the commands of `steps`, in the same
+    /// order.
+    pub next: Vec<String>,
+    /// The same commands, each with what carrying it out does (`effect`); empty
+    /// whenever `next` is.
+    pub steps: Vec<StepOut>,
 }
 
 /// The lines `check` writes on stderr: first the run's notice of the store of content
@@ -1154,8 +1166,9 @@ impl Namer<'_> {
     }
 }
 
-/// The answer of `check`.
-pub fn books_check(check: &BooksCheck) -> BooksCheckOut {
+/// The answer of `check`. `root` is the `--root` the run had, which each command of a
+/// notice's `next` carries.
+pub fn books_check(check: &BooksCheck, root: NextRoot<'_>) -> BooksCheckOut {
     let commits_problems = check.commits.iter().map(commits_problem).collect();
     match &check.declaration {
         DeclarationCheck::SchemaInvalid(problems) => BooksCheckOut {
@@ -1209,7 +1222,7 @@ pub fn books_check(check: &BooksCheck) -> BooksCheckOut {
             notice: _,
         } => {
             let namer = Namer(names);
-            let of_artifacts = artifact_lists(artifacts, &namer);
+            let of_artifacts = artifact_lists(artifacts, &namer, root);
             BooksCheckOut {
                 clean: check.is_clean(),
                 faults: check_faults(check, names),
@@ -1252,28 +1265,38 @@ pub fn books_check(check: &BooksCheck) -> BooksCheckOut {
                     .collect(),
                 uncovered: uncovered
                     .iter()
-                    .map(|u| UncoveredOut {
-                        doc: DocRef {
-                            id: u.doc.to_string(),
-                            key: u.key.as_ref().map(ToString::to_string),
-                        },
-                        book: u.book.to_string(),
-                        link: u.link.to_string(),
-                        severity: u.severity.into(),
+                    .map(|u| {
+                        let (next, steps) = next_and_steps(&u.next, names, root);
+                        UncoveredOut {
+                            doc: DocRef {
+                                id: u.doc.to_string(),
+                                key: u.key.as_ref().map(ToString::to_string),
+                            },
+                            book: u.book.to_string(),
+                            link: u.link.to_string(),
+                            severity: u.severity.into(),
+                            next,
+                            steps,
+                        }
                     })
                     .collect(),
                 absent: absent
                     .iter()
-                    .map(|a| AbsentOut {
-                        doc: DocRef {
-                            id: a.doc.to_string(),
-                            key: a.key.as_ref().map(ToString::to_string),
-                        },
-                        link: a.link.to_string(),
-                        path: a.artifact.name().to_string(),
-                        name: a.artifact.name().to_string(),
-                        space: a.artifact.space().to_string(),
-                        detail: absent_detail(&a.artifact),
+                    .map(|a| {
+                        let (next, steps) = next_and_steps(&a.next, names, root);
+                        AbsentOut {
+                            doc: DocRef {
+                                id: a.doc.to_string(),
+                                key: a.key.as_ref().map(ToString::to_string),
+                            },
+                            link: a.link.to_string(),
+                            path: a.artifact.name().to_string(),
+                            name: a.artifact.name().to_string(),
+                            space: a.artifact.space().to_string(),
+                            detail: absent_detail(&a.artifact),
+                            next,
+                            steps,
+                        }
                     })
                     .collect(),
                 unknown: unknown
@@ -1326,6 +1349,7 @@ pub fn books_check(check: &BooksCheck) -> BooksCheckOut {
                     .iter()
                     .map(|u| {
                         let of = u.record.of();
+                        let (next, steps) = next_and_steps(&u.next, names, root);
                         UnneededOut {
                             doc: DocRef {
                                 id: u.doc.to_string(),
@@ -1346,20 +1370,27 @@ pub fn books_check(check: &BooksCheck) -> BooksCheckOut {
                                 u.record.id(),
                                 &u.why,
                             ),
+                            next,
+                            steps,
                         }
                     })
                     .collect(),
                 exemption_repeated: repeated
                     .iter()
-                    .map(|r| RepeatedOut {
-                        doc: DocRef {
-                            id: r.doc.to_string(),
-                            key: r.key.as_ref().map(ToString::to_string),
-                        },
-                        book: r.book.to_string(),
-                        link: r.link.to_string(),
-                        exemptions: r.exemptions.iter().map(ToString::to_string).collect(),
-                        detail: namer.repeated(Some(r.doc), &r.book, &r.link, &r.exemptions),
+                    .map(|r| {
+                        let (next, steps) = next_and_steps(&r.next, names, root);
+                        RepeatedOut {
+                            doc: DocRef {
+                                id: r.doc.to_string(),
+                                key: r.key.as_ref().map(ToString::to_string),
+                            },
+                            book: r.book.to_string(),
+                            link: r.link.to_string(),
+                            exemptions: r.exemptions.iter().map(ToString::to_string).collect(),
+                            detail: namer.repeated(Some(r.doc), &r.book, &r.link, &r.exemptions),
+                            next,
+                            steps,
+                        }
                     })
                     .collect(),
                 awaiting: awaiting.iter().map(|a| namer.awaiting(a)).collect(),

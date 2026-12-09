@@ -231,6 +231,47 @@ pub(super) async fn listings_of<A: ArtifactSource>(
     })
 }
 
+/// What the covering links are read through, once: the declaration, the project as
+/// [`load_with`] reads it, and the assessment made of it with the names every selection
+/// takes now. What `check` reads, and `judge withdraw --surplus` with it, so that the
+/// exemptions the one tells to be withdrawn are the ones the other withdraws.
+pub(super) struct CoverRead {
+    pub(super) schema: Schema,
+    pub(super) loaded: Loaded,
+    pub(super) assessment: Assessment,
+    /// What the reading of the artifacts and of the listings told.
+    pub(super) notice: StoreNotice,
+}
+
+/// The one reading the covering links are read through ([`CoverRead`]): the declaration
+/// ([`schema_of`]), the project at [`Side::After`] ([`load_with`], at a time read
+/// once), the names every selection of a cover takes ([`listings_of`], always asked,
+/// as `check` always asks) and the assessment made from them. A declaration that is
+/// not sound is the problems, which `check` answers and a command that writes refuses.
+pub(super) async fn cover_reading<P: ShelfRead>(
+    ports: &P,
+) -> Result<Result<CoverRead, NonEmptyVec<SchemaProblem>>, ShelfError> {
+    let schema = match schema_of(ports, Side::After).await? {
+        Ok(schema) => schema,
+        Err(problems) => return Ok(Err(problems)),
+    };
+    let Noticed {
+        answer: loaded,
+        notice,
+    } = load_with(ports, Side::After, &schema, now(ports).await?).await?;
+    let Noticed {
+        answer: listings,
+        notice: listed,
+    } = listings_of(ports.artifacts(), Side::After, schema.cover_selections()).await?;
+    let assessment = loaded.assess(&listings);
+    Ok(Ok(CoverRead {
+        schema,
+        loaded,
+        assessment,
+        notice: notice.merge(listed),
+    }))
+}
+
 /// Read the documents and the ledger at `side` and build the shelf and the ledger,
 /// judged at `now`, which the caller read once ([`now`]). Beside it, what the reading
 /// of the artifacts told ([`ArtifactSource::resolve`]); nothing when no name was asked.

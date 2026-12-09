@@ -177,6 +177,7 @@ pub fn schemas() -> SchemasOut {
     put("judge moved --prefix", schema_for!(MovedPrefixOut));
     put("judge exempt", schema_for!(ExemptedAllOut));
     put("judge withdraw", schema_for!(WithdrawnOut));
+    put("judge withdraw --surplus", schema_for!(SurplusWithdrawnOut));
     put("judge reinterpret", schema_for!(ReinterpretedAllOut));
     put("new", schema_for!(CreatedOut));
     put("new --from", schema_for!(NewManyOut));
@@ -214,16 +215,26 @@ pub fn versioned(answer: Value) -> Value {
     }
 }
 
-/// A schema of an answer, with the `version` field `versioned` adds.
+/// A schema of an answer, with the `version` field `versioned` adds, in `properties`
+/// and in `required`. An answer of one flattened enum alone has neither at its top
+/// level (its fields are in each branch), so both are made when they are not there.
 fn versioned_schema(mut schema: Value) -> Value {
-    if let Some(Value::Object(properties)) = schema.get_mut("properties") {
-        properties.insert(
-            "version".to_owned(),
-            serde_json::json!({ "type": "integer", "const": FORMAT_VERSION }),
-        );
-    }
-    if let Some(Value::Array(required)) = schema.get_mut("required") {
-        required.push(Value::from("version"));
+    if let Value::Object(fields) = &mut schema {
+        if let Value::Object(properties) = fields
+            .entry("properties")
+            .or_insert_with(|| serde_json::json!({}))
+        {
+            properties.insert(
+                "version".to_owned(),
+                serde_json::json!({ "type": "integer", "const": FORMAT_VERSION }),
+            );
+        }
+        if let Value::Array(required) = fields
+            .entry("required")
+            .or_insert_with(|| serde_json::json!([]))
+        {
+            required.push(Value::from("version"));
+        }
     }
     schema
 }
@@ -305,8 +316,9 @@ pub use impact::{ImpactOut, impact};
 pub use init::{InitOut, init_warnings, initialized};
 pub use judge::{
     ChosenApprovedOut, DeclaredAllOut, ExemptedAllOut, JudgedAllOut, MovedAllOut, MovedPrefixOut,
-    ReinterpretedAllOut, WithdrawnOut, chosen_approved, chosen_approved_warnings, exempted, judged,
-    judged_warnings, moved, moved_prefix, reinterpreted, same_meaning, withdrawn,
+    ReinterpretedAllOut, SurplusWithdrawnOut, WithdrawnOut, chosen_approved,
+    chosen_approved_warnings, exempted, judged, judged_warnings, moved, moved_prefix,
+    reinterpreted, same_meaning, surplus_withdrawn, surplus_withdrawn_lines, withdrawn,
 };
 pub use map::{MapOut, map};
 pub use moves::{MovesOut, moves};
@@ -401,6 +413,7 @@ mod tests {
             "judge approve --pending",
             "judge same",
             "judge withdraw",
+            "judge withdraw --surplus",
             "new",
             "init",
             "fmt",
@@ -521,6 +534,40 @@ mod tests {
         let guide = serde_json::to_string(&outputs["guide"]).unwrap();
         for field in ["topic", "topics", "text", "commands"] {
             assert!(guide.contains(&format!("\"{field}\"")), "{field}");
+        }
+    }
+
+    #[test]
+    fn every_answer_has_its_version_required_whatever_its_shape() {
+        let outputs = schemas().outputs;
+        for (command, schema) in &outputs {
+            let required = schema["required"].as_array();
+            assert!(
+                required.is_some_and(|fields| fields.iter().any(|field| field == "version")),
+                "{command}: `version` is not required"
+            );
+            assert_eq!(
+                schema["properties"]["version"]["const"], FORMAT_VERSION,
+                "{command}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_answer_of_withdraw_surplus_tells_both_outcomes_and_what_it_withdrew() {
+        let outputs = schemas().outputs;
+        let schema = serde_json::to_string(&outputs["judge withdraw --surplus"]).unwrap();
+        for word in [
+            "\"outcome\"",
+            "\"nothing\"",
+            "\"withdrawn\"",
+            "\"record\"",
+            "\"exemption_unneeded\"",
+            "\"exemption_repeated\"",
+            "\"kept\"",
+            "\"subject\"",
+        ] {
+            assert!(schema.contains(word), "{word}");
         }
     }
 

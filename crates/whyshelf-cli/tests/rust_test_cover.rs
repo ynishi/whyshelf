@@ -134,11 +134,20 @@ fn an_error_cover_over_tests_fails_check_while_a_test_is_named_by_no_document_an
     let project = project("gap", &["src/a.rs::tests::one", "src/a.rs::tests::r#foo"]);
     let answer = failed(&project.run(&["check"]));
     assert_eq!(answer["clean"], false);
+    let exempt_two = format!(
+        "whyshelf --root={} judge exempt --artifact src/a.rs::tests::two --from note.cases --reason '<why it stays unreached>'",
+        project.0.display()
+    );
     assert_eq!(
         answer["artifact_uncovered"],
         serde_json::json!([{
             "book": "note", "link": "cases", "name": "src/a.rs::tests::two", "space": "rust-test", "severity": "error",
-            "of": "name", "whole": null
+            "of": "name", "whole": null,
+            "next": [exempt_two],
+            "steps": [{
+                "command": exempt_two,
+                "effect": { "scope": "one_artifact", "writes": "exemption", "expiry": "untouched" },
+            }],
         }])
     );
     // The tests of the file are listed whole, by function.
@@ -195,13 +204,28 @@ fn a_file_where_a_macro_may_make_a_test_is_a_part_a_gap_until_tests_names_it_who
     .unwrap();
     fs::write(project.0.join("src/derived.rs"), "opaque!(X);\n").unwrap();
     let answer = failed(&project.run(&["check"]));
+    // A part is exempted by its name, as a name is, with the effect of one artifact.
+    let exempt_part = |name: &str| {
+        format!(
+            "whyshelf --root={} judge exempt --artifact {name} --from note.cases --reason '<why it stays unreached>'",
+            project.0.display()
+        )
+    };
+    let step = |name: &str| {
+        serde_json::json!({
+            "command": exempt_part(name),
+            "effect": { "scope": "one_artifact", "writes": "exemption", "expiry": "untouched" },
+        })
+    };
     assert_eq!(
         answer["artifact_uncovered"],
         serde_json::json!([
             {"book": "note", "link": "cases", "name": "src/arch.rs", "space": "file", "severity": "error",
-             "of": "part", "whole": "tests"},
+             "of": "part", "whole": "tests",
+             "next": [exempt_part("src/arch.rs")], "steps": [step("src/arch.rs")]},
             {"book": "note", "link": "cases", "name": "src/derived.rs", "space": "file", "severity": "error",
-             "of": "part", "whole": "tests"}
+             "of": "part", "whole": "tests",
+             "next": [exempt_part("src/derived.rs")], "steps": [step("src/derived.rs")]}
         ])
     );
     let link = &answer["artifact_cover"][0];

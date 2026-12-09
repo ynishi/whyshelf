@@ -171,6 +171,7 @@ fn check_with(severity: CoverSeverity) -> BooksCheck {
                 book: book("spec"),
                 link: link("grounds"),
                 severity,
+                next: Vec::new(),
             }],
             absent: Vec::new(),
             unknown: Vec::new(),
@@ -200,26 +201,40 @@ fn listed(severity: &str) -> Value {
         "book": "spec",
         "link": "grounds",
         "severity": severity,
+        "next": [],
+        "steps": [],
     }])
 }
 
 #[test]
 fn an_uncovered_document_is_listed_and_the_check_is_not_clean() {
-    let out = serde_json::to_value(books_check(&check_with(CoverSeverity::Error))).unwrap();
+    let out = serde_json::to_value(books_check(
+        &check_with(CoverSeverity::Error),
+        NextRoot::Current,
+    ))
+    .unwrap();
     assert_eq!(out["clean"], false);
     assert_eq!(out["uncovered"], listed("error"));
 }
 
 #[test]
 fn a_warn_gap_is_listed_and_the_check_is_clean() {
-    let out = serde_json::to_value(books_check(&check_with(CoverSeverity::Warn))).unwrap();
+    let out = serde_json::to_value(books_check(
+        &check_with(CoverSeverity::Warn),
+        NextRoot::Current,
+    ))
+    .unwrap();
     assert_eq!(out["clean"], true);
     assert_eq!(out["uncovered"], listed("warn"));
 }
 
 #[test]
 fn an_error_gap_is_a_fault_with_its_sentence_and_a_warn_gap_none() {
-    let out = serde_json::to_value(books_check(&check_with(CoverSeverity::Error))).unwrap();
+    let out = serde_json::to_value(books_check(
+        &check_with(CoverSeverity::Error),
+        NextRoot::Current,
+    ))
+    .unwrap();
     assert_eq!(
         out["faults"],
         json!([{
@@ -241,7 +256,11 @@ fn an_error_gap_is_a_fault_with_its_sentence_and_a_warn_gap_none() {
                 .replace("\"error\"", "\"warn\"")
         )]
     );
-    let out = serde_json::to_value(books_check(&check_with(CoverSeverity::Warn))).unwrap();
+    let out = serde_json::to_value(books_check(
+        &check_with(CoverSeverity::Warn),
+        NextRoot::Current,
+    ))
+    .unwrap();
     assert_eq!(out["faults"], json!([]));
 }
 
@@ -250,10 +269,13 @@ fn a_declaration_that_cannot_be_used_is_a_fault_of_kind_schema() {
     use whyshelf_core::domain::nonempty::NonEmptyVec;
     use whyshelf_core::domain::shelf::schema::SchemaProblem;
     let problems = NonEmptyVec::from_vec(vec![SchemaProblem::ReservedBookName]).unwrap();
-    let out = serde_json::to_value(books_check(&BooksCheck {
-        commits: Vec::new(),
-        declaration: DeclarationCheck::SchemaInvalid(problems),
-    }))
+    let out = serde_json::to_value(books_check(
+        &BooksCheck {
+            commits: Vec::new(),
+            declaration: DeclarationCheck::SchemaInvalid(problems),
+        },
+        NextRoot::Current,
+    ))
     .unwrap();
     let faults = out["faults"].as_array().unwrap();
     assert_eq!(faults.len(), 1, "{out}");
@@ -327,7 +349,7 @@ fn a_file_of_the_ledger_that_is_no_record_is_a_fault_with_its_file() {
             sharing,
         },
     };
-    let out = serde_json::to_value(books_check(&check)).unwrap();
+    let out = serde_json::to_value(books_check(&check, NextRoot::Current)).unwrap();
     assert_eq!(out["clean"], false);
     assert_eq!(
         out["faults"],
@@ -389,7 +411,7 @@ fn unhealthy(health: Health) -> BooksCheck {
 
 /// The answer of `check` for `check`, as JSON.
 fn answered(check: &BooksCheck) -> Value {
-    serde_json::to_value(books_check(check)).unwrap()
+    serde_json::to_value(books_check(check, NextRoot::Current)).unwrap()
 }
 
 /// The books `spec` (SP, in `specs`), whose `grounds` links to specs, and `note` (NT,
