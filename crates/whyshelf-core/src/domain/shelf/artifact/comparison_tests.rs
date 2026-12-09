@@ -407,3 +407,32 @@ fn the_characters_that_look_blank_but_are_not_white_space_are_taken_by_both() {
         );
     }
 }
+
+#[test]
+fn each_kind_of_comparison_has_one_word_that_names_it_and_no_other_text_does() {
+    let table = [
+        (ComparisonKind::Bytes, "bytes", Comparison::Bytes),
+        (ComparisonKind::Lines, "lines", lines(&[])),
+        (ComparisonKind::Presence, "presence", Comparison::Presence),
+    ];
+    assert_eq!(
+        ComparisonKind::ALL,
+        [
+            ComparisonKind::Bytes,
+            ComparisonKind::Lines,
+            ComparisonKind::Presence
+        ]
+    );
+    for (kind, word, comparison) in table {
+        assert_eq!(kind.word(), word);
+        assert_eq!(comparison.kind(), kind);
+        assert_eq!(comparison.kind_word(), word);
+        assert_eq!(Comparison::parse(word, &[]), Ok(comparison));
+        for other in [word.to_uppercase(), format!(" {word}"), format!("{word} ")] {
+            assert_eq!(
+                Comparison::parse(&other, &[]),
+                Err(ComparisonProblem::UnknownKind { found: other })
+            );
+        }
+    }
+}

@@ -379,3 +379,30 @@ fn each_count_admits_the_numbers_of_links_the_table_says() {
     // The count of every one is in the table, so none is left out of it.
     assert_eq!(table.len(), Cardinality::ALL.len());
 }
+
+/// The strengths of a cover have their words in one table, as a count has: each reads
+/// back from its word, and no other text does.
+#[test]
+fn every_strength_of_a_cover_reads_back_from_its_word_and_no_other_text_does() {
+    assert_eq!(word_of(&CoverSeverity::ALL), ["warn", "error"]);
+    assert_eq!(word_of(CoverSeverity::all()), ["warn", "error"]);
+    for strength in CoverSeverity::ALL {
+        assert_eq!(find_word::<CoverSeverity>(strength.word()), Some(strength));
+        assert_eq!(
+            CoverSeverity::read(&CoverDecl::Word(strength.word().to_owned())),
+            Ok(Some(strength))
+        );
+    }
+    for unknown in ["", "warning", "Warn", " warn", "error ", "ERROR", "true"] {
+        assert_eq!(find_word::<CoverSeverity>(unknown), None, "{unknown:?}");
+        assert_eq!(
+            CoverSeverity::read(&CoverDecl::Word(unknown.to_owned())),
+            Err(unknown.to_owned())
+        );
+    }
+    // `true` is no word, and is the stronger strength.
+    assert_eq!(
+        CoverSeverity::read(&CoverDecl::Truth(true)),
+        Ok(Some(CoverSeverity::Error))
+    );
+}

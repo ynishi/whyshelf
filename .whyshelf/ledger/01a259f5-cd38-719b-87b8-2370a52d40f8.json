@@ -1,0 +1,211 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:db0233ea5e815e14482cc5b0a3da839271b8063fb58ed8e63cc44c32907e90ea",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/successor_tests.rs::a_denied_replacer_named_as_a_successor_is_refused_and_nothing_more_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:46acbd4b27b21a0ffe0b6136580453c80e7e883e1ccefb02306d751065294e13",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/successor_tests.rs::a_deprecation_naming_a_successor_is_written_and_says_its_successors",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b2ffb20a55551b63a75fbcb2a9dba8b576b98d4293264f96e6f0e9d3f0379db8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/successor_tests.rs::a_deprecation_naming_no_successor_needs_none",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8dfeb70995bde22e539bf9fc70d4de7c7a3c11c9619db5fab82011c1d5945532",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/successor_tests.rs::a_refused_successor_in_a_run_writes_none_of_the_run",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:10ac32a79862b4c123e0a52c5b7b024857057bb9df4b897d3cc2e9c01734e98d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/successor_tests.rs::a_successor_that_does_not_replace_the_document_is_refused_and_nothing_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:dce3dfb90f22e100ec3092c14433b60d13ca2d598840c9f3a3499c6ecb7b4ddb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::links_of_gives_the_links_of_one_meaning",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:398b13a3b2ee9d51517995db23c2d070b73c302f978d0c897f12cb4c96f3cb83",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::replacers_are_the_valid_documents_that_replace_a_document",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:76510b51e26922910fdedf53aed425d126cf53bffb84f194193087f1bcd5caab",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/successor_tests.rs::a_denied_retired_or_deprecated_replacer_is_no_successor",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e2eae5038b594aa818ff815c37402871934f8887fed24d502c43a6d23dfe0202",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/successor_tests.rs::a_document_nothing_replaces_has_no_successor",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c5fcfd649e794ddda34a09ddb2634e6b844b367e9eba9fab093a23b3d530abb8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/successor_tests.rs::a_downstream_of_a_deprecation_whose_only_replacer_is_denied_is_broken",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3feaaf2dd73bc9b5be6d331c732c99e0858851d514f4137a2fec15c66a412987",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/successor_tests.rs::a_downstream_of_a_deprecation_with_a_successor_is_stale",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d5b1c814cfdb978b40d993abb8c47184316ca31b3850f2ca4e8a2d442768dfa8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/successor_tests.rs::a_downstream_of_a_deprecation_with_no_successor_is_broken",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c70779e7d4ef27066712fec2faa9635dc6f7b8054b9ac4acae74d89f6de8da37",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/successor_tests.rs::a_pending_replacer_is_a_successor",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d674507d3417d00ed2133efaaa0f71e6fc373a25937d66f230ebf82f6297e75b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/successor_tests.rs::an_approved_replacer_is_a_successor",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:94dcf4674deb0ac0401b5ceda54a4f8578f1873492ca35c1fd82f76d07747af0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/successor_tests.rs::every_pending_or_approved_replacer_is_counted_smallest_first",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c5578e963ff4e5cca5ae84d1d0a861cfd750e24367bce8bf55b0cff5900a18bd",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/successor_tests.rs::the_chain_of_successors_is_not_followed",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796805598582,
+  "expires": null,
+  "frame": [
+    {
+      "address": "25b7169b718ca6e43644f2c59e670afc90a9d03d",
+      "hash": "sha256:3973c62711ce992505e8435ad40c0ba88a1877e05e4bb806fd7666311527ef84",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "16"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c4ba-136c-718f-b63c-ca159f35530a"
+    }
+  ],
+  "id": "01a259f5-cd38-719b-87b8-2370a52d40f8",
+  "kind": "decision",
+  "reason": "Reviewed for #273: the change moves the keys, the spellings and the judgements of the readers and writers of core to one place each and changes no behaviour; the tests that were there and the characterization tests added before it pass with their expectations unchanged, the review read each changed test and file these approvals pin, and DEC-73 and V-83 were extended to the words of the strength of a cover and of the kind of a comparison, read from one table each with their tests",
+  "revision": "d957d2ab29561583fe4bb08b4a345f343c900d8e",
+  "seen": "sha256:0c7899d62c5ac309934fdd6a17e3c2860f1ee9a3c14afbc68949cd73cb630084",
+  "seen_address": "528d3aa2c111e4fda60b15adc6051fc5efb739dc",
+  "subject": "01a1c4ba-17ad-715e-afe9-e9a4d2a848c2",
+  "v": 1,
+  "verb": "approve"
+}

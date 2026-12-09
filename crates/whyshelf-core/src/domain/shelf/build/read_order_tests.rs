@@ -12,6 +12,7 @@ use super::*;
 use crate::domain::shelf::fixtures_tests::{
     decls, docid, entries, list, path, schema, spaces, text,
 };
+use crate::domain::shelf::schema::{FieldPresence, ScalarType};
 
 fn entry(name: &str) -> EntryName {
     EntryName::new(name).unwrap()

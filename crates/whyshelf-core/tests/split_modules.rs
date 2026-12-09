@@ -75,7 +75,7 @@ const SPLITS: &[Split] = &[
             ("decide", 1),
             ("declared", 3),
             ("key", 4),
-            ("link", 9),
+            ("link", 10),
             ("name", 6),
             ("preset", 5),
             ("scope", 1),

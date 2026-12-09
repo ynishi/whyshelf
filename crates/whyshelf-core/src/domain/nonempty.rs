@@ -6,6 +6,7 @@
 
 use std::collections::BTreeSet;
 use std::fmt;
+use std::ops::RangeInclusive;
 
 use super::error::ValueError;
 
@@ -258,6 +259,24 @@ impl<T> Count<T> {
     }
 }
 
+/// The characters that say nothing: the white space of Unicode (the `White_Space`
+/// property, the set `char::is_whitespace` reads), each once.
+///
+/// The one list of them: a text that is only these is blank ([`NonBlank`]), and an
+/// opaque value or a line prefix holds none.
+pub(crate) const WHITE_SPACE: [char; 25] = [
+    '\u{9}', '\u{a}', '\u{b}', '\u{c}', '\u{d}', ' ', '\u{85}', '\u{a0}', '\u{1680}', '\u{2000}',
+    '\u{2001}', '\u{2002}', '\u{2003}', '\u{2004}', '\u{2005}', '\u{2006}', '\u{2007}', '\u{2008}',
+    '\u{2009}', '\u{200a}', '\u{2028}', '\u{2029}', '\u{202f}', '\u{205f}', '\u{3000}',
+];
+
+/// The characters that break a line of text: the two a [`OneLine`] refuses.
+pub(crate) const LINE_BREAKS: [char; 2] = ['\n', '\r'];
+
+/// The control characters (the `Cc` category, the set `char::is_control` reads), as the
+/// two ranges that hold them.
+pub(crate) const CONTROL: [RangeInclusive<char>; 2] = ['\u{0}'..='\u{1f}', '\u{7f}'..='\u{9f}'];
+
 /// A free text that has at least one non-white-space character.
 ///
 /// Used for explanatory texts (a reason, a summary), where any wording is allowed but silence is not. The text is kept
@@ -279,7 +298,7 @@ impl NonBlank {
     /// Whether a text is empty or only white space: what [`NonBlank::new`] refuses,
     /// told without taking the text.
     pub fn is_blank(text: &str) -> bool {
-        text.trim().is_empty()
+        text.chars().all(|c| WHITE_SPACE.contains(&c))
     }
 
     /// The text.
@@ -367,7 +386,7 @@ impl OneLine {
         let text = text.into();
         if NonBlank::is_blank(&text) {
             Err(ValueError::BlankText)
-        } else if text.contains(['\n', '\r']) {
+        } else if text.contains(LINE_BREAKS) {
             Err(ValueError::LineBreak)
         } else {
             Ok(Self(text))
@@ -556,5 +575,29 @@ mod tests {
         for kept in ["a\u{85}b", "a\u{2028}b", "a\u{2029}b", "a\u{b}b", "a\u{c}b"] {
             assert!(OneLine::new(kept).is_ok(), "{kept:?}");
         }
+    }
+
+    /// The constants hold the sets the standard library reads, for every character of
+    /// Unicode: the white space and the control characters are what `char` says, and
+    /// the line breaks are the two a line of text ends at.
+    #[test]
+    fn the_constants_of_white_space_and_control_characters_are_the_sets_char_reads() {
+        for c in every_char() {
+            assert_eq!(WHITE_SPACE.contains(&c), c.is_whitespace(), "{c:?}");
+            assert_eq!(
+                CONTROL.iter().any(|range| range.contains(&c)),
+                c.is_control(),
+                "{c:?}"
+            );
+            assert_eq!(LINE_BREAKS.contains(&c), c == '\n' || c == '\r', "{c:?}");
+        }
+    }
+
+    #[test]
+    fn each_character_of_white_space_is_listed_once() {
+        let listed: BTreeSet<char> = WHITE_SPACE.into_iter().collect();
+        assert_eq!(listed.len(), WHITE_SPACE.len());
+        let white: BTreeSet<char> = every_char().filter(|c| c.is_whitespace()).collect();
+        assert_eq!(listed, white);
     }
 }

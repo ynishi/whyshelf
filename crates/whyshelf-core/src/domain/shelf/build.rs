@@ -66,7 +66,7 @@ use thiserror::Error;
 use crate::domain::error::ValueError;
 use crate::domain::id::DocId;
 use crate::domain::location::RelPath;
-use crate::domain::nonempty::{Count, NonBlank, NonEmptyVec, OneLine, TwoOrMore};
+use crate::domain::nonempty::{Count, NonBlank, NonEmptyVec, TwoOrMore};
 use crate::domain::words::{Join, Mark, listed};
 
 use super::artifact::{
@@ -79,9 +79,8 @@ use super::doc::{
 use super::drift::Interpretations;
 use super::graph::{Cycle, CycleSource, cycles_of};
 use super::schema::{
-    ArtifactLinkKind, BookName, BookSchema, Cardinality, EntryName, FieldDecl, FieldPresence,
-    FieldType, ID_ENTRY, KEY_ENTRY, KeyForm, KeyProblem, LinkKind, Membership, Propagation,
-    ScalarType, Schema, WithoutFrontMatter,
+    ArtifactLinkKind, BookName, BookSchema, Cardinality, EntryName, FieldType, ID_ENTRY, KEY_ENTRY,
+    KeyForm, KeyProblem, LinkKind, Membership, Propagation, Schema, WithoutFrontMatter,
 };
 
 mod dirs;
@@ -89,6 +88,7 @@ mod drop_names;
 mod keys;
 mod new;
 mod plan;
+mod rule;
 
 pub use dirs::{BookDirState, DirAbsent, DirFault, DirFound, NamedRange, RangeReading};
 pub use drop_names::{DropAsk, DropNames, DropProblem};
@@ -100,6 +100,7 @@ pub use new::{
     OutOfRange,
 };
 pub use plan::{LinkItem, NewPlan, NewRequest, PlanAfterTaken, PlanProblem, PlannedValue, RunName};
+use rule::{BookRules, EntryRule, ID_RULE, Omission, RuleMembership, ShelfRules, omission};
 
 /// A value of the front matter, as the adapter's YAML parser gave it: not yet
 /// checked against a field's type.
@@ -544,7 +545,8 @@ pub enum DocProblem {
     #[error("there is no `id:`")]
     IdMissing,
     /// The `id:` is written, and says nothing: no value, a blank text or an empty
-    /// list (told at [`FieldPresence::Required`]). It is written, so it is not
+    /// list (told at [`FieldPresence::Required`](super::schema::FieldPresence::Required)).
+    /// It is written, so it is not
     /// [`IdMissing`](Self::IdMissing).
     #[error("`id:` is written empty or blank")]
     IdEmpty,
@@ -618,7 +620,7 @@ pub enum DocProblem {
         field: EntryName,
     },
     /// A required field written with a value that says nothing; what counts as a
-    /// value is told at [`FieldPresence::Required`].
+    /// value is told at [`FieldPresence::Required`](super::schema::FieldPresence::Required).
     #[error("the required field `{field}` is empty or blank")]
     FieldEmpty {
         /// The field.
@@ -1158,7 +1160,7 @@ impl IdSeen {
 
     /// What the `id:` entry of a parsed front matter says.
     fn of_entry(entry: Option<&RawValue>) -> Self {
-        match read_id(Written::of(entry)) {
+        match (ID_RULE.read)(Written::of(entry)) {
             Ok(id) => Self::Read(id),
             Err(fault) => fault.seen(),
         }
@@ -1174,7 +1176,7 @@ impl IdSeen {
 /// it), and a list with no item say nothing, for a field of any type (an integer, a bool or
 /// an enum written `""` says nothing too), for a link, and for the `id:` and the
 /// `key:`. What nothing means is left to the reader of the entry: a field left out when
-/// it is optional and a problem when it is required ([`declared_field`]), a link with
+/// it is optional and a problem when it is required ([`rule::omission`]), a link with
 /// no key, an `id:` or a `key:` that is written empty.
 ///
 /// A text that says something travels as the [`NonBlank`] that proves it, so no reader
@@ -1442,10 +1444,10 @@ impl Candidate {
 
     /// The form of a file. `artifacts` are what the adapters answered for the names
     /// of the links to artifacts, read for one answer only: that a text is not a name.
-    fn read(schema: &Schema, reading: DocReading, artifacts: &ArtifactReadings) -> Self {
+    fn read(rules: &ShelfRules<'_>, reading: DocReading, artifacts: &ArtifactReadings) -> Self {
         let (origin, entries, body) = match reading {
             DocReading::Unparsed { origin, id, why } => {
-                let why = Shelf::told(schema, &origin, why);
+                let why = Shelf::told(rules.schema(), &origin, why);
                 return Self::unusable(origin, IdSeen::of_read(id), DocProblem::Unreadable(why));
             }
             DocReading::Unheld { origin, id, values } => {
@@ -1458,44 +1460,44 @@ impl Candidate {
                 body,
             } => (origin, entries, body),
         };
-        match schema.membership(&origin) {
-            Membership::In(book) => Self::read_in(book, origin, &entries, body, artifacts),
-            Membership::Outside => {
+        match rules.membership(&origin) {
+            RuleMembership::In(book) => Self::read_in(book, origin, &entries, body, artifacts),
+            RuleMembership::Outside => {
                 let id = IdSeen::of_entry(entries.get(ID_ENTRY));
                 Self::unusable(origin, id, DocProblem::OutsideBooks)
             }
         }
     }
 
-    /// The form of a file under `book`: its identity and key, its fields and the keys
-    /// written in its links, and every problem with them.
+    /// The form of a file under the book of `rules`: its identity and key, its fields and
+    /// the keys written in its links, and every problem with them.
     fn read_in(
-        book: &BookSchema,
+        rules: &BookRules<'_>,
         origin: RelPath,
         entries: &BTreeMap<String, RawValue>,
         body: String,
         found: &ArtifactReadings,
     ) -> Self {
-        let key = read_key(book, Written::of(entries.get(KEY_ENTRY)));
+        let key = (rules.key.read)(Written::of(entries.get(KEY_ENTRY)));
         let written_key = key.as_ref().ok().cloned();
-        let identity = Identity::of(read_id(Written::of(entries.get(ID_ENTRY))), key);
+        let identity = Identity::of((ID_RULE.read)(Written::of(entries.get(ID_ENTRY))), key);
         let mut problems = Vec::new();
         let Entries {
             fields,
             links: written,
             unread_links,
             artifacts,
-        } = read_entries(book, entries, found, &mut problems);
-        check_required(book, entries, &mut problems);
+        } = read_entries(rules, entries, found, &mut problems);
+        rules.read_left_out(entries, &mut problems);
         Self {
             origin,
             identity,
             written_key,
             problems,
             fields,
-            links: written_links(book, written),
+            links: written_links(rules.book, written),
             unread_links,
-            artifact_links: written_artifacts(book, artifacts),
+            artifact_links: written_artifacts(rules.book, artifacts),
             body,
         }
     }
@@ -1559,45 +1561,15 @@ fn artifact_name(text: &str) -> Result<ArtifactName, ArtifactNameProblem> {
     ArtifactName::new(text)
 }
 
-/// What a book declares under the name of an entry that is neither `id` nor `key`.
-enum Declared<'b> {
-    /// A field.
-    Field(&'b EntryName, &'b FieldDecl),
-    /// A link into a book.
-    Link(&'b EntryName, &'b LinkKind),
-    /// A link to artifacts.
-    Artifacts(&'b EntryName, &'b ArtifactLinkKind),
-}
-
-impl<'b> Declared<'b> {
-    /// What `book` declares under `name`, or none.
-    fn of(book: &'b BookSchema, name: &str) -> Option<Self> {
-        if let Some((field, decl)) = book.fields().get_key_value(name) {
-            Some(Self::Field(field, decl))
-        } else if let Some((link, kind)) = book.links().get_key_value(name) {
-            Some(Self::Link(link, kind))
-        } else {
-            book.artifact_links()
-                .get_key_value(name)
-                .map(|(link, kind)| Self::Artifacts(link, kind))
-        }
-    }
-}
-
 /// Whether a file of `book` need not hold the entry `name`: it says nothing, and the
 /// build reads it as not written without a problem. The rule of [`Shelf::form_entries`],
-/// beside the readers of an entry it follows ([`declared_field`], [`read_link`],
-/// [`check_required`]).
+/// which asks [`omission`] as the readers of an entry do.
 fn need_not_hold(book: &BookSchema, name: &str, raw: &RawValue) -> bool {
     if Written::of(Some(raw)) != Written::Nothing || name == ID_ENTRY || name == KEY_ENTRY {
         return false;
     }
-    match Declared::of(book, name) {
-        None => false,
-        Some(Declared::Field(_, decl)) => decl.presence == FieldPresence::Optional,
-        Some(Declared::Link(_, kind)) => kind.cardinality.admits(0),
-        Some(Declared::Artifacts(_, kind)) => kind.cardinality.admits(0),
-    }
+    book.entry(name)
+        .is_some_and(|(_, entry)| omission(entry) == Omission::May)
 }
 
 /// The fields of a file, the keys written in each link and the names written in each
@@ -1606,7 +1578,7 @@ fn need_not_hold(book: &BookSchema, name: &str, raw: &RawValue) -> bool {
 ///
 /// What an entry says is told once, at its head ([`Written::of`]).
 fn read_entries(
-    book: &BookSchema,
+    rules: &BookRules<'_>,
     entries: &BTreeMap<String, RawValue>,
     found: &ArtifactReadings,
     problems: &mut Vec<DocProblem>,
@@ -1619,31 +1591,30 @@ fn read_entries(
         if name == ID_ENTRY || name == KEY_ENTRY {
             continue;
         }
-        let Some(declared) = Declared::of(book, name) else {
+        let Some((declared, _, rule)) = rules.entry(name) else {
             problems.push(DocProblem::UnknownEntry {
                 name: name.clone(),
-                book: book.name().clone(),
+                book: rules.book.name().clone(),
             });
             continue;
         };
+        let declared = *declared;
         let entry = Written::of(Some(raw));
-        match declared {
-            Declared::Field(field, decl) => {
-                if let Some(value) = declared_field(field, decl, entry, problems) {
-                    fields.insert(field.clone(), value);
+        match rule {
+            EntryRule::Field(rule) => {
+                if let Some(value) = (rule.read)(entry, problems) {
+                    fields.insert(declared.clone(), value);
                 }
             }
-            Declared::Link(link, kind) => {
-                match read_link(link, kind.cardinality, entry, problems) {
-                    Some(items) => {
-                        let keys = items.said.into_iter().map(NonBlank::into_string).collect();
-                        written.insert(link.clone(), keys);
-                    }
-                    None => unread_links.push(link.clone()),
+            EntryRule::Link(rule) => match (rule.read)(entry, problems) {
+                Some(items) => {
+                    let keys = items.said.into_iter().map(NonBlank::into_string).collect();
+                    written.insert(declared.clone(), keys);
                 }
-            }
-            Declared::Artifacts(link, kind) => {
-                let Some(items) = read_link(link, kind.cardinality, entry, problems) else {
+                None => unread_links.push(declared.clone()),
+            },
+            EntryRule::Artifacts(rule, kind) => {
+                let Some(items) = (rule.read)(entry, problems) else {
                     continue;
                 };
                 let mut names = Vec::new();
@@ -1654,7 +1625,7 @@ fn read_entries(
                             .and_then(|r| r.not_a_name_why())
                         {
                             Some(why) => problems.push(DocProblem::NotAnArtifactName {
-                                link: link.clone(),
+                                link: declared.clone(),
                                 space: kind.space.clone(),
                                 written: text.as_str().to_owned(),
                                 why: why.clone(),
@@ -1662,14 +1633,14 @@ fn read_entries(
                             None => names.push(name),
                         },
                         Err(why) => problems.push(DocProblem::ArtifactNameInvalid {
-                            link: link.clone(),
+                            link: declared.clone(),
                             written: text.as_str().to_owned(),
                             why,
                         }),
                     }
                 }
                 if items.whole {
-                    artifacts.insert(link.clone(), names);
+                    artifacts.insert(declared.clone(), names);
                 }
             }
         }
@@ -1739,42 +1710,6 @@ fn read_link(
         said,
         whole: counted && !blank,
     })
-}
-
-/// What the book requires and the entries leave out: a field [`declared_field`]
-/// refuses when it is not written, and a link whose cardinality does not admit
-/// none. The problems come in this order: every
-/// [`DocProblem::FieldMissing`], in the order the declaration writes the fields,
-/// then every [`DocProblem::LinkCount`] of a link into a book, then of a link to
-/// artifacts, each in the order the declaration writes the links.
-fn check_required(
-    book: &BookSchema,
-    entries: &BTreeMap<String, RawValue>,
-    problems: &mut Vec<DocProblem>,
-) {
-    for (field, decl) in book.fields() {
-        if !entries.contains_key(field.as_str()) {
-            declared_field(field, decl, Written::Absent, problems);
-        }
-    }
-    let cardinalities = book
-        .links()
-        .iter()
-        .map(|(link, kind)| (link, kind.cardinality))
-        .chain(
-            book.artifact_links()
-                .iter()
-                .map(|(link, kind)| (link, kind.cardinality)),
-        );
-    for (link, cardinality) in cardinalities {
-        if !entries.contains_key(link.as_str()) && !cardinality.admits(0) {
-            problems.push(DocProblem::LinkCount {
-                link: link.clone(),
-                cardinality,
-                found: 0,
-            });
-        }
-    }
 }
 
 /// Every link to artifacts the book declares, with the names the file wrote in it.
@@ -1975,105 +1910,6 @@ fn link_state(index: &KeyIndex, kind: &LinkKind, written: &str) -> LinkState {
     }
 }
 
-/// Whether a field meets its declaration, given what the document wrote of it
-/// ([`Written`]): the value it holds, or `None` when it holds none. The one place that
-/// says what a declared field requires and what nothing means for it: its type and
-/// whether it is there and says something (told at [`FieldPresence::Required`]).
-///
-/// - Not written, or written with nothing in it (any type, `source: ""` of an integer
-///   included): an optional field has no value, as if it were left out, and a
-///   required one is [`DocProblem::FieldMissing`] when it is not written and
-///   [`DocProblem::FieldEmpty`] when it is.
-/// - A value is read by the declared type: a text as it was written (white space
-///   around it kept; [`Written::of`] has proved it says something), a `line` that has
-///   a line break is a [`DocProblem::NotOneLine`], a list is read item by item
-///   ([`read_items`]) and every item that says nothing is a problem of its own.
-///
-/// What is wrong goes to `problems`, and there is no value then.
-fn declared_field(
-    field: &EntryName,
-    decl: &FieldDecl,
-    written: Written<'_>,
-    problems: &mut Vec<DocProblem>,
-) -> Option<FieldValue> {
-    let mut refuse = |problem: DocProblem| {
-        problems.push(problem);
-        None
-    };
-    let ty = &decl.ty;
-    let value = match (ty, written) {
-        (_, Written::Absent) => {
-            return match decl.presence {
-                FieldPresence::Required => refuse(DocProblem::FieldMissing {
-                    field: field.clone(),
-                }),
-                FieldPresence::Optional => None,
-            };
-        }
-        (_, Written::Nothing) => {
-            return match decl.presence {
-                FieldPresence::Required => refuse(DocProblem::FieldEmpty {
-                    field: field.clone(),
-                }),
-                FieldPresence::Optional => None,
-            };
-        }
-        (FieldType::Scalar(ScalarType::Text), Written::Text(text)) => FieldValue::Text(text),
-        (FieldType::Scalar(ScalarType::Line), Written::Text(text)) => {
-            // Not blank is proved; only a line break is left for `OneLine` to refuse.
-            match OneLine::new(text.into_string()) {
-                Ok(line) => FieldValue::Line(line),
-                Err(_) => {
-                    return refuse(DocProblem::NotOneLine {
-                        field: field.clone(),
-                    });
-                }
-            }
-        }
-        (FieldType::Scalar(ScalarType::Integer), Written::Value(RawValue::Integer(n))) => {
-            FieldValue::Integer(*n)
-        }
-        (FieldType::Scalar(ScalarType::Bool), Written::Value(RawValue::Bool(b))) => {
-            FieldValue::Bool(*b)
-        }
-        (FieldType::Scalar(ScalarType::TextList), Written::Value(RawValue::List(items))) => {
-            match read_items(field, items).whole() {
-                Ok(items) => FieldValue::TextList(items),
-                Err(blank) => {
-                    blank.into_iter().for_each(|problem| {
-                        refuse(problem);
-                    });
-                    return None;
-                }
-            }
-        }
-        (FieldType::Enum(_), Written::Text(word)) => match FieldValue::read(ty, &word) {
-            Some(value) => value,
-            None => {
-                return refuse(DocProblem::FieldNotInEnum {
-                    field: field.clone(),
-                    found: word.into_string(),
-                });
-            }
-        },
-        (_, Written::Text(_)) => {
-            return refuse(DocProblem::FieldMismatch {
-                field: field.clone(),
-                expected: ty.clone(),
-                found: RawKind::Text,
-            });
-        }
-        (_, Written::Value(raw)) => {
-            return refuse(DocProblem::FieldMismatch {
-                field: field.clone(),
-                expected: ty.clone(),
-                found: raw.kind(),
-            });
-        }
-    };
-    Some(value)
-}
-
 /// The documents of a project, checked: valid ones, invalid ones with their
 /// reasons, and the cycles among the links.
 ///
@@ -2158,7 +1994,7 @@ impl Shelf {
         let mut dropped = BTreeSet::new();
         for (name, raw) in entries {
             if let (Some(book), Some(asked)) = (book, drop.listed(name))
-                && Declared::of(book, name).is_none()
+                && book.entry(name).is_none()
             {
                 dropped.insert(asked.clone());
             } else if !book.is_some_and(|book| need_not_hold(book, name, raw)) {
@@ -2202,9 +2038,10 @@ impl Shelf {
             }
         }
         let unread = keys::unread_files(&kept);
+        let rules = ShelfRules::of(schema);
         let candidates: Vec<Candidate> = kept
             .into_iter()
-            .map(|reading| Candidate::read(schema, reading, artifacts))
+            .map(|reading| Candidate::read(&rules, reading, artifacts))
             .collect();
         // Who writes each key, and who writes it in a link, are read from every
         // candidate before any is judged: an invalid file writes a key and its links
@@ -2814,6 +2651,8 @@ mod new_tests;
 mod plan_tests;
 #[cfg(test)]
 mod read_order_tests;
+#[cfg(test)]
+mod rule_tests;
 #[cfg(test)]
 mod said_tests;
 #[cfg(test)]

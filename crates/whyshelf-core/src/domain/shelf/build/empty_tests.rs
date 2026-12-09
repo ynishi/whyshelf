@@ -3,10 +3,12 @@
 //! reader of items, and the type `line` (#128).
 
 use super::*;
+use crate::domain::nonempty::OneLine;
 use crate::domain::shelf::fixtures_tests::{
     decls, docid, entries, list, path, reading, schema, shelf, sp_testing, spaces, text,
 };
 use crate::domain::shelf::schema::FieldTypeDecl;
+use crate::domain::shelf::schema::{FieldPresence, ScalarType};
 
 fn problems_of(shelf: &Shelf, n: u128) -> Vec<DocProblem> {
     match shelf.state_of(docid(n)) {

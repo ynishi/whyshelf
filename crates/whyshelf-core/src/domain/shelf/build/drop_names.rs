@@ -17,7 +17,7 @@
 //! # The rule
 //!
 //! - **A name is dropped from a file only where its book does not declare it.** The
-//!   test is the one the build reads an entry by (`Declared::of`, private): the name
+//!   test is the one the build reads an entry by (`BookSchema::entry`, visible only inside `shelf`): the name
 //!   is none of the book's fields, links and links to artifacts, so the build tells the
 //!   entry as a [`DocProblem::UnknownEntry`](super::DocProblem::UnknownEntry). Such an entry is dropped whatever kind of entry the
 //!   name was, and whatever it holds. An entry of a book that declares the name stays,
@@ -36,7 +36,6 @@ use thiserror::Error;
 
 use crate::domain::nonempty::{NonBlank, NonEmptyVec};
 
-use super::Declared;
 use crate::domain::shelf::schema::{ID_ENTRY, KEY_ENTRY, Schema};
 
 /// The names a person asked `fmt` to drop, as given and before they are checked
@@ -92,7 +91,7 @@ impl DropNames {
                 && schema
                     .books()
                     .values()
-                    .all(|book| Declared::of(book, name.as_str()).is_some())
+                    .all(|book| book.entry(name.as_str()).is_some())
             {
                 problems.push(DropProblem::DeclaredEverywhere(name.clone()));
             }

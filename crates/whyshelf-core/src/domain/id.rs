@@ -14,6 +14,30 @@ use std::str::FromStr;
 use uuid::Uuid;
 
 use super::error::ValueError;
+use super::hash::HEX_DIGITS;
+
+/// How many digits each group of a written identifier has, in order.
+const ID_GROUPS: [usize; 5] = [8, 4, 4, 4, 12];
+
+/// What sets the groups of a written identifier apart.
+const ID_SEPARATOR: char = '-';
+
+/// The version of the UUID an identifier is.
+const ID_VERSION: usize = 7;
+
+/// Whether `text` is spelled as an identifier is written: groups of lowercase
+/// hexadecimal digits of the lengths of `ID_GROUPS`, set apart by `ID_SEPARATOR`, and
+/// nothing else around them.
+fn is_written_form(text: &str) -> bool {
+    let digits = |group: &str| group.bytes().all(|b| HEX_DIGITS.contains(&b));
+    let mut groups = text.split(ID_SEPARATOR);
+    let spelled = ID_GROUPS.iter().all(|&len| {
+        groups
+            .next()
+            .is_some_and(|group| group.len() == len && digits(group))
+    });
+    spelled && groups.next().is_none()
+}
 
 /// The identifier of any entity: a UUID v7.
 ///
@@ -27,7 +51,7 @@ impl EntityId {
     /// Wrap a UUID, checking that it is version 7.
     pub fn new(uuid: Uuid) -> Result<Self, ValueError> {
         match uuid.get_version_num() {
-            7 => Ok(Self(uuid)),
+            ID_VERSION => Ok(Self(uuid)),
             version => Err(ValueError::IdNotV7 { version }),
         }
     }
@@ -58,9 +82,12 @@ impl FromStr for EntityId {
     /// A UUID has several spellings (without hyphens, in braces, as a URN, in
     /// capitals) and the parser of the `uuid` crate takes them all. An identifier
     /// has one, so that equal identifiers are equal texts.
+    ///
+    /// The text is looked at in this order: that it is a UUID at all, that it is spelled
+    /// as an identifier is written, and then its version.
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let uuid = Uuid::parse_str(s).map_err(ValueError::IdNotUuid)?;
-        if s != uuid.hyphenated().to_string() {
+        if !is_written_form(s) {
             return Err(ValueError::IdNotCanonical);
         }
         Self::new(uuid)
@@ -416,5 +443,44 @@ mod tests {
             let read = other.parse::<EntityId>();
             assert_eq!(read.map(|id| id.to_string()), Ok(other), "{variant}");
         }
+    }
+
+    /// The constants of the spelling say what `Display` writes: the groups, the digits and
+    /// the place of the version.
+    #[test]
+    fn the_spelling_of_an_identifier_is_what_display_writes() {
+        for n in [1, 42, 0xabc, 0xabcd_ef01_2345] {
+            let text = eid(n).to_string();
+            assert!(is_written_form(&text), "{text}");
+            let groups: Vec<usize> = text.split(ID_SEPARATOR).map(str::len).collect();
+            assert_eq!(groups, ID_GROUPS, "{text}");
+            let third = text.split(ID_SEPARATOR).nth(2).unwrap();
+            let version = third.chars().next().and_then(|c| c.to_digit(16));
+            assert_eq!(version, Some(ID_VERSION as u32));
+        }
+    }
+
+    #[test]
+    fn a_text_is_in_the_written_form_only_when_every_group_is_lowercase_hex_of_its_length() {
+        let text = eid(0xabc).to_string();
+        let hyphenless = text.replace('-', "");
+        for other in [
+            String::new(),
+            "-".to_owned(),
+            hyphenless.clone(),
+            text.to_uppercase(),
+            format!("{{{text}}}"),
+            format!("urn:uuid:{text}"),
+            format!("{text}-"),
+            format!("{text}0"),
+            format!("0{text}"),
+            format!("{}-{}", &hyphenless[..9], &hyphenless[9..]),
+            text.replacen('0', "g", 1),
+            text.replacen('0', "é", 1),
+            text.replacen('-', "_", 1),
+        ] {
+            assert!(!is_written_form(&other), "{other:?}");
+        }
+        assert!(is_written_form(&text));
     }
 }

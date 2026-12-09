@@ -7,7 +7,9 @@ use crate::domain::shelf::fixtures_tests::{
     spaces, text, unreadable_at,
 };
 use crate::domain::shelf::graph::CycleId;
-use crate::domain::shelf::schema::{Cardinality, FieldEntryDecl, FieldTypeDecl, FieldWord};
+use crate::domain::shelf::schema::{
+    Cardinality, FieldEntryDecl, FieldPresence, FieldTypeDecl, FieldWord, ScalarType,
+};
 
 fn problems_of(shelf: &Shelf, n: u128) -> Vec<DocProblem> {
     match shelf.state_of(docid(n)) {

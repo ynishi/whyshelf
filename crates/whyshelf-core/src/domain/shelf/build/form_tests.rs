@@ -6,6 +6,7 @@ use super::*;
 use crate::domain::shelf::fixtures_tests::{
     decls, docid, entries, list, path, schema, spaces, text,
 };
+use crate::domain::shelf::schema::FieldPresence;
 
 fn book(name: &str) -> BookName {
     BookName::new(name).unwrap()
