@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-10
+
 ### Added
 
 - The sections of a Markdown file as artifacts (#315): the space `md-section`

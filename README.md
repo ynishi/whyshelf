@@ -134,9 +134,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # Build the docs here first if a book pins `rust-item`.
-      - uses: ynishi/whyshelf@v0.4.0
+      - uses: ynishi/whyshelf@v0.5.0
         with:
-          version: 0.4.0
+          version: 0.5.0
 ```
 
 Anywhere else, run it by hand; `jq -r .text` prints the answer in words:
