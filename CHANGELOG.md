@@ -49,6 +49,11 @@ and this project adheres to
   `site/.vale-version`, now removed, to `mise.toml`, and the composite action
   `site-tools` is gone (#340). Since Hugo 0.170 there is no extended build, so
   the site asks for plain Hugo.
+- This repository's books: every finding, requirement and decision says what it
+  is about with `about`, in words of the vocabulary `topics`, which gains
+  `change`, `key`, `template` and `writing`; `about` is now required on those
+  three books. The edits were declared with `judge same`, so no approval went
+  stale (#343).
 
 ## [0.5.0] - 2026-12-10
 
