@@ -1,0 +1,91 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "0e38c90aee75d99e2f764961f3658e86a66b3f33",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6bfde5f4d6349ed8fec70a363caa5c42d1712505756e127b0226c6aa998f6924",
+      "link": "tests",
+      "name": ".github/workflows/release-plz.yml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "0bdc6ae23b3aa0785754f23a1347b8b694067434",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6b96bf82761074c46d392a87f50a2595c2d6d665891ab114760e77eeb3219278",
+      "link": "tests",
+      "name": ".github/workflows/release.yml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "0f61b40a1f345a50e822a270c31eaf874c0296e5",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5a1111b8a2efebb53ba6d7bc875ac3d13cd028bab58361d1a940f9dac0a525a1",
+      "link": "tests",
+      "name": "dist-workspace.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "4a464b9170d3fe4b0a63d79e4d06859eda1164d1",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:526b6d6f70c460dafbc4450be3e3cf4e52224810373903abf4ba0460adb81eb5",
+      "link": "tests",
+      "name": "release-plz.toml",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796863516984,
+  "expires": null,
+  "frame": [
+    {
+      "address": "6d898488b58e78d86c4cec36153919dbdaefdbb7",
+      "hash": "sha256:ad75b0b4fa4ff1e26348b8145a02bd6f3261aa0f201d175c202a7eb781acfb92",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "143"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24f0e-5dd5-7710-ad12-b4feef6bfc37"
+    }
+  ],
+  "id": "01a25d69-7eaf-7027-9ee5-5da1f01933da",
+  "kind": "decision",
+  "reason": "Reviewed for the v0.5.0 release: dist-workspace.toml names the runner macos-15 for aarch64-apple-darwin, as GitHub no longer runs macos-14, the image dist picked; the targets, installers and the workflow generated from it are as they were, so what each document says of the binaries of a release is still true",
+  "revision": "53aa0490f884c65e59b4e9eeb496388c59bf5893",
+  "seen": "sha256:f5b1d9c986e9edede2ec15480c8c589f964be067dd8a6df5023c88d2e9949da5",
+  "seen_address": "a1c6f3e62e5d465082e777708a1c22a96f30066a",
+  "subject": "01a24f0e-5dd5-7710-ad12-b4ff8fc71809",
+  "v": 1,
+  "verb": "approve"
+}
