@@ -1,0 +1,107 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::schema::Cardinality",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::schema::FieldType",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::schema::KeyPattern",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::schema::Schema::validate",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::schema::SchemaProblem",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796886865712,
+  "expires": null,
+  "frame": [
+    {
+      "address": "a174d7bb687f87965de365b49240d343368349b2",
+      "hash": "sha256:e5215bb3745ef02a80711bbdbaaa3998a3bfdacd680180831d4add57c39fff78",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "1"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1c332-36e2-72bb-8529-f374820e1565"
+    },
+    {
+      "address": "bafd882145ce9b6f290f1d015fc456219aeb97f4",
+      "hash": "sha256:e49f328339a8d34ff09ed3d6d17b93e33bb1295adf54330c34af8ecd37755c4f",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "6"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1c332-3a30-7619-bd64-354d96dbcf90"
+    }
+  ],
+  "id": "01a25ecd-dcb4-7541-b4fb-24f1d18aa21b",
+  "kind": "decision",
+  "reason": "Reviewed for #322 by a blind review from the issue and the branch (status, stale, check, get, trace and diff of the documents that name #322 and of the approved ones the change touches), after a design review and a code review; its two findings were fixed (the answer of vocabulary carries health; an enum's word written twice is kept once as every release read it, and only a vocabulary refuses one). The new documents state what the code does: a vocabulary is declared once for the shelf by name, a tag field takes words of it through the one reading of a text as a value, check, status and vocabulary read them, and the tests named exercise each rule. The approvals made stale hold again: their files and decisions changed to read the new field type (FieldType::reading, read_value, read_item, read_tag, holds), the declaration gained vocabulary (its schema regenerated), map lists the vocabularies, the shape tests and the split-module lists name the new items, and every test they name was run green by just rust-check; the texts of DEC-11, DEC-47, DEC-70 and V-7 were edited to say what the code now does",
+  "revision": "8d46fa4ed627172d96bd4ac2bc693de790667814",
+  "seen": "sha256:0ba55c8c5b666cd225220e512f027341ae4b83bb544af45af59688aef6a13ed3",
+  "seen_address": "48cc8b598df435f9989f6e883cafa0af8c8fc117",
+  "subject": "01a1c4ba-11d9-7657-8910-6240e23765d9",
+  "v": 1,
+  "verb": "approve"
+}

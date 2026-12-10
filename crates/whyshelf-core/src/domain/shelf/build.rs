@@ -75,13 +75,14 @@ use super::artifact::{
 };
 use super::doc::{
     ArtifactLink, Doc, DocDraft, DocHash, DocKey, FieldValue, Link, LinkState, ResolvedLink,
-    UnresolvedLink, UnresolvedWhy,
+    UnresolvedLink, UnresolvedWhy, WordMiss,
 };
 use super::drift::Interpretations;
 use super::graph::{Cycle, CycleSource, cycles_of};
 use super::schema::{
-    ArtifactLinkKind, BookName, BookSchema, Cardinality, EntryName, FieldType, ID_ENTRY, KEY_ENTRY,
-    KeyForm, KeyProblem, LinkKind, Membership, Propagation, Schema, WithoutFrontMatter,
+    ArtifactLinkKind, BookName, BookSchema, Cardinality, EntryName, FieldType, FieldWord, ID_ENTRY,
+    KEY_ENTRY, KeyForm, KeyProblem, LinkKind, Membership, Propagation, Schema, VocabularyName,
+    WithoutFrontMatter,
 };
 
 mod dirs;
@@ -669,13 +670,41 @@ pub enum DocProblem {
         /// What was written.
         found: RawKind,
     },
-    /// An enum field with a word the book does not list.
-    #[error("`{found}` is not a word of the field `{field}`")]
+    /// An enum field with a word the book does not list, or a text that is no word.
+    /// The sentence says why only for a text that is no word.
+    #[error("`{found}` is not a word of the field `{field}`{}", .why.because())]
     FieldNotInEnum {
         /// The field.
         field: EntryName,
         /// The word written.
         found: String,
+        /// Whether it is no word at all, or a word the enum does not hold.
+        why: WordMiss,
+    },
+    /// A field of tags with a word its vocabulary does not hold, or a text that is no
+    /// word. The sentence says why only for a text that is no word.
+    #[error(
+        "`{found}` is not a word of the vocabulary `{vocabulary}` of the field `{field}`{}",
+        .why.because()
+    )]
+    TagNotInVocabulary {
+        /// The field.
+        field: EntryName,
+        /// The vocabulary the field names.
+        vocabulary: VocabularyName,
+        /// The word written.
+        found: String,
+        /// Whether it is no word at all, or a word the vocabulary does not hold.
+        why: WordMiss,
+    },
+    /// A field of tags that writes a word more than once. Told once for each word,
+    /// however many times it is written.
+    #[error("the field `{field}` has the word `{word}` more than once")]
+    TagRepeated {
+        /// The field.
+        field: EntryName,
+        /// The word.
+        word: FieldWord,
     },
     /// A link that is not a list of texts.
     #[error("the link `{link}` is {found}, not a list of keys")]
@@ -2670,6 +2699,8 @@ mod rule_tests;
 mod said_tests;
 #[cfg(test)]
 mod shape_tests;
+#[cfg(test)]
+mod tags_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

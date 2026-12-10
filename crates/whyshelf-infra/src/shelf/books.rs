@@ -15,6 +15,14 @@
 //! type = { enum = ["low", "high"] } # or "text", "line", "integer", "bool", "list"
 //! required = true                  # default false; a blank text or an empty list counts as none
 //!
+//! [[book.field]]
+//! name = "about"
+//! type = { tags = "topics" }       # a set of words of the vocabulary `topics`, below
+//!
+//! [[vocabulary]]                   # optional: words declared once, for every book
+//! name = "topics"
+//! words = ["gate", "ledger"]       # each once, in the grammar of the words of an enum
+//!
 //! [[book]]
 //! name = "spec"
 //! dir = "docs/specs"
@@ -97,7 +105,7 @@
 //!
 //! The words of `type`, `count` and `means` are kept as written, and the domain
 //! reads them: those of `type` are the words of
-//! [`ScalarType`] (an enum is
+//! [`ScalarType`] (an enum and a set of tags are
 //! written as a table, as above), those of `count` the words of
 //! [`Cardinality`] (a link that
 //! writes none has
@@ -132,8 +140,12 @@
 //! not there) is
 //! [`Schema::declared`](whyshelf_core::domain::shelf::schema::Schema::declared)'s
 //! work, which [`expand`](whyshelf_core::domain::shelf::schema::expand)s the presets
-//! first. Fields, links and presets stay lists, so a name written twice reaches the
-//! domain twice and is reported there.
+//! first. Fields, links, presets and vocabularies stay lists, and so do the words of
+//! an enum and of a vocabulary, so a name written twice reaches the domain twice and
+//! is reported there, and so does a word of a vocabulary; a word of an enum written
+//! twice is kept once there, as every release read it. The schema of the declaration
+//! says `uniqueItems` of the words of a vocabulary only, since an enum that lists a
+//! word twice is read.
 
 mod read;
 #[cfg(test)]
@@ -155,7 +167,7 @@ use whyshelf_core::domain::shelf::schema::{
     ARTIFACT_TARGET, ArtifactPropagation, BookRuleDecl, BookSchemaDecl, Cardinality, CoverDecl,
     CoverSeverity, DecideDecl, DecideKind, DefaultsDecl, FieldEntryDecl, FieldPresence,
     FieldTypeDecl, GroupDecl, KeyPatternDecl, KeyWord, LinkTargetDecl, MemberDecl, PartsDecl,
-    PresetDecl, Propagation, RuleDecl, RuleTime, ScalarType, ScopeDecl, ShelfDecl,
+    PresetDecl, Propagation, RuleDecl, RuleTime, ScalarType, ScopeDecl, ShelfDecl, VocabularyDecl,
     WithoutFrontMatter, Words, WrittenBookDecl, WrittenLinkDecl, WrittenPresetValues,
 };
 
@@ -244,8 +256,8 @@ impl BooksToml {
     }
 }
 
-/// The declaration a TOML text holds: its books, presets, defaults and who may
-/// decide, as written.
+/// The declaration a TOML text holds: its books, vocabularies, presets, defaults and
+/// who may decide, as written.
 pub fn parse(text: &str) -> Result<ShelfDecl, toml::de::Error> {
     let file: FileDto = toml::from_str(text)?;
     let mut rules = Vec::new();
@@ -261,6 +273,11 @@ pub fn parse(text: &str) -> Result<ShelfDecl, toml::de::Error> {
     }
     Ok(ShelfDecl {
         books,
+        vocabularies: file
+            .vocabulary
+            .into_iter()
+            .map(VocabularyDto::into_decl)
+            .collect(),
         presets: file.preset.into_iter().map(PresetDto::into_decl).collect(),
         defaults: DefaultsDecl {
             artifact: file.defaults.and_then(|d| d.artifact),
@@ -273,8 +290,9 @@ pub fn parse(text: &str) -> Result<ShelfDecl, toml::de::Error> {
     })
 }
 
-/// The shape of `.whyshelf/books.toml`: the books of a project, the presets it
-/// defines, its defaults, the groups of actors and who may decide.
+/// The shape of `.whyshelf/books.toml`: the books of a project, the vocabularies a
+/// field of tags names, the presets it defines, its defaults, the groups of actors and
+/// who may decide.
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(rename = "Declaration")]
@@ -282,6 +300,10 @@ struct FileDto {
     /// A `[[book]]`: a set of documents of one kind, in one directory.
     #[serde(default)]
     book: Vec<BookDto>,
+    /// A `[[vocabulary]]`: the words a field of tags may hold, declared once for every
+    /// book, under a name the field names.
+    #[serde(default)]
+    vocabulary: Vec<VocabularyDto>,
     /// A `[[preset]]`: the values of a link to artifacts, under a name.
     #[serde(default)]
     preset: Vec<PresetDto>,
@@ -646,7 +668,8 @@ struct PrefixDto {
 struct FieldDto {
     /// The name of the entry.
     name: String,
-    /// The kind of the value: a word, or a table `{ enum = [...] }`.
+    /// The kind of the value: a word, or a table `{ enum = [...] }` or
+    /// `{ tags = "<vocabulary>" }`.
     #[serde(rename = "type")]
     ty: TypeDto,
     /// Whether the entry must be written; a blank text or an empty list counts as
@@ -664,6 +687,8 @@ enum TypeDto {
     Word(#[schemars(schema_with = "words::<ScalarType>")] String),
     /// One of the words listed.
     Enum(EnumDto),
+    /// A set of words of a vocabulary.
+    Tags(TagsDto),
 }
 
 /// The words an entry may hold.
@@ -674,6 +699,36 @@ struct EnumDto {
     /// The words.
     #[serde(rename = "enum")]
     words: Vec<String>,
+}
+
+/// The vocabulary an entry takes its words from.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(rename = "FieldTags")]
+struct TagsDto {
+    /// The name of a `[[vocabulary]]`.
+    tags: String,
+}
+
+/// A set of words, declared once under a name, that a field of tags may hold.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(rename = "Vocabulary")]
+struct VocabularyDto {
+    /// The name a field names it by.
+    name: String,
+    /// The words, each once.
+    #[schemars(extend("uniqueItems" = true))]
+    words: Vec<String>,
+}
+
+impl VocabularyDto {
+    fn into_decl(self) -> VocabularyDecl {
+        VocabularyDecl {
+            name: self.name,
+            words: self.words,
+        }
+    }
 }
 
 /// An entry of the front matter that points to documents of a book or to artifacts.
@@ -847,6 +902,7 @@ impl BookDto {
                     ty: match f.ty {
                         TypeDto::Word(word) => FieldTypeDecl::Word(word),
                         TypeDto::Enum(EnumDto { words }) => FieldTypeDecl::Enum(words),
+                        TypeDto::Tags(TagsDto { tags }) => FieldTypeDecl::Tags(tags),
                     },
                     presence: if f.required {
                         FieldPresence::Required

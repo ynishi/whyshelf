@@ -1,5 +1,5 @@
-//! The use cases that only read: `check`, `map`, `status`, `get`, `trace`, `reach`,
-//! `impact`, `stale`, `units`, `stats`.
+//! The use cases that only read: `check`, `map`, `vocabulary`, `status`, `get`, `trace`,
+//! `reach`, `impact`, `stale`, `units`, `stats`.
 //!
 //! Each builds the schema, the shelf and the ledger ([`load`](super::load)) and asks
 //! the entries of the domain; none writes, and the type they are generic over
@@ -9,6 +9,7 @@
 //! |---|---|
 //! | `books_check` | first the map of who commits under which name, read by its port, whether it can be used told by [`CommitsFile::state`], and whether the ledger is read through a link while the map is there; then [`Schema::declared`] (the declaration expanded, then checked), then [`Shelf::tally_by_book`] and [`assess`] for the faults around the documents and the approvals that await other names, and [`Ledger::same_meaning_short`]; and [`SharingCheck::of`] of what the version control leaves out of [`SharedPart::GATE`]; the reading of the covering links is [`cover_reading`](super::load::cover_reading)'s, the one `judge withdraw --surplus` reads too, and what can settle each gap, exemption and name with nothing there is [`subjects`](crate::domain::shelf::notice::subjects) then [`settle_notice`](crate::domain::shelf::settle::settle_notice) |
 //! | `map` | [`Schema::declared`], then [`ShelfMap::of`]; nothing else is read |
+//! | `vocabulary` | [`load`](super::load), then [`VocabularyAsk::select`] of the shelf, which counts the use of each word with [`VocabularyUse::of`]; [`assess`] only for the health |
 //! | `status` | [`assess`]: every identity's [`Standing`], with [`Ledger::status_of`] beside it; with a filter ([`status_filtered`](ShelfApp::status_filtered)), [`StatusFilter::new`] against the declaration and [`StatusFilter::admits`] per identity |
 //! | `get` | [`resolve`] for the reference, then the same as `status` for the one document, and [`Assessment::roots_of`] |
 //! | `book_links` | [`Shelf::book_of`] of each valid document, and [`Doc::links_named`] of those of the book (the artifacts alone), and [`Shelf::invalid_files_in`] |
@@ -21,6 +22,8 @@
 //!
 //! [`Schema::declared`]: crate::domain::shelf::schema::Schema::declared
 //! [`ShelfMap::of`]: crate::domain::shelf::map::ShelfMap::of
+//! [`VocabularyAsk::select`]: crate::domain::shelf::vocabulary_use::VocabularyAsk::select
+//! [`VocabularyUse::of`]: crate::domain::shelf::vocabulary_use::VocabularyUse::of
 //! [`Shelf::tally_by_book`]: crate::domain::shelf::build::Shelf::tally_by_book
 //! [`Shelf::book_of`]: crate::domain::shelf::build::Shelf::book_of
 //! [`Shelf::invalid_files_in`]: crate::domain::shelf::build::Shelf::invalid_files_in
@@ -67,6 +70,7 @@ use crate::domain::shelf::stats;
 use crate::domain::shelf::store::Noticed;
 use crate::domain::shelf::trace::{LinkEnd, trace};
 use crate::domain::shelf::units::{self, UnitsOf};
+use crate::domain::shelf::vocabulary_use::VocabularyAsk;
 use crate::domain::shelf::within::End;
 
 use super::ShelfApp;
@@ -84,6 +88,7 @@ use super::report::{
     GetReport, ImpactReport, MapReport, MovedAway, ReachReport, ReachedArtifact, ReachedDoc,
     RepeatedExemption, SettledOrigin, StaleEntry, StaleReport, StatsReport, StatusReport,
     TraceReport, Uncovered, UnitsReport, Unknown, UnneededExemption, UpstreamEdge, UpstreamEnd,
+    VocabularyReport,
 };
 use super::state::Side;
 
@@ -630,6 +635,38 @@ impl<P: ShelfRead> ShelfApp<P> {
         Ok(BookLinksReport {
             docs,
             not_valid,
+            notice,
+        })
+    }
+
+    /// How many valid documents hold each word of each vocabulary the declaration has
+    /// ([`VocabularyAsk::select`], which counts it: [`VocabularyUse`]).
+    ///
+    /// A name asked that no vocabulary has is [`ShelfError::UnknownVocabulary`], never
+    /// an empty answer; a declaration that is not sound is [`ShelfError::Schema`]. With
+    /// no name asked, every vocabulary is listed, and a declaration that has none lists
+    /// none. A file that is no valid document holds no word and is not counted; the
+    /// `health` beside the counts tells it, as it does in every answer that reads the
+    /// documents.
+    ///
+    /// [`VocabularyUse`]: crate::domain::shelf::vocabulary_use::VocabularyUse
+    pub async fn vocabulary(&self, ask: &VocabularyAsk) -> Result<VocabularyReport, ShelfError> {
+        let Noticed {
+            answer: loaded,
+            notice,
+        } = load(&self.ports).await?;
+        let vocabularies = ask
+            .select(&loaded.shelf)
+            .map_err(|name| ShelfError::UnknownVocabulary { name })?;
+        let assessment = loaded.assess(&Listings::NotAsked);
+        let view = View {
+            loaded: &loaded,
+            assessment: &assessment,
+        };
+        Ok(VocabularyReport {
+            vocabularies,
+            names: loaded.names(),
+            health: view.health(),
             notice,
         })
     }

@@ -53,6 +53,7 @@ use crate::domain::shelf::stats::Stats;
 use crate::domain::shelf::store::StoreNotice;
 use crate::domain::shelf::units::Units;
 use crate::domain::shelf::untold::UntoldName;
+use crate::domain::shelf::vocabulary_use::VocabularyUse;
 use crate::domain::shelf::within::Within;
 
 use super::ports::UnreadableRecord;
@@ -876,6 +877,23 @@ pub struct BookLinks {
     /// names, in the order written, as [`Doc::links_named`] reads them: by their space
     /// and name. A link it names no artifact in is not there.
     pub links: BTreeMap<EntryName, Vec<ArtifactKey>>,
+}
+
+/// The result of `vocabulary`: each vocabulary asked for, with how many documents hold
+/// each of its words.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VocabularyReport {
+    /// The vocabularies, in the order the declaration writes them
+    /// ([`VocabularyUse::of`]); none when the declaration has none.
+    pub vocabularies: Vec<VocabularyUse>,
+    /// The keys of the valid documents, for the documents `health` names.
+    pub names: Names,
+    /// What is wrong around the documents, of the whole project: a file that is no
+    /// valid document holds no word, and is told here, not in `vocabularies`.
+    pub health: Health,
+    /// What the run tells beside the answer ([`StoreNotice`]): not a fault, and not in
+    /// `health`.
+    pub notice: StoreNotice,
 }
 
 /// What a link of a document, followed upstream, comes to.

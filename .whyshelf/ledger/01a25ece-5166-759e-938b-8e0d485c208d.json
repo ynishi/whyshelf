@@ -1,0 +1,192 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:2d3e4d90fffd1a4c6510d733bf49f18034385209531c66c30ef70796b50e3f32",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/quorum_tests.rs::a_fresh_approval_short_of_names_is_shown_awaiting_and_a_degraded_one_keeps_its_level",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5729364c523be583e8614b371231568a4ef7a7833320f97e7de6657aea2f09f6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/quorum_tests.rs::an_upstream_short_of_names_stales_and_holds_back_what_stands_on_it_even_expired",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:901122cc4919289c4431ced2cf911fcf130c20e4bc7dabf728935d655f55e310",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/quorum_tests.rs::a_name_that_declared_an_artifact_edit_under_its_old_name_adds_nothing_under_the_new",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e113e677a18305be1aa53926db4d13e706b1b5441737744228357329cd47421f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/quorum_tests.rs::a_name_that_declared_an_edge_adds_nothing_by_declaring_it_again",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d4a2edb3b0cfc9d5526792eb10a9b5e7589e687b27bbdbf7017fd13c09409dfd",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/quorum_tests.rs::a_reader_whose_own_latest_reading_lapsed_counts_no_more_whoever_approved_last",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:26986457f3b8bb8463ae0136652c257775708836951a4a1054f000820a20b678",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/quorum_tests.rs::an_approval_is_short_until_another_name_approves_the_same_content",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:88585c6740b034065915898991749100e34d8fa0b415d8710203a0100ac1ad6b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/quorum_tests.rs::an_approval_no_rule_reads_needs_one_name_lapsed_or_not",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bd09d88d3fba7150539344d28ab7306d1e039a1ca86d067a2d3bed2b4e6d249e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/quorum_tests.rs::an_artifact_edge_is_counted_over_every_name_of_the_pins_way_as_freshness_reads_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:807893ec7c26c381ff339e4746ae58eb9a5973b7634f57342e5e61a5260f0c1b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/quorum_tests.rs::an_edge_needs_the_least_its_declarations_need_so_a_declaration_added_takes_nothing_back",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9db22c56b0998623c5615b44755ff289fb5c4890482de50393e473ee91cb96ac",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/quorum_tests.rs::an_edge_no_pin_that_stale_reads_now_meets_is_not_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b5d2eb6dc47058591ea40895b5fdd74bc22b870aa1c3d36037ca2fe797ef5ec6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/quorum_tests.rs::an_edit_is_joined_once_as_many_names_declare_it_as_its_rule_asks_for",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7fd31071a3d8ab4bf877cdd9d58e444842238d3b2ef8b76a5444f7e98ae5e1c8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/quorum_tests.rs::the_names_are_counted_per_edge_not_per_way",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1e3d74af72da465d04be2dab98f597fb0419a6b1b2ff7e2e6bd5dbaafd5ee3e8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::an_upstream_that_awaits_is_approved_by_another_name_and_not_by_stale",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "3e56e2a55a330264f0111eb4d63b52b636a2d385",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:ea2be1d8135bed2d6e74bd007abf4de9a257a82a8bced930e178cac59815ba29",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/books.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796886865712,
+  "expires": null,
+  "frame": [
+    {
+      "address": "1fee4494b324b790563306a7337bda79c4e34e8b",
+      "hash": "sha256:960bd0b9091653ef170864b44f6c10f8472eb053f89a46182e4e02c4addf5cbc",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "89"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f6a0-2c42-7a51-8c3e-5d2b9f1e0a74"
+    }
+  ],
+  "id": "01a25ece-5166-759e-938b-8e0d485c208d",
+  "kind": "decision",
+  "reason": "Reviewed for #322 by a blind review from the issue and the branch (status, stale, check, get, trace and diff of the documents that name #322 and of the approved ones the change touches), after a design review and a code review; its two findings were fixed (the answer of vocabulary carries health; an enum's word written twice is kept once as every release read it, and only a vocabulary refuses one). The new documents state what the code does: a vocabulary is declared once for the shelf by name, a tag field takes words of it through the one reading of a text as a value, check, status and vocabulary read them, and the tests named exercise each rule. The approvals made stale hold again: their files and decisions changed to read the new field type (FieldType::reading, read_value, read_item, read_tag, holds), the declaration gained vocabulary (its schema regenerated), map lists the vocabularies, the shape tests and the split-module lists name the new items, and every test they name was run green by just rust-check; the texts of DEC-11, DEC-47, DEC-70 and V-7 were edited to say what the code now does",
+  "revision": "8d46fa4ed627172d96bd4ac2bc693de790667814",
+  "seen": "sha256:00455c126d60569ec8d148449c9947ff3412c1e71b8b8978794d9a17ef98d0b2",
+  "seen_address": "20517ae2f5ad630e58a6c35c5acc709aef180e3c",
+  "subject": "01a1f6a0-2c42-7c3f-a8d2-4e6b1f9c2d07",
+  "v": 1,
+  "verb": "approve"
+}

@@ -12,6 +12,7 @@ use crate::domain::shelf::lookup::Reference;
 use crate::domain::shelf::schema::{BookName, CoverDecl};
 use crate::domain::shelf::snapshot::Retrieval;
 use crate::domain::shelf::store::{StoreAnswer, StoreNotice, StoreRefusal, StoreWithheld};
+use crate::domain::shelf::vocabulary_use::VocabularyAsk;
 
 use super::fake_tests::{
     FakeBefore, FakeShelf, aname, block_on, decls, file, file_space, fr, other_space, path,
@@ -96,8 +97,13 @@ type Told = fn(&ShelfApp<FakeShelf>) -> StoreNotice;
 
 #[test]
 fn every_reading_report_carries_the_notice_of_its_load() {
-    let cases: [(&str, Told); 13] = [
+    let cases: [(&str, Told); 14] = [
         ("status", |app| block_on(app.status()).unwrap().notice),
+        ("vocabulary", |app| {
+            block_on(app.vocabulary(&VocabularyAsk::default()))
+                .unwrap()
+                .notice
+        }),
         ("get", |app| block_on(app.get(&r("SP-2"))).unwrap().notice),
         ("trace", |app| {
             block_on(app.trace(&r("SP-2"))).unwrap().notice

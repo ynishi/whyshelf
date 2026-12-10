@@ -200,6 +200,12 @@ pub enum ShelfError {
         /// The book named.
         book: BookName,
     },
+    /// A vocabulary that the declaration does not have is named.
+    #[error("there is no vocabulary `{name}`")]
+    UnknownVocabulary {
+        /// The name, as typed.
+        name: String,
+    },
     /// The reference writes a key that the book's grammar refuses.
     #[error("`{reference}` is not a key of the book `{book}`")]
     NotAKeyOf {
@@ -659,6 +665,7 @@ impl ShelfError {
             | Self::NotAKeyOfAnyBook { reference } => Some(reference),
             Self::UnknownBook { reference, .. } => reference.as_ref(),
             Self::Schema(_)
+            | Self::UnknownVocabulary { .. }
             | Self::Filter(_)
             | Self::Drop(_)
             | Self::SaidTwice { .. }
@@ -713,6 +720,7 @@ impl ShelfError {
     pub fn class(&self) -> ErrorClass {
         match self {
             Self::Schema(_)
+            | Self::UnknownVocabulary { .. }
             | Self::Filter(_)
             | Self::Drop(_)
             | Self::NotFound { .. }

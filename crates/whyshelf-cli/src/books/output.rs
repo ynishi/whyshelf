@@ -189,6 +189,7 @@ pub fn schemas() -> SchemasOut {
     put("stats", schema_for!(StatsOut));
     put("moves", schema_for!(MovesOut));
     put("doctor", schema_for!(DoctorOut));
+    put("vocabulary", schema_for!(VocabularyOut));
     put("diff", schema_for!(DiffOut));
     put("judge", schema_for!(JudgedAllOut));
     put("judge approve --stale", schema_for!(ChosenApprovedOut));
@@ -349,6 +350,7 @@ mod trace;
 mod units;
 mod unlinked;
 mod untold;
+mod vocabulary;
 mod words;
 
 pub use cause::{
@@ -385,6 +387,7 @@ pub use topic::GuideTopic;
 pub use trace::{TraceOut, trace};
 pub use units::{UnitsOut, units, units_warnings};
 pub use unlinked::{UnlinkedOut, unlinked};
+pub use vocabulary::{VocabularyOut, vocabulary};
 use words::shell_word;
 pub use words::{readers, standing};
 

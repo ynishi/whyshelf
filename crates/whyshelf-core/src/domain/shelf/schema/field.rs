@@ -5,7 +5,7 @@
 use crate::domain::nonempty::NonEmptySet;
 
 use super::word::find_word;
-use super::{DeclWord, FieldWord, WordOf, Words};
+use super::{DeclWord, FieldWord, Vocabulary, WordOf, Words};
 
 /// The type of a field that is one word in a declaration: what
 /// [`FieldType::Scalar`] holds.
@@ -68,16 +68,76 @@ pub enum FieldType {
     Scalar(ScalarType),
     /// One of the words listed.
     Enum(NonEmptySet<FieldWord>),
+    /// A set of words of a vocabulary the shelf declares ([`Vocabulary`]): written
+    /// as a list of its words, each once.
+    Tags(Vocabulary),
 }
 
 impl FieldType {
-    /// The word of the type in an answer: that of its [`ScalarType`], or `enum`.
+    /// The word of the type in an answer: that of its [`ScalarType`], `enum` or
+    /// `tags`.
     pub fn word(&self) -> &'static str {
         match self {
             Self::Scalar(scalar) => scalar.word(),
             Self::Enum(_) => "enum",
+            Self::Tags(_) => "tags",
         }
     }
+
+    /// How a text is read in this type: as the whole value of the field, or as one
+    /// item of it.
+    ///
+    /// The one place a type says it. A text is the value of an integer, a bool, an
+    /// enum and a text; it is an item of a list and of a tag field. What reads a
+    /// text ([`FieldValue::read_value`](crate::domain::shelf::doc::FieldValue::read_value),
+    /// [`FieldValue::read_item`](crate::domain::shelf::doc::FieldValue::read_item)) takes the
+    /// half of the answer it reads, so a caller never holds a case that cannot
+    /// come, and none of them decides by itself whether a type is a list.
+    pub fn reading(&self) -> Reading<'_> {
+        match self {
+            Self::Scalar(ScalarType::Text) => Reading::Whole(WholeType::Text),
+            Self::Scalar(ScalarType::Line) => Reading::Whole(WholeType::Line),
+            Self::Scalar(ScalarType::Integer) => Reading::Whole(WholeType::Integer),
+            Self::Scalar(ScalarType::Bool) => Reading::Whole(WholeType::Bool),
+            Self::Scalar(ScalarType::TextList) => Reading::Items(ItemType::Text),
+            Self::Enum(words) => Reading::Whole(WholeType::Enum(words)),
+            Self::Tags(vocabulary) => Reading::Items(ItemType::Tag(vocabulary)),
+        }
+    }
+}
+
+/// How a text is read in a [`FieldType`] ([`FieldType::reading`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reading<'a> {
+    /// The text is the whole value of the field.
+    Whole(WholeType<'a>),
+    /// The text is one item of the value of the field, which is a list of them.
+    Items(ItemType<'a>),
+}
+
+/// A type whose value one text is: what [`Reading::Whole`] holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WholeType<'a> {
+    /// Free text.
+    Text,
+    /// A text of one line.
+    Line,
+    /// A whole number.
+    Integer,
+    /// A truth value.
+    Bool,
+    /// One of the words.
+    Enum(&'a NonEmptySet<FieldWord>),
+}
+
+/// A type whose value is a list, of which one text is an item: what [`Reading::Items`]
+/// holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ItemType<'a> {
+    /// An item of a list of texts: any text that says something.
+    Text,
+    /// An item of a set of tags: a word of the vocabulary.
+    Tag(&'a Vocabulary),
 }
 
 /// Whether a document must carry a field.

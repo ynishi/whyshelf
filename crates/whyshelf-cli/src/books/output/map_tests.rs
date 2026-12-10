@@ -182,8 +182,8 @@ fn the_json_holds_the_books_and_links_as_data() {
             "key": {"kind": "prefix", "prefix": "V"},
             "description": "how a decision is checked",
             "fields": [
-                {"name": "title", "type": "text", "words": [], "required": true},
-                {"name": "method", "type": "enum", "words": ["e2e", "unit"], "required": false},
+                {"name": "title", "type": "text", "words": [], "vocabulary": null, "required": true},
+                {"name": "method", "type": "enum", "words": ["e2e", "unit"], "vocabulary": null, "required": false},
             ],
         })
     );

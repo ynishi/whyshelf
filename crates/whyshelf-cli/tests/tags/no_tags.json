@@ -1,0 +1,416 @@
+{
+  "made_by": {
+    "commit": "8d46fa4",
+    "commands": [
+      "whyshelf --root . check",
+      "whyshelf --root . status",
+      "whyshelf --root . map"
+    ]
+  },
+  "answers": {
+    "check": {
+      "absent": [],
+      "artifact_cover": [],
+      "artifact_exempt": [],
+      "artifact_exemption_repeated": [],
+      "artifact_exemption_unneeded": [],
+      "artifact_uncovered": [],
+      "books": [
+        {
+          "dir": "books/finding",
+          "invalid": 0,
+          "name": "finding",
+          "skipped": 0,
+          "skipped_files": [],
+          "valid": 1
+        },
+        {
+          "dir": "books/requirement",
+          "invalid": 0,
+          "name": "requirement",
+          "skipped": 0,
+          "skipped_files": [],
+          "valid": 1
+        },
+        {
+          "dir": "books/decision",
+          "invalid": 0,
+          "name": "decision",
+          "skipped": 0,
+          "skipped_files": [],
+          "valid": 1
+        },
+        {
+          "dir": "books/verification",
+          "invalid": 0,
+          "name": "verification",
+          "skipped": 0,
+          "skipped_files": [],
+          "valid": 1
+        }
+      ],
+      "clean": true,
+      "commits_problems": [],
+      "exempt": [],
+      "exemption_repeated": [],
+      "exemption_unneeded": [],
+      "faults": [],
+      "health": {
+        "book_dirs": [],
+        "clean": true,
+        "cycles": [],
+        "invalid": [],
+        "ledger_problems": [],
+        "unreadable_records": []
+      },
+      "ignored": {
+        "faults": [],
+        "state": "not_a_repository"
+      },
+      "moved": [],
+      "schema_problems": [],
+      "uncovered": [],
+      "unknown": [],
+      "unresolved": [],
+      "version": 1
+    },
+    "status": {
+      "docs": [
+        {
+          "causes": [],
+          "decision": null,
+          "declared": "pending",
+          "doc": {
+            "id": "01a25e77-7000-7158-9ae7-8f3962029f68",
+            "key": "finding:F-1"
+          },
+          "expires": null,
+          "notices": [],
+          "presence": {
+            "file": "books/finding/F-1.md",
+            "hash": "sha256:a6d53b7b7ca1165c52c2c0547a4ba684d15f0797d1b7498a331d217beb019b85",
+            "state": "valid"
+          },
+          "standing": "pending",
+          "successors": []
+        },
+        {
+          "causes": [],
+          "decision": null,
+          "declared": "pending",
+          "doc": {
+            "id": "01a25e77-7000-7158-9ae7-8f3a6b6a26f9",
+            "key": "requirement:REQ-1"
+          },
+          "expires": null,
+          "notices": [
+            {
+              "artifact": null,
+              "book": null,
+              "declared": [],
+              "detail": "a document it informs of is pending",
+              "kind": "informs_not_fresh",
+              "link": "grounds",
+              "read_as": null,
+              "severity": null,
+              "space": null,
+              "target": {
+                "id": "01a25e77-7000-7158-9ae7-8f3962029f68",
+                "key": "finding:F-1"
+              },
+              "why": null
+            }
+          ],
+          "presence": {
+            "file": "books/requirement/REQ-1.md",
+            "hash": "sha256:6a2c4ed49a55637bf60ab6db2d4aa16625d5ce0cfc2283313786b572f645a39d",
+            "state": "valid"
+          },
+          "standing": "pending",
+          "successors": []
+        },
+        {
+          "causes": [],
+          "decision": null,
+          "declared": "pending",
+          "doc": {
+            "id": "01a25e77-7000-7158-9ae7-8f3b9c487e9d",
+            "key": "decision:DEC-1"
+          },
+          "expires": null,
+          "notices": [],
+          "presence": {
+            "file": "books/decision/DEC-1.md",
+            "hash": "sha256:ca2f4db9fe7f58e49572d2078b44084cc5bf726ac0cc05962236506aa40fcc15",
+            "state": "valid"
+          },
+          "standing": "pending",
+          "successors": []
+        },
+        {
+          "causes": [],
+          "decision": null,
+          "declared": "pending",
+          "doc": {
+            "id": "01a25e77-7000-7158-9ae7-8f3cd63b8065",
+            "key": "verification:V-1"
+          },
+          "expires": null,
+          "notices": [],
+          "presence": {
+            "file": "books/verification/V-1.md",
+            "hash": "sha256:9a225b1c9f19f0c561fe1742e136df121482deba34363d68a383a0ef139009d0",
+            "state": "valid"
+          },
+          "standing": "pending",
+          "successors": []
+        }
+      ],
+      "filters": {
+        "books": [],
+        "readers": [],
+        "standings": [],
+        "where": [],
+        "with": [],
+        "without": []
+      },
+      "health": {
+        "book_dirs": [],
+        "clean": true,
+        "cycles": [],
+        "invalid": [],
+        "ledger_problems": [],
+        "unreadable_records": []
+      },
+      "version": 1
+    },
+    "map": {
+      "books": [
+        {
+          "description": "what was seen: a fault, a report, a measure",
+          "dir": "books/finding",
+          "exclude": null,
+          "fields": [
+            {
+              "name": "title",
+              "required": true,
+              "type": "line",
+              "words": []
+            },
+            {
+              "name": "source",
+              "required": false,
+              "type": "text",
+              "words": []
+            }
+          ],
+          "include": null,
+          "key": {
+            "kind": "prefix",
+            "prefix": "F"
+          },
+          "name": "finding",
+          "without_front_matter": null
+        },
+        {
+          "description": "what is needed, and why",
+          "dir": "books/requirement",
+          "exclude": null,
+          "fields": [
+            {
+              "name": "title",
+              "required": true,
+              "type": "line",
+              "words": []
+            }
+          ],
+          "include": null,
+          "key": {
+            "kind": "prefix",
+            "prefix": "REQ"
+          },
+          "name": "requirement",
+          "without_front_matter": null
+        },
+        {
+          "description": "how it is met, and what was rejected",
+          "dir": "books/decision",
+          "exclude": null,
+          "fields": [
+            {
+              "name": "title",
+              "required": true,
+              "type": "line",
+              "words": []
+            },
+            {
+              "name": "rejected",
+              "required": false,
+              "type": "list",
+              "words": []
+            }
+          ],
+          "include": null,
+          "key": {
+            "kind": "prefix",
+            "prefix": "DEC"
+          },
+          "name": "decision",
+          "without_front_matter": null
+        },
+        {
+          "description": "how a decision is checked",
+          "dir": "books/verification",
+          "exclude": null,
+          "fields": [
+            {
+              "name": "title",
+              "required": true,
+              "type": "line",
+              "words": []
+            },
+            {
+              "name": "method",
+              "required": true,
+              "type": "enum",
+              "words": [
+                "review",
+                "test"
+              ]
+            }
+          ],
+          "include": null,
+          "key": {
+            "kind": "prefix",
+            "prefix": "V"
+          },
+          "name": "verification",
+          "without_front_matter": null
+        }
+      ],
+      "diagram": "finding       F-    what was seen: a fault, a report, a measure\nrequirement   REQ-  what is needed, and why\n├─ grounds   informs   cover(warn)  0..                         ──► finding\n└─ replaces  replaces               0..1                        ──► requirement (own book)\ndecision      DEC-  how it is met, and what was rejected\n├─ serves    depends   cover        1..                         ──► requirement\n└─ replaces  replaces               0..1                        ──► decision (own book)\nverification  V-    how a decision is checked\n├─ checks    depends   cover        1..                         ──► decision\n├─ cases     depends                0..   preset=test           ──► artifact space=rust-test  compare=bytes\n└─ tests     depends                0..   preset=file(default)  ──► artifact space=file  compare=lines ignore=\"//\"\n",
+      "links": [
+        {
+          "count": "many",
+          "cover": true,
+          "cover_severity": "warn",
+          "from": "requirement",
+          "means": "informs",
+          "name": "grounds",
+          "parts_whole": null,
+          "preset": null,
+          "preset_by_default": false,
+          "selection": null,
+          "target": {
+            "book": "finding",
+            "kind": "book"
+          }
+        },
+        {
+          "count": "optional",
+          "cover": false,
+          "cover_severity": null,
+          "from": "requirement",
+          "means": "replaces",
+          "name": "replaces",
+          "parts_whole": null,
+          "preset": null,
+          "preset_by_default": false,
+          "selection": null,
+          "target": {
+            "book": "requirement",
+            "kind": "book"
+          }
+        },
+        {
+          "count": "at-least-one",
+          "cover": true,
+          "cover_severity": "error",
+          "from": "decision",
+          "means": "depends",
+          "name": "serves",
+          "parts_whole": null,
+          "preset": null,
+          "preset_by_default": false,
+          "selection": null,
+          "target": {
+            "book": "requirement",
+            "kind": "book"
+          }
+        },
+        {
+          "count": "optional",
+          "cover": false,
+          "cover_severity": null,
+          "from": "decision",
+          "means": "replaces",
+          "name": "replaces",
+          "parts_whole": null,
+          "preset": null,
+          "preset_by_default": false,
+          "selection": null,
+          "target": {
+            "book": "decision",
+            "kind": "book"
+          }
+        },
+        {
+          "count": "at-least-one",
+          "cover": true,
+          "cover_severity": "error",
+          "from": "verification",
+          "means": "depends",
+          "name": "checks",
+          "parts_whole": null,
+          "preset": null,
+          "preset_by_default": false,
+          "selection": null,
+          "target": {
+            "book": "decision",
+            "kind": "book"
+          }
+        },
+        {
+          "count": "many",
+          "cover": false,
+          "cover_severity": null,
+          "from": "verification",
+          "means": "depends",
+          "name": "cases",
+          "parts_whole": null,
+          "preset": "test",
+          "preset_by_default": false,
+          "selection": null,
+          "target": {
+            "compare": "bytes",
+            "ignore": [],
+            "kind": "artifact",
+            "space": "rust-test"
+          }
+        },
+        {
+          "count": "many",
+          "cover": false,
+          "cover_severity": null,
+          "from": "verification",
+          "means": "depends",
+          "name": "tests",
+          "parts_whole": null,
+          "preset": "file",
+          "preset_by_default": true,
+          "selection": null,
+          "target": {
+            "compare": "lines",
+            "ignore": [
+              "//"
+            ],
+            "kind": "artifact",
+            "space": "file"
+          }
+        }
+      ],
+      "schema_problems": [],
+      "version": 1
+    }
+  }
+}

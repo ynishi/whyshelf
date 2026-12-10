@@ -17,21 +17,22 @@
 //! an entry a file need not hold.
 
 use std::borrow::Cow;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::domain::id::DocId;
 use crate::domain::location::RelPath;
-use crate::domain::nonempty::{NonBlank, OneLine};
+use crate::domain::nonempty::{NonBlank, NonEmptySet, OneLine};
 use crate::domain::shape::{Entry, Presence, Shape, Table, TextForm};
-use crate::domain::shelf::doc::{DocKey, FieldValue};
+use crate::domain::shelf::doc::{DocKey, FieldValue, ValueMiss};
 use crate::domain::shelf::schema::{
     ArtifactLinkKind, BookSchema, Cardinality, DeclaredEntry, EntryName, FieldDecl, FieldPresence,
-    FieldType, ID_ENTRY, KEY_ENTRY, ScalarType, Schema, first_taking,
+    FieldType, FieldWord, ID_ENTRY, ItemType, KEY_ENTRY, Reading, Schema, Vocabulary, WholeType,
+    first_taking,
 };
 
 use super::{
-    DocProblem, IdFault, LinkItems, RawKind, RawValue, Written, read_id, read_items, read_key,
-    read_link,
+    DocProblem, IdFault, Items, LinkItems, RawKind, RawValue, Written, read_id, read_items,
+    read_key, read_link,
 };
 
 /// Whether a file of a book may leave an entry out, or write it saying nothing: the one
@@ -126,7 +127,7 @@ pub(super) fn field_rule<'b>(
     Rule {
         read: Box::new(
             move |written: Written<'_>, problems: &mut Vec<DocProblem>| {
-                read_field(name, decl, omission, read, written, problems)
+                read_field(name, decl, omission, &read, written, problems)
             },
         ),
         shape,
@@ -260,7 +261,7 @@ fn read_field(
     field: &EntryName,
     decl: &FieldDecl,
     omission: Omission,
-    read: ReadValue,
+    read: &ReadValue<'_>,
     written: Written<'_>,
     problems: &mut Vec<DocProblem>,
 ) -> Option<FieldValue> {
@@ -304,58 +305,90 @@ enum Said<'a> {
 }
 
 /// The reader of a field's value, for one type of field: the value, or what is wrong with
-/// what was written (to `problems`, and there is no value then).
-type ReadValue = fn(&EntryName, &FieldType, Said<'_>, &mut Vec<DocProblem>) -> Option<FieldValue>;
+/// what was written (to `problems`, and there is no value then). A reader of the words of
+/// a set holds the set it was made for ([`value_rule`]).
+type ReadValue<'b> =
+    Box<dyn Fn(&EntryName, &FieldType, Said<'_>, &mut Vec<DocProblem>) -> Option<FieldValue> + 'b>;
 
 /// How one type of field takes what a file wrote: the reader of it, and what it may be.
 /// [`value_rule`] makes one for each type, and nowhere else says what a type takes.
-struct ValueRule {
+struct ValueRule<'b> {
     /// What a file may write, for a field that is written with something.
     shape: Shape,
     /// The reader of it.
-    read: ReadValue,
+    read: ReadValue<'b>,
 }
 
-/// The rule of the value of a field of type `ty`: one arm for each type, telling how it is
-/// read and what it takes in the same place.
-fn value_rule(ty: &FieldType) -> ValueRule {
-    match ty {
-        FieldType::Scalar(ScalarType::Text) => ValueRule {
+/// What a file may write for a set of words: each of them, as a text.
+fn words_shape(words: &NonEmptySet<FieldWord>) -> Shape {
+    Shape::Words(
+        words
+            .iter()
+            .map(|word| Cow::Owned(word.as_str().to_owned()))
+            .collect(),
+    )
+}
+
+/// The rule of the value of a field of type `ty`: one arm for each way the type reads a
+/// text ([`FieldType::reading`], which is the one place a type says whether a text is
+/// its value or an item of it), telling how it is read and what it takes in the same
+/// place.
+fn value_rule(ty: &FieldType) -> ValueRule<'_> {
+    match ty.reading() {
+        Reading::Whole(WholeType::Text) => ValueRule {
             shape: Shape::Text(TextForm::NonBlank),
-            read: read_text,
+            read: Box::new(read_text),
         },
-        FieldType::Scalar(ScalarType::Line) => ValueRule {
+        Reading::Whole(WholeType::Line) => ValueRule {
             shape: Shape::Text(TextForm::OneLine),
-            read: read_line,
+            read: Box::new(read_line),
         },
-        FieldType::Scalar(ScalarType::Integer) => ValueRule {
+        Reading::Whole(WholeType::Integer) => ValueRule {
             shape: Shape::Integer {
                 at_least: None,
                 at_most: None,
             },
-            read: read_integer,
+            read: Box::new(read_integer),
         },
-        FieldType::Scalar(ScalarType::Bool) => ValueRule {
+        Reading::Whole(WholeType::Bool) => ValueRule {
             shape: Shape::Bool,
-            read: read_bool,
+            read: Box::new(read_bool),
         },
-        FieldType::Scalar(ScalarType::TextList) => ValueRule {
+        Reading::Whole(whole @ WholeType::Enum(words)) => ValueRule {
+            shape: words_shape(words),
+            read: Box::new(
+                move |field: &EntryName,
+                      ty: &FieldType,
+                      said: Said<'_>,
+                      problems: &mut Vec<DocProblem>| {
+                    read_enum(field, ty, whole, said, problems)
+                },
+            ),
+        },
+        Reading::Items(ItemType::Text) => ValueRule {
             shape: Shape::List {
                 item: Box::new(Shape::Text(TextForm::NonBlank)),
                 at_least: 1,
                 at_most: None,
                 distinct: false,
             },
-            read: read_list,
+            read: Box::new(read_list),
         },
-        FieldType::Enum(words) => ValueRule {
-            shape: Shape::Words(
-                words
-                    .iter()
-                    .map(|word| Cow::Owned(word.as_str().to_owned()))
-                    .collect(),
+        Reading::Items(ItemType::Tag(vocabulary)) => ValueRule {
+            shape: Shape::List {
+                item: Box::new(words_shape(vocabulary.words())),
+                at_least: 1,
+                at_most: None,
+                distinct: true,
+            },
+            read: Box::new(
+                move |field: &EntryName,
+                      ty: &FieldType,
+                      said: Said<'_>,
+                      problems: &mut Vec<DocProblem>| {
+                    read_tags(field, ty, vocabulary, said, problems)
+                },
             ),
-            read: read_enum,
         },
     }
 }
@@ -468,26 +501,75 @@ fn read_list(
     }
 }
 
-/// A field that is an enum: a text that is one of its words.
+/// A field that is an enum: a text that is one of its words. A text that is no word at
+/// all is told so, apart from a word the enum does not hold ([`DocProblem::FieldNotInEnum`]).
 fn read_enum(
     field: &EntryName,
     ty: &FieldType,
+    whole: WholeType<'_>,
     said: Said<'_>,
     problems: &mut Vec<DocProblem>,
 ) -> Option<FieldValue> {
     match said {
-        Said::Text(word) => match FieldValue::read(ty, &word) {
-            Some(value) => Some(value),
-            None => refuse(
+        Said::Text(word) => match FieldValue::read_value(whole, &word) {
+            Ok(value) => Some(value),
+            Err(ValueMiss::NotInEnum(why)) => refuse(
                 problems,
                 DocProblem::FieldNotInEnum {
                     field: field.clone(),
                     found: word.into_string(),
+                    why,
                 },
             ),
+            Err(ValueMiss::NotOfType) => mismatch(field, ty, &Said::Text(word), problems),
         },
         other => mismatch(field, ty, &other, problems),
     }
+}
+
+/// A field of tags: a list of words of its vocabulary, each once, read item by item
+/// ([`read_items`], then [`FieldValue::read_tag`], the reading of an item of a field of
+/// tags). Every item that says nothing, every word the vocabulary does not hold (told
+/// apart from a text that is no word at all) and every word written twice (told once for
+/// each word) is a problem of its own, so one run tells all of them.
+fn read_tags(
+    field: &EntryName,
+    ty: &FieldType,
+    vocabulary: &Vocabulary,
+    said: Said<'_>,
+    problems: &mut Vec<DocProblem>,
+) -> Option<FieldValue> {
+    let texts = match said {
+        Said::Value(RawValue::List(texts)) => texts,
+        other => return mismatch(field, ty, &other, problems),
+    };
+    let Items { said, blank } = read_items(field, texts);
+    let before = problems.len();
+    problems.extend(blank);
+    let mut words = BTreeSet::new();
+    let mut repeated = BTreeSet::new();
+    for text in said {
+        match FieldValue::read_tag(vocabulary, &text) {
+            Ok(word) => {
+                if !words.insert(word.clone()) && repeated.insert(word.clone()) {
+                    problems.push(DocProblem::TagRepeated {
+                        field: field.clone(),
+                        word,
+                    });
+                }
+            }
+            Err(miss) => problems.push(DocProblem::TagNotInVocabulary {
+                field: field.clone(),
+                vocabulary: miss.vocabulary,
+                found: miss.found,
+                why: miss.why,
+            }),
+        }
+    }
+    if problems.len() > before {
+        return None;
+    }
+    NonEmptySet::from_set(words).ok().map(FieldValue::Tags)
 }
 
 /// The rules of one book, made once: its key's rule, and each entry's rule in the order of

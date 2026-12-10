@@ -11,13 +11,15 @@ use super::super::artifact::{
     SpaceStanding,
 };
 use super::link::{CoverRefusal, CoverTo, PartsLink, ReadCover, read_cover};
+use super::vocabulary::{Found, Vocabularies};
 use super::{
     ARTIFACT_TARGET, ArtifactCover, ArtifactLinkKind, ArtifactPropagation, BookDescription,
     BookDir, BookName, BookRange, BookSchema, BookSchemaDecl, BookScope, Cardinality, CompareDecl,
     CoverSeverity, Declared, DeclaredLink, EntryName, FieldDecl, FieldEntryDecl, FieldType,
     FieldTypeDecl, FieldWord, KeyPattern, KeyPatternDecl, KeyPrefix, KeyWord, LinkEntryDecl,
-    LinkKind, LinkTargetDecl, NamePlace, Origins, PresetOrigin, Propagation, SchemaProblem, WordAt,
-    offered, read_book_word, read_scope, read_word, report,
+    LinkKind, LinkTargetDecl, NamePlace, Origins, PresetOrigin, Propagation, SchemaProblem,
+    Vocabulary, VocabularyDecl, VocabularyName, WordAt, WordsAt, offered, read_book_word,
+    read_scope, read_word, report,
 };
 
 /// What [`Schema::validate`](super::Schema::validate) learns of one declaration before it can be judged
@@ -55,6 +57,7 @@ struct DraftLink {
 impl Draft {
     pub(super) fn read(
         decl: BookSchemaDecl,
+        vocabularies: &Vocabularies,
         spaces: &KnownSpaces,
         checks: &SelectionChecks,
         origins: &Origins,
@@ -67,7 +70,7 @@ impl Draft {
         let key = read_key_pattern(&label, &decl.key, problems);
         let scope = read_scope(&label, decl.scope, problems);
         let description = read_description(&label, decl.description.as_deref(), problems);
-        let fields = read_fields(&label, decl.fields, problems);
+        let fields = read_fields(&label, decl.fields, vocabularies, problems);
         let links = read_links(&label, decl.links, &fields, spaces, checks, problems);
         let presets = links
             .iter()
@@ -207,6 +210,7 @@ pub(super) fn read_key_pattern(
 fn read_fields(
     book: &str,
     entries: Vec<FieldEntryDecl>,
+    vocabularies: &Vocabularies,
     problems: &mut Vec<SchemaProblem>,
 ) -> Declared<EntryName, FieldDecl> {
     let mut fields = Declared::default();
@@ -224,7 +228,7 @@ fn read_fields(
                 continue;
             }
         };
-        let Some(ty) = read_field_type(book, &entry.name, entry.ty, problems) else {
+        let Some(ty) = read_field_type(book, &entry.name, entry.ty, vocabularies, problems) else {
             continue;
         };
         let decl = FieldDecl {
@@ -241,12 +245,15 @@ fn read_fields(
     fields
 }
 
-/// The type of a field; none when its word is no type, or it is an enum that cannot
-/// be made (the problem is reported).
+/// The type of a field; none when its word is no type, it is an enum that cannot be
+/// made, or it names a vocabulary the declaration does not have (the problem is
+/// reported, except for a vocabulary left out for a problem of its own, told where it
+/// was written).
 fn read_field_type(
     book: &str,
     field: &str,
     ty: FieldTypeDecl,
+    vocabularies: &Vocabularies,
     problems: &mut Vec<SchemaProblem>,
 ) -> Option<FieldType> {
     let words = match ty {
@@ -257,39 +264,135 @@ fn read_field_type(
             };
             return report(read_word(&word, at), problems).map(FieldType::Scalar);
         }
+        FieldTypeDecl::Tags(name) => {
+            return match vocabularies.find(&name) {
+                Found::Kept(vocabulary) => Some(FieldType::Tags(vocabulary.clone())),
+                Found::Refused => None,
+                Found::Unknown => {
+                    problems.push(SchemaProblem::UnknownVocabulary {
+                        book: book.to_owned(),
+                        field: field.to_owned(),
+                        name,
+                    });
+                    None
+                }
+            };
+        }
         FieldTypeDecl::Enum(words) => words,
     };
-    let mut set = BTreeSet::new();
+    let at = WordsAt::Enum {
+        book: book.to_owned(),
+        field: field.to_owned(),
+    };
+    read_word_set(words, &at, problems).map(FieldType::Enum)
+}
+
+/// The words of an enum or of a vocabulary: the one reading of a list of words in a
+/// declaration, for both.
+///
+/// Every word must keep the grammar of words ([`FieldWord`]), and the list must hold
+/// one. A word written twice is kept once, and what else is done is the one place of
+/// the rule, chosen by where the list was written ([`WordsAt`]):
+///
+/// - the words of an enum: nothing more. Every release has read an enum that lists a
+///   word twice as the word once, and a project that wrote one keeps being read after
+///   an upgrade (REQ-46), so the repeat is no problem of the declaration.
+/// - the words of a vocabulary: [`SchemaProblem::RepeatedWord`], told once for each
+///   word however many times it is written. A vocabulary is a form no earlier release
+///   read, so there is nothing written that it could refuse to read.
+///
+/// A word that breaks a rule is reported, and the words that do not are still read, so
+/// the problems of the list come at once. The set is given whenever it holds a word, a
+/// problem told or not: whoever reads the list tells from the problems whether to keep
+/// what it made.
+fn read_word_set(
+    words: Vec<String>,
+    at: &WordsAt,
+    problems: &mut Vec<SchemaProblem>,
+) -> Option<NonEmptySet<FieldWord>> {
     let before_words = problems.len();
+    let mut set = BTreeSet::new();
+    let mut told = BTreeSet::new();
     for word in words {
         match FieldWord::new(&word) {
             Ok(word) => {
-                set.insert(word);
+                if !set.insert(word.clone())
+                    && told.insert(word.clone())
+                    && let Some(problem) = at.repeated(word)
+                {
+                    problems.push(problem);
+                }
             }
             Err(why) => problems.push(SchemaProblem::BadName {
-                place: NamePlace::EnumWord {
-                    book: book.to_owned(),
-                    field: field.to_owned(),
-                },
+                place: at.place(),
                 text: word,
                 why,
             }),
         }
     }
     match NonEmptySet::from_set(set) {
-        Ok(set) => Some(FieldType::Enum(set)),
+        Ok(set) => Some(set),
         Err(_) => {
-            // A word that broke the grammar was reported above; an enum that listed
+            // A word that broke the grammar was reported above; a list that listed
             // nothing at all is the problem here.
             if problems.len() == before_words {
-                problems.push(SchemaProblem::EmptyEnum {
-                    book: book.to_owned(),
-                    field: field.to_owned(),
-                });
+                problems.push(at.empty());
             }
             None
         }
     }
+}
+
+/// The vocabularies of a declaration, in the order written. One that breaks a rule
+/// (a name that breaks the grammar of names, a name written twice, a list of words
+/// that [`read_word_set`] has a problem with) is reported and left out, and its name
+/// is kept as written, so that a field that names it is left out with no problem of
+/// its own.
+pub(super) fn read_vocabularies(
+    decls: Vec<VocabularyDecl>,
+    problems: &mut Vec<SchemaProblem>,
+) -> Vocabularies {
+    let mut vocabularies = Vocabularies::default();
+    // Every name read, kept or not: a name written twice is told whether or not either
+    // has a problem of its own.
+    let mut seen = BTreeSet::new();
+    for decl in decls {
+        let VocabularyDecl {
+            name: written,
+            words,
+        } = decl;
+        let before = problems.len();
+        let name = match VocabularyName::new(&written) {
+            Ok(name) => Some(name),
+            Err(why) => {
+                problems.push(SchemaProblem::BadName {
+                    place: NamePlace::Vocabulary,
+                    text: written.clone(),
+                    why,
+                });
+                None
+            }
+        };
+        let at = WordsAt::Vocabulary {
+            name: written.clone(),
+        };
+        let words = read_word_set(words, &at, problems);
+        if let Some(name) = &name
+            && !seen.insert(name.clone())
+        {
+            problems.push(SchemaProblem::DuplicateVocabulary { name: name.clone() });
+        }
+        let kept = match (name, words) {
+            (Some(name), Some(words)) if problems.len() == before => vocabularies
+                .kept
+                .insert(name.clone(), Vocabulary::new(name, words)),
+            _ => false,
+        };
+        if !kept {
+            vocabularies.refused.insert(written);
+        }
+    }
+    vocabularies
 }
 
 /// The links of a book, into books and to artifacts; one that breaks a rule is

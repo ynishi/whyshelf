@@ -247,6 +247,7 @@ fn a_link_to_artifacts_is_mapped_with_its_values_and_the_preset_it_came_from() {
                 },
             ],
         }],
+        vocabularies: Vec::new(),
         presets: Vec::new(),
         defaults: DefaultsDecl {
             artifact: Some("file".to_owned()),

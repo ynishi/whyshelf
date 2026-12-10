@@ -317,6 +317,37 @@
 //! A document's hash covers its book, its fields and its body (not its key, its
 //! place or its links), so it can be renamed or moved and stay approved.
 //!
+//! ## Tags: words of a vocabulary
+//!
+//! A *vocabulary* is a list of words the declaration names, for the whole shelf; a
+//! field of the type `tags` holds some of them, so that the documents of every book
+//! spell a subject the same way. A word is written as the name of a book is (1 to 64
+//! characters of `a-z 0-9 - _`), as the words of an enum are. A word of a vocabulary
+//! written twice, a vocabulary with no word, two vocabularies of one name and a field
+//! that names a vocabulary the declaration does not have are problems of the
+//! declaration, listed by `check` as the others are. (A word of an enum written twice
+//! is no problem: it is kept once, as every release has read it.)
+//!
+//! ```text
+//!   [[vocabulary]]
+//!   name = "topics"
+//!   words = ["gate", "ledger", "release"]
+//!
+//!   [[book.field]]
+//!   name = "about"
+//!   type = { tags = "topics" }
+//! ```
+//!
+//! A document writes the words as a list in its front matter (`about: ["gate",
+//! "ledger"]`), and `new` takes `about=gate,ledger` as it takes any list. A word
+//! that is no word, one the vocabulary does not have and one written twice are
+//! problems of the document, each told with the field and the vocabulary;
+//! `required = true` asks for at least one. The order written does not matter: a
+//! document's hash holds its words sorted. `status --where about=gate` lists the
+//! documents that hold the word, `get` answers the words as an array, `map` lists
+//! each vocabulary with its words, and `vocabulary` answers each word with how many
+//! valid documents hold it.
+//!
 //! ## A book in an existing directory
 //!
 //! A file that another tool reads (a spec, say) is not made a book: a link to
@@ -1437,7 +1468,8 @@
 //!                             are gaps; it fails nothing (`check` is the gate), and exits 1,
 //!                             as `map`, only when the declaration cannot be used
 //!   map                       what the declaration says: every book and every link, in its order,
-//!                             and a drawing of them; it reads no document and no ledger
+//!                             and a drawing of them, and every vocabulary with its words; it
+//!                             reads no document and no ledger
 //!                             (exit 1, as check, when the declaration cannot be used)
 //!   status [--book <name>]... [--standing <word>]... [--readers <word>]...
 //!          [--where <field>=<value>]... [--without <field>]... [--with <field>]...
@@ -1631,6 +1663,11 @@
 //!                             several documents stand on, and pinned names that are gone;
 //!                             the costliest first, the first 20 of each kind unless --all.
 //!                             It writes nothing; exit 0 whatever it finds
+//!   vocabulary [<name>]...    each vocabulary of the declaration, or those named, in the order
+//!                             it is declared, with each word and how many valid documents hold
+//!                             it, by book and field (see "Tags: words of a vocabulary"); a word
+//!                             no document holds is listed with none. It writes nothing; a name
+//!                             that is no vocabulary is exit 2
 //!   diff <ref>                each item of that approval, as approved and now, with a line diff
 //!   judge approve <ref>... [--until <time>] [--reason <text>] [--actor <name>] [--ran-by <name>] [--again]
 //!                             approve each; one whose standing approval a new one would
@@ -1698,7 +1735,7 @@
 //!
 //! `--help` lists the commands in five groups, in the order of the work: start
 //! (`init`, `new`, `check`, `map`, `schema`), read (`status`, `get`, `trace`,
-//! `reach`, `cover`, `unlinked`, `stats`, `doctor`, `guide`), after a change (`impact`,
+//! `reach`, `cover`, `unlinked`, `stats`, `doctor`, `vocabulary`, `guide`), after a change (`impact`,
 //! `contrast`, `gate`, `stale`, `units`, `diff`, `moves`), judge (`judge`) and repair
 //! (`fmt`, `rekey`), each with one short line; `<command> --help` says the rest. The
 //! commands are verbs at the top level all the same.
@@ -1839,7 +1876,7 @@
 //!   of the book writes, valid or not; a file whose front matter cannot be read is
 //!   not counted) unless `--key` gives one; a book
 //!   of slugs needs `--key`, and a key that is taken is refused. Each `<entry>` is
-//!   read by the book's declaration: a list field or a link takes `a,b` (links are
+//!   read by the book's declaration: a list or tags field or a link takes `a,b` (links are
 //!   keys), or one item at a time with `<entry>+=<item>`, commas kept and white space
 //!   around it left out (after the items of `<entry>=`, in the order given; an empty
 //!   item is refused); a truth value
@@ -2036,7 +2073,7 @@
 //! `ran_by` of the approval in the same way; a cause has
 //! a `kind`, a `severity`, the `upstream` it names (or the `artifact`, a name, with
 //! its `space`) and a `detail` sentence; every answer that reads the documents (`check`, `cover` and
-//! `unlinked` when the declaration can be used, `status`, `get`, `trace`, `reach`, `stale`, `units`, `stats`, `moves`, `doctor`, `diff`) carries
+//! `unlinked` when the declaration can be used, `status`, `get`, `trace`, `reach`, `stale`, `units`, `stats`, `moves`, `doctor`, `vocabulary`, `diff`) carries
 //! (`impact` and `contrast` carry one for each end, `health_before` and `health_after`)
 //! `health` (files that are no document, cycles, records that contradict one another
 //! or cannot be read, and `book_dirs`: each book whose directory is not there). The
@@ -2115,7 +2152,7 @@
 //! |---|---|
 //! | 0 | the answer was given |
 //! | 1 | `check` found something wrong (a book whose directory is not there or is no directory, a link of a document that counts that cannot be followed, or Git leaves out the declaration or the ledger, or `.whyshelf/commits.toml` cannot be used or is left out, among the rest), `gate` found a part that does not pass or a fault of the change (when every part answered), `map`, `cover` or `unlinked` was given a declaration that cannot be used, `stale --exit-code` found an approval that does not hold or one that stands on a name that cannot be told now, the gate of `impact --within --exit-code` did not pass (its rule is on the page of `whyshelf_core::domain::shelf::within`), `contrast --exit-code` found the ledger before not kept whole after (a record gone or rewritten, or a file of the ledger that cannot be read: the rule is on the page of `whyshelf_core::domain::shelf::kept`), or `committed` that does not pass (`refused` or `cannot_tell`: the rule is on the page of `whyshelf_core::domain::shelf::committed`), `fmt --check` found a file not in the form (one it would write, or one it would leave alone), or a rule of the model refused the judgement (nothing was written; for `judge same`, a document that is not valid, an edit pinned under a link that no longer writes the name or by a document that is not valid, or a pinned hash with nothing behind it now or that cannot be told now; for `judge moved`, something still at the old name, nothing at the new one, or a name that cannot be told now (with `--prefix`, any name under the prefix of that kind, each listed in `refused`, and a name an adapter gave no answer for); for `judge exempt`, a document whose file is invalid, or an artifact when the names its link's selection takes cannot all be listed; a document no file carries is a reference that names no document, exit 2, even when an exemption of it stands; for `rekey`, files that could not be read and may write the key or link to it, a file whose identity cannot be told, a file `fmt` would leave alone, or files that would not read as planned, a file changed since the first reading among them, each listed in `problems`) |
-//! | 2 | the request is wrong: for `gate`, a part that could not answer for a wrong request (a reference of `--within` that names no document), when none failed its run, a `--within` with no reference or a word that is no reference, or `--within` with no base; for every command that reads the ledger, a pin made under a version of whyshelf's interpretation newer than this whyshelf knows, and for every `judge`, a record of the ledger of a newer form than it reads (install a newer whyshelf; see "Compatibility"); bad arguments, a reference that names nothing, more than one document, an unknown book (in a reference, `unlinked --book` or `status --book`) or a key its grammar refuses, a `status` filter that is no request (a `--standing` that is no standing, a `--readers` that is no count of readers, a `--where` with no `=` or with an empty value, a field no book declares, a value no book that declares the field reads, a field asked with `--where` or `--with` and with `--without`, or a `--without` of a field that every book declaring it requires, of the books asked when any are and one of them declares it), an `fmt --drop` with an empty name, with `id` or `key`, or with a name every book declares, a declaration that cannot be used, `get --approved` / `diff` of a document no approval stands about, a `--successor` that does not take the place of the document deprecated, for `new` a key that is taken, a book of slugs with no `--key`, entries the book refuses, a file already at the path, or a path the range of the book does not take (`include`, `exclude`), for `init` anything at the declaration's path, another file's of the template or a document's, a file that already writes a key the template gives, a declaration template that is not sound, or a file that came to be at a path between the look and the write, for `judge same` a name no valid document links (one only a document not valid links, or whose link dropped it, among them) or one linked in two spaces, a `--from` hash nothing pinned, several earlier hashes and none named, a pin whose comparison changed or whose hash was made under an older version of whyshelf's interpretation, nothing to declare (no pin of the name holds a hash, whatever is there now), or an edit the actor already declared, which awaits another name, for `judge moved` two names that are one, an old name no pin of an approval that stands is read as now (one only a link writes, or one already moved away), or pins read as it in two spaces (with `--prefix`, two prefixes that are one, a prefix no pinned name of any space is under, or only names no space can write under the new prefix, each listed in `refused`), for `judge exempt` a `--from` that is no `<book>.<link>` or no covering link into the document's book (not declared, declared with no cover, or into another book), a document the link reaches now or one decided against (an exemption unneeded at once), or a document an exemption already exempts from it (with `--artifact`: a `--from` that is no link to artifacts with a `cover`, a name its selection does not take now, or one a document reaches or already exempt, and, with `--artifact` together with document references, bad arguments), for `cover` a `--link` that is no covering link to artifacts, for `judge withdraw` an id that is no decision or declaration, or one already withdrawn, and for `rekey` a document no file carries or that is not one file with an identity and a key that read, a new key that is taken or that the book refuses, a book with no next key, a new file the range of the book does not take, a word for a document that writes no key in a link or two words for one, a document that writes the old key in a link and that no approval and no word decides, or whose word is against its approval (every one is listed in `problems`), a file already at the new file, or a file that is no longer what was read when it is written over (one changed before, between the two readings, is exit 1) |
+//! | 2 | the request is wrong: for `gate`, a part that could not answer for a wrong request (a reference of `--within` that names no document), when none failed its run, a `--within` with no reference or a word that is no reference, or `--within` with no base; for every command that reads the ledger, a pin made under a version of whyshelf's interpretation newer than this whyshelf knows, and for every `judge`, a record of the ledger of a newer form than it reads (install a newer whyshelf; see "Compatibility"); bad arguments, a reference that names nothing, more than one document, an unknown book (in a reference, `unlinked --book` or `status --book`) or a key its grammar refuses, a `status` filter that is no request (a `--standing` that is no standing, a `--readers` that is no count of readers, a `--where` with no `=` or with an empty value, a field no book declares, a value no book that declares the field reads, a field asked with `--where` or `--with` and with `--without`, or a `--without` of a field that every book declaring it requires, of the books asked when any are and one of them declares it), an `fmt --drop` with an empty name, with `id` or `key`, or with a name every book declares, a declaration that cannot be used, `get --approved` / `diff` of a document no approval stands about, a `--successor` that does not take the place of the document deprecated, for `new` a key that is taken, a book of slugs with no `--key`, entries the book refuses, a file already at the path, or a path the range of the book does not take (`include`, `exclude`), for `init` anything at the declaration's path, another file's of the template or a document's, a file that already writes a key the template gives, a declaration template that is not sound, or a file that came to be at a path between the look and the write, for `judge same` a name no valid document links (one only a document not valid links, or whose link dropped it, among them) or one linked in two spaces, a `--from` hash nothing pinned, several earlier hashes and none named, a pin whose comparison changed or whose hash was made under an older version of whyshelf's interpretation, nothing to declare (no pin of the name holds a hash, whatever is there now), or an edit the actor already declared, which awaits another name, for `judge moved` two names that are one, an old name no pin of an approval that stands is read as now (one only a link writes, or one already moved away), or pins read as it in two spaces (with `--prefix`, two prefixes that are one, a prefix no pinned name of any space is under, or only names no space can write under the new prefix, each listed in `refused`), for `judge exempt` a `--from` that is no `<book>.<link>` or no covering link into the document's book (not declared, declared with no cover, or into another book), a document the link reaches now or one decided against (an exemption unneeded at once), or a document an exemption already exempts from it (with `--artifact`: a `--from` that is no link to artifacts with a `cover`, a name its selection does not take now, or one a document reaches or already exempt, and, with `--artifact` together with document references, bad arguments), for `cover` a `--link` that is no covering link to artifacts, for `vocabulary` a name that is no vocabulary of the declaration, for `judge withdraw` an id that is no decision or declaration, or one already withdrawn, and for `rekey` a document no file carries or that is not one file with an identity and a key that read, a new key that is taken or that the book refuses, a book with no next key, a new file the range of the book does not take, a word for a document that writes no key in a link or two words for one, a document that writes the old key in a link and that no approval and no word decides, or whose word is against its approval (every one is listed in `problems`), a file already at the new file, or a file that is no longer what was read when it is written over (one changed before, between the two readings, is exit 1) |
 //! | 3 | the run failed: for `gate`, a part that could not answer because its run failed (the trailers of the change that cannot be read among them); no declaration of the books is there (for `impact`, at either end; `contrast` tells it as that side's answer, though the ledger of such a side is read, and a ledger that cannot be read is exit 3), a file could not be read, written or put on disk (for `new`, `init` and `rekey`, part way too: the files written, or for `rekey` those not put back, are listed), a template `init` ships cannot be read, or Git is there and cannot read the repository (`check`, `init` and `judge approve`, which write nothing then) or, for `judge approve`, cannot read a HEAD that was born (a broken or unreadable branch ref) |
 //!
 //! `status` answers `{"docs", "filters", "health"}`: the documents that pass the
@@ -2146,7 +2183,8 @@
 //!   approval passes none. A name is the actor declared, so one person who gives two
 //!   names reads as two;
 //! - `--where <field>=<value>`: the documents whose book declares the field and
-//!   whose value equals this one; for a list field, whose list holds it as an item.
+//!   whose value equals this one; for a list or tags field, whose list holds it as an
+//!   item (for a tags field, one word of its vocabulary).
 //!   The text after the first `=` is the value, read as the type of the field.
 //! - `--without <field>`: the documents whose book declares the field and that
 //!   hold no value for it (left out, or written with nothing in it).
@@ -2349,12 +2387,14 @@
 //! the place of `doc`, null for the one that is not.
 //!
 //! `map` answers `{"schema_problems": [...], "books": [...], "links": [...],
-//! "diagram": ...}`: each book with its `name`, `dir`, `key` (`{"kind": "prefix",
-//! "prefix"}` or `{"kind": "slug"}`), `include`, `exclude` and
+//! "vocabularies": [...], "diagram": ...}`: each book with its `name`, `dir`, `key`
+//! (`{"kind": "prefix", "prefix"}` or `{"kind": "slug"}`), `include`, `exclude` and
 //! `without_front_matter` as written, or null (see "A book in an existing
 //! directory"),
 //! `description` and `fields` (`name`, `type`,
-//! `words` of an enum, `required`); each link with the book it is `from`, its
+//! `words` of an enum, `vocabulary` of a `tags` field (null for any other type),
+//! `required`); each vocabulary, in the order declared, with its `name` and its
+//! `words`, sorted, and no count of their use; each link with the book it is `from`, its
 //! `name`, its `target` (`{"kind": "book", "book"}` or `{"kind": "artifact",
 //! "space", "compare", "ignore"}`), `means`, `count`, `cover` (true for either
 //! strength, of a link into a book or to artifacts), `cover_severity` (`warn`,
@@ -2371,8 +2411,18 @@
 //! (`preset=<name>`, or `preset=<name>(default)`) and target (for a covering link to
 //! artifacts, ending in `include="..."` and `exclude="..."`), every column aligned
 //! across the drawing. It
-//! is null, and `books` and `links` are empty, when `schema_problems` lists why
+//! is null, and `books`, `links` and `vocabularies` are empty, when `schema_problems` lists why
 //! the declaration cannot be used, as `check` lists it.
+//!
+//! `vocabulary` answers `{"vocabularies": [...], "health": ...}`: each vocabulary asked for (every
+//! one without a name), in the order declared, as `{"name", "words"}`, each word
+//! sorted, as `{"word", "documents", "fields"}`: `documents` is how many valid
+//! documents hold the word, of any standing and each once, and 0 for a word none
+//! holds; `fields` lists, as `{"book", "field", "documents"}` and in the order of the
+//! books and their fields, each field that holds it in some document. A document that
+//! is not valid holds no word, and is told in `health` as in every answer that reads
+//! the documents. A name that is no vocabulary of the declaration is a request error
+//! (exit 2), and a declaration with no vocabulary answers an empty list.
 //!
 //! `unlinked` answers `{"isolated": [...], "schema_problems": [...], "no_incoming":
 //! [...], "no_outgoing": [...], "decided_against": {"isolated": [...],

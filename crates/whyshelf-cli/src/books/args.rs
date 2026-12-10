@@ -179,7 +179,7 @@ pub enum StartCommand {
         /// The key; its help, as `--help` shows it, is `key_help`.
         #[arg(long, help = key_help())]
         key: Option<String>,
-        /// More entries, `<entry>=<value>`. A list field or a link takes `a,b`, or one
+        /// More entries, `<entry>=<value>`. A list or tags field or a link takes `a,b`, or one
         /// item at a time with `<entry>+=<item>`, commas kept; a truth value `true` or
         /// `false`; a whole number its digits. Links are keys.
         entries: Vec<String>,
@@ -205,10 +205,11 @@ pub enum StartCommand {
     /// Check the declaration, the documents and the ledger; exit 1 if anything is
     /// wrong.
     Check,
-    /// What the declaration says: every book and every link.
+    /// What the declaration says: every book, every link and every vocabulary.
     ///
     /// What the declaration says: every book and every link, with a drawing of
-    /// them; it reads nothing else, and exits 1 as `check` does when the
+    /// them, and every vocabulary with its words (no count of use: that is
+    /// `vocabulary`); it reads nothing else, and exits 1 as `check` does when the
     /// declaration cannot be used.
     Map,
     /// The JSON Schema of the answer of every command, and of the files whyshelf reads.
@@ -253,7 +254,7 @@ pub enum ReadCommand {
         #[arg(long = "readers", value_name = "WORD")]
         readers: Vec<String>,
         /// Only the documents of a book that declares the field, with the value
-        /// given: equal to it, or for a list field holding it as an item; the text
+        /// given: equal to it, or for a list or tags field holding it as an item; the text
         /// after the first `=` is the value. Repeat it for each condition a
         /// document must hold.
         #[arg(long = "where", value_name = "FIELD=VALUE")]
@@ -367,6 +368,19 @@ pub enum ReadCommand {
         /// Show every finding of every kind, not only the costliest of each.
         #[arg(long)]
         all: bool,
+    },
+    /// The words of each vocabulary and how many documents hold each.
+    ///
+    /// Each vocabulary of the declaration, in the order the declaration writes them (or
+    /// only those named), with each of its words and how many valid documents hold it,
+    /// by book and field; a word no document holds is listed with none. A document of
+    /// any standing counts, once for each word it holds; one that is not valid does not.
+    /// A name that is no vocabulary of the declaration is a request error (exit 2). It
+    /// writes nothing.
+    Vocabulary {
+        /// Only this vocabulary; repeat it for several. Without one, every vocabulary.
+        #[arg(value_name = "NAME")]
+        names: Vec<String>,
     },
     /// The guide: how the commands are used, in the order of the work.
     ///

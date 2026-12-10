@@ -52,6 +52,7 @@ fn the_schema_is_of_draft_2020_12_and_names_no_type_of_this_module() {
         "Defaults",
         "Field",
         "FieldEnum",
+        "FieldTags",
         "FieldType",
         "Group",
         "Key",
@@ -61,6 +62,7 @@ fn the_schema_is_of_draft_2020_12_and_names_no_type_of_this_module() {
         "MemberSpan",
         "Preset",
         "Rule",
+        "Vocabulary",
     ];
     let mut listed: Vec<&str> = defs.iter().map(|name| name.as_str()).collect();
     listed.sort_unstable();
@@ -68,11 +70,21 @@ fn the_schema_is_of_draft_2020_12_and_names_no_type_of_this_module() {
 }
 
 #[test]
-fn the_declaration_holds_the_five_keys_the_reader_takes_and_no_other() {
+fn the_declaration_holds_the_keys_the_reader_takes_and_no_other() {
     let schema = schema();
     let mut keys: Vec<&String> = schema["properties"].as_object().unwrap().keys().collect();
     keys.sort();
-    assert_eq!(keys, ["book", "decide", "defaults", "group", "preset"]);
+    assert_eq!(
+        keys,
+        [
+            "book",
+            "decide",
+            "defaults",
+            "group",
+            "preset",
+            "vocabulary"
+        ]
+    );
     assert_eq!(schema["additionalProperties"], false);
     assert_eq!(
         schema["properties"]["book"]["items"]["$ref"],
