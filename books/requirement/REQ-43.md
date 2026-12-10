@@ -1,6 +1,7 @@
 ---
 id: "01a20baa-2bf0-764d-88ea-9a7d738c1719"
 key: "REQ-43"
+about: ["change", "freshness"]
 grounds: ["F-66"]
 issues: ["#112"]
 title: "Whether a change makes approvals not hold can be asked, reading both ends of it the same one way"

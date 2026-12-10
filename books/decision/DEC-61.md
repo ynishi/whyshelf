@@ -1,6 +1,7 @@
 ---
 id: "01a1c9b4-0443-7020-ab73-b9e48af448eb"
 key: "DEC-61"
+about: ["template", "declaration"]
 issues: ["#71"]
 rejected: ["Keep the templates in the core: the core knows no kind of document", "Approve the sample: an approval is a person's judgement, with a reason", "Take the next key of each book: a link in the sample names a fixed key, which must be the one written"]
 related: ["DEC-29"]

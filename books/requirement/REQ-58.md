@@ -1,6 +1,7 @@
 ---
 id: "01a24f0e-5dd5-7710-ad12-b4fd502677c9"
 key: "REQ-58"
+about: ["release"]
 grounds: ["F-114"]
 issues: ["#310"]
 title: "A release is cut the same way each time and only when a person approves it, and carries the command built for the systems it names"

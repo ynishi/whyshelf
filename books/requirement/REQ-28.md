@@ -1,6 +1,7 @@
 ---
 id: "01a1cae7-153a-7047-88a5-4c1e34bc67e5"
 key: "REQ-28"
+about: ["cover"]
 grounds: ["F-35"]
 issues: ["#78"]
 title: "One document can be exempted from a cover with a reason, and an exemption no longer needed is told"

@@ -1,6 +1,7 @@
 ---
 id: "01a1f1fb-7f05-73a9-ae21-ace75439da0c"
 key: "REQ-34"
+about: ["declaration", "document"]
 grounds: ["F-53"]
 issues: ["#143"]
 title: "A field, link or link to artifacts taken out of a book's declaration can be found in the documents before, and taken out of them after"

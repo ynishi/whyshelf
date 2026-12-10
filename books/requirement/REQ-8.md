@@ -1,6 +1,7 @@
 ---
 id: "01a1c4ba-1073-7374-81ec-909d2fd379d1"
 key: "REQ-8"
+about: ["answer", "document", "ledger"]
 grounds: ["F-8", "F-39", "F-43", "F-44", "F-47", "F-49", "F-61", "F-91", "F-93", "F-102", "F-103"]
 title: "Every fault of the documents and the ledger is reported; none is dropped and none stops the rest"
 ---

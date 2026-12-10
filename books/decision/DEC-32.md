@@ -1,6 +1,7 @@
 ---
 id: "01a1c55d-dcde-76e2-a624-77aadb435255"
 key: "DEC-32"
+about: ["answer"]
 issues: ["#30"]
 rejected: ["Write the schema apart from the output: the two would drift apart"]
 replaces: ["DEC-20"]

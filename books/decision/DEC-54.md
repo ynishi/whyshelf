@@ -1,6 +1,7 @@
 ---
 id: "01a1c811-cfe5-739d-9535-559effdfed85"
 key: "DEC-54"
+about: ["artifact"]
 issues: ["#56"]
 rejected: ["Read rustdoc's JSON: it is unstable and needs a nightly toolchain", "Parse the source with syn: re-exports and items made by macros would not be found", "Ask cargo metadata where the build directory is: a repository's toolchain file would choose the program a reading command runs", "Compare an item's docs, not only its presence: every edit of a doc comment would make its decisions stale"]
 related: ["DEC-44", "DEC-45", "DEC-53", "DEC-83"]

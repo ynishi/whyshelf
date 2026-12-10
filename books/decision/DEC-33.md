@@ -1,6 +1,7 @@
 ---
 id: "01a1c55d-dfd2-7125-a8b3-7f3af22d2fce"
 key: "DEC-33"
+about: ["answer"]
 issues: ["#30"]
 rejected: ["A catch-all class: an error added later would take it without anyone choosing"]
 replaces: ["DEC-20"]

@@ -1,6 +1,7 @@
 ---
 id: "01a24b30-4101-7232-8b02-6d2e3f4a5b02"
 key: "REQ-51"
+about: ["reading"]
 grounds: ["F-100"]
 issues: ["#232"]
 title: "The binary tells the signs of what a shelf costs to keep, each by the facts of the ledger, the declaration and the listings alone, with the commands to look further"

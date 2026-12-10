@@ -1,6 +1,7 @@
 ---
 id: "01a1da61-c4da-7651-9e22-b50a80e5726b"
 key: "DEC-70"
+about: ["reading"]
 issues: ["#101", "#105"]
 rejected: ["Filter the rows in the command line: the rule of what passes and the check against the declaration would sit in a surface", "A query language: a grammar and its manual for what three kinds of condition already say", "Fold unlinked --book into the same filter now: unlinked answers lists per book, another shape, and can be moved onto it later"]
 related: ["DEC-45"]

@@ -1,6 +1,7 @@
 ---
 id: "01a1c3d2-fb7c-725e-8704-96f8a67f82a2"
 key: "DEC-7"
+about: ["approval", "reading"]
 rejected: ["Keep a copy of every approved text beside the ledger: the same content in two places", "Derive the approval's point from the history alone: squash and rebase move it"]
 related: ["DEC-6", "DEC-1"]
 revisit: "When content that was approved and never committed must still be read back"

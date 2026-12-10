@@ -1,6 +1,7 @@
 ---
 id: "01a25c6d-81ac-7343-b857-93f6e797a472"
 key: "REQ-61"
+about: ["artifact"]
 grounds: ["F-117"]
 issues: ["#315", "#316"]
 title: "A document stands on a named part of a file, the sections of a Markdown file first, and an edit of another part does not make it stale; the form of the names and of the declaration is fixed for every format before the first is released, and a format not read yet is refused, never read as another"

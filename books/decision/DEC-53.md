@@ -1,6 +1,7 @@
 ---
 id: "01a1c7e2-6f31-74e1-8aa9-4de2bd6986d2"
 key: "DEC-53"
+about: ["declaration", "artifact"]
 issues: ["#54", "#231"]
 rejected: ["Build a default space into the core: files would be special again", "Keep the preset's name in a pin: editing the preset would change how an old pin reads", "Expand presets in the adapter that reads the TOML: the rule of precedence would be the adapter's"]
 related: ["DEC-44", "DEC-10", "DEC-47", "DEC-117"]

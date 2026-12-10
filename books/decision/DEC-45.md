@@ -1,6 +1,7 @@
 ---
 id: "01a1c60b-bc99-7728-b8d7-deea06f9c49b"
 key: "DEC-45"
+about: ["artifact"]
 issues: ["#38", "#152"]
 rejected: ["Count what cannot be told as absent: an index not built would read as evidence gone", "Count what cannot be told as present: an approval would stand on what nobody saw"]
 related: ["DEC-6", "DEC-42"]

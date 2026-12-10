@@ -1,6 +1,7 @@
 ---
 id: "01a25a5e-3d8b-75e8-ab2e-5d764f9f58fe"
 key: "REQ-60"
+about: ["declaration", "document", "site"]
 grounds: ["F-116"]
 issues: ["#273"]
 title: "whyshelf answers the shape of each file a project writes as a JSON Schema made from the rules it reads the file with, and the site shows each"

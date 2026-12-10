@@ -1,6 +1,7 @@
 ---
 id: "01a1c9f3-ac8c-704d-a130-821e5c0f7fbb"
 key: "REQ-25"
+about: ["approval"]
 grounds: ["F-32"]
 issues: ["#91"]
 title: "Documents never approved are approved in one step, upstream first, as far as a person asks"

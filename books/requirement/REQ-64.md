@@ -1,7 +1,7 @@
 ---
 id: "01a25f1a-5355-709b-85e4-5de04e9dc4ec"
 key: "REQ-64"
-about: ["site", "gate"]
+about: ["gate", "site"]
 grounds: ["F-120"]
 issues: ["#340"]
 title: "A fresh machine gets, with one command, every tool the checks run, at versions declared once, and is told what is missing before a check starts"

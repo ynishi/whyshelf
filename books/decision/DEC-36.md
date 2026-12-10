@@ -1,6 +1,7 @@
 ---
 id: "01a1c55d-ea98-7060-acb2-b3c19c484a89"
 key: "DEC-36"
+about: ["key"]
 issues: ["#30", "#117"]
 rejected: ["Keep one of the holders and drop the others: which one is kept would hang on the order the files are read", "Propose renumbering the document made later, which its UUID v7 tells: the later one is not always the one on the branch that has not merged, and the proposal can point at the documents of the main branch"]
 related: ["DEC-12"]

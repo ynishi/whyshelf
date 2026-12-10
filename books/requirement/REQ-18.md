@@ -1,6 +1,7 @@
 ---
 id: "01a1c6a9-7783-7239-aa91-3d22bdc409e0"
 key: "REQ-18"
+about: ["approval", "freshness"]
 grounds: ["F-20"]
 issues: ["#41"]
 title: "What a change made stale is approved again in one step, upstream first, and nothing broken is approved in silence"

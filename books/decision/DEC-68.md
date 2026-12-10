@@ -1,6 +1,7 @@
 ---
 id: "01a1cb78-d2d4-770d-9d90-5aa3f5577115"
 key: "DEC-68"
+about: ["artifact"]
 issues: ["#90", "#259"]
 rejected: ["Run the test runner to list the tests: it would run a program the project chooses", "Parse the file with a full TypeScript parser: a recursive parser can be made to overflow the stack, and a new dependency would be large", "Drop line ends from the compared text: an edit that automatic semicolon insertion reads as a new statement would stay fresh"]
 related: ["DEC-64", "DEC-60", "DEC-117", "DEC-141"]

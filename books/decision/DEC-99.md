@@ -1,6 +1,7 @@
 ---
 id: "01a20869-ab6e-762c-9771-9e8e84ae5744"
 key: "DEC-99"
+about: ["artifact", "reading"]
 issues: ["#112", "#259"]
 rejected: ["Place a name by its grammar alone, as written: a name read through a link inside the root would be placed in the link entry while its content is read from the file the link leads to, and what a change of that file touches would be missed", "Find the file of a Rust item by the parts of its path in the source tree: where the source of a crate is, is its manifest's to say, and a guess would place an item in a file it is not in", "Read the crates of the project by running cargo metadata: a reading command would run a program that a repository's toolchain chooses, which no reading of rust-item does", "Make the ask one every adapter answers: a space whose names are in no file of the project (an outside service) could not answer it"]
 related: ["DEC-84", "DEC-100", "DEC-101", "DEC-105", "DEC-54", "DEC-141"]

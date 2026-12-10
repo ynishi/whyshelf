@@ -1,6 +1,7 @@
 ---
 id: "01a1c332-3988-7cda-b185-14a038a1dfdf"
 key: "REQ-5"
+about: ["reading", "architecture"]
 grounds: ["F-1", "F-45", "F-46"]
 title: "Commands that only answer write nothing"
 ---

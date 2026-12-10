@@ -1,6 +1,7 @@
 ---
 id: "01a1c4e9-62d4-72e8-bf6a-0b974af9ea91"
 key: "DEC-24"
+about: ["writing"]
 issues: ["#14"]
 rejected: ["Append when the same entry is given twice: whether one value is split at its commas would then depend on how often it is given", "Read a list as JSON or YAML on the command line: quoting inside quoting for every list"]
 related: ["DEC-8"]

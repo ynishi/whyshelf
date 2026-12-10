@@ -1,6 +1,7 @@
 ---
 id: "01a2f261-0000-7000-8000-000000000053"
 key: "REQ-53"
+about: ["reading", "answer"]
 grounds: ["F-105"]
 issues: ["#261"]
 title: "A reading command tells once, beside its answer, when version control is there and cannot be read, or holds an address back"

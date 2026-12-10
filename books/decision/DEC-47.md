@@ -1,6 +1,7 @@
 ---
 id: "01a1c64b-b4b9-723c-b0d7-3a6afd9617d3"
 key: "DEC-47"
+about: ["declaration", "reading"]
 issues: ["#39"]
 rejected: ["Keep a table of the books in CONTRIBUTING: a copy that nothing ties to the declaration", "Answer the drawing in text alone: one command would answer outside the versioned JSON"]
 related: ["DEC-31"]

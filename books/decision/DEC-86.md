@@ -1,6 +1,7 @@
 ---
 id: "01a1f44e-7ea5-700b-90ca-49a9faa991ca"
 key: "DEC-86"
+about: ["artifact", "architecture"]
 issues: ["#146"]
 rejected: ["Keep the later one: a space registered a second time replaced the adapter registered before it, and of two built-in presets of one name the one of the later space was kept, so one adapter took the place of another with no word", "Let the registry of the adapters in the infrastructure refuse a collision: the rule would sit with the list of the adapters, apart from the other rules of the dispatch in the core"]
 related: ["DEC-53", "DEC-84", "DEC-44"]

@@ -1,6 +1,7 @@
 ---
 id: "01a1ef3c-6465-7073-b56b-81f10c2dfc24"
 key: "DEC-78"
+about: ["answer"]
 issues: ["#130", "#117", "#152"]
 rejected: ["Join each list inside its own message: a sixth way of joining, beside five that already disagreed", "Keep the sentences of a failed document and of a link that cannot be followed in the command line: a refusal and check would still say one state in two ways", "Put the words of a key and of without_front_matter in the problem of a count, a type or a meaning: a place and a word that do not go together could be made", "Name the members of a cycle by identity: people use keys, and the refusal can take them from the shelf where it is made", "Say where the declaration file is, or which count would admit what was written, as DEC-73 left for its revisit: the file is the adapter's and the problem names the book and the entry; a count suggested would point the fix at the declaration when the document is most often what is wrong"]
 related: ["DEC-73", "DEC-76"]

@@ -1,6 +1,7 @@
 ---
 id: "01a1c3eb-4cc2-7179-8acb-f6442ce9a900"
 key: "DEC-8"
+about: ["writing"]
 issues: ["#16"]
 rejected: ["Let people make ids and keys by hand: the next number and a UUID v7 are easy to get wrong", "Write through a template file: a second place for the rules of a book"]
 related: ["DEC-1", "DEC-28"]

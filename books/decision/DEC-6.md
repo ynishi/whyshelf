@@ -1,6 +1,7 @@
 ---
 id: "01a1c3d2-fa37-74bf-bbd8-1dbc0e039102"
 key: "DEC-6"
+about: ["approval", "artifact"]
 rejected: ["Named tags in the code and a state for each tag: more states and a second notation for what a file's hash already says", "Fix only the revision of the code: every commit would make every approval stale"]
 related: ["DEC-3"]
 revisit: "When hashing a whole file is too noisy: hash the test inside it instead (the adapter's choice)"

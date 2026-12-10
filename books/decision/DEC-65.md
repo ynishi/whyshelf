@@ -1,6 +1,7 @@
 ---
 id: "01a1cae7-17e9-7631-bef0-e6d4c9095984"
 key: "DEC-65"
+about: ["cover"]
 issues: ["#78"]
 rejected: ["Accept an exemption that is unneeded at once: it adds nothing to the ledger, as an approval that repeats does not (DEC-58)", "Write an exemption as a field of the document: a document cannot speak for a person's decision about it (REQ-9)"]
 related: ["DEC-23", "DEC-50", "DEC-9", "DEC-59"]

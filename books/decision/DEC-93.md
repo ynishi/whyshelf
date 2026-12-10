@@ -1,6 +1,7 @@
 ---
 id: "01a1fbcb-f119-7232-9db9-1d7c146688c7"
 key: "DEC-93"
+about: ["cover", "artifact"]
 issues: ["#111"]
 rejected: ["A port of its own to list names beside the contract: every new ask would live outside the one contract of an adapter", "Match the selection in the domain: the names of a space are opaque to the domain, only its adapter knows where a name ends", "Evaluate artifact covers beside freshness: the gap and a repeated exemption would be decided in two places", "Count a listing cut at a bound as the whole set: a gate would pass on a set it did not see", "Exempt by a pattern: the shape of a set belongs in the declaration's exclude, and one exception in a record with an actor and a reason"]
 related: ["DEC-23", "DEC-50", "DEC-63", "DEC-65", "DEC-84", "DEC-80"]

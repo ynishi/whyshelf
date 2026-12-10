@@ -1,6 +1,7 @@
 ---
 id: "01a1c7ac-f6cd-72dd-9c19-683d45100164"
 key: "DEC-52"
+about: ["writing"]
 issues: ["#44"]
 rejected: ["Rewrite every file whatever it reads back as: a value written in a form the renderer does not keep would change, and so would its hash", "Rewrite a file that holds a comment: the comment would be lost", "Tell a comment by the grammar of YAML: a quote inside a plain scalar was taken for a string, and a real comment was lost", "Rewrite a file with more than one link, or one that cannot be written: the links would part, and the owner and extended attributes would be lost", "Let new overwrite to rewrite a file: new would lose its promise never to write over a file"]
 related: ["DEC-8", "DEC-37", "DEC-27", "DEC-77", "DEC-82"]

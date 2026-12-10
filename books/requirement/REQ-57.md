@@ -1,6 +1,7 @@
 ---
 id: "01a24bbd-ac42-775d-b09c-63652fdd6178"
 key: "REQ-57"
+about: ["gate", "site"]
 grounds: ["F-110"]
 issues: ["#268"]
 title: "The known ways a change could pass the gate are one list, each run through the gate with the answer it must give, and the page a reader sees is made from that list"

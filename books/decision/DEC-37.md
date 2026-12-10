@@ -1,6 +1,7 @@
 ---
 id: "01a1c55d-ede0-77df-9261-99dde9095582"
 key: "DEC-37"
+about: ["document", "freshness"]
 issues: ["#30"]
 rejected: ["Hash the bytes as they are: a change of line endings by an editor or by Git would make approvals stale", "Normalize Unicode too: the rule would hang on a version of Unicode, and texts that differ would share a hash"]
 related: ["DEC-12"]

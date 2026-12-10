@@ -1,6 +1,7 @@
 ---
 id: "01a1f2a3-70f9-7184-8e59-6b255b74caf0"
 key: "DEC-83"
+about: ["artifact"]
 issues: ["#104"]
 rejected: ["A new comparison in the domain that reads signatures: a kind that belongs to rustdoc would enter the domain, no other space could use it, and it would overlap lines", "Lex the Rust source for the signature and the doc attributes: a name is a path in the docs (re-exports, the name of a crate as rustdoc writes it) that does not map to a place in the source, and it would be a second reading beside presence, so a decision would be judged two ways", "Pin the bytes of the whole page of the item: the list of impls, the sidebar and the version of rustdoc change it every time", "Pin the file that holds the item: every edit of a body makes the approval stale", "Collapse white space in the adapter: whether white space counts is the comparison of the link, and the adapter would decide it a second time"]
 related: ["DEC-54", "DEC-64"]

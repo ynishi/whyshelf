@@ -1,6 +1,7 @@
 ---
 id: "01a2f248-0000-7000-8000-000000000052"
 key: "REQ-52"
+about: ["gate"]
 grounds: ["F-104"]
 issues: ["#248"]
 title: "What the gate reads is what a clone of the project has: a declaration or a ledger the version control leaves out fails check"

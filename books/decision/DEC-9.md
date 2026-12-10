@@ -1,6 +1,7 @@
 ---
 id: "01a1c434-c205-7538-9b17-4fe0f9900392"
 key: "DEC-9"
+about: ["freshness"]
 rejected: ["Guess the meaning of an edit: no tool can and none of the traceability tools tries", "Hash the code without its comments: one parser per language and a second notion of equal", "Trust a new approval of the upstream: the downstream saw the older text", "Cover every hash any approval pinned: it hides an older rewrite no one declared"]
 related: ["DEC-6"]
 revisit: "When one link needs a declaration for most edits: choose for it what is compared or count only a new approval of the upstream"

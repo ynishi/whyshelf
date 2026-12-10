@@ -1,6 +1,7 @@
 ---
 id: "01a1c55d-f3b7-72cf-8b09-aa059e4584fe"
 key: "DEC-39"
+about: ["approval", "freshness"]
 issues: ["#30"]
 rejected: ["Make every approval expire after a fixed time: most decisions hold until something they stand on changes"]
 related: ["DEC-15", "DEC-14"]

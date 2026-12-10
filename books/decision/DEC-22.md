@@ -1,6 +1,7 @@
 ---
 id: "01a1c4ba-155d-70fa-a267-9044c79b42b7"
 key: "DEC-22"
+about: ["architecture"]
 rejected: ["Keep the adapters in a module of the core: only a lint would keep the core from I/O and not the compiler", "Share one error module across the domain: it would turn around the direction between its modules"]
 rustdoc: ["whyshelf_core", "whyshelf_core::app::shelf::ports", "whyshelf_infra"]
 serves: ["REQ-10"]

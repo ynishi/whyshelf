@@ -1,6 +1,7 @@
 ---
 id: "01a1c4ba-14b4-77f7-9af0-acbe8896080b"
 key: "DEC-20"
+about: ["answer"]
 issues: ["#28"]
 rejected: ["Group the commands under one noun: a word to type with one kind of thing to act on", "Keep the old command names as aliases: one thing would have two names", "Write the schema apart from the output: the two would drift apart"]
 revisit: "When a second kind of thing needs commands of its own"

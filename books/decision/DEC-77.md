@@ -1,6 +1,7 @@
 ---
 id: "01a1e9bf-f4ea-76e3-8c9e-25d40627ad8e"
 key: "DEC-77"
+about: ["writing", "reading"]
 issues: ["#136"]
 rejected: ["Drop every entry that says nothing in fmt itself: a required field, an id or a key written with nothing would turn from empty to missing, and the judgement would be made twice", "Let the adapter choose the entries of the form from the declaration: the adapter would hold a rule of the model, and new and fmt could disagree", "Keep fmt as it was and add a separate fix command: the form fmt writes and the form new writes would still differ, though the entries left out mean nothing", "Read status --where field= as no value: a request made with an empty variable would answer silently, where DEC-76 refuses it", "A mark inside --where such as field!: it mixes with the characters of a name and with the shell", "Keep this repository's titles a text: a line break in a title would pass here while the projects init makes refuse it"]
 related: ["DEC-52", "DEC-76", "DEC-70", "DEC-82"]

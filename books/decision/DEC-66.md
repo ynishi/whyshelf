@@ -1,6 +1,7 @@
 ---
 id: "01a1cb06-d455-710f-8a4e-5bd7fa7cd3c8"
 key: "DEC-66"
+about: ["template", "declaration"]
 issues: ["#82"]
 rejected: ["Render templates with variables or conditionals: two to four built-in templates read best as whole files", "Add a list command: the names and their descriptions are in init --help, as small tools do", "Fetch templates from a registry or git: a template is data in the binary, and init needs no network"]
 related: ["DEC-61"]

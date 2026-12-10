@@ -1,6 +1,7 @@
 ---
 id: "01a1c671-1c9c-749b-bd8e-66518935992c"
 key: "REQ-17"
+about: ["reading"]
 grounds: ["F-18"]
 issues: ["#47"]
 title: "Isolated documents can be found by asking, apart from any rule"

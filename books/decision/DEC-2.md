@@ -1,6 +1,7 @@
 ---
 id: "01a1c332-3b83-7c08-aeeb-5c338057481e"
 key: "DEC-2"
+about: ["ledger"]
 related: ["DEC-1"]
 rustdoc: ["whyshelf_core::domain::shelf::ledger::Record::hash", "whyshelf_core::domain::canon"]
 serves: ["REQ-2"]

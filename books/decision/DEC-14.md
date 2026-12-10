@@ -1,6 +1,7 @@
 ---
 id: "01a1c4ba-12cd-738a-8346-061089dc647a"
 key: "DEC-14"
+about: ["approval", "architecture"]
 rejected: ["Check a decision after it is written: a refused judgement would leave a record behind"]
 related: ["DEC-5"]
 rustdoc: ["whyshelf_core::domain::shelf::ledger::frame_approve", "whyshelf_core::domain::shelf::ledger::frame_present", "whyshelf_core::domain::shelf::ledger::frame_retire", "whyshelf_core::domain::shelf::ledger::FrameRefusal", "whyshelf_core::domain::shelf::ledger::DecisionProblem", "whyshelf_core::domain::shelf::ledger::JudgedAt"]

@@ -1,6 +1,7 @@
 ---
 id: "01a1f1fb-7f05-73a9-ae21-ace8fdbcb80e"
 key: "DEC-82"
+about: ["writing", "declaration"]
 issues: ["#143"]
 rejected: ["fmt takes out every entry its book does not declare: a mistyped name would lose its value without a word, and the promise that a rewrite does not change what check says would be gone", "A command that retires a field in the declaration and in the documents together: the file of the declaration is written by init alone and its comments could not be kept, and the change is much larger", "Add --with and tell people to take the entries out by hand: a project with many documents would edit each file, which is the gap", "Check the names against the declaration in the command line: the rule of what a declaration allows would be in two places, and the library's use cases would not hold it", "Treat a field, a link and a link to artifacts apart when dropping: each leaves the same unknown entry once its declaration is taken out", "Allow a name every book declares: it would drop nothing anywhere, and where every book declares it, a declaration not taken out first would go unnoticed"]
 related: ["DEC-52", "DEC-77", "DEC-76"]

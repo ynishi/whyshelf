@@ -1,6 +1,7 @@
 ---
 id: "01a1c60b-bf0d-70d9-a6b0-d454e6662c4d"
 key: "DEC-46"
+about: ["artifact", "ledger"]
 issues: ["#38"]
 rejected: ["Rewrite the stored records with a space: a record's hash would change, and one ledger would hold two forms of the same history"]
 related: ["DEC-1", "DEC-2"]

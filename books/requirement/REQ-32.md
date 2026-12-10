@@ -1,6 +1,7 @@
 ---
 id: "01a1efb4-4d1c-714f-bfb4-86da4f4fac78"
 key: "REQ-32"
+about: ["writing"]
 grounds: ["F-50"]
 issues: ["#133"]
 title: "The files a run writes are each whole, and once it answers that it wrote them they survive a power loss, at the cost of one flush for the run"

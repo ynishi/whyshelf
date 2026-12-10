@@ -1,6 +1,7 @@
 ---
 id: "01a1c55d-d0dc-701e-8908-afb6fafe946e"
 key: "DEC-28"
+about: ["key"]
 issues: ["#30", "#117"]
 rejected: ["Count only the valid documents: the key of a broken file would be handed out again"]
 related: ["DEC-8"]

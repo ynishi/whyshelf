@@ -1,6 +1,7 @@
 ---
 id: "01a1c952-5f6d-7754-a742-eed2ac8ed9c6"
 key: "DEC-60"
+about: ["artifact", "reading"]
 issues: ["#69"]
 rejected: ["Declare the moves Git finds: a declaration is a person's, with a reason (REQ-9)", "Answer suggestions through the artifact port: that port gives every name one of four answers on every reading, and a search may have none", "Run git diff: the plumbing diff-index never writes back a refreshed index"]
 related: ["DEC-59", "DEC-29"]

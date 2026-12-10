@@ -1,6 +1,7 @@
 ---
 id: "01a208d2-0bb9-75d2-8714-adc3b15a2ef2"
 key: "REQ-44"
+about: ["freshness"]
 grounds: ["F-68", "F-69"]
 issues: ["#113", "#176"]
 title: "What does not hold can be divided into units of work that share nothing, each to be mended and approved again apart"

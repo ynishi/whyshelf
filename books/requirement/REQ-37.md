@@ -1,6 +1,7 @@
 ---
 id: "01a1f6a0-2c41-7a3e-9b52-6e0d4f1c8a21"
 key: "REQ-37"
+about: ["authority"]
 issues: ["#114"]
 title: "A project can declare who may write each kind of judgement about the documents of a book, and the ledger is read against it"
 ---

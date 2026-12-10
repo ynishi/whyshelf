@@ -1,6 +1,7 @@
 ---
 id: "01a1c55d-e310-703a-82cc-fecc69ebdc07"
 key: "DEC-34"
+about: ["authority"]
 issues: ["#30"]
 rejected: ["Name the actor in a committed file: anyone could write a judgement in another person's name"]
 replaces: ["DEC-21"]

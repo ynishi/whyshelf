@@ -1,6 +1,7 @@
 ---
 id: "01a1fc08-2361-765b-8902-8a5ae113e22a"
 key: "DEC-94"
+about: ["key"]
 issues: ["#117"]
 rejected: ["Read Git, the tips of the branches before the merge, to tell which document a link meant: whyshelf reads only its own shelf (DEC-92), and a squash or a project outside Git leaves nothing to read", "Rewrite every link that writes the old key: it takes the links of the documents of the other branch too, which meant the other document", "Leave a link nothing decides as it is: a link of the branch would point at the document of the main branch, and nothing would say so", "Write a record of the renumbering in the ledger: an approval pins the identity, which stays, so nothing in the ledger is wrong", "Write the identity in a link beside the key: the key is the name people and agents write, and every link of every project would change form for a repair that is one command"]
 related: ["DEC-92", "DEC-36", "DEC-28", "DEC-58"]

@@ -1,6 +1,7 @@
 ---
 id: "01a1c55d-d626-73e6-9e17-45d0aef14328"
 key: "DEC-30"
+about: ["answer"]
 issues: ["#30"]
 rejected: ["Group the commands under one noun: a word to type with one kind of thing to act on", "Keep the old command names as aliases: one thing would have two names"]
 replaces: ["DEC-20"]

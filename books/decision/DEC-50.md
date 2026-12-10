@@ -1,6 +1,7 @@
 ---
 id: "01a1c690-6834-77b2-8c4a-bd554e7eb233"
 key: "DEC-50"
+about: ["cover"]
 issues: ["#49", "#43"]
 rejected: ["Keep cover a gate only: a book whose documents are expected to be reached but may wait would have no expectation at all", "Exempt documents one by one instead: an exemption is for a document, and the strength is for what a project expects of a whole link"]
 related: ["DEC-23", "DEC-49"]

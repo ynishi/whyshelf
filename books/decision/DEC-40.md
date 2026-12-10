@@ -1,6 +1,7 @@
 ---
 id: "01a1c577-33e1-735e-b992-19f40a27438a"
 key: "DEC-40"
+about: ["answer", "approval"]
 issues: ["#32"]
 rejected: ["Show the reason in get alone: status and stale are where a person asks why an approval stood", "Put the whole record in the row: its frame and pins already have their place in get --approved"]
 related: ["DEC-31"]
