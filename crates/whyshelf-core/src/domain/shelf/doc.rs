@@ -26,15 +26,15 @@ use crate::domain::canon::Canon;
 use crate::domain::hash::{ContentHash, HashKind};
 use crate::domain::id::DocId;
 use crate::domain::location::RelPath;
-use crate::domain::nonempty::{NonBlank, NonEmptyVec, OneLine, TwoOrMore};
+use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec, OneLine, TwoOrMore};
 use crate::domain::words::{Join, Mark, listed};
 
 use super::artifact::{
     Artifact, ArtifactKey, ArtifactSeen, ArtifactState, Comparison, InterpretationVersion, Untold,
 };
 use super::schema::{
-    ArtifactLinkKind, ArtifactPropagation, BookDir, BookName, EntryName, FieldType, FieldWord,
-    KeyForm, KeyProblem, LinkKind, Propagation, ScalarType,
+    ArtifactLinkKind, ArtifactPropagation, BookDir, BookName, EntryName, FieldWord, ItemType,
+    KeyForm, KeyProblem, LinkKind, Propagation, Vocabulary, WholeType,
 };
 
 /// The key of a document: its book, and its key in the grammar of that book.
@@ -113,42 +113,129 @@ pub enum FieldValue {
     TextList(NonEmptyVec<NonBlank>),
     /// A word of the enum the book declares.
     Enum(FieldWord),
+    /// A set of words of the vocabulary the book's field names: at least one, each
+    /// once, with no order (it is kept as the set it is, so that the order a document
+    /// writes them in is no part of what it says).
+    Tags(NonEmptySet<FieldWord>),
+}
+
+pub use super::read_miss::{ItemMiss, NotInVocabulary, ValueMiss, WordMiss};
+
+/// A text read as an item of a list ([`FieldValue::read_item`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Item {
+    /// An item of a list of texts.
+    Text(NonBlank),
+    /// A word of a vocabulary: an item of a set of tags.
+    Word(FieldWord),
+}
+
+/// A text as a word of a set of words: the word, or why it is none.
+///
+/// The one function that reads a text as a word of a set, for an enum
+/// ([`FieldValue::read_value`]) and a vocabulary ([`FieldValue::read_tag`], which
+/// [`FieldValue::read_item`] reads a tag by) alike, and
+/// private so that no other place decides it. The sets themselves can be seen
+/// ([`Vocabulary::words`](super::schema::Vocabulary::words)), and a place that wrote
+/// its own test of membership would make a second reader of a text as a word: it is the
+/// review's to refuse that, not the compiler's.
+fn read_word(words: &NonEmptySet<FieldWord>, text: &NonBlank) -> Result<FieldWord, WordMiss> {
+    let word = FieldWord::new(text.as_str()).map_err(WordMiss::NotAWord)?;
+    if words.contains(&word) {
+        Ok(word)
+    } else {
+        Err(WordMiss::Outside)
+    }
 }
 
 impl FieldValue {
-    /// One text as the value of a field of the type `ty`, or none when it is not
-    /// one: a whole number for `Integer`, `true` or `false` for `Bool`, a listed word
-    /// for `Enum`, the text itself for `Text`, the text itself for `Line` when it has
-    /// no line break ([`OneLine::new`]). A `TextList` takes no single text (its items
-    /// are read one by one), so it is none.
+    /// One text as the whole value of a field of the type `ty`, or why it is none: a
+    /// whole number for `Integer`, `true` or `false` for `Bool`, a listed word for
+    /// `Enum` (told apart from a text that is no word at all, [`WordMiss`]), the text
+    /// itself for `Text`, the text itself for `Line` when it has no line break
+    /// ([`OneLine::new`]).
     ///
-    /// The one place a text is read as the value of a type: a caller that must tell
-    /// a text of a type from one that is not (the typing of what a person gave, the
-    /// check of an enum word, the filter of `status`) asks here and decides only
-    /// what a miss means to it. It never judges whether the text says something: the
-    /// text is a [`NonBlank`] already, which whoever has the text made once.
-    pub fn read(ty: &FieldType, text: &NonBlank) -> Option<FieldValue> {
-        match ty {
-            FieldType::Scalar(ScalarType::Text) => Some(Self::Text(text.clone())),
-            FieldType::Scalar(ScalarType::Line) => OneLine::new(text.as_str()).ok().map(Self::Line),
-            FieldType::Scalar(ScalarType::Integer) => text.as_str().parse().ok().map(Self::Integer),
-            FieldType::Scalar(ScalarType::Bool) => match text.as_str() {
-                "true" => Some(Self::Bool(true)),
-                "false" => Some(Self::Bool(false)),
-                _ => None,
+    /// The one place a text is read as the value of a type, beside
+    /// [`read_item`](Self::read_item), which reads it as an item. A type says which of
+    /// the two it is read by ([`FieldType::reading`](super::schema::FieldType::reading)), so this takes only the types
+    /// whose value is one text, and a list has none here. A caller that must tell a
+    /// text of a type from one that is not (the typing of what a person gave, the
+    /// check of an enum word, the filter of `status`) asks here and decides only what a
+    /// miss means to it. It never judges whether the text says something: the text is
+    /// a [`NonBlank`] already, which whoever has the text made once.
+    pub fn read_value(whole: WholeType<'_>, text: &NonBlank) -> Result<FieldValue, ValueMiss> {
+        match whole {
+            WholeType::Text => Ok(Self::Text(text.clone())),
+            WholeType::Line => OneLine::new(text.as_str())
+                .map(Self::Line)
+                .map_err(|_| ValueMiss::NotOfType),
+            WholeType::Integer => text
+                .as_str()
+                .parse()
+                .map(Self::Integer)
+                .map_err(|_| ValueMiss::NotOfType),
+            WholeType::Bool => match text.as_str() {
+                "true" => Ok(Self::Bool(true)),
+                "false" => Ok(Self::Bool(false)),
+                _ => Err(ValueMiss::NotOfType),
             },
-            FieldType::Scalar(ScalarType::TextList) => None,
-            FieldType::Enum(words) => FieldWord::new(text.as_str())
-                .ok()
-                .filter(|word| words.contains(word))
-                .map(Self::Enum),
+            WholeType::Enum(words) => read_word(words, text)
+                .map(Self::Enum)
+                .map_err(ValueMiss::NotInEnum),
+        }
+    }
+
+    /// One text as an item of a field of the type `item`, or why it is none: any text
+    /// for a list of texts, and a word of the vocabulary for a field of tags (told
+    /// apart from a text that is no word at all, [`WordMiss`]).
+    ///
+    /// The other half of the reading of a text as a value of a type
+    /// ([`read_value`](Self::read_value)); see it for what the two share, and
+    /// [`FieldType::reading`](super::schema::FieldType::reading) for which of them a type
+    /// is read by. The text that is read here is not split at commas: it is one item.
+    pub fn read_item(item: ItemType<'_>, text: &NonBlank) -> Result<Item, ItemMiss> {
+        match item {
+            ItemType::Text => Ok(Item::Text(text.clone())),
+            ItemType::Tag(vocabulary) => Self::read_tag(vocabulary, text)
+                .map(Item::Word)
+                .map_err(ItemMiss::NotInVocabulary),
+        }
+    }
+
+    /// One text as an item of a field of tags of `vocabulary`: the word, or why it is
+    /// none. What [`read_item`](Self::read_item) reads for [`ItemType::Tag`], for a
+    /// caller that already holds the vocabulary of a field of tags (the reading of a
+    /// document's field) and so is given a word, with no case of a text of a list.
+    pub fn read_tag(
+        vocabulary: &Vocabulary,
+        text: &NonBlank,
+    ) -> Result<FieldWord, NotInVocabulary> {
+        read_word(vocabulary.words(), text).map_err(|why| NotInVocabulary {
+            vocabulary: vocabulary.name().clone(),
+            found: text.as_str().to_owned(),
+            why,
+        })
+    }
+
+    /// Whether the value holds `item`: a list of texts holds a text it lists, and a set
+    /// of tags holds a word it contains. A value holds no item of the other kind.
+    ///
+    /// The one rule of it, for the condition of `status` on a list or a field of tags.
+    pub fn holds(&self, item: &Item) -> bool {
+        match (self, item) {
+            (Self::TextList(items), Item::Text(text)) => items.iter().any(|i| i == text),
+            (Self::Tags(words), Item::Word(word)) => words.contains(word),
+            // A value holds only the items of its own kind.
+            _ => false,
         }
     }
 
     /// The canonical form of a value, tagged with its type, so that a field that
     /// changes type changes a hash even when the text stays. A `Line` is tagged
     /// `text`: the declaration became stricter, the content did not, so changing a
-    /// field from `text` to `line` does not change the hash of a document.
+    /// field from `text` to `line` does not change the hash of a document. A set of
+    /// tags is the list of its words in the order of the words, so the order a
+    /// document writes them in is not in its hash.
     pub(super) fn to_canon(&self) -> Canon {
         let (ty, value) = match self {
             Self::Text(s) => ("text", Canon::str(s.as_str())),
@@ -160,6 +247,10 @@ impl FieldValue {
                 Canon::list(items.iter().map(|s| Canon::str(s.as_str()))),
             ),
             Self::Enum(word) => ("enum", Canon::str(word.as_str())),
+            Self::Tags(words) => (
+                "tags",
+                Canon::list(words.iter().map(|word| Canon::str(word.as_str()))),
+            ),
         };
         Canon::map([("type", Canon::str(ty)), ("value", value)])
     }
@@ -1036,7 +1127,8 @@ mod tests {
 
     use crate::domain::nonempty::{NonBlank, NonEmptySet, OneLine};
 
-    use super::{FieldType, FieldValue, FieldWord, ScalarType};
+    use super::FieldValue;
+    use crate::domain::shelf::schema::{FieldType, FieldWord, Reading, ScalarType};
 
     fn word(text: &str) -> FieldWord {
         FieldWord::new(text).expect("a word")
@@ -1052,7 +1144,10 @@ mod tests {
     }
 
     fn read(ty: &FieldType, text: &str) -> Option<FieldValue> {
-        FieldValue::read(ty, &said(text))
+        match ty.reading() {
+            Reading::Whole(whole) => FieldValue::read_value(whole, &said(text)).ok(),
+            Reading::Items(_) => None,
+        }
     }
 
     #[test]

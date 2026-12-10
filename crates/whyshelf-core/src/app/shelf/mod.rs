@@ -15,6 +15,7 @@
 //! | [`status_filtered`](ShelfApp::status_filtered) | no | [`StatusReport`]: the documents that pass a filter by book, standing and field, with the filter as given; a filter that does not fit the declaration is [`ShelfError::Filter`] |
 //! | [`get`](ShelfApp::get) | no | [`GetReport`]: one document, its standing, notices and root causes |
 //! | [`book_links`](ShelfApp::book_links) | no | [`BookLinksReport`]: what each valid document of one book names in its links to artifacts, and the files of the book that are no valid document; a book not declared is [`ShelfError::UnknownBook`] |
+//! | [`vocabulary`](ShelfApp::vocabulary) | no | [`VocabularyReport`]: each vocabulary of the declaration, in its order, with how many valid documents hold each of its words, by book and field ([`VocabularyUse`](crate::domain::shelf::vocabulary_use::VocabularyUse)); a name asked that is no vocabulary is [`ShelfError::UnknownVocabulary`] |
 //! | [`trace`](ShelfApp::trace) | no | [`TraceReport`]: links up and down, each node with its standing |
 //! | [`reach`](ShelfApp::reach) | no | [`ReachReport`]: the named documents and every document that depends on one of them, the artifacts all of them stand on with where each lives, the files of the project all of it is in, and what may depend on them that could not be read |
 //! | [`impact`](ShelfApp::impact) | no | [`ImpactReport`]: the two ends of a change, read the one way the run names, and for every document whether its approval held, holds, and whether the change adds a cause that makes it not hold; with [`impact_within`](ShelfApp::impact_within), whether the change stays inside the reach of named documents before it, a verdict per document |
@@ -254,6 +255,7 @@ pub use report::{
     SettledOrigin, StaleEntry, StaleReport, StatsReport, StatusReport, TraceReport, Uncovered,
     UncoveredArtifact, UncoveredOf, UnitsReport, Unknown, UnlinkedEntry, UnlinkedLists,
     UnlinkedReport, UnneededArtifact, UnneededExemption, UpstreamEdge, UpstreamEnd,
+    VocabularyReport,
 };
 pub use run_writes::Edited;
 pub use same_meaning::{Declared, DeclaredAbout, SameMeaningAbout, SameMeaningRequest};

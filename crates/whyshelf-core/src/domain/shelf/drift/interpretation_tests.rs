@@ -11,7 +11,8 @@ use super::super::artifact::{
 };
 use super::super::build::{DocReading, RawValue};
 use super::super::doc::{DOC_INTERPRETATION, DocHash};
-use super::super::fixtures_tests::{docid, entries, lines, path, shelf, text};
+use super::super::fixtures_tests::{docid, entries, lines, path, text};
+use super::super::tags_fixtures_tests::tagged_shelf;
 use super::{
     ArtifactChange, ArtifactDrift, ArtifactReinterpretation, Edit, InterpretationCheck,
     Interpretations, VersionChange, Versions, doc_drift, edit_of, interpretation_of,
@@ -309,8 +310,10 @@ fn finding(extra: &[(&str, RawValue)], body: &str) -> DocReading {
     }
 }
 
+/// The hash of a document of the book `finding`, which also declares the field `about`
+/// of tags (an optional field, so a document that does not write it is as it was).
 fn hash_of(reading: DocReading) -> DocHash {
-    *shelf(vec![reading])
+    *tagged_shelf(vec![reading])
         .doc(docid(1))
         .expect("the fixture is a valid document")
         .hash()
@@ -339,6 +342,18 @@ fn doc_fixtures() -> Vec<(&'static str, DocReading)> {
             ),
         ),
         ("enum", finding(&[("level", text("high"))], "body\n")),
+        // The words in an order that is not the order of the words: the hash is of the
+        // words sorted.
+        (
+            "tags",
+            finding(
+                &[(
+                    "about",
+                    RawValue::List(vec!["ledger".to_owned(), "gate".to_owned()]),
+                )],
+                "body\n",
+            ),
+        ),
         (
             "links",
             finding(
@@ -405,6 +420,11 @@ const DOC_GOLDEN: &[(u32, &str, &str)] = &[
         1,
         "empty_body",
         "sha256:2c43009e283e29f2cb0ba278609a052d48e279787ccaf14dd3297ef665551333",
+    ),
+    (
+        1,
+        "tags",
+        "sha256:682f2d3784c1410976ab7f133c42cb75697126c40c2217602655dd996d031148",
     ),
 ];
 

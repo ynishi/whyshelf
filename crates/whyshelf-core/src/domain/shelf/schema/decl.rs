@@ -7,7 +7,9 @@ use super::{Cardinality, CoverDecl, FieldPresence, KeyWord, Propagation, ScopeDe
 /// A book as an adapter read it: text and lists, nothing checked.
 ///
 /// Fields and links come as lists of named entries, not as maps, so that a name
-/// written twice can be reported and not silently kept once. The links are
+/// written twice can be reported and not silently kept once (the words of an enum
+/// are a list too, and a word of it written twice is kept once, as every release
+/// read it; that of a vocabulary is reported). The links are
 /// [`LinkEntryDecl`]s, as [`Schema::validate`](super::Schema::validate) takes them, once [`expand`](super::expand) has put
 /// the values of the presets into them; as written, they are
 /// [`WrittenLinkDecl`](super::WrittenLinkDecl)s ([`WrittenBookDecl`](super::WrittenBookDecl)).
@@ -56,8 +58,25 @@ pub enum FieldTypeDecl {
     /// A word, as written: [`Schema::validate`](super::Schema::validate) reads it ([`ScalarType::from_word`](super::ScalarType::from_word))
     /// and refuses one that is no type ([`SchemaProblem::UnknownWord`](super::SchemaProblem::UnknownWord)).
     Word(String),
-    /// One of these words (an empty list is refused).
+    /// One of these words (an empty list is refused, and a word written twice is kept
+    /// once, as every release read it).
     Enum(Vec<String>),
+    /// A set of words of the vocabulary of this name, as written:
+    /// [`Schema::declared`](super::Schema::declared) reads it against the
+    /// vocabularies of the declaration ([`VocabularyDecl`]) and refuses a name none
+    /// of them has ([`SchemaProblem::UnknownVocabulary`](super::SchemaProblem::UnknownVocabulary)).
+    Tags(String),
+}
+
+/// A vocabulary as declared: a name, and the words a field of tags may hold, nothing
+/// checked.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VocabularyDecl {
+    /// The name of the vocabulary, as written.
+    pub name: String,
+    /// Its words, as written (an empty list is refused, and a word written twice is
+    /// reported).
+    pub words: Vec<String>,
 }
 
 /// A field as declared.

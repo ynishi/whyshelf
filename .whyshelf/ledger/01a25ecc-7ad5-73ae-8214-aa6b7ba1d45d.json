@@ -1,0 +1,17 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796886583177,
+  "from": [
+    "sha256:867ce098bab3fc8aff185516a3819862894889f9fd87d2758ef47e955865e1f8"
+  ],
+  "id": "01a25ecc-7ad5-73ae-8214-aa6b7ba1d45d",
+  "kind": "same_meaning",
+  "reason": "Reviewed for #322 (blind review of the branch, from whyshelf): the shared module of the end-to-end tests (tests/common/mod.rs) gained one entry, vocabulary, in READS; these tests do not iterate READS and their files are unchanged, so what each of them runs and asserts is the same",
+  "subject": {
+    "kind": "artifact",
+    "name": "crates/whyshelf-cli/tests/rekey.rs::nobody_else_writing_the_key_every_link_to_it_follows_with_no_word",
+    "space": "rust-test"
+  },
+  "to": "sha256:341efd1c91f1ef0759d84cc8c952aa6f4b730f5eefe6516c6189d77cbd99b373",
+  "v": 1
+}

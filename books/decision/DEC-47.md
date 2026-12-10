@@ -8,4 +8,4 @@ rustdoc: ["whyshelf_core::domain::shelf::map::ShelfMap", "whyshelf_core::app::sh
 serves: ["REQ-16", "REQ-4"]
 title: "map answers the checked declaration, in the order written, with a drawing in one field"
 ---
-whyshelf map reads the declaration only. When it can be used, the answer holds every book and every link in the order the declaration writes them, and the drawing of them as one text field; when it cannot, the answer holds its problems, as check's does, with the same exit status. One pure function of the checked schema gathers what the map says.
+whyshelf map reads the declaration only. When it can be used, the answer holds every book and every link in the order the declaration writes them, and every vocabulary the declaration names, with its words and no count, and the drawing of the books and links as one text field; when it cannot, the answer holds its problems, as check's does, with the same exit status. One pure function of the checked schema gathers what the map says.

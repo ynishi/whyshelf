@@ -60,7 +60,7 @@ use crate::domain::shelf::build::{
 };
 use crate::domain::shelf::doc::{DocKey, FieldValue, UnresolvedLink};
 use crate::domain::shelf::schema::{
-    BookName, BookSchema, EntryName, FieldType, Propagation, ScalarType,
+    BookName, BookSchema, EntryName, Propagation, Reading, WholeType,
 };
 
 use super::ShelfApp;
@@ -446,7 +446,7 @@ enum EntryKind {
     DocLink,
     /// A link to artifacts.
     ArtifactLink,
-    /// A list of texts.
+    /// A list of texts, or a set of tags (written as a list of texts too).
     TextList,
     /// A truth value.
     Bool,
@@ -468,12 +468,15 @@ fn entry_kind(book: Option<&BookSchema>, name: &str) -> EntryKind {
     if book.artifact_links().contains_key(name) {
         return EntryKind::ArtifactLink;
     }
-    match book.fields().get(name).map(|decl| &decl.ty) {
-        Some(FieldType::Scalar(ScalarType::TextList)) => EntryKind::TextList,
-        Some(FieldType::Scalar(ScalarType::Bool)) => EntryKind::Bool,
-        Some(FieldType::Scalar(ScalarType::Integer)) => EntryKind::Integer,
-        Some(FieldType::Scalar(ScalarType::Text | ScalarType::Line) | FieldType::Enum(_))
-        | None => EntryKind::Text,
+    match book.fields().get(name).map(|decl| decl.ty.reading()) {
+        // A list of texts and a set of tags are both written as a list of texts: the
+        // domain tells whether each is a word of the vocabulary.
+        Some(Reading::Items(_)) => EntryKind::TextList,
+        Some(Reading::Whole(WholeType::Bool)) => EntryKind::Bool,
+        Some(Reading::Whole(WholeType::Integer)) => EntryKind::Integer,
+        Some(Reading::Whole(WholeType::Text | WholeType::Line | WholeType::Enum(_))) | None => {
+            EntryKind::Text
+        }
     }
 }
 
@@ -546,9 +549,9 @@ fn typed(kind: EntryKind, text: &str) -> PlannedValue {
     let as_text = || PlannedValue::Raw(RawValue::Text(text.to_owned()));
     // A text of nothing is no truth value or number: it stays a text, and the domain
     // tells that it says nothing.
-    let read = |scalar| match NonBlank::new(text)
+    let read = |whole| match NonBlank::new(text)
         .ok()
-        .and_then(|said| FieldValue::read(&FieldType::Scalar(scalar), &said))
+        .and_then(|said| FieldValue::read_value(whole, &said).ok())
     {
         Some(FieldValue::Bool(b)) => PlannedValue::Raw(RawValue::Bool(b)),
         Some(FieldValue::Integer(n)) => PlannedValue::Raw(RawValue::Integer(n)),
@@ -561,8 +564,8 @@ fn typed(kind: EntryKind, text: &str) -> PlannedValue {
         EntryKind::ArtifactLink | EntryKind::TextList => {
             PlannedValue::Raw(RawValue::List(list(text)))
         }
-        EntryKind::Bool => read(ScalarType::Bool),
-        EntryKind::Integer => read(ScalarType::Integer),
+        EntryKind::Bool => read(WholeType::Bool),
+        EntryKind::Integer => read(WholeType::Integer),
         EntryKind::Text => as_text(),
     }
 }

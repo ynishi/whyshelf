@@ -6,12 +6,13 @@
 //! so no meaning of a book is guessed here); a book is its name, directory, key
 //! grammar, description and fields, and a link its holder, name, target, meaning,
 //! count, cover and, for artifacts, its comparison and the preset it was expanded
-//! from. Drawing it is the adapter's.
+//! from. The vocabularies the declaration names are listed with their words and no
+//! count. Drawing it is the adapter's.
 
 use super::artifact::{Comparison, Space};
 use super::schema::{
     ArtifactCover, BookDescription, BookDir, BookName, BookScope, Cardinality, CoverSeverity,
-    DeclaredLink, EntryName, FieldDecl, KeyPattern, PresetOrigin, Propagation, Schema,
+    DeclaredLink, EntryName, FieldDecl, KeyPattern, PresetOrigin, Propagation, Schema, Vocabulary,
 };
 
 /// Every book and every link of a declaration, in the order it writes them.
@@ -22,6 +23,11 @@ pub struct ShelfMap {
     /// The links of every book, book by book in the order of [`ShelfMap::books`],
     /// and within a book as declared.
     pub links: Vec<LinkMap>,
+    /// The vocabularies the declaration has, in the order it writes them, each with
+    /// its words and no count of their use (the use of a word is
+    /// [`VocabularyUse`](super::vocabulary_use::VocabularyUse)'s, which reads the
+    /// documents; the map reads the declaration only).
+    pub vocabularies: Vec<Vocabulary>,
 }
 
 /// One book of a [`ShelfMap`].
@@ -140,7 +146,12 @@ impl ShelfMap {
                 })
             })
             .collect();
-        Self { books, links }
+        let vocabularies = schema.vocabularies().values().cloned().collect();
+        Self {
+            books,
+            links,
+            vocabularies,
+        }
     }
 }
 

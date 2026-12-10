@@ -5,6 +5,16 @@
 [defaults]
 artifact = "file"
 
+# The words a document says what it is about with: one list for the shelf, so that
+# the books spell a subject the same way. A field of the books names it as its type.
+[[vocabulary]]
+name = "topics"
+words = [
+  "declaration", "document", "approval", "freshness", "ledger", "interpretation",
+  "artifact", "cover", "gate", "authority", "reading", "answer", "guide", "site",
+  "release", "architecture",
+]
+
 [[book]]
 name = "finding"
 dir = "books/finding"
@@ -17,6 +27,9 @@ required = true
 [[book.field]]
 name = "source"
 type = "text"
+[[book.field]]
+name = "about"              # what the finding is about, from the vocabulary `topics`
+type = { tags = "topics" }
 
 [[book]]
 name = "requirement"
@@ -30,6 +43,9 @@ required = true
 [[book.field]]
 name = "issues"             # the issues of the repository it answers, as `#<number>`
 type = "list"
+[[book.field]]
+name = "about"              # what the requirement is about, from the vocabulary `topics`
+type = { tags = "topics" }
 [[book.link]]
 name = "grounds"            # informs: a finding fixed and retired must not break what it grounded
 target = "finding"
@@ -59,6 +75,9 @@ type = "text"
 [[book.field]]
 name = "issues"             # the issues of the repository it answers, as `#<number>`
 type = "list"
+[[book.field]]
+name = "about"              # what the decision is about, from the vocabulary `topics`
+type = { tags = "topics" }
 [[book.link]]
 name = "rustdoc"            # where the contract is written: Rust items, resolved in the built docs; one that goes away breaks the decision
 target = "artifact"

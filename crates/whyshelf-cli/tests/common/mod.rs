@@ -233,7 +233,7 @@ pub(crate) fn note(n: u32, entries: &str) -> String {
 }
 
 /// The reading commands, each with the arguments it runs with on [`NOTE`].
-pub(crate) const READS: [&[&str]; 17] = [
+pub(crate) const READS: [&[&str]; 18] = [
     &["fmt", "--check"],
     &["check"],
     &["map"],
@@ -251,6 +251,7 @@ pub(crate) const READS: [&[&str]; 17] = [
     &["schema", "--front-matter"],
     &["stats"],
     &["moves"],
+    &["vocabulary"],
 ];
 
 /// An RFC 3339 time in UTC, `seconds` from now, no later than that (the seconds

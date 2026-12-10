@@ -149,5 +149,12 @@ fn field(value: &FieldValue) -> Value {
                 .collect(),
         ),
         FieldValue::Enum(word) => Value::String(word.as_str().to_owned()),
+        // The words in the order of the words, as a pin's canon lists them.
+        FieldValue::Tags(words) => Value::Array(
+            words
+                .iter()
+                .map(|word| Value::String(word.as_str().to_owned()))
+                .collect(),
+        ),
     }
 }

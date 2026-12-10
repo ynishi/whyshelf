@@ -23,9 +23,22 @@ pub struct MapOut {
     pub books: Vec<MapBookOut>,
     /// The links, book by book and within a book in the order of the declaration.
     pub links: Vec<MapLinkOut>,
+    /// The vocabularies, in the order of the declaration, each with its words and no
+    /// count of their use (`vocabulary` answers that); empty when the declaration
+    /// cannot be used.
+    pub vocabularies: Vec<MapVocabularyOut>,
     /// The books and links drawn as text, one block per book; null when the
     /// declaration cannot be used.
     pub diagram: Option<String>,
+}
+
+/// A vocabulary of `map`: a name and the words a `tags` field of it may hold.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct MapVocabularyOut {
+    /// The name, which a `tags` field names as the vocabulary it holds words of.
+    pub name: String,
+    /// The words, sorted, not in the order written: the model keeps them as a set.
+    pub words: Vec<String>,
 }
 
 /// A book of `map`.
@@ -71,12 +84,15 @@ pub struct MapFieldOut {
     /// The name.
     pub name: String,
     /// The type as the declaration writes it: `text`, `line`, `integer`, `bool`,
-    /// `list` or `enum`.
+    /// `list`, `enum` or `tags`.
     #[serde(rename = "type")]
     pub ty: &'static str,
     /// The words of an `enum`, sorted, not in the order written: the model keeps
-    /// them as a set, as a pin's canon does. Empty for any other type.
+    /// them as a set, as a pin's canon does. Empty for any other type; the words of
+    /// a `tags` field are those of its vocabulary, in `vocabularies`.
     pub words: Vec<String>,
+    /// The vocabulary of a `tags` field; null for any other type.
+    pub vocabulary: Option<String>,
     /// Whether a document must carry it.
     pub required: bool,
 }
@@ -170,6 +186,7 @@ pub fn map(report: &MapReport) -> MapOut {
                 schema_problems: problems.iter().map(schema_problem).collect(),
                 books: Vec::new(),
                 links: Vec::new(),
+                vocabularies: Vec::new(),
                 diagram: None,
             };
         }
@@ -213,6 +230,10 @@ pub fn map(report: &MapReport) -> MapOut {
                                 words.iter().map(ToString::to_string).collect()
                             }
                             _ => Vec::new(),
+                        },
+                        vocabulary: match &decl.ty {
+                            FieldType::Tags(vocabulary) => Some(vocabulary.name().to_string()),
+                            _ => None,
                         },
                         required: decl.presence == FieldPresence::Required,
                     })
@@ -262,6 +283,14 @@ pub fn map(report: &MapReport) -> MapOut {
                     preset: preset.map(|p| p.name().to_string()),
                     preset_by_default: preset.is_some_and(PresetOrigin::is_default),
                 }
+            })
+            .collect(),
+        vocabularies: map
+            .vocabularies
+            .iter()
+            .map(|vocabulary| MapVocabularyOut {
+                name: vocabulary.name().to_string(),
+                words: vocabulary.words().iter().map(ToString::to_string).collect(),
             })
             .collect(),
         diagram: Some(super::diagram::draw(map)),

@@ -35,7 +35,7 @@ use super::super::artifact::{Comparison, KnownSpaces, Space, SpaceStanding};
 use super::{
     ArtifactPropagation, BookSchemaDecl, Cardinality, CompareDecl, CoverDecl, DecideDecl,
     LinkEntryDecl, LinkTargetDecl, NamePlace, NameProblem, PresetName, Propagation, SchemaProblem,
-    WordAt, offered, read_word, report,
+    VocabularyDecl, WordAt, offered, read_word, report,
 };
 
 /// The values a preset gives a link to artifacts: each is given only when it is
@@ -168,12 +168,16 @@ impl From<LinkEntryDecl> for WrittenLinkDecl {
 /// A book as written, with its links as written.
 pub type WrittenBookDecl = BookSchemaDecl<WrittenLinkDecl>;
 
-/// The declaration of a project as an adapter read it: the books, the presets, the
-/// defaults and who may decide, nothing checked.
+/// The declaration of a project as an adapter read it: the books, the vocabularies,
+/// the presets, the defaults and who may decide, nothing checked.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ShelfDecl {
     /// The books.
     pub books: Vec<WrittenBookDecl>,
+    /// The vocabularies of the project, in the order written. A preset uses none, so
+    /// [`expand`] leaves them where they are and [`Schema::declared`](super::Schema::declared)
+    /// reads them.
+    pub vocabularies: Vec<VocabularyDecl>,
     /// The presets of the project, in the order written.
     pub presets: Vec<PresetDecl>,
     /// The defaults.
@@ -198,6 +202,7 @@ impl ShelfDecl {
                     links: book.links.into_iter().map(WrittenLinkDecl::from).collect(),
                 })
                 .collect(),
+            vocabularies: Vec::new(),
             presets: Vec::new(),
             defaults: DefaultsDecl::default(),
             decide: DecideDecl::default(),

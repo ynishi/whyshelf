@@ -165,12 +165,15 @@
 //! | whether the names `fmt --drop` is asked to drop fit the declaration | [`DropNames::new`](build::DropNames::new) against the [`Schema`], once, through the one test of whether a book declares a name (`BookSchema::entry`, visible only inside `shelf`) | the [`DropNames`](build::DropNames), or every [`DropProblem`](build::DropProblem) (`id` and `key`, and a name every book declares) |
 //! | the entries a file of a book is written with, for a new document and for `fmt` | [`Shelf::form_entries`] leaves out those the build reads as not written and tells no problem for (an entry that says nothing, by the build's own `Written::of`, of an optional field or of a link whose count admits none), and those `fmt` is asked to drop that the book does not declare (the unknown entries of the [`DropNames`](build::DropNames) it is given; `new` gives none); [`Shelf::check_new`] asks it | a [`FormEntries`](build::FormEntries), which [`NewDoc::entries`] holds, with the names it left out for being dropped |
 //! | whether the value of a condition of `status` says something | [`StatusFilter::new`](filter::StatusFilter::new), which makes it a [`NonBlank`](crate::domain::nonempty::NonBlank) once | a [`FilterProblem::EmptyValue`](filter::FilterProblem::EmptyValue), or the text |
-//! | one text as the value of a field of a type | [`FieldValue::read`](doc::FieldValue::read), of a text that says something already (it never judges that), a `line` through [`OneLine::new`](crate::domain::nonempty::OneLine::new) | the [`FieldValue`](doc::FieldValue), or none when it is no value of the type |
+//! | whether a text is the value of a type, or an item of it | [`FieldType::reading`](schema::FieldType::reading), the one answer for a type | a [`Reading`](schema::Reading): [`Whole`](schema::Reading::Whole) of a [`WholeType`](schema::WholeType), or [`Items`](schema::Reading::Items) of an [`ItemType`](schema::ItemType) |
+//! | one text as the whole value of a field of a type | [`FieldValue::read_value`](doc::FieldValue::read_value), of a text that says something already (it never judges that), a `line` through [`OneLine::new`](crate::domain::nonempty::OneLine::new), an enum's word through `read_word` in `doc.rs` (private) | the [`FieldValue`](doc::FieldValue), or a [`ValueMiss`](doc::ValueMiss) that tells a text that is no value of the type from a word the enum does not hold |
+//! | one text as an item of a list or of a set of tags | [`FieldValue::read_item`](doc::FieldValue::read_item), which reads a tag by [`FieldValue::read_tag`](doc::FieldValue::read_tag) (the reader of a field of tags asks that one, as it holds the vocabulary), through the same `read_word` for a word of a vocabulary; [`FieldValue::holds`](doc::FieldValue::holds) says whether a value holds an item | the [`Item`](doc::Item), or an [`ItemMiss`](doc::ItemMiss) that tells a text that is no word from a word the vocabulary does not hold |
 //! | the form and validity of a document | [`Shelf::build`], which makes each valid [`Doc`] once, whole, with every link its book declares | a valid [`Doc`] or an [`InvalidDoc`] |
 //! | a link | [`Shelf::build`], once: the written key read in the target book's grammar and looked up in the index `Shelf::find_key` reads | a [`LinkState`]: a [`ResolvedLink`] with the target's id, key and hash, or an [`UnresolvedLink`] with the target book and the key it read as |
 //! | what an identity is now | [`Shelf::state_of`], and [`DocState::valid_or_failure`] / [`DocState::presence`] into an owned form | a [`DocState`], a [`DocFailure`] (the one "not valid", carried by refusals and causes; its [`FailureTag`] kept by a retirement), a [`DocPresence`] |
 //! | how many files each book holds | [`Shelf::tally_by_book`] (through `Schema::membership`) | a [`BookTally`] per book |
 //! | whether a filter of `status` fits the declaration, and which documents it admits | [`StatusFilter::new`](filter::StatusFilter::new) against the [`Schema`], then [`StatusFilter::admits`](filter::StatusFilter::admits) per document, read from the [`Shelf`](build::Shelf) | a [`StatusFilter`](filter::StatusFilter), or every [`FilterProblem`](filter::FilterProblem) (a field asked with a value, or any, and with no value, and no value asked of a field every declaring book requires, among them); whether one document passes, a condition of no value ([`FieldWant::NoValue`](filter::FieldWant::NoValue)) held where a value is not, and a condition of any value ([`FieldWant::AnyValue`](filter::FieldWant::AnyValue)) held where one is |
+//! | how many valid documents hold each word of a vocabulary, by book and field | [`VocabularyUse::of`](vocabulary_use::VocabularyUse::of), a pure function of the [`Shelf`](build::Shelf): the vocabularies from its declaration, the documents it holds, whatever their standing, and [`FieldValue::holds`](doc::FieldValue::holds) | a [`VocabularyUse`](vocabulary_use::VocabularyUse) per vocabulary, in the order declared, each [`WordUse`](vocabulary_use::WordUse) with its count (none for a word no document holds) |
 //! | which files write a key, and whether that is every file that may | `KeyWriters` in `build/keys.rs` (private), made once by [`Shelf::build`] from every file that reads a key in its book's grammar, valid or not, identity read or not; asked through `Shelf::key_writers` (the files of the key's own book that could not be read at all may write it too, and are named when there are any) | the writers of the key (none, one, or a [`KeyCollision`](doc::KeyCollision)), and whether there may be more |
 //! | which keys two files write | [`Shelf::collisions`](build::Shelf::collisions), from the same reading; each file of one is invalid, with a [`DocProblem::DuplicateKey`](build::DocProblem::DuplicateKey) that names the others | the [`KeyCollision`](doc::KeyCollision)s, with every file and the identity of each that could be read |
 //! | which documents write a key in a link, and which places a link could not be read in | `Shelf::link_writers`, from every file read before any is judged (an invalid file's links are kept); the key of a link is read by the one reader `read_link_key` in `build.rs` (private), the same as the state of a link | the documents that write it, and the places that were not read ([`Unread`](build::Unread)) |
@@ -499,6 +502,7 @@ pub mod notice;
 pub mod order;
 pub mod placement;
 pub mod reach;
+mod read_miss;
 pub mod rekey;
 pub mod schema;
 pub mod settle;
@@ -511,9 +515,20 @@ pub mod stored;
 pub mod trace;
 pub mod units;
 pub mod untold;
+pub mod vocabulary_use;
 pub mod within;
 
 #[cfg(test)]
+mod doc_read_tests;
+#[cfg(test)]
+mod filter_tag_tests;
+#[cfg(test)]
 mod fixtures_tests;
 #[cfg(test)]
+mod map_vocabulary_tests;
+#[cfg(test)]
 mod now_tests;
+#[cfg(test)]
+mod tags_fixtures_tests;
+#[cfg(test)]
+mod vocabulary_use_tests;

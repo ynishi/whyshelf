@@ -164,7 +164,7 @@
         },
         "type": {
           "$ref": "#/$defs/FieldType",
-          "description": "The kind of the value: a word, or a table `{ enum = [...] }`."
+          "description": "The kind of the value: a word, or a table `{ enum = [...] }` or\n`{ tags = \"<vocabulary>\" }`."
         }
       },
       "required": [
@@ -190,6 +190,20 @@
       ],
       "type": "object"
     },
+    "FieldTags": {
+      "additionalProperties": false,
+      "description": "The vocabulary an entry takes its words from.",
+      "properties": {
+        "tags": {
+          "description": "The name of a `[[vocabulary]]`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tags"
+      ],
+      "type": "object"
+    },
     "FieldType": {
       "anyOf": [
         {
@@ -206,6 +220,10 @@
         {
           "$ref": "#/$defs/FieldEnum",
           "description": "One of the words listed."
+        },
+        {
+          "$ref": "#/$defs/FieldTags",
+          "description": "A set of words of a vocabulary."
         }
       ],
       "description": "The kind of the value of a field: a word, or a table of the words it may hold."
@@ -528,11 +546,34 @@
         }
       },
       "type": "object"
+    },
+    "Vocabulary": {
+      "additionalProperties": false,
+      "description": "A set of words, declared once under a name, that a field of tags may hold.",
+      "properties": {
+        "name": {
+          "description": "The name a field names it by.",
+          "type": "string"
+        },
+        "words": {
+          "description": "The words, each once.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "name",
+        "words"
+      ],
+      "type": "object"
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "The shape of `.whyshelf/books.toml`: the books of a project, the presets it\ndefines, its defaults, the groups of actors and who may decide.",
+  "description": "The shape of `.whyshelf/books.toml`: the books of a project, the vocabularies a\nfield of tags names, the presets it defines, its defaults, the groups of actors and\nwho may decide.",
   "properties": {
     "book": {
       "description": "A `[[book]]`: a set of documents of one kind, in one directory.",
@@ -560,6 +601,13 @@
       "description": "A `[[preset]]`: the values of a link to artifacts, under a name.",
       "items": {
         "$ref": "#/$defs/Preset"
+      },
+      "type": "array"
+    },
+    "vocabulary": {
+      "description": "A `[[vocabulary]]`: the words a field of tags may hold, declared once for every\nbook, under a name the field names.",
+      "items": {
+        "$ref": "#/$defs/Vocabulary"
       },
       "type": "array"
     }

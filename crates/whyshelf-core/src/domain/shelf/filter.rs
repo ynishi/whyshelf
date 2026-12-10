@@ -16,7 +16,8 @@
 //!
 //!   admits:  Shelf::state_of ──► DocState (valid, invalid, gone, unknown)
 //!            Schema::membership ──► the book of a file, through one private function
-//!            FieldValue::read ──► the value of a condition, read once per declaring book
+//!            FieldType::reading ──► FieldValue::read_value / read_item
+//!                                   ──► what a condition wants, read once per declaring book
 //! ```
 //!
 //! # The rule
@@ -49,10 +50,14 @@
 //!   book declares the field and writes a value that equals the condition. An
 //!   invalid document, a document of a book that does not declare the field, and a
 //!   document that does not write it do not pass. The value is compared by the type
-//!   the book declares: read as that type by [`FieldValue::read`], and equal to the
-//!   document's value; for a list field, the list holds the text as one item (it is
-//!   not split at commas). A field a document writes with nothing in it is a field
-//!   it does not write, so there is no value condition for it.
+//!   the book declares: a type that a text is the value of reads it by
+//!   [`FieldValue::read_value`] and the document's value must equal it; a type that a
+//!   text is an item of (a list of texts, a set of tags) reads it by
+//!   [`FieldValue::read_item`] and the document's value must hold it
+//!   ([`FieldValue::holds`]), the text as one item (it is not split at commas), a tag
+//!   against its vocabulary. [`FieldType::reading`](super::schema::FieldType::reading)
+//!   says which of the two a type is. A field a document writes with nothing in it is
+//!   a field it does not write, so there is no value condition for it.
 //! - **A condition of no value** ([`FieldWant::NoValue`]) holds only for a valid
 //!   document whose book declares the field and holds no value for it: the document
 //!   does not write it, or writes it with nothing in it (which the build reads as not
@@ -73,7 +78,7 @@
 //!   asks for none is refused, not answered with nothing; a condition of no value is
 //!   asked for as [`FieldWant::NoValue`]), and the value can be read
 //!   as the type of at least one book that declares the field (any text is an item
-//!   of a list field). A book that declares the field with a type the value cannot
+//!   of a list field, and a word of its vocabulary is an item of a field of tags). A book that declares the field with a type the value cannot
 //!   be read as is not an error: its documents do not pass that condition. A request
 //!   that no document could pass is refused too: a field asked with a value (a given
 //!   one or any) and with no value ([`FilterProblem::Contradicts`]), and no value asked of a field that
@@ -91,12 +96,10 @@ use crate::domain::location::RelPath;
 use crate::domain::nonempty::{NonBlank, NonEmptyVec};
 
 use super::build::{DocState, Shelf};
-use super::doc::{Doc, FieldValue};
+use super::doc::{Doc, FieldValue, Item};
 use super::freshness::{Standing, StandingKind};
 use super::ledger::ReaderCount;
-use super::schema::{
-    BookName, BookSchema, EntryName, FieldPresence, FieldType, ScalarType, Schema,
-};
+use super::schema::{BookName, BookSchema, EntryName, FieldPresence, Reading, Schema};
 
 /// What a person asked `status` to show, as given and before it is checked against
 /// the declaration. A caller that reads arguments makes this and nothing more, so the
@@ -164,8 +167,9 @@ struct Condition {
 /// What a book that declares a field wants of its value.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Wanted {
-    /// The field is a list: it holds this text as one item.
-    Item(NonBlank),
+    /// The field is a list or a set of tags: it holds this item
+    /// ([`FieldValue::holds`]).
+    Item(Item),
     /// The field is of another type: it is equal to this value.
     Equal(FieldValue),
     /// The field holds no value.
@@ -181,11 +185,9 @@ impl Wanted {
         match (self, value) {
             (Self::NoValue, value) => value.is_none(),
             (Self::AnyValue, value) => value.is_some(),
-            (Self::Item(item), Some(FieldValue::TextList(items))) => {
-                items.iter().any(|i| i == item)
-            }
+            (Self::Item(item), Some(value)) => value.holds(item),
             (Self::Equal(want), Some(value)) => want == value,
-            (Self::Item(_) | Self::Equal(_), _) => false,
+            (Self::Item(_) | Self::Equal(_), None) => false,
         }
     }
 }
@@ -283,11 +285,13 @@ impl StatusFilter {
                     (FieldWant::NoValue, _) => Some(Wanted::NoValue),
                     (FieldWant::AnyValue, _) => Some(Wanted::AnyValue),
                     (_, None | Some((_, Err(_)))) => None,
-                    (_, Some((_, Ok(value)))) => match &decl.ty {
-                        FieldType::Scalar(ScalarType::TextList) => {
-                            Some(Wanted::Item(value.clone()))
+                    (_, Some((_, Ok(value)))) => match decl.ty.reading() {
+                        Reading::Whole(whole) => {
+                            FieldValue::read_value(whole, value).ok().map(Wanted::Equal)
                         }
-                        ty => FieldValue::read(ty, value).map(Wanted::Equal),
+                        Reading::Items(item) => {
+                            FieldValue::read_item(item, value).ok().map(Wanted::Item)
+                        }
                     },
                 };
                 if let Some(read) = read {

@@ -481,7 +481,8 @@ fn an_enum_field_takes_only_its_words() {
         problems_of(&s, 1),
         vec![DocProblem::FieldNotInEnum {
             field: EntryName::new("level").unwrap(),
-            found: "medium".to_owned()
+            found: "medium".to_owned(),
+            why: WordMiss::Outside
         }]
     );
     assert!(matches!(

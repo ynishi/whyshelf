@@ -10,7 +10,8 @@
 //! declaration as a project writes it may name presets of links to artifacts and a
 //! default ([`ShelfDecl`]); [`expand`] puts their values in first, and
 //! [`Schema::declared`] does both. It may also declare who may decide about the
-//! documents of the books ([`Authority`]), checked with them.
+//! documents of the books ([`Authority`]), checked with them, and the vocabularies a
+//! field of tags names ([`Vocabulary`]).
 //!
 //! The key grammar of a book ([`KeyPattern`]) is also decided here and only here:
 //! [`KeyPattern::parse`] turns the text of a key into a [`KeyForm`], and both the
@@ -332,6 +333,84 @@ pub enum NamePlace {
     },
     /// The name of a group of actors.
     Group,
+    /// The name of a vocabulary.
+    Vocabulary,
+    /// A word of a vocabulary.
+    VocabularyWord {
+        /// The vocabulary, as written.
+        vocabulary: String,
+    },
+}
+
+/// Where a list of words was written, for a problem to say so: the words of an enum
+/// field, or of a vocabulary. One reading of such a list serves both
+/// (`read_word_set` in `schema/validate.rs`), and this says which of the problems of each
+/// it tells: a word written twice is a problem of a vocabulary, and of an enum it is
+/// not (it is kept once).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WordsAt {
+    /// The words of an enum field.
+    Enum {
+        /// The book, as written.
+        book: String,
+        /// The field, as written.
+        field: String,
+    },
+    /// The words of a vocabulary.
+    Vocabulary {
+        /// The vocabulary, as written.
+        name: String,
+    },
+}
+
+impl WordsAt {
+    /// Where a word of the list that breaks the grammar of words was written.
+    fn place(&self) -> NamePlace {
+        match self {
+            Self::Enum { book, field } => NamePlace::EnumWord {
+                book: book.clone(),
+                field: field.clone(),
+            },
+            Self::Vocabulary { name } => NamePlace::VocabularyWord {
+                vocabulary: name.clone(),
+            },
+        }
+    }
+
+    /// The problem of a list that lists no word.
+    fn empty(&self) -> SchemaProblem {
+        match self {
+            Self::Enum { book, field } => SchemaProblem::EmptyEnum {
+                book: book.clone(),
+                field: field.clone(),
+            },
+            Self::Vocabulary { name } => SchemaProblem::EmptyVocabulary { name: name.clone() },
+        }
+    }
+
+    /// The problem of a list that lists `word` more than once, or none: the words of
+    /// an enum written twice are kept once and are no problem, as every release read
+    /// them, and those of a vocabulary, which no release read, are.
+    fn repeated(&self, word: FieldWord) -> Option<SchemaProblem> {
+        match self {
+            Self::Enum { .. } => None,
+            Self::Vocabulary { .. } => Some(SchemaProblem::RepeatedWord {
+                at: self.clone(),
+                word,
+            }),
+        }
+    }
+}
+
+impl fmt::Display for WordsAt {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Enum { book, field } => {
+                write!(f, "book `{book}`: the enum field `{field}`")
+            }
+            Self::Vocabulary { name } => write!(f, "the vocabulary `{name}`"),
+        }
+    }
 }
 
 impl fmt::Display for NamePlace {
@@ -348,6 +427,10 @@ impl fmt::Display for NamePlace {
                 write!(f, "a word of field `{field}` of book `{book}`")
             }
             Self::Group => f.write_str("the name of a group"),
+            Self::Vocabulary => f.write_str("the name of a vocabulary"),
+            Self::VocabularyWord { vocabulary } => {
+                write!(f, "a word of the vocabulary `{vocabulary}`")
+            }
         }
     }
 }
@@ -397,6 +480,40 @@ pub enum SchemaProblem {
         book: String,
         /// The field, as written.
         field: String,
+    },
+    /// A vocabulary with no word.
+    #[error("the vocabulary `{name}` lists no word")]
+    EmptyVocabulary {
+        /// The vocabulary, as written.
+        name: String,
+    },
+    /// A word written twice in the words of a vocabulary. Told once for each word,
+    /// however many times it is written. The words of an enum field written twice are
+    /// no problem: they are kept once, as every release read them.
+    #[error("{at} lists the word `{word}` more than once")]
+    RepeatedWord {
+        /// Where the words were written.
+        at: WordsAt,
+        /// The word.
+        word: FieldWord,
+    },
+    /// Two vocabularies of one name.
+    #[error("the vocabulary `{name}` is declared twice")]
+    DuplicateVocabulary {
+        /// The name.
+        name: VocabularyName,
+    },
+    /// A field of tags that names a vocabulary the declaration does not have.
+    #[error(
+        "book `{book}`: the field `{field}` names the vocabulary `{name}`, which is not declared"
+    )]
+    UnknownVocabulary {
+        /// The book, as written.
+        book: String,
+        /// The field, as written.
+        field: String,
+        /// The vocabulary it names, as written.
+        name: String,
     },
     /// Two books of one name.
     #[error("the book `{name}` is declared twice")]
@@ -980,6 +1097,8 @@ pub(in crate::domain::shelf) fn first_taking<'a, T>(
 pub struct Schema {
     books: Declared<BookName, BookSchema>,
     authority: Authority,
+    /// The vocabularies the declaration has, in its order: what a field of tags names.
+    vocabularies: Declared<VocabularyName, Vocabulary>,
 }
 
 /// Why a side of the project has no [`Schema`]: its declaration has problems, or it
@@ -1019,10 +1138,16 @@ impl Schema {
     /// [`ARTIFACT_TARGET`], a description that is no [`BookDescription`], a
     /// pattern of `include` or `exclude` that is no [`Pattern`], an `include` with
     /// none, a `without_front_matter` that is no [`WithoutFrontMatter`], and a type
-    /// written as a word that is no [`ScalarType`] ([`SchemaProblem::UnknownWord`]). A
-    /// [`Schema`] exists only when there is none, so nothing after this re-checks a
-    /// declaration. The books, and the fields and links of each, are kept in the
+    /// written as a word that is no [`ScalarType`] ([`SchemaProblem::UnknownWord`]). An
+    /// enum that lists a word twice is no problem: the word is kept once, as every
+    /// release read it. A [`Schema`] exists only when there is none, so nothing after
+    /// this re-checks a declaration. The books, and the fields and links of each, are kept in the
     /// order the declaration writes them, once ([`Declared`]).
+    ///
+    /// The books alone are declared here, so no vocabulary is: a field of tags in
+    /// these declarations names one that is not declared
+    /// ([`SchemaProblem::UnknownVocabulary`]). The vocabularies of a project come
+    /// through [`Schema::declared`].
     ///
     /// It takes declarations with no preset left in them: those of a project come
     /// through [`Schema::declared`], which [`expand`]s them first. Nothing here has
@@ -1035,7 +1160,12 @@ impl Schema {
         decls: Vec<BookSchemaDecl>,
         spaces: &KnownSpaces,
     ) -> Result<Self, NonEmptyVec<SchemaProblem>> {
-        Self::validate_expanded(Expanded::plain(decls), spaces, &SelectionChecks::new())
+        Self::validate_expanded(
+            Expanded::plain(decls),
+            Vec::new(),
+            spaces,
+            &SelectionChecks::new(),
+        )
     }
 
     /// The selections of the `cover` of the links to artifacts of a declaration, as
@@ -1073,6 +1203,10 @@ impl Schema {
     /// problems, so that a cover that cannot be evaluated is never taken as one of
     /// nothing.
     ///
+    /// The vocabularies ([`VocabularyDecl`]) are read with the books, and their problems
+    /// are told with the books' (a field that names one left out for a problem of its
+    /// own is left out with no problem of its own).
+    ///
     /// Who may decide ([`DecideDecl`]) is read with it, against the books the
     /// declaration writes, and its problems come last ([`Authority`]).
     #[allow(clippy::result_large_err)]
@@ -1083,9 +1217,10 @@ impl Schema {
         selection_checks: &SelectionChecks,
     ) -> Result<Self, NonEmptyVec<SchemaProblem>> {
         let decide = std::mem::take(&mut decl.decide);
+        let vocabularies = std::mem::take(&mut decl.vocabularies);
         let written: BTreeSet<String> = decl.books.iter().map(|b| b.name.clone()).collect();
         let (expanded, problems) = expand_all(decl, builtins, spaces);
-        let checked = Self::validate_expanded(expanded, spaces, selection_checks);
+        let checked = Self::validate_expanded(expanded, vocabularies, spaces, selection_checks);
         let mut ruled = Vec::new();
         let authority = read_authority(decide, &written, &mut ruled);
         let checked = match (NonEmptyVec::from_vec(problems), checked) {
@@ -1144,14 +1279,25 @@ impl Schema {
     #[allow(clippy::result_large_err)]
     fn validate_expanded(
         expanded: Expanded,
+        vocabulary_decls: Vec<VocabularyDecl>,
         spaces: &KnownSpaces,
         selection_checks: &SelectionChecks,
     ) -> Result<Self, NonEmptyVec<SchemaProblem>> {
         let (decls, origins) = expanded.into_parts();
         let mut problems = Vec::new();
+        let vocabularies = read_vocabularies(vocabulary_decls, &mut problems);
         let drafts: Vec<Draft> = decls
             .into_iter()
-            .map(|decl| Draft::read(decl, spaces, selection_checks, &origins, &mut problems))
+            .map(|decl| {
+                Draft::read(
+                    decl,
+                    &vocabularies,
+                    spaces,
+                    selection_checks,
+                    &origins,
+                    &mut problems,
+                )
+            })
             .collect();
 
         let declared = declared_names(&drafts, &mut problems);
@@ -1176,6 +1322,7 @@ impl Schema {
         Ok(Self {
             books,
             authority: Authority::default(),
+            vocabularies: vocabularies.kept,
         })
     }
 
@@ -1226,6 +1373,11 @@ impl Schema {
     pub fn books(&self) -> &Declared<BookName, BookSchema> {
         &self.books
     }
+
+    /// The vocabularies, by name, in the order of the declaration.
+    pub fn vocabularies(&self) -> &Declared<VocabularyName, Vocabulary> {
+        &self.vocabularies
+    }
 }
 
 mod decide;
@@ -1238,6 +1390,7 @@ mod name;
 mod preset;
 mod scope;
 mod validate;
+mod vocabulary;
 mod word;
 
 use scope::read_scope;
@@ -1259,9 +1412,9 @@ use preset::{Origins, expand_all};
 
 pub use decl::{
     BookSchemaDecl, CompareDecl, FieldEntryDecl, FieldTypeDecl, KeyPatternDecl, LinkEntryDecl,
-    LinkTargetDecl,
+    LinkTargetDecl, VocabularyDecl,
 };
-pub use field::{FieldDecl, FieldPresence, FieldType, ScalarType};
+pub use field::{FieldDecl, FieldPresence, FieldType, ItemType, Reading, ScalarType, WholeType};
 pub(super) use key::parse_tail;
 pub use key::{KeyForm, KeyName, KeyPattern, KeyPrefix, KeyProblem, KeyTail, KeyWord, Slug};
 pub use link::{
@@ -1270,10 +1423,14 @@ pub use link::{
 };
 pub use name::{
     BookDescription, BookDir, BookName, DescriptionProblem, EntryName, FieldWord, GroupName,
-    NameProblem, PresetName,
+    NameProblem, PresetName, VocabularyName,
 };
 pub(super) use name::{ID_ENTRY, KEY_ENTRY};
-use validate::{Draft, asked_selections, check_dirs, check_links, check_prefixes, declared_names};
+use validate::{
+    Draft, asked_selections, check_dirs, check_links, check_prefixes, declared_names,
+    read_vocabularies,
+};
+pub use vocabulary::Vocabulary;
 pub(in crate::domain::shelf) use word::find_word;
 pub use word::{BookWord, DeclWord, Words, read_book_word, read_word};
 use word::{quoted, report};
@@ -1301,5 +1458,7 @@ mod preset_tests;
 mod scope_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod word_set_tests;
 #[cfg(test)]
 mod word_tests;

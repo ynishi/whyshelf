@@ -104,6 +104,7 @@ fn shelf(
             fields: Vec::new(),
             links,
         }],
+        vocabularies: Vec::new(),
         presets,
         defaults: DefaultsDecl {
             artifact: default.map(str::to_owned),

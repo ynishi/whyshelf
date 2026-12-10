@@ -1,0 +1,182 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:07e7353fddce96c6b1fed6ea5bb63944221141e2468d20b1d02705f07be613d3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/preset_tests.rs::a_preset_of_a_space_kept_for_later_is_refused_by_a_word_of_its_own",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ccc31193916f739c60881b8c91f93f8fb7e9af8f2470d1fa2acb0ba69e051c8f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/tests.rs::a_link_to_artifacts_names_a_space_the_adapters_offer",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3ffe28f80da28a4e833082e0777b8d3f8f6177e3dbb424dced83da69804f9149",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/names.rs::tests::a_name_is_split_at_the_colons_no_backslash_escapes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fe91c903063027e04e5786ad0c5ad1c15219cab5f715478d8e2d8c9f089c839a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/names.rs::tests::a_part_is_read_with_its_escapes_and_is_not_empty",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4d7b86b489fde180df2c685977ccd7b3959a757e0bd6a37cf4368260486850ab",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/names.rs::tests::a_part_written_is_read_back_and_never_cut",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:82b4332f390700059a0503608b41f3003e15033aa3ddb67905c7ed9658b9a069",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/doc_lists.rs::the_lists_of_spaces_and_presets_in_the_docs_are_generated_from_the_registry",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:51e4622a18110c8fad1eeb0b4506e32110efbf570f7a25844e9f265f08d44bfb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/doc_lists.rs::the_spaces_the_prose_names_are_the_registered_ones",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "98c0ebb885cda511704aab1064945d83647a99b0",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:ce66a46a94c7d4569898dd4d8c67150d7d1fa2c451dcc8ceee6821ff4d912fa6",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/app/shelf/dispatch.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "4d2199961a5c016a3965f91a7486783bd0f32dd7",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:1763eb7f20a51c0f6c83ebedb3f30701950dd9fc19053691210f01952a91a551",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/md_section_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "747e59c4937ac98900305821b355c0a30a4521bb",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:452a2ab9b19363e9d1f9ea2a44d6f0dde0004eb25ed69c48fc0f129148c6612e",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/part.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "8f7c8c3f98deeebdfb20e1423ad6cd598c86479f",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5460cac0ae33d08fc4c1c6bad626210f732fe9f256d07f4caa97fb51d8374914",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/registry.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "7c9d23299ee5492187f2a75a83ba7f25a5a79d77",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:c8caeba0d5a9b117badae4a17e020f4998039e233f9fa407bb66b9b8d642c4b7",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/test_listing_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796886865712,
+  "expires": null,
+  "frame": [
+    {
+      "address": "9841c1e4b66fb39353ae4586f26d3b95303fd092",
+      "hash": "sha256:d6eacab270ef6b970b5daae3927637ce40dc5668c3d274073c4ae84d6db9a753",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "151"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25c6d-81ac-7343-b857-93f8b82b4698"
+    }
+  ],
+  "id": "01a25ece-8792-70a7-bc34-538ce4dfc74b",
+  "kind": "decision",
+  "reason": "Reviewed for #322 by a blind review from the issue and the branch (status, stale, check, get, trace and diff of the documents that name #322 and of the approved ones the change touches), after a design review and a code review; its two findings were fixed (the answer of vocabulary carries health; an enum's word written twice is kept once as every release read it, and only a vocabulary refuses one). The new documents state what the code does: a vocabulary is declared once for the shelf by name, a tag field takes words of it through the one reading of a text as a value, check, status and vocabulary read them, and the tests named exercise each rule. The approvals made stale hold again: their files and decisions changed to read the new field type (FieldType::reading, read_value, read_item, read_tag, holds), the declaration gained vocabulary (its schema regenerated), map lists the vocabularies, the shape tests and the split-module lists name the new items, and every test they name was run green by just rust-check; the texts of DEC-11, DEC-47, DEC-70 and V-7 were edited to say what the code now does",
+  "revision": "8d46fa4ed627172d96bd4ac2bc693de790667814",
+  "seen": "sha256:9a57bd36ab235795f702ac645a17b137180a9e905544906e4a0e45cac58dfe9e",
+  "seen_address": "47bc1bf8fd8c1617f9080729ffd76f0f0d1dcf64",
+  "subject": "01a25c6d-81ac-7343-b857-93fac12652ec",
+  "v": 1,
+  "verb": "approve"
+}

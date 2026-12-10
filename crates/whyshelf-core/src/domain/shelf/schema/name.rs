@@ -1,6 +1,6 @@
 //! The names a declaration gives: of a book, a field or a link, an enum word, a
-//! preset and a group ([`BookName`], [`EntryName`], [`FieldWord`], [`PresetName`],
-//! [`GroupName`]), with the one
+//! preset, a group and a vocabulary ([`BookName`], [`EntryName`], [`FieldWord`],
+//! [`PresetName`], [`GroupName`], [`VocabularyName`]), with the one
 //! grammar of names they share, the directory of a book ([`BookDir`]) and what a book
 //! is for ([`BookDescription`]).
 
@@ -132,8 +132,14 @@ name_type!(
     reserved = true
 );
 name_type!(
-    /// A word of an enum field: the grammar of [`BookName`].
+    /// A word of an enum field or of a vocabulary: the grammar of [`BookName`].
     FieldWord,
+    reserved = false
+);
+name_type!(
+    /// The name of a vocabulary ([`Vocabulary`](super::Vocabulary)): the grammar of
+    /// [`BookName`].
+    VocabularyName,
     reserved = false
 );
 name_type!(
