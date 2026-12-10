@@ -1,6 +1,7 @@
 ---
 id: "01a1f3c3-9c0c-75fe-ac48-12ad508a6851"
 key: "REQ-36"
+about: ["artifact", "architecture"]
 grounds: ["F-55"]
 issues: ["#146"]
 title: "A space is added by one adapter that meets one contract: each of its names identifies one thing, and the same name over the same content gives the same answer"

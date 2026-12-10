@@ -1,6 +1,7 @@
 ---
 id: "01a20869-ab6e-762c-9771-9e8d81baecb9"
 key: "REQ-42"
+about: ["reading", "freshness"]
 issues: ["#112"]
 title: "Given documents, the documents that depend on them and what all of those stand on can be asked, with the files of the project it is in"
 ---

@@ -1,6 +1,7 @@
 ---
 id: "01a1c45a-279c-7672-ac87-9afd9c344dc8"
 key: "DEC-10"
+about: ["artifact", "declaration"]
 issues: ["#231"]
 rejected: ["Let the adapter choose what of a file it hashes: the rule would live outside the domain and change with the adapter", "Strip comments with a parser per language: one parser per language and a second notion of equal", "Compare a pin with the hash now under the link's new comparison: the two were made differently and would read as a change of the file"]
 related: ["DEC-6", "DEC-9", "DEC-117"]

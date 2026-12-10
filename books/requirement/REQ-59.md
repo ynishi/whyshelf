@@ -1,6 +1,7 @@
 ---
 id: "01a24f15-f7cc-703b-9fef-54b7051c1fae"
 key: "REQ-59"
+about: ["guide"]
 grounds: ["F-115"]
 issues: ["#264"]
 title: "A project that already exists gets onto a shelf by a path the binary says, without editing its files, and bringing it in approves nothing"

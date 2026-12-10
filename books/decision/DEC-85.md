@@ -1,6 +1,7 @@
 ---
 id: "01a1f3c4-569c-711e-af85-e6456a1155fc"
 key: "DEC-85"
+about: ["artifact", "answer"]
 issues: ["#146"]
 rejected: ["Keep an error for a file that is there and cannot be read: one such file stops the reading of every name of every space, the command gives no answer for the others and exits with 3", "Count a thing that cannot be read as absent: an approval would break on a file whose permissions changed, as though the evidence were gone"]
 related: ["DEC-45", "DEC-84", "DEC-54"]

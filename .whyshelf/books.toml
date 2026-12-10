@@ -12,7 +12,7 @@ name = "topics"
 words = [
   "declaration", "document", "approval", "freshness", "ledger", "interpretation",
   "artifact", "cover", "gate", "authority", "reading", "answer", "guide", "site",
-  "release", "architecture",
+  "release", "architecture", "change", "key", "template", "writing",
 ]
 
 [[book]]
@@ -30,6 +30,7 @@ type = "text"
 [[book.field]]
 name = "about"              # what the finding is about, from the vocabulary `topics`
 type = { tags = "topics" }
+required = true
 
 [[book]]
 name = "requirement"
@@ -46,6 +47,7 @@ type = "list"
 [[book.field]]
 name = "about"              # what the requirement is about, from the vocabulary `topics`
 type = { tags = "topics" }
+required = true
 [[book.link]]
 name = "grounds"            # informs: a finding fixed and retired must not break what it grounded
 target = "finding"
@@ -78,6 +80,7 @@ type = "list"
 [[book.field]]
 name = "about"              # what the decision is about, from the vocabulary `topics`
 type = { tags = "topics" }
+required = true
 [[book.link]]
 name = "rustdoc"            # where the contract is written: Rust items, resolved in the built docs; one that goes away breaks the decision
 target = "artifact"

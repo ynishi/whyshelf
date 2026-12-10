@@ -1,6 +1,7 @@
 ---
 id: "01a1c877-8fbd-7353-9e60-cfe043fb39a9"
 key: "DEC-56"
+about: ["artifact", "freshness"]
 issues: ["#60", "#205"]
 rejected: ["Keep one file and pin each verification to its test functions: the helpers of the one file would be beside every test, so an edit of any of them would make every verification stale (DEC-90); a file per feature keeps them apart", "Name no shared helpers in tests and let nothing hold them: an edit of a helper would change what a test checks with no approval stale", "Name the shared helpers by hand under tests in every verification over the files that use them: a test that starts to use a helper is pinned to nothing until someone adds the name, and the names drift from the tests that use them; the text of a test holds the helpers it reaches (DEC-90)"]
 related: ["DEC-55", "DEC-90"]

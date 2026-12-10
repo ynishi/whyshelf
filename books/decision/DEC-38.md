@@ -1,6 +1,7 @@
 ---
 id: "01a1c55d-f0b8-7358-973e-9c8cf9148148"
 key: "DEC-38"
+about: ["document", "answer"]
 issues: ["#15", "#30"]
 rejected: ["Say only that the value is not valid: a person cannot see what it was read as"]
 related: ["DEC-12"]

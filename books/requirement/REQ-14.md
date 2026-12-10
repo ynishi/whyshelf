@@ -1,6 +1,7 @@
 ---
 id: "01a1c577-324c-70fc-b7a6-0736323b5881"
 key: "REQ-14"
+about: ["answer", "approval", "reading"]
 grounds: ["F-12"]
 issues: ["#32"]
 title: "An answer about a document shows who decided about it, when and why"

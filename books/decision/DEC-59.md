@@ -1,6 +1,7 @@
 ---
 id: "01a1c912-1826-76a6-838e-509c842f7e41"
 key: "DEC-59"
+about: ["artifact"]
 issues: ["#42"]
 rejected: ["Rewrite the pins of the old approvals: a record is never changed, and the approval would claim to have seen a name it never saw", "Require the content to be unchanged: a move with an edit is a move and a change, and naming the change is what a reader needs", "Detect moves from Git's renames in the core: that is an answer of a space's adapter, for its own change"]
 related: ["DEC-9", "DEC-27", "DEC-58"]

@@ -1,6 +1,7 @@
 ---
 id: "01a1c8ad-9bab-71bd-a155-f52d9ae7d16d"
 key: "DEC-57"
+about: ["reading", "answer"]
 issues: ["#64"]
 rejected: ["A text output in place of the JSON, behind a flag: every command answers one typed JSON document", "Read a date given to --since in the machine's time zone: the same command would answer differently on two machines"]
 related: ["DEC-55", "DEC-47"]

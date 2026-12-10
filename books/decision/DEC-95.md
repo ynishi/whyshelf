@@ -1,6 +1,7 @@
 ---
 id: "01a1fca1-7324-77ae-ade6-30bb419c262e"
 key: "DEC-95"
+about: ["approval", "authority", "reading"]
 issues: ["#105"]
 rejected: ["A command of its own beside status: the rows status lists already hold the approval, and a second listing would repeat its filter", "Ask projects to declare approvals = 2 and read awaiting: it turns a reading into a gate, and stale --exit-code then fails between the first approval and the last", "Give the names to Quorum::Met: it folds whether there are enough names and who they are into one value", "Let the actor of the standing approval count when every reading has lapsed: that is quorum's rule for what an approval waits on, and here it would list an approval two names read as read by one", "Count every name whatever its expiry: a reading that lapsed is not a reading now", "Show it in stats and check: stats reads no clock, and one reader is no fault where no rule asks for two"]
 related: ["DEC-58", "DEC-89", "DEC-91", "DEC-70", "DEC-55"]

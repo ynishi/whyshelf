@@ -1,6 +1,7 @@
 ---
 id: "01a1c55d-d99a-72ad-86a3-e75931d0b50a"
 key: "DEC-31"
+about: ["answer"]
 issues: ["#28", "#30"]
 rejected: ["Leave a wrong argument to the parser's text: a caller reading JSON would get something else for that error alone"]
 replaces: ["DEC-20"]

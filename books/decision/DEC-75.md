@@ -1,6 +1,7 @@
 ---
 id: "01a1e3a5-6ee3-7525-839f-9b046ea44760"
 key: "DEC-75"
+about: ["writing"]
 issues: ["#125"]
 rejected: ["Links between the rows of a run only by keys given with --key: the caller would number the documents and meet the collisions new already settles", "Repeated arguments in one command line: their separation breaks easily, and many documents call for a file", "Write the valid rows and list the rest: links between the rows of the run would be cut part way; a run refused whole can be run again from the same file once its rows are put right", "Make the run as fast as one new by putting all its files on disk in one step: it changes how durable each file is, and is left to #133 (done in DEC-79)"]
 related: ["DEC-74", "DEC-28"]

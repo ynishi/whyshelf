@@ -1,6 +1,7 @@
 ---
 id: "01a1c4ba-1228-72b0-9fcb-2a2df7330d46"
 key: "DEC-12"
+about: ["document", "answer"]
 issues: ["#152"]
 rejected: ["Stop at the first broken file: one bad file would hide the state of every other", "Call an identity gone while some file's identity cannot be read: it may be in that file", "Make a document that cannot be told a notice, as a name of an artifact that cannot be told is: the file it may be in is the shelf's own and cannot be read, so an approval would read as holding over books that are not sound"]
 related: ["DEC-4"]

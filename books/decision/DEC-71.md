@@ -1,6 +1,7 @@
 ---
 id: "01a1db32-2c6f-7019-be31-9436bee5c856"
 key: "DEC-71"
+about: ["freshness", "guide"]
 issues: ["#102", "#176", "#182"]
 rejected: ["Rebuild the commands in the command line from the causes of the entries: what happened at an origin and what settles it would be decided again in a surface", "Decide in the app: what settles an origin is a rule of the model, and the app only carries answers", "A command of its own that settles one origin: it needs a grammar to name an origin, and the issue asks for the answer of stale", "Offer approving again by the strength of the origin's own causes: judge approve --stale decides per approval over all its causes, so it could be offered where it takes nothing", "Foresee the frame in each settlement: settle would read the shelf and the ledger, and once per settlement of an origin", "Offer an approval by name from the event and say it may be refused: REQ-31 offers only what can settle", "Foresee an approval by name with ApproveFrame::foresee: it leaves out the cycle among the frames, which only the approvals a run makes before one keep from being told, and a run of one makes none", "Let what foresees choose from the origins the documents to ask about: which document an approval by name approves would be decided in order as well as in settle", "Hand what foresees the documents to ask about as a plain set, or settle each origin with any foreseen value: what was asked and what is settled could come apart, and a document not asked about would read as refused"]
 related: ["DEC-26", "DEC-45", "DEC-89"]

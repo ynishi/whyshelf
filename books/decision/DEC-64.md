@@ -1,6 +1,7 @@
 ---
 id: "01a1cad2-37e9-76e8-8c16-174a6c7ee1f5"
 key: "DEC-64"
+about: ["artifact"]
 issues: ["#79"]
 rejected: ["List tests with cargo test -- --list: a repository's toolchain file could choose the program it runs", "Parse the file with syn: it recurses on nesting without brackets, so a hostile file could overflow the stack", "Compare syn's re-print of the function: its printer may change between releases and make approvals stale"]
 related: ["DEC-44", "DEC-45", "DEC-54", "DEC-142"]

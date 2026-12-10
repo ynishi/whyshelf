@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796896299497,
+  "from": [
+    "sha256:95d308839ddd82cd6b2e8b1255d3783207eda53bcf1e3098ac3385e4212504c6"
+  ],
+  "id": "01a25f5e-62e4-71e6-933c-6ec0c9f58163",
+  "kind": "same_meaning",
+  "reason": "Tagged for #343: an about field of words of the vocabulary topics was added to the front matter, saying what the document is about; the title, the body, the links and every other field are as they were, so what the document says is unchanged",
+  "subject": {
+    "id": "01a1c332-3b83-7c08-aeeb-5c338057481e",
+    "kind": "doc"
+  },
+  "to": "sha256:21478bd94232dc5562513f30ba2bd3edbd29e06bf37e73442ea8a27aa1c46fed",
+  "v": 1
+}

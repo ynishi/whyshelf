@@ -1,6 +1,7 @@
 ---
 id: "01a1f9a4-7f89-76d0-b544-7edaa33afeb7"
 key: "REQ-38"
+about: ["authority", "ledger"]
 grounds: ["F-57"]
 issues: ["#156"]
 title: "A record keeps who ran a judgement apart from who answers for it"

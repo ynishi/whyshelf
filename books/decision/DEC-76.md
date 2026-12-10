@@ -1,6 +1,7 @@
 ---
 id: "01a1e4f4-a1a7-70a3-a224-a7b68ad2e076"
 key: "DEC-76"
+about: ["document"]
 issues: ["#128"]
 rejected: ["Check only list items and leave the rest: a null would still make a document invalid where an empty text is a value", "Make every empty or blank value a problem, optional ones included: projects that write an optional field empty would turn invalid, as DEC-72 found", "Write the current behaviour down and change nothing: the forms of nothing would keep disagreeing, and new and check with them", "Let fmt remove the entries that say nothing: fmt writes only a text that reads back as the same entries, and removing one changes them; left to a follow-up", "Trim the white space around a text when it is read: the file stays what is true, as the body does; only a text of white space alone is nothing"]
 related: ["DEC-72", "DEC-73"]

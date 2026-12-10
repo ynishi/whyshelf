@@ -1,6 +1,7 @@
 ---
 id: "01a1efb4-5387-738e-92c2-897542094cc7"
 key: "DEC-79"
+about: ["writing"]
 issues: ["#133"]
 rejected: ["Drop the sync of each file and sync nothing: a run that answers it wrote its files could lose them in a power loss", "Sync the files of a run at once from many tasks: the drive is still flushed once a file, and may do them one after another", "Have each caller put the files on disk before it answers: a caller that forgets, or returns early, leaves what it wrote off the disk", "Let each adapter put its own files on disk: the path of a file would be resolved against more than one root", "Put the ledger and fmt on the same path in this change: they have the same cause, and are left for their own issue"]
 related: ["DEC-75", "DEC-28"]

@@ -1,6 +1,7 @@
 ---
 id: "01a1f9a4-bea7-7778-ac4a-a68538d58570"
 key: "DEC-91"
+about: ["authority", "ledger"]
 issues: ["#156"]
 rejected: ["Write a record with ran_by as version 2: an earlier build refuses it either way, and only its message would change", "Default ran_by to Git's user.name: an agent runs under the person's Git, so it would name the person", "Make the agent the actor and name the person with --for: the actor of every record written before would change its meaning", "Read a ran_by equal to the actor as one name: the record read back would not be the record stored, nor have its hash"]
 related: ["DEC-34", "DEC-46", "DEC-2", "DEC-55"]

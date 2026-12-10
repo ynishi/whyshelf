@@ -1,6 +1,7 @@
 ---
 id: "01a1c4ba-13c1-71ff-8447-3222d6d270df"
 key: "DEC-17"
+about: ["key"]
 issues: ["#117"]
 rejected: ["Match a short identity against the start of an identity: identities made together share it", "Choose among several hits: the person names one"]
 rustdoc: ["whyshelf_core::domain::shelf::lookup::Reference", "whyshelf_core::domain::shelf::lookup::resolve", "whyshelf_core::domain::shelf::lookup::Resolution", "whyshelf_core::domain::id::ShortId"]

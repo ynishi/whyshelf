@@ -1,6 +1,7 @@
 ---
 id: "01a1f6a0-2c41-7b18-8d07-3f9a5e2b6c40"
 key: "DEC-88"
+about: ["authority", "declaration"]
 issues: ["#114", "#231"]
 rejected: ["Match names by pattern: a name has no authentication, so a pattern would admit names nobody listed", "Read the rule a record was made under from the history of the declaration in Git: freshness and every reading are of the tree as it is, not of a version control system", "Raise the version of the canonical form for the book: every record written before would change its form and its hash", "Read every record with the book its file is in now: a file moved, removed or written twice would make the past read again", "Count a record the rule does not admit and only report it: an approval by a name that may not approve would make a document fresh", "Leave a record of no book, or of a book that cannot be told, unruled: a move or a declaration about an artifact would escape every rule", "Fail a run of --stale or --pending for one approval the rule does not admit: one book's rule would keep every other stale approval from being approved again"]
 related: ["DEC-13", "DEC-34", "DEC-81", "DEC-51", "DEC-2", "DEC-117"]

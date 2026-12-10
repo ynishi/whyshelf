@@ -1,6 +1,7 @@
 ---
 id: "01a1da61-c1f5-72cb-8c42-ac06b87cc358"
 key: "REQ-30"
+about: ["reading"]
 grounds: ["F-41", "F-48", "F-53"]
 issues: ["#101", "#136", "#143"]
 title: "The documents of some books, standings or field values can be asked for, by a rule of the model"

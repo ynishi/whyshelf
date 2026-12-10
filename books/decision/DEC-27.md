@@ -1,6 +1,7 @@
 ---
 id: "01a1c55d-ce54-705b-a4fb-17382395564a"
 key: "DEC-27"
+about: ["approval", "ledger"]
 issues: ["#30"]
 rejected: ["Judge one document per call: every call reads the whole project again"]
 related: ["DEC-1"]

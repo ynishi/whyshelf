@@ -1,6 +1,7 @@
 ---
 id: "01a20c5d-7de1-71a3-a910-8337d1321a0b"
 key: "REQ-45"
+about: ["change", "gate"]
 grounds: ["F-70"]
 issues: ["#174"]
 title: "Whether a change stays inside the reach of named documents, as the shelf stood before it, can be asked of every document, and a check can fail on it"

@@ -1,6 +1,7 @@
 ---
 id: "01a1c8cf-dfdb-771f-bea4-6b65c56de737"
 key: "DEC-58"
+about: ["approval"]
 issues: ["#66", "#114", "#117"]
 rejected: ["Refuse the run: a run named a stale document and a fresh one would write neither", "Write and warn: the record that adds nothing would still be counted as an approval made again", "Leave the second reading out unless --again, as before: a reading by another actor would be counted as an approval made again (DEC-55), and no command could tell it", "Write a second reading only in a project whose rule asks for a second approval: the reading that lists who read a document would exist only where a rule is declared", "Let approve --stale write second readings: a run by a second person would record readings of documents it took by a rule, one an upstream changed under", "Keep a reader's repeat by their own expiry alone: an approval that would move when the document lapses, or approve an expired one again, would be left out", "Ask the actor only when the content is the same: the moment a name is needed would depend on the documents of the run"]
 related: ["DEC-27", "DEC-51", "DEC-55", "DEC-34"]

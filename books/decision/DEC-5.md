@@ -1,6 +1,7 @@
 ---
 id: "01a1c333-d435-7f4d-abb6-036e89451d8b"
 key: "DEC-5"
+about: ["approval", "freshness"]
 rejected: ["Refuse every approval that would be broken from the start: needs freshness inside the ledger and turns the layers around", "Refuse nothing and let freshness say it: an approval of a denied upstream is noise from the start"]
 related: ["DEC-3"]
 revisit: "When gates are added: a gate may refuse on how the upstream stands now"

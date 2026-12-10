@@ -1,6 +1,7 @@
 ---
 id: "01a1c6a9-7880-7658-9fdc-915180d46b03"
 key: "DEC-51"
+about: ["approval", "freshness"]
 issues: ["#41", "#114"]
 rejected: ["Approve the broken too: an approval would pin as gone an artifact it saw, or stand on an invalid upstream", "Fail the whole run when one would be refused: one deprecated upstream would keep every other stale approval from being approved again", "Order by the books' declaration: a book can link into its own book, and the order would be this repository's", "Take references beside --stale: one run would mean two things", "Narrow the run to what one origin reaches (--origin): not needed while a change's stale approvals are all looked at again together"]
 related: ["DEC-27", "DEC-15", "DEC-39", "DEC-88", "DEC-89"]

@@ -1,6 +1,7 @@
 ---
 id: "01a1c64b-b644-758a-85e6-34c76e900513"
 key: "DEC-48"
+about: ["declaration"]
 issues: ["#39"]
 rejected: ["Show the comment on the book's name line: a comment is no value of the declaration"]
 related: ["DEC-11"]

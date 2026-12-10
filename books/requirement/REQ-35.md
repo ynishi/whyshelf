@@ -1,6 +1,7 @@
 ---
 id: "01a1f2a3-70f9-7184-8e59-6b24e25f79b6"
 key: "REQ-35"
+about: ["artifact"]
 grounds: ["F-54"]
 issues: ["#104"]
 title: "An approval can stand on what a Rust item promises, its declaration and its docs, so that an edit of a body leaves it fresh and an edit of what the item states makes it stale"

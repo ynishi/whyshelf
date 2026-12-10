@@ -1,6 +1,7 @@
 ---
 id: "01a1c5c5-7849-7632-b126-5a6b72f508b0"
 key: "DEC-43"
+about: ["artifact"]
 issues: ["#36"]
 rejected: ["Leave case to the file system: one approval would hold on one system and break on another", "Ask Git which paths it tracks: a project outside version control, or a file not yet committed, would have none"]
 related: ["DEC-6"]

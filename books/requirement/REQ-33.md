@@ -1,6 +1,7 @@
 ---
 id: "01a1f0cd-c91f-7248-ac40-b50655ca22d8"
 key: "REQ-33"
+about: ["artifact"]
 grounds: ["F-51", "F-52"]
 issues: ["#103"]
 title: "A directory or module that is renamed is declared moved once, for every name under it in every space, all or none, and the approvals that pinned them hold again"

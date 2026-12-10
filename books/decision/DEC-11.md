@@ -1,6 +1,7 @@
 ---
 id: "01a1c4ba-11d9-7657-8910-6240e23765d9"
 key: "DEC-11"
+about: ["declaration"]
 rejected: ["Allow floating-point fields: a measurement is an integer or a text as in a canonical form"]
 related: ["DEC-3"]
 revisit: "When a book needs a field type those it has do not express"

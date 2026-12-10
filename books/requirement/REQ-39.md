@@ -1,6 +1,7 @@
 ---
 id: "01a1fb17-d9d0-7550-ba37-441b6e4286ab"
 key: "REQ-39"
+about: ["key"]
 grounds: ["F-58"]
 issues: ["#132"]
 title: "Documents can be added to one book from several branches at once, and a key taken twice is found before the merge and repaired without losing approvals"

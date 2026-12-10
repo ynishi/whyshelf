@@ -1,6 +1,7 @@
 ---
 id: "01a1e20f-84aa-7350-905c-6c3af70e7219"
 key: "DEC-74"
+about: ["key"]
 issues: ["#124"]
 rejected: ["A lock over the book's directory from choosing the key to writing it: it keeps out only other runs of whyshelf, not an editor or Git, so the create-only write and a second choice are needed anyway, and a lock left by a run that died stops the next one; numbers in the order runs started are not asked for", "Read the shelf again when the file is there: reading costs time in the number of documents, and many runs at once would read it many times", "Only tell a chosen key that was taken apart from a key asked for that was taken, and let the caller run again: runs started together would still fail"]
 related: ["DEC-28"]

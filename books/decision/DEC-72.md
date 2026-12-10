@@ -1,6 +1,7 @@
 ---
 id: "01a1df93-423e-76d2-9471-d810f8e8c543"
 key: "DEC-72"
+about: ["document"]
 issues: ["#123"]
 rejected: ["Forbid a blank text in every text field, required or not, as a type: it makes projects that write an optional text empty invalid, and changes what a filter on an empty value means", "Call a blank required field missing: it is written, and a person told it is missing looks for an entry that is there", "Refuse a blank title only in new: check would go on passing a file written by hand, and the rule would sit in two places"]
 related: ["DEC-8", "DEC-12"]

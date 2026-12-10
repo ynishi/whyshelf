@@ -1,6 +1,7 @@
 ---
 id: "01a1c60b-bb53-7733-93f1-bf8478b9df23"
 key: "DEC-44"
+about: ["artifact", "architecture"]
 issues: ["#38"]
 rejected: ["Keep files as the one kind of artifact and add a resolver for other names beside it: two mechanisms, with files special", "Let a link with no space mean a file in the core: files would be special again"]
 related: ["DEC-6"]

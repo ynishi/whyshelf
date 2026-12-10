@@ -1,6 +1,7 @@
 ---
 id: "01a1fb17-df61-7261-b4ee-e0a9ecdf00fd"
 key: "DEC-92"
+about: ["key", "guide"]
 issues: ["#132"]
 rejected: ["Read the other branches or open pull requests to take a key no one has: check would then depend on what is not on the shelf it checks", "A range of numbers per branch: every branch would need one given out, and a book's keys would stop telling the order documents came in", "Give the key at merge: a document has no name to link or talk about until it lands"]
 related: ["DEC-28", "DEC-36", "DEC-4", "DEC-13"]

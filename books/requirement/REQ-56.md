@@ -1,6 +1,7 @@
 ---
 id: "01a24bbb-6350-7465-81bf-e2eb1f1d761c"
 key: "REQ-56"
+about: ["authority", "gate"]
 grounds: ["F-109"]
 issues: ["#269"]
 title: "A change does not pass the gate when what it writes to the ledger, or to the map of committers, was committed by an identity the base does not allow, or by nobody the rule can name"

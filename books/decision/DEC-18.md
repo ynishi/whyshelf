@@ -1,6 +1,7 @@
 ---
 id: "01a1c4ba-1413-758c-a10a-55cdcaa23432"
 key: "DEC-18"
+about: ["reading"]
 rejected: ["Trace the frames of approvals: trace answers what is linked now and freshness answers what an approval saw"]
 related: ["DEC-15"]
 rustdoc: ["whyshelf_core::domain::shelf::trace::trace"]

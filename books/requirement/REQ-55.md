@@ -1,6 +1,7 @@
 ---
 id: "01a24bae-cf54-778b-9c3b-6d686caba804"
 key: "REQ-55"
+about: ["gate"]
 grounds: ["F-108"]
 issues: ["#270"]
 title: "The gate on a change is the answer of one command, in JSON and in the words a person and an agent read, and a change says which documents it is meant for"

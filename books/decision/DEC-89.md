@@ -1,6 +1,7 @@
 ---
 id: "01a1f6a0-2c42-7a51-8c3e-5d2b9f1e0a74"
 key: "DEC-89"
+about: ["authority", "approval"]
 issues: ["#114", "#117"]
 rejected: ["Make a short quorum a level of Severity: a level is the strongest of the causes, so it would hide behind any stronger one, and the document itself would fail stale --exit-code", "Make it a third value of Freshness: an approval that also expired would be told only as expired, and held_back lets an expired upstream through, so what stands on it would pass", "Show a fresh approval short of names as stale: --stale would take it, and an approval by the same name would settle nothing", "Count the names per way of declarations of the same meaning: one name could join two hashes by declaring a way of its own around the edge it was short on", "Count each approval, so one name's repeated approvals add up: one person approving twice would settle what asks for two"]
 related: ["DEC-88", "DEC-58", "DEC-51", "DEC-62", "DEC-26", "DEC-34"]

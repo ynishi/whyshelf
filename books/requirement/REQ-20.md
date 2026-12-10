@@ -1,6 +1,7 @@
 ---
 id: "01a1c7e2-6e01-7353-9db3-f145ce4a03eb"
 key: "REQ-20"
+about: ["artifact", "declaration"]
 grounds: ["F-23"]
 issues: ["#54"]
 title: "A project says once how its links to artifacts usually are, where it can be seen"

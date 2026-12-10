@@ -1,6 +1,7 @@
 ---
 id: "01a1f4bf-5189-737a-a97c-8476d0a93246"
 key: "DEC-87"
+about: ["architecture", "approval"]
 issues: ["#149", "#231"]
 rejected: ["Keep what a program says of the content (whether the tests pass, the outcome of CI) as a second judgement beside the approval: each design for it (#109) had to thread the outcome through freshness, the causes, the approval and the records, and whyshelf would then judge whether a content is right, which DEC-25 leaves to a person", "Leave out a content a program wrote, as for a verdict: the docs cargo doc builds are a content an adapter reads, and rust-item reads what an item promises from them for the preset rustdoc-promise to compare (DEC-83)", "Make a person's review a kind of thing an approval stands on, pinned beside the artifacts: a review is a person's declaration, and what it found belongs with the change it reviewed (DEC-25)", "Leave what whyshelf keeps said in pieces (DEC-25, REQ-2, DEC-84, the records of the ledger): a proposal can ask for something outside it without that being visible", "Choose the place of a new kind of fact while its design is made: designs that carried a fact from outside these places through freshness, the causes and the records did not settle", "Start a design from the means an issue's text proposes: a design can pass a review of its structure and still not be chosen by what the issue should make possible"]
 related: ["DEC-25", "DEC-84", "DEC-10", "DEC-53", "DEC-54", "DEC-83", "DEC-6", "DEC-7", "DEC-44", "DEC-59", "DEC-64", "DEC-117"]

@@ -1,6 +1,7 @@
 ---
 id: "01a2f261-0000-7000-8000-000000000054"
 key: "REQ-54"
+about: ["ledger", "gate"]
 grounds: ["F-106"]
 issues: ["#247"]
 title: "A change that deletes or rewrites a record of the ledger fails a gate, with the record and the documents it is about named"

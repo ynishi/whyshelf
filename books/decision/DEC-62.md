@@ -1,6 +1,7 @@
 ---
 id: "01a1c9f3-aee6-7222-8d82-16fea9ebae6a"
 key: "DEC-62"
+about: ["approval"]
 issues: ["#91", "#114"]
 rejected: ["Follow informs links from a named document: an approval does not stand on what only informs it", "Leave out a named document that is not pending: a misnamed document would be approved around in silence"]
 related: ["DEC-51", "DEC-58", "DEC-27", "DEC-89"]

@@ -1,6 +1,7 @@
 ---
 id: "01a1c55d-d380-7483-b160-18e3d1ecd75a"
 key: "DEC-29"
+about: ["reading"]
 issues: ["#30"]
 rejected: ["Make the ledger's directory when it is first read: a read would change the project"]
 replaces: ["DEC-19"]

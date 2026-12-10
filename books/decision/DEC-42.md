@@ -1,6 +1,7 @@
 ---
 id: "01a1c5c5-778a-7288-ae20-3289a8a7a718"
 key: "DEC-42"
+about: ["artifact"]
 issues: ["#36"]
 rejected: ["Make check fail on a path with no file: evidence not written yet is allowed (DEC-6), and a gate on it would refuse it", "Tell it in check alone: a wrong path is pinned at the approval, and the person approving is the one to see it"]
 related: ["DEC-6"]

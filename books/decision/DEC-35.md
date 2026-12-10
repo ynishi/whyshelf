@@ -1,6 +1,7 @@
 ---
 id: "01a1c55d-e6b5-775e-9fa6-11ec41ab044a"
 key: "DEC-35"
+about: ["key", "architecture"]
 issues: ["#30"]
 rejected: ["Use the path or the key as the identity: a rename or a new key would make it another document"]
 replaces: ["DEC-21"]

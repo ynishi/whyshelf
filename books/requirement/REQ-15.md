@@ -1,6 +1,7 @@
 ---
 id: "01a1c5ae-3667-7464-9605-084d59233cef"
 key: "REQ-15"
+about: ["freshness"]
 grounds: ["F-13"]
 issues: ["#34"]
 title: "An edit is read once, however many approvals it reaches"

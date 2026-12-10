@@ -1,6 +1,7 @@
 ---
 id: "01a1c4ba-1465-7320-b3cb-05827d35ef01"
 key: "DEC-19"
+about: ["approval", "ledger", "reading"]
 rejected: ["Judge one document per call: every call reads the whole project again"]
 related: ["DEC-1", "DEC-8"]
 rustdoc: ["whyshelf_core::app::shelf::ShelfApp::judge_all", "whyshelf_core::app::shelf::ShelfApp::same_meaning", "whyshelf_core::app::shelf::ports::LedgerAppend", "whyshelf_core::app::shelf::ports::DocWrite", "whyshelf_core::app::shelf::ports::ShelfRead", "whyshelf_core::domain::shelf::build::Shelf::claim_key"]

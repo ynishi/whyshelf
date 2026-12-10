@@ -1,6 +1,7 @@
 ---
 id: "01a1c502-6097-722a-b119-3a584d66a0b3"
 key: "DEC-25"
+about: ["approval"]
 issues: ["#17"]
 rejected: ["Check the wording with a linter or a fixed vocabulary: a statement that is well formed and untrue passes it", "Give the reviewer a summary of the change: the review stays inside the summary, which a blind review of the change in pull request #22 showed by finding six more problems", "Let whyshelf judge meaning: its rules are hashes and links, and a judgement of meaning would be guessed", "Ask for the review through a gate of whyshelf: whyshelf has no gates yet", "Keep each review's report beside the documents: a report is long and belongs with the change it reviewed, in its pull request, and the approval's reason names the review"]
 related: ["DEC-15", "DEC-9"]

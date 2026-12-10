@@ -1,6 +1,7 @@
 ---
 id: "01a23b00-5c11-7115-8a47-3d0c2e9f6a11"
 key: "REQ-47"
+about: ["change", "reading"]
 issues: ["#115"]
 title: "The shelf at two revisions can be seen side by side, each read by its own declaration and ledger, without a checkout"
 ---

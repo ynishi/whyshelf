@@ -1,6 +1,7 @@
 ---
 id: "01a1c4ba-131c-70e3-ae5e-e8e75931bc90"
 key: "DEC-15"
+about: ["freshness"]
 rejected: ["Follow the links the documents hold now: an approval stands on what it saw and a rewritten link is a change to tell"]
 related: ["DEC-3", "DEC-5"]
 revisit: "When a kind of cause needs a strength the three levels do not give"

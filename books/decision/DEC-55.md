@@ -1,6 +1,7 @@
 ---
 id: "01a1c847-f192-7237-ad26-fff5f77b2194"
 key: "DEC-55"
+about: ["reading", "ledger"]
 issues: ["#58", "#114", "#154"]
 rejected: ["Record stats as each command runs: a reading command would write, and the numbers would depend on who ran what", "Measure how long commands take in the same answer: time per run is a question about speed, kept for its own change", "Count an origin by any pin that differs, links included: a link edited would read as an artifact or a document that changed", "Count a second reading as an approval made again: nothing it stands on changed"]
 related: ["DEC-35", "DEC-27", "DEC-58"]

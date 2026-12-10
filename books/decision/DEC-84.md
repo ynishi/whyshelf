@@ -1,6 +1,7 @@
 ---
 id: "01a1f3c4-16db-7158-a8f3-5fb875ef9cb6"
 key: "DEC-84"
+about: ["artifact", "architecture"]
 issues: ["#146"]
 rejected: ["Write the contract as docs on the three ports and keep one match of the adapters per ask in the infrastructure: the answers for a space with no adapter and for an ask not answered would stay there, and every new ask would add an arm for every adapter", "Declare the asks an adapter answers as a value beside methods with a default answer: the declaration and the implementation would be two places that the compiler does not hold together, and an adapter that declared an ask and forgot the method would fall back to the default in silence", "Let the domain hold a schema of the names of each space, and check and normalize names by it: the domain would know the form of the names of every space (what DEC-80 rejected), and names reached through a re-export or written with escapes do not fit a schema of fields", "Check reproducibility when the shelf is read, by reading twice: every reading would cost twice, and a difference between two machines or two days would still not be seen", "Leave the bounds and the reproducibility of a reading to each adapter: the four adapters already differed where nothing decided"]
 related: ["DEC-44", "DEC-45", "DEC-10", "DEC-7", "DEC-60", "DEC-80", "DEC-25", "DEC-22", "DEC-54", "DEC-86", "DEC-101", "DEC-99"]
