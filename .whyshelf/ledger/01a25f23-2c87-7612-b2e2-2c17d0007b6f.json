@@ -1,0 +1,33 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796892456628,
+  "expires": null,
+  "frame": [
+    {
+      "address": "50aa79e1568f586ec1d3f33ae20ac8ca9c34ba5a",
+      "hash": "sha256:fcc04079d16cf3b29e7fb2c574d73bfd39f093ba80f989d5ce702b9b312d3593",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "64"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a25f1a-5355-709b-85e4-5de04e9dc4ec"
+    }
+  ],
+  "id": "01a25f23-2c87-7612-b2e2-2c17d0007b6f",
+  "kind": "decision",
+  "reason": "Reviewed for #340 by a blind review from the issue and whyshelf (get, trace, stale) and then the diff, after a design review and an architecture rule check of the design and of the changed files; its findings were fixed (how a fresh shell runs just, where mise installs, the go line of the site's Go module named as the one other Go version, which messages name mise install, and that only the jobs of check and pages that run a recipe install the set). The documents state what mise.toml, the Justfile and the two workflows do, and the review read each claim against them; just tools-check, just site-check and the rest of just check were run green on this machine after mise install",
+  "revision": "3dfc94c00f30077a80903fad7b7a7bd8ac472085",
+  "seen": "sha256:8fb3384c1fd6e41f9c3cd5cb5065ea810879a375bfb267b41f4609f701197fcc",
+  "seen_address": "5187ab63e23b16a4fcf8f1aaa838125e34a85391",
+  "subject": "01a25f1a-5355-709b-85e4-5de107842426",
+  "v": 1,
+  "verb": "approve"
+}

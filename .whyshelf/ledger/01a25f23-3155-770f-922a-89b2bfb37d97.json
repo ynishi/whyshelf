@@ -1,0 +1,91 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "ed34c474548dc4c16e4d9f136105b678c5afdca0",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:3add073a90a9ecc631866e8cb31478100413c5511b93a883d0b64b0488fde2cd",
+      "link": "tests",
+      "name": ".github/workflows/check.yml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "aa75d1c4a8c40e367aac60b49903b2f8ce337870",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d14e914c0a5bbbcf66c5eb2109f343dfd41ebd4ae774d4d3321115a6ac9a0185",
+      "link": "tests",
+      "name": ".github/workflows/pages.yml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "c200f50df50288783d012cc6099a4f15dc548974",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:0a234570542f91dde0741a404b79ad1a8fda9c816a898718816f97994f1c9d1e",
+      "link": "tests",
+      "name": "Justfile",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "629a97894319f67a68e1e7f02cc5ec657d13b1a8",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:4829c3b9fd49043268aa9e036f5d79d60f131deb5d596bf555bb6e8e1f1b4ee8",
+      "link": "tests",
+      "name": "mise.toml",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796892456628,
+  "expires": null,
+  "frame": [
+    {
+      "address": "5187ab63e23b16a4fcf8f1aaa838125e34a85391",
+      "hash": "sha256:8fb3384c1fd6e41f9c3cd5cb5065ea810879a375bfb267b41f4609f701197fcc",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "155"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25f1a-5355-709b-85e4-5de107842426"
+    }
+  ],
+  "id": "01a25f23-3155-770f-922a-89b2bfb37d97",
+  "kind": "decision",
+  "reason": "Reviewed for #340 by a blind review from the issue and whyshelf (get, trace, stale) and then the diff, after a design review and an architecture rule check of the design and of the changed files; its findings were fixed (how a fresh shell runs just, where mise installs, the go line of the site's Go module named as the one other Go version, which messages name mise install, and that only the jobs of check and pages that run a recipe install the set). The documents state what mise.toml, the Justfile and the two workflows do, and the review read each claim against them; just tools-check, just site-check and the rest of just check were run green on this machine after mise install",
+  "revision": "3dfc94c00f30077a80903fad7b7a7bd8ac472085",
+  "seen": "sha256:afe2b0c39102abca5ce9a216e77b659139b0ffde4923bf0e100485c05b9c77a5",
+  "seen_address": "8eacdef9c325feb30208f1ca1848199ad393c329",
+  "subject": "01a25f1a-5355-709b-85e4-5de2aa1cb66c",
+  "v": 1,
+  "verb": "approve"
+}

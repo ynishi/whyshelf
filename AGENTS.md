@@ -31,6 +31,7 @@
 - `just check` is green. [CONTRIBUTING.md](CONTRIBUTING.md#verification) says
   what it covers, and what to run at which stage (`just rust-check` before the
   books are approved, `just check` after, `just pre-push` before a push).
+  `mise install` gets the tools the recipes run (`mise.toml`).
 - Review a change locally before it goes up — by a person or an AI agent — and
   say in the PR body who or what reviewed it.
   [CONTRIBUTING.md](CONTRIBUTING.md#review) says how (blind, starting from

@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796892456628,
+  "expires": null,
+  "frame": [],
+  "id": "01a25f23-22e7-7745-ac47-fa549053abaa",
+  "kind": "decision",
+  "reason": "Reviewed for #340 by a blind review from the issue and whyshelf (get, trace, stale) and then the diff, after a design review and an architecture rule check of the design and of the changed files; its findings were fixed (how a fresh shell runs just, where mise installs, the go line of the site's Go module named as the one other Go version, which messages name mise install, and that only the jobs of check and pages that run a recipe install the set). The documents state what mise.toml, the Justfile and the two workflows do, and the review read each claim against them; just tools-check, just site-check and the rest of just check were run green on this machine after mise install",
+  "revision": "3dfc94c00f30077a80903fad7b7a7bd8ac472085",
+  "seen": "sha256:cee9302c929bf6cb526e5bbdd8082b268bb47eb77d16b1f4c35bd6431397bbc0",
+  "seen_address": "52fafc8c05e07546c4315bb8bc54ffa7866d69a2",
+  "subject": "01a25f1a-5355-709b-85e4-5ddf03965bce",
+  "v": 1,
+  "verb": "approve"
+}

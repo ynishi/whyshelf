@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "ed34c474548dc4c16e4d9f136105b678c5afdca0",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:3add073a90a9ecc631866e8cb31478100413c5511b93a883d0b64b0488fde2cd",
+      "link": "tests",
+      "name": ".github/workflows/check.yml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "083659c8be884d7636e33f655e5342ee283c9b37",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d07295fc3b1c2a8b671dd28aff7b463ffbdf1e3fc9c93d09f755bcc394ab5192",
+      "link": "tests",
+      "name": "action.yml",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796892472831,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ae11f92cd9e4fa496f7b57dbd8ae1ed8fd818992",
+      "hash": "sha256:a2fc4ad14fbcc5c0febf78b7813ac62d20b7969e217c5110a03ce6b46a0efaeb",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "137"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24bae-cf54-778b-9c3b-6d6bceef0b75"
+    }
+  ],
+  "id": "01a25f23-681d-7410-b446-ed39884854f2",
+  "kind": "decision",
+  "reason": "Reviewed for #340 by the blind review: V-22 still holds, since check still runs books, which runs the gate, and the new tools-check dependency of check changes none of its claims; V-185 still holds, since the workflow check still uses the root action twice as it says, with run false after a depth-2 checkout in changes and with install none and the built binary after a depth-1 checkout in check, and mise-action only comes before them",
+  "revision": "3dfc94c00f30077a80903fad7b7a7bd8ac472085",
+  "seen": "sha256:48c69407f047fc1f145385998f22cb0742e32225b84c5345d49c5e7db07b71a6",
+  "seen_address": "3205cf32aad85974cecd6d26ec3c762d33f128ae",
+  "subject": "01a24bae-cf54-778b-9c3b-6d6e3501ae66",
+  "v": 1,
+  "verb": "approve"
+}
