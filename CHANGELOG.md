@@ -8,6 +8,36 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- Tags (#322): a field that holds a set of words from a vocabulary the shelf
+  declares once. A declaration names a vocabulary with a table
+  `[[vocabulary]]` (`name`, `words`; a word written twice in one is refused, and
+  the words of an enum are read as before), and a field takes the type
+  `{ tags = "<name>" }`, so that the books spell a subject from one list. A
+  document holds the words as a list in its front matter; a word outside the
+  vocabulary, a word written twice and an empty item are each a problem of the
+  document that `check` tells, and `required = true` asks for one word at the
+  least. `status --where <field>=<word>` selects the documents that hold a word,
+  and `get` shows the value as a list of words. The hash of a document keeps the
+  set of its words, not their order. A declaration with no vocabulary and no tag
+  field is read and answered as before. A binary from before this release
+  refuses a declaration that has `[[vocabulary]]` or the type `{ tags = … }`.
+- `whyshelf vocabulary [<name>...]` (#322) writes nothing and answers, for each
+  vocabulary of the declaration in the order it is written, each of its words
+  with how many valid documents hold it (a deprecated or retired one included)
+  and in which book and field, and with none for a word no document holds; like
+  every answer that reads the documents, it carries `health`, which tells the
+  files that are no valid document and are not counted. The answer of `map`
+  gains the vocabularies of the declaration, with their words and no count, and
+  each of its fields gains `vocabulary`, the vocabulary of a field of tags (null
+  for any other type); the answers of the other commands are as they were.
+
+### Changed
+
+- The problem of a document whose enum value is no word at all (it does not
+  follow the grammar of a word) now also says why (#322).
+
 ## [0.5.0] - 2026-12-10
 
 ### Added
