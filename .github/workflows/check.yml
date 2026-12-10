@@ -35,7 +35,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
-      - uses: extractions/setup-just@v4
+      # The tools and their versions are in mise.toml, and each job installs all
+      # of them. A recipe names the tools it needs (`tools-check`) and fails when
+      # one is missing.
+      - uses: jdx/mise-action@v5
       # The base the event compares against is the root action's step `base`,
       # the one owner of it; with `run: false` it only finds the base.
       - id: base
@@ -77,10 +80,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ hashFiles('Cargo.toml') }}
-      - uses: extractions/setup-just@v4
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-deny
+      - uses: jdx/mise-action@v5
       - run: just check
       # The whyshelf `just check`'s books built.
       - run: echo "$PWD/target/debug" >> "$GITHUB_PATH"
@@ -97,6 +97,6 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/site-tools
+      - uses: jdx/mise-action@v5
       - run: just site-check
 

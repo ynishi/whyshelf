@@ -4,12 +4,9 @@ The source of the project site: Hugo, with the Hextra theme as a Hugo module. Th
 
 ## Tools
 
-- Hugo (extended): the version is in [.hugo-version](.hugo-version).
-- Vale: the version is in [.vale-version](.vale-version).
-- Go: the version is in [go.mod](go.mod). Hugo needs it to fetch the theme.
-- [just](https://github.com/casey/just).
+The tools the site needs, and their versions, are in `mise.toml` at the root of the repository. `mise install` installs them.
 
-A `just site-*` recipe stops when the Hugo or Vale on your path differs from the version in those files.
+The `just site-*` recipes need [mise](https://mise.jdx.dev). They check the tools they need first (`just tools-check`), and stop, saying to run `mise install`, when mise or one of them is missing.
 
 ## Commands
 

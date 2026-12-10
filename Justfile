@@ -4,12 +4,22 @@
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
+# The bin directories of the tool versions mise has in effect here (those
+# `mise.toml` declares, and any the user declares globally) come first, so a
+# recipe runs the declared version whether or not mise is activated in the
+# shell. It installs nothing. Without mise the path is unchanged.
+export PATH := `p="$(mise bin-paths 2>/dev/null | paste -sd: -)" || p=""; printf '%s' "${p:+$p:}$PATH"`
+
+# Go runs the declared toolchain and fails, rather than downloads another, when
+# `site/go.mod` asks for a newer one.
+export GOTOOLCHAIN := "local"
+
 default:
     @just --list
 
 # Everything a change owes before it is handed over. The docs are built before
 # the tests, which resolve the books' Rust paths in them.
-check: rust-fmt-check rust-clippy rust-doc rust-test deny books
+check: (tools-check "cargo-deny") rust-fmt-check rust-clippy rust-doc rust-test deny books
 
 # The repository's own books pass the gate on the work tree: they are sound,
 # every document is in the one form (DEC-52), and every approval in them still
@@ -64,7 +74,7 @@ rust-doc:
     RUSTDOCFLAGS="-D warnings" cargo doc --workspace --exclude whyshelf-cli --no-deps
     RUSTDOCFLAGS="-D warnings" cargo doc -p whyshelf-cli --no-deps --target-dir target/doc-cli
 
-deny:
+deny: (tools-check "cargo-deny")
     cargo deny check
 
 # Its build directory is its own (`target` inside it), seeded from this
@@ -155,37 +165,46 @@ commit-msg-check:
     fi
     echo "commit-msg-check: $range ok"
 
-# The site (site/, Hugo and Hextra). The tool versions are in site/.hugo-version
-# and site/.vale-version; a recipe stops when the tool on the path differs.
-# Its gate, `site-check`, is run by the job `site` of the workflow `check`.
-[private]
-site-tools-check tool:
+# With no argument, every tool the config declares; with arguments, those, each
+# of which must be declared. The config is `mise.toml` and any other non-global
+# config mise reads here, a parent directory's included. It needs mise, and
+# installs nothing: it names what is missing and the command that installs it.
+[positional-arguments]
+tools-check *tools:
     #!/usr/bin/env bash
     set -euo pipefail
-    case "{{tool}}" in
-        hugo)
-            want="$(tr -d '[:space:]' < site/.hugo-version)"
-            have="$(hugo version)"
-            # A release binary prints "hugo v<version>-<commit>+extended ...";
-            # a build from source, as Homebrew's, has no commit.
-            case "$have" in "hugo v$want"[-+\ ]*) ;; *) echo "site: site/.hugo-version says $want, but 'hugo version' says: $have" >&2; exit 1;; esac ;;
-        vale)
-            want="$(tr -d '[:space:]' < site/.vale-version)"
-            have="$(vale --version)"
-            case "$have" in *" $want") ;; *) echo "site: site/.vale-version says $want, but 'vale --version' says: $have" >&2; exit 1;; esac ;;
-        *)
-            echo "site: no version check for the tool '{{tool}}'" >&2; exit 1 ;;
-    esac
+    command -v mise >/dev/null || { echo "tools: mise is not installed, and the checks need it: install it (https://mise.jdx.dev), then run 'mise install' at the root" >&2; exit 1; }
+    # Declared first: --missing says nothing about a tool that is not declared.
+    if [ "$#" -eq 0 ]; then
+        declared="$(mise ls --local --json)" || { echo "tools: mise could not read mise.toml (is it untrusted, or mise older than its min_version?)" >&2; exit 1; }
+        [ "$declared" != "{}" ] || { echo "tools: no tool is declared (no mise.toml here?)" >&2; exit 1; }
+    fi
+    for t in "$@"; do
+        declared="$(mise ls --local --json "$t")" || { echo "tools: mise could not read mise.toml for '$t' (is it untrusted, or mise older than its min_version, or the tool name unknown to mise?)" >&2; exit 1; }
+        [ "$declared" != "[]" ] || { echo "tools: '$t' is not declared in mise.toml, or the tool name is unknown to mise" >&2; exit 1; }
+    done
+    missing="$(mise ls --local --missing "$@")" || { echo "tools: mise could not read mise.toml" >&2; exit 1; }
+    if [ -n "$missing" ]; then
+        printf 'tools: not installed at the version mise.toml declares:\n%s\ntools: run '"'"'mise install'"'"' at the root\n' "$missing" >&2
+        exit 1
+    fi
+    echo "tools: ${*:-every tool mise.toml declares} ok"
+
+# The site (site/, Hugo and Hextra). The tool versions are in mise.toml. This is
+# the one place that names the tools its recipes run.
+# Its gate, `site-check`, is run by the job `site` of the workflow `check`.
+[private]
+site-tools: (tools-check "go" "hugo" "vale")
 
 # Serve the site on this machine, with drafts and live reload.
-site-serve: (site-tools-check "hugo")
+site-serve: site-tools
     cd site && HUGO_ENVIRONMENT=development hugo server --buildDrafts
 
 # Build the site into site/public. The one way to make the site's output: the
 # gate and the deploy both run it, and differ only in base_url. Hextra lets
 # search engines index the pages only in the production environment, so it is
 # set here rather than left to the caller's environment.
-site-build $base_url="": (site-tools-check "hugo")
+site-build $base_url="": site-tools
     #!/usr/bin/env bash
     set -euo pipefail
     cd site
@@ -198,7 +217,7 @@ site-build $base_url="": (site-tools-check "hugo")
 
 # Vale on the site's pages and on the writing rules,
 # and the words of the ways past the gate, which the site shows from the list's data.
-site-lint: (site-tools-check "vale")
+site-lint: site-tools
     cd site && vale sync && vale content WRITING.md ../crates/whyshelf-cli/tests/gate/scenarios.md
 
 # The site's gate: it builds, and its words pass Vale.
@@ -217,7 +236,7 @@ changes $base="":
     #!/usr/bin/env bash
     set -euo pipefail
     skip='^(\.claude/|docs/|site/|AGENTS\.md$|CHANGELOG\.md$|CONTRIBUTING\.md$|LICENSE-APACHE$|LICENSE-MIT$|PUBLIC_DEVELOPMENT\.md$|README\.md$|SECURITY\.md$)'
-    site_files='^(site/|schemas/|crates/whyshelf-cli/tests/gate/|Justfile$|\.github/workflows/|\.github/actions/)'
+    site_files='^(site/|schemas/|crates/whyshelf-cli/tests/gate/|Justfile$|mise\.toml$|\.github/workflows/)'
     code=true
     site=true
     changed=''
@@ -241,6 +260,11 @@ pre-push: branch-check commit-msg-check
     base="$(git merge-base origin/main HEAD 2>/dev/null || true)"
     answer="$(just changes "$base")"
     printf '%s\n' "$answer"
+    # The site's tools are checked before `check` starts, so a missing one is
+    # told before the long run, not after it.
+    if ! grep -qx 'site=false' <<<"$answer"; then
+        just site-tools
+    fi
     if grep -qx 'code=false' <<<"$answer"; then
         echo "pre-push: every changed file is in the skip list; check not run"
     else

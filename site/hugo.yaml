@@ -1,5 +1,5 @@
 # The site of whyshelf. Built with Hugo and the Hextra theme (a Hugo module).
-# The Hugo version is in .hugo-version; the Hextra version is in go.mod.
+# The Hugo version is in mise.toml at the root; the Hextra version is in go.mod.
 
 # For a local build. CI passes the real address with --baseURL (see the
 # `site-build` recipe in the Justfile); the repository's Pages setting owns it.

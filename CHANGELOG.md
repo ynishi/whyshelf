@@ -32,11 +32,23 @@ and this project adheres to
   gains the vocabularies of the declaration, with their words and no count, and
   each of its fields gains `vocabulary`, the vocabulary of a field of tags (null
   for any other type); the answers of the other commands are as they were.
+- `mise.toml` declares the tools the checks and the site recipes run besides the
+  Rust toolchain, each at one version (#340): `mise install` at the root
+  installs them, and CI installs the same set. `just tools-check [<tool>...]`
+  names each declared tool that is not installed and says to run
+  `mise install`; `just check` runs it first for what it needs, the `just site-*`
+  recipes for the site's tools, and `just pre-push` runs the site's before
+  `check` starts, so a missing Hugo is told before the long check. `just check`,
+  `just deny` and the site recipes now need mise.
 
 ### Changed
 
 - The problem of a document whose enum value is no word at all (it does not
   follow the grammar of a word) now also says why (#322).
+- The site's tool versions moved from `site/.hugo-version` and
+  `site/.vale-version`, now removed, to `mise.toml`, and the composite action
+  `site-tools` is gone (#340). Since Hugo 0.170 there is no extended build, so
+  the site asks for plain Hugo.
 
 ## [0.5.0] - 2026-12-10
 

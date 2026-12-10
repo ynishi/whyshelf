@@ -85,12 +85,38 @@ sum is an upper bound. `worktree-remove` refuses a worktree on no branch, a
 branch `origin/main` does not hold and a worktree with changes not committed;
 it removes the worktree with its build directory, and then the branch. With
 [cargo-shared-target](https://crates.io/crates/cargo-shared-target) installed
-(optional), `worktree-new` seeds the new `target` directory from the main
+(optional, installed by hand; it is not in `mise.toml` because no check needs
+it), `worktree-new` seeds the new `target` directory from the main
 checkout's, so the first build reuses what was built there and shares the
 storage where the filesystem allows it. Without it, the first build starts
 from nothing. `cargo clean` empties a build directory that has grown.
 
 ## Verification
+
+### Tools
+
+The tools the recipes run besides the Rust toolchain (`rust-toolchain.toml`),
+and their versions, are in `mise.toml`. Install [mise](https://mise.jdx.dev),
+then run `mise install` at the root. That is the one setup command, and no
+recipe installs anything. mise installs into its own data directory, shared by
+every checkout, not into the repository.
+
+`just` is one of those tools, so it is on your path only when mise is
+activated in your shell or its shims directory is on your path; otherwise run
+it as `mise exec -- just <recipe>`, or with a `just` of your own. Once a recipe
+runs, it uses the declared versions either way.
+
+`just check`, `just deny` and the `just site-*` recipes need mise: without it
+they stop and say so. `just rust-check` needs only the Rust toolchain.
+
+`just tools-check` says which declared tool is not installed; with tool names,
+only those. The recipes run it first for what they need, and `just pre-push`
+runs the site's before `check` starts. mise also reads a parent directory's
+`mise.toml`, so in a worktree under `.worktrees/` the main checkout's
+declaration is read too: a tool a branch removes from `mise.toml` is still
+found on this machine, and only CI tells.
+
+### The checks
 
 `just check` is the definition of green, and CI runs it and nothing else. It
 formats, lints with warnings denied, tests (the architecture rules in
