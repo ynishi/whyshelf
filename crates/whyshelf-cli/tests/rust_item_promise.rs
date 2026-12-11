@@ -18,10 +18,11 @@
 mod common;
 
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::{Command, Output};
 
 use common::{Project, json};
+use whyshelf_test_support::{read, workspace};
 
 const BOOKS: &str = r#"[[book]]
 name = "note"
@@ -108,12 +109,12 @@ fn note(items: &[&str], link: &str) -> String {
 
 /// The repository's toolchain file.
 fn toolchain_file() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../rust-toolchain.toml")
+    workspace().join("rust-toolchain.toml")
 }
 
 /// The channel the toolchain file names.
 fn channel() -> String {
-    let text = fs::read_to_string(toolchain_file()).expect("the repository's toolchain file");
+    let text = read(&toolchain_file());
     text.lines()
         .filter_map(|line| line.split_once('='))
         .find(|(key, _)| key.trim() == "channel")

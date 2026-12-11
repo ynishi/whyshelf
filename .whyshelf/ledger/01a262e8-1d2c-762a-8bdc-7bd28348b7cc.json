@@ -1,0 +1,46 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:1130d14ce4821134b1d04de2bd6888ad4693cf27a3a3c687c635a1b33feda5f8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/repository_ledger.rs::the_repository_s_ledger_reads_with_no_unreadable_record_and_no_problem",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796955690289,
+  "expires": null,
+  "frame": [
+    {
+      "address": "09b61f15935fb3e44dec5ad0ca5a24f8043a57de",
+      "hash": "sha256:11293a30fec6836f1d48bd8944d978e885690a54f80ea1d492e85bff3dccc7e8",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "46"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c60b-bf0d-70d9-a6b0-d454e6662c4d"
+    }
+  ],
+  "id": "01a262e8-1d2c-762a-8bdc-7bd28348b7cc",
+  "kind": "decision",
+  "reason": "Reviewed for #352: DEC-129, DEC-149, DEC-151 and V-104 were edited to name the crate whyshelf-test-support and its variable BLESS where they spelled the variable and the comparison of each test, and still say what the code does; the other verifications went stale because the files they pin changed only where the root of the repository, the read of a file or the comparison now come from that crate (the 13 roots, the imports, SOURCES of approval_reads, the three tests that bless), and their claims are unchanged; just rust-check passed",
+  "revision": "9442f1c789c7b89e77073daf48ccec02b202f0ee",
+  "seen": "sha256:0c7448460969b5289f1bf1e6a8b0b35790bbecc2c8d6e7df32c4f67b23e7fe6c",
+  "seen_address": "aed7f7e6478bd438a049030acdf69b1dfeff321f",
+  "subject": "01a1c765-2707-72a5-97a0-25758305061d",
+  "v": 1,
+  "verb": "approve"
+}

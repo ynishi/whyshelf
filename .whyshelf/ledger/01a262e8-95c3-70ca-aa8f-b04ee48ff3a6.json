@@ -1,0 +1,112 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::SpaceRegistry::reserved",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::artifact::KnownSpaces",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::artifact::SpaceStanding",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::schema::SchemaProblem::ReservedSpace",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::part::PartFormat",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::part::ReadFormat",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::part::ReservedFormat",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796955690289,
+  "expires": null,
+  "frame": [
+    {
+      "address": "aecb9c2ec6fd31e0ae6e9a775b8ec898341b2fc5",
+      "hash": "sha256:d4dda3835208035c98fc7c2605c7d3e1a37be29255a64a62eff179ae3718f345",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "61"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a25c6d-81ac-7343-b857-93f6e797a472"
+    }
+  ],
+  "id": "01a262e8-95c3-70ca-aa8f-b04ee48ff3a6",
+  "kind": "decision",
+  "reason": "Reviewed for #352: DEC-129, DEC-149, DEC-151 and V-104 were edited to name the crate whyshelf-test-support and its variable BLESS where they spelled the variable and the comparison of each test, and still say what the code does; the other verifications went stale because the files they pin changed only where the root of the repository, the read of a file or the comparison now come from that crate (the 13 roots, the imports, SOURCES of approval_reads, the three tests that bless), and their claims are unchanged; just rust-check passed",
+  "revision": "9442f1c789c7b89e77073daf48ccec02b202f0ee",
+  "seen": "sha256:6d8707d6bc0cea1455ba37ebfae76888f5b97b7798a6211dcf4ab8a7dfa03c15",
+  "seen_address": "c6c1e99aad426d06d14c241b8d173148401378d1",
+  "subject": "01a25c6d-81ac-7343-b857-93f8b82b4698",
+  "v": 1,
+  "verb": "approve"
+}

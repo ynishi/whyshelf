@@ -58,6 +58,7 @@ use whyshelf_core::domain::shelf::schema::{ArtifactCover, BookName, CoverSeverit
 use whyshelf_infra::shelf::Project;
 use whyshelf_infra::shelf::artifact::file::FILE_SPACE;
 use whyshelf_infra::shelf::artifact::rust_test::{RUST_TEST_SPACE, TEST_PRESET};
+use whyshelf_test_support::workspace;
 
 /// The decision whose rule this guard holds the books to.
 const DEC: &str = "DEC-112";
@@ -840,14 +841,9 @@ async fn run(root: &Path) -> Result<Vec<String>, Vec<String>> {
     Ok(problems)
 }
 
-/// The root of this repository.
-fn repository() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
 #[tokio::test]
 async fn this_repository_names_its_tests_as_its_decisions_say() {
-    let problems = guard(&repository()).await;
+    let problems = guard(&workspace()).await;
     assert!(problems.is_empty(), "{}", problems.join("\n"));
 }
 
@@ -858,7 +854,7 @@ async fn this_repository_names_its_tests_as_its_decisions_say() {
 #[tokio::test]
 #[ignore = "prints the candidates of a batch; run it by hand"]
 async fn candidates() {
-    let app = ShelfApp::new(Project::new(repository(), None, None, None).expect("the project"));
+    let app = ShelfApp::new(Project::new(workspace(), None, None, None).expect("the project"));
     let map = mapped(&app).await.expect("the declaration");
     let link = test_link(&map).unwrap_or_else(|p| panic!("{}", p.join("\n")));
     let docs = links_of(&app, &link.name)
@@ -1032,7 +1028,7 @@ async fn link_problems(books: Option<&str>) -> Vec<String> {
 
 #[tokio::test]
 async fn the_guard_reads_its_own_file_as_any_other_and_finds_no_helper_used() {
-    let app = ShelfApp::new(Project::new(repository(), None, None, None).unwrap());
+    let app = ShelfApp::new(Project::new(workspace(), None, None, None).unwrap());
     let path: RelPath = "crates/whyshelf-cli/tests/verification_spread.rs"
         .parse()
         .unwrap();

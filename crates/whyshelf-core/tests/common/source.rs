@@ -1,22 +1,7 @@
-//! Reading the workspace's own source: where it is, its files but those of tests, and
-//! the code of a file with its comments and the contents of its literals taken out.
+//! Reading the workspace's own source: its files but those of tests, and the code of a
+//! file with its comments and the contents of its literals taken out.
 
 use std::path::{Path, PathBuf};
-
-pub const MANIFEST: &str = env!("CARGO_MANIFEST_DIR");
-
-/// The workspace's root, two directories above this crate's.
-pub fn workspace() -> &'static Path {
-    Path::new(MANIFEST).parent().unwrap().parent().unwrap()
-}
-
-#[arch_lint::allow(
-    no_sync_io,
-    reason = "a test with no async runtime reads the workspace's own source; whyshelf-core has no I/O crate"
-)]
-pub fn read(path: &Path) -> String {
-    std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
-}
 
 #[arch_lint::allow(
     no_sync_io,

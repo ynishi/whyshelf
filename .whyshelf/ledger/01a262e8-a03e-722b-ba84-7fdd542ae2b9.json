@@ -1,0 +1,129 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:0eced86d2c852ab49c299c610d252b2b97abc54cf4d842f0204004070216c713",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/md_sections.rs::a_cover_lists_the_sections_no_document_names_and_a_parent_does_not_reach_its_children",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:eeb6f389bd62784fdbe38f2dc8bc333501cbeb70c33e837fba4a3ac293b354ff",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/md_sections.rs::a_declaration_that_names_a_space_kept_for_later_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c7cb88447a201112e82079833c9cdb640efdccd0a4dce28e3e5ccaf51717a9d7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/md_sections.rs::a_name_in_a_file_of_a_format_kept_for_later_makes_the_document_invalid_and_says_so",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4e4e9ad4ba3ad5c3f5d58d13241be7046995fa448dd188bb76dcf6196e0961d6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/md_sections.rs::a_section_renamed_or_removed_breaks_the_approval_on_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:732d594b3e2bfc2a0539b57972fb779378cd42141280b4834b3d8071f4b21826",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/md_sections.rs::a_verification_stands_on_its_own_section_and_the_other_stays_fresh",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3e274437f98a80d71179560b396be63547b44ab13a6a896fffd4def2a6f517c3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/md_sections.rs::doctor_says_a_document_that_names_a_markdown_file_whole_could_name_a_section",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:be7f3b67236a07961943cfb3b64f33b27e296a57a142977639e9e1d99854776a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/md_sections.rs::impact_says_the_edit_made_the_approval_on_its_section_not_hold",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796955690289,
+  "expires": null,
+  "frame": [
+    {
+      "address": "4ba39dd6a31c4aedff4ac9893f5d8ddd3334741f",
+      "hash": "sha256:1dc593035374a09dbe5676ddb541250d97a94f6d3118e5266f2fd8bfa35dd886",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "150"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25c6d-81ac-7343-b857-93f7f702d56b"
+    },
+    {
+      "address": "c6c1e99aad426d06d14c241b8d173148401378d1",
+      "hash": "sha256:6d8707d6bc0cea1455ba37ebfae76888f5b97b7798a6211dcf4ab8a7dfa03c15",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "151"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25c6d-81ac-7343-b857-93f8b82b4698"
+    }
+  ],
+  "id": "01a262e8-a03e-722b-ba84-7fdd542ae2b9",
+  "kind": "decision",
+  "reason": "Reviewed for #352: DEC-129, DEC-149, DEC-151 and V-104 were edited to name the crate whyshelf-test-support and its variable BLESS where they spelled the variable and the comparison of each test, and still say what the code does; the other verifications went stale because the files they pin changed only where the root of the repository, the read of a file or the comparison now come from that crate (the 13 roots, the imports, SOURCES of approval_reads, the three tests that bless), and their claims are unchanged; just rust-check passed",
+  "revision": "9442f1c789c7b89e77073daf48ccec02b202f0ee",
+  "seen": "sha256:db5f104ae9f8a77301b4c0a5750919048bc249e2b9f3ecf421fd8b468fc37ff5",
+  "seen_address": "79a8ab71621079aca363984cf07db72f9b11fc36",
+  "subject": "01a25c6d-81ac-7343-b857-93fb7f599150",
+  "v": 1,
+  "verb": "approve"
+}

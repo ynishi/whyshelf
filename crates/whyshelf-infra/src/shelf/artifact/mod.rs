@@ -31,9 +31,9 @@
 //! The spaces and the presets each offers, as the one list of the adapters
 //! ([`Registry::of_tree`]) gives them. This table is generated: the test
 //! `crates/whyshelf/tests/doc_lists.rs` compares it with the registry, and rewrites it
-//! when it is run with `WHYSHELF_BLESS_DOC_LISTS=1`. `rustdoc-promise` compares the
-//! declaration and the docs of an item, where `rustdoc` compares that the item is
-//! there.
+//! when the variable `whyshelf_test_support::bless::BLESS` names asks.
+//! `rustdoc-promise` compares the declaration and the docs of an item, where `rustdoc`
+//! compares that the item is there.
 //!
 //! <!-- whyshelf:spaces -->
 //! | space | presets |

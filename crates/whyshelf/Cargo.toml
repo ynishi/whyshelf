@@ -14,6 +14,9 @@ readme.workspace = true
 whyshelf-core.workspace = true
 whyshelf-infra = { workspace = true, optional = true }
 
+[dev-dependencies]
+whyshelf-test-support.workspace = true
+
 [features]
 default = ["infra"]
 # The adapters (file system, Git, clock). Off for a caller that brings its own.

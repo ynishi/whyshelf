@@ -14,10 +14,10 @@
 mod common;
 
 use std::fs;
-use std::path::Path;
 use std::process::{Command, Output};
 
 use common::{Project, json};
+use whyshelf_test_support::workspace;
 
 const BOOKS: &str = r#"[[book]]
 name = "note"
@@ -54,7 +54,7 @@ fn project(name: &str, items: &[&str]) -> Project {
     fs::write(project.0.join("Cargo.toml"), CARGO_TOML).unwrap();
     fs::write(project.0.join("src/lib.rs"), SOURCE).unwrap();
     fs::copy(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../rust-toolchain.toml"),
+        workspace().join("rust-toolchain.toml"),
         project.0.join("rust-toolchain.toml"),
     )
     .unwrap();

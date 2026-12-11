@@ -19,14 +19,16 @@
 use std::collections::BTreeMap;
 
 mod common;
-use common::source::{code, is_ident, read, sources, workspace};
+use common::source::{code, is_ident, sources};
+use whyshelf_test_support::{read, workspace};
 
 /// The source of every crate of the workspace.
-const SOURCES: [&str; 4] = [
+const SOURCES: [&str; 5] = [
     "crates/whyshelf-core/src",
     "crates/whyshelf-infra/src",
     "crates/whyshelf-cli/src",
     "crates/whyshelf/src",
+    "crates/whyshelf-test-support/src",
 ];
 
 /// The files that may name `DecisionVerb`, with how many times each does: where a
@@ -63,7 +65,7 @@ fn only_the_record_and_the_view_read_an_approval() {
         let count = tokens(&code(&read(&file)), "DecisionVerb");
         if count > 0 {
             let at = file
-                .strip_prefix(root)
+                .strip_prefix(&root)
                 .unwrap()
                 .to_str()
                 .unwrap()

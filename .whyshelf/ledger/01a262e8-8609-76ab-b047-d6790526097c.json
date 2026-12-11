@@ -1,0 +1,77 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "a22677c57aca703a8bb50f8d1f59c0b932144b33",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7b01022b27be3af7e4ab7784119350b05083ee13a32b8e1947c4d3b5023f6af9",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/tests/gate/data/scenarios.json",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "9fab245153d609f219b702d62d0653bf3edebcea",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:ed1a5b9a7da49ec5ea81f77fe8872599820ee4a07c796c2fe79928ac0eded24e",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/tests/gate/scenarios.md",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "4ccfb7c18e9246ac2abf66da8268935a93c0d028",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:dcbc72f0845e8a9cf2ed522fa7252701cf2eb3f55e8f0908b3f37793d7b77874",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/tests/gate_scenarios.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796955690289,
+  "expires": null,
+  "frame": [
+    {
+      "address": "7046f7ce81f2eb4c01af8f7d5fba33759266ecf1",
+      "hash": "sha256:cb8ef11fc075d259754b02bf93e587513142cf61d3054c9c1c671266bf9474ea",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "140"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24bbd-ac42-775d-b09c-6366b0570511"
+    }
+  ],
+  "id": "01a262e8-8609-76ab-b047-d6790526097c",
+  "kind": "decision",
+  "reason": "Reviewed for #352: DEC-129, DEC-149, DEC-151 and V-104 were edited to name the crate whyshelf-test-support and its variable BLESS where they spelled the variable and the comparison of each test, and still say what the code does; the other verifications went stale because the files they pin changed only where the root of the repository, the read of a file or the comparison now come from that crate (the 13 roots, the imports, SOURCES of approval_reads, the three tests that bless), and their claims are unchanged; just rust-check passed",
+  "revision": "9442f1c789c7b89e77073daf48ccec02b202f0ee",
+  "seen": "sha256:e571c9a8583df4798bf183a1584db005a972cb7639bd0449117b6d603cf40414",
+  "seen_address": "1f17c88b10ad6af9196cf041e24ee58807b03b00",
+  "subject": "01a24bbd-ac42-775d-b09c-63670cbf66e4",
+  "v": 1,
+  "verb": "approve"
+}

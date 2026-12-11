@@ -24,7 +24,7 @@ Run these from the root of the repository.
 ## What the site reads from outside `site/`
 
 - The ways past the gate: the data in `crates/whyshelf-cli/tests/gate/data`, made by a test.
-- The page of the file formats (`content/docs/file-formats.md`): the files in `schemas/` at the root of the repository, which `hugo.yaml` mounts at `assets/schemas`. The shortcodes `file-schema` and `file-example` show them, and the build fails when a file is missing. A test makes `declaration.json`, `record.json` and `sample/front-matter.json` from `whyshelf schema`; run it with `WHYSHELF_BLESS_DOC_LISTS=1` to write them again. The examples in `schemas/examples/` are written by hand, and a test holds each to its schema.
+- The page of the file formats (`content/docs/file-formats.md`): the files in `schemas/` at the root of the repository, which `hugo.yaml` mounts at `assets/schemas`. The shortcodes `file-schema` and `file-example` show them, and the build fails when a file is missing. A test makes `declaration.json`, `record.json` and `sample/front-matter.json` from `whyshelf schema`; run it with the assignment `whyshelf_test_support::bless::ASK` to write them again. The examples in `schemas/examples/` are written by hand, and a test holds each to its schema.
 
 ## Publishing
 

@@ -1,0 +1,33 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796955690289,
+  "expires": null,
+  "frame": [
+    {
+      "address": "50c46d161aab9826367be6ad4b58f0f86e535583",
+      "hash": "sha256:bc5c8d4a6c4271467a3cb209234c6c6a1324fe1fd722fc09fcc8d00bb1a125ae",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "60"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a25a5e-3d8b-75e8-ab2e-5d764f9f58fe"
+    }
+  ],
+  "id": "01a262e8-8b48-778a-b239-8a3c3b956ae5",
+  "kind": "decision",
+  "reason": "Reviewed for #352: DEC-129, DEC-149, DEC-151 and V-104 were edited to name the crate whyshelf-test-support and its variable BLESS where they spelled the variable and the comparison of each test, and still say what the code does; the other verifications went stale because the files they pin changed only where the root of the repository, the read of a file or the comparison now come from that crate (the 13 roots, the imports, SOURCES of approval_reads, the three tests that bless), and their claims are unchanged; just rust-check passed",
+  "revision": "9442f1c789c7b89e77073daf48ccec02b202f0ee",
+  "seen": "sha256:988a13bb2c6e40e1b3ed256e2c446c1f601995cbc07e237e3fdd88f3f1c735f9",
+  "seen_address": "7f010978bc915f6f243fd34380fc5fa86d88be10",
+  "subject": "01a25a5e-3d8b-75e8-ab2e-5d78bbad5f8c",
+  "v": 1,
+  "verb": "approve"
+}

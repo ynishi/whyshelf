@@ -4,8 +4,8 @@
 //! files that are right and files that are not; and the files of `schemas/` at the root
 //! of the repository are what the binary gives.
 //!
-//! `schemas/` is generated: the test that compares it rewrites it only when
-//! `WHYSHELF_BLESS_DOC_LISTS=1` asks.
+//! `schemas/` is generated: the test that compares it rewrites it only when the variable
+//! `whyshelf_test_support::bless::BLESS` names asks.
 
 mod common;
 mod validate;
@@ -17,33 +17,11 @@ use std::process::Command;
 use common::{BOOKS, Project, json as answer_of};
 use serde_json::{Value, json};
 use validate::{accepts, compile};
-
-/// The variable that makes the generated files be written instead of compared.
-const BLESS: &str = "WHYSHELF_BLESS_DOC_LISTS";
-
-/// The line a failure of a comparison ends with.
-const RERUN: &str = "rerun with WHYSHELF_BLESS_DOC_LISTS=1 to write them";
+use whyshelf_test_support::bless::{Place, Target, compare_or_bless};
+use whyshelf_test_support::{read, workspace, write};
 
 /// The record of the ledger of this repository that `schemas/examples/record.json` copies.
 const EXAMPLE_RECORD: &str = "01a1c3ab-b4ed-73a3-b256-57a0410ebfa4.json";
-
-fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
-fn read(path: &Path) -> String {
-    // arch-lint: allow(no-sync-io) reason="a test with no async runtime reads the files of the workspace"
-    fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
-}
-
-fn write(path: &Path, text: &str) {
-    // arch-lint: allow(no-sync-io) reason="a test with no async runtime writes the generated files, only when asked to"
-    if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
-    }
-    // arch-lint: allow(no-sync-io) reason="a test with no async runtime writes the generated files, only when asked to"
-    fs::write(path, text).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-}
 
 /// The `files` of the answer of `schema` with these arguments.
 fn files_of(project: &Project, args: &[&str]) -> Value {
@@ -831,7 +809,7 @@ fn the_sample_project_fits_the_shapes_schema_answers() {
 fn this_repository_s_declaration_and_documents_fit_the_shapes_schema_answers() {
     let output = Command::new(env!("CARGO_BIN_EXE_whyshelf"))
         .arg("--root")
-        .arg(root())
+        .arg(workspace())
         .args(["schema", "--front-matter"])
         .output()
         .expect("the binary runs");
@@ -843,7 +821,7 @@ fn this_repository_s_declaration_and_documents_fit_the_shapes_schema_answers() {
     );
     let files = answer_of(&output)["files"].clone();
     // The records of this ledger are held to their schema in the two tests below.
-    let held = held_to(&root(), &files, false);
+    let held = held_to(&workspace(), &files, false);
     assert!(held.refused.is_empty(), "{:#?}", held.refused);
     assert!(held.documents > 0, "{held:?}");
 }
@@ -852,7 +830,7 @@ fn this_repository_s_declaration_and_documents_fit_the_shapes_schema_answers() {
 fn run(args: &[&str]) -> serde_json::Value {
     let output = Command::new(env!("CARGO_BIN_EXE_whyshelf"))
         .arg("--root")
-        .arg(root())
+        .arg(workspace())
         .args(args)
         .output()
         .expect("the binary runs");
@@ -865,7 +843,7 @@ fn run(args: &[&str]) -> serde_json::Value {
 fn every_record_of_the_repository_s_ledger_is_taken_by_the_schema_of_a_record() {
     let schema = run(&["schema"])["files"]["record"].clone();
     let record = validate::compile(&schema);
-    let dir = root().join(".whyshelf/ledger");
+    let dir = workspace().join(".whyshelf/ledger");
     // arch-lint: allow(no-sync-io) reason="a test with no async runtime reads the ledger of the repository"
     let names: Vec<PathBuf> = std::fs::read_dir(&dir)
         .expect("the ledger is a directory")
@@ -875,8 +853,7 @@ fn every_record_of_the_repository_s_ledger_is_taken_by_the_schema_of_a_record() 
     assert!(!names.is_empty());
     let mut refused = Vec::new();
     for path in &names {
-        // arch-lint: allow(no-sync-io) reason="a test with no async runtime reads the ledger of the repository"
-        let text = std::fs::read_to_string(path).expect("a record is text");
+        let text = read(path);
         let value: serde_json::Value = serde_json::from_str(&text).expect("a record is JSON");
         if !record.accepts(&value) {
             refused.push(path.display().to_string());
@@ -891,11 +868,10 @@ fn every_record_of_the_repository_s_ledger_is_taken_by_the_schema_of_a_record() 
 fn a_record_changed_so_that_the_reader_refuses_it_is_refused_by_the_schema() {
     let schema = run(&["schema"])["files"]["record"].clone();
     let record = validate::compile(&schema);
-    let path = root()
+    let path = workspace()
         .join(".whyshelf/ledger")
         .join("01a1c3ab-b4ed-73a3-b256-57a0410ebfa4.json");
-    // arch-lint: allow(no-sync-io) reason="a test with no async runtime reads the ledger of the repository"
-    let text = std::fs::read_to_string(path).expect("the record is there");
+    let text = read(&path);
     let original: serde_json::Value = serde_json::from_str(&text).unwrap();
     assert!(record.accepts(&original));
     let changes: [(&str, &str, serde_json::Value); 6] = [
@@ -946,7 +922,7 @@ fn front_matter_of(text: &str) -> Value {
 
 #[test]
 fn the_examples_are_taken_by_the_reader_and_by_the_schemas() {
-    let examples = root().join("schemas/examples");
+    let examples = workspace().join("schemas/examples");
     let books = read(&examples.join("books.toml"));
     let requirement = read(&examples.join("REQ-1.md"));
 
@@ -976,14 +952,14 @@ fn the_examples_are_taken_by_the_reader_and_by_the_schemas() {
 
 #[test]
 fn the_example_record_is_a_record_of_this_repository_s_ledger() {
-    let from = root().join(".whyshelf/ledger").join(EXAMPLE_RECORD);
-    let example = root().join("schemas/examples/record.json");
-    let bless = std::env::var(BLESS).is_ok_and(|v| v == "1");
+    let from = workspace().join(".whyshelf/ledger").join(EXAMPLE_RECORD);
+    let example = workspace().join("schemas/examples/record.json");
     let wanted = read(&from);
-    if bless {
-        write(&example, &wanted);
-    }
-    assert_eq!(read(&example), wanted, "{RERUN}");
+    compare_or_bless(&[Target {
+        path: example,
+        place: Place::Whole,
+        rendered: wanted.clone(),
+    }]);
     let record: Value = serde_json::from_str(&wanted).unwrap();
     let project = Project::new("files-example-record");
     let files = files_of(&project, &["schema"]);
@@ -998,7 +974,7 @@ fn the_files_of_the_schemas_directory_are_what_the_binary_gives() {
     let init = sample.run(&["init", "--template", "sample"]);
     assert_eq!(init.status.code(), Some(0));
     let sample_files = files_of(&sample, &["schema", "--front-matter"]);
-    let dir = root().join("schemas");
+    let dir = workspace().join("schemas");
     let generated = [
         ("declaration.json", pretty(&files["declaration"])),
         ("record.json", pretty(&files["record"])),
@@ -1007,24 +983,13 @@ fn the_files_of_the_schemas_directory_are_what_the_binary_gives() {
             pretty(&sample_files["front_matter"]),
         ),
     ];
-    let bless = std::env::var(BLESS).is_ok_and(|v| v == "1");
-    let mut wrong = Vec::new();
-    for (name, wanted) in generated {
-        let path = dir.join(name);
-        // arch-lint: allow(no-sync-io) reason="a test with no async runtime reads the generated files"
-        let held = fs::read_to_string(&path).ok();
-        if held.as_deref() == Some(wanted.as_str()) {
-            continue;
-        }
-        if bless {
-            write(&path, &wanted);
-        } else {
-            wrong.push(path.display().to_string());
-        }
-    }
-    assert!(
-        wrong.is_empty(),
-        "not what `whyshelf schema` gives: {}\n{RERUN}",
-        wrong.join(", ")
-    );
+    let targets: Vec<Target> = generated
+        .into_iter()
+        .map(|(name, rendered)| Target {
+            path: dir.join(name),
+            place: Place::Whole,
+            rendered,
+        })
+        .collect();
+    compare_or_bless(&targets);
 }

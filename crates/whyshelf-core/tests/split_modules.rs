@@ -15,7 +15,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 mod common;
-use common::source::{code, entries, is_ident, is_tests, read, sources, workspace};
+use common::source::{code, entries, is_ident, is_tests, sources};
+use whyshelf_test_support::{read, workspace};
 
 /// The source directories read, relative to the workspace's root.
 const SOURCES: [&str; 2] = ["crates/whyshelf-core/src", "crates/whyshelf-cli/src"];
@@ -960,7 +961,7 @@ fn every_file_a_doc_comment_names_is_there() {
                     .parent()
                     .unwrap()
                     .ancestors()
-                    .take_while(|dir| dir.starts_with(root))
+                    .take_while(|dir| dir.starts_with(&root))
                     .any(|dir| dir.join(named).is_file());
                 if !there {
                     missing.push(format!("{}:{}: {named}", file.display(), n + 1));
