@@ -1,0 +1,66 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "e4de886884d51b52c59ffba858276a26148b5c97",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:90af44d22a963ea5062bedb33eb029cf956bf2b0461a3cd4770febf73f441cb5",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/args.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796967091780,
+  "expires": null,
+  "frame": [
+    {
+      "address": "fdf34019145c6f05813fe4578588f991602554ab",
+      "hash": "sha256:d3def1ac1e246b1dfee87e19f31afb92eaba33cffc1b6f3cb5efd1ccc45cd349",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "31"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-d99a-72ad-86a3-e75931d0b50a"
+    },
+    {
+      "address": "aa7b197457ebc26bab5f43c7961f61576ed85b09",
+      "hash": "sha256:6505e6b6dba1895db36df690bf03485e3d2eabf2e245811a464d5d8007649b93",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "122"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2323-7232-8a04-5c1d2e3f4a04"
+    }
+  ],
+  "id": "01a26396-0c42-734f-82d4-9cda7f426fa4",
+  "kind": "decision",
+  "reason": "Reviewed for #345: DEC-156 now says a file has one call within a test binary and the binaries run one after another, which is what the comparison of the tests does; V-210 checks it and its tests changed only in doc comments; REQ-49 gains the finding F-122 in its grounds; the other verifications went stale because the files they pin changed where the arguments moved into their own Args structs (impact, gate, same), the relations block was added, --until and --index now conflict with --before, and the commands the tests parse were spelled for those types, and their claims are unchanged; just rust-check passed",
+  "revision": "305b971c08c32acad9eda0f2d124adea6c6fefbc",
+  "seen": "sha256:087a859d5ca6bd8b815c97b385169aefb79859b335ec590386be8577908c486a",
+  "seen_address": "3abed681695c884d3384d88185d50e85c1a4de95",
+  "subject": "01a24b20-2326-7232-8a07-5c1d2e3f4a07",
+  "v": 1,
+  "verb": "approve"
+}

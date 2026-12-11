@@ -1,0 +1,104 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:ac3afe696d65e595f997f5f1edf8975231bf50b837016fb0dcba7e13e293499d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::each_settlement_is_one_command_with_what_a_person_writes_in_angle_brackets",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2938d32dcfd471591e1503a4988f94a403fbfd2fca7976c7858ddea507af032f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::each_step_is_its_command_with_the_words_of_its_effect",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:464823bdc17836415ced4d6c6f5f5ca42821a664c420c027bba88ba132014163",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::stale_gives_each_origin_its_commands_and_none_when_the_root_is_no_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:884a43e5aa96b1925dcd2d857be7c7f08393768cb061c413849afffa91c59038",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/readers_tests.rs::another_actor_asking_another_expiry_than_the_approval_that_stands_renews_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:eaa14f7a54144cfe78f997b0d5755e70fdac04e458ff36b9fae7563d9eed4801",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::each_settlement_has_the_effect_of_the_table",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "d950e2e9477d9c82d1e4923195c8256207affa7e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:59dec8468f92d5f3114940650a24f3f0b9f681b6a9d08190f8d22cfc04b7c121",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/output/step.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796967091780,
+  "expires": null,
+  "frame": [
+    {
+      "address": "074fc29d44b33a3c79f8c980081de89cfccbc61c",
+      "hash": "sha256:bcb78012b31a5c0ebf8bf1dfccc5fdf201bb865fc1ecad3c7f74106e5cbae5e2",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "123"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2324-7232-8a05-5c1d2e3f4a05"
+    }
+  ],
+  "id": "01a26396-1173-717a-b24d-87adfc8372aa",
+  "kind": "decision",
+  "reason": "Reviewed for #345: DEC-156 now says a file has one call within a test binary and the binaries run one after another, which is what the comparison of the tests does; V-210 checks it and its tests changed only in doc comments; REQ-49 gains the finding F-122 in its grounds; the other verifications went stale because the files they pin changed where the arguments moved into their own Args structs (impact, gate, same), the relations block was added, --until and --index now conflict with --before, and the commands the tests parse were spelled for those types, and their claims are unchanged; just rust-check passed",
+  "revision": "305b971c08c32acad9eda0f2d124adea6c6fefbc",
+  "seen": "sha256:3c3cc6df3c459cd409606d8c6dcffa657a8728a52dbc15510e800ac0e053eae1",
+  "seen_address": "fcb55c55ab345e8ff81e482f9f50f0902f954276",
+  "subject": "01a24b20-2328-7232-8a09-5c1d2e3f4a09",
+  "v": 1,
+  "verb": "approve"
+}

@@ -60,8 +60,11 @@ pub struct Target {
 }
 
 /// Compares the targets with their files, and writes them when [`BLESS`] asks; panics
-/// with what failed and the line to rerun. Give every target of a file in one call:
-/// two calls on one file, from tests run in parallel, would race when writing.
+/// with what failed and the line to rerun. Give every target of a file in one call
+/// within a test binary, whose tests run in parallel: two calls on one file there would
+/// race when writing. The binaries of `cargo test` run one after another, and each call
+/// reads the file when it runs and replaces only its own targets, so one call per file
+/// in each of two binaries holds.
 #[track_caller]
 pub fn compare_or_bless(targets: &[Target]) {
     match compare_or_bless_with(targets, asked()) {

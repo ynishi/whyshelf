@@ -1,0 +1,93 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:fdcb3149d2dbc91af33ccdbdf91934aeeaddf63b4166ff5fbbffa1565a15722a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/bless/tests.rs::a_block_between_markers_is_compared_and_a_missing_marker_named",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:32ddd21031de98ed948d2888e29d3f4aac68e19b70576faf0008ddf2fdef7742",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/bless/tests.rs::a_file_that_cannot_be_read_is_a_failure_naming_its_path",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7eb1d97d8d8c927989a789d1bca163439dccaac6da975fedf11a78cc640404ae",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/bless/tests.rs::the_line_diff_marks_what_each_side_alone_has",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b9f162bc5d314d67ea388d3162809fa2126fe98bfc6b147123ed33abcde1a118",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/bless/tests.rs::the_targets_of_a_file_are_written_once_and_only_when_asked",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "f451456c3c363ffb58c11eea3f93f3b69d5ceee1",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:eff02b709462e36ec05121e3600aac113423b292d4635dab397fce2a83d359b0",
+      "link": "tests",
+      "name": "crates/whyshelf-test-support/src/bless.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796967091780,
+  "expires": null,
+  "frame": [
+    {
+      "address": "567243837208cd3cd8d1757b0b64df4f2c43ebca",
+      "hash": "sha256:69e7eeedaf5f521fb1d6201e2a15ead1f77fd2cd04568587e913fbcf577fc8df",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "156"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a262e5-a62d-713a-9485-ac2bf0e02a5f"
+    }
+  ],
+  "id": "01a26396-2647-77c0-bf2b-bc9510120ce4",
+  "kind": "decision",
+  "reason": "Reviewed for #345: DEC-156 now says a file has one call within a test binary and the binaries run one after another, which is what the comparison of the tests does; V-210 checks it and its tests changed only in doc comments; REQ-49 gains the finding F-122 in its grounds; the other verifications went stale because the files they pin changed where the arguments moved into their own Args structs (impact, gate, same), the relations block was added, --until and --index now conflict with --before, and the commands the tests parse were spelled for those types, and their claims are unchanged; just rust-check passed",
+  "revision": "305b971c08c32acad9eda0f2d124adea6c6fefbc",
+  "seen": "sha256:36720b897e771b4b8aac29e6831c9a47d6b197142d448b94b87f2df4a70b4c87",
+  "seen_address": "74aff4eff32aef80310118edf3b86979ce5787bb",
+  "subject": "01a262e5-a62d-713a-9485-ac2c2300ff22",
+  "v": 1,
+  "verb": "approve"
+}

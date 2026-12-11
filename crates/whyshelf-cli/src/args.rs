@@ -9,10 +9,14 @@
 //! the first paragraph of the command's doc. clap gives a command one heading for
 //! all its subcommands, so the list is a template ([`command`]) made from the groups,
 //! with each name and line read from what clap derived; nothing here names a
-//! command. The arguments are read through that one command ([`parse`]), and every
-//! error, of the parser or of turning its matches into a [`Cli`], is formatted by
-//! it, as clap's own parse formats its errors, so a wrong argument is told as
-//! before.
+//! command. The groups are walked in one place, `grouped`, which the help and the
+//! lists of commands of the docs both read. The arguments are read through that one
+//! command ([`parse`]), and every error, of the parser or of turning its matches
+//! into a [`Cli`], is formatted by it, as clap's own parse formats its errors, so a
+//! wrong argument is told as before.
+//!
+//! The relations among the arguments are stated once, beside the fields they relate
+//! (see `relations`), and every reader of the definition meets them.
 
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -20,6 +24,10 @@ use std::path::PathBuf;
 use clap::{ArgMatches, Command, CommandFactory, FromArgMatches, Parser};
 
 use crate::books::args::GROUPS;
+
+#[cfg(test)]
+mod command_lists;
+pub(crate) mod relations;
 
 /// whyshelf: documents a project declares, linked to one another and to the files they stand on.
 #[derive(Debug, Parser)]
@@ -35,45 +43,66 @@ pub struct Cli {
     pub command: crate::books::BooksCommand,
 }
 
-/// The command line as it is parsed: the definition clap derives, with the help in
-/// the groups of [`GROUPS`].
+/// The command line as it is parsed: the definition clap derives, with each conflict
+/// said in the help of the arguments it relates, and the help in the groups of
+/// [`GROUPS`].
 pub fn command() -> Command {
-    let definition = Cli::command();
+    let definition = relations::with_conflicts(Cli::command());
     let template = grouped_help(&definition);
     definition.help_template(template)
+}
+
+/// A group of the commands: its heading, and its commands in the order of the group.
+struct Group<'a> {
+    /// The heading the help shows the group under.
+    heading: &'static str,
+    /// The commands of the group, as the definition holds them.
+    commands: Vec<&'a Command>,
+}
+
+/// The groups of [`GROUPS`] in order, each with the commands of `definition` that its
+/// entry adds, in the order it adds them: the one walk of the groups. A name the
+/// definition lacks is left out, and `the_groups_hold_every_command_once` fails on it.
+fn grouped(definition: &Command) -> Vec<Group<'_>> {
+    GROUPS
+        .iter()
+        .map(|(heading, add)| {
+            let names: Vec<String> = add(Command::new(""))
+                .get_subcommands()
+                .map(|command| command.get_name().to_owned())
+                .collect();
+            Group {
+                heading,
+                commands: names
+                    .iter()
+                    .filter_map(|name| definition.find_subcommand(name))
+                    .collect(),
+            }
+        })
+        .collect()
 }
 
 /// The template of the help: the about and the usage, then each group of
 /// [`GROUPS`] under its heading, each command with the first paragraph of its doc,
 /// then the options, and where the guide is.
 ///
-/// The names are those the function of each group adds (clap's, from the variants),
-/// and each line is the about of the command of that name in `definition`. A `{`
-/// in a template starts a tag, so none is written into it from a doc.
+/// The names and the lines are those of [`grouped`]: each line is the about of the
+/// command. A `{` in a template starts a tag, so none is written into it from a doc.
 fn grouped_help(definition: &Command) -> String {
-    let groups: Vec<(&str, Vec<String>)> = GROUPS
-        .iter()
-        .map(|(heading, add)| {
-            let names = add(Command::new(""))
-                .get_subcommands()
-                .map(|command| command.get_name().to_owned())
-                .collect();
-            (*heading, names)
-        })
-        .collect();
+    let groups = grouped(definition);
     let width = groups
         .iter()
-        .flat_map(|(_, names)| names)
-        .map(String::len)
+        .flat_map(|group| &group.commands)
+        .map(|command| command.get_name().len())
         .max()
         .unwrap_or(0);
     let mut text = String::from("{about}\n\n{usage-heading} {usage}\n");
-    for (heading, names) in &groups {
-        text.push_str(&format!("\n{heading}:\n"));
-        for name in names {
-            let about = definition
-                .find_subcommand(name)
-                .and_then(Command::get_about)
+    for group in &groups {
+        text.push_str(&format!("\n{}:\n", group.heading));
+        for command in &group.commands {
+            let name = command.get_name();
+            let about = command
+                .get_about()
                 .map(ToString::to_string)
                 .unwrap_or_default()
                 .replace(['{', '}'], "");
@@ -121,17 +150,30 @@ mod tests {
 
     #[test]
     fn the_groups_hold_every_command_once() {
-        let grouped: Vec<Command> = GROUPS
-            .iter()
-            .map(|(_, add)| add(Command::new("")))
-            .collect();
-        let in_groups = counted(
-            grouped
-                .iter()
-                .flat_map(|group| group.get_subcommands())
-                .map(Command::get_name),
-        );
         let definition = Cli::command();
+        let groups = grouped(&definition);
+        // Each group holds the commands its entry of `GROUPS` adds, in its order.
+        assert_eq!(groups.len(), GROUPS.len());
+        for (group, (heading, add)) in groups.iter().zip(GROUPS) {
+            assert_eq!(group.heading, *heading);
+            let added: Vec<String> = add(Command::new(""))
+                .get_subcommands()
+                .map(|command| command.get_name().to_owned())
+                .collect();
+            let held: Vec<&str> = group
+                .commands
+                .iter()
+                .map(|command| command.get_name())
+                .collect();
+            assert_eq!(held, added, "{heading}");
+        }
+        // And every command of the definition is in exactly one group.
+        let in_groups = counted(
+            groups
+                .iter()
+                .flat_map(|group| &group.commands)
+                .map(|command| command.get_name()),
+        );
         let defined = counted(definition.get_subcommands().map(Command::get_name));
         assert_eq!(in_groups, defined);
         assert!(in_groups.values().all(|count| *count == 1), "{in_groups:?}");
@@ -146,14 +188,19 @@ mod tests {
             for line in &lines {
                 assert!(line.chars().count() <= 100, "{line}");
             }
-            for (heading, _) in GROUPS {
-                assert!(lines.contains(&format!("{heading}:").as_str()), "{help}");
-            }
-            for name in ["init", "status", "guide", "stale", "judge", "rekey"] {
+            let definition = command();
+            for group in grouped(&definition) {
                 assert!(
-                    lines.iter().any(|line| line.trim_start().starts_with(name)),
-                    "{name}:\n{help}"
+                    lines.contains(&format!("{}:", group.heading).as_str()),
+                    "{help}"
                 );
+                for named in &group.commands {
+                    let name = named.get_name();
+                    assert!(
+                        lines.iter().any(|line| line.trim_start().starts_with(name)),
+                        "{name}:\n{help}"
+                    );
+                }
             }
             assert!(help.contains("whyshelf guide | jq -r .text"), "{help}");
         }

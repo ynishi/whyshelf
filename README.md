@@ -82,33 +82,56 @@ How a verification names its tests, and how a shelf that names test files whole 
 
 ## Commands
 
-| reading | |
+<!-- whyshelf:commands -->
+| `Start` | |
 |---|---|
-| `check` | the declaration, the documents and the ledger; exit 1 if anything is wrong, a book whose directory is not there and a link to a key no document has included |
-| `status`, `get <ref>` | where each document stands, or one with why |
-| `stale [--exit-code]` | the approvals that no longer hold, with where that starts, and the commands that can settle each origin with what each does |
-| `units [--pending]` | the approvals that no longer hold (with `--pending`, the pending documents too), divided into units of work that share nothing |
-| `trace <ref>`, `map` | the chain through a document, and the books and their links |
-| `reach <ref>...` | what depends on documents, what all of it stands on, and the files that hold it |
-| `impact (--since <rev> [--until <rev> \| --index] \| --before <dir> [--after <dir>])` | whether a change makes approvals not hold: `yes` with where it starts, `no`, or `cannot_tell` with what cannot be told |
-| `impact ... --within <ref>... [--exit-code]` | and whether the change stays inside the documents it was meant for |
-| `contrast (--since <rev> [--until <rev> \| --index] \| --before <dir> [--after <dir>]) [--all] [--exit-code]` | two revisions side by side, each read by its own declaration and ledger: every document on the sides it is on, with its standing and whether its content differs, each book and covering link with the gaps at one side only, whether the ledger before is kept whole after, and whether who committed what the change wrote may write it (`committed`); `--exit-code` exits 1 unless both pass |
-| `gate [--since <rev> ... \| --before <dir> ...] [--within <ref>...]` | the gate on a change in one answer: check, the form, the approvals, the ledger against the base and, when the change names the documents it is meant for, whether it stays inside them; exit 1 unless it passes, with the answer in words in `text` (`jq -r .text`) |
-| `unlinked` | the documents no link reaches, or that hold none |
-| `vocabulary [<name>...]` | each vocabulary's words, with how many documents hold each |
-| `doctor [--all]` | the signs of what the shelf costs to keep, the costliest first and the first of each kind unless `--all`: files named whole where test functions could be named, what changed under approvals made again with no declaration naming it, artifacts many documents stand on, and pinned names that are gone |
-| `stats`, `moves` | how the work went, from the ledger; and where pinned files may have moved |
-| `get <ref> --approved`, `diff <ref>` | what an approval saw; and that against now |
-| `schema` | the JSON Schema of every answer |
-| `guide [<topic>]` | the guide, in the order of the work, as text in the JSON (`jq -r .text`) |
+| `init` | Start a project: the declaration and the documents of a template |
+| `new` | Create one new document, or every document of a file of JSON lines |
+| `check` | Check the declaration, the documents and the ledger |
+| `map` | What the declaration says: every book, every link and every vocabulary |
+| `schema` | The JSON Schema of the answer of every command, and of the files whyshelf reads |
 
-| writing | |
+| `Read` | |
 |---|---|
-| `init`, `new <book>` | start a project; make one document |
-| `judge approve`, `deny`, `deprecate`, `retire`, `revoke` | decide about documents |
-| `judge same`, `moved` (`--prefix` for a renamed directory or module), `exempt`, `withdraw` | declare, and take back |
-| `fmt [--check]` | put every document in the one form |
-| `rekey <ref>` | give a document a new key (two branches took one), and rewrite the links that mean it |
+| `status` | The documents, what was decided about each and whether it holds |
+| `get` | One document in full, with where its approval stops holding |
+| `trace` | What a document links to and what links to it, transitively |
+| `reach` | What depends on the documents named, and what they stand on |
+| `cover` | What the covering links to artifacts expect, and how each stands |
+| `unlinked` | The documents linked neither way |
+| `stats` | How the work went, from the ledger and the documents |
+| `doctor` | The signs of what the shelf costs to keep |
+| `vocabulary` | The words of each vocabulary and how many documents hold each |
+| `guide` | The guide: how the commands are used, in the order of the work |
+
+| `After a change` | |
+|---|---|
+| `impact` | Whether a change makes approvals not hold |
+| `contrast` | Two revisions of the project side by side |
+| `gate` | The gate on a change: every part of it, in one answer |
+| `stale` | The approvals that no longer hold, with where each starts to fail |
+| `units` | The approvals that no longer hold, in units of work that share nothing |
+| `diff` | Each item of an approval, as approved and as it is now |
+| `moves` | The pinned names with nothing behind them now, and where they may be |
+
+| `Judge` | |
+|---|---|
+| `judge approve` | The document is sound as it is now |
+| `judge deny` | The document is refused as it is now |
+| `judge deprecate` | The document is to be replaced |
+| `judge retire` | The document is no longer kept |
+| `judge revoke` | Withdraw the decision that stands about the document (needs --reason) |
+| `judge same` | Declare that an edit keeps the meaning of what it changed |
+| `judge moved` | Declare that an artifact moved from one name to another |
+| `judge exempt` | Declare that documents or artifacts need not be reached by one covering link |
+| `judge withdraw` | Withdraw decisions or declarations by their record, or the surplus exemptions |
+| `judge reinterpret` | Raise the pins that read the same under this whyshelf's interpretation |
+
+| `Repair` | |
+|---|---|
+| `fmt` | Write every document's file in the one form `new` writes |
+| `rekey` | Give one document a new key, and rewrite the links that mean it |
+<!-- /whyshelf:commands -->
 
 Every command prints one JSON document on stdout (`--help` and `--version` aside); warnings and errors also go to stderr.
 
@@ -119,7 +142,7 @@ Every command prints one JSON document on stdout (`--help` and `--version` aside
 
 `contrast` reads two revisions the way `impact` does (the same flags), each side by its own declaration and ledger, and answers what each side holds: every document on the side or sides it is on, with its file, standing and holding there and whether its content is the same at both (a document the same in every way at both is counted in `hidden` and listed with `--all`); each book with its documents by standing; and each covering link with its gaps at each side and those at one side only. A side with no declaration (a commit before `init`), or one that cannot be used, is that side's answer. It also says, in `ledger`, whether the ledger before is kept whole after: the ledger only grows (a decision is taken back by `judge withdraw` or `judge revoke`, which add a record and keep the one they withdraw), so every record of the side before is expected in the side after, whatever either declaration says, and one that is gone or rewritten is listed with the documents it is about (`kept` is `whole`, `lost`, or `cannot_tell` when a file of the ledger that cannot be read stands in the way). It also says, in `committed`, whether who committed what the change wrote may write it, by the `.whyshelf/commits.toml` of the side before (see "Who may decide"): `verdict` is `no_rule` (that side has no map), `admitted`, `refused` or `cannot_tell`, `base` says that side's map, and `units` lists each record the change adds, each file of the ledger it adds or changes that cannot be read, and the change of the map, each with the commits that wrote it and what the map says of each (`whyshelf schema` lists the words of what it says). The exit is 0 whenever it answers; with `--exit-code` it is 1 unless `ledger.kept` is `whole` and `committed.verdict` is `no_rule` or `admitted`, and the answer is the same with or without it. It compares the two ends as given: for what a branch changed since it left `main`, give `--since $(git merge-base main <branch>) --until <branch>`. The rules are on the pages of the library's `domain::shelf::kept` and `domain::shelf::committed`.
 
-`impact --within <ref>...` answers too, for every document, whether the change reaches it (a cause added or taken away, what was decided, on the shelf or off it, its content or links, a record about it), each by the rule `impact`, the ledger or the shelf already answers it with, and its verdict against the reach of the documents named as the project stood before the change (the named and those that depend on them). `--exit-code` (which requires `--within`) exits 1 unless the gate passes; `--within` alone exits 0. The verdicts, what keeps the gate from passing (a file of the books or of the ledger that cannot be read, at either end, among it) and the known limits are on the page of the library's `domain::shelf::within`, the one place they are stated. Read through Git, the built docs cannot be read, so an approval on a `rust-item` outside the reach cannot be told: to tell it, build the docs in both directories and ask with the file way.
+`impact --within <ref>...` answers too, for every document, whether the change reaches it (a cause added or taken away, what was decided, on the shelf or off it, its content or links, a record about it), each by the rule `impact`, the ledger or the shelf already answers it with, and its verdict against the reach of the documents named as the project stood before the change (the named and those that depend on them). `--exit-code` exits 1 unless the gate passes; `--within` alone exits 0. The verdicts, what keeps the gate from passing (a file of the books or of the ledger that cannot be read, at either end, among it) and the known limits are on the page of the library's `domain::shelf::within`, the one place they are stated. Read through Git, the built docs cannot be read, so an approval on a `rust-item` outside the reach cannot be told: to tell it, build the docs in both directories and ask with the file way.
 
 ## In CI
 

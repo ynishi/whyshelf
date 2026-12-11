@@ -14,6 +14,7 @@ use whyshelf_core::domain::shelf::schema::{BookName, EntryName};
 use whyshelf_infra::shelf::init::Template;
 
 use super::output::GuideTopic;
+use crate::args::relations::{WithRelations, relations};
 
 /// A link of a book as written in `--from`: `<book>.<link>`, read once by clap.
 ///
@@ -153,8 +154,8 @@ pub enum StartCommand {
     ///
     /// Write `.whyshelf/books.toml` and the documents of a template beside it, with
     /// the files they name (by default `minimal`, one book of notes with comments that
-    /// show how to extend it), where no declaration is; it never writes over a file,
-    /// and writes no approval.
+    /// show how to extend it), where no declaration is; it writes nothing when one of
+    /// the files it would write is there already, and writes no approval.
     Init {
         /// The template to write.
         #[arg(long, value_name = "NAME", value_parser = TemplateName)]
@@ -168,9 +169,9 @@ pub enum StartCommand {
     /// Create one new document, valid for its book, at `<book dir>/<key>.md` (never
     /// in place of a file that is there), or with `--from` every document of a file
     /// of JSON lines, all or none.
+    #[command(group(clap::ArgGroup::new("source").required(true).args(["book", "from"])))]
     New {
         /// The book.
-        #[arg(required_unless_present = "from")]
         book: Option<String>,
         /// A shorthand for the entry `title=<text>`, for a book that declares a
         /// `title` field; a book declares whether a title is required.
@@ -191,31 +192,34 @@ pub enum StartCommand {
         /// and an item of a link may be `{"as": "<name>"}`, the document of the line
         /// of that name. The shape of a line is `inputs."new --from"` of `schema`.
         /// Every line is judged before any file is written, and any line refused
-        /// writes nothing; the shelf is read once. Not given with a book, `--title`,
-        /// `--key`, entries or `--body`.
+        /// writes nothing; the shelf is read once.
         #[arg(
             long,
             value_name = "PATH",
-            conflicts_with_all = ["book", "title", "key", "entries", "body"]
+            conflicts_with_all = ["title", "key", "entries", "body"]
         )]
         from: Option<String>,
     },
     /// Check the declaration, the documents and the ledger.
     ///
-    /// Check the declaration, the documents and the ledger; exit 1 if anything is
-    /// wrong.
+    /// Check the declaration, the documents and the ledger: whether Git leaves out the
+    /// declaration or the ledger, the books whose directory is not there, the links that
+    /// cannot be followed, what no covering link reaches, and the names with nothing
+    /// there and those that cannot be told now, the last two told and not wrong; exit 1
+    /// if anything is wrong.
     Check,
     /// What the declaration says: every book, every link and every vocabulary.
     ///
-    /// What the declaration says: every book and every link, with a drawing of
-    /// them, and every vocabulary with its words (no count of use: that is
-    /// `vocabulary`); it reads nothing else, and exits 1 as `check` does when the
-    /// declaration cannot be used.
+    /// What the declaration says: every book and every link, in the order the
+    /// declaration writes them, with a drawing of them, and every vocabulary with its
+    /// words (no count of use: that is `vocabulary`); it reads nothing else, and exits
+    /// 1 as `check` does when the declaration cannot be used.
     Map,
     /// The JSON Schema of the answer of every command, and of the files whyshelf reads.
     ///
     /// The JSON Schema of the answer of every command, and under `files` what the
-    /// declaration, a document's front matter and a record of the ledger may hold.
+    /// declaration, a document's front matter and a record of the ledger may hold. It
+    /// reads no document and no record.
     Schema {
         /// Also the schema of the front matter of the documents of each book, made
         /// from the declaration of this project.
@@ -301,7 +305,7 @@ pub enum ReadCommand {
     /// be read is counted (`untold`), with a warning on stderr. A reference that names
     /// no document, or several, is a request error (exit 2).
     Reach {
-        /// Keys, identifiers or short identifiers, one or more.
+        /// Keys, identifiers or short identifiers.
         #[arg(required = true, value_name = "REFERENCE")]
         references: Vec<Reference>,
     },
@@ -322,9 +326,9 @@ pub enum ReadCommand {
     },
     /// The documents linked neither way.
     ///
-    /// The documents linked neither way, those no link reaches and those that hold
-    /// none, those decided against apart; exit 0 whenever the declaration can be
-    /// used, whatever it lists.
+    /// The documents linked neither way (look there first), those no link reaches and
+    /// those that hold none, those decided against apart; exit 0 whenever the
+    /// declaration can be used, whatever it lists.
     Unlinked {
         /// Only the documents of this book.
         #[arg(long)]
@@ -401,50 +405,33 @@ pub enum AfterChangeCommand {
     /// Whether a change makes approvals not hold.
     ///
     /// Whether a change makes approvals not hold: the project before and after it,
-    /// read the same one way, and for every document whether its approval held, holds,
+    /// read the same one way and each judged at one time, and for every document
+    /// whether its approval held, holds,
     /// and whether the change adds a cause that makes it not hold, by the rule `stale`
     /// uses (`yes` with where it starts, `no`, or `cannot_tell` with what cannot be
-    /// told). The way is the flags': through Git with `--since` (and `--until` or
-    /// `--index`), or through two directories with `--before` (and `--after`); both
-    /// ways at once, or neither, is a request error (exit 2), and so is an end that
-    /// cannot be opened as asked. With `--within`, it also answers for every document
+    /// told). The way is the flags': through Git (`--since`) or through two directories
+    /// (`--before`); an end that cannot be opened as asked is a request error (exit 2).
+    /// With `--within`, it also answers for every document
     /// whether the change reaches it and, if so, whether it is inside the reach of the
     /// documents named as the project stood before the change (`within`). It writes
     /// nothing, and the exit is 0 unless `--exit-code` is given.
-    Impact {
-        /// How the two ends are read.
-        #[command(flatten)]
-        way: ChangeWay,
-        /// The documents the change is meant for: keys, identifiers or short
-        /// identifiers, each read at the end before the change, or at the end after
-        /// when it names nothing before (a document the change adds). A key only the
-        /// ledger knows before the change names the identity it had then; to name a
-        /// document that took that key since, give its identifier. Their reach is the
-        /// documents named and those that depend on them, transitively, on the shelf
-        /// before the change. A reference that names no document, or several, is a
-        /// request error (exit 2).
-        #[arg(long, num_args = 1.., value_name = "REFERENCE")]
-        within: Vec<Reference>,
-        /// Exit 1 when the gate does not pass (`within.passes` is false), otherwise 0.
-        /// The verdicts and when the gate passes are on the page of the library's
-        /// `domain::shelf::within`. It requires `--within`.
-        #[arg(long, requires = "within")]
-        exit_code: bool,
-    },
+    Impact(WithRelations<ImpactArgs>),
     /// Two revisions of the project side by side.
     ///
     /// Two revisions of the project side by side: each read by its own declaration and
-    /// ledger, the same one way (the flags of `impact`: through Git with `--since`
-    /// and `--until` or `--index`, or through two directories with `--before` and
-    /// `--after`), every document on the side or sides it is on, with its file,
+    /// ledger, the same one way and each judged at one time (the flags of `impact`:
+    /// through Git (`--since`) or through two directories (`--before`)),
+    /// every document on the side or sides it is on, with its file,
     /// standing and holding there and whether its content is the same; each book and
     /// each covering link with what each side declares and holds (the gaps at one side
     /// only told). A side with no declaration, or one that cannot be used, is that
     /// side's answer. By default a document that is the same at both sides is counted
     /// in `hidden` and not listed. It compares the two ends as given: for what a
     /// branch changed since it left another, give `--since $(git merge-base A B) --until B`.
-    /// It also says whether the ledger before is kept whole after (`ledger`): the
-    /// ledger only grows, a decision is taken back by a record that withdraws it, so
+    /// It also says whether the ledger before is kept whole after (`ledger`), and
+    /// whether who committed what the change wrote may write it, by the side before's
+    /// `.whyshelf/commits.toml` (`committed`). The ledger only grows: a decision is
+    /// taken back by a record that withdraws it, so
     /// every record of the side before is expected in the side after, and one that is
     /// gone or rewritten is told with the documents it is about. It writes nothing; the
     /// exit is 0 whenever it answers, whatever differs, unless `--exit-code` is given;
@@ -468,7 +455,8 @@ pub enum AfterChangeCommand {
     ///
     /// The gate on a change, in one answer: `check`, `fmt --check` and `stale` on the
     /// work tree, and, with a base (`--since` or `--before`, the flags of `impact`),
-    /// whether the ledger before is kept whole after (`contrast`) and, when the change
+    /// whether the ledger before is kept whole after and who committed what the change
+    /// wrote may write it (`contrast`) and, when the change
     /// names the documents it is meant for, whether it stays inside them (`impact
     /// --within`). The documents named are `--within`, else the values of the
     /// `Whyshelf-Within` trailers of the commits of the change (`--since` only). Each
@@ -476,22 +464,13 @@ pub enum AfterChangeCommand {
     /// .text`). The exit is 0 when it passes, 1 when a part does not pass, and, when a
     /// part could not answer, the exit of the gravest error (2 for a request, 3 for a
     /// failed run); an end that cannot be opened is answered as `contrast` answers it.
-    #[command(group(clap::ArgGroup::new("gate_way").args(["since", "before"])))]
-    Gate {
-        /// How the two ends are read, when there is a base.
-        #[command(flatten)]
-        flags: ChangeFlags,
-        /// The documents the change is meant for, as for `impact --within`; the
-        /// trailers of the commits are not read then. References are split at white
-        /// space (new lines too) and commas, as a `Whyshelf-Within` trailer's value is.
-        /// It requires a base.
-        #[arg(long, num_args = 1.., value_name = "REFERENCE", requires = "gate_way")]
-        within: Vec<String>,
-    },
+    /// It writes nothing.
+    Gate(WithRelations<GateArgs>),
     /// The approvals that no longer hold, with where each starts to fail.
     ///
-    /// The approvals that no longer hold, with where each starts to fail, and for
-    /// each origin the commands that can settle it with what each does (`steps`);
+    /// The approvals that no longer hold, strongest first, with where each starts to
+    /// fail, and for each origin the commands that can settle it with what each does
+    /// (`steps`);
     /// `guide` opens the topic `after-change`.
     Stale {
         /// Exit 1 when any approval does not hold (as `git diff --exit-code`), or
@@ -603,8 +582,7 @@ pub enum RepairCommand {
 }
 
 /// How the two ends of a change are read, for every command that reads two: through
-/// Git with `--since` (and `--until` or `--index`), or through two directories with
-/// `--before` (and `--after`); both ways at once, or neither, is a request error.
+/// Git or through two directories.
 ///
 /// The flags are written once, in [`ChangeFlags`]; whether one of them is required is
 /// the group of the command that holds them (here `way`, required; for `gate`,
@@ -615,7 +593,7 @@ pub enum RepairCommand {
 pub struct ChangeWay {
     /// The flags.
     #[command(flatten)]
-    pub flags: ChangeFlags,
+    pub flags: WithRelations<ChangeFlags>,
 }
 
 /// The end after a change when `--until` is not given: the one place it is written,
@@ -623,28 +601,71 @@ pub struct ChangeWay {
 /// again, which leaves it out.
 pub const DEFAULT_UNTIL: &str = "HEAD";
 
-/// The flags that name the two ends of a change, with no group: through Git with
-/// `--since` (and `--until` or `--index`), or through two directories with `--before`
-/// (and `--after`).
+/// The flags that name the two ends of a change, with no group: through Git
+/// (`--since`) or through two directories (`--before`).
 #[derive(Debug, Args)]
 #[group(skip)]
 pub struct ChangeFlags {
-    /// The commit before the change: a revision Git reads.
+    /// The commit before the change: a revision Git reads. Each end read through Git is
+    /// converted by its own `.gitattributes`, and no filter driver is run. Only the
+    /// repository's attributes convert a file, not those of your own settings.
     #[arg(long, conflicts_with_all = ["before", "after"])]
     pub since: Option<String>,
     /// The commit after the change (default `HEAD`).
-    #[arg(long, requires = "since", conflicts_with = "index")]
+    #[arg(long, conflicts_with_all = ["index", "before"])]
     pub until: Option<String>,
-    /// The index after the change: what is staged.
-    #[arg(long, requires = "since")]
+    /// The index after the change: what is staged. A path added with `git add -N` reads
+    /// there as an empty file.
+    #[arg(long, conflicts_with = "before")]
     pub index: bool,
     /// The directory of the project before the change (whyshelf makes none:
     /// `git worktree add --detach <dir> <rev>` makes one).
     #[arg(long)]
     pub before: Option<PathBuf>,
     /// The directory of the project after the change (default the project root).
-    #[arg(long, requires = "before")]
+    #[arg(long)]
     pub after: Option<PathBuf>,
+}
+
+/// The arguments of `impact`.
+#[derive(Debug, Args)]
+#[group(skip)]
+pub struct ImpactArgs {
+    /// How the two ends are read.
+    #[command(flatten)]
+    pub way: ChangeWay,
+    /// The documents the change is meant for: keys, identifiers or short
+    /// identifiers, each read at the end before the change, or at the end after
+    /// when it names nothing before (a document the change adds). A key only the
+    /// ledger knows before the change names the identity it had then; to name a
+    /// document that took that key since, give its identifier. Their reach is the
+    /// documents named and those that depend on them, transitively, on the shelf
+    /// before the change. A reference that names no document, or several, is a
+    /// request error (exit 2).
+    #[arg(long, num_args = 1.., value_name = "REFERENCE")]
+    pub within: Vec<Reference>,
+    /// Exit 1 when the gate does not pass (`within.passes` is false), otherwise 0.
+    /// The verdicts and when the gate passes are on the page of the library's
+    /// `domain::shelf::within`.
+    #[arg(long)]
+    pub exit_code: bool,
+}
+
+/// The arguments of `gate`.
+#[derive(Debug, Args)]
+#[group(skip)]
+// The group is on the struct, so `apply` finds it: a variant's attributes are added
+// after its arguments.
+#[command(group(clap::ArgGroup::new("gate_way").args(["since", "before"])))]
+pub struct GateArgs {
+    /// How the two ends are read, when there is a base.
+    #[command(flatten)]
+    pub flags: WithRelations<ChangeFlags>,
+    /// The documents the change is meant for, as for `impact --within`; the
+    /// trailers of the commits are not read then. References are split at white
+    /// space (new lines too) and commas, as a `Whyshelf-Within` trailer's value is.
+    #[arg(long, num_args = 1.., value_name = "REFERENCE")]
+    pub within: Vec<String>,
 }
 
 impl ChangeFlags {
@@ -686,6 +707,34 @@ pub struct Common {
     #[arg(long)]
     pub reason: Option<String>,
     /// Who judges (default: `WHYSHELF_ACTOR`, else Git's `user.name`).
+    #[arg(long)]
+    pub actor: Option<String>,
+    /// Who ran the command, when not the one who answers for it (default:
+    /// `WHYSHELF_RAN_BY`, else no one).
+    #[arg(long = "ran-by", value_name = "NAME")]
+    pub ran_by: Option<String>,
+}
+
+/// The arguments of `judge same`.
+#[derive(Debug, Args)]
+#[group(skip)]
+pub struct SameArgs {
+    /// The documents edited, in order.
+    #[arg(num_args = 0..)]
+    pub references: Vec<Reference>,
+    /// An artifact, by its name as a link writes it (for the space `file`, its
+    /// path under the root), in the one space the documents link it in; may be
+    /// repeated.
+    #[arg(long = "artifact", value_name = "NAME")]
+    pub artifacts: Vec<ArtifactName>,
+    /// The earlier hash the edit was read from (`sha256:...`), for one document or
+    /// file, when approvals pinned several that do not mean the same.
+    #[arg(long, value_name = "HASH")]
+    pub from: Option<String>,
+    /// Why the meaning is kept.
+    #[arg(long, required = true)]
+    pub reason: String,
+    /// Who declares it (default: `WHYSHELF_ACTOR`, else Git's `user.name`).
     #[arg(long)]
     pub actor: Option<String>,
     /// Who ran the command, when not the one who answers for it (default:
@@ -772,33 +821,14 @@ whyshelf judge approve <REFERENCES>... [--again] [--reason <REASON>] [--actor <A
         #[command(flatten)]
         common: Common,
     },
+    /// Declare that an edit keeps the meaning of what it changed.
+    ///
     /// Declare that an edit keeps the meaning: the approvals that pinned the hash
-    /// before it stay fresh, with a notice (needs --reason).
-    Same {
-        /// The documents edited, in order.
-        #[arg(num_args = 0.., required_unless_present = "artifacts")]
-        references: Vec<Reference>,
-        /// An artifact, by its name as a link writes it (for the space `file`, its
-        /// path under the root), in the one space the documents link it in; may be
-        /// repeated.
-        #[arg(long = "artifact", value_name = "NAME")]
-        artifacts: Vec<ArtifactName>,
-        /// The earlier hash the edit was read from (`sha256:...`), for one document or
-        /// file, when approvals pinned several that do not mean the same.
-        #[arg(long, value_name = "HASH")]
-        from: Option<String>,
-        /// Why the meaning is kept.
-        #[arg(long, required = true)]
-        reason: String,
-        /// Who declares it (default: `WHYSHELF_ACTOR`, else Git's `user.name`).
-        #[arg(long)]
-        actor: Option<String>,
-        /// Who ran the command, when not the one who answers for it (default:
-        /// `WHYSHELF_RAN_BY`, else no one).
-        #[arg(long = "ran-by", value_name = "NAME")]
-        ran_by: Option<String>,
-    },
-    /// Declare that an artifact moved from one name to another (needs --reason), one
+    /// before it stay fresh, with a notice.
+    Same(WithRelations<SameArgs>),
+    /// Declare that an artifact moved from one name to another.
+    ///
+    /// Declare that an artifact moved from one name to another, one
     /// move per run: an approval's pin of something at the old name, made at or
     /// before the declaration, is read as a pin of the new one, with the hash it
     /// pinned (a pin of the old name as absent is read as written). The old
@@ -832,21 +862,22 @@ whyshelf judge approve <REFERENCES>... [--again] [--reason <REASON>] [--actor <A
         #[arg(long = "ran-by", value_name = "NAME")]
         ran_by: Option<String>,
     },
+    /// Declare that documents or artifacts need not be reached by one covering link.
+    ///
     /// Declare that each document, or each artifact with `--artifact`, is not expected
-    /// to be reached by one covering link (needs --reason): it is not listed in
+    /// to be reached by one covering link: it is not listed in
     /// `check`'s `uncovered` (`artifact_uncovered`) for that link, and does not fail
     /// `check` under `cover = true`. The link is declared with a cover and points
     /// into the document's book (or to artifacts, for an artifact), does not reach
     /// the subject now, and a document is not decided against; an artifact is one
     /// the link's selection takes now.
+    #[command(group(clap::ArgGroup::new("subjects").required(true).args(["references", "artifacts"])))]
     Exempt {
-        /// The documents, in order: keys, identifiers or short identifiers. Not given
-        /// with `--artifact`.
-        #[arg(num_args = 0.., required_unless_present = "artifacts", conflicts_with = "artifacts")]
+        /// The documents, in order: keys, identifiers or short identifiers.
+        #[arg(num_args = 0..)]
         references: Vec<Reference>,
         /// An artifact, by its name as a link writes it (for the space `file`, its
-        /// path under the root), in the space of the link; may be repeated. Not given
-        /// with document references.
+        /// path under the root), in the space of the link; may be repeated.
         #[arg(long = "artifact", value_name = "NAME")]
         artifacts: Vec<ArtifactName>,
         /// The covering link, as `<book>.<link>`: the book that declares it, and its
@@ -864,17 +895,15 @@ whyshelf judge approve <REFERENCES>... [--again] [--reason <REASON>] [--actor <A
         #[arg(long = "ran-by", value_name = "NAME")]
         ran_by: Option<String>,
     },
+    /// Withdraw decisions or declarations by their record, or the surplus exemptions.
+    ///
     /// Withdraw decisions or declarations by the `id` of their record, or with
-    /// `--surplus` the exemptions that need no decision to withdraw (needs --reason),
+    /// `--surplus` the exemptions that need no decision to withdraw,
     /// with one revocation.
+    #[command(group(clap::ArgGroup::new("withdrawn").required(true).args(["records", "surplus"])))]
     Withdraw {
         /// The ids of the records, as answers and notices show them.
-        #[arg(
-            num_args = 1..,
-            value_name = "RECORD_ID",
-            required_unless_present = "surplus",
-            conflicts_with = "surplus"
-        )]
+        #[arg(num_args = 1.., value_name = "RECORD_ID")]
         records: Vec<String>,
         /// Withdraw, in one run, the exemptions that need no decision to withdraw:
         /// unneeded exemptions (the link reaches the document or name now, is no
@@ -895,6 +924,8 @@ whyshelf judge approve <REFERENCES>... [--again] [--reason <REASON>] [--actor <A
         #[arg(long = "ran-by", value_name = "NAME")]
         ran_by: Option<String>,
     },
+    /// Raise the pins that read the same under this whyshelf's interpretation.
+    ///
     /// Raise the pins whose hash is the same under this whyshelf's interpretation and
     /// was made under an older version of it, and those whose content, read under the
     /// version of its space they were made under (a space that keeps it), is unchanged:
@@ -920,6 +951,15 @@ whyshelf judge approve <REFERENCES>... [--again] [--reason <REASON>] [--actor <A
         #[arg(long = "dry-run")]
         dry_run: bool,
     },
+}
+
+// The relations clap enforces and does not give back, each stated once, beside the
+// fields it relates (see `crate::args::relations`).
+relations! {
+    ImpactArgs { exit_code => needs within }
+    GateArgs { within => needs group gate_way }
+    ChangeFlags { until => needs since, index => needs since, after => needs before }
+    SameArgs { references => needed_unless [artifacts] }
 }
 
 #[cfg(test)]
@@ -960,7 +1000,10 @@ mod tests {
         let cli = parsed(&[&["gate"][..], args].concat())
             .unwrap_or_else(|error| panic!("{args:?}: {error}"));
         match cli.command {
-            BooksCommand::AfterChange(AfterChangeCommand::Gate { flags, .. }) => flags,
+            BooksCommand::AfterChange(AfterChangeCommand::Gate(WithRelations(GateArgs {
+                flags,
+                ..
+            }))) => flags.0,
             other => panic!("{other:?}"),
         }
     }

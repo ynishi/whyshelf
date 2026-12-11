@@ -1,0 +1,130 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_test_support::bless::ASK",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_test_support::bless::BLESS",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_test_support::bless::compare_or_bless",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_test_support::workspace",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796967091780,
+  "expires": null,
+  "frame": [
+    {
+      "address": "073239f3e2a9e9a7bb3c4f509d5bb1d7b9b03148",
+      "hash": "sha256:9de92bf5b9e51de43e905adff219e61b65f209d35cd1a38b4cfe382f2984afe2",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "36"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1f3c3-9c0c-75fe-ac48-12ad508a6851"
+    },
+    {
+      "address": "f6cdf3029630f267da7c0bcc2e959fb8fcea88be",
+      "hash": "sha256:2571a6331091641e7e6937dbb7b19a5870004b46fd9618d0d614999919fe2421",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "57"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a24bbd-ac42-775d-b09c-63652fdd6178"
+    },
+    {
+      "address": "50c46d161aab9826367be6ad4b58f0f86e535583",
+      "hash": "sha256:bc5c8d4a6c4271467a3cb209234c6c6a1324fe1fd722fc09fcc8d00bb1a125ae",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "60"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a25a5e-3d8b-75e8-ab2e-5d764f9f58fe"
+    },
+    {
+      "address": "aecb9c2ec6fd31e0ae6e9a775b8ec898341b2fc5",
+      "hash": "sha256:d4dda3835208035c98fc7c2605c7d3e1a37be29255a64a62eff179ae3718f345",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "61"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a25c6d-81ac-7343-b857-93f6e797a472"
+    }
+  ],
+  "id": "01a26396-210e-730e-930b-0b5bbb3059c5",
+  "kind": "decision",
+  "reason": "Reviewed for #345: DEC-156 now says a file has one call within a test binary and the binaries run one after another, which is what the comparison of the tests does; V-210 checks it and its tests changed only in doc comments; REQ-49 gains the finding F-122 in its grounds; the other verifications went stale because the files they pin changed where the arguments moved into their own Args structs (impact, gate, same), the relations block was added, --until and --index now conflict with --before, and the commands the tests parse were spelled for those types, and their claims are unchanged; just rust-check passed",
+  "revision": "305b971c08c32acad9eda0f2d124adea6c6fefbc",
+  "seen": "sha256:69e7eeedaf5f521fb1d6201e2a15ead1f77fd2cd04568587e913fbcf577fc8df",
+  "seen_address": "567243837208cd3cd8d1757b0b64df4f2c43ebca",
+  "subject": "01a262e5-a62d-713a-9485-ac2bf0e02a5f",
+  "v": 1,
+  "verb": "approve"
+}
