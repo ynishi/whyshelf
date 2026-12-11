@@ -72,6 +72,28 @@ and this project adheres to
   two arguments shows it in its usage (`<BOOK|--from <PATH>>`). The texts of
   `same`, `moved`, `exempt`, `withdraw` and `reinterpret` say what each command
   declares or does in their first line.
+- `judge approve` shows the usage the command line makes, and its arguments say
+  what they need as every other command's do (`--stale` and `--pending` need
+  `--reason`; the documents are not needed with either); the three forms written
+  by hand are gone (#353).
+- A blank `--reason`, an `--actor` or `--ran-by` that is no name, a `gate
+  --within` that names no reference, an `--until` that is no time and a record id
+  of `judge withdraw` that is none are refused as the arguments are read, for
+  every verb, with the same exit (2); the refusal comes before the project is
+  read, so a line with a bad `--root` and a bad argument now reports the
+  argument, and the text of the message is the command line's (#353).
+- `judge approve --stale` given documents without `--pending` now says
+  "--stale takes no document without --pending; name documents with --pending"
+  (it said "--stale takes no document; …"), and the help of `--stale` says the
+  same rule (#353).
+- `judge revoke` shows `--reason <REASON>` in its usage, and its short line no
+  longer says "(needs --reason)". `--actor` and `--ran-by` have one help for
+  every verb (#353).
+- Library: `ShelfApp::gate_tree` takes no references and `gate_change` takes a
+  `NamedFrom` (the caller's references, or the trailers); `Named::of_flag` takes
+  a list that is not empty and returns the references; `WithdrawRequest::records`
+  is a set that is not empty; `NonBlank` and `Actor` implement `FromStr` (#353).
+  This changes the public API: the release is a minor.
 
 ### Fixed
 
