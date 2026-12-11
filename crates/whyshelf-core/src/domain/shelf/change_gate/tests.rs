@@ -23,6 +23,11 @@ fn owned(values: &[&str]) -> Vec<String> {
     values.iter().map(|value| (*value).to_owned()).collect()
 }
 
+/// The values a caller gave, at least one.
+fn given(values: &[&str]) -> NonEmptyVec<String> {
+    NonEmptyVec::from_vec(owned(values)).unwrap()
+}
+
 /// The commits `(name, values)` of a change, as an adapter reads them.
 fn commits(of: &[(&str, &[&str])]) -> Declarations {
     Declarations::Commits(
@@ -115,21 +120,20 @@ fn a_value_is_split_at_white_space_new_lines_and_commas() {
 
 #[test]
 fn the_flag_is_split_as_a_trailer_is_and_read_in_the_order_of_its_words() {
-    assert_eq!(Named::of_flag(&[]), Ok(None));
     for flag in [
-        owned(&["DEC-3", "REQ-4"]),
-        owned(&["DEC-3, REQ-4"]),
-        owned(&["DEC-3,\nREQ-4"]),
+        given(&["DEC-3", "REQ-4"]),
+        given(&["DEC-3, REQ-4"]),
+        given(&["DEC-3,\nREQ-4"]),
     ] {
-        let read = Named::of_flag(&flag).unwrap().expect("references");
+        let read = Named::of_flag(&flag).unwrap();
         assert_eq!(
             read.refs().clone().into_vec(),
             refs(&["DEC-3", "REQ-4"]),
             "{flag:?}"
         );
     }
-    // A value with no word is the caller's mistake, not "no flag".
-    for flag in [owned(&[" , \n"]), owned(&[""])] {
+    // A value with no word is the caller's mistake.
+    for flag in [given(&[" , \n"]), given(&[""])] {
         assert_eq!(
             Named::of_flag(&flag),
             Err(FlagFault::NoReference),
@@ -137,7 +141,7 @@ fn the_flag_is_split_as_a_trailer_is_and_read_in_the_order_of_its_words() {
         );
     }
     // The first word that is no reference (`a:` has an empty key).
-    let fault = Named::of_flag(&owned(&["DEC-3 a:"])).unwrap_err();
+    let fault = Named::of_flag(&given(&["DEC-3 a:"])).unwrap_err();
     assert!(
         matches!(&fault, FlagFault::NotAReference { word, .. } if word == "a:"),
         "{fault:?}"

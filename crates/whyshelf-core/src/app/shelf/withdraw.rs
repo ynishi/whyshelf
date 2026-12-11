@@ -24,8 +24,6 @@
 //! [`Ledger::check_withdraw`]: crate::domain::shelf::ledger::Ledger::check_withdraw
 //! [`ExemptionGroup::surplus`]: crate::domain::shelf::coverage::ExemptionGroup::surplus
 
-use std::collections::BTreeSet;
-
 use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 use crate::domain::shelf::coverage::Surplus;
 use crate::domain::shelf::ledger::{ExemptOf, JudgementId, Record, Revocation};
@@ -40,8 +38,8 @@ use super::report::Names;
 /// A request to withdraw records by their identity.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WithdrawRequest {
-    /// The records to withdraw.
-    pub records: Vec<JudgementId>,
+    /// The records to withdraw: at least one, each once.
+    pub records: NonEmptySet<JudgementId>,
     /// Why. Required.
     pub reason: NonBlank,
     /// Who withdraws them, and who runs the command.
@@ -56,16 +54,14 @@ impl<P: ShelfWrite> ShelfApp<P> {
     /// admit to revoke a record named in that record's book
     /// ([`ShelfError::NotAdmitted`]), and a ledger with a record of a newer form than
     /// this whyshelf reads ([`ShelfError::NewerRecords`]). A record those rules do not admit can be
-    /// withdrawn, by a name they admit to revoke. An empty list is
-    /// [`ShelfError::NothingRequested`].
+    /// withdrawn, by a name they admit to revoke.
     pub async fn withdraw(&mut self, request: WithdrawRequest) -> Result<Record, ShelfError> {
         // A write: what the load told is not carried.
         let mut loaded = load(&self.ports).await?.answer;
-        for id in &request.records {
+        for id in request.records.iter() {
             loaded.ledger.check_withdraw(*id)?;
         }
-        let targets = NonEmptySet::from_set(request.records.into_iter().collect::<BTreeSet<_>>())
-            .map_err(|_| ShelfError::NothingRequested)?;
+        let targets = request.records;
         let by = self.attribution(request.by).await?;
         let id = self
             .ports

@@ -3,7 +3,7 @@
 
 use serde_json::{Value, json};
 use whyshelf_core::app::shelf::ports::ShelfPort;
-use whyshelf_core::domain::id::DocId;
+use whyshelf_core::domain::id::{DocId, EntityId};
 use whyshelf_core::domain::nonempty::TwoOrMore;
 use whyshelf_core::domain::shelf::artifact::{ArtifactKey, Space};
 use whyshelf_core::domain::shelf::build::DocFailure;

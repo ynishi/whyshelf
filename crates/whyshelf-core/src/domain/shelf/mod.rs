@@ -126,9 +126,9 @@
 //!   change_gate ──► lookup                               fold ──► Outcome (the verdicts of the parts
 //!                                                        of a gate, as one); within_refs ──► the
 //!                                                        references a change is meant for;
-//!                                                      Named::of_flag / of_declarations ──► Named
-//!                                                        (the documents the caller named, or the
-//!                                                        commits declare)
+//!                                                      NamedFrom: Named::of_flag / of_declarations
+//!                                                        ──► Named (the documents the caller
+//!                                                        named, or the commits declare)
 //! ```
 //!
 //! Each arrow points from a module to what it uses, and nothing points back: a
@@ -267,7 +267,7 @@
 //! | which notice a run tells of the store of content by address (one that cannot be read, an address held back, or nothing) | [`StoreNotice::merge`](store::StoreNotice::merge): the stronger, and of two as strong, the first read; every answer that tells something is folded into one by it | a [`StoreNotice`](store::StoreNotice), carried beside the answer in a [`Noticed`](store::Noticed) |
 //! | which problem a covering link to artifacts has (unsound, not whole, selects nothing), and in which order they are told apart | [`LinkCover::problem`](coverage::LinkCover::problem), whatever the strength (a reader tells the strengths apart) | a [`LinkProblem`](coverage::LinkProblem), or none |
 //! | the parts of the gate on a change: which there are, their order, and the word each is written with | the list of [`for_each_part!`](crate::for_each_part), from which [`Part`](change_gate::Part), [`Part::ALL`](change_gate::Part::ALL) and [`Part::word`](change_gate::Part::word) are made, and every list of the parts outside this crate | the list of `(Variant, word)` |
-//! | whether the gate on a change passes: each part's verdict read from its own owner, the references `within` is asked about under a base, what the change is meant for, and the fold | [`within_refs`](change_gate::within_refs), [`Named::of_flag`](change_gate::Named::of_flag) then [`Named::of_declarations`](change_gate::Named::of_declarations), the words split by [`reference_words`](change_gate::reference_words), and [`fold`](change_gate::fold) | the references or none, a [`Named`](change_gate::Named), an [`Outcome`](change_gate::Outcome) |
+//! | whether the gate on a change passes: each part's verdict read from its own owner, the references `within` is asked about under a base, what the change is meant for, and the fold | [`within_refs`](change_gate::within_refs), [`NamedFrom`](change_gate::NamedFrom) (the references of [`Named::of_flag`](change_gate::Named::of_flag), or [`Named::of_declarations`](change_gate::Named::of_declarations)), the words split by [`reference_words`](change_gate::reference_words), and [`fold`](change_gate::fold) | the references or none, a [`Named`](change_gate::Named), an [`Outcome`](change_gate::Outcome) |
 //!
 //! Two of these cannot be enforced by visibility alone: `DocHash::restore` and
 //! `ArtifactHash::restore` are visible to the whole module (the hash is made in

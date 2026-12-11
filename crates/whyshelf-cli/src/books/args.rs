@@ -6,15 +6,32 @@ use std::str::FromStr;
 use clap::builder::{PossibleValue, PossibleValuesParser, TypedValueParser};
 use clap::error::ErrorKind;
 use clap::{Args, Subcommand};
-use whyshelf_core::app::shelf::{ChangeAsk, GitAfter};
+use whyshelf_core::app::shelf::{
+    ApproveChosenRequest, AttributionAsk, ChangeAsk, Choose, EntryInput, GitAfter, JudgeRequest,
+    Judgement, NewDocRequest, PendingScope, WithdrawRequest, WithdrawSurplusRequest,
+};
+use whyshelf_core::domain::actor::Actor;
+use whyshelf_core::domain::id::EntityId;
+use whyshelf_core::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 use whyshelf_core::domain::shelf::artifact::ArtifactName;
 use whyshelf_core::domain::shelf::build::NEXT_KEY_TRIES;
+use whyshelf_core::domain::shelf::change_gate::{Named, NamedFrom};
+use whyshelf_core::domain::shelf::ledger::JudgementId;
 use whyshelf_core::domain::shelf::lookup::Reference;
 use whyshelf_core::domain::shelf::schema::{BookName, EntryName};
 use whyshelf_infra::shelf::init::Template;
+use whyshelf_infra::shelf::system::parse_time;
 
 use super::output::GuideTopic;
+use crate::args::decided::{Decide, Decided, held_by_parser};
 use crate::args::relations::{WithRelations, relations};
+
+/// The environment variable that names who judges.
+pub const ACTOR_VAR: &str = "WHYSHELF_ACTOR";
+
+/// The environment variable that names who ran the command, when it is not the one
+/// who judges.
+pub const RAN_BY_VAR: &str = "WHYSHELF_RAN_BY";
 
 /// A link of a book as written in `--from`: `<book>.<link>`, read once by clap.
 ///
@@ -169,37 +186,7 @@ pub enum StartCommand {
     /// Create one new document, valid for its book, at `<book dir>/<key>.md` (never
     /// in place of a file that is there), or with `--from` every document of a file
     /// of JSON lines, all or none.
-    #[command(group(clap::ArgGroup::new("source").required(true).args(["book", "from"])))]
-    New {
-        /// The book.
-        book: Option<String>,
-        /// A shorthand for the entry `title=<text>`, for a book that declares a
-        /// `title` field; a book declares whether a title is required.
-        #[arg(long)]
-        title: Option<String>,
-        /// The key; its help, as `--help` shows it, is `key_help`.
-        #[arg(long, help = key_help())]
-        key: Option<String>,
-        /// More entries, `<entry>=<value>`. A list or tags field or a link takes `a,b`, or one
-        /// item at a time with `<entry>+=<item>`, commas kept; a truth value `true` or
-        /// `false`; a whole number its digits. Links are keys.
-        entries: Vec<String>,
-        /// The body.
-        #[arg(long)]
-        body: Option<String>,
-        /// Write the documents of this file, one JSON object per line (`-` is the
-        /// standard input): each line has `book`, `key`, `as`, `entries` and `body`,
-        /// and an item of a link may be `{"as": "<name>"}`, the document of the line
-        /// of that name. The shape of a line is `inputs."new --from"` of `schema`.
-        /// Every line is judged before any file is written, and any line refused
-        /// writes nothing; the shelf is read once.
-        #[arg(
-            long,
-            value_name = "PATH",
-            conflicts_with_all = ["title", "key", "entries", "body"]
-        )]
-        from: Option<String>,
-    },
+    New(Decided<NewArgs>),
     /// Check the declaration, the documents and the ledger.
     ///
     /// Check the declaration, the documents and the ledger: whether Git leaves out the
@@ -440,7 +427,7 @@ pub enum AfterChangeCommand {
     Contrast {
         /// How the two sides are read.
         #[command(flatten)]
-        way: ChangeWay,
+        way: Decided<ChangeWay>,
         /// List every document, the same at both sides too.
         #[arg(long)]
         all: bool,
@@ -465,7 +452,7 @@ pub enum AfterChangeCommand {
     /// part could not answer, the exit of the gravest error (2 for a request, 3 for a
     /// failed run); an end that cannot be opened is answered as `contrast` answers it.
     /// It writes nothing.
-    Gate(WithRelations<GateArgs>),
+    Gate(Decided<WithRelations<GateArgs>>),
     /// The approvals that no longer hold, with where each starts to fail.
     ///
     /// The approvals that no longer hold, strongest first, with where each starts to
@@ -589,6 +576,8 @@ pub enum RepairCommand {
 /// `gate_way`, not required).
 #[derive(Debug, Args)]
 #[group(skip)]
+// The group `way` is the parser's: one of the two flags is needed. `ChangeWay::decide`
+// relies on it.
 #[command(group(clap::ArgGroup::new("way").required(true).args(["since", "before"])))]
 pub struct ChangeWay {
     /// The flags.
@@ -633,7 +622,7 @@ pub struct ChangeFlags {
 pub struct ImpactArgs {
     /// How the two ends are read.
     #[command(flatten)]
-    pub way: ChangeWay,
+    pub way: Decided<ChangeWay>,
     /// The documents the change is meant for: keys, identifiers or short
     /// identifiers, each read at the end before the change, or at the end after
     /// when it names nothing before (a document the change adds). A key only the
@@ -695,24 +684,61 @@ impl ChangeFlags {
     }
 }
 
-/// What every verb takes.
+/// The help of `--actor`, as `--help` shows it: the one wording for every verb. The
+/// variable it names is [`ACTOR_VAR`], said here and not written again.
+fn actor_help() -> String {
+    format!(
+        "Who answers for what the command records (default: `{ACTOR_VAR}`, else Git's \
+         `user.name`)."
+    )
+}
+
+/// The help of `--ran-by`, as `--help` shows it: the one wording for every verb. The
+/// variable it names is [`RAN_BY_VAR`].
+fn ran_by_help() -> String {
+    format!(
+        "Who ran the command, when not the one who answers for it (default: \
+         `{RAN_BY_VAR}`, else no one)."
+    )
+}
+
+/// Who acts and who ran the command, for every verb that records: one set of arguments
+/// with one help, read as names when the arguments are read.
+///
+/// The names stay as the command line gave them; a name left out is the actor port's
+/// (see [`AttributionAsk`]).
 #[derive(Debug, Args)]
-pub struct Common {
+#[group(skip)]
+pub struct AttributionArgs {
+    /// Who answers for what the command records; its help, as `--help` shows it, is
+    /// `actor_help`.
+    #[arg(long, help = actor_help())]
+    actor: Option<Actor>,
+    /// Who ran the command, when not the one who answers for it; its help, as `--help`
+    /// shows it, is `ran_by_help`.
+    #[arg(long = "ran-by", value_name = "NAME", help = ran_by_help())]
+    ran_by: Option<Actor>,
+}
+
+impl From<AttributionArgs> for AttributionAsk {
+    /// The one place the names of the command line become the request's.
+    fn from(by: AttributionArgs) -> Self {
+        Self {
+            actor: by.actor,
+            ran_by: by.ran_by,
+        }
+    }
+}
+
+/// The documents a verb judges.
+#[derive(Debug, Args)]
+#[group(skip)]
+pub struct Documents {
     /// The documents, in order: keys, identifiers or short identifiers. They are
     /// judged one after another on one reading of the project, upstream first as
     /// written, and written all together, or none when one is refused.
     #[arg(required = true, num_args = 1..)]
     pub references: Vec<Reference>,
-    /// Why.
-    #[arg(long)]
-    pub reason: Option<String>,
-    /// Who judges (default: `WHYSHELF_ACTOR`, else Git's `user.name`).
-    #[arg(long)]
-    pub actor: Option<String>,
-    /// Who ran the command, when not the one who answers for it (default:
-    /// `WHYSHELF_RAN_BY`, else no one).
-    #[arg(long = "ran-by", value_name = "NAME")]
-    pub ran_by: Option<String>,
 }
 
 /// The arguments of `judge same`.
@@ -732,94 +758,236 @@ pub struct SameArgs {
     #[arg(long, value_name = "HASH")]
     pub from: Option<String>,
     /// Why the meaning is kept.
-    #[arg(long, required = true)]
-    pub reason: String,
-    /// Who declares it (default: `WHYSHELF_ACTOR`, else Git's `user.name`).
     #[arg(long)]
-    pub actor: Option<String>,
-    /// Who ran the command, when not the one who answers for it (default:
-    /// `WHYSHELF_RAN_BY`, else no one).
-    #[arg(long = "ran-by", value_name = "NAME")]
-    pub ran_by: Option<String>,
+    pub reason: NonBlank,
+    /// Who declares it, and who ran the command.
+    #[command(flatten)]
+    pub by: AttributionArgs,
+}
+
+/// How `judge approve` is asked: the documents named, each approved as it is, or a run
+/// the rules choose.
+#[derive(Debug)]
+pub enum ApproveAsk {
+    /// The documents named, one approval request each.
+    Named(Vec<JudgeRequest>),
+    /// Every document the rules `--stale` and `--pending` choose, in one run.
+    Chosen(ApproveChosenRequest),
+}
+
+/// The arguments of `judge approve`.
+#[derive(Debug, Args)]
+#[group(skip)]
+pub struct ApproveArgs {
+    /// The documents, as for every verb: keys, identifiers or short identifiers;
+    /// with --pending, the pending documents to approve with the pending ones they
+    /// stand on.
+    #[arg(num_args = 1..)]
+    references: Vec<Reference>,
+    /// Approve again, in one run and upstream first by the links, every approval
+    /// that is expired or stale and would hold once approved; the rest are left
+    /// out, each with a warning on stderr; its help, as `--help` shows it, is
+    /// `stale_help`.
+    #[arg(long, help = stale_help())]
+    stale: bool,
+    /// Approve, in one run and upstream first by the links, every pending
+    /// document (never approved, or every approval withdrawn) that would hold
+    /// once approved, or only the documents named, each pending, and the pending
+    /// documents they stand on through `depends` links; the rest are left out,
+    /// each with a warning on stderr (may be given with --stale, as one run).
+    #[arg(long)]
+    pending: bool,
+    /// Approve even a document whose approval would only repeat the actor's own
+    /// (same pins, same expiry, by one who approved that content), for a person
+    /// who read it again; without it, such a document is left out, with a
+    /// warning on stderr. Another actor's approval of the same content is
+    /// written without it.
+    #[arg(long, conflicts_with_all = ["stale", "pending"])]
+    again: bool,
+    /// Why.
+    #[arg(long)]
+    reason: Option<NonBlank>,
+    /// Who judges, and who ran the command.
+    #[command(flatten)]
+    by: AttributionArgs,
+    /// When the approval lapses: an RFC 3339 time with an offset or `Z`
+    /// (`2026-11-11T00:00:00+09:00`, `2026-11-11T00:00:00Z`), or a date
+    /// `YYYY-MM-DD`, the start of that day in UTC. A time with no offset is
+    /// refused.
+    #[arg(long)]
+    until: Option<String>,
+}
+
+/// What `--stale` without `--pending` does not take, said once: the help of `--stale`
+/// and its refusal read it.
+const STALE_ALONE: &str = "takes no document without --pending";
+
+/// The help of `--stale`, as `--help` shows it.
+fn stale_help() -> String {
+    format!(
+        "Approve again, in one run and upstream first by the links, every approval that \
+         is expired or stale and would hold once approved; the rest are left out, each \
+         with a warning on stderr. It {STALE_ALONE}."
+    )
+}
+
+/// The arguments of `judge withdraw`.
+#[derive(Debug, Args)]
+#[group(skip)]
+// The group `withdrawn` is the parser's: exactly one of the records and `--surplus`.
+// `WithdrawArgs::decide` relies on it.
+#[command(group(clap::ArgGroup::new("withdrawn").required(true).args(["records", "surplus"])))]
+pub struct WithdrawArgs {
+    /// The ids of the records, as answers and notices show them.
+    #[arg(num_args = 1.., value_name = "RECORD_ID")]
+    records: Vec<String>,
+    /// Withdraw, in one run, the exemptions that need no decision to withdraw:
+    /// unneeded exemptions (the link reaches the document or name now, is no
+    /// covering link of it any more, or the document was decided against), and
+    /// all but one of each repeated; one that is unneeded because the document
+    /// is not valid now, the listing does not take the name now, or names are
+    /// found in the part is left for you to look at and to withdraw by its id.
+    #[arg(long)]
+    surplus: bool,
+    /// Why.
+    #[arg(long)]
+    reason: NonBlank,
+    /// Who withdraws them, and who ran the command.
+    #[command(flatten)]
+    by: AttributionArgs,
+}
+
+/// How `judge withdraw` is asked: records named, or every exemption that is surplus.
+#[derive(Debug)]
+pub enum WithdrawAsk {
+    /// The records named, at least one.
+    Records(WithdrawRequest),
+    /// Every exemption that is surplus.
+    Surplus(WithdrawSurplusRequest),
+}
+
+/// The arguments of `new`.
+#[derive(Debug, Args)]
+#[group(skip)]
+// The group `source` is the parser's: exactly one of the book and `--from`.
+// `NewArgs::decide` relies on it.
+#[command(group(clap::ArgGroup::new("source").required(true).args(["book", "from"])))]
+pub struct NewArgs {
+    /// The book.
+    book: Option<String>,
+    /// A shorthand for the entry `title=<text>`, for a book that declares a
+    /// `title` field; a book declares whether a title is required.
+    #[arg(long)]
+    title: Option<String>,
+    /// The key; its help, as `--help` shows it, is `key_help`.
+    #[arg(long, help = key_help())]
+    key: Option<String>,
+    /// More entries, `<entry>=<value>`. A list or tags field or a link takes `a,b`, or one
+    /// item at a time with `<entry>+=<item>`, commas kept; a truth value `true` or
+    /// `false`; a whole number its digits. Links are keys.
+    entries: Vec<String>,
+    /// The body.
+    #[arg(long)]
+    body: Option<String>,
+    /// Write the documents of this file, one JSON object per line (`-` is the
+    /// standard input): each line has `book`, `key`, `as`, `entries` and `body`,
+    /// and an item of a link may be `{"as": "<name>"}`, the document of the line
+    /// of that name. The shape of a line is `inputs."new --from"` of `schema`.
+    /// Every line is judged before any file is written, and any line refused
+    /// writes nothing; the shelf is read once.
+    #[arg(
+        long,
+        value_name = "PATH",
+        conflicts_with_all = ["title", "key", "entries", "body"]
+    )]
+    from: Option<String>,
+}
+
+/// How `new` is asked: the documents of a file, or one document.
+#[derive(Debug)]
+pub enum NewAsk {
+    /// The documents of the file at `path` (`-` is the standard input). The file is
+    /// read by [`new_lines`](super::new_lines), an async read the parse does not do.
+    Lines {
+        /// The path, as typed.
+        path: String,
+    },
+    /// One document.
+    One(NewDocRequest),
+}
+
+/// How `gate` is asked: the gate on the work tree, or on a change. The ends of a change
+/// are the flags' ([`ChangeFlags::ask`], as for `impact` and `contrast`); `gate` adds
+/// where the documents the change is meant for are read from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum GateAsk {
+    /// No base: the gate on the work tree.
+    Tree,
+    /// A base: the gate on the change between `ends`, with the documents it names read
+    /// from `named`.
+    Change {
+        /// The ends the flags name.
+        ends: ChangeAsk,
+        /// Where the documents it names are read from.
+        named: NamedFrom,
+    },
 }
 
 /// The verbs of a judgement.
 #[derive(Debug, Subcommand)]
 pub enum Verb {
     /// The document is sound as it is now.
-    #[command(override_usage = "\
-whyshelf judge approve <REFERENCES>... [--again] [--reason <REASON>] [--actor <ACTOR>] [--ran-by <NAME>] [--until <UNTIL>]
-       whyshelf judge approve --stale --reason <REASON> [--actor <ACTOR>] [--ran-by <NAME>] [--until <UNTIL>]
-       whyshelf judge approve --pending [<REFERENCES>...] [--stale] --reason <REASON> [--actor <ACTOR>] [--ran-by <NAME>] [--until <UNTIL>]")]
-    Approve {
-        /// The documents, as for every verb ([`Common::references`]); with
-        /// --pending, the pending documents to approve with the pending ones they
-        /// stand on; none with --stale alone.
-        #[arg(num_args = 1.., required_unless_present_any = ["stale", "pending"])]
-        references: Vec<Reference>,
-        /// Approve again, in one run and upstream first by the links, every approval
-        /// that is expired or stale and would hold once approved; the rest are left
-        /// out, each with a warning on stderr (needs --reason, takes no document).
-        #[arg(long, requires = "reason")]
-        stale: bool,
-        /// Approve, in one run and upstream first by the links, every pending
-        /// document (never approved, or every approval withdrawn) that would hold
-        /// once approved, or only the documents named, each pending, and the pending
-        /// documents they stand on through `depends` links; the rest are left out,
-        /// each with a warning on stderr (needs --reason; may be given with --stale,
-        /// as one run).
-        #[arg(long, requires = "reason")]
-        pending: bool,
-        /// Approve even a document whose approval would only repeat the actor's own
-        /// (same pins, same expiry, by one who approved that content), for a person
-        /// who read it again; without it, such a document is left out, with a
-        /// warning on stderr. Another actor's approval of the same content is
-        /// written without it.
-        #[arg(long, conflicts_with_all = ["stale", "pending"])]
-        again: bool,
-        /// Why.
-        #[arg(long)]
-        reason: Option<String>,
-        /// Who judges (default: `WHYSHELF_ACTOR`, else Git's `user.name`).
-        #[arg(long)]
-        actor: Option<String>,
-        /// Who ran the command, when not the one who answers for it (default:
-        /// `WHYSHELF_RAN_BY`, else no one).
-        #[arg(long = "ran-by", value_name = "NAME")]
-        ran_by: Option<String>,
-        /// When the approval lapses: an RFC 3339 time with an offset or `Z`
-        /// (`2026-11-11T00:00:00+09:00`, `2026-11-11T00:00:00Z`), or a date
-        /// `YYYY-MM-DD`, the start of that day in UTC. A time with no offset is
-        /// refused.
-        #[arg(long)]
-        until: Option<String>,
-    },
+    Approve(Decided<WithRelations<ApproveArgs>>),
     /// The document is refused as it is now.
     Deny {
-        /// The document and why.
+        /// The documents.
         #[command(flatten)]
-        common: Common,
+        documents: Documents,
+        /// Why.
+        #[arg(long)]
+        reason: Option<NonBlank>,
+        /// Who judges, and who ran the command.
+        #[command(flatten)]
+        by: AttributionArgs,
     },
     /// The document is to be replaced.
     Deprecate {
-        /// The document and why.
+        /// The documents.
         #[command(flatten)]
-        common: Common,
+        documents: Documents,
         /// A document that replaces it (checked against its `replaces` links).
         #[arg(long)]
         successor: Option<Reference>,
+        /// Why.
+        #[arg(long)]
+        reason: Option<NonBlank>,
+        /// Who judges, and who ran the command.
+        #[command(flatten)]
+        by: AttributionArgs,
     },
     /// The document is no longer kept.
     Retire {
-        /// The document and why.
+        /// The documents.
         #[command(flatten)]
-        common: Common,
+        documents: Documents,
+        /// Why.
+        #[arg(long)]
+        reason: Option<NonBlank>,
+        /// Who judges, and who ran the command.
+        #[command(flatten)]
+        by: AttributionArgs,
     },
-    /// Withdraw the decision that stands about the document (needs --reason).
+    /// Withdraw the decision that stands about the document.
     Revoke {
-        /// The document and why.
+        /// The documents.
         #[command(flatten)]
-        common: Common,
+        documents: Documents,
+        /// Why.
+        #[arg(long)]
+        reason: NonBlank,
+        /// Who judges, and who ran the command.
+        #[command(flatten)]
+        by: AttributionArgs,
     },
     /// Declare that an edit keeps the meaning of what it changed.
     ///
@@ -852,15 +1020,11 @@ whyshelf judge approve <REFERENCES>... [--again] [--reason <REASON>] [--actor <A
         #[arg(value_name = "NEW")]
         to: String,
         /// Why it is the same thing.
-        #[arg(long, required = true)]
-        reason: String,
-        /// Who declares it (default: `WHYSHELF_ACTOR`, else Git's `user.name`).
         #[arg(long)]
-        actor: Option<String>,
-        /// Who ran the command, when not the one who answers for it (default:
-        /// `WHYSHELF_RAN_BY`, else no one).
-        #[arg(long = "ran-by", value_name = "NAME")]
-        ran_by: Option<String>,
+        reason: NonBlank,
+        /// Who declares it, and who ran the command.
+        #[command(flatten)]
+        by: AttributionArgs,
     },
     /// Declare that documents or artifacts need not be reached by one covering link.
     ///
@@ -885,45 +1049,18 @@ whyshelf judge approve <REFERENCES>... [--again] [--reason <REASON>] [--actor <A
         #[arg(long, required = true, value_name = "BOOK.LINK", value_parser = BookLink::from_str)]
         from: BookLink,
         /// Why the document is meant to stay unreached.
-        #[arg(long, required = true)]
-        reason: String,
-        /// Who declares it (default: `WHYSHELF_ACTOR`, else Git's `user.name`).
         #[arg(long)]
-        actor: Option<String>,
-        /// Who ran the command, when not the one who answers for it (default:
-        /// `WHYSHELF_RAN_BY`, else no one).
-        #[arg(long = "ran-by", value_name = "NAME")]
-        ran_by: Option<String>,
+        reason: NonBlank,
+        /// Who declares it, and who ran the command.
+        #[command(flatten)]
+        by: AttributionArgs,
     },
     /// Withdraw decisions or declarations by their record, or the surplus exemptions.
     ///
     /// Withdraw decisions or declarations by the `id` of their record, or with
     /// `--surplus` the exemptions that need no decision to withdraw,
     /// with one revocation.
-    #[command(group(clap::ArgGroup::new("withdrawn").required(true).args(["records", "surplus"])))]
-    Withdraw {
-        /// The ids of the records, as answers and notices show them.
-        #[arg(num_args = 1.., value_name = "RECORD_ID")]
-        records: Vec<String>,
-        /// Withdraw, in one run, the exemptions that need no decision to withdraw:
-        /// unneeded exemptions (the link reaches the document or name now, is no
-        /// covering link of it any more, or the document was decided against), and
-        /// all but one of each repeated; one that is unneeded because the document
-        /// is not valid now, the listing does not take the name now, or names are
-        /// found in the part is left for you to look at and to withdraw by its id.
-        #[arg(long)]
-        surplus: bool,
-        /// Why.
-        #[arg(long, required = true)]
-        reason: String,
-        /// Who withdraws them (default: `WHYSHELF_ACTOR`, else Git's `user.name`).
-        #[arg(long)]
-        actor: Option<String>,
-        /// Who ran the command, when not the one who answers for it (default:
-        /// `WHYSHELF_RAN_BY`, else no one).
-        #[arg(long = "ran-by", value_name = "NAME")]
-        ran_by: Option<String>,
-    },
+    Withdraw(Decided<WithdrawArgs>),
     /// Raise the pins that read the same under this whyshelf's interpretation.
     ///
     /// Raise the pins whose hash is the same under this whyshelf's interpretation and
@@ -938,13 +1075,9 @@ whyshelf judge approve <REFERENCES>... [--again] [--reason <REASON>] [--actor <A
         /// when none is named.
         #[arg(num_args = 0..)]
         references: Vec<Reference>,
-        /// Who declares it (default: `WHYSHELF_ACTOR`, else Git's `user.name`).
-        #[arg(long)]
-        actor: Option<String>,
-        /// Who ran the command, when not the one who answers for it (default:
-        /// `WHYSHELF_RAN_BY`, else no one).
-        #[arg(long = "ran-by", value_name = "NAME")]
-        ran_by: Option<String>,
+        /// Who declares it, and who ran the command.
+        #[command(flatten)]
+        by: AttributionArgs,
         /// Make the records and write none: the answer shows the records a run that
         /// writes would write (their ids and time are this run's), and the pins left
         /// stale with why. Who acts is asked as for a run that writes.
@@ -957,9 +1090,246 @@ whyshelf judge approve <REFERENCES>... [--again] [--reason <REASON>] [--actor <A
 // fields it relates (see `crate::args::relations`).
 relations! {
     ImpactArgs { exit_code => needs within }
+    // `GateArgs::decide` relies on this row: `--within` is never given with no base.
     GateArgs { within => needs group gate_way }
     ChangeFlags { until => needs since, index => needs since, after => needs before }
     SameArgs { references => needed_unless [artifacts] }
+    // `ApproveArgs::decide` relies on these rows: a plain approve names a document, and
+    // a run the rules choose (`--stale`, `--pending`) comes with a reason.
+    ApproveArgs {
+        references => needed_unless [stale, pending],
+        stale => needs reason,
+        pending => needs reason
+    }
+}
+
+// What each command asks.
+//
+// The named values of the commands whose arguments say more than one kind of request,
+// each made once by `Decide::decide` beside the fields and the relations it reads. A
+// kind of request that a relation or a group above already refuses is not decided
+// again: its arm names the relation (`held_by_parser`), and the test of the relations
+// proves it.
+
+/// The pending documents a `--pending` run takes: those named with what they stand on,
+/// else every one.
+fn scope_of(documents: Option<NonEmptyVec<Reference>>) -> PendingScope {
+    documents.map_or(PendingScope::All, PendingScope::UpstreamOf)
+}
+
+impl Decide for ApproveArgs {
+    type Ask = ApproveAsk;
+
+    fn decide(self) -> Result<ApproveAsk, clap::Error> {
+        let Self {
+            references,
+            stale,
+            pending,
+            again,
+            reason,
+            by,
+            until,
+        } = self;
+        let until = until
+            .map(|text| {
+                parse_time(&text).map_err(|error| {
+                    clap::Error::raw(
+                        ErrorKind::ValueValidation,
+                        format!("--until `{text}`: {error}"),
+                    )
+                })
+            })
+            .transpose()?;
+        let by = AttributionAsk::from(by);
+        let documents = NonEmptyVec::from_vec(references).ok();
+        let choose = match (stale, pending, documents) {
+            // The row `references => needed_unless [stale, pending]`.
+            (false, false, None) => {
+                return Err(held_by_parser(
+                    "references => needed_unless [stale, pending]",
+                ));
+            }
+            (false, false, Some(documents)) => {
+                let approvals = documents
+                    .into_vec()
+                    .into_iter()
+                    .map(|reference| JudgeRequest {
+                        judgement: Judgement::Approve {
+                            until,
+                            reason: reason.clone(),
+                            again,
+                        },
+                        reference,
+                        by: by.clone(),
+                    })
+                    .collect();
+                return Ok(ApproveAsk::Named(approvals));
+            }
+            // A real refusal: no relation of clap holds "takes no document unless
+            // another argument is given".
+            (true, false, Some(_)) => {
+                return Err(clap::Error::raw(
+                    ErrorKind::ArgumentConflict,
+                    format!("--stale {STALE_ALONE}; name documents with --pending"),
+                ));
+            }
+            (true, false, None) => Choose::Stale,
+            (false, true, documents) => Choose::Pending(scope_of(documents)),
+            (true, true, documents) => Choose::StaleAndPending(scope_of(documents)),
+        };
+        // The rows `stale => needs reason` and `pending => needs reason`.
+        let Some(reason) = reason else {
+            return Err(held_by_parser(
+                "stale => needs reason, pending => needs reason",
+            ));
+        };
+        Ok(ApproveAsk::Chosen(ApproveChosenRequest {
+            choose,
+            reason,
+            by,
+            until,
+        }))
+    }
+}
+
+/// The id of a record, as the answers and notices show it.
+fn record_id(text: &str) -> Result<JudgementId, clap::Error> {
+    text.parse::<EntityId>()
+        .map(JudgementId::new)
+        .map_err(|error| {
+            clap::Error::raw(
+                ErrorKind::ValueValidation,
+                format!("`{text}` is not the id of a record: {error}"),
+            )
+        })
+}
+
+impl Decide for WithdrawArgs {
+    type Ask = WithdrawAsk;
+
+    fn decide(self) -> Result<WithdrawAsk, clap::Error> {
+        let Self {
+            records,
+            surplus,
+            reason,
+            by,
+        } = self;
+        let by = AttributionAsk::from(by);
+        match (surplus, NonEmptyVec::from_vec(records)) {
+            (true, Err(_)) => Ok(WithdrawAsk::Surplus(WithdrawSurplusRequest { reason, by })),
+            (false, Ok(records)) => {
+                let mut ids = NonEmptySet::new(record_id(records.first())?, []);
+                for record in records.iter().skip(1) {
+                    ids.insert(record_id(record)?);
+                }
+                Ok(WithdrawAsk::Records(WithdrawRequest {
+                    records: ids,
+                    reason,
+                    by,
+                }))
+            }
+            // The group `withdrawn`: exactly one of the records and `--surplus`.
+            (true, Ok(_)) | (false, Err(_)) => Err(held_by_parser("group withdrawn")),
+        }
+    }
+}
+
+impl Decide for NewArgs {
+    type Ask = NewAsk;
+
+    fn decide(self) -> Result<NewAsk, clap::Error> {
+        let Self {
+            book,
+            title,
+            key,
+            entries,
+            body,
+            from,
+        } = self;
+        match (from, book) {
+            (Some(path), None) => Ok(NewAsk::Lines { path }),
+            (None, Some(book)) => new_request(&book, title, key, entries, body)
+                .map(NewAsk::One)
+                .map_err(|message| clap::Error::raw(ErrorKind::ValueValidation, message)),
+            // The group `source`: exactly one of the book and `--from`.
+            (Some(_), Some(_)) | (None, None) => Err(held_by_parser("group source")),
+        }
+    }
+}
+
+impl Decide for ChangeWay {
+    type Ask = ChangeAsk;
+
+    fn decide(self) -> Result<ChangeAsk, clap::Error> {
+        // The group `way`: one of `--since` and `--before`.
+        self.flags
+            .0
+            .ask()
+            .ok_or_else(|| held_by_parser("group way"))
+    }
+}
+
+impl Decide for GateArgs {
+    type Ask = GateAsk;
+
+    fn decide(self) -> Result<GateAsk, clap::Error> {
+        let Self { flags, within } = self;
+        match (flags.0.ask(), NonEmptyVec::from_vec(within)) {
+            (None, Err(_)) => Ok(GateAsk::Tree),
+            (Some(ends), Err(_)) => Ok(GateAsk::Change {
+                ends,
+                named: NamedFrom::Trailers,
+            }),
+            (Some(ends), Ok(within)) => Named::of_flag(&within)
+                .map(|refs| GateAsk::Change {
+                    ends,
+                    named: NamedFrom::Flag(refs),
+                })
+                .map_err(|fault| clap::Error::raw(ErrorKind::ValueValidation, fault)),
+            // The row `within => needs group gate_way`.
+            (None, Ok(_)) => Err(held_by_parser("within => needs group gate_way")),
+        }
+    }
+}
+
+/// The request of a `new` command, or why the arguments are not one. Every value
+/// stays a text here: which becomes a list, a number or a truth value is decided by
+/// the book's declaration, in the use case.
+pub fn new_request(
+    book: &str,
+    title: Option<String>,
+    key: Option<String>,
+    entries: Vec<String>,
+    body: Option<String>,
+) -> Result<NewDocRequest, String> {
+    let book = BookName::new(book).map_err(|e| format!("book `{book}`: {e}"))?;
+    // The title is an entry like any other: the book's declaration says whether it
+    // is there and whether it must be.
+    let mut pairs: Vec<(String, EntryInput)> = title
+        .into_iter()
+        .map(|title| ("title".to_owned(), EntryInput::Text(title)))
+        .collect();
+    // `name+=text` is one item of a list, exactly as written; `name=text` an entry.
+    let mut items = Vec::new();
+    for entry in entries {
+        let (name, value) = entry
+            .split_once('=')
+            .ok_or_else(|| format!("`{entry}` is not `<entry>=<value>` or `<entry>+=<item>`"))?;
+        match name.strip_suffix('+') {
+            Some("") => return Err(format!("`{entry}` names no entry before `+=`")),
+            Some(name) => items.push((name.to_owned(), value.to_owned())),
+            None => pairs.push((name.to_owned(), EntryInput::Text(value.to_owned()))),
+        }
+    }
+    Ok(NewDocRequest {
+        row: 1,
+        book,
+        key,
+        name: None,
+        entries: pairs,
+        items,
+        body: body.unwrap_or_default(),
+    })
 }
 
 #[cfg(test)]
@@ -993,60 +1363,6 @@ mod tests {
     fn parsed(args: &[&str]) -> Result<crate::args::Cli, clap::Error> {
         use clap::Parser;
         crate::args::Cli::try_parse_from([&["whyshelf"][..], args].concat())
-    }
-
-    /// The flags of `gate` read from `args`, after `gate`.
-    fn gate_flags(args: &[&str]) -> ChangeFlags {
-        let cli = parsed(&[&["gate"][..], args].concat())
-            .unwrap_or_else(|error| panic!("{args:?}: {error}"));
-        match cli.command {
-            BooksCommand::AfterChange(AfterChangeCommand::Gate(WithRelations(GateArgs {
-                flags,
-                ..
-            }))) => flags.0,
-            other => panic!("{other:?}"),
-        }
-    }
-
-    #[test]
-    fn the_flags_make_the_ends_and_none_without_a_flag() {
-        assert_eq!(gate_flags(&[]).ask(), None);
-        assert_eq!(
-            gate_flags(&["--since", "x"]).ask(),
-            Some(ChangeAsk::Git {
-                since: "x".to_owned(),
-                until: GitAfter::Commit(DEFAULT_UNTIL.to_owned()),
-            })
-        );
-        assert_eq!(
-            gate_flags(&["--since", "x", "--until", "v2"]).ask(),
-            Some(ChangeAsk::Git {
-                since: "x".to_owned(),
-                until: GitAfter::Commit("v2".to_owned()),
-            })
-        );
-        assert_eq!(
-            gate_flags(&["--since", "x", "--index"]).ask(),
-            Some(ChangeAsk::Git {
-                since: "x".to_owned(),
-                until: GitAfter::Index,
-            })
-        );
-        // A directory is carried as the path it is.
-        assert_eq!(
-            gate_flags(&["--before", "../old dir"]).ask(),
-            Some(ChangeAsk::Files {
-                before: PathBuf::from("../old dir"),
-                after: None,
-            })
-        );
-        assert_eq!(
-            gate_flags(&["--before", "a", "--after", "b"]).ask(),
-            Some(ChangeAsk::Files {
-                before: PathBuf::from("a"),
-                after: Some(PathBuf::from("b")),
-            })
-        );
     }
 
     #[test]

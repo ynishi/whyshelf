@@ -2,9 +2,12 @@
 //! other, given only when `--title` is.
 
 use clap::Parser;
+use whyshelf_core::app::shelf::{EntryInput, NewDocRequest};
 
+use super::args::{NewAsk, new_request};
 use super::*;
 use crate::args::Cli;
+use crate::args::decided::Decided;
 
 fn entries_of(request: &NewDocRequest) -> Vec<(&str, &str)> {
     request
@@ -170,11 +173,11 @@ fn a_line_has_no_field_the_shape_does_not_name() {
 #[test]
 fn new_parses_from_alone_and_refuses_it_with_a_book() {
     let cli = Cli::try_parse_from(["whyshelf", "new", "--from", "-"]).unwrap();
-    let BooksCommand::Start(StartCommand::New { book, from, .. }) = cli.command else {
-        panic!("new");
+    let BooksCommand::Start(StartCommand::New(Decided(NewAsk::Lines { path }))) = cli.command
+    else {
+        panic!("new --from");
     };
-    assert_eq!(book, None);
-    assert_eq!(from.as_deref(), Some("-"));
+    assert_eq!(path, "-");
     assert!(Cli::try_parse_from(["whyshelf", "new", "note", "--from", "f"]).is_err());
     assert!(Cli::try_parse_from(["whyshelf", "new"]).is_err());
 }
@@ -182,9 +185,9 @@ fn new_parses_from_alone_and_refuses_it_with_a_book() {
 #[test]
 fn new_parses_without_title() {
     let cli = Cli::try_parse_from(["whyshelf", "new", "measure", "count=3"]).unwrap();
-    let BooksCommand::Start(StartCommand::New { title, entries, .. }) = cli.command else {
+    let BooksCommand::Start(StartCommand::New(Decided(NewAsk::One(request)))) = cli.command else {
         panic!("new");
     };
-    assert_eq!(title, None);
-    assert_eq!(entries, vec!["count=3".to_owned()]);
+    // No `--title`: no `title` entry is sent.
+    assert_eq!(entries_of(&request), vec![("count", "3")]);
 }

@@ -105,9 +105,7 @@ fn what_the_change_names_is_one_shape_by_by() {
         word(named_out(&NamedAnswer::Unread)),
         json!({"by": "unread", "key": WITHIN_KEY})
     );
-    let flag = Named::of_flag(&["R-1, R-2".to_owned()])
-        .unwrap()
-        .expect("references");
+    let flag = Named::of_flag(&NonEmptyVec::new("R-1, R-2".to_owned(), vec![])).unwrap();
     assert_eq!(
         word(named_out(&NamedAnswer::Named(Named::Flag(
             flag.into_refs()

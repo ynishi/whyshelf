@@ -2,7 +2,7 @@
 //! in what order, and that a refusal writes nothing.
 
 use crate::domain::canon::Canon;
-use crate::domain::nonempty::NonBlank;
+use crate::domain::nonempty::{NonBlank, NonEmptySet};
 use crate::domain::shelf::freshness::{Cause, Freshness, Notice, Standing};
 use crate::domain::shelf::ledger::{
     JudgementId, Record, SameMeaningOf, SameMeaningRefusal, WithdrawRefusal,
@@ -44,7 +44,7 @@ fn same(reference: &str) -> SameMeaningRequest {
 
 fn withdraw(records: Vec<JudgementId>) -> WithdrawRequest {
     WithdrawRequest {
-        records,
+        records: NonEmptySet::from_set(records.into_iter().collect()).unwrap(),
         reason: NonBlank::new("not the same after all").unwrap(),
         by: Default::default(),
     }
@@ -391,8 +391,4 @@ fn withdrawing_what_cannot_be_withdrawn_is_refused_and_writes_nothing() {
     }
     assert_eq!(app.ports().append_count(), 3);
     assert!(standing(&app, "FR-1").is_fresh_met());
-
-    let err = block_on(app.withdraw(withdraw(vec![]))).unwrap_err();
-    assert!(matches!(err, ShelfError::NothingRequested), "{err:?}");
-    assert_eq!(app.ports().append_count(), 3);
 }

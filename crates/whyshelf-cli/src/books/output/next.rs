@@ -631,22 +631,54 @@ pub(super) fn after_doctor(finding: &Finding, root: NextRoot<'_>) -> Vec<String>
 #[cfg(test)]
 mod tests {
     use clap::{Parser, ValueEnum};
+    use whyshelf_core::app::shelf::{ApproveChosenRequest, ChangeAsk, Choose, Judgement};
     use whyshelf_core::domain::id::EntityId;
     use whyshelf_core::domain::nonempty::NonEmptySet;
     use whyshelf_core::domain::shelf::artifact::{ArtifactKey, ArtifactName, Space};
+    use whyshelf_core::domain::shelf::change_gate::NamedFrom;
     use whyshelf_core::domain::shelf::ledger::{ExemptOf, JudgementId};
+    use whyshelf_core::domain::shelf::lookup::Reference;
     use whyshelf_core::domain::shelf::schema::{BookName, EntryName, KeyPattern};
     use whyshelf_core::domain::shelf::settle::{ExemptTarget, WithdrawTargets};
+    use whyshelf_infra::shelf::system::parse_time;
 
     use super::super::gate::{
         AfterOut, BeforeOut, ChangeOut, DirEnd, GateUnwritable, UntilOut, gate_command,
     };
     use super::*;
-    use crate::args::relations::WithRelations;
+    use crate::args::decided::Decided;
     use crate::books::BooksCommand;
     use crate::books::args::{
-        AfterChangeCommand, DEFAULT_UNTIL, GateArgs, JudgeCommand, ReadCommand, Verb,
+        AfterChangeCommand, ApproveAsk, DEFAULT_UNTIL, GateAsk, JudgeCommand, ReadCommand, Verb,
     };
+
+    /// A time, in the place of the placeholder `<time>`: the parse of `--until` reads a
+    /// time, and a placeholder is no time.
+    const A_TIME: &str = "2030-01-01T00:00:00Z";
+    /// A book, in the place of the placeholder `<book>`: the parse of `new` reads the
+    /// book as a name, and a placeholder is no name.
+    const A_BOOK: &str = "note";
+    /// The placeholders the parse reads as a value, each with the value a test gives in
+    /// its place. Every other placeholder is a value the parse takes, so it is parsed as
+    /// written. A placeholder a later reading of the parse refuses is added here: the
+    /// tests that parse the commands fail naming the line.
+    const FILLED: &[(&str, &str)] = &[(UNTIL, A_TIME), (BOOK, A_BOOK)];
+
+    /// A command the code wrote, parsed: each word that is a placeholder of [`FILLED`]
+    /// is given its value first, and every other word is read as written. The one place
+    /// the tests parse a command they made.
+    fn parsed(line: &str) -> Result<Cli, clap::Error> {
+        let words: Vec<String> = shell_words(line)
+            .into_iter()
+            .map(|word| {
+                FILLED
+                    .iter()
+                    .find(|(placeholder, _)| *placeholder == word)
+                    .map_or(word, |(_, value)| (*value).to_owned())
+            })
+            .collect();
+        Cli::try_parse_from(words)
+    }
 
     fn docid(n: u8) -> DocId {
         DocId::new(
@@ -871,8 +903,7 @@ mod tests {
             let first = after_init(Some("note"), &[], root);
             let made = after_init(Some("note"), &heads, root);
             for line in first.iter().chain(&made) {
-                Cli::try_parse_from(shell_words(line))
-                    .unwrap_or_else(|error| panic!("{line} does not parse: {error}"));
+                parsed(line).unwrap_or_else(|error| panic!("{line} does not parse: {error}"));
             }
             assert_eq!(first.len(), 4, "{first:?}");
             assert!(
@@ -941,8 +972,7 @@ mod tests {
                 let next = after_doctor(&finding_of(kind), root);
                 assert_eq!(next.len(), meant.len(), "{kind}: {next:?}");
                 for (line, end) in next.iter().zip(meant) {
-                    Cli::try_parse_from(shell_words(line))
-                        .unwrap_or_else(|error| panic!("{line} does not parse: {error}"));
+                    parsed(line).unwrap_or_else(|error| panic!("{line} does not parse: {error}"));
                     assert!(line.ends_with(&format!(" {end}")), "{kind}: {line}");
                     assert_eq!(
                         line.starts_with("whyshelf --root="),
@@ -960,7 +990,7 @@ mod tests {
         for root in [NextRoot::Current, NextRoot::Given("my dir")] {
             let next = after_doctor_cut(root);
             assert_eq!(next.len(), 1, "{next:?}");
-            let cli = Cli::try_parse_from(shell_words(&next[0])).unwrap();
+            let cli = parsed(&next[0]).unwrap();
             assert!(
                 matches!(
                     cli.command,
@@ -974,7 +1004,7 @@ mod tests {
     }
 
     #[test]
-    fn every_command_parses_with_the_placeholders_left_as_they_are() {
+    fn every_command_parses_with_the_placeholders_the_parse_reads_given_a_value() {
         for root in [
             NextRoot::Current,
             NextRoot::Given("books"),
@@ -982,8 +1012,8 @@ mod tests {
         ] {
             for line in commands(&every_settlement(), &names(), root) {
                 let words = shell_words(&line);
-                let cli = Cli::try_parse_from(&words)
-                    .unwrap_or_else(|error| panic!("{line} does not parse: {error}"));
+                let cli =
+                    parsed(&line).unwrap_or_else(|error| panic!("{line} does not parse: {error}"));
                 // What it parsed to is the command that was meant, not only some
                 // command: the first word after the program and its `--root`.
                 let first = words
@@ -1001,10 +1031,10 @@ mod tests {
                         Some("moves")
                     ) | (
                         BooksCommand::Judge(JudgeCommand::Judge(
-                            Verb::Same { .. }
+                            Verb::Same(..)
                                 | Verb::Moved { .. }
-                                | Verb::Approve { .. }
-                                | Verb::Withdraw { .. }
+                                | Verb::Approve(..)
+                                | Verb::Withdraw(..)
                                 | Verb::Exempt { .. }
                         )),
                         Some("judge")
@@ -1017,14 +1047,12 @@ mod tests {
     }
 
     #[test]
-    fn every_command_of_the_guide_parses_with_its_words_left_as_they_are() {
+    fn every_command_of_the_guide_parses_with_its_other_words_left_as_they_are() {
         for root in [NextRoot::Current, NextRoot::Given("my dir")] {
             let program = invocation(root).unwrap();
             for command in GuideCommand::all() {
                 let line = guide_command(&command, &program);
-                let words = shell_words(&line);
-                Cli::try_parse_from(&words)
-                    .unwrap_or_else(|error| panic!("{line} does not parse: {error}"));
+                parsed(&line).unwrap_or_else(|error| panic!("{line} does not parse: {error}"));
             }
         }
         // A topic of the guide is the topic it names.
@@ -1257,24 +1285,30 @@ mod tests {
                 files(text("old"), text("new").into()),
             ] {
                 let line = gate_command(Some(&change), &within, root).unwrap();
-                let cli = Cli::try_parse_from(shell_words(&line))
-                    .unwrap_or_else(|error| panic!("{line} does not parse: {error}"));
+                let cli =
+                    parsed(&line).unwrap_or_else(|error| panic!("{line} does not parse: {error}"));
                 match cli.command {
-                    BooksCommand::AfterChange(AfterChangeCommand::Gate(WithRelations(
-                        GateArgs { flags, within },
+                    BooksCommand::AfterChange(AfterChangeCommand::Gate(Decided(
+                        GateAsk::Change {
+                            ends,
+                            named: NamedFrom::Flag(refs),
+                        },
                     ))) => {
-                        assert_eq!(within, ["DEC-3"], "{line}");
-                        let parsed = match (flags.0.since, flags.0.before) {
-                            (Some(since), None) => since,
-                            (None, Some(before)) => before.display().to_string(),
-                            other => panic!("{line}: {other:?}"),
+                        assert_eq!(
+                            refs.refs().clone().into_vec(),
+                            ["DEC-3".parse::<Reference>().unwrap()],
+                            "{line}"
+                        );
+                        let read = match ends {
+                            ChangeAsk::Git { since, .. } => since,
+                            ChangeAsk::Files { before, .. } => before.display().to_string(),
                         };
                         match &change {
-                            ChangeOut::Git { since, .. } => assert_eq!(&parsed, since),
+                            ChangeOut::Git { since, .. } => assert_eq!(&read, since),
                             ChangeOut::Files {
                                 before: BeforeOut::Text { path },
                                 ..
-                            } => assert_eq!(&parsed, path),
+                            } => assert_eq!(&read, path),
                             ChangeOut::Files { .. } => panic!("{line}"),
                         }
                     }
@@ -1296,30 +1330,62 @@ mod tests {
     #[test]
     fn the_stale_approval_takes_no_document_and_the_until_one_takes_a_time() {
         let line = &commands(&[Settlement::ApproveStale], &names(), NextRoot::Current)[0];
-        let cli = Cli::try_parse_from(shell_words(line)).unwrap();
+        let cli = parsed(line).unwrap();
         assert!(matches!(
             cli.command,
-            BooksCommand::Judge(JudgeCommand::Judge(Verb::Approve {
-                stale: true,
-                ref references,
-                until: None,
-                ..
-            })) if references.is_empty()
+            BooksCommand::Judge(JudgeCommand::Judge(Verb::Approve(Decided(
+                ApproveAsk::Chosen(ApproveChosenRequest {
+                    choose: Choose::Stale,
+                    until: None,
+                    ..
+                })
+            ))))
         ));
         let line = &commands(
             &[Settlement::Approve(Approval::Until(docid(1)))],
             &names(),
             NextRoot::Current,
         )[0];
-        let cli = Cli::try_parse_from(shell_words(line)).unwrap();
-        assert!(matches!(
-            cli.command,
-            BooksCommand::Judge(JudgeCommand::Judge(Verb::Approve {
-                stale: false,
-                ref references,
-                until: Some(ref until),
-                ..
-            })) if references.len() == 1 && until == UNTIL
-        ));
+        // The time is written as the placeholder, right after `--until`.
+        let words = shell_words(line);
+        let at = words.iter().position(|word| word == "--until").unwrap();
+        assert_eq!(words[at + 1], UNTIL, "{line}");
+        let cli = parsed(line).unwrap();
+        let BooksCommand::Judge(JudgeCommand::Judge(Verb::Approve(Decided(ApproveAsk::Named(
+            requests,
+        ))))) = cli.command
+        else {
+            panic!("{line} is not the approval of the documents named");
+        };
+        assert_eq!(requests.len(), 1, "{line}");
+        assert!(
+            matches!(
+                &requests[0].judgement,
+                Judgement::Approve { until: Some(until), .. }
+                    if *until == parse_time(A_TIME).unwrap()
+            ),
+            "{line}"
+        );
+    }
+
+    #[test]
+    fn the_placeholders_the_parse_reads_are_written_as_they_are() {
+        // The commands a person sees keep each placeholder of `FILLED` as one word: the
+        // tests give it a value only to parse it.
+        let guide = GuideCommand::all()
+            .into_iter()
+            .map(|command| guide_command(&command, "whyshelf"));
+        let lines: Vec<String> = commands(&every_settlement(), &names(), NextRoot::Current)
+            .into_iter()
+            .chain(guide)
+            .collect();
+        for (placeholder, _) in FILLED {
+            assert!(
+                lines
+                    .iter()
+                    .any(|line| shell_words(line).iter().any(|word| word == placeholder)),
+                "no command writes {placeholder} as one word"
+            );
+        }
     }
 }

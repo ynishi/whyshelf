@@ -1,0 +1,152 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:ad168ea5e504bec3fd06354fbe6fc5e8c2d0e1702f0bb4fd306d7ef986e20c2c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/fixture_tests.rs::a_class_outside_the_project_ends_its_line",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6945d1babce40417ef91df77d6b6021060020f6ac971936b9b8bc7eec10960b5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/fixture_tests.rs::a_class_whose_bases_have_no_order_or_come_back_to_it_is_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3937acbe3f9e14c9ebc2e26ed75c33543459bd97530bffabd6018b8e2eb8850b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/fixture_tests.rs::the_order_of_a_diamond_is_python_s",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:17e887f236af8241a860a47415c43e3d7d6ba9519e8ac6e8262178a435886637",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/fixture_tests.rs::the_trusted_bases_of_unittest_are_ordered_as_unittest_builds_them",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0cd826dc12b75130408afec80324759a0886cfecda212b8cb6faf0f2fe25a421",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/text_tests.rs::what_is_held_of_a_file_is_printed_at_its_depth_in_the_whole_file",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "f8bd4b643db4ecc3346fe7f024f47bfe515ecccb",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:37fffc1214f871087db85e003685e67823db7c38b3aafb02d524bdbee7294899",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/held_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "ee62ca12bbaccf16a002582ebd85a07c491eea23",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:caf3d13a67f4b2fa038cbc8fd7b065ef069489853076c33506081316fc7865cc",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796981665714,
+  "expires": null,
+  "frame": [
+    {
+      "address": "d3d83919014408764936701c037fbe901705805a",
+      "hash": "sha256:94f6ade35567eda30cc26c4390a0373356a179b40efcb64b66fc016bd177dbfc",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "127"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e11-7a02-9c02-2a3b4c5d6e02"
+    },
+    {
+      "address": "f2e9e27deb4fa538d9650b782786c8569992d1a1",
+      "hash": "sha256:d5853621dd3914319e74c768f89b8ab21ae825c32d82bd215a444c5d812ddf0e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "128"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e12-7a03-9c03-3b4c5d6e7f03"
+    },
+    {
+      "address": "336497dd2c51cabcf7e00ee84ddf0a1dc0787b25",
+      "hash": "sha256:ff750d048bac4da98a510afca15d3b10881f8b877747c496ac98e66cace3f090",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "141"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c99-aa5c-7775-bf9d-35aa3db51b11"
+    }
+  ],
+  "id": "01a26474-d5f8-7248-90d6-7f635cb81a42",
+  "kind": "decision",
+  "reason": "Blind review of #353 (an agent other than the author, from the issue and the branch): the code does what the issue asks, the books state what the code does after its findings were fixed, and the tests these records name pass in just rust-check",
+  "revision": "ff4b8240dae497d2cad8a200dfbb9f5daea86385",
+  "seen": "sha256:5157af29bf474927cd96971fce8e33f5d67c2b9844338374e18b286fc668ce7e",
+  "seen_address": "faaba28b4ed6f32ed3b5aadd33b471347cf21884",
+  "subject": "01a24cfa-b0d9-7b96-adbe-f3a2d6159bc8",
+  "v": 1,
+  "verb": "approve"
+}

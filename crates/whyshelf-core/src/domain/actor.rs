@@ -47,6 +47,15 @@ impl fmt::Display for Actor {
     }
 }
 
+/// How the command line reads a name: as [`Actor::new`] reads it.
+impl std::str::FromStr for Actor {
+    type Err = ValueError;
+
+    fn from_str(name: &str) -> Result<Self, Self::Err> {
+        Self::new(name)
+    }
+}
+
 /// Who answers for a record, and, when it is another, who ran the command.
 ///
 /// Both names are as declared: nothing here tells that the one who ran the command

@@ -20,10 +20,11 @@
 //! that fails, or a fault of the change, makes it fail; else it passes.
 //!
 //! What a change is meant for is [`Named`]: the documents the caller named, or those
-//! the commits of the change declare in a trailer [`WITHIN_KEY`], or none. The order is
-//! fixed: [`Named::of_flag`] first; the declarations are read only when it gives none
-//! ([`Named::of_declarations`]). The words of a value are split by one function,
-//! [`reference_words`], for the caller's values and the trailers' alike.
+//! the commits of the change declare in a trailer [`WITHIN_KEY`], or none. Which is
+//! read is [`NamedFrom`]: the caller's references ([`Named::of_flag`]), with which the
+//! declarations are not read, or the declarations ([`Named::of_declarations`]). The
+//! words of a value are split by one function, [`reference_words`], for the caller's
+//! values and the trailers' alike.
 //!
 //! The domain reads no commit: the declarations come in as values
 //! ([`Declarations`]), read by an adapter.
@@ -237,6 +238,19 @@ impl FlagRefs {
     }
 }
 
+/// Where what a change is meant for is read from: the references the caller gave, with
+/// which the trailers of the commits are not read, or the trailers.
+///
+/// The rule is DEC-136's: the caller's references win. It is the shape of the input,
+/// so no reader of it decides it by the order it asks in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NamedFrom {
+    /// The references the caller gave.
+    Flag(FlagRefs),
+    /// The `Whyshelf-Within` trailers of the commits of the change.
+    Trailers,
+}
+
 /// What a change is meant for: the documents it names.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Named {
@@ -301,15 +315,13 @@ pub fn reference_words(value: &str) -> Vec<&str> {
 
 impl Named {
     /// The references the caller gave, as written (each value split by
-    /// [`reference_words`]): none when no value was given, the references in the order
-    /// of their words otherwise. A value given with no word in it, and a word that is
-    /// no reference, are the caller's mistake.
-    pub fn of_flag(flag: &[String]) -> Result<Option<FlagRefs>, FlagFault> {
-        if flag.is_empty() {
-            return Ok(None);
-        }
+    /// [`reference_words`]), in the order of their words. Whether the caller gave a
+    /// value at all is the caller's to say (a list that is not empty is what is
+    /// given). A value given with no word in it, and a word that is no reference, are
+    /// the caller's mistake.
+    pub fn of_flag(flag: &NonEmptyVec<String>) -> Result<FlagRefs, FlagFault> {
         let mut refs = Vec::new();
-        for value in flag {
+        for value in flag.iter() {
             for word in reference_words(value) {
                 let reference =
                     word.parse::<Reference>()
@@ -321,7 +333,7 @@ impl Named {
             }
         }
         NonEmptyVec::from_vec(refs)
-            .map(|refs| Some(FlagRefs(refs)))
+            .map(FlagRefs)
             .map_err(|_| FlagFault::NoReference)
     }
 

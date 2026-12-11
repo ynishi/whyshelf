@@ -1,0 +1,168 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:6ac6bfff06038d9fa152266af379a4f6038d1468024773fe0e7d4e422fd59e57",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/actor_tests.rs::an_actor_named_in_the_request_does_not_ask_the_port",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:348a1742c7d384c3bc30c6faf6d885bbe6a3919016d119f9b087d3b59344cc23",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/actor_tests.rs::an_actor_named_in_the_request_wins_over_the_ports",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:375b2832c47fe73403a84d7736eb2944735df56042c2d7943f29162f48099711",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/actor_tests.rs::with_no_actor_in_the_request_the_ports_is_used",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:51cc4f0224055c018bc693e7e89c8d7dbfc4e57c9c4711a3d656dd598ae71a8b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/id.rs::tests::a_doc_id_converts_back_to_the_entity_id",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ccb07d00551fd0040f4e16b1b13ea1b1d41b64256a0c7bdc83a300fbcc54c6e8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/id.rs::tests::a_doc_id_is_read_in_the_one_form_it_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:134b6979b7419cd78e8d34e6e5162ea3542fe00a505ddc3ec2c29fb63b8cd252",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/id.rs::tests::an_entity_id_is_read_only_in_its_one_written_form",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8026d631238003a88e9977028bb454d695240184f0ef05f0a25b9522f84a2d88",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/id.rs::tests::entity_id_requires_version_7",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:03b545226f71ea681f62abf9f6cf0142923439aaa75293d10df0757eda21bccb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/id.rs::tests::entity_id_text_round_trip",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "66bdfa4b6ac34c26a24190ddacdb3be744cbfa00",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:1ae026b87fa34eb9774a3d03bbab41f616718e954be01bf9f97f7a09c8bd0bb2",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/actor.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "4c005054ae939eed0f31b1a9b59b9be26abd0062",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:8ec55411f5ae9c45a077f8a07f2d7149b9cd88e8c19ead0b55421edc8efea05a",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/system.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796981665714,
+  "expires": null,
+  "frame": [
+    {
+      "address": "05454b65b871c8973477b2eccab8d2f0ca75273e",
+      "hash": "sha256:3b28d382fdc8bc70f5ae68a8b53139805c3c78964689a9403e433f1b4ae52e13",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "34"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-e310-703a-82cc-fecc69ebdc07"
+    },
+    {
+      "address": "8e32fd8157ae323671c59a5cd39b4f23b61a551c",
+      "hash": "sha256:0d34f7d8d6dc0998f803b01c858b632a40776907c69be1bcb0925f21e29892e0",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "35"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-e6b5-775e-9fa6-11ec41ab044a"
+    }
+  ],
+  "id": "01a26474-6cae-77ea-8864-c3bf865d9968",
+  "kind": "decision",
+  "reason": "Blind review of #353 (an agent other than the author, from the issue and the branch): the code does what the issue asks, the books state what the code does after its findings were fixed, and the tests these records name pass in just rust-check",
+  "revision": "ff4b8240dae497d2cad8a200dfbb9f5daea86385",
+  "seen": "sha256:f57ed2d7db4a90040e591c63ce478a7f8f7c1d3f695dbda8f24c381958627777",
+  "seen_address": "a4575a75f302fcd899f138fc0210ead9a7d60ad0",
+  "subject": "01a1c4ba-1b8f-732a-b8df-96833f6bcad2",
+  "v": 1,
+  "verb": "approve"
+}

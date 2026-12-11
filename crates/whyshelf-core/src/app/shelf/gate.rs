@@ -28,7 +28,7 @@
 
 use crate::domain::shelf::build::DropAsk;
 use crate::domain::shelf::change_gate::{
-    Declarations, DeclaredRef, FlagRefs, Named, NamedAnswer, NamedFault, Outcome, Part,
+    Declarations, DeclaredRef, FlagRefs, Named, NamedAnswer, NamedFault, NamedFrom, Outcome, Part,
     PartVerdict, SkipWhy, WITHIN_KEY, fold, within_refs,
 };
 use crate::domain::shelf::within::Within;
@@ -295,32 +295,31 @@ fn verdict_of<R>(
 
 impl<P: ShelfSharing + ShelfCommits> ShelfApp<P> {
     /// The gate with no base: the three parts of the work tree; the ledger and
-    /// the documents named are not asked (no base). The declarations are not read.
-    pub async fn gate_tree(&self, flag: Option<FlagRefs>) -> GateReport {
+    /// the documents named are not asked (no base). The declarations are not read, so
+    /// nothing is named.
+    pub async fn gate_tree(&self) -> GateReport {
         let tree = self.tree_parts().await;
-        let named = match flag {
-            Some(flag) => NamedAnswer::Named(flag_named(flag)),
-            None => match Named::of_declarations(Declarations::NoHistory) {
-                Ok(named) => NamedAnswer::Named(named),
-                Err(fault) => NamedAnswer::Fault(fault),
-            },
+        let named = match Named::of_declarations(Declarations::NoHistory) {
+            Ok(named) => NamedAnswer::Named(named),
+            Err(fault) => NamedAnswer::Fault(fault),
         };
         assemble(tree, named, OverChange::NoBase)
     }
 
-    /// The gate on the change `change` reads between the ends `ask` names.
+    /// The gate on the change `change` reads between the ends `ask` names, with the
+    /// documents it names read from `named`.
     pub async fn gate_change<C: ShelfChange + ShelfCommits>(
         &self,
         change: &ShelfApp<C>,
         ask: ChangeAsk,
-        flag: Option<FlagRefs>,
+        named: NamedFrom,
     ) -> GateReport {
         let tree = self.tree_parts().await;
         let gate_change = GateChange {
             way: change.ports.way(),
             ask,
         };
-        let (named, within) = named_within(change, flag).await;
+        let (named, within) = named_within(change, named).await;
         let ledger = change
             .contrast()
             .await
@@ -365,12 +364,12 @@ fn flag_named(flag: FlagRefs) -> Named {
 /// base, the only writer of both, so each tie between them is one arm.
 async fn named_within<C: ShelfChange>(
     change: &ShelfApp<C>,
-    flag: Option<FlagRefs>,
+    from: NamedFrom,
 ) -> (NamedAnswer, WithinAsked) {
-    // The flag first; the declarations are read only when there is none.
-    let read: Result<Result<Named, NamedFault>, ShelfError> = match flag {
-        Some(flag) => Ok(Ok(flag_named(flag))),
-        None => change
+    // The declarations are read only when the caller gave no references.
+    let read: Result<Result<Named, NamedFault>, ShelfError> = match from {
+        NamedFrom::Flag(flag) => Ok(Ok(flag_named(flag))),
+        NamedFrom::Trailers => change
             .ports
             .declarations()
             .declarations(WITHIN_KEY)

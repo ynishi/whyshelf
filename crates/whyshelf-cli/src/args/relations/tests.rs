@@ -239,9 +239,48 @@ fn value_for(definition: &Command, path: &[String], arg: &Arg) -> String {
     "x".to_owned()
 }
 
+/// What the rows of `Needs` of the types mounted on `command` add to `set`: for each
+/// row, in order, whose argument is in the set, the row's other (for a group, its first
+/// member that is not in `avoid` and conflicts with nothing in the set), unless it is
+/// in `avoid`. One pass over a finite list that only adds, so it ends; one pass is
+/// enough while no row's other is itself the argument of a row, and a row that chains
+/// two deep makes the second command line of its case fail to parse, naming the row.
+/// Read from `RELATED`: no row is written here.
+fn close_under_needs(command: &Command, set: &mut Vec<String>, avoid: &[String]) {
+    let has = |set: &[String], id: &str| set.iter().any(|held| held == id);
+    for related in RELATED {
+        let raw = (related.augment)(Command::new(""));
+        if !holds(command, &raw) {
+            continue;
+        }
+        for relation in related.relations {
+            let Relation::Needs { arg, other } = relation else {
+                continue;
+            };
+            if !has(set, arg) {
+                continue;
+            }
+            let added = match other {
+                Other::Arg(id) => Some((*id).to_owned()),
+                Other::Group(_) => ids_of(command, other).into_iter().find(|member| {
+                    !has(avoid, member) && !set.iter().any(|held| conflicts(command, held, member))
+                }),
+            };
+            if let Some(id) = added
+                && !has(avoid, &id)
+                && !has(set, &id)
+            {
+                set.push(id);
+            }
+        }
+    }
+}
+
 /// The command line that gives the arguments `given`, and every argument the command
 /// requires besides, and one member of each group it requires that neither is in
-/// `avoid` nor conflicts with what is given. Made from the definition alone.
+/// `avoid` nor conflicts with what is given, and what the rows of `Needs` of the types
+/// mounted on the command add to all of these ([`close_under_needs`]). Made from the
+/// definition alone.
 fn argv(definition: &Command, path: &[String], given: &[String], avoid: &[String]) -> Vec<String> {
     let mut command = definition;
     for word in path {
@@ -270,6 +309,7 @@ fn argv(definition: &Command, path: &[String], given: &[String], avoid: &[String
             set.push((*member).to_owned());
         }
     }
+    close_under_needs(command, &mut set, avoid);
     let mut words = vec!["whyshelf".to_owned()];
     words.extend(path.iter().cloned());
     // The positionals first: an option that takes several values would take them.

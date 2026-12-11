@@ -45,6 +45,8 @@ pub mod output;
 pub mod textdiff;
 
 #[cfg(test)]
+mod ask_tests;
+#[cfg(test)]
 mod exit_tests;
 #[cfg(test)]
 mod new_tests;
@@ -60,23 +62,19 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use whyshelf_core::app::shelf::{
-    ApproveChosenRequest, AttributionAsk, Choose, ContrastReport, CoverLinkAsk, CoverReport,
-    EntryInput, ErrorClass, ExemptAsk, ExemptRequest, GateExit, ImpactReport, JudgeRequest,
-    Judgement, MapReport, MovedRequest, NewDocRequest, PendingScope, PrefixMovedRequest,
-    ReinterpretMode, ReinterpretRequest, RekeyRequest, SameMeaningAbout, SameMeaningRequest,
-    ShelfApp, ShelfError, StaleReport, UnlinkedAsk, UnlinkedFilter, UnlinkedReport,
-    WithdrawRequest, WithdrawSurplusRequest,
+    AttributionAsk, ContrastReport, CoverLinkAsk, CoverReport, ErrorClass, ExemptAsk,
+    ExemptRequest, GateExit, ImpactReport, JudgeRequest, Judgement, MapReport, MovedRequest,
+    PrefixMovedRequest, ReinterpretMode, ReinterpretRequest, RekeyRequest, SameMeaningAbout,
+    SameMeaningRequest, ShelfApp, ShelfError, StaleReport, UnlinkedAsk, UnlinkedFilter,
+    UnlinkedReport,
 };
-use whyshelf_core::domain::actor::Actor;
 use whyshelf_core::domain::hash::ContentHash;
-use whyshelf_core::domain::id::EntityId;
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec};
 use whyshelf_core::domain::shelf::artifact::{ArtifactName, NamePrefix, PrefixMove};
 use whyshelf_core::domain::shelf::build::DropAsk;
-use whyshelf_core::domain::shelf::change_gate::Named;
 use whyshelf_core::domain::shelf::filter::{FieldAsk, FieldWant, StatusFilterAsk};
 use whyshelf_core::domain::shelf::freshness::StandingKind;
-use whyshelf_core::domain::shelf::ledger::{JudgementId, ReaderCount};
+use whyshelf_core::domain::shelf::ledger::ReaderCount;
 use whyshelf_core::domain::shelf::lookup::Reference;
 use whyshelf_core::domain::shelf::schema::{BookName, EntryName};
 use whyshelf_core::domain::shelf::units::UnitsOf;
@@ -88,18 +86,12 @@ use whyshelf_infra::shelf::{OpenError, Project};
 
 pub use args::BooksCommand;
 use args::{
-    AfterChangeCommand, Common, GateArgs, ImpactArgs, JudgeCommand, ReadCommand, RepairCommand,
-    SameArgs, StartCommand, Verb,
+    ACTOR_VAR, AfterChangeCommand, ApproveAsk, GateAsk, ImpactArgs, JudgeCommand, NewAsk,
+    RAN_BY_VAR, ReadCommand, RepairCommand, SameArgs, StartCommand, Verb, WithdrawAsk,
 };
 
+use crate::args::decided::Decided;
 use crate::args::relations::WithRelations;
-
-/// The environment variable that names who judges.
-const ACTOR_VAR: &str = "WHYSHELF_ACTOR";
-
-/// The environment variable that names who ran the command, when it is not the one
-/// who judges.
-const RAN_BY_VAR: &str = "WHYSHELF_RAN_BY";
 
 /// The environment variable that names cargo's build directory, where the docs of
 /// the space `rust-item` are looked for first.
@@ -329,30 +321,21 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
         // The commands that read two ends of a change open them as asked, in place of
         // the project as it is.
         BooksCommand::AfterChange(AfterChangeCommand::Impact(WithRelations(ImpactArgs {
-            way,
+            way: Decided(ask),
             within,
             exit_code,
         }))) => {
-            return match change_ask(way) {
-                Ok(ask) => impact(typed_root, ask, within, exit_code).await,
-                Err(refused) => refused,
-            };
+            return impact(typed_root, ask, within, exit_code).await;
         }
         BooksCommand::AfterChange(AfterChangeCommand::Contrast {
-            way,
+            way: Decided(ask),
             all,
             exit_code,
         }) => {
-            return match change_ask(way) {
-                Ok(ask) => contrast(typed_root, ask, all, exit_code).await,
-                Err(refused) => refused,
-            };
+            return contrast(typed_root, ask, all, exit_code).await;
         }
-        BooksCommand::AfterChange(AfterChangeCommand::Gate(WithRelations(GateArgs {
-            flags,
-            within,
-        }))) => {
-            return gate(project, typed_root, flags.0, within).await;
+        BooksCommand::AfterChange(AfterChangeCommand::Gate(Decided(ask))) => {
+            return gate(project, typed_root, ask).await;
         }
         BooksCommand::Read(ReadCommand::Unlinked {
             book,
@@ -508,55 +491,37 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
             })
             .await
             .map(|r| print(&output::rekey(&r))),
-        BooksCommand::Start(StartCommand::New {
-            from: Some(path), ..
-        }) => match new_lines::requests_from(&path).await {
-            Ok(requests) if requests.is_empty() => {
-                let message = format!("--from {path}: no line to write");
-                eprintln!("error: {message}");
-                print(&output::usage(message));
-                return ExitCode::from(Exit::Request as u8);
-            }
-            Ok(requests) => ShelfApp::new(project)
-                .new_docs(requests)
-                .await
-                .map(|many| print(&output::new_many(&many))),
-            Err(new_lines::FromRefused::Unreadable(error)) => return failed_run(&error),
-            Err(new_lines::FromRefused::Lines(refused)) => {
-                eprintln!("error: {}", refused.messages.join("; "));
-                for problem in &refused.problems {
-                    eprintln!("  {problem}");
+        BooksCommand::Start(StartCommand::New(Decided(NewAsk::Lines { path }))) => {
+            match new_lines::requests_from(&path).await {
+                Ok(requests) if requests.is_empty() => {
+                    let message = format!("--from {path}: no line to write");
+                    eprintln!("error: {message}");
+                    print(&output::usage(message));
+                    return ExitCode::from(Exit::Request as u8);
                 }
-                print(&output::lines_refused(refused.messages, refused.problems));
-                return ExitCode::from(Exit::Request as u8);
+                Ok(requests) => ShelfApp::new(project)
+                    .new_docs(requests)
+                    .await
+                    .map(|many| print(&output::new_many(&many))),
+                Err(new_lines::FromRefused::Unreadable(error)) => return failed_run(&error),
+                Err(new_lines::FromRefused::Lines(refused)) => {
+                    eprintln!("error: {}", refused.messages.join("; "));
+                    for problem in &refused.problems {
+                        eprintln!("  {problem}");
+                    }
+                    print(&output::lines_refused(refused.messages, refused.problems));
+                    return ExitCode::from(Exit::Request as u8);
+                }
             }
-        },
-        BooksCommand::Start(StartCommand::New {
-            book,
-            title,
-            key,
-            entries,
-            body,
-            from: None,
-        }) => match new_request(
-            book.as_deref().unwrap_or_default(),
-            title,
-            key,
-            entries,
-            body,
-        ) {
-            Ok(request) => ShelfApp::new(project)
+        }
+        BooksCommand::Start(StartCommand::New(Decided(NewAsk::One(request)))) => {
+            ShelfApp::new(project)
                 .new_doc(request)
                 .await
-                .map(|created| print(&output::created(&created))),
-            Err(message) => {
-                eprintln!("error: {message}");
-                print(&output::usage(message));
-                return ExitCode::from(Exit::Request as u8);
-            }
-        },
+                .map(|created| print(&output::created(&created)))
+        }
         BooksCommand::Judge(JudgeCommand::Judge(verb)) => match judge_run(verb) {
-            Ok(JudgeRun::Decide(requests)) => {
+            Ok(JudgeRun::Decide(requests) | JudgeRun::Approve(ApproveAsk::Named(requests))) => {
                 ShelfApp::new(project).judge_all(requests).await.map(|r| {
                     let exit = print(&output::judged(&r));
                     for warning in output::judged_warnings(&r) {
@@ -565,7 +530,7 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
                     exit
                 })
             }
-            Ok(JudgeRun::Chosen(request)) => ShelfApp::new(project)
+            Ok(JudgeRun::Approve(ApproveAsk::Chosen(request))) => ShelfApp::new(project)
                 .approve_chosen(request)
                 .await
                 .map(|r| {
@@ -591,11 +556,11 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
                 .exempt(requests)
                 .await
                 .map(|r| print(&output::exempted(&r))),
-            Ok(JudgeRun::Withdraw(request)) => ShelfApp::new(project)
+            Ok(JudgeRun::Withdraw(WithdrawAsk::Records(request))) => ShelfApp::new(project)
                 .withdraw(request)
                 .await
                 .map(|r| print(&output::withdrawn(&r))),
-            Ok(JudgeRun::WithdrawSurplus(request)) => ShelfApp::new(project)
+            Ok(JudgeRun::Withdraw(WithdrawAsk::Surplus(request))) => ShelfApp::new(project)
                 .withdraw_surplus(request)
                 .await
                 .map(|r| {
@@ -626,50 +591,34 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
 /// What a `judge` command asks for: decisions, declarations that an edit keeps the
 /// meaning, that an artifact moved, that a document is exempt from a covering link or
 /// that pins hold under a later interpretation, or a withdrawal. Each is a use case,
-/// with requests of its own.
+/// with requests of its own. The kinds of an approval and of a withdrawal are held once,
+/// by [`ApproveAsk`] and [`WithdrawAsk`], which this nests.
 enum JudgeRun {
     Decide(Vec<JudgeRequest>),
-    Chosen(ApproveChosenRequest),
+    Approve(ApproveAsk),
     Same(Vec<SameMeaningRequest>),
     Moved(Vec<MovedRequest>),
     MovedPrefix(PrefixMovedRequest),
     Exempt(Vec<ExemptRequest>),
-    Withdraw(WithdrawRequest),
-    WithdrawSurplus(WithdrawSurplusRequest),
+    Withdraw(WithdrawAsk),
     Reinterpret(ReinterpretRequest),
 }
 
-/// The requests of a `judge` command, one per document or file named, or why the
-/// arguments are not one.
+/// The requests of a `judge` command, or why the arguments are not one: the decided
+/// value of `approve` and `withdraw` as it is, and for every other verb one request per
+/// document or file named. The reason and who acts are read as the arguments are.
 fn judge_run(verb: Verb) -> Result<JudgeRun, String> {
-    let reason = |text: &Option<String>| {
-        text.as_deref()
-            .map(|t| NonBlank::new(t).map_err(|e| format!("--reason: {e}")))
-            .transpose()
-    };
-    // The names a command line gives of who judges and who ran it: a form that is no
-    // name is a wrong request, and a name left out is the port's.
-    let by_of = |actor: Option<String>, ran_by: Option<String>| -> Result<AttributionAsk, String> {
-        let name_of = |flag: &str, name: Option<String>| {
-            name.map(|n| Actor::new(&n).map_err(|e| format!("--{flag} `{n}`: {e}")))
-                .transpose()
-        };
-        Ok(AttributionAsk {
-            actor: name_of("actor", actor)?,
-            ran_by: name_of("ran-by", ran_by)?,
-        })
-    };
-    let (judgement, common) = match verb {
+    let (judgement, documents, by) = match verb {
+        Verb::Approve(Decided(ask)) => return Ok(JudgeRun::Approve(ask)),
+        Verb::Withdraw(Decided(ask)) => return Ok(JudgeRun::Withdraw(ask)),
         Verb::Same(WithRelations(SameArgs {
             references,
             artifacts,
             from,
             reason,
-            actor,
-            ran_by,
+            by,
         })) => {
-            let reason = NonBlank::new(&reason).map_err(|e| format!("--reason: {e}"))?;
-            let by = by_of(actor, ran_by)?;
+            let by = AttributionAsk::from(by);
             let about: Vec<SameMeaningAbout> = references
                 .into_iter()
                 .map(SameMeaningAbout::Doc)
@@ -701,11 +650,9 @@ fn judge_run(verb: Verb) -> Result<JudgeRun, String> {
             from,
             to,
             reason,
-            actor,
-            ran_by,
+            by,
         } => {
-            let reason = NonBlank::new(&reason).map_err(|e| format!("--reason: {e}"))?;
-            let by = by_of(actor, ran_by)?;
+            let by = AttributionAsk::from(by);
             if prefix {
                 let of = PrefixMove::new(
                     NamePrefix::new(&from).map_err(|e| format!("OLD `{from}`: {e}"))?,
@@ -726,12 +673,10 @@ fn judge_run(verb: Verb) -> Result<JudgeRun, String> {
             artifacts,
             from,
             reason,
-            actor,
-            ran_by,
+            by,
         } => {
             let args::BookLink { book, link } = from;
-            let reason = NonBlank::new(&reason).map_err(|e| format!("--reason: {e}"))?;
-            let by = by_of(actor, ran_by)?;
+            let by = AttributionAsk::from(by);
             // Documents or artifacts, never both: clap refuses the two together.
             let subjects = references
                 .into_iter()
@@ -749,50 +694,14 @@ fn judge_run(verb: Verb) -> Result<JudgeRun, String> {
                     .collect(),
             ));
         }
-        Verb::Withdraw {
-            records,
-            surplus: true,
-            reason,
-            actor,
-            ran_by,
-        } => {
-            // No record is named with it: clap refuses the two together.
-            debug_assert!(records.is_empty());
-            return Ok(JudgeRun::WithdrawSurplus(WithdrawSurplusRequest {
-                reason: NonBlank::new(&reason).map_err(|e| format!("--reason: {e}"))?,
-                by: by_of(actor, ran_by)?,
-            }));
-        }
-        Verb::Withdraw {
-            records,
-            surplus: false,
-            reason,
-            actor,
-            ran_by,
-        } => {
-            let records = records
-                .iter()
-                .map(|r| {
-                    r.parse::<EntityId>()
-                        .map(JudgementId::new)
-                        .map_err(|e| format!("`{r}` is not the id of a record: {e}"))
-                })
-                .collect::<Result<Vec<_>, _>>()?;
-            return Ok(JudgeRun::Withdraw(WithdrawRequest {
-                records,
-                reason: NonBlank::new(&reason).map_err(|e| format!("--reason: {e}"))?,
-                by: by_of(actor, ran_by)?,
-            }));
-        }
         Verb::Reinterpret {
             references,
-            actor,
-            ran_by,
+            by,
             dry_run,
         } => {
             return Ok(JudgeRun::Reinterpret(ReinterpretRequest {
                 references,
-                by: by_of(actor, ran_by)?,
+                by: AttributionAsk::from(by),
                 mode: if dry_run {
                     ReinterpretMode::DryRun
                 } else {
@@ -800,95 +709,35 @@ fn judge_run(verb: Verb) -> Result<JudgeRun, String> {
                 },
             }));
         }
-        Verb::Approve {
-            references,
-            stale,
-            pending,
-            again,
-            reason: text,
-            actor,
-            ran_by,
-            until,
-        } => {
-            let until = until
-                .map(|t| parse_time(&t).map_err(|e| format!("--until `{t}`: {e}")))
-                .transpose()?;
-            if stale || pending {
-                // No reference is every pending document.
-                let scope = if references.is_empty() {
-                    PendingScope::All
-                } else {
-                    PendingScope::UpstreamOf(
-                        NonEmptyVec::from_vec(references).map_err(|e| e.to_string())?,
-                    )
-                };
-                let choose = match (stale, pending, scope) {
-                    (true, false, PendingScope::UpstreamOf(_)) => {
-                        return Err(
-                            "--stale takes no document; name documents with --pending".to_owned()
-                        );
-                    }
-                    (true, false, PendingScope::All) => Choose::Stale,
-                    (false, _, scope) => Choose::Pending(scope),
-                    (true, true, scope) => Choose::StaleAndPending(scope),
-                };
-                // clap keeps --reason beside --stale and --pending, so the `None` arm
-                // below is not reached; it is kept so that the request, whose reason
-                // is required, is still made from the type alone should the arguments
-                // change.
-                let flag = if stale { "--stale" } else { "--pending" };
-                return Ok(JudgeRun::Chosen(ApproveChosenRequest {
-                    choose,
-                    reason: reason(&text)?.ok_or_else(|| format!("{flag} needs --reason"))?,
-                    by: by_of(actor, ran_by)?,
-                    until,
-                }));
-            }
-            (
-                Judgement::Approve {
-                    until,
-                    reason: reason(&text)?,
-                    again,
-                },
-                Common {
-                    references,
-                    reason: text,
-                    actor,
-                    ran_by,
-                },
-            )
-        }
-        Verb::Deny { common } => (
-            Judgement::Deny {
-                reason: reason(&common.reason)?,
-            },
-            common,
+        Verb::Deny {
+            documents,
+            reason,
+            by,
+        } => (Judgement::Deny { reason }, documents.references, by),
+        Verb::Deprecate {
+            documents,
+            successor,
+            reason,
+            by,
+        } => (
+            Judgement::Deprecate { successor, reason },
+            documents.references,
+            by,
         ),
-        Verb::Deprecate { common, successor } => (
-            Judgement::Deprecate {
-                successor,
-                reason: reason(&common.reason)?,
-            },
-            common,
-        ),
-        Verb::Retire { common } => (
-            Judgement::Retire {
-                reason: reason(&common.reason)?,
-            },
-            common,
-        ),
-        Verb::Revoke { common } => (
-            Judgement::Revoke {
-                reason: reason(&common.reason)?
-                    .ok_or_else(|| "revoke needs --reason".to_owned())?,
-            },
-            common,
-        ),
+        Verb::Retire {
+            documents,
+            reason,
+            by,
+        } => (Judgement::Retire { reason }, documents.references, by),
+        Verb::Revoke {
+            documents,
+            reason,
+            by,
+        } => (Judgement::Revoke { reason }, documents.references, by),
     };
-    let by = by_of(common.actor, common.ran_by)?;
+    let by = AttributionAsk::from(by);
     Ok(JudgeRun::Decide(
-        common
-            .references
+        documents
             .into_iter()
             .map(|reference| JudgeRequest {
                 judgement: judgement.clone(),
@@ -897,46 +746,6 @@ fn judge_run(verb: Verb) -> Result<JudgeRun, String> {
             })
             .collect(),
     ))
-}
-
-/// The request of a `new` command, or why the arguments are not one. Every value
-/// stays a text here: which becomes a list, a number or a truth value is decided by
-/// the book's declaration, in the use case.
-fn new_request(
-    book: &str,
-    title: Option<String>,
-    key: Option<String>,
-    entries: Vec<String>,
-    body: Option<String>,
-) -> Result<NewDocRequest, String> {
-    let book = BookName::new(book).map_err(|e| format!("book `{book}`: {e}"))?;
-    // The title is an entry like any other: the book's declaration says whether it
-    // is there and whether it must be.
-    let mut pairs: Vec<(String, EntryInput)> = title
-        .into_iter()
-        .map(|title| ("title".to_owned(), EntryInput::Text(title)))
-        .collect();
-    // `name+=text` is one item of a list, exactly as written; `name=text` an entry.
-    let mut items = Vec::new();
-    for entry in entries {
-        let (name, value) = entry
-            .split_once('=')
-            .ok_or_else(|| format!("`{entry}` is not `<entry>=<value>` or `<entry>+=<item>`"))?;
-        match name.strip_suffix('+') {
-            Some("") => return Err(format!("`{entry}` names no entry before `+=`")),
-            Some(name) => items.push((name.to_owned(), value.to_owned())),
-            None => pairs.push((name.to_owned(), EntryInput::Text(value.to_owned()))),
-        }
-    }
-    Ok(NewDocRequest {
-        row: 1,
-        book,
-        key,
-        name: None,
-        entries: pairs,
-        items,
-        body: body.unwrap_or_default(),
-    })
 }
 
 /// A `--book` argument as a book name, or why it is none: the one wording of the
@@ -1193,54 +1002,24 @@ fn failed_run(error: &dyn std::error::Error) -> ExitCode {
     ExitCode::from(Exit::Failed as u8)
 }
 
-/// The way the flags name to read the two ends of a change, or the end of a request
-/// that names none.
-fn change_ask(way: args::ChangeWay) -> Result<ChangeAsk, ExitCode> {
-    match way.flags.0.ask() {
-        Some(ask) => Ok(ask),
-        // The flags' group asks for one of them; clap refuses neither first.
-        None => {
-            let message = "name the change: --since or --before".to_owned();
-            eprintln!("error: {message}");
-            print(&output::usage(message));
-            Err(ExitCode::from(Exit::Request as u8))
-        }
-    }
-}
-
-/// `gate` on `project`: with a base the flags name, its two ends opened as they ask
-/// ([`open_change`]) and the gate on the change; without one, the gate on the work
-/// tree. The documents named are read from `within` first (a value that holds no
-/// reference, or a word that is none, is refused before any end is opened, as a
-/// request error). Once the answer is printed, with the warnings of each part that
-/// answered on stderr, the exit is [`gate_exit`]'s.
-async fn gate(
-    project: Project,
-    typed_root: Option<PathBuf>,
-    flags: args::ChangeFlags,
-    within: Vec<String>,
-) -> ExitCode {
+/// `gate` on `project`: with a base, its two ends opened as they ask ([`open_change`])
+/// and the gate on the change, with the documents it names as `ask` says; without one,
+/// the gate on the work tree. The documents named were read as the arguments were (a
+/// value that holds no reference, or a word that is none, is refused then, as a request
+/// error, before any end is opened). Once the answer is printed, with the warnings of
+/// each part that answered on stderr, the exit is [`gate_exit`]'s.
+async fn gate(project: Project, typed_root: Option<PathBuf>, ask: GateAsk) -> ExitCode {
     let root = next_root(typed_root.as_deref());
-    let flag = match Named::of_flag(&within) {
-        Ok(flag) => flag,
-        Err(fault) => {
-            let message = fault.to_string();
-            eprintln!("error: {message}");
-            print(&output::usage(message));
-            return ExitCode::from(Exit::Request as u8);
-        }
-    };
     let app = ShelfApp::new(project);
-    let report = match flags.ask() {
-        Some(ask) => {
-            let change = match open_change(typed_root.clone(), ask.clone()).await {
+    let report = match ask {
+        GateAsk::Tree => app.gate_tree().await,
+        GateAsk::Change { ends, named } => {
+            let change = match open_change(typed_root.clone(), ends.clone()).await {
                 Ok(change) => change,
                 Err(refused) => return refused,
             };
-            app.gate_change(&ShelfApp::new(change), ask, flag).await
+            app.gate_change(&ShelfApp::new(change), ends, named).await
         }
-        // clap refuses `--within` with no base, so there is no flag here.
-        None => app.gate_tree(flag).await,
     };
     let answer = output::gate(&report, root);
     let exit = print(&answer);
