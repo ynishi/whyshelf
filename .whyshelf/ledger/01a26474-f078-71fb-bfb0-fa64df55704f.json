@@ -1,0 +1,68 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::WithdrawRequest",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::nonempty::NonBlank",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::change_gate::NamedFrom",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796981665714,
+  "expires": null,
+  "frame": [
+    {
+      "address": "f1124181d6585485e31e0f62ecc71341a6ec0684",
+      "hash": "sha256:188fa45d32ba92f2f7fe83d60d4b738b0244ea56eeacc7c2023ef4819792080b",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "49"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a24b20-2321-7232-8a02-5c1d2e3f4a02"
+    }
+  ],
+  "id": "01a26474-f078-71fb-bfb0-fa64df55704f",
+  "kind": "decision",
+  "reason": "Blind review of #353 (an agent other than the author, from the issue and the branch): the code does what the issue asks, the books state what the code does after its findings were fixed, and the tests these records name pass in just rust-check",
+  "revision": "ff4b8240dae497d2cad8a200dfbb9f5daea86385",
+  "seen": "sha256:3006218be7aa699aaa98c50dc3c3e8a445df14a388a122c7c4a1d396918e422f",
+  "seen_address": "5580f598cebc0d1656ed45d5d2a9939aa628d95e",
+  "subject": "01a2644a-ae6d-77b4-946a-134842bdbd01",
+  "v": 1,
+  "verb": "approve"
+}

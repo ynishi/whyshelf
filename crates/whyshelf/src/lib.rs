@@ -1905,30 +1905,25 @@
 //!
 //! Judge:
 //!
-//!   whyshelf judge approve <REFERENCES>... [--again] [--reason <REASON>] [--actor
-//!       <ACTOR>] [--ran-by <NAME>] [--until <UNTIL>]
-//!   whyshelf judge approve --stale --reason <REASON> [--actor <ACTOR>] [--ran-by
-//!       <NAME>] [--until <UNTIL>]
-//!   whyshelf judge approve --pending [<REFERENCES>...] [--stale] --reason <REASON>
-//!       [--actor <ACTOR>] [--ran-by <NAME>] [--until <UNTIL>]
+//!   whyshelf judge approve [OPTIONS] [REFERENCES]...
 //!
 //!       The document is sound as it is now
 //!
 //!       [REFERENCES]...
-//!           The documents, as for every verb ([`Common::references`]); with --pending, the
-//!           pending documents to approve with the pending ones they stand on; none with
-//!           --stale alone
+//!           The documents, as for every verb: keys, identifiers or short identifiers; with
+//!           --pending, the pending documents to approve with the pending ones they stand
+//!           on. Not needed with --stale or --pending.
 //!       --stale
 //!           Approve again, in one run and upstream first by the links, every approval that
 //!           is expired or stale and would hold once approved; the rest are left out, each
-//!           with a warning on stderr (needs --reason, takes no document). Not with
-//!           --again.
+//!           with a warning on stderr. It takes no document without --pending. Needs
+//!           --reason. Not with --again.
 //!       --pending
 //!           Approve, in one run and upstream first by the links, every pending document
 //!           (never approved, or every approval withdrawn) that would hold once approved,
 //!           or only the documents named, each pending, and the pending documents they
 //!           stand on through `depends` links; the rest are left out, each with a warning
-//!           on stderr (needs --reason; may be given with --stale, as one run). Not with
+//!           on stderr (may be given with --stale, as one run). Needs --reason. Not with
 //!           --again.
 //!       --again
 //!           Approve even a document whose approval would only repeat the actor's own (same
@@ -1939,10 +1934,11 @@
 //!       --reason <REASON>
 //!           Why
 //!       --actor <ACTOR>
-//!           Who judges (default: `WHYSHELF_ACTOR`, else Git's `user.name`)
+//!           Who answers for what the command records (default: `WHYSHELF_ACTOR`, else
+//!           Git's `user.name`).
 //!       --ran-by <NAME>
 //!           Who ran the command, when not the one who answers for it (default:
-//!           `WHYSHELF_RAN_BY`, else no one)
+//!           `WHYSHELF_RAN_BY`, else no one).
 //!       --until <UNTIL>
 //!           When the approval lapses: an RFC 3339 time with an offset or `Z`
 //!           (`2026-11-11T00:00:00+09:00`, `2026-11-11T00:00:00Z`), or a date `YYYY-MM-DD`,
@@ -1959,10 +1955,11 @@
 //!       --reason <REASON>
 //!           Why
 //!       --actor <ACTOR>
-//!           Who judges (default: `WHYSHELF_ACTOR`, else Git's `user.name`)
+//!           Who answers for what the command records (default: `WHYSHELF_ACTOR`, else
+//!           Git's `user.name`).
 //!       --ran-by <NAME>
 //!           Who ran the command, when not the one who answers for it (default:
-//!           `WHYSHELF_RAN_BY`, else no one)
+//!           `WHYSHELF_RAN_BY`, else no one).
 //!
 //!   whyshelf judge deprecate [OPTIONS] <REFERENCES>...
 //!
@@ -1972,15 +1969,16 @@
 //!           The documents, in order: keys, identifiers or short identifiers. They are
 //!           judged one after another on one reading of the project, upstream first as
 //!           written, and written all together, or none when one is refused
+//!       --successor <SUCCESSOR>
+//!           A document that replaces it (checked against its `replaces` links)
 //!       --reason <REASON>
 //!           Why
 //!       --actor <ACTOR>
-//!           Who judges (default: `WHYSHELF_ACTOR`, else Git's `user.name`)
+//!           Who answers for what the command records (default: `WHYSHELF_ACTOR`, else
+//!           Git's `user.name`).
 //!       --ran-by <NAME>
 //!           Who ran the command, when not the one who answers for it (default:
-//!           `WHYSHELF_RAN_BY`, else no one)
-//!       --successor <SUCCESSOR>
-//!           A document that replaces it (checked against its `replaces` links)
+//!           `WHYSHELF_RAN_BY`, else no one).
 //!
 //!   whyshelf judge retire [OPTIONS] <REFERENCES>...
 //!
@@ -1993,14 +1991,15 @@
 //!       --reason <REASON>
 //!           Why
 //!       --actor <ACTOR>
-//!           Who judges (default: `WHYSHELF_ACTOR`, else Git's `user.name`)
+//!           Who answers for what the command records (default: `WHYSHELF_ACTOR`, else
+//!           Git's `user.name`).
 //!       --ran-by <NAME>
 //!           Who ran the command, when not the one who answers for it (default:
-//!           `WHYSHELF_RAN_BY`, else no one)
+//!           `WHYSHELF_RAN_BY`, else no one).
 //!
-//!   whyshelf judge revoke [OPTIONS] <REFERENCES>...
+//!   whyshelf judge revoke [OPTIONS] --reason <REASON> <REFERENCES>...
 //!
-//!       Withdraw the decision that stands about the document (needs --reason)
+//!       Withdraw the decision that stands about the document
 //!
 //!       <REFERENCES>...
 //!           The documents, in order: keys, identifiers or short identifiers. They are
@@ -2009,10 +2008,11 @@
 //!       --reason <REASON>
 //!           Why
 //!       --actor <ACTOR>
-//!           Who judges (default: `WHYSHELF_ACTOR`, else Git's `user.name`)
+//!           Who answers for what the command records (default: `WHYSHELF_ACTOR`, else
+//!           Git's `user.name`).
 //!       --ran-by <NAME>
 //!           Who ran the command, when not the one who answers for it (default:
-//!           `WHYSHELF_RAN_BY`, else no one)
+//!           `WHYSHELF_RAN_BY`, else no one).
 //!
 //!   whyshelf judge same [OPTIONS] --reason <REASON> [REFERENCES]...
 //!
@@ -2032,10 +2032,11 @@
 //!       --reason <REASON>
 //!           Why the meaning is kept
 //!       --actor <ACTOR>
-//!           Who declares it (default: `WHYSHELF_ACTOR`, else Git's `user.name`)
+//!           Who answers for what the command records (default: `WHYSHELF_ACTOR`, else
+//!           Git's `user.name`).
 //!       --ran-by <NAME>
 //!           Who ran the command, when not the one who answers for it (default:
-//!           `WHYSHELF_RAN_BY`, else no one)
+//!           `WHYSHELF_RAN_BY`, else no one).
 //!
 //!   whyshelf judge moved [OPTIONS] --reason <REASON> <OLD> <NEW>
 //!
@@ -2064,10 +2065,11 @@
 //!       --reason <REASON>
 //!           Why it is the same thing
 //!       --actor <ACTOR>
-//!           Who declares it (default: `WHYSHELF_ACTOR`, else Git's `user.name`)
+//!           Who answers for what the command records (default: `WHYSHELF_ACTOR`, else
+//!           Git's `user.name`).
 //!       --ran-by <NAME>
 //!           Who ran the command, when not the one who answers for it (default:
-//!           `WHYSHELF_RAN_BY`, else no one)
+//!           `WHYSHELF_RAN_BY`, else no one).
 //!
 //!   whyshelf judge exempt [OPTIONS] --from <BOOK.LINK> --reason <REASON>
 //!       <REFERENCES|--artifact <NAME>>
@@ -2091,10 +2093,11 @@
 //!       --reason <REASON>
 //!           Why the document is meant to stay unreached
 //!       --actor <ACTOR>
-//!           Who declares it (default: `WHYSHELF_ACTOR`, else Git's `user.name`)
+//!           Who answers for what the command records (default: `WHYSHELF_ACTOR`, else
+//!           Git's `user.name`).
 //!       --ran-by <NAME>
 //!           Who ran the command, when not the one who answers for it (default:
-//!           `WHYSHELF_RAN_BY`, else no one)
+//!           `WHYSHELF_RAN_BY`, else no one).
 //!
 //!   whyshelf judge withdraw [OPTIONS] --reason <REASON> <RECORD_ID|--surplus>
 //!
@@ -2115,10 +2118,11 @@
 //!       --reason <REASON>
 //!           Why
 //!       --actor <ACTOR>
-//!           Who withdraws them (default: `WHYSHELF_ACTOR`, else Git's `user.name`)
+//!           Who answers for what the command records (default: `WHYSHELF_ACTOR`, else
+//!           Git's `user.name`).
 //!       --ran-by <NAME>
 //!           Who ran the command, when not the one who answers for it (default:
-//!           `WHYSHELF_RAN_BY`, else no one)
+//!           `WHYSHELF_RAN_BY`, else no one).
 //!
 //!   whyshelf judge reinterpret [OPTIONS] [REFERENCES]...
 //!
@@ -2136,10 +2140,11 @@
 //!           The documents whose approvals' pins to raise; every approval that stands when
 //!           none is named
 //!       --actor <ACTOR>
-//!           Who declares it (default: `WHYSHELF_ACTOR`, else Git's `user.name`)
+//!           Who answers for what the command records (default: `WHYSHELF_ACTOR`, else
+//!           Git's `user.name`).
 //!       --ran-by <NAME>
 //!           Who ran the command, when not the one who answers for it (default:
-//!           `WHYSHELF_RAN_BY`, else no one)
+//!           `WHYSHELF_RAN_BY`, else no one).
 //!       --dry-run
 //!           Make the records and write none: the answer shows the records a run that
 //!           writes would write (their ids and time are this run's), and the pins left
@@ -2258,7 +2263,7 @@
 //!   [`ShelfApp::judge`](app::shelf::ShelfApp::judge) and `judge_all` return a
 //!   [`JudgedAll`](app::shelf::JudgedAll), the records written and those left out.
 //! - `judge approve --stale` takes no reference (one given beside it is a request
-//!   error, exit 2) and needs `--reason`. It approves again, in one such run, every
+//!   error, exit 2). It approves again, in one such run, every
 //!   approval whose standing is `expired` or `stale` and that would hold once
 //!   approved, each after every one of them it stands on (the rule is on
 //!   [`upstream_first`](domain::shelf::order::upstream_first)); no order of books is
@@ -2302,7 +2307,7 @@
 //!   each of `left_out` as above, both with `"rule": "stale"`, and `judged` empty,
 //!   with exit 0, when nothing can be approved. Otherwise the exits are those of
 //!   `judge`.
-//! - `judge approve --pending` needs `--reason`, and approves in the same way, in one
+//! - `judge approve --pending` approves in the same way, in one
 //!   run upstream first, every pending document: a valid document no decision stands
 //!   about, never approved or with every decision about it withdrawn (`status` says
 //!   `"declared": "pending"` of it). An invalid one (its `presence` there has

@@ -3,7 +3,7 @@
 //! written whole or not at all.
 
 use crate::domain::canon::Canon;
-use crate::domain::nonempty::NonBlank;
+use crate::domain::nonempty::{NonBlank, NonEmptySet};
 use crate::domain::shelf::freshness::{Cause, Freshness, Standing};
 use crate::domain::shelf::ledger::{MovedRefusal, Record};
 use crate::domain::shelf::lookup::Reference;
@@ -361,7 +361,7 @@ fn withdrawing_a_move_reads_the_pin_as_written_again() {
     let declared = block_on(app.moved(vec![moved("tests/a.rs", "tests/b.rs")])).unwrap();
     assert!(standing(&app, "SP-2").is_fresh_met());
     block_on(app.withdraw(WithdrawRequest {
-        records: vec![declared[0].id()],
+        records: NonEmptySet::new(declared[0].id(), []),
         reason: NonBlank::new("it was a copy after all").unwrap(),
         by: Default::default(),
     }))

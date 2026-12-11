@@ -27,6 +27,7 @@ use crate::books::args::GROUPS;
 
 #[cfg(test)]
 mod command_lists;
+pub(crate) mod decided;
 pub(crate) mod relations;
 
 /// whyshelf: documents a project declares, linked to one another and to the files they stand on.
@@ -128,9 +129,29 @@ where
 }
 
 /// The matches `command` made read into a [`Cli`]; an error, which clap makes with
-/// no command to format it by, is formatted by `command`.
+/// no command to format it by, is formatted by the command the matches reached (a
+/// refusal of what a command's arguments ask shows that command's usage, as clap's
+/// own refusals do), or by `command` when they reached none.
 fn read(command: &mut Command, matches: &ArgMatches) -> Result<Cli, clap::Error> {
-    Cli::from_arg_matches(matches).map_err(|error| error.format(command))
+    Cli::from_arg_matches(matches).map_err(|error| error.format(&mut reached(command, matches)))
+}
+
+/// The deepest command of `command` that `matches` name, as the parse that made them
+/// built it (so its usage names the whole path), or `command` itself. A copy: it only
+/// formats an error.
+fn reached(command: &Command, matches: &ArgMatches) -> Command {
+    let mut reached = command;
+    let mut at = matches;
+    while let Some((name, sub)) = at.subcommand() {
+        match reached.find_subcommand(name) {
+            Some(next) => {
+                reached = next;
+                at = sub;
+            }
+            None => break,
+        }
+    }
+    reached.clone()
 }
 
 #[cfg(test)]
@@ -258,6 +279,14 @@ mod tests {
         let text = error.render().to_string();
         assert!(text.contains("Usage:"), "{text}");
         assert!(text.contains("whyshelf"), "{text}");
+        // A refusal of what a command's arguments ask shows that command's usage.
+        let error = parse([
+            "whyshelf", "judge", "approve", "--stale", "N-1", "--reason", "x",
+        ])
+        .map(|_| ())
+        .unwrap_err();
+        let text = error.render().to_string();
+        assert!(text.contains("Usage: whyshelf judge approve "), "{text}");
     }
 
     #[test]

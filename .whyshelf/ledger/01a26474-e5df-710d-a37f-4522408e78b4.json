@@ -1,0 +1,115 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:7926315590633912b48331aa35d9c605df85aeea37bf1c90e3c0272c8c087c35",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/args/command_lists.rs::a_command_with_verbs_is_listed_by_its_verbs",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:664005eb6885a662c7351e8e5fc8eb0531b7689a88c25f99ab4afcf49265ea1e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/args/command_lists.rs::the_lists_of_commands_in_the_docs_are_generated_from_the_definition",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ff1bcc8d40f02fa1eb03be2e3e3a6b48d27d1b094a99a985459082bac2cd2004",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/args/relations/tests.rs::a_relation_is_enforced_by_the_parser_wherever_its_type_is_mounted",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b9ead90cddbe310724bae5a3d4479dc560328ee9537e3eb3f71dbc1108e48944",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/args/relations/tests.rs::the_definition_passes_clap_s_own_checks",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2d5b7f4d06bf3280c9848a30b7c0a67224dee95985ae5fff472072e1b522a17d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/args/relations/tests.rs::the_exactly_one_of_two_groups_refuse_both_and_neither",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a757b044bdeab4ab49ef850626cf4238273aaba2922151b9bd37b18785cc3eff",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/args/relations/tests.rs::the_help_of_an_argument_ends_with_each_of_its_relations",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "8bbdf9640f33b5cfb17d27fcb45d4dbee02f0bfb",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:4d6e6a246b153185d9486847e785b28f62de84c139496bac36a182a2fa8461eb",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/args/relations.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796981665714,
+  "expires": null,
+  "frame": [
+    {
+      "address": "a82e00eb800fb8f250cffb16a340e9aa4a5d4cf3",
+      "hash": "sha256:990c58097ae2662d87228964588408d3ca643b9c28c40b36d663197aa4596674",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "157"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26393-7b5a-704d-9702-396d447abc14"
+    }
+  ],
+  "id": "01a26474-e5df-710d-a37f-4522408e78b4",
+  "kind": "decision",
+  "reason": "Blind review of #353 (an agent other than the author, from the issue and the branch): the code does what the issue asks, the books state what the code does after its findings were fixed, and the tests these records name pass in just rust-check",
+  "revision": "ff4b8240dae497d2cad8a200dfbb9f5daea86385",
+  "seen": "sha256:5caad6f9afce8d9b8480c5e0b21eaaeafcd2f3ad7725771d5de93c1e371b0678",
+  "seen_address": "61eb02ce7c04e523f586f127d87e903f6a26b42a",
+  "subject": "01a26393-7b5a-704d-9702-396ecbb170d5",
+  "v": 1,
+  "verb": "approve"
+}

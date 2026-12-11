@@ -318,6 +318,16 @@ impl fmt::Display for NonBlank {
     }
 }
 
+/// How the command line reads a reason: the text as given, refused as
+/// [`NonBlank::new`] refuses it.
+impl std::str::FromStr for NonBlank {
+    type Err = ValueError;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        Self::new(text)
+    }
+}
+
 /// A set of texts is looked up by a `&str`: the order is the text's own.
 impl std::borrow::Borrow<str> for NonBlank {
     fn borrow(&self) -> &str {

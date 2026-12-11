@@ -1,0 +1,129 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:91fb4f09b358a8a503264f2763c8b717a2d1bc1af1302e6106478dadb0fcf324",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/reinterpret.rs::a_declaration_whose_record_of_hashes_is_lost_is_warned_by_check_until_a_new_pair_settles_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:94303c49ced2b870bd430eb4726d8ef9f9eca50cf69fde2c5947efb7681cc8ca",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/reinterpret.rs::a_pin_fresh_under_version_1_by_a_declaration_of_the_same_meaning_is_raised_through_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ad402538c86d2478a4c62b5c346cfcb00b3c5fb62354fa05c41c39382feea3a9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/reinterpret.rs::a_record_of_hashes_whose_declaration_is_lost_is_unused_until_a_new_pair_applies",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f4b48e8d75abd7339d672a2aa80999ee039e12d9cabfc479dca768b4aa9fe062",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/reinterpret.rs::a_shelf_approved_under_version_1_is_raised_after_a_dry_run_that_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:40c33a0c56d623afc1ba3e8930dbbf8c418b93751d067492242f12e809965f4d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/reinterpret.rs::a_test_edited_since_the_approval_stays_stale_and_one_whose_helper_alone_changed_is_raised",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f47eed880a83b49eb06ed7afc13be81796821d248b7006f4189bd5f8a2010678",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/reinterpret.rs::once_raised_an_edit_of_the_test_is_a_change_of_the_artifact",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:89b31426bef061a22db2faca688051384c5194d0d0483607e59cba3666682137",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/tests/reinterpret.rs::two_branches_that_raised_one_pin_are_merged_and_the_later_raise_applies",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796981665714,
+  "expires": null,
+  "frame": [
+    {
+      "address": "beae6e8019d7cc0335507d563ac5504b69ced213",
+      "hash": "sha256:974d4b6d2634265b47bfc19ddbed41d3598a62f42c3e1d16d28582d5f660d057",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "117"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a221c7-6b1b-7014-bd12-a2c1a4f7093b"
+    },
+    {
+      "address": "336497dd2c51cabcf7e00ee84ddf0a1dc0787b25",
+      "hash": "sha256:ff750d048bac4da98a510afca15d3b10881f8b877747c496ac98e66cace3f090",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "141"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c99-aa5c-7775-bf9d-35aa3db51b11"
+    }
+  ],
+  "id": "01a26474-d0a8-7424-9ddd-c97aad5da146",
+  "kind": "decision",
+  "reason": "Blind review of #353 (an agent other than the author, from the issue and the branch): the code does what the issue asks, the books state what the code does after its findings were fixed, and the tests these records name pass in just rust-check",
+  "revision": "ff4b8240dae497d2cad8a200dfbb9f5daea86385",
+  "seen": "sha256:2cee9ff7afe6a0e8079b20e447f7c75c022b445e38270864f659253d1f0d8ca3",
+  "seen_address": "0fbe19bc489e445a12b74e719f211126738eeefc",
+  "subject": "01a24c9b-11f4-75c6-a50f-b5b9d15eed87",
+  "v": 1,
+  "verb": "approve"
+}

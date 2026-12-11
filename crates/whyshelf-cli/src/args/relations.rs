@@ -9,7 +9,7 @@
 //! | an argument or a group is required | `required` or a required `ArgGroup` | clap's usage and refusal; no clause |
 //! | exactly one of two is given | a required `ArgGroup` of the two | the usage `<A\|B>` and clap's refusal; no clause |
 //! | an argument conflicts with another | `conflicts_with` (`conflicts_with_all`) | clap's refusal, and `with_conflicts`, which appends "Not with …" to both arguments |
-//! | an argument needs another, or is needed unless others are given (except `judge approve`, until #353) | a row of `relations!`, in the `Related` impl of the `Args` type that holds it | `WithRelations`: `apply` sets `requires` / `required_unless_present_any` and appends the clause |
+//! | an argument needs another, or is needed unless others are given | a row of `relations!`, in the `Related` impl of the `Args` type that holds it | `WithRelations`: `apply` sets `requires` / `required_unless_present_any` and appends the clause |
 //!
 //! A relation names no command: it names the arguments of the type that holds it, by
 //! their fields, and a group of that type by its id. The group's members are written

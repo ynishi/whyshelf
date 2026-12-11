@@ -120,7 +120,7 @@ How a verification names its tests, and how a shelf that names test files whole 
 | `judge deny` | The document is refused as it is now |
 | `judge deprecate` | The document is to be replaced |
 | `judge retire` | The document is no longer kept |
-| `judge revoke` | Withdraw the decision that stands about the document (needs --reason) |
+| `judge revoke` | Withdraw the decision that stands about the document |
 | `judge same` | Declare that an edit keeps the meaning of what it changed |
 | `judge moved` | Declare that an artifact moved from one name to another |
 | `judge exempt` | Declare that documents or artifacts need not be reached by one covering link |

@@ -8,10 +8,11 @@
 
 use std::fmt::Debug;
 
+use crate::domain::nonempty::NonEmptyVec;
 use crate::domain::shelf::build::{DirAbsent, DocReading};
 use crate::domain::shelf::change_gate::{
-    CommitDeclaration, CommitName, Declarations, FlagRefs, Named, NamedAnswer, NamedFault, Outcome,
-    Part, PartVerdict, SkipWhy,
+    CommitDeclaration, CommitName, Declarations, Named, NamedAnswer, NamedFault, NamedFrom,
+    Outcome, Part, PartVerdict, SkipWhy,
 };
 use crate::domain::shelf::lookup::Reference;
 
@@ -32,8 +33,8 @@ fn owned(values: &[&str]) -> Vec<String> {
 }
 
 /// The references a caller gives, as the one maker of them reads them.
-fn flag(texts: &[&str]) -> Option<FlagRefs> {
-    Named::of_flag(&owned(texts)).unwrap()
+fn flag(texts: &[&str]) -> NamedFrom {
+    NamedFrom::Flag(Named::of_flag(&NonEmptyVec::from_vec(owned(texts)).unwrap()).unwrap())
 }
 
 /// The commits `(name, values)` of a change, as an adapter reads them.
@@ -91,8 +92,8 @@ fn edit_of_fr1() -> ShelfApp<FakeShelf> {
 }
 
 /// The gate on the change the fake reads, its work tree the same fake.
-fn gate(app: &ShelfApp<FakeShelf>, flag: Option<FlagRefs>) -> GateReport {
-    block_on(app.gate_change(app, git(), flag))
+fn gate(app: &ShelfApp<FakeShelf>, named: NamedFrom) -> GateReport {
+    block_on(app.gate_change(app, git(), named))
 }
 
 fn approve(text: &str) -> JudgeRequest {
@@ -149,7 +150,7 @@ fn the_part_form_fails_when_a_file_is_not_in_the_form() {
         readings: vec![fr(1, "slow", &[])],
         ..FakeBefore::default()
     });
-    let report = gate(&ShelfApp::new(ports), None);
+    let report = gate(&ShelfApp::new(ports), NamedFrom::Trailers);
     assert!(!answered(report.form()).all_in_form());
     assert_eq!(report.verdict(Part::Form), PartVerdict::Fails);
 }
@@ -159,7 +160,7 @@ fn the_part_approvals_fails_when_an_approval_no_longer_holds() {
     let mut app = change(vec![fr(1, "slow", &[])], vec![fr(1, "slow", &[])]);
     block_on(app.judge_all(vec![approve("FR-1")])).unwrap();
     app.ports().edit(fr(1, "slower", &[]), 1);
-    let report = gate(&app, None);
+    let report = gate(&app, NamedFrom::Trailers);
     assert!(!answered(report.approvals()).gate().passes());
     assert_eq!(report.verdict(Part::Approvals), PartVerdict::Fails);
 }
@@ -175,7 +176,7 @@ fn the_part_ledger_fails_when_a_record_before_is_gone_after() {
         ..FakeBefore::default()
     });
     app.ports().records.lock().unwrap().clear();
-    let report = gate(&app, None);
+    let report = gate(&app, NamedFrom::Trailers);
     assert!(!answered(report.ledger()).kept.passes());
     assert_eq!(report.verdict(Part::Ledger), PartVerdict::Fails);
 }
@@ -197,7 +198,7 @@ fn the_part_within_fails_alone_and_the_outcome_folds_it() {
 fn a_word_the_commits_declare_that_is_no_reference_is_a_fault_of_the_change() {
     let app = edit_of_sp2();
     app.ports().declare(declared(&[("c1", &["FR-1 a:"])]));
-    let report = gate(&app, None);
+    let report = gate(&app, NamedFrom::Trailers);
     assert_eq!(
         report.named(),
         &NamedAnswer::Fault(NamedFault::NotAReference {
@@ -218,7 +219,7 @@ fn a_reference_the_commits_declare_that_names_nothing_is_a_fault_with_its_commit
     let app = edit_of_sp2();
     app.ports()
         .declare(declared(&[("c1", &["FR-1"]), ("c2", &["FR-99"])]));
-    let report = gate(&app, None);
+    let report = gate(&app, NamedFrom::Trailers);
     let PartError::OfChange(ChangeFault::NamesNothing { declared, error }) =
         error_of(report.within())
     else {
@@ -240,7 +241,7 @@ fn a_reference_the_commits_declare_that_names_nothing_is_a_fault_with_its_commit
 fn a_key_the_commits_declare_that_no_book_reads_is_a_fault_with_its_commit() {
     let app = edit_of_sp2();
     app.ports().declare(declared(&[("c1", &["XX-1"])]));
-    let report = gate(&app, None);
+    let report = gate(&app, NamedFrom::Trailers);
     let PartError::OfChange(ChangeFault::NamesNothing { declared, error }) =
         error_of(report.within())
     else {
@@ -268,7 +269,7 @@ fn a_key_the_commits_declare_that_no_book_reads_is_a_fault_with_its_commit() {
 fn a_book_the_commits_declare_that_is_not_declared_is_a_fault_with_its_commit() {
     let app = edit_of_sp2();
     app.ports().declare(declared(&[("c1", &["nobook:X-1"])]));
-    let report = gate(&app, None);
+    let report = gate(&app, NamedFrom::Trailers);
     let PartError::OfChange(ChangeFault::NamesNothing { declared, error }) =
         error_of(report.within())
     else {
@@ -315,7 +316,7 @@ fn a_reference_the_caller_gives_that_names_nothing_is_the_runs_error() {
 fn declarations_that_cannot_be_read_leave_what_is_named_unread_and_within_failed() {
     let app = edit_of_sp2();
     app.ports().fail_declarations("no history to read");
-    let report = gate(&app, None);
+    let report = gate(&app, NamedFrom::Trailers);
     assert_eq!(report.named(), &NamedAnswer::Unread);
     assert!(matches!(
         error_of(report.within()),
@@ -351,7 +352,7 @@ fn the_flag_is_read_and_the_declarations_are_not() {
 fn the_gate_with_no_base_asks_neither_the_ledger_nor_the_documents_named() {
     let app = edit_of_sp2();
     app.ports().fail_declarations("asked");
-    let report = block_on(app.gate_tree(None));
+    let report = block_on(app.gate_tree());
     assert_eq!(report.named(), &NamedAnswer::Named(Named::None));
     assert_eq!(report.change(), None);
     assert!(matches!(
@@ -382,7 +383,7 @@ fn what_is_named_and_the_part_within_are_tied_and_the_base_is_there_for_each() {
     };
     // Nothing named: within is not asked.
     let app = edit_of_sp2();
-    let report = gate(&app, None);
+    let report = gate(&app, NamedFrom::Trailers);
     ends(&report);
     assert_eq!(report.named(), &NamedAnswer::Named(Named::None));
     assert!(matches!(
@@ -391,7 +392,7 @@ fn what_is_named_and_the_part_within_are_tied_and_the_base_is_there_for_each() {
     ));
     // Declared: within is asked about it.
     app.ports().declare(declared(&[("c1", &["FR-1"])]));
-    let report = gate(&app, None);
+    let report = gate(&app, NamedFrom::Trailers);
     ends(&report);
     assert!(matches!(
         report.named(),
@@ -404,7 +405,7 @@ fn what_is_named_and_the_part_within_are_tied_and_the_base_is_there_for_each() {
     assert!(answered(report.within()).within.is_some());
     // A fault of what is named: within is that fault.
     app.ports().declare(declared(&[("c1", &["a:"])]));
-    let report = gate(&app, None);
+    let report = gate(&app, NamedFrom::Trailers);
     ends(&report);
     assert!(matches!(report.named(), NamedAnswer::Fault(_)));
     assert!(matches!(
@@ -413,7 +414,7 @@ fn what_is_named_and_the_part_within_are_tied_and_the_base_is_there_for_each() {
     ));
     // Unread: within is the port's error.
     app.ports().fail_declarations("unreadable");
-    let report = gate(&app, None);
+    let report = gate(&app, NamedFrom::Trailers);
     ends(&report);
     assert_eq!(report.named(), &NamedAnswer::Unread);
     assert!(matches!(error_of(report.within()), PartError::Run(_)));
@@ -422,8 +423,8 @@ fn what_is_named_and_the_part_within_are_tied_and_the_base_is_there_for_each() {
 #[test]
 fn both_entries_answer_the_parts_of_the_work_tree_alike() {
     let app = edit_of_sp2();
-    let tree = block_on(app.gate_tree(None));
-    let changed = gate(&app, None);
+    let tree = block_on(app.gate_tree());
+    let changed = gate(&app, NamedFrom::Trailers);
     assert_eq!(answered(tree.check()), answered(changed.check()));
     assert_eq!(answered(tree.form()), answered(changed.form()));
     assert_eq!(answered(tree.approvals()), answered(changed.approvals()));
@@ -453,7 +454,7 @@ fn the_exit_is_the_outcome_and_nothing_else() {
     let unread = {
         let app = edit_of_sp2();
         app.ports().fail_declarations("unreadable");
-        gate(&app, None)
+        gate(&app, NamedFrom::Trailers)
     };
     for report in [passes, fails, unread] {
         let expected = match report.outcome() {

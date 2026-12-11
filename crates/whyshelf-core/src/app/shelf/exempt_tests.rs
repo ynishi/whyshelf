@@ -296,7 +296,7 @@ fn an_exemption_is_withdrawn_by_its_record_id() {
     let done = block_on(app.exempt(vec![exempt("FR-2"), exempt("FR-4")])).unwrap();
     let ids: Vec<JudgementId> = done.iter().map(|d| d.record.id()).collect();
     block_on(app.withdraw(WithdrawRequest {
-        records: ids,
+        records: NonEmptySet::from_set(ids.into_iter().collect()).unwrap(),
         reason: NonBlank::new("to be grounded").unwrap(),
         by: Default::default(),
     }))

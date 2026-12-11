@@ -1,0 +1,144 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:ee881e5e62d2165f225a1c587076469fc335f12f6ad705ac6a695dba162ec559",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/exit_tests.rs::each_class_of_error_has_its_exit_status",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:505822a31875c5a64629a4becd365782c8c4064bb7627373e223f03364848adb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/exit_tests.rs::the_error_json_names_the_class_and_keeps_the_messages",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3c64a5d7184b36b26d5fe3023b69c7301c7155fc5a6e1631a4b807f07be0aaf9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/exit_tests.rs::the_error_json_of_an_ambiguous_reference_lists_the_candidates",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:653098e4d4e3a30029455b0b387c7b2215dab367da52ecf19058e58f6c92034e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/same_meaning_tests.rs::the_schema_of_judge_same_and_judge_withdraw_has_their_fields",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "058f6404d6b9abdb46fd55e6c177ee0625cea4a5",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:739043f149fe032c852895b311d3d6df6a522cb2fe3bc87d58096487a2beeab9",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/output.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796981665714,
+  "expires": null,
+  "frame": [
+    {
+      "address": "1acd41bca65aa6795001500108aa75e78a7668a2",
+      "hash": "sha256:02b7004211900b0b2c7de8806af0e81a0002b109b1cd7ad310a46740a4f06af5",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "30"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-d626-73e6-9e17-45d0aef14328"
+    },
+    {
+      "address": "fdf34019145c6f05813fe4578588f991602554ab",
+      "hash": "sha256:d3def1ac1e246b1dfee87e19f31afb92eaba33cffc1b6f3cb5efd1ccc45cd349",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "31"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-d99a-72ad-86a3-e75931d0b50a"
+    },
+    {
+      "address": "8dcf1fbbb9d77becbfa906fe0364d1866323f905",
+      "hash": "sha256:aff5256241a088f858d579a3f459c6644719720634507669c8abfbdc05c2eb04",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "32"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-dcde-76e2-a624-77aadb435255"
+    },
+    {
+      "address": "3705976d0a42dd1dba9f77cb7bc7770ff8c51444",
+      "hash": "sha256:d88e6d1814d7b2e75efb71d01733b22aac530d81f83bcfbefeb17b635890398a",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "33"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-dfd2-7125-a8b3-7f3af22d2fce"
+    }
+  ],
+  "id": "01a26474-6777-7750-a5dc-2be5d34b7aa6",
+  "kind": "decision",
+  "reason": "Blind review of #353 (an agent other than the author, from the issue and the branch): the code does what the issue asks, the books state what the code does after its findings were fixed, and the tests these records name pass in just rust-check",
+  "revision": "ff4b8240dae497d2cad8a200dfbb9f5daea86385",
+  "seen": "sha256:c3c6a1fe7298e512e2c3c9f06d0c7a785e7fc0bb7d1d19f98aa95a3812adb33c",
+  "seen_address": "e8b89ec1b2c54e2fd615aa6f1e353afb7097e8b2",
+  "subject": "01a1c4ba-1a9f-7201-9b7f-62a0f1be9e14",
+  "v": 1,
+  "verb": "approve"
+}

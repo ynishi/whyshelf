@@ -10,7 +10,7 @@
 
 use crate::domain::canon::Canon;
 use crate::domain::location::RelPath;
-use crate::domain::nonempty::NonBlank;
+use crate::domain::nonempty::{NonBlank, NonEmptySet};
 use crate::domain::shelf::artifact::{NamePrefix, PrefixMove};
 use crate::domain::shelf::build::DocReading;
 use crate::domain::shelf::ledger::Record;
@@ -214,7 +214,7 @@ fn cases() -> Vec<Case> {
             run: |app| {
                 let first = app.ports().records()[0].id();
                 block_on(app.withdraw(WithdrawRequest {
-                    records: vec![first],
+                    records: NonEmptySet::new(first, []),
                     reason: NonBlank::new("not the same after all").unwrap(),
                     by: Default::default(),
                 }))

@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796981665714,
+  "expires": null,
+  "frame": [],
+  "id": "01a26474-eb2e-745b-aec2-b783d7695753",
+  "kind": "decision",
+  "reason": "Blind review of #353 (an agent other than the author, from the issue and the branch): the code does what the issue asks, the books state what the code does after its findings were fixed, and the tests these records name pass in just rust-check",
+  "revision": "ff4b8240dae497d2cad8a200dfbb9f5daea86385",
+  "seen": "sha256:fdb7918b5868c49a4525631d8b552d53a5c5f6ae0624103c10b2c6b0abdf9ef5",
+  "seen_address": "442ae2faa6bfb5619f3087a836d59a8b5d4b4e2f",
+  "subject": "01a2644a-ae6d-77b4-946a-1347ee89951b",
+  "v": 1,
+  "verb": "approve"
+}
