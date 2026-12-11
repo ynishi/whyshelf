@@ -1,0 +1,66 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "f19f2139243a68ead3f85b4adb3d8e753f7d47aa",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d0a89a97038c6938328dce5361d3b3cf82811b0bce16bfa161a8e91addd118e4",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/tests/verification_spread.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796955690289,
+  "expires": null,
+  "frame": [
+    {
+      "address": "5af4eb3fb3c29fa95558bfbd18a3901efbd595e9",
+      "hash": "sha256:0d0218bacb4f705a63e1b5e4ce6111336ec35f58f77cb4b3a58aea71b73a6395",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "56"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c877-8fbd-7353-9e60-cfe043fb39a9"
+    },
+    {
+      "address": "5c935fe5c5de96372822c122cc31fb08c6effeb3",
+      "hash": "sha256:644c71ba73c107e200595812ff33b14fe26e384900d38f2dcf403ea40e722fc3",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "112"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2102b-3567-73b5-a69f-5a6bc7544b7c"
+    }
+  ],
+  "id": "01a262e8-2794-7681-ae15-18be9841136b",
+  "kind": "decision",
+  "reason": "Reviewed for #352: DEC-129, DEC-149, DEC-151 and V-104 were edited to name the crate whyshelf-test-support and its variable BLESS where they spelled the variable and the comparison of each test, and still say what the code does; the other verifications went stale because the files they pin changed only where the root of the repository, the read of a file or the comparison now come from that crate (the 13 roots, the imports, SOURCES of approval_reads, the three tests that bless), and their claims are unchanged; just rust-check passed",
+  "revision": "9442f1c789c7b89e77073daf48ccec02b202f0ee",
+  "seen": "sha256:eaeeb953b91bf60e27d7ed1a5190ef9e9b25faab993d998d4898aea1fba974af",
+  "seen_address": "37ffcb9ad86efbdf3177447853fb9572fa315015",
+  "subject": "01a1c877-9138-726f-9e0d-817c5f8f866f",
+  "v": 1,
+  "verb": "approve"
+}

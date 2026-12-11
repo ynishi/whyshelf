@@ -30,3 +30,4 @@ jsonschema.workspace = true
 proc-macro2.workspace = true
 serde_norway.workspace = true
 toml.workspace = true
+whyshelf-test-support.workspace = true

@@ -198,6 +198,7 @@ How several people or branches add documents to one shelf at once is the manual'
 | `whyshelf-core` | Core (SDK): `domain` (pure rules and types), `app` (use cases and their ports). No I/O crate. | — |
 | `whyshelf-infra` | Adapters of the ports: file system, Git, clock, TOML / YAML front matter / JSON, and the spaces. | `-core` |
 | `whyshelf-cli` | The `whyshelf` command. | `-core`, `-infra` |
+| `whyshelf-test-support` | Tests only, not published: the root of the repository, reading and writing its files, and (`bless`) the one comparison of a generated file with its file, written when asked. | — |
 
 The layer rules inside the core are in `arch-lint.toml` and run with `cargo test`.
 The rule between crates is the `[dependencies]` table: the core never depends on an I/O crate.

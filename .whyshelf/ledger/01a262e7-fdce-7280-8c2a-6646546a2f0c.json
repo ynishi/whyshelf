@@ -1,0 +1,82 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:8b427ea0f2f843c72158a381968341af2c2a0624c63c01373749505876919a59",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/merge_tests.rs::of_two_decisions_at_one_time_the_larger_id_stands",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:61885d76b219a4b62833f11a9c2a20778cbe495587abe2d5989b3279a3e4b883",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/merge_tests.rs::the_same_record_written_on_both_branches_is_one_record_not_a_conflict",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4b588495fa8ec10d97849eddbb28838b509d7b0920e5c9b396e8a9fd99ae1196",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/merge_tests.rs::two_branches_that_judged_separately_merge_with_every_record_and_no_problem",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "5b8cc62bc2e9f7d383f21ec5e946bc5c6534c30f",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:05f400689815a0ed19a000b0345f2287febc375436c2eb7df57c7037256af161",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/ledger.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796955690289,
+  "expires": null,
+  "frame": [
+    {
+      "address": "d54646f84ad3b81447811e080416ed50825d1244",
+      "hash": "sha256:af75688e34d9563bd88ff33f51ab2cc64fd9dd34cc0fed66b79f411b1d29c9dd",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "1"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c332-3ad8-7753-b9e1-a7cd0b06ed77"
+    }
+  ],
+  "id": "01a262e7-fdce-7280-8c2a-6646546a2f0c",
+  "kind": "decision",
+  "reason": "Reviewed for #352: DEC-129, DEC-149, DEC-151 and V-104 were edited to name the crate whyshelf-test-support and its variable BLESS where they spelled the variable and the comparison of each test, and still say what the code does; the other verifications went stale because the files they pin changed only where the root of the repository, the read of a file or the comparison now come from that crate (the 13 roots, the imports, SOURCES of approval_reads, the three tests that bless), and their claims are unchanged; just rust-check passed",
+  "revision": "9442f1c789c7b89e77073daf48ccec02b202f0ee",
+  "seen": "sha256:ab008e8850607393c0ffcfca446c479e88ade7c077c62a5eb3e4a93dcc918add",
+  "seen_address": "5290a398d6d9760d3ea952cdbf60484ec2da64d8",
+  "subject": "01a1c332-3e2b-7840-9c1e-c6aebdf917a0",
+  "v": 1,
+  "verb": "approve"
+}

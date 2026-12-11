@@ -18,8 +18,9 @@
     documentation outranks stale issue text.
   - the JSON Schema of the declaration, of a record of the ledger and of a book's
     front matter: made by `whyshelf schema` from the rules the files are read
-    with, and copied to `schemas/` by a test (`crates/whyshelf-cli/tests/file_shapes.rs`;
-    `WHYSHELF_BLESS_DOC_LISTS=1` writes them again). Do not edit those files by hand (the examples in `schemas/examples/` are
+    with, and copied to `schemas/` by a test (`crates/whyshelf-cli/tests/file_shapes.rs`,
+    which writes them again when run with the assignment
+    `whyshelf_test_support::bless::ASK`). Do not edit those files by hand (the examples in `schemas/examples/` are
     written by hand, except `record.json`, which copies a record of this ledger).
   - the project site: `site/` (Hugo and Hextra). Build and check it with
     `just site-serve`, `just site-build` and `just site-check`. The rules for

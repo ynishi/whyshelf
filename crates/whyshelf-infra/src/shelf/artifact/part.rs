@@ -7,7 +7,8 @@
 //! space, the files a listing takes, the registry's list of adapters, the spaces it
 //! keeps back and the list below are all made from the table. The list below is
 //! generated: the test `crates/whyshelf/tests/doc_lists.rs` compares it with the
-//! table, and rewrites it when it is run with `WHYSHELF_BLESS_DOC_LISTS=1`.
+//! table, and rewrites it when the variable `whyshelf_test_support::bless::BLESS` names
+//! asks.
 //!
 //! <!-- whyshelf:parts -->
 //! | format | space | endings | state | example name, or what it is kept for |

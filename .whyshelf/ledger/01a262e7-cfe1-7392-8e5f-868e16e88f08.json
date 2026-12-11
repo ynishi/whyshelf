@@ -1,0 +1,93 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:fdcb3149d2dbc91af33ccdbdf91934aeeaddf63b4166ff5fbbffa1565a15722a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/bless/tests.rs::a_block_between_markers_is_compared_and_a_missing_marker_named",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:32ddd21031de98ed948d2888e29d3f4aac68e19b70576faf0008ddf2fdef7742",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/bless/tests.rs::a_file_that_cannot_be_read_is_a_failure_naming_its_path",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7eb1d97d8d8c927989a789d1bca163439dccaac6da975fedf11a78cc640404ae",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/bless/tests.rs::the_line_diff_marks_what_each_side_alone_has",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b9f162bc5d314d67ea388d3162809fa2126fe98bfc6b147123ed33abcde1a118",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/bless/tests.rs::the_targets_of_a_file_are_written_once_and_only_when_asked",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "1f166bdd11386e2c7a5fd54ac294cd51397ff3db",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:eff02b709462e36ec05121e3600aac113423b292d4635dab397fce2a83d359b0",
+      "link": "tests",
+      "name": "crates/whyshelf-test-support/src/bless.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796955675899,
+  "expires": null,
+  "frame": [
+    {
+      "address": "55a119ed902f50bc6a740c13131b49fd3ca5c1ea",
+      "hash": "sha256:9f9fb92092044b95beb28bd5f487f6213bb3699834cae776bd3caee63c1073ef",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "156"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a262e5-a62d-713a-9485-ac2bf0e02a5f"
+    }
+  ],
+  "id": "01a262e7-cfe1-7392-8e5f-868e16e88f08",
+  "kind": "decision",
+  "reason": "Reviewed for #352 by a blind review from the issue and whyshelf (the decisions and verification the change touches) and then the diff, after a design review (six versions, to no finding) and an architecture rule check of the design and of the changed files; its findings were fixed (a failed write is a value and not a panic, the rerun line only for a difference, the error text kept, a test of an unreadable file, the verification of the new tests). The documents state what the crate whyshelf-test-support and its module bless do, and the review read each claim against the code; just rust-check passed",
+  "revision": "9442f1c789c7b89e77073daf48ccec02b202f0ee",
+  "seen": "sha256:36720b897e771b4b8aac29e6831c9a47d6b197142d448b94b87f2df4a70b4c87",
+  "seen_address": "74aff4eff32aef80310118edf3b86979ce5787bb",
+  "subject": "01a262e5-a62d-713a-9485-ac2c2300ff22",
+  "v": 1,
+  "verb": "approve"
+}

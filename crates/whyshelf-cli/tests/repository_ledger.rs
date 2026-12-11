@@ -2,18 +2,14 @@
 //! written by every version so far (before comparisons, before spaces), reads back
 //! as a record, and none contradicts another. Read-only: `check` and `status` only.
 
-use std::path::PathBuf;
 use std::process::Command;
 
-/// The root of the repository: two levels above this crate.
-fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
+use whyshelf_test_support::workspace;
 
 fn run(args: &[&str]) -> serde_json::Value {
     let output = Command::new(env!("CARGO_BIN_EXE_whyshelf"))
         .arg("--root")
-        .arg(root())
+        .arg(workspace())
         .args(args)
         .output()
         .expect("the binary runs");

@@ -19,8 +19,7 @@ fn caught_over(name: &str, files: &[(String, &str)]) -> impl Fn(&str) -> Vec<Str
         std::fs::write(file, text).unwrap();
     }
     let config =
-        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../arch-lint.toml"))
-            .unwrap();
+        whyshelf_test_support::read(&whyshelf_test_support::workspace().join("arch-lint.toml"));
     let result = arch_lint::Session::from_config_str(&root, &config).map(|session| session.run());
     std::fs::remove_dir_all(&root).unwrap();
     let violations = result.unwrap().unwrap().violations;

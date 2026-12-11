@@ -4,7 +4,7 @@
 //! closes fails, by the parts the entry names, and those parts name what the entry
 //! says; a way the project leaves open passes, by the decision the entry names. The
 //! site's data and the words Vale reads are made from the list and compared with the
-//! files kept; `WHYSHELF_BLESS_DOC_LISTS=1` rewrites them.
+//! files kept; the variable `whyshelf_test_support::bless::BLESS` names rewrites them.
 //!
 //! The answer of `gate` is read in one module, [`gate_answer`]; the parts are the
 //! core's [`Part`], and no part is written here by its word. The two entries of an
@@ -18,13 +18,15 @@ mod common;
 
 use std::collections::BTreeSet;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Output};
 
 use common::{Project, apart_from_git, demo_sources, linked_books, note, succeeded};
 use serde::Serialize;
 use serde_json::Value;
 use whyshelf_core::domain::shelf::change_gate::{Part, WITHIN_KEY};
+use whyshelf_test_support::bless::{ASK, Place, Target, compare_or_bless};
+use whyshelf_test_support::workspace;
 
 /// Lists that are never empty. The fields are private to this module, so the one way to
 /// make one is the const fn, and a const of an empty list does not compile.
@@ -603,10 +605,6 @@ const LINKS: &str = "[[book.link]]\nname = \"cases\"\ntarget = \"artifact\"\npre
 [[book.link]]\nname = \"items\"\ntarget = \"artifact\"\npreset = \"rustdoc\"\n\
 [[book.link]]\nname = \"promise\"\ntarget = \"artifact\"\npreset = \"rustdoc-promise\"\n";
 
-/// The variable that makes the test of the site's files write them instead of
-/// comparing them.
-const BLESS: &str = "WHYSHELF_BLESS_DOC_LISTS";
-
 /// A page of rustdoc with this text, as the index of a crate and the page of a struct
 /// are written by hand in the tests of Rust items.
 fn rustdoc_page(text: &str) -> String {
@@ -1023,15 +1021,6 @@ fn approved_under_another_name_with_commits_rule(project: Project) -> Changed {
     changed(project, "approve again under another name")
 }
 
-/// The root of the workspace: two directories above this crate's.
-fn workspace() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .and_then(Path::parent)
-        .expect("the crate is two directories below the workspace")
-        .to_path_buf()
-}
-
 /// Whether `text` is digits, at least one.
 fn digits(text: &str) -> bool {
     !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit())
@@ -1131,12 +1120,16 @@ fn page_data(entries: &[Entry]) -> String {
 }
 
 /// The first line of `tests/gate/scenarios.md`.
-const WORDS_HEAD: &str = "<!-- Made from ENTRIES in crates/whyshelf-cli/tests/gate_scenarios.rs; WHYSHELF_BLESS_DOC_LISTS=1 rewrites it. The words of each way past the gate, for Vale. -->";
+fn words_head() -> String {
+    format!(
+        "<!-- Made from ENTRIES in crates/whyshelf-cli/tests/gate_scenarios.rs; {ASK} rewrites it. The words of each way past the gate, for Vale. -->"
+    )
+}
 
 /// The text of `tests/gate/scenarios.md`, which Vale reads: each entry's change, and
 /// its note when it has one, a paragraph each.
 fn page_words(entries: &[Entry]) -> String {
-    let mut text = String::from(WORDS_HEAD);
+    let mut text = words_head();
     text.push('\n');
     for entry in entries {
         for paragraph in [Some(entry.change), entry.note].into_iter().flatten() {
@@ -1182,23 +1175,16 @@ fn the_gate_gives_every_entry_its_answer_on_the_binary() {
 #[test]
 fn the_site_files_are_made_from_the_entries() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/gate");
-    let made = [
-        (dir.join("data/scenarios.json"), page_data(ENTRIES)),
-        (dir.join("scenarios.md"), page_words(ENTRIES)),
-    ];
-    let bless = std::env::var(BLESS).is_ok_and(|value| value == "1");
-    let mut differ = Vec::new();
-    for (path, text) in &made {
-        if bless {
-            fs::create_dir_all(path.parent().unwrap()).unwrap();
-            fs::write(path, text).unwrap();
-        } else if fs::read_to_string(path).ok().as_deref() != Some(text.as_str()) {
-            differ.push(path.display().to_string());
-        }
-    }
-    assert!(
-        differ.is_empty(),
-        "not as ENTRIES makes them: {}; rerun with {BLESS}=1 to write them",
-        differ.join(", ")
-    );
+    compare_or_bless(&[
+        Target {
+            path: dir.join("data/scenarios.json"),
+            place: Place::Whole,
+            rendered: page_data(ENTRIES),
+        },
+        Target {
+            path: dir.join("scenarios.md"),
+            place: Place::Whole,
+            rendered: page_words(ENTRIES),
+        },
+    ]);
 }

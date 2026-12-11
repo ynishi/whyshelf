@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796955675899,
+  "expires": null,
+  "frame": [],
+  "id": "01a262e7-c561-72de-8725-895454e06f64",
+  "kind": "decision",
+  "reason": "Reviewed for #352 by a blind review from the issue and whyshelf (the decisions and verification the change touches) and then the diff, after a design review (six versions, to no finding) and an architecture rule check of the design and of the changed files; its findings were fixed (a failed write is a value and not a panic, the rerun line only for a difference, the error text kept, a test of an unreadable file, the verification of the new tests). The documents state what the crate whyshelf-test-support and its module bless do, and the review read each claim against the code; just rust-check passed",
+  "revision": "9442f1c789c7b89e77073daf48ccec02b202f0ee",
+  "seen": "sha256:ee71a15d3dfe8f3064576d6084151059a8a2078723792d169f7d64b65ee7245d",
+  "seen_address": "9903c1922b84ce9e9855b728d6a46c877d02c362",
+  "subject": "01a262e5-a62d-713a-9485-ac2a727b29ab",
+  "v": 1,
+  "verb": "approve"
+}

@@ -11,10 +11,10 @@
 mod common;
 
 use std::fs;
-use std::path::Path;
 use std::process::Command;
 
 use common::{BOOKS, NOTE, Project, json};
+use whyshelf_test_support::workspace;
 
 /// The keys of a list of `unlinked`, or none when it is null.
 fn unlinked_keys(list: &serde_json::Value) -> Option<Vec<String>> {
@@ -154,7 +154,7 @@ fn unlinked_of_a_declaration_that_cannot_be_used_is_its_problems_with_the_lists_
 
 /// Run the binary on this repository's root, read-only.
 fn on_this_repository(args: &[&str]) -> serde_json::Value {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = workspace();
     let output = Command::new(env!("CARGO_BIN_EXE_whyshelf"))
         .arg("--root")
         .arg(&root)

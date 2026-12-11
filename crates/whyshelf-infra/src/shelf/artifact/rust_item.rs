@@ -2557,7 +2557,7 @@ mod tests {
     #[tokio::test]
     async fn the_rustdoc_paths_of_this_repository_resolve_in_its_built_docs() {
         // arch-lint: allow(readers-read-through-the-state) reason="a test finds this repository's root, not a tree a reader reads"
-        let root = tokio::fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
+        let root = tokio::fs::canonicalize(whyshelf_test_support::workspace())
             .await
             .unwrap();
         let source = RustItemSpace::new(

@@ -5174,13 +5174,12 @@ mod tests {
     #[tokio::test]
     #[ignore = "reads every test of this repository"]
     async fn old_and_new_hold_alike_over_this_repository() {
-        // The crate is at `crates/<name>` of the repository.
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .parent()
-            .and_then(Path::parent)
-            .unwrap();
         let mut alike = Alike::default();
-        alike_over(&RustTestSpace::new(root.to_path_buf()), &mut alike).await;
+        alike_over(
+            &RustTestSpace::new(whyshelf_test_support::workspace()),
+            &mut alike,
+        )
+        .await;
         eprintln!(
             "compared {}, holding {}, cannot be told {}, differ {}",
             alike.compared,

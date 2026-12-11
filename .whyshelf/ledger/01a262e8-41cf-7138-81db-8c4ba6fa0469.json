@@ -1,0 +1,46 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::Registry::of_tree",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796955690289,
+  "expires": null,
+  "frame": [
+    {
+      "address": "073239f3e2a9e9a7bb3c4f509d5bb1d7b9b03148",
+      "hash": "sha256:9de92bf5b9e51de43e905adff219e61b65f209d35cd1a38b4cfe382f2984afe2",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "36"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1f3c3-9c0c-75fe-ac48-12ad508a6851"
+    }
+  ],
+  "id": "01a262e8-41cf-7138-81db-8c4ba6fa0469",
+  "kind": "decision",
+  "reason": "Reviewed for #352: DEC-129, DEC-149, DEC-151 and V-104 were edited to name the crate whyshelf-test-support and its variable BLESS where they spelled the variable and the comparison of each test, and still say what the code does; the other verifications went stale because the files they pin changed only where the root of the repository, the read of a file or the comparison now come from that crate (the 13 roots, the imports, SOURCES of approval_reads, the three tests that bless), and their claims are unchanged; just rust-check passed",
+  "revision": "9442f1c789c7b89e77073daf48ccec02b202f0ee",
+  "seen": "sha256:dd393384fef55a606f995a1ef1a3ae1662035c228ec98d8b793b28bcc5dc4c81",
+  "seen_address": "3d1b5a7f0450a3bcb2cbab1be9ccd8bab5096ec3",
+  "subject": "01a24c80-5e13-7a04-9c04-4c5d6e7f8a04",
+  "v": 1,
+  "verb": "approve"
+}

@@ -15,6 +15,8 @@ readme = "README.md"
 [workspace.dependencies]
 whyshelf-core = { path = "crates/whyshelf-core", version = "0.5.0" }
 whyshelf-infra = { path = "crates/whyshelf-infra", version = "0.5.0" }
+# Tests only, not published: no `version`, so a published manifest drops it.
+whyshelf-test-support = { path = "crates/whyshelf-test-support" }
 arch-lint = "0.11"
 thiserror = { version = "2.0", default-features = false, features = ["std"] }
 sha2 = { version = "=0.11.1", default-features = false }

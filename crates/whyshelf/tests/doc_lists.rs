@@ -1,6 +1,6 @@
 //! The lists of spaces and presets the docs show, held to the one list of the adapters
 //! ([`Registry::of_tree`]): generated between markers, compared by a test, and
-//! rewritten only when `WHYSHELF_BLESS_DOC_LISTS=1` asks.
+//! rewritten only when the variable `whyshelf_test_support::bless::BLESS` names asks.
 //!
 //! Four docs hold a list, each between a pair of markers:
 //!
@@ -22,7 +22,7 @@
 //! table of the formats, which the prose does not name (their list is the fourth one).
 
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use whyshelf::app::shelf::{ArtifactSource, Spaces};
 use whyshelf::domain::nonempty::NonBlank;
@@ -31,38 +31,14 @@ use whyshelf::infra::shelf::artifact::part::PartFormat;
 use whyshelf::infra::shelf::artifact::{ArtifactSpaces, Registry};
 use whyshelf::infra::shelf::state::ProjectTree;
 use whyshelf::infra::shelf::state::files::FileStates;
-
-/// The variable that makes the first test write the docs instead of comparing them.
-const BLESS: &str = "WHYSHELF_BLESS_DOC_LISTS";
-
-/// The line the failure ends with.
-const RERUN: &str = "rerun with WHYSHELF_BLESS_DOC_LISTS=1 to write them";
+use whyshelf_test_support::bless::{Place, Target, compare_or_bless};
+use whyshelf_test_support::{read, workspace};
 
 /// The dispatch over the adapters of a project, as the composition root lists them.
 fn registry() -> ArtifactSpaces {
     let root = PathBuf::from(".");
     let tree = ProjectTree::files(FileStates::new(root.clone()));
     Spaces::new(Registry::of_tree(tree, root, None)).expect("the adapters of a project dispatch")
-}
-
-/// The root of the workspace: two directories above this crate's.
-fn workspace() -> PathBuf {
-    let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
-    manifest
-        .parent()
-        .and_then(Path::parent)
-        .expect("the crate is two directories below the workspace")
-        .to_path_buf()
-}
-
-fn read(path: &Path) -> String {
-    // arch-lint: allow(no-sync-io) reason="a test with no async runtime reads the docs of the workspace"
-    std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
-}
-
-fn write(path: &Path, text: &str) {
-    // arch-lint: allow(no-sync-io) reason="a test with no async runtime writes the docs of the workspace, only when asked to"
-    std::fs::write(path, text).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
 }
 
 /// The values of a preset, as the docs write them: each that it gives, in the order of
@@ -169,119 +145,49 @@ fn render(spaces: &ArtifactSpaces) -> Blocks {
     }
 }
 
-/// One list of a doc: where it is, between which markers, and what it should be.
-struct List {
-    path: PathBuf,
-    open: &'static str,
-    close: &'static str,
-    rendered: String,
-}
-
-/// The lists of the docs, each with its markers.
-fn lists(blocks: Blocks) -> Vec<List> {
+/// The lists of the docs, each as a target between its markers.
+fn lists(blocks: Blocks) -> Vec<Target> {
     let root = workspace();
     vec![
-        List {
+        Target {
             path: root.join("README.md"),
-            open: "<!-- whyshelf:presets -->",
-            close: "<!-- /whyshelf:presets -->",
+            place: Place::Between {
+                open: "<!-- whyshelf:presets -->",
+                close: "<!-- /whyshelf:presets -->",
+            },
             rendered: blocks.readme,
         },
-        List {
+        Target {
             path: root.join("crates/whyshelf/src/lib.rs"),
-            open: "//! <!-- whyshelf:presets -->",
-            close: "//! <!-- /whyshelf:presets -->",
+            place: Place::Between {
+                open: "//! <!-- whyshelf:presets -->",
+                close: "//! <!-- /whyshelf:presets -->",
+            },
             rendered: blocks.manual,
         },
-        List {
+        Target {
             path: root.join("crates/whyshelf-infra/src/shelf/artifact/mod.rs"),
-            open: "//! <!-- whyshelf:spaces -->",
-            close: "//! <!-- /whyshelf:spaces -->",
+            place: Place::Between {
+                open: "//! <!-- whyshelf:spaces -->",
+                close: "//! <!-- /whyshelf:spaces -->",
+            },
             rendered: blocks.page,
         },
-        List {
+        Target {
             path: root.join("crates/whyshelf-infra/src/shelf/artifact/part.rs"),
-            open: "//! <!-- whyshelf:parts -->",
-            close: "//! <!-- /whyshelf:parts -->",
+            place: Place::Between {
+                open: "//! <!-- whyshelf:parts -->",
+                close: "//! <!-- /whyshelf:parts -->",
+            },
             rendered: blocks.parts,
         },
     ]
 }
 
-/// The byte range of a doc between a pair of markers.
-fn between(text: &str, list: &List) -> std::ops::Range<usize> {
-    let name = list.path.display();
-    let Some(open) = text.find(list.open) else {
-        panic!("{name}: no marker `{}`", list.open);
-    };
-    let from = open + list.open.len();
-    let Some(close) = text[from..].find(list.close) else {
-        panic!("{name}: no marker `{}` after `{}`", list.close, list.open);
-    };
-    from..from + close
-}
-
-/// A line diff of `docs` against `rendered`: `-` for what only the docs have, `+` for
-/// what only the registry renders, and the lines they share around them.
-fn diff(docs: &str, rendered: &str) -> String {
-    let a: Vec<&str> = docs.lines().collect();
-    let b: Vec<&str> = rendered.lines().collect();
-    // The longest common subsequence of the lines, by the table of its lengths.
-    let mut longest = vec![vec![0usize; b.len() + 1]; a.len() + 1];
-    for i in (0..a.len()).rev() {
-        for j in (0..b.len()).rev() {
-            longest[i][j] = if a[i] == b[j] {
-                longest[i + 1][j + 1] + 1
-            } else {
-                longest[i + 1][j].max(longest[i][j + 1])
-            };
-        }
-    }
-    let (mut i, mut j) = (0, 0);
-    let mut out = Vec::new();
-    while i < a.len() && j < b.len() {
-        if a[i] == b[j] {
-            out.push(format!(" {}", a[i]));
-            i += 1;
-            j += 1;
-        } else if longest[i + 1][j] >= longest[i][j + 1] {
-            out.push(format!("-{}", a[i]));
-            i += 1;
-        } else {
-            out.push(format!("+{}", b[j]));
-            j += 1;
-        }
-    }
-    out.extend(a[i..].iter().map(|line| format!("-{line}")));
-    out.extend(b[j..].iter().map(|line| format!("+{line}")));
-    out.join("\n")
-}
-
 #[test]
 fn the_lists_of_spaces_and_presets_in_the_docs_are_generated_from_the_registry() {
     let spaces = registry();
-    let bless = std::env::var(BLESS).is_ok_and(|v| v == "1");
-    let mut wrong = Vec::new();
-    for list in lists(render(&spaces)) {
-        let text = read(&list.path);
-        let range = between(&text, &list);
-        let docs = &text[range.clone()];
-        if docs == list.rendered {
-            continue;
-        }
-        if bless {
-            let mut blessed = text.clone();
-            blessed.replace_range(range, &list.rendered);
-            write(&list.path, &blessed);
-        } else {
-            wrong.push(format!(
-                "--- {name}: between the markers\n+++ {name}: from the registry\n{diff}",
-                name = list.path.display(),
-                diff = diff(docs, &list.rendered)
-            ));
-        }
-    }
-    assert!(wrong.is_empty(), "{}\n{RERUN}", wrong.join("\n"));
+    compare_or_bless(&lists(render(&spaces)));
 }
 
 /// The names between backticks that follow each `after` in `text`.

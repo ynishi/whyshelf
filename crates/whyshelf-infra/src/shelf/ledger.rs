@@ -988,7 +988,7 @@ mod tests {
     async fn every_record_of_the_repository_s_ledger_is_written_back_as_stored() {
         use whyshelf_core::domain::hash::{ContentHash, HashKind};
 
-        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../.whyshelf/ledger");
+        let dir = whyshelf_test_support::workspace().join(".whyshelf/ledger");
         let mut entries = tokio::fs::read_dir(&dir).await.unwrap();
         let mut seen = 0;
         while let Some(entry) = entries.next_entry().await.unwrap() {

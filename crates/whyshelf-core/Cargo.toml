@@ -18,3 +18,4 @@ uuid.workspace = true
 
 [dev-dependencies]
 arch-lint.workspace = true
+whyshelf-test-support.workspace = true
