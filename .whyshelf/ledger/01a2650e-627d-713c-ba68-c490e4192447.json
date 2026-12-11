@@ -1,0 +1,146 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:367a801f960845d8e3ab4316768ee0c65c4ae317d170ee8a832f34329db5a9ed",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/impact.rs::a_change_not_named_as_one_way_is_a_request_error",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3f4a25c998fbc46dd12d853917843f1e75e9ace9c827d6169643fc82dd7db53e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/impact.rs::a_declaration_the_end_before_cannot_use_stops_the_run_before_the_end_after",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b17bcd91831fbf91e34b1850b266555363c8bacca9087004d42b4f74be645b5d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/impact.rs::a_declaration_two_sides_cannot_read_alike_stops_the_reading",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c4debdba34057c89b2ce5cfff47762cefe3dab02aef6477d71dcee5a0b6d9283",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/impact.rs::a_git_that_cannot_be_run_is_a_failed_run_and_no_request_error",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2ea1e77d88303799e4a300f3a6f445b02f1de29ee32fa1a732c70971aa97d77b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/impact.rs::a_name_the_side_after_cannot_tell_cannot_tell_whether_the_change_made_it_not_hold",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f6d56c4a884d8b5d9222542a03dad3b4039d42e2affadc787af931de15b30184",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/impact.rs::an_edit_read_through_git_makes_the_approval_on_it_not_hold",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:feabde7170879e746550d57016701c851957a58d32aa9a49fdb6e6773b9e8b4a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/impact.rs::an_edit_read_through_two_directories_makes_the_approval_on_it_not_hold",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796991634025,
+  "expires": null,
+  "frame": [
+    {
+      "address": "115e07e090648fc80653b9998c31742f09a4927e",
+      "hash": "sha256:9f0bcfdaf21b37ec58ff9bf5c5f0ef91fb3dca578711a0ac2d08564b33e5c1b7",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "103"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a20baa-2bf0-764d-88ea-9a7e48255413"
+    },
+    {
+      "address": "3b996b71f36552de15184076c95810e9dd2a3d65",
+      "hash": "sha256:74664bfa79d67212a357ed66b9ee31928b27144981444931c4fdb424eaf2f958",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "104"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a20baa-2bf0-764d-88ea-9a7fbb63b84f"
+    },
+    {
+      "address": "99709a71bd92e57d95b8cf7bae30ef2dfa644ee2",
+      "hash": "sha256:14845b875a94ec61b5139d50538129df8702560411b701c45f73920a3aa31ef2",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "106"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a20baa-2bf0-764d-88ea-9a803bf4e2cc"
+    }
+  ],
+  "id": "01a2650e-627d-713c-ba68-c490e4192447",
+  "kind": "decision",
+  "reason": "Blind review of #369 (an agent other than the author, from the issue and the branch), with a review of the diff and a judgement of the code by the architecture rules: the command is built from the package whyshelf as the issue asks, the tests and sources moved with their moves declared, the books state the new places after the review's findings were fixed (DEC-140 and DEC-159 among them), and the tests these records name pass in just rust-check",
+  "revision": "dd8df6b672216a6858335909ba566bde5a02c58a",
+  "seen": "sha256:bd175318ac9571856fa3f9328840d59a2e84980a9bef025a83762d5e7c5cbdb2",
+  "seen_address": "809d250acc660ad46d0b5333aae30d831efd4bb7",
+  "subject": "01a20baa-2bf0-764d-88ea-9a82af53666d",
+  "v": 1,
+  "verb": "approve"
+}

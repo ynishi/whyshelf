@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/conflict_markers.rs::impact_within_does_not_pass_while_a_file_is_left_in_a_conflict",
+  "id": "01a264df-a0a0-75d5-95dc-0da7b607c01d",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/conflict_markers.rs::impact_within_does_not_pass_while_a_file_is_left_in_a_conflict",
+  "v": 1
+}

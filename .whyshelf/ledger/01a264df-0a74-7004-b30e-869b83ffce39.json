@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/tags/no_tags.json",
+  "id": "01a264df-0a74-7004-b30e-869b83ffce39",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "file",
+  "to": "crates/whyshelf/tests/tags/no_tags.json",
+  "v": 1
+}

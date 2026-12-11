@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988530634,
+  "from": "crates/whyshelf-cli/src/books/output/judge_tests.rs::a_raised_pin_is_one_of_three_shapes_by_kind",
+  "id": "01a264de-0395-7061-a869-606fc4ec663d",
+  "kind": "moved",
+  "reason": "#369: the command's sources moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/src/books/output/judge_tests.rs::a_raised_pin_is_one_of_three_shapes_by_kind",
+  "v": 1
+}

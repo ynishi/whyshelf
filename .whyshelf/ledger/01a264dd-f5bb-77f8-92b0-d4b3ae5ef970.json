@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988530634,
+  "from": "crates/whyshelf-cli/src/books/output/gate_text_tests.rs::the_command_to_run_it_again_or_why_it_cannot_be_written",
+  "id": "01a264dd-f5bb-77f8-92b0-d4b3ae5ef970",
+  "kind": "moved",
+  "reason": "#369: the command's sources moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/src/books/output/gate_text_tests.rs::the_command_to_run_it_again_or_why_it_cannot_be_written",
+  "v": 1
+}

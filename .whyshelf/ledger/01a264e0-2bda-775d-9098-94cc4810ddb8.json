@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/experiment.rs::an_experiment_s_plan_approved_goes_stale_when_its_table_is_edited_and_takes_a_result",
+  "id": "01a264e0-2bda-775d-9098-94cc4810ddb8",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/experiment.rs::an_experiment_s_plan_approved_goes_stale_when_its_table_is_edited_and_takes_a_result",
+  "v": 1
+}

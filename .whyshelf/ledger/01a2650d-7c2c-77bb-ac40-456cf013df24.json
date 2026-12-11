@@ -1,0 +1,156 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:7938d3996fb495f4ceffbe905b35fddb12c97dc3c57bd4b6beb5801749cb1592",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/exempt.rs::a_document_named_twice_in_a_run_is_refused_as_such",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1dbdfa19281f1590a9de693c222bdd789cc540ff72a2dd813c0250a5b9a34e35",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/exempt.rs::a_document_no_file_carries_names_nothing_even_with_an_exemption_of_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2bd551b4ffa471c2d2ec864d5de9212b677ac786789a070dd0b713ef6176c135",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/exempt.rs::a_finding_exempt_from_a_warn_cover_is_listed_apart_and_unneeded_once_grounded",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e4da857db1101021bbaa78e190c98701ed0c8201d0ee99f81b06d45d81499223",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/exempt.rs::a_note_exempt_from_a_true_cover_leaves_check_clean_until_it_is_seen",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1a50b9cafce78bd5ccad20cb0244c1361f133048cca8b7c730954e64f5eca175",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/exempt.rs::a_refused_exemption_exits_2_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b64285a10a1b9066ece7eb82aaf95d5d708783c44db618488df2b4f6ca2cb4a1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/exempt.rs::an_exemption_from_one_of_two_covering_links_leaves_the_other_a_gap",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0b4c869cc28ae75f5b8317befa9e35338ecfed9619a154b66f5119de97c32dfa",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/exempt.rs::an_exemption_unneeded_at_once_exits_2_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:dafb2f02cc019a2fb90599778be8406a4aa9d81e8be7f047f26fe6036a5257e7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/exempt.rs::an_exemption_withdrawn_leaves_the_gap_as_it_was",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a179b2716b7bfccabda5001a0edee36623faf374c13f6395b56d5692a799e1b2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/exempt.rs::an_exemption_withdrawn_twice_is_refused_and_one_may_be_made_again",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5191c14c299e0059548e8f9fa9f8f1bb87ae66133c0ff30c6fabf593bae08be0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/exempt.rs::every_why_of_an_unneeded_exemption_is_told_on_the_binary",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4455cf11f1ab750c42c32f2dfef6593ff3f4f1cd4a1562c247d440d4efcfd93b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/exempt.rs::two_exemptions_of_one_note_from_one_link_are_warned_of_as_repeated",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796991634025,
+  "expires": null,
+  "frame": [
+    {
+      "address": "511adaabe6ccb434f2d19da57af50d7129a3f7af",
+      "hash": "sha256:b71af9dea3b8ace2eeb7b65eb007f0ac49581a2c2d0f4c6c6a75b2fb7ef9459e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "65"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1cae7-17e9-7631-bef0-e6d4c9095984"
+    }
+  ],
+  "id": "01a2650d-7c2c-77bb-ac40-456cf013df24",
+  "kind": "decision",
+  "reason": "Blind review of #369 (an agent other than the author, from the issue and the branch), with a review of the diff and a judgement of the code by the architecture rules: the command is built from the package whyshelf as the issue asks, the tests and sources moved with their moves declared, the books state the new places after the review's findings were fixed (DEC-140 and DEC-159 among them), and the tests these records name pass in just rust-check",
+  "revision": "dd8df6b672216a6858335909ba566bde5a02c58a",
+  "seen": "sha256:67fb64515dc2e9d4730645f044e8c309f48d553996a7966c95dd8737a3ea7d76",
+  "seen_address": "1353b216a31d6c7f0bcf7ef3b58f2cb35ebb0ab8",
+  "subject": "01a1cae7-1da6-7457-af7a-69b5b81ebcc9",
+  "v": 1,
+  "verb": "approve"
+}

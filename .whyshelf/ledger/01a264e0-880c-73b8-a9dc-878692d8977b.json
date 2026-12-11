@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/git_unreadable.rs::in_a_repository_git_cannot_read_reading_commands_tell_it_once_and_answer_as_before",
+  "id": "01a264e0-880c-73b8-a9dc-878692d8977b",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/git_unreadable.rs::in_a_repository_git_cannot_read_reading_commands_tell_it_once_and_answer_as_before",
+  "v": 1
+}

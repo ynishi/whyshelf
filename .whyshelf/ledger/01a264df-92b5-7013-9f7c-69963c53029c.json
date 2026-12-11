@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/code_preset.rs::the_preset_code_is_files_by_presence_that_depends",
+  "id": "01a264df-92b5-7013-9f7c-69963c53029c",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/code_preset.rs::the_preset_code_is_files_by_presence_that_depends",
+  "v": 1
+}

@@ -48,12 +48,11 @@ artifact"). A fix of a defect may join any milestone.
 ### A way past the gate
 
 A change that could pass `whyshelf gate` while an approval no longer holds is
-reported as a new entry of `ENTRIES` in
-`crates/whyshelf-cli/tests/gate_scenarios.rs`, the one list of those ways. Add
-the entry first, with the answer the gate should give, so that its test fails;
+reported as a new entry of the list `ENTRIES` of the test `gate_scenarios`, the one
+list of those ways. Add the entry first, with the answer the gate should give, so that its test fails;
 then close it. A way the project leaves open is an entry that passes, with the
 decision that says why. Rewrite the site's files by running
-`cargo test -p whyshelf-cli --test gate_scenarios` with the assignment
+`cargo test -p whyshelf --test gate_scenarios` with the assignment
 `whyshelf_test_support::bless::ASK`.
 
 ## Branches
@@ -415,8 +414,8 @@ issue -> finding -> requirement / decision / verification (pending)
   again, and names in `rustdoc` the public items whose docs state its rule (a
   link resolved in the docs `just rust-doc` builds: an item that goes away
   breaks the decision); a
-  verification's `method` `e2e` is for tests that run the binary (those under
-  `crates/whyshelf-cli/tests/`), `unit` for the tests inside the crates, and
+  verification's `method` `e2e` is for tests that run the binary (where DEC-56
+  says they live), `unit` for the tests inside the crates, and
   `review` for a check made by reading, such as the blind review. A
   verification has one method: one that rests on both kinds of test is two
   verifications, one of each, each checking the decisions its own tests reach.

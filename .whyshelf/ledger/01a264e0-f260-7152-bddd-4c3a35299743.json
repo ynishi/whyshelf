@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/moved_prefix.rs::nothing_under_the_prefix_and_two_prefixes_that_are_one_are_requests",
+  "id": "01a264e0-f260-7152-bddd-4c3a35299743",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/moved_prefix.rs::nothing_under_the_prefix_and_two_prefixes_that_are_one_are_requests",
+  "v": 1
+}

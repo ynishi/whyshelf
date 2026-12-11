@@ -19,14 +19,14 @@ default:
 
 # Everything a change owes before it is handed over. The docs are built before
 # the tests, which resolve the books' Rust paths in them.
-check: (tools-check "cargo-deny") rust-fmt-check rust-clippy rust-doc rust-test deny books
+check: (tools-check "cargo-deny") rust-fmt-check rust-clippy rust-features rust-doc rust-test deny books
 
 # The repository's own books pass the gate on the work tree: they are sound,
 # every document is in the one form (DEC-52), and every approval in them still
 # holds (DEC-26). The answer is printed only when it fails the recipe, in words
 # (its `text`), or as it is when it has none.
 books:
-    @out="$(cargo run -q -p whyshelf-cli -- --root . gate)" || { printf '%s\n' "$out" | jq -er '.text // empty' 2>/dev/null || printf '%s\n' "$out"; exit 1; }
+    @out="$(cargo run -q -p whyshelf -- --root . gate)" || { printf '%s\n' "$out" | jq -er '.text // empty' 2>/dev/null || printf '%s\n' "$out"; exit 1; }
 
 # The checks of the code that `check` makes, for the stage where the books are
 # not approved yet and `check` often cannot pass (its gate on the books fails
@@ -44,6 +44,7 @@ rust-check:
     }
     step rust-fmt-check
     step rust-clippy
+    step rust-features
     step rust-doc
     step rust-test --no-fail-fast
     if [ -n "$failed" ]; then
@@ -63,16 +64,24 @@ rust-clippy:
 rust-test *args:
     cargo test --workspace {{args}}
 
+# The library of `whyshelf` builds without the command: with no feature, and with the
+# adapters alone. The tests run with the default features, and so does every other
+# recipe here.
+rust-features:
+    cargo check -p whyshelf --lib --no-default-features
+    cargo check -p whyshelf --lib --no-default-features --features infra
+
 # The documentation is the rustdoc, and it builds without a warning (a broken
-# link counts). The `whyshelf` binary and the umbrella library are both named
-# `whyshelf`, so cargo would write both into one directory; the command line's page
-# is built apart, into a target directory of its own. The docs are removed
-# first, so the space `rust-item` (`just books`) reads the docs of this tree
-# only, never pages left by an earlier build of an item or a crate since gone.
+# link counts). The command's page is not part of it (its bin has `doc = false`, and
+# cargo would put it where the library's is), so its private docs, which carry the
+# links of the command's modules, are checked first, by the one `cargo rustdoc` that
+# documents private items. The docs are removed after it and before the build, so
+# the space `rust-item` (`just books`) reads the docs of this tree only, never pages
+# left by an earlier build of an item or a crate since gone, nor that private page.
 rust-doc:
+    RUSTDOCFLAGS="-D warnings" cargo rustdoc -p whyshelf --bin whyshelf -- --document-private-items
     rm -rf "${CARGO_TARGET_DIR:-target}/doc"
-    RUSTDOCFLAGS="-D warnings" cargo doc --workspace --exclude whyshelf-cli --no-deps
-    RUSTDOCFLAGS="-D warnings" cargo doc -p whyshelf-cli --no-deps --target-dir target/doc-cli
+    RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 
 deny: (tools-check "cargo-deny")
     cargo deny check
@@ -215,10 +224,12 @@ site-build $base_url="": site-tools
         hugo --gc --minify
     fi
 
-# Vale on the site's pages and on the writing rules,
-# and the words of the ways past the gate, which the site shows from the list's data.
+# Vale on every Markdown file of the site that Git tracks or would track (a new page
+# not yet added included): the pages, the writing rules and the words of the ways past
+# the gate, which the site shows from the list's data. `.vale.ini` decides how each is
+# read.
 site-lint: site-tools
-    cd site && vale sync && vale content WRITING.md ../crates/whyshelf-cli/tests/gate/scenarios.md
+    cd site && vale sync && vale $(git ls-files --cached --others --exclude-standard -- '*.md')
 
 # The site's gate: it builds, and its words pass Vale.
 site-check: site-build site-lint
@@ -229,14 +240,14 @@ site-check: site-build site-lint
 # the job `changes` of the workflow `check` and `pre-push` both ask this recipe.
 # `check` runs unless every changed file is in `skip`; `site-check` runs unless
 # no changed file is in `site_files`. An empty base, a base that cannot be
-# read or an empty change runs both. The site reads the list's data and Vale its
-# words under crates/whyshelf-cli/tests/gate/. The page of the file formats
-# shows the files of schemas/, so a change of them runs the site too.
+# read or an empty change runs both. The site holds files tests write (the ways
+# past the gate) and reads schemas/, which tests write too, so a change of either
+# runs `check` and `site-check`.
 changes $base="":
     #!/usr/bin/env bash
     set -euo pipefail
-    skip='^(\.claude/|docs/|site/|AGENTS\.md$|CHANGELOG\.md$|CONTRIBUTING\.md$|LICENSE-APACHE$|LICENSE-MIT$|PUBLIC_DEVELOPMENT\.md$|README\.md$|SECURITY\.md$)'
-    site_files='^(site/|schemas/|crates/whyshelf-cli/tests/gate/|Justfile$|mise\.toml$|\.github/workflows/)'
+    skip='^(\.claude/|docs/|AGENTS\.md$|CHANGELOG\.md$|CONTRIBUTING\.md$|LICENSE-APACHE$|LICENSE-MIT$|PUBLIC_DEVELOPMENT\.md$|README\.md$|SECURITY\.md$)'
+    site_files='^(site/|schemas/|Justfile$|mise\.toml$|\.github/workflows/)'
     code=true
     site=true
     changed=''

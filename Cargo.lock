@@ -1738,15 +1738,6 @@ dependencies = [
 name = "whyshelf"
 version = "0.5.0"
 dependencies = [
- "whyshelf-core",
- "whyshelf-infra",
- "whyshelf-test-support",
-]
-
-[[package]]
-name = "whyshelf-cli"
-version = "0.5.0"
-dependencies = [
  "clap",
  "jiff",
  "jsonschema",
@@ -1762,6 +1753,10 @@ dependencies = [
  "whyshelf-infra",
  "whyshelf-test-support",
 ]
+
+[[package]]
+name = "whyshelf-cli"
+version = "0.5.0"
 
 [[package]]
 name = "whyshelf-core"
@@ -1800,6 +1795,9 @@ dependencies = [
 [[package]]
 name = "whyshelf-test-support"
 version = "0.5.0"
+dependencies = [
+ "toml 1.2.0+spec-1.1.0",
+]
 
 [[package]]
 name = "winapi-util"

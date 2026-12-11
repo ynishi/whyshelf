@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988530634,
+  "from": "crates/whyshelf-cli/src/books/output/stale_tests.rs::each_approval_the_frame_refuses_is_told_with_its_document_kind_and_sentence",
+  "id": "01a264de-6fdb-77f7-a7b0-210fcf0c8534",
+  "kind": "moved",
+  "reason": "#369: the command's sources moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/src/books/output/stale_tests.rs::each_approval_the_frame_refuses_is_told_with_its_document_kind_and_sentence",
+  "v": 1
+}

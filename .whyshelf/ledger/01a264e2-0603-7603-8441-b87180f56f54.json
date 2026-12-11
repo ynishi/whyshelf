@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/units.rs::a_file_left_in_a_merge_conflict_whose_side_is_divided_is_counted_and_said",
+  "id": "01a264e2-0603-7603-8441-b87180f56f54",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/units.rs::a_file_left_in_a_merge_conflict_whose_side_is_divided_is_counted_and_said",
+  "v": 1
+}

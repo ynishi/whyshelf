@@ -1,0 +1,130 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:a01f1b9088513be75325d8ecfedfb049285ddebe7174e1f595a32086affd2f15",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/guide.rs::a_value_its_parser_refuses_is_the_error_json_of_a_request_with_its_text_on_stderr",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e6ec953780976846b7e364c850360f014c81357fa824bc8b4578ea0a2080e10a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/guide.rs::stale_gives_each_command_with_what_it_does_and_the_guide",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f58798d4882c4e2fbb741c311171be03ad4bc42149bd3137fa174f013228c514",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/guide.rs::the_guide_answers_each_topic_as_text_in_its_json",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2e64a04bded4cc6b4b32b3021bec0dbeeab2c08642b962392aade11cb7c01901",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/guide.rs::the_help_lists_the_commands_in_their_groups_on_one_screen",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796991634025,
+  "expires": null,
+  "frame": [
+    {
+      "address": "fdf34019145c6f05813fe4578588f991602554ab",
+      "hash": "sha256:d3def1ac1e246b1dfee87e19f31afb92eaba33cffc1b6f3cb5efd1ccc45cd349",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "31"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-d99a-72ad-86a3-e75931d0b50a"
+    },
+    {
+      "address": "b340a4f8e8cb3cd0ba5407eb43644d0829f4b61d",
+      "hash": "sha256:3c517f895e134de01ab652f5df241cda9fa9cd93ac96dee8b2f43fc25ca8b9b4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "121"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2322-7232-8a03-5c1d2e3f4a03"
+    },
+    {
+      "address": "aa7b197457ebc26bab5f43c7961f61576ed85b09",
+      "hash": "sha256:6505e6b6dba1895db36df690bf03485e3d2eabf2e245811a464d5d8007649b93",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "122"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2323-7232-8a04-5c1d2e3f4a04"
+    },
+    {
+      "address": "074fc29d44b33a3c79f8c980081de89cfccbc61c",
+      "hash": "sha256:bcb78012b31a5c0ebf8bf1dfccc5fdf201bb865fc1ecad3c7f74106e5cbae5e2",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "123"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2324-7232-8a05-5c1d2e3f4a05"
+    }
+  ],
+  "id": "01a2650e-b43d-7602-9841-3e7f25f6283c",
+  "kind": "decision",
+  "reason": "Blind review of #369 (an agent other than the author, from the issue and the branch), with a review of the diff and a judgement of the code by the architecture rules: the command is built from the package whyshelf as the issue asks, the tests and sources moved with their moves declared, the books state the new places after the review's findings were fixed (DEC-140 and DEC-159 among them), and the tests these records name pass in just rust-check",
+  "revision": "dd8df6b672216a6858335909ba566bde5a02c58a",
+  "seen": "sha256:635781b03f8f15b372c168c06165387c17b9ce0315c03d56f0462d5c709656d5",
+  "seen_address": "841630dd3e2a076275e0b6feba580775ba34fbc2",
+  "subject": "01a24b20-2327-7232-8a08-5c1d2e3f4a08",
+  "v": 1,
+  "verb": "approve"
+}

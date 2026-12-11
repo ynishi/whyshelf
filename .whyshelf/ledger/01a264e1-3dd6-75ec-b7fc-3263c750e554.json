@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/py_tests.rs::a_class_on_a_base_outside_the_project_stays_a_part_with_why",
+  "id": "01a264e1-3dd6-75ec-b7fc-3263c750e554",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/py_tests.rs::a_class_on_a_base_outside_the_project_stays_a_part_with_why",
+  "v": 1
+}

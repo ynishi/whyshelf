@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/gate_scenarios.rs",
+  "id": "01a264df-0888-77d9-8efc-e50c3bfdcc51",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package, this one with the places it writes the site's data and words changed, see DEC-159",
+  "space": "file",
+  "to": "crates/whyshelf/tests/gate_scenarios.rs",
+  "v": 1
+}

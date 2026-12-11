@@ -1,0 +1,60 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:bd93e591307b2096a8ba9e5f7c3ed6772d3e23143a9f39ad02e2782bc6a6969b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/guide_adopt.rs::following_adopt_gives_pending_documents_that_pass_check_and_approves_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "1fbb3005283b007b11f67826220dbeede9b8ac52",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7b2bb3512b029c8d7a7fe9cfa749bbe5090aea85bbc466915097cad7371e5c92",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/guide/adopt.txt",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796991634025,
+  "expires": null,
+  "frame": [
+    {
+      "address": "9611a154e9e19420b973dd8c76ddfd62cf8d0345",
+      "hash": "sha256:dd154cc8b63f3742631e1858a4ff6edd31b82196c02bdbf2689dbefd24bbe04d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "144"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24f15-f7cc-703b-9fef-54b8d67129af"
+    }
+  ],
+  "id": "01a2650f-17f8-76a3-8333-fe7be3ae45ad",
+  "kind": "decision",
+  "reason": "Blind review of #369 (an agent other than the author, from the issue and the branch), with a review of the diff and a judgement of the code by the architecture rules: the command is built from the package whyshelf as the issue asks, the tests and sources moved with their moves declared, the books state the new places after the review's findings were fixed (DEC-140 and DEC-159 among them), and the tests these records name pass in just rust-check",
+  "revision": "dd8df6b672216a6858335909ba566bde5a02c58a",
+  "seen": "sha256:808a8743c26913ddba05ad1c95b92badb0ad59b3b2450a59b2cee1a4add7cda9",
+  "seen_address": "996f9022bc043f61777966cb7ab4aca116425a6a",
+  "subject": "01a24f15-f7cc-703b-9fef-54b9f16bdfb8",
+  "v": 1,
+  "verb": "approve"
+}

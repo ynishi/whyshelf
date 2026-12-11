@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/rekey.rs::a_link_that_means_both_keeps_the_old_key_and_gains_the_new_one",
+  "id": "01a264e1-8992-77a6-b7a9-3ce7b1152dc4",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/rekey.rs::a_link_that_means_both_keeps_the_old_key_and_gains_the_new_one",
+  "v": 1
+}

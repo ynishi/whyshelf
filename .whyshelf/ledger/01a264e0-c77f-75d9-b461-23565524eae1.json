@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/init.rs::init_sample_makes_a_project_that_checks_clean_maps_four_books_and_traces_one_chain",
+  "id": "01a264e0-c77f-75d9-b461-23565524eae1",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/init.rs::init_sample_makes_a_project_that_checks_clean_maps_four_books_and_traces_one_chain",
+  "v": 1
+}

@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/moved_prefix.rs::a_renamed_module_is_declared_once_and_the_approval_stands_again",
+  "id": "01a264e0-ee4e-74f1-89d9-cf4cb48dc719",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/moved_prefix.rs::a_renamed_module_is_declared_once_and_the_approval_stands_again",
+  "v": 1
+}

@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/rust_test_cover.rs::an_exemption_of_a_part_stands_no_more_once_a_doc_test_is_found_in_it",
+  "id": "01a264e1-b0e3-7447-8b73-e539287c21f1",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/rust_test_cover.rs::an_exemption_of_a_part_stands_no_more_once_a_doc_test_is_found_in_it",
+  "v": 1
+}

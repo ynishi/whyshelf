@@ -12,17 +12,23 @@ You need Rust and Cargo for either install method.
 Run:
 
 ```sh
-cargo install whyshelf-cli
+cargo install whyshelf
 ```
 
-The crate name is `whyshelf-cli`. It installs one command, `whyshelf`.
+This installs one command, `whyshelf`.
+
+If you installed the command from an earlier crate, `whyshelf-cli`, remove that install first. Cargo does not replace a command that another crate installed.
+
+```sh
+cargo uninstall whyshelf-cli
+```
 
 ## Install from source
 
 Clone the [whyshelf repository](https://github.com/ynishi/whyshelf) from GitHub, then run this in the repository root:
 
 ```sh
-cargo install --path crates/whyshelf-cli
+cargo install --path crates/whyshelf
 ```
 
 ## Check the install

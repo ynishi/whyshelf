@@ -26,9 +26,9 @@
 //! crate. This crate depends on no I/O crate.
 //!
 //! ```text
-//!   whyshelf-cli (bin `whyshelf`)       whyshelf (umbrella: re-exports core)
-//!          |                                    |
-//!          v                                    v
+//!   whyshelf  lib (umbrella: re-exports core) + bin `whyshelf` [cli]
+//!          |
+//!          v
 //!   whyshelf-infra  adapters: books.toml, Markdown, JSON ledger, Git, clock, ids
 //!          |  implements the ports of
 //!          v

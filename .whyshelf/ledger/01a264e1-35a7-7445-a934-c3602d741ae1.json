@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/problem_wording.rs::a_problem_says_the_count_the_type_and_the_book_as_the_declaration_writes_them",
+  "id": "01a264e1-35a7-7445-a934-c3602d741ae1",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/problem_wording.rs::a_problem_says_the_count_the_type_and_the_book_as_the_declaration_writes_them",
+  "v": 1
+}

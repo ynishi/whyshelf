@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796991634025,
+  "expires": null,
+  "frame": [],
+  "id": "01a2650f-62e3-7031-a91d-2fcb70c83dee",
+  "kind": "decision",
+  "reason": "Blind review of #369 (an agent other than the author, from the issue and the branch), with a review of the diff and a judgement of the code by the architecture rules: the command is built from the package whyshelf as the issue asks, the tests and sources moved with their moves declared, the books state the new places after the review's findings were fixed (DEC-140 and DEC-159 among them), and the tests these records name pass in just rust-check",
+  "revision": "dd8df6b672216a6858335909ba566bde5a02c58a",
+  "seen": "sha256:420907a1ed4cec2cc06fb3e99d732b7533a103d623ee63fbbb47a7cc7c225105",
+  "seen_address": "be659bba3b0ed09c86b84f77ac5080360f6c11b7",
+  "subject": "01a264dc-a04d-7053-a4a4-f3226a6a4c65",
+  "v": 1,
+  "verb": "approve"
+}

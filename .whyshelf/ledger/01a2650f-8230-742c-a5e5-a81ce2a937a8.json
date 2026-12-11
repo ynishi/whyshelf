@@ -1,0 +1,291 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:e08423423e816cf0b6138f5f8828591b4e929e8da71c44dc8974563a575d6911",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::init_answers_every_file_it_wrote_and_the_ledger_dir_from_ledger_append",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:01d2cff4933f5b94dc5a5dafa60c8190cff459b76d9d026056c2fe93d89e091c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::init_carries_what_version_control_leaves_out",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:61cb069499cd304831499fca9e00fa9a37fe5178b5aa537893838c227c6e4cd2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::books_check_fails_the_run_when_the_version_control_cannot_be_asked",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:70a3fd7a3cce883228e776592529b24a3f528cf822ceb5858e4a65d122297937",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::books_check_of_a_declaration_that_cannot_be_used_asks_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b7034c8eaaf44accf6aaf4d8a14701e899baf2ea7c6ac937c8eb23f48b8862d7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::books_check_outside_a_repository_is_clean_and_says_unasked",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6ff56be2567dd23a4d27adbec7fba7dbec7631988c9e7ef33ecb4f2215662af9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::books_check_with_an_ignored_ledger_is_not_clean_and_carries_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:99a284ab5cf345627ff04f6503cc9826de8934f108ccdd3bff725701d4ddea98",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::judge_approve_stops_before_writing_when_the_revision_cannot_be_asked",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:666418f140f2bd0904908398748c1a74c7e949b536dfb9fb8ed4e9f0b456bd88",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::judge_deny_writes_though_the_revision_cannot_be_asked",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a390728bad686711715da961006b1c08578a6b2aab058f71f77cb3c03cb78a7f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/sharing/tests.rs::a_link_out_of_the_tree_is_its_own_unshared_apart_from_a_rule",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3132d5669357c4484d0cc56e55cee32b874b6d158a584e43e20cbd870482d37e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/sharing/tests.rs::a_reading_with_every_path_kept_is_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:12ffe6542eae0d7c2dbb0646c13f161cae5d20d918a2f1e794e52a4d6297528e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/sharing/tests.rs::an_ignored_declaration_is_one_unshared_naming_path_and_rule",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3668dc6a8d835fb3364ecaf3318c1f0f61399b0fea998b0b0dafa3123fbb2cdc",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/sharing/tests.rs::new_records_and_records_left_out_by_one_rule_are_one_unshared_with_every_ask_in_order",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:51b1ed743420dabe2ef674fb9c41ca22e88d88215541f7c5b5e273d282c59443",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/sharing/tests.rs::outside_and_nowhere_links_have_their_own_sentences",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c74bf3febe9d0ec71225799603488253acf3342fd961bf245cd9ed391c14411f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/sharing/tests.rs::the_count_of_records_and_whether_new_records_are_left_out_come_from_the_asks",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e60ad4707118ccf94de6edbfa1486bf795fb2de65078ea8be7722c4cd7fcc851",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/sharing/tests.rs::the_declaration_comes_before_the_ledger",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:55a68c60134d2cac272d944134afcdb57b58e2e0ad6d2a0e4b7d14870e90e511",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/sharing/tests.rs::the_part_is_read_from_the_ask",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cb3987284073dbdf96c05d18cd32180df1d2e59f5e090fef38c20783f3573960",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/sharing/tests.rs::the_reached_the_adapter_gave_is_carried_as_it_is",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0092b8698d4c0cbc4cfa1836029297e9bf4b1d18b463bf3899ebade311e8e112",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/sharing/tests.rs::the_sentence_names_the_path_the_rule_its_file_and_line_and_the_mend",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1d5edfc7be7a0feb6235ebda00a20414c6a67d6406b5b2925dc7f2dd4b6e8465",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/sharing/tests.rs::two_rules_on_one_part_are_two_unshared",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2696b9ee5c131b818f6e88fbd8544357847ab757ad0a762e98a23544d8a0f2a6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/sharing/tests.rs::unasked_is_clean_and_says_why",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ac54befbfd2638d901272f369a8108090852368a679a0afbc18b1c386322d708",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/gate_tests.rs::a_fault_entry_is_one_of_two_shapes_by_why",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bcfdef317d72f8ff2be5ef49a0714b41bf3c2a717855f3dc545c4702feadf96a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/gate_tests.rs::the_schema_of_check_and_init_has_ignored",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "29399e822560cd597b653f4ae22589828f3fba1c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:c93abe3e5f835f1a7af5d61e38ee0cdce2579b83ceb4226215017923b226ba14",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/sharing_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796991634025,
+  "expires": null,
+  "frame": [
+    {
+      "address": "87ad76d91a1aa63294967b7204a6d5a6486381a7",
+      "hash": "sha256:66d5b371be9eac10e1abc3c8ad87738dd6946a3060ebc73e6934601ef34c1c29",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "132"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2f248-0000-7000-8000-000000000132"
+    }
+  ],
+  "id": "01a2650f-8230-742c-a5e5-a81ce2a937a8",
+  "kind": "decision",
+  "reason": "Blind review of #369 (an agent other than the author, from the issue and the branch), with a review of the diff and a judgement of the code by the architecture rules: the command is built from the package whyshelf as the issue asks, the tests and sources moved with their moves declared, the books state the new places after the review's findings were fixed (DEC-140 and DEC-159 among them), and the tests these records name pass in just rust-check",
+  "revision": "dd8df6b672216a6858335909ba566bde5a02c58a",
+  "seen": "sha256:45c9fea9fd51c645cc789082625b6238b94f99403bdfe3effe93663c39cc9c45",
+  "seen_address": "53ee06c88dfe5fc5d2b20fec7923fa218e1c4f28",
+  "subject": "01a2f248-0000-7000-8000-000000000177",
+  "v": 1,
+  "verb": "approve"
+}

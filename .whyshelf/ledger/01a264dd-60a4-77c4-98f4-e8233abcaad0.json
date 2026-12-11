@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988530634,
+  "from": "crates/whyshelf-cli/src/books/exit_tests.rs::the_error_json_of_an_ambiguous_reference_lists_the_candidates",
+  "id": "01a264dd-60a4-77c4-98f4-e8233abcaad0",
+  "kind": "moved",
+  "reason": "#369: the command's sources moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/src/books/exit_tests.rs::the_error_json_of_an_ambiguous_reference_lists_the_candidates",
+  "v": 1
+}

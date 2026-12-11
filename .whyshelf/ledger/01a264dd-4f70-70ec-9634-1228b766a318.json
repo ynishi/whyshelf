@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988530634,
+  "from": "crates/whyshelf-cli/src/books/ask_tests.rs::every_verb_has_one_help_for_who_acts",
+  "id": "01a264dd-4f70-70ec-9634-1228b766a318",
+  "kind": "moved",
+  "reason": "#369: the command's sources moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/src/books/ask_tests.rs::every_verb_has_one_help_for_who_acts",
+  "v": 1
+}

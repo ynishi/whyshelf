@@ -1,0 +1,14 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796989449046,
+  "book": "verification",
+  "id": "01a264eb-2131-7322-9201-40a439245bba",
+  "kind": "exempt",
+  "link": "cases",
+  "reason": "The answers of the command line (books/output/) hold no test: rust-test cannot list them whole for the derives of serde's Serialize and schemars' JsonSchema on their items, which it does not expand, and no verification names them as evidence of their own; the exemption stands only while no test is found in them (DEC-112)",
+  "subject": {
+    "name": "crates/whyshelf/src/books/output/reach.rs",
+    "space": "file"
+  },
+  "v": 1
+}

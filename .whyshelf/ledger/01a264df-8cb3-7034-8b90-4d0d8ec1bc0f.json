@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/change_gate.rs::the_schema_has_gate_with_each_part_of_its_own_type_and_the_ends_and_again",
+  "id": "01a264df-8cb3-7034-8b90-4d0d8ec1bc0f",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/change_gate.rs::the_schema_has_gate_with_each_part_of_its_own_type_and_the_ends_and_again",
+  "v": 1
+}

@@ -1,0 +1,123 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:a647760022812f6394810a98bd8b4c880796c0a4a3d2d2a5ea03e219c22ed91c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/lib.rs::tests::a_bin_of_a_name_is_not_the_package_of_that_name",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2e449d16295d3cf528a483153c25534362c6ad2eb789b24dc625f5ef97e7445b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/lib.rs::tests::a_name_with_no_package_panics",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2161250dda60f405edf127afc88941d7eadf8960945431ae34db0b9aff9d734c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/lib.rs::tests::a_package_is_found_by_its_name",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3d323292af3d76b1c67f321fe70d07558e85b0ca91597a2ab7019a805c857050",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/lib.rs::tests::every_package_of_the_workspace_is_listed",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:42c1bfc3a51ee67439d5c402e4229002e4c4eecd884d6b21b0819f2b7b0dbe6f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/manifest.rs::every_optional_dependency_is_named_by_cli_or_infra_so_that_none_is_a_public_feature",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e0569e7118eacb547049e07d720bccbe2e1a9a5e3cbef4e2c7b7e26ef8354005",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/manifest.rs::the_command_and_the_adapters_are_on_by_default",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:626af0f727d9345a30474660e55b1d2fa27d3f87ef0d4b2b87bbb49ca62c5ac8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/manifest.rs::the_command_is_built_only_with_the_feature_cli_and_is_not_documented_apart",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:769c187ee144ff58ce606c0af163b0e1d4c6418e34d6fa44cff6933a8f9c4410",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/manifest.rs::the_public_features_are_default_infra_and_cli",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796991634025,
+  "expires": null,
+  "frame": [
+    {
+      "address": "22b2fda65ecc1072e872ed8cfdce4b33859ddef9",
+      "hash": "sha256:9e1187a194740d1c7e1c19072c053737a23547a5e7611ce6a1cd7f1cc12e60b4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "159"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a264dc-a04d-7053-a4a4-f323fe11541c"
+    }
+  ],
+  "id": "01a2650f-6f65-74ca-b67c-2e4581f3cb89",
+  "kind": "decision",
+  "reason": "Blind review of #369 (an agent other than the author, from the issue and the branch), with a review of the diff and a judgement of the code by the architecture rules: the command is built from the package whyshelf as the issue asks, the tests and sources moved with their moves declared, the books state the new places after the review's findings were fixed (DEC-140 and DEC-159 among them), and the tests these records name pass in just rust-check",
+  "revision": "dd8df6b672216a6858335909ba566bde5a02c58a",
+  "seen": "sha256:a1619279674825cd2046148e6ed7dc1e6fe1e6bacd076e339b76bc2313070f4f",
+  "seen_address": "546db2d2f2b9cf685915400fb3f4ce053c266852",
+  "subject": "01a264dc-a04d-7053-a4a4-f3247346f736",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,129 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:c218aff286bbacacc03af1a019fef4478816166106f36446517795497ee1c442",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/parallel.rs::keys_taken_on_two_branches_are_found_on_the_merge_result_and_renumbering_keeps_the_approvals",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9855024f8cca5153fcedf962b0e9818d542d06beb8ba45b29511225e3e90f048",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/rekey.rs::a_document_nothing_decides_is_refused_with_every_such_document_and_nothing_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:24f89f095baba992c7930742f30d47de00c6fdcb6973867a6d7b8564dbddfc20",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/rekey.rs::a_dry_run_is_the_same_plan_checked_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9c3c2a84f1f316577871d1d518b3181f216f76deb0e05941ae2635e6ab5d5761",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/rekey.rs::a_file_with_conflict_markers_left_in_it_stops_the_rekey_and_is_named",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:aa385be22c9f694d621b704e8f725136244b7a7338a0ccdb1d2ea7445c1f2b00",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/rekey.rs::a_link_that_means_both_keeps_the_old_key_and_gains_the_new_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ce7e22b753c226aec1b87253ae915b8bd66478869e1df46c53b6c2fcda6b9036",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/rekey.rs::a_link_that_no_approval_decides_is_decided_by_a_word_and_the_files_are_rewritten",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3d5805c953371c020d04f22a51e3af5c282482585de239e29e73793170a3e1d1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/rekey.rs::nobody_else_writing_the_key_every_link_to_it_follows_with_no_word",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796991634025,
+  "expires": null,
+  "frame": [
+    {
+      "address": "9795fe7980fd2a3fb2d9bfbc195dbfd82ac9b6af",
+      "hash": "sha256:86ea6e36c38b03d9468a69b0d40dacfc9e7bb0e3046f96e02296b4cf34f280e5",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "36"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-ea98-7060-acb2-b3c19c484a89"
+    },
+    {
+      "address": "4529874f93680d32059fe0223a2987f64a7d3ad9",
+      "hash": "sha256:4e66ea4b27e18803bfbd84f1a4196ee860aa6047b600fad56ab4823a0e73aba6",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "94"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1fc08-2361-765b-8902-8a5ae113e22a"
+    }
+  ],
+  "id": "01a2650e-2320-7716-b36e-d3a3bae59969",
+  "kind": "decision",
+  "reason": "Blind review of #369 (an agent other than the author, from the issue and the branch), with a review of the diff and a judgement of the code by the architecture rules: the command is built from the package whyshelf as the issue asks, the tests and sources moved with their moves declared, the books state the new places after the review's findings were fixed (DEC-140 and DEC-159 among them), and the tests these records name pass in just rust-check",
+  "revision": "dd8df6b672216a6858335909ba566bde5a02c58a",
+  "seen": "sha256:dc73f662395577d6d60853ca0eae66a42f2814847c99d5573ea335febe072370",
+  "seen_address": "d113430233638c973e882aed322fa5a6c7402c9c",
+  "subject": "01a1fc08-9e76-72a9-b3b2-4640e97ab58d",
+  "v": 1,
+  "verb": "approve"
+}

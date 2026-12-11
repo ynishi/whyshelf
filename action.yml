@@ -13,12 +13,14 @@ inputs:
     default: "true"
   version:
     description: >-
-      The version of whyshelf-cli to install (needed with `install: cargo`).
+      The version of whyshelf to install (needed with `install: cargo`), 0.6.0 or
+      later; an older one is installed by the action of that version
+      (`ynishi/whyshelf@v<version>`).
     required: false
     default: ""
   install:
     description: >-
-      `cargo` to install whyshelf-cli with `cargo install`; `none` when `whyshelf` is
+      `cargo` to install whyshelf with `cargo install`; `none` when `whyshelf` is
       on the PATH already.
     required: false
     default: cargo
@@ -152,17 +154,25 @@ runs:
       run: |
         set -euo pipefail
         if [ -z "$VERSION" ]; then
-          echo '::error::give `version`: the version of whyshelf-cli to install'
+          echo '::error::give `version`: the version of whyshelf to install'
           exit 1
         fi
-        echo "root=$RUNNER_TEMP/whyshelf-cli" >> "$GITHUB_OUTPUT"
+        # Before 0.6.0 the command was not in the crate whyshelf, and cargo would say
+        # only that there is nothing to install.
+        case "$VERSION" in
+          0.[0-5] | 0.[0-5].*)
+            echo "::error::whyshelf $VERSION is not installed by this action: use ynishi/whyshelf@v$VERSION"
+            exit 1
+            ;;
+        esac
+        echo "root=$RUNNER_TEMP/whyshelf" >> "$GITHUB_OUTPUT"
 
     - id: cache
       if: inputs.run == 'true' && inputs.install == 'cargo'
       uses: actions/cache@v6
       with:
         path: ${{ steps.dirs.outputs.root }}
-        key: whyshelf-cli-${{ inputs.version }}-${{ runner.os }}-${{ runner.arch }}
+        key: whyshelf-${{ inputs.version }}-${{ runner.os }}-${{ runner.arch }}
 
     # The one way whyshelf is installed. Run in the runner's temporary directory, so
     # that the project's rust-toolchain.toml is not read.
@@ -174,7 +184,7 @@ runs:
         ROOT_DIR: ${{ steps.dirs.outputs.root }}
       run: |
         set -euo pipefail
-        cargo install whyshelf-cli --locked --version "=$VERSION" --root "$ROOT_DIR"
+        cargo install whyshelf --locked --version "=$VERSION" --root "$ROOT_DIR"
 
     - if: inputs.run == 'true' && inputs.install == 'cargo'
       shell: bash

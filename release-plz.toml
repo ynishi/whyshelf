@@ -22,7 +22,12 @@ release_always = false
 pr_labels = ["release"]
 
 # The crates move in lockstep through `[workspace.package] version`, so one tag is
-# enough. It is put on whyshelf-cli, the crate of the `whyshelf` command.
+# enough. It is put on whyshelf, the crate that holds the `whyshelf` command.
 [[package]]
-name = "whyshelf-cli"
+name = "whyshelf"
 git_tag_enable = true
+
+# whyshelf-cli holds no code; 0.6.0 is its last release (DEC-159). It inherits the
+# workspace version, so release-plz would bump and publish it with every later
+# release: once 0.6.0 is out, add here `[[package]] name = "whyshelf-cli"` with
+# `release = false`, or remove the package from the workspace.

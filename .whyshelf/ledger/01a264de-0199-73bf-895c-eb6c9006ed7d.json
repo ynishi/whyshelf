@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988530634,
+  "from": "crates/whyshelf-cli/src/books/output/judge_tests.rs::a_pin_left_stale_is_one_of_six_shapes_by_why_and_two_say_a_reason",
+  "id": "01a264de-0199-73bf-895c-eb6c9006ed7d",
+  "kind": "moved",
+  "reason": "#369: the command's sources moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/src/books/output/judge_tests.rs::a_pin_left_stale_is_one_of_six_shapes_by_why_and_two_say_a_reason",
+  "v": 1
+}

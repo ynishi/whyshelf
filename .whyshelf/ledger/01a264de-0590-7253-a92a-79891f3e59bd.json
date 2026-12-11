@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988530634,
+  "from": "crates/whyshelf-cli/src/books/output/judge_tests.rs::the_answer_of_judge_reinterpret_keeps_its_fields_and_adds_the_new_ones",
+  "id": "01a264de-0590-7253-a92a-79891f3e59bd",
+  "kind": "moved",
+  "reason": "#369: the command's sources moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/src/books/output/judge_tests.rs::the_answer_of_judge_reinterpret_keeps_its_fields_and_adds_the_new_ones",
+  "v": 1
+}

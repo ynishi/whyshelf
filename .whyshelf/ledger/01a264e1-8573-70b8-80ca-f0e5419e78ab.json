@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/rekey.rs::a_dry_run_is_the_same_plan_checked_and_writes_nothing",
+  "id": "01a264e1-8573-70b8-80ca-f0e5419e78ab",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/rekey.rs::a_dry_run_is_the_same_plan_checked_and_writes_nothing",
+  "v": 1
+}

@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988530634,
+  "from": "crates/whyshelf-cli/src/books/textdiff.rs::tests::changes_far_apart_are_two_hunks_and_near_ones_are_one",
+  "id": "01a264de-d88a-7147-979b-41ab99777507",
+  "kind": "moved",
+  "reason": "#369: the command's sources moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/src/books/textdiff.rs::tests::changes_far_apart_are_two_hunks_and_near_ones_are_one",
+  "v": 1
+}

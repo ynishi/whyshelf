@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/surplus.rs::check_gives_the_commands_that_withdraw_what_is_not_needed_and_surplus_does_it_in_one_run",
+  "id": "01a264e1-f562-7320-82b3-44d1b6d209a8",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/surplus.rs::check_gives_the_commands_that_withdraw_what_is_not_needed_and_surplus_does_it_in_one_run",
+  "v": 1
+}

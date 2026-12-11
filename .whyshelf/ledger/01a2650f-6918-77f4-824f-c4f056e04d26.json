@@ -1,0 +1,46 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796991634025,
+  "expires": null,
+  "frame": [
+    {
+      "address": "be659bba3b0ed09c86b84f77ac5080360f6c11b7",
+      "hash": "sha256:420907a1ed4cec2cc06fb3e99d732b7533a103d623ee63fbbb47a7cc7c225105",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "65"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a264dc-a04d-7053-a4a4-f3226a6a4c65"
+    }
+  ],
+  "id": "01a2650f-6918-77f4-824f-c4f056e04d26",
+  "kind": "decision",
+  "reason": "Blind review of #369 (an agent other than the author, from the issue and the branch), with a review of the diff and a judgement of the code by the architecture rules: the command is built from the package whyshelf as the issue asks, the tests and sources moved with their moves declared, the books state the new places after the review's findings were fixed (DEC-140 and DEC-159 among them), and the tests these records name pass in just rust-check",
+  "revision": "dd8df6b672216a6858335909ba566bde5a02c58a",
+  "seen": "sha256:9e1187a194740d1c7e1c19072c053737a23547a5e7611ce6a1cd7f1cc12e60b4",
+  "seen_address": "22b2fda65ecc1072e872ed8cfdce4b33859ddef9",
+  "subject": "01a264dc-a04d-7053-a4a4-f323fe11541c",
+  "v": 1,
+  "verb": "approve"
+}

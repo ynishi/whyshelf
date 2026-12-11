@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988530634,
+  "from": "crates/whyshelf-cli/src/args/relations/tests.rs::the_definition_passes_clap_s_own_checks",
+  "id": "01a264dd-45eb-770d-9a08-3c72dc8d6024",
+  "kind": "moved",
+  "reason": "#369: the command's sources moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/src/args/relations/tests.rs::the_definition_passes_clap_s_own_checks",
+  "v": 1
+}

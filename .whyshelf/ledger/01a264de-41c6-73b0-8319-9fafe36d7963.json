@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988530634,
+  "from": "crates/whyshelf-cli/src/books/output/same_meaning_tests.rs::a_withdrawal_is_written_as_the_revocation",
+  "id": "01a264de-41c6-73b0-8319-9fafe36d7963",
+  "kind": "moved",
+  "reason": "#369: the command's sources moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/src/books/output/same_meaning_tests.rs::a_withdrawal_is_written_as_the_revocation",
+  "v": 1
+}

@@ -1,0 +1,71 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:0df016b3a7c826889dcedad06e091e63512e5bb6595b6f528bcd0d66bc5b0625",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/stale_tests.rs::stale_parses_with_and_without_the_flag",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:69f3a58532aa0f4f9fd86840e529432db31793aae8ad84e96f4fc4ce65e53407",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/stale_exit_code.rs::stale_exit_code_follows_whether_an_approval_holds",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "cd543351504dafd7066ec9f62be42b59f3736cc6",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:c8d11958c27df10b55a2976b4564be767b38fb8b80bd761abe1b794a10e90e08",
+      "link": "tests",
+      "name": "Justfile",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796991634025,
+  "expires": null,
+  "frame": [
+    {
+      "address": "c342acbefcc615dc30e870256133856bf0a4da3e",
+      "hash": "sha256:52507dd085d8787bf1e507f81b59a75ef0c2066cb282cf4355298f13fb63c3fc",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "26"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c532-68dc-71dd-a7c8-35e9618f81f6"
+    }
+  ],
+  "id": "01a2650c-a198-7648-a2d6-bb072720a0c2",
+  "kind": "decision",
+  "reason": "Blind review of #369 (an agent other than the author, from the issue and the branch), with a review of the diff and a judgement of the code by the architecture rules: the command is built from the package whyshelf as the issue asks, the tests and sources moved with their moves declared, the books state the new places after the review's findings were fixed (DEC-140 and DEC-159 among them), and the tests these records name pass in just rust-check",
+  "revision": "dd8df6b672216a6858335909ba566bde5a02c58a",
+  "seen": "sha256:5a8cc598d343b74b82f5da3013edc7f63f3ab83ae5808e4518e5bab748e6c193",
+  "seen_address": "9fe249f5eb725d5991a89abc8df4adfc011bf066",
+  "subject": "01a1c532-6b46-7549-a494-9b3bfa21561d",
+  "v": 1,
+  "verb": "approve"
+}

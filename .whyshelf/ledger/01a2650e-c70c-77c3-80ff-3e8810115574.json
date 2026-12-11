@@ -1,0 +1,33 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796991634025,
+  "expires": null,
+  "frame": [
+    {
+      "address": "2f1db1e1a60aa83618cce93cc45025c38593cfcd",
+      "hash": "sha256:00a9c8193ae117258d0aa792636a76b6cd6061079da129a063a2f5b6f03505dc",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "55"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a24bae-cf54-778b-9c3b-6d686caba804"
+    }
+  ],
+  "id": "01a2650e-c70c-77c3-80ff-3e8810115574",
+  "kind": "decision",
+  "reason": "Blind review of #369 (an agent other than the author, from the issue and the branch), with a review of the diff and a judgement of the code by the architecture rules: the command is built from the package whyshelf as the issue asks, the tests and sources moved with their moves declared, the books state the new places after the review's findings were fixed (DEC-140 and DEC-159 among them), and the tests these records name pass in just rust-check",
+  "revision": "dd8df6b672216a6858335909ba566bde5a02c58a",
+  "seen": "sha256:49f013980ae6db26ca739918e5e198bcd3e3f353784934c93d8f6cb99d16faa8",
+  "seen_address": "6cdac764ec784367ce9f768ee5181207b3367db9",
+  "subject": "01a24bae-cf54-778b-9c3b-6d6bceef0b75",
+  "v": 1,
+  "verb": "approve"
+}

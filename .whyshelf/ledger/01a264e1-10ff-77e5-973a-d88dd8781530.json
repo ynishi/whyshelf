@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/new_many.rs::a_name_no_line_has_refuses_the_run",
+  "id": "01a264e1-10ff-77e5-973a-d88dd8781530",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/new_many.rs::a_name_no_line_has_refuses_the_run",
+  "v": 1
+}

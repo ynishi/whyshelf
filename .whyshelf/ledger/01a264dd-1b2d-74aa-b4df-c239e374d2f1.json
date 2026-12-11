@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988530634,
+  "from": "crates/whyshelf-cli/src/books/args.rs",
+  "id": "01a264dd-1b2d-74aa-b4df-c239e374d2f1",
+  "kind": "moved",
+  "reason": "#369: the command's sources moved into the umbrella package unchanged, see DEC-159",
+  "space": "file",
+  "to": "crates/whyshelf/src/books/args.rs",
+  "v": 1
+}
