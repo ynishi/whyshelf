@@ -54,6 +54,15 @@ and this project adheres to
   `change`, `key`, `template` and `writing`; `about` is now required on those
   three books. The edits were declared with `judge same`, so no approval went
   stale (#343).
+- The tests that compare a generated file with the one kept in the repository
+  share one test-only crate, `whyshelf-test-support` (not published), which
+  also gives every test the root of the repository (#352). Every such test now
+  fails with one line-diff block per differing target, headed `--- <path>: held`
+  / `+++ <path>: generated`, and the line to rerun. A missing file compares as
+  empty for a whole file, a missing file with markers fails naming the path, and
+  any other read or write error names the path. Only the files that differ are
+  written when writing is asked, and each one written is named on stderr
+  (`wrote <path>`, shown with `-- --show-output`).
 
 ## [0.5.0] - 2026-12-10
 
