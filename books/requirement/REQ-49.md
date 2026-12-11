@@ -2,7 +2,7 @@
 id: "01a24b20-2321-7232-8a02-5c1d2e3f4a02"
 key: "REQ-49"
 about: ["guide"]
-grounds: ["F-97"]
+grounds: ["F-97", "F-122"]
 issues: ["#232"]
 title: "The binary says how the work goes, in its order, with commands made from its own command line, and says what each command that can settle an origin does"
 ---

@@ -1,0 +1,46 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1796967077607,
+  "expires": null,
+  "frame": [
+    {
+      "address": "c0715b7aaa9ad6bb232c46a2b3071dde0fe13283",
+      "hash": "sha256:188fa45d32ba92f2f7fe83d60d4b738b0244ea56eeacc7c2023ef4819792080b",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "49"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a24b20-2321-7232-8a02-5c1d2e3f4a02"
+    }
+  ],
+  "id": "01a26395-c405-76ec-bc99-d1dc669c5bbd",
+  "kind": "decision",
+  "reason": "Reviewed for #345 by a blind review from the issue and whyshelf (the decisions and verifications the change touches) and then the diff, after a design review (five versions, to no finding) and an architecture rule check of the design and of the changed files; its findings were fixed (the relations listed from the definition and not by hand, the required groups found by walking the definition, the texts of impact, contrast and the change flags, the visibility). The documents state what the definition of the command line, the relations block and the generated lists do, and the review read each claim against the code; the new test of the relations found that impact parsed --until and --index with --before and dropped them, now refused; just rust-check passed",
+  "revision": "305b971c08c32acad9eda0f2d124adea6c6fefbc",
+  "seen": "sha256:9b7f75b1bca7fb3ff92e1421cbe30525e5aa7f8d9a7035812389d381ae0c23f7",
+  "seen_address": "078f5c64096c65943e4e13d5da763299f6e4d3cc",
+  "subject": "01a26393-7b5a-704d-9702-396d447abc14",
+  "v": 1,
+  "verb": "approve"
+}

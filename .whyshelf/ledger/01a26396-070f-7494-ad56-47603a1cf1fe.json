@@ -1,0 +1,233 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:fc308a67f1c03691e9c4323c16eb87f13e81a117923f0cb2ef72a93799fb4a02",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::every_command_of_the_guide_parses_with_its_words_left_as_they_are",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9cf703923c4ea31b4a4806e056bfd92f8f898eeef4c4dfbeae81618167223b55",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/books/output/next.rs::tests::the_guide_and_stale_write_one_verb_by_one_builder",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:219760f9cca819bd764ba89b4481b6050a47815f908f71d320977da33502b025",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/later_cost_tests.rs::a_declaration_of_the_same_meaning_makes_no_approval_again_and_the_next_edit_is_stale_again",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1801d7de35e45dfa0998cea2a4aa9457dabd060e26dfdc699e0b8d855316b2ba",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/later_cost_tests.rs::approving_again_after_an_edit_counts_one_made_again_with_the_edit_as_its_origin",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "1fbb3005283b007b11f67826220dbeede9b8ac52",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7b2bb3512b029c8d7a7fe9cfa749bbe5090aea85bbc466915097cad7371e5c92",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/adopt.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "1cafb6bbac5720730f052318fdb2630b276ab979",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:58a9150821c14376ad27a72f4a26277613809e5e27d4d541454b28f8151f60ef",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/after-change.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "9651ebfef59404ff3c111148627ac8d780f0d9cc",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:39f11f6688baba53a88edceaa260c27212f34e94914b78b1efcf346c4585d300",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/before-change.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "59a28358fe4e43e32690595e8218564e56e0fb90",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:31d54338e05084961c3361291d086d592f56b52ffc043fb40a00528e6238a953",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/commits.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "022d696251414cbc9b11db9fb1e3bef8408f0c34",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:1d54830b7002c8bb0be6cfc141787c9480e8eaf05bf590ab9df90d4bf7697e12",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/project.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "3f4f5a1a822ba79907be9cec5121a07ea1dde75a",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:ce7ca93f49233ccf4e7cdd277b096bb6d5689bf18e521f44dc4f506dabe3cb77",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/start.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "b56700d5a80c39c3bae83d15baa08a669edcdf90",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:4fba48879789bb78db5549059bfe51ecc35199580b3fa9bf497a0f18063dc133",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/tests.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "5b25d89a2c90569ba25ec7b95503a13262f7042f",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f9da5ba10ce3fe230ae3852ba8c69bb18530cc826adf4a59693a16df848403ac",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/wide.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "c0be0bc2138cd37884658e7d0e1d9390e001ec30",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:01e339d5cffd0256891f14d05b994f680283106a93ae7c8970ac21e9399909a0",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/guide/write.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "f703c096ec1baabaa3e65480b0cc3543a961d835",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:30d7f94c161b287c66cc92c358ff74410e70479d786b7db87b5eab80521d866e",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/output/guide.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "357161ff4c8bcf56fffa69e857a30c81f09f64a9",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5d0920cac74b288f61f23ab979ea1733d3b886cb98e2ed443c63c2b834dcc9f2",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/books/output/topic.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796967091780,
+  "expires": null,
+  "frame": [
+    {
+      "address": "b340a4f8e8cb3cd0ba5407eb43644d0829f4b61d",
+      "hash": "sha256:3c517f895e134de01ab652f5df241cda9fa9cd93ac96dee8b2f43fc25ca8b9b4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "121"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2322-7232-8a03-5c1d2e3f4a03"
+    }
+  ],
+  "id": "01a26396-070f-7494-ad56-47603a1cf1fe",
+  "kind": "decision",
+  "reason": "Reviewed for #345: DEC-156 now says a file has one call within a test binary and the binaries run one after another, which is what the comparison of the tests does; V-210 checks it and its tests changed only in doc comments; REQ-49 gains the finding F-122 in its grounds; the other verifications went stale because the files they pin changed where the arguments moved into their own Args structs (impact, gate, same), the relations block was added, --until and --index now conflict with --before, and the commands the tests parse were spelled for those types, and their claims are unchanged; just rust-check passed",
+  "revision": "305b971c08c32acad9eda0f2d124adea6c6fefbc",
+  "seen": "sha256:ccd3a2ccd65dae48906d51ed651aa29654fab440d829ac8a3e9287178406fd53",
+  "seen_address": "6a72a860eca26873ec950900eace251e29f1f8fa",
+  "subject": "01a24b20-2325-7232-8a06-5c1d2e3f4a06",
+  "v": 1,
+  "verb": "approve"
+}

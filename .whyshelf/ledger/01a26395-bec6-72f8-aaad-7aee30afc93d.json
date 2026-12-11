@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796967077607,
+  "expires": null,
+  "frame": [],
+  "id": "01a26395-bec6-72f8-aaad-7aee30afc93d",
+  "kind": "decision",
+  "reason": "Reviewed for #345 by a blind review from the issue and whyshelf (the decisions and verifications the change touches) and then the diff, after a design review (five versions, to no finding) and an architecture rule check of the design and of the changed files; its findings were fixed (the relations listed from the definition and not by hand, the required groups found by walking the definition, the texts of impact, contrast and the change flags, the visibility). The documents state what the definition of the command line, the relations block and the generated lists do, and the review read each claim against the code; the new test of the relations found that impact parsed --until and --index with --before and dropped them, now refused; just rust-check passed",
+  "revision": "305b971c08c32acad9eda0f2d124adea6c6fefbc",
+  "seen": "sha256:7a9ba8886d7f26c600d26efaf8167d4a19285a5cea4624fb0fc7e4773f47f463",
+  "seen_address": "0b97850ebfb29e11cd3b29e9d49909089dff7b56",
+  "subject": "01a26393-7b5a-704d-9702-396cf4d55e32",
+  "v": 1,
+  "verb": "approve"
+}

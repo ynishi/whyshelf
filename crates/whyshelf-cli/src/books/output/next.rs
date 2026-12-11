@@ -642,8 +642,11 @@ mod tests {
         AfterOut, BeforeOut, ChangeOut, DirEnd, GateUnwritable, UntilOut, gate_command,
     };
     use super::*;
+    use crate::args::relations::WithRelations;
     use crate::books::BooksCommand;
-    use crate::books::args::{AfterChangeCommand, DEFAULT_UNTIL, JudgeCommand, ReadCommand, Verb};
+    use crate::books::args::{
+        AfterChangeCommand, DEFAULT_UNTIL, GateArgs, JudgeCommand, ReadCommand, Verb,
+    };
 
     fn docid(n: u8) -> DocId {
         DocId::new(
@@ -1257,9 +1260,11 @@ mod tests {
                 let cli = Cli::try_parse_from(shell_words(&line))
                     .unwrap_or_else(|error| panic!("{line} does not parse: {error}"));
                 match cli.command {
-                    BooksCommand::AfterChange(AfterChangeCommand::Gate { flags, within }) => {
+                    BooksCommand::AfterChange(AfterChangeCommand::Gate(WithRelations(
+                        GateArgs { flags, within },
+                    ))) => {
                         assert_eq!(within, ["DEC-3"], "{line}");
-                        let parsed = match (flags.since, flags.before) {
+                        let parsed = match (flags.0.since, flags.0.before) {
                             (Some(since), None) => since,
                             (None, Some(before)) => before.display().to_string(),
                             other => panic!("{line}: {other:?}"),

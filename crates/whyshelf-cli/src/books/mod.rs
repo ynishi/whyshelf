@@ -88,8 +88,11 @@ use whyshelf_infra::shelf::{OpenError, Project};
 
 pub use args::BooksCommand;
 use args::{
-    AfterChangeCommand, Common, JudgeCommand, ReadCommand, RepairCommand, StartCommand, Verb,
+    AfterChangeCommand, Common, GateArgs, ImpactArgs, JudgeCommand, ReadCommand, RepairCommand,
+    SameArgs, StartCommand, Verb,
 };
+
+use crate::args::relations::WithRelations;
 
 /// The environment variable that names who judges.
 const ACTOR_VAR: &str = "WHYSHELF_ACTOR";
@@ -325,11 +328,11 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
         }
         // The commands that read two ends of a change open them as asked, in place of
         // the project as it is.
-        BooksCommand::AfterChange(AfterChangeCommand::Impact {
+        BooksCommand::AfterChange(AfterChangeCommand::Impact(WithRelations(ImpactArgs {
             way,
             within,
             exit_code,
-        }) => {
+        }))) => {
             return match change_ask(way) {
                 Ok(ask) => impact(typed_root, ask, within, exit_code).await,
                 Err(refused) => refused,
@@ -345,8 +348,11 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
                 Err(refused) => refused,
             };
         }
-        BooksCommand::AfterChange(AfterChangeCommand::Gate { flags, within }) => {
-            return gate(project, typed_root, flags, within).await;
+        BooksCommand::AfterChange(AfterChangeCommand::Gate(WithRelations(GateArgs {
+            flags,
+            within,
+        }))) => {
+            return gate(project, typed_root, flags.0, within).await;
         }
         BooksCommand::Read(ReadCommand::Unlinked {
             book,
@@ -654,14 +660,14 @@ fn judge_run(verb: Verb) -> Result<JudgeRun, String> {
         })
     };
     let (judgement, common) = match verb {
-        Verb::Same {
+        Verb::Same(WithRelations(SameArgs {
             references,
             artifacts,
             from,
             reason,
             actor,
             ran_by,
-        } => {
+        })) => {
             let reason = NonBlank::new(&reason).map_err(|e| format!("--reason: {e}"))?;
             let by = by_of(actor, ran_by)?;
             let about: Vec<SameMeaningAbout> = references
@@ -1190,7 +1196,7 @@ fn failed_run(error: &dyn std::error::Error) -> ExitCode {
 /// The way the flags name to read the two ends of a change, or the end of a request
 /// that names none.
 fn change_ask(way: args::ChangeWay) -> Result<ChangeAsk, ExitCode> {
-    match way.flags.ask() {
+    match way.flags.0.ask() {
         Some(ask) => Ok(ask),
         // The flags' group asks for one of them; clap refuses neither first.
         None => {

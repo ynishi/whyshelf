@@ -1,0 +1,115 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:7926315590633912b48331aa35d9c605df85aeea37bf1c90e3c0272c8c087c35",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/args/command_lists.rs::a_command_with_verbs_is_listed_by_its_verbs",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:664005eb6885a662c7351e8e5fc8eb0531b7689a88c25f99ab4afcf49265ea1e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/args/command_lists.rs::the_lists_of_commands_in_the_docs_are_generated_from_the_definition",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c2f4d5928b11488300fed849b3af8bf33434bc014e7633cb36918ea57f99bfd7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/args/relations/tests.rs::a_relation_is_enforced_by_the_parser_wherever_its_type_is_mounted",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2e5f297f0bf852c9fdfed9a2f72aa1b7591efec03075d42e13bdc62de9b7f812",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/args/relations/tests.rs::the_definition_passes_clap_s_own_checks",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b9e7c8cbf64b20aeb5b519e807bb17fb0e6ee7d643620546dd609cc7e4ec5c82",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/args/relations/tests.rs::the_exactly_one_of_two_groups_refuse_both_and_neither",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:730b0f825ad2b70cda9339e4a6deab12645625b41d5bd669b59f9bda2980bf62",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-cli/src/args/relations/tests.rs::the_help_of_an_argument_ends_with_each_of_its_relations",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "7995683dd5e0ae550eb1ba8bdbade75a0cf416fb",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:4d6e6a246b153185d9486847e785b28f62de84c139496bac36a182a2fa8461eb",
+      "link": "tests",
+      "name": "crates/whyshelf-cli/src/args/relations.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796967077607,
+  "expires": null,
+  "frame": [
+    {
+      "address": "078f5c64096c65943e4e13d5da763299f6e4d3cc",
+      "hash": "sha256:9b7f75b1bca7fb3ff92e1421cbe30525e5aa7f8d9a7035812389d381ae0c23f7",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "157"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26393-7b5a-704d-9702-396d447abc14"
+    }
+  ],
+  "id": "01a26395-c92f-767d-99c7-2439e3e7bcbd",
+  "kind": "decision",
+  "reason": "Reviewed for #345 by a blind review from the issue and whyshelf (the decisions and verifications the change touches) and then the diff, after a design review (five versions, to no finding) and an architecture rule check of the design and of the changed files; its findings were fixed (the relations listed from the definition and not by hand, the required groups found by walking the definition, the texts of impact, contrast and the change flags, the visibility). The documents state what the definition of the command line, the relations block and the generated lists do, and the review read each claim against the code; the new test of the relations found that impact parsed --until and --index with --before and dropped them, now refused; just rust-check passed",
+  "revision": "305b971c08c32acad9eda0f2d124adea6c6fefbc",
+  "seen": "sha256:5caad6f9afce8d9b8480c5e0b21eaaeafcd2f3ad7725771d5de93c1e371b0678",
+  "seen_address": "61eb02ce7c04e523f586f127d87e903f6a26b42a",
+  "subject": "01a26393-7b5a-704d-9702-396ecbb170d5",
+  "v": 1,
+  "verb": "approve"
+}
