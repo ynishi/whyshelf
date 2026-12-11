@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/approve_pending.rs::the_command_init_gives_approves_its_four_documents_and_no_other",
+  "id": "01a264df-3bcb-705a-88fd-65ecc4262121",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/approve_pending.rs::the_command_init_gives_approves_its_four_documents_and_no_other",
+  "v": 1
+}

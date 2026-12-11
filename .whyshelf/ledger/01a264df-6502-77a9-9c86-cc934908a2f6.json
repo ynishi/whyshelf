@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/book_scope.rs::a_thematic_break_in_the_middle_of_a_file_is_no_front_matter",
+  "id": "01a264df-6502-77a9-9c86-cc934908a2f6",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/book_scope.rs::a_thematic_break_in_the_middle_of_a_file_is_no_front_matter",
+  "v": 1
+}

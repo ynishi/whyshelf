@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988530634,
+  "from": "crates/whyshelf-cli/src/books/exit_tests.rs::the_error_json_names_the_class_and_keeps_the_messages",
+  "id": "01a264dd-5eb8-740c-97ca-d930f1decffd",
+  "kind": "moved",
+  "reason": "#369: the command's sources moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/src/books/exit_tests.rs::the_error_json_names_the_class_and_keeps_the_messages",
+  "v": 1
+}

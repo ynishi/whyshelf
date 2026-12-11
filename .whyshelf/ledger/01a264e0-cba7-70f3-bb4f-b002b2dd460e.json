@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/init_sample_cases.rs::init_sample_names_a_test_by_function_and_an_edit_of_another_test_leaves_it_fresh",
+  "id": "01a264e0-cba7-70f3-bb4f-b002b2dd460e",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/init_sample_cases.rs::init_sample_names_a_test_by_function_and_an_edit_of_another_test_leaves_it_fresh",
+  "v": 1
+}

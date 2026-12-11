@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/surplus.rs::withdraw_takes_the_ids_or_surplus_and_never_both",
+  "id": "01a264e1-f775-73aa-b7f0-ad1e11169003",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/surplus.rs::withdraw_takes_the_ids_or_surplus_and_never_both",
+  "v": 1
+}

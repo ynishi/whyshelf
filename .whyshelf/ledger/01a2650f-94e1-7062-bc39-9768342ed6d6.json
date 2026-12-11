@@ -1,0 +1,57 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:f11e35d04fac6ed3016b3f6082aca2991b004283e5e7070752397d86fa2e00b8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/git_unreadable.rs::in_a_repository_git_cannot_read_reading_commands_tell_it_once_and_answer_as_before",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d7052d5df1aa3963c4c8c0fb161b28e399b9f2b7c3d575caa708ef9cd6fbb9c7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/git_unreadable.rs::outside_a_repository_no_warning_is_written",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796991634025,
+  "expires": null,
+  "frame": [
+    {
+      "address": "567fbad141c973010830dd3277c55e98aa125a7f",
+      "hash": "sha256:1cfce74c5de3bc83437b8ec6d26ac552835a91b46751f5a2317626c9520aed14",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "133"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2f261-0000-7000-8000-000000000133"
+    }
+  ],
+  "id": "01a2650f-94e1-7062-bc39-9768342ed6d6",
+  "kind": "decision",
+  "reason": "Blind review of #369 (an agent other than the author, from the issue and the branch), with a review of the diff and a judgement of the code by the architecture rules: the command is built from the package whyshelf as the issue asks, the tests and sources moved with their moves declared, the books state the new places after the review's findings were fixed (DEC-140 and DEC-159 among them), and the tests these records name pass in just rust-check",
+  "revision": "dd8df6b672216a6858335909ba566bde5a02c58a",
+  "seen": "sha256:59043f1ceed6a0b7f2586291432fb19e2f9b407fb50005df62cf2715206089ce",
+  "seen_address": "d0544961b949eb6623bfb9899111e24c120e1ce8",
+  "subject": "01a2f261-0000-7000-8000-000000000180",
+  "v": 1,
+  "verb": "approve"
+}

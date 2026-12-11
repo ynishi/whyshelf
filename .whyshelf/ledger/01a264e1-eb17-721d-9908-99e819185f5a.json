@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/status_filters.rs::the_schema_of_status_has_the_filters",
+  "id": "01a264e1-eb17-721d-9908-99e819185f5a",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/status_filters.rs::the_schema_of_status_has_the_filters",
+  "v": 1
+}

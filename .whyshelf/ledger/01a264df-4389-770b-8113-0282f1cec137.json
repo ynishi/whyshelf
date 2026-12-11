@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/approve_stale.rs::approve_stale_leaves_out_one_it_cannot_approve_and_writes_the_rest",
+  "id": "01a264df-4389-770b-8113-0282f1cec137",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/approve_stale.rs::approve_stale_leaves_out_one_it_cannot_approve_and_writes_the_rest",
+  "v": 1
+}

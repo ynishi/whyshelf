@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/rekey.rs::a_file_with_conflict_markers_left_in_it_stops_the_rekey_and_is_named",
+  "id": "01a264e1-8783-7259-9d73-8e3cdfac57ce",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/rekey.rs::a_file_with_conflict_markers_left_in_it_stops_the_rekey_and_is_named",
+  "v": 1
+}

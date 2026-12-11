@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/empty_values.rs::new_refuses_an_item_that_says_nothing_and_writes_nothing",
+  "id": "01a264e0-116f-7128-905c-455ab6391c90",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/empty_values.rs::new_refuses_an_item_that_says_nothing_and_writes_nothing",
+  "v": 1
+}

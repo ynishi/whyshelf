@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/stale_withheld.rs::a_pending_upstream_whose_approval_would_close_a_cycle_of_frames_says_so",
+  "id": "01a264e1-ce1b-7014-88e7-88a80a1e5999",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/stale_withheld.rs::a_pending_upstream_whose_approval_would_close_a_cycle_of_frames_says_so",
+  "v": 1
+}

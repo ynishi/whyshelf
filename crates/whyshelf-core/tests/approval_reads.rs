@@ -20,16 +20,7 @@ use std::collections::BTreeMap;
 
 mod common;
 use common::source::{code, is_ident, sources};
-use whyshelf_test_support::{read, workspace};
-
-/// The source of every crate of the workspace.
-const SOURCES: [&str; 5] = [
-    "crates/whyshelf-core/src",
-    "crates/whyshelf-infra/src",
-    "crates/whyshelf-cli/src",
-    "crates/whyshelf/src",
-    "crates/whyshelf-test-support/src",
-];
+use whyshelf_test_support::{packages, read, workspace};
 
 /// The files that may name `DecisionVerb`, with how many times each does: where a
 /// decision is made and its type defined, written in and read from its canonical form,
@@ -61,7 +52,10 @@ fn tokens(code: &str, name: &str) -> usize {
 fn only_the_record_and_the_view_read_an_approval() {
     let root = workspace();
     let mut named: BTreeMap<String, usize> = BTreeMap::new();
-    for file in SOURCES.iter().flat_map(|src| sources(&root.join(src))) {
+    for file in packages()
+        .iter()
+        .flat_map(|package| sources(&package.join("src")))
+    {
         let count = tokens(&code(&read(&file)), "DecisionVerb");
         if count > 0 {
             let at = file

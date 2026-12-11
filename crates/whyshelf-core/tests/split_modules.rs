@@ -1,6 +1,6 @@
 //! The modules split along what they hold keep the shape the split gave them, read from
-//! the source of the crates that hold them (this one and `whyshelf-cli`, whose module of
-//! the answers is split the same way): the files of one module's children use each other
+//! the source of the packages that hold them (this one and `whyshelf`, whose command
+//! has its module of the answers split the same way): the files of one module's children use each other
 //! along the edges listed here and in no cycle, no child holds more restricted marks of
 //! visibility (`pub(super)`, `pub(in ..)`) than listed or any `pub(crate)`, the parent's
 //! public names are the ones listed, and every file a doc comment
@@ -16,15 +16,21 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod common;
 use common::source::{code, entries, is_ident, is_tests, sources};
-use whyshelf_test_support::{read, workspace};
+use std::path::PathBuf;
+use whyshelf_test_support::{package, read, workspace};
 
-/// The source directories read, relative to the workspace's root.
-const SOURCES: [&str; 2] = ["crates/whyshelf-core/src", "crates/whyshelf-cli/src"];
+/// The packages whose source is read, by name.
+const PACKAGES: [&str; 2] = ["whyshelf-core", "whyshelf"];
+
+/// The source directory of the package `name`.
+fn src(name: &str) -> PathBuf {
+    package(name).join("src")
+}
 
 /// One module split into children, as the split left it.
 struct Split {
-    /// The source directory of the crate holding it, one of [`SOURCES`].
-    src: &'static str,
+    /// The package holding it, one of [`PACKAGES`]; its children are read under its `src`.
+    package: &'static str,
     /// The parent's file under `src`, without `.rs`; its children are the files of the
     /// directory of that name, but those of tests (`tests.rs`, `*_tests.rs`).
     parent: &'static str,
@@ -40,7 +46,7 @@ struct Split {
 
 const SPLITS: &[Split] = &[
     Split {
-        src: SOURCES[0],
+        package: PACKAGES[0],
         parent: "domain/shelf/schema",
         path: "crate::domain::shelf::schema::",
         edges: &[
@@ -188,7 +194,7 @@ const SPLITS: &[Split] = &[
         ],
     },
     Split {
-        src: SOURCES[0],
+        package: PACKAGES[0],
         parent: "domain/shelf/ledger",
         path: "crate::domain::shelf::ledger::",
         edges: &[
@@ -375,7 +381,7 @@ const SPLITS: &[Split] = &[
     // `files` is the other: what the plan is as files, which reads the plan's own fields (a
     // child sees the private fields of its parent).
     Split {
-        src: SOURCES[0],
+        package: PACKAGES[0],
         parent: "domain/shelf/rekey",
         path: "crate::domain::shelf::rekey::",
         edges: &[],
@@ -409,7 +415,7 @@ const SPLITS: &[Split] = &[
     // The parent re-exports only the names used through it from outside: the command line
     // is a binary, where a `pub use` nothing reaches is an unused import.
     Split {
-        src: SOURCES[1],
+        package: PACKAGES[1],
         parent: "books/output",
         path: "crate::books::output::",
         edges: &[
@@ -793,7 +799,7 @@ fn reexported(code: &str) -> BTreeSet<String> {
 
 /// The children of `split`, each with its code.
 fn children(split: &Split) -> BTreeMap<String, String> {
-    entries(&workspace().join(split.src).join(split.parent))
+    entries(&src(split.package).join(split.parent))
         .into_iter()
         .filter(|path| path.extension().is_some_and(|e| e == "rs") && !is_tests(path))
         .map(|path| {
@@ -805,9 +811,7 @@ fn children(split: &Split) -> BTreeMap<String, String> {
 
 fn parent_code(split: &Split) -> String {
     code(&read(
-        &workspace()
-            .join(split.src)
-            .join(format!("{}.rs", split.parent)),
+        &src(split.package).join(format!("{}.rs", split.parent)),
     ))
 }
 
@@ -942,7 +946,7 @@ fn a_split_module_keeps_its_public_names() {
 fn every_file_a_doc_comment_names_is_there() {
     let root = workspace();
     let mut missing = Vec::new();
-    for file in SOURCES.iter().flat_map(|src| sources(&root.join(src))) {
+    for file in PACKAGES.iter().flat_map(|name| sources(&src(name))) {
         for (n, line) in read(&file).lines().enumerate() {
             let line = line.trim_start();
             if !(line.starts_with("//!") || line.starts_with("///")) {

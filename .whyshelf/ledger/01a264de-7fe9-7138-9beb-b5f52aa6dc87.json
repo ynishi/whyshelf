@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988530634,
+  "from": "crates/whyshelf-cli/src/books/output/stats_tests.rs::a_time_rfc_3339_cannot_write_is_its_milliseconds_and_said_so",
+  "id": "01a264de-7fe9-7138-9beb-b5f52aa6dc87",
+  "kind": "moved",
+  "reason": "#369: the command's sources moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/src/books/output/stats_tests.rs::a_time_rfc_3339_cannot_write_is_its_milliseconds_and_said_so",
+  "v": 1
+}

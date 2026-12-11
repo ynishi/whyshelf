@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/empty_values.rs::new_from_a_line_with_a_null_entry_writes_it_left_out",
+  "id": "01a264e0-0f69-73df-a57d-972ac86a39b9",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/empty_values.rs::new_from_a_line_with_a_null_entry_writes_it_left_out",
+  "v": 1
+}

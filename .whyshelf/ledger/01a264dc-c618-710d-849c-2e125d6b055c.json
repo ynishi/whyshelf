@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988510419,
+  "from": "crates/whyshelf-cli/tests/gate/data/scenarios.json",
+  "id": "01a264dc-c618-710d-849c-2e125d6b055c",
+  "kind": "moved",
+  "reason": "#369: the gate's generated data written into the site that reads it, see DEC-159",
+  "space": "file",
+  "to": "site/data/gate/scenarios.json",
+  "v": 1
+}

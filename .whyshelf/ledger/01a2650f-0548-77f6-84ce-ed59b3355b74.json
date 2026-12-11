@@ -1,0 +1,129 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:be838ad3c0a4622f7c58c83a0794a1b1c899c9fdbe242868c11f23e6eb9cbe46",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret.rs::a_declaration_whose_record_of_hashes_is_lost_is_warned_by_check_until_a_new_pair_settles_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0480968a3263b06a9bff820eed2554357d1bf7303119a6e1b06ba74bfd324a98",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret.rs::a_pin_fresh_under_version_1_by_a_declaration_of_the_same_meaning_is_raised_through_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ae873f4cb78d7aacafae218354366a633e37c3d563ec913e99042bd0d5ecb7bf",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret.rs::a_record_of_hashes_whose_declaration_is_lost_is_unused_until_a_new_pair_applies",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cf0175573f0c5e4ef9ec16a9f36bd2fcf1fb4007b22ded61b34145f8473f01e3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret.rs::a_shelf_approved_under_version_1_is_raised_after_a_dry_run_that_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:95a599d74086f2cba80a53449a0158592236d106c8c77d77dfe68cafd826fbd4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret.rs::a_test_edited_since_the_approval_stays_stale_and_one_whose_helper_alone_changed_is_raised",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3a698cfa298ca3e6c1715ca05eb2a28910f2803af613c27dfd073386c17df92f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret.rs::once_raised_an_edit_of_the_test_is_a_change_of_the_artifact",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:903d6402308bda34601a562d193a46b332c816aed3993812ae7f2146c8ffdaf2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret.rs::two_branches_that_raised_one_pin_are_merged_and_the_later_raise_applies",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796991634025,
+  "expires": null,
+  "frame": [
+    {
+      "address": "beae6e8019d7cc0335507d563ac5504b69ced213",
+      "hash": "sha256:974d4b6d2634265b47bfc19ddbed41d3598a62f42c3e1d16d28582d5f660d057",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "117"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a221c7-6b1b-7014-bd12-a2c1a4f7093b"
+    },
+    {
+      "address": "336497dd2c51cabcf7e00ee84ddf0a1dc0787b25",
+      "hash": "sha256:ff750d048bac4da98a510afca15d3b10881f8b877747c496ac98e66cace3f090",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "141"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c99-aa5c-7775-bf9d-35aa3db51b11"
+    }
+  ],
+  "id": "01a2650f-0548-77f6-84ce-ed59b3355b74",
+  "kind": "decision",
+  "reason": "Blind review of #369 (an agent other than the author, from the issue and the branch), with a review of the diff and a judgement of the code by the architecture rules: the command is built from the package whyshelf as the issue asks, the tests and sources moved with their moves declared, the books state the new places after the review's findings were fixed (DEC-140 and DEC-159 among them), and the tests these records name pass in just rust-check",
+  "revision": "dd8df6b672216a6858335909ba566bde5a02c58a",
+  "seen": "sha256:2cee9ff7afe6a0e8079b20e447f7c75c022b445e38270864f659253d1f0d8ca3",
+  "seen_address": "9e442a1ca77041d07a4c1cfb855720ae6b56ef5a",
+  "subject": "01a24c9b-11f4-75c6-a50f-b5b9d15eed87",
+  "v": 1,
+  "verb": "approve"
+}

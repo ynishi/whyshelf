@@ -1,6 +1,7 @@
 # whyshelf — pointers for coding agents
 
-- What the project is and promises, and the crate layout: [README.md](README.md)
+- What the project is and promises: [README.md](README.md). The crate layout: the
+  section `# Crates` of [crates/whyshelf/src/lib.rs](crates/whyshelf/src/lib.rs).
 - Disclosure policy — read before anything ships:
   [PUBLIC_DEVELOPMENT.md](PUBLIC_DEVELOPMENT.md)
 - Issue, branch, commit and PR conventions:
@@ -18,7 +19,7 @@
     documentation outranks stale issue text.
   - the JSON Schema of the declaration, of a record of the ledger and of a book's
     front matter: made by `whyshelf schema` from the rules the files are read
-    with, and copied to `schemas/` by a test (`crates/whyshelf-cli/tests/file_shapes.rs`,
+    with, and copied to `schemas/` by a test (`crates/whyshelf/tests/file_shapes.rs`,
     which writes them again when run with the assignment
     `whyshelf_test_support::bless::ASK`). Do not edit those files by hand (the examples in `schemas/examples/` are
     written by hand, except `record.json`, which copies a record of this ledger).
@@ -38,4 +39,5 @@
   [CONTRIBUTING.md](CONTRIBUTING.md#review) says how (blind, starting from
   whyshelf) and lists the questions a review answers.
 - Layers: `whyshelf-core` (domain, app) never depends on an I/O crate; adapters
-  go in `whyshelf-infra`. See [README.md](README.md#crates).
+  go in `whyshelf-infra`. See `# Crates` in
+  [crates/whyshelf/src/lib.rs](crates/whyshelf/src/lib.rs).

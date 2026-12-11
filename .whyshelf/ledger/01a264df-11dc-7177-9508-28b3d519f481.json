@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/actor.rs::the_actor_given_on_the_command_line_wins_over_the_variable",
+  "id": "01a264df-11dc-7177-9508-28b3d519f481",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/actor.rs::the_actor_given_on_the_command_line_wins_over_the_variable",
+  "v": 1
+}

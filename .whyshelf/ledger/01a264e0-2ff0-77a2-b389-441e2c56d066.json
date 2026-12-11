@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/file_shapes.rs::a_mistyped_word_of_a_declaration_fails_at_the_word",
+  "id": "01a264e0-2ff0-77a2-b389-441e2c56d066",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/file_shapes.rs::a_mistyped_word_of_a_declaration_fails_at_the_word",
+  "v": 1
+}

@@ -1,0 +1,129 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:6693b9e76a416cc48c0a2ecc79095375846cc4a533cab04b7e7da792b1981be8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/md_sections.rs::a_cover_lists_the_sections_no_document_names_and_a_parent_does_not_reach_its_children",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5272ffb42322c5dfb652f9422018d63ff46518ca59afbd7311b1df9a106d1cc1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/md_sections.rs::a_declaration_that_names_a_space_kept_for_later_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:aaca8f85dbadbb9b810dcf46c8324f3ef1233bbff09a759df02d0a1e8905cfee",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/md_sections.rs::a_name_in_a_file_of_a_format_kept_for_later_makes_the_document_invalid_and_says_so",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:81762027310298cbbf754ec8d76084028c74c836afd8244fc5256453f5c0b07a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/md_sections.rs::a_section_renamed_or_removed_breaks_the_approval_on_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:073b7d6b42f2d5a1ed716f25a67b5baab9bf4ac416faa32036ba850808d19434",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/md_sections.rs::a_verification_stands_on_its_own_section_and_the_other_stays_fresh",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2e4afdba2343eac06f78ffd06f3bdbf7169fc41491639193054b50fe7f67cd2d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/md_sections.rs::doctor_says_a_document_that_names_a_markdown_file_whole_could_name_a_section",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c14cbc297d1de5e60a12fb073885959b47c4acabe23b32f09b447b0590000bf2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/md_sections.rs::impact_says_the_edit_made_the_approval_on_its_section_not_hold",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796991634025,
+  "expires": null,
+  "frame": [
+    {
+      "address": "4ba39dd6a31c4aedff4ac9893f5d8ddd3334741f",
+      "hash": "sha256:1dc593035374a09dbe5676ddb541250d97a94f6d3118e5266f2fd8bfa35dd886",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "150"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25c6d-81ac-7343-b857-93f7f702d56b"
+    },
+    {
+      "address": "c6c1e99aad426d06d14c241b8d173148401378d1",
+      "hash": "sha256:6d8707d6bc0cea1455ba37ebfae76888f5b97b7798a6211dcf4ab8a7dfa03c15",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "151"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25c6d-81ac-7343-b857-93f8b82b4698"
+    }
+  ],
+  "id": "01a2650f-3d5d-7757-a581-2b21670ba186",
+  "kind": "decision",
+  "reason": "Blind review of #369 (an agent other than the author, from the issue and the branch), with a review of the diff and a judgement of the code by the architecture rules: the command is built from the package whyshelf as the issue asks, the tests and sources moved with their moves declared, the books state the new places after the review's findings were fixed (DEC-140 and DEC-159 among them), and the tests these records name pass in just rust-check",
+  "revision": "dd8df6b672216a6858335909ba566bde5a02c58a",
+  "seen": "sha256:db5f104ae9f8a77301b4c0a5750919048bc249e2b9f3ecf421fd8b468fc37ff5",
+  "seen_address": "eebae3ed191c23d11f6aa0dd62e4d7a38eb3eefc",
+  "subject": "01a25c6d-81ac-7343-b857-93fb7f599150",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/init.rs::the_next_commands_carry_a_root_that_starts_with_a_dash",
+  "id": "01a264e0-c99a-7355-a4d2-3aa76ea0f44e",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/init.rs::the_next_commands_carry_a_root_that_starts_with_a_dash",
+  "v": 1
+}

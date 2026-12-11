@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/contrast.rs::a_change_not_named_as_one_way_is_a_request_error",
+  "id": "01a264df-a892-773b-9108-b5689eaade75",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/contrast.rs::a_change_not_named_as_one_way_is_a_request_error",
+  "v": 1
+}

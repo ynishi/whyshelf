@@ -13,9 +13,7 @@ Nothing about freshness is stored; it is derived again each time.
 
 ## Getting started
 
-```sh
-cargo install --path crates/whyshelf-cli   # from a checkout: installs the `whyshelf` command
-```
+Install the `whyshelf` command from crates.io or from a checkout: [how to install it](https://ynishi.github.io/whyshelf/docs/getting-started/install/).
 
 A project that already exists, with a spec, written rules or tests, starts here: `whyshelf guide adopt | jq -r .text` says how to bring what holds today onto a shelf, without editing the files of the project. The steps below are for a new project.
 
@@ -195,7 +193,7 @@ Run it on pull requests as well as on the main branch, on the result of merging 
 
 Where `.whyshelf/commits.toml` is there, the runs on a push to the main branch and in a merge queue are for a project that merges or rebases. A project that lands by squashing runs the gate on the result of merging the pull request only, and requires a branch to be up to date before it is merged. When the main branch and a pull request both changed `commits.toml`, no commit wrote the result of their merge: rebase the pull request onto the main branch. `whyshelf guide commits | jq -r .text` says the map, what it protects, and what to do when it fails.
 
-Each known way a change could pass this gate, and whether it is closed or left open by a decision, is an entry of one list in `crates/whyshelf-cli/tests/gate_scenarios.rs`: `just check` runs `whyshelf gate` on each, and the site shows the list on the page Ways past the gate.
+Each known way a change could pass this gate, and whether it is closed or left open by a decision, is an entry of one list, `ENTRIES` of the test `gate_scenarios`: `just check` runs `whyshelf gate` on each, and the site shows the list on the page Ways past the gate.
 
 ## whyshelf's own books
 
@@ -209,22 +207,13 @@ Everything else is the RustDoc: the model, the file formats, the command line, i
 just rust-doc
 ```
 
-Cargo prints the path of each page it generates. Start at the `whyshelf` crate page, which is the manual. The page of the `whyshelf` binary (the `whyshelf-cli` crate) is built as the second step.
+Cargo prints the path of each page it generates. Start at the `whyshelf` crate page, which is the manual.
 
 How several people or branches add documents to one shelf at once is the manual's section "Working from several branches".
 
 ## Crates
 
-| crate | role | depends on |
-|---|---|---|
-| `whyshelf` | Umbrella: the name users depend on. Re-exports the core; the adapters behind the `infra` feature. | `-core`, `-infra` (optional) |
-| `whyshelf-core` | Core (SDK): `domain` (pure rules and types), `app` (use cases and their ports). No I/O crate. | — |
-| `whyshelf-infra` | Adapters of the ports: file system, Git, clock, TOML / YAML front matter / JSON, and the spaces. | `-core` |
-| `whyshelf-cli` | The `whyshelf` command. | `-core`, `-infra` |
-| `whyshelf-test-support` | Tests only, not published: the root of the repository, reading and writing its files, and (`bless`) the one comparison of a generated file with its file, written when asked. | — |
-
-The layer rules inside the core are in `arch-lint.toml` and run with `cargo test`.
-The rule between crates is the `[dependencies]` table: the core never depends on an I/O crate.
+What each crate holds and depends on, and the features of `whyshelf`, are in the section Crates of [the manual](https://docs.rs/whyshelf/latest/whyshelf/#crates).
 
 ## License
 

@@ -1,0 +1,101 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:b6755b1923848e2d215929fe453ac804f3f00a8ff25bc7098e3e5ba774854f68",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/empty_values.rs::fmt_keeps_an_entry_with_no_value_that_the_build_tells_a_problem_for",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ebc08b346bf61e2f7001ab6d989ea64ec3130ac45e7ae744a54aedf777b975b8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/empty_values.rs::fmt_leaves_out_a_field_with_no_value_and_the_approval_still_holds",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e89afffe10d0689e1901e9fa130f8dd8ba598650039b949ffd6b08f77e176955",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/empty_values.rs::fmt_leaves_out_what_the_build_reads_as_not_written_and_check_lists_the_file_until_then",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:90b57e8421886a2f7b8c57eebf9f1c4f7c67cf34ac83b4ab56b0da4fa828029f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/status_filters.rs::a_question_no_document_could_pass_is_exit_2_and_changes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c838478280c05efafdad4301898290be515897d14aa357e739efe6d3f5d45a68",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/status_filters.rs::a_where_with_no_value_stays_a_request_error_and_without_is_the_way_to_ask",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fc9dc22c8941399fbcf01f3e383a4c30e2bc924105cf4d0c7a2b67d7c06b1678",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/status_filters.rs::without_answers_the_documents_that_hold_no_value_and_the_filters_say_it",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1796991634025,
+  "expires": null,
+  "frame": [
+    {
+      "address": "b3b42b5ada6ba5bbed80d8b27d5f80317c0fe542",
+      "hash": "sha256:7187fb7f26bd664a7fe23e10497728bc45fb68a57f22aee0f358b0c42098055a",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "77"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1e9bf-f4ea-76e3-8c9e-25d40627ad8e"
+    }
+  ],
+  "id": "01a2650d-dd12-72e8-a2b4-715f9ab26179",
+  "kind": "decision",
+  "reason": "Blind review of #369 (an agent other than the author, from the issue and the branch), with a review of the diff and a judgement of the code by the architecture rules: the command is built from the package whyshelf as the issue asks, the tests and sources moved with their moves declared, the books state the new places after the review's findings were fixed (DEC-140 and DEC-159 among them), and the tests these records name pass in just rust-check",
+  "revision": "dd8df6b672216a6858335909ba566bde5a02c58a",
+  "seen": "sha256:bd13c9b62292194e6b5bfd18c7b87b3df81314fd80cfc699a0f9c381b0033cbb",
+  "seen_address": "f08884ee3d0a9c61c6740ac33b7997f1def0264b",
+  "subject": "01a1e9c0-1efe-7398-be72-cd5fd3d27753",
+  "v": 1,
+  "verb": "approve"
+}

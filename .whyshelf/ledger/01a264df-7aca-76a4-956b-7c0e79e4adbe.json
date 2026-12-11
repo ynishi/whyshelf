@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/change_gate.rs::a_trailer_names_the_documents_and_an_edit_outside_their_reach_fails",
+  "id": "01a264df-7aca-76a4-956b-7c0e79e4adbe",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/change_gate.rs::a_trailer_names_the_documents_and_an_edit_outside_their_reach_fails",
+  "v": 1
+}

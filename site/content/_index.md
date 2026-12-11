@@ -23,11 +23,7 @@ layout: hextra-home
 {{< hextra/hero-button text="Get started" link="docs/getting-started/quickstart" >}}
 </div>
 
-Install it with Cargo:
-
-```sh
-cargo install whyshelf-cli
-```
+Install it with Cargo: the [install page](docs/getting-started/install) has the command.
 
 ## What it does
 
@@ -91,6 +87,6 @@ Run this on pull requests and on the main branch:
 whyshelf gate --since "$(git merge-base origin/main HEAD)"
 ```
 
-On GitHub, the step `ynishi/whyshelf@v<version>` runs it on every pull request and writes the answer in words to the job summary. Give the step the input `version`, the version of `whyshelf-cli` it installs (needed unless `install: none`).
+On GitHub, the step `ynishi/whyshelf@v<version>` runs it on every pull request and writes the answer in words to the job summary. Give the step the input `version`, the version of whyshelf it installs (needed unless `install: none`).
 
 The gate fails when any of its parts fails. For example, it fails for an approval that no longer holds, a file not in the form that `whyshelf fmt` writes, a link to no document, or a change that deletes or rewrites a record of the ledger. The README's section [In CI](https://github.com/ynishi/whyshelf#in-ci) lists every case, and the page [Ways past the gate](docs/gate) lists each known way a change could pass.

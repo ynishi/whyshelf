@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796989577609,
+  "id": "01a264ed-10e3-77ce-b701-e6a12dc641db",
+  "kind": "revocation",
+  "reason": "#369: crates/whyshelf-cli/src/books/output/trace.rs moved to crates/whyshelf/src/books/output/trace.rs and is exempted there with the same reason, see DEC-159",
+  "targets": [
+    "01a212a3-de00-778f-a0c9-c25a2427c5e3"
+  ],
+  "v": 1
+}

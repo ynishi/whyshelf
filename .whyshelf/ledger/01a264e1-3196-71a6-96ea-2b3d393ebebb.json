@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/parallel_new.rs::the_help_of_key_says_how_many_keys_are_passed_over",
+  "id": "01a264e1-3196-71a6-96ea-2b3d393ebebb",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/parallel_new.rs::the_help_of_key_says_how_many_keys_are_passed_over",
+  "v": 1
+}

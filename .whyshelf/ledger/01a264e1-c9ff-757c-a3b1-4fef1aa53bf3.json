@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/stale_origins.rs::the_last_of_the_next_of_an_edit_approves_again_and_settles_it",
+  "id": "01a264e1-c9ff-757c-a3b1-4fef1aa53bf3",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/stale_origins.rs::the_last_of_the_next_of_an_edit_approves_again_and_settles_it",
+  "v": 1
+}

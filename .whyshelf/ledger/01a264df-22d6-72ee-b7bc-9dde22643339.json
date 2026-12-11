@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/answers.rs::an_approval_of_the_first_interpretation_writes_no_interpretation_key",
+  "id": "01a264df-22d6-72ee-b7bc-9dde22643339",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/answers.rs::an_approval_of_the_first_interpretation_writes_no_interpretation_key",
+  "v": 1
+}

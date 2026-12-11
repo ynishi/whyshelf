@@ -3173,11 +3173,33 @@
 //!
 //! # Crates
 //!
-//! `whyshelf-core` holds the rules ([`domain`], pure) and the use cases with the
-//! ports they need ([`app`]); it depends on no I/O crate. `whyshelf-infra`
-//! implements the ports with the file system, Git and the clock. The `whyshelf`
-//! command is the `whyshelf-cli` crate, a thin adapter over the same use cases. The
-//! picture of the layers is in the documentation of the core crate.
+//! | crate | role | depends on |
+//! |---|---|---|
+//! | `whyshelf` | Umbrella: the name users depend on, as the library and as the `whyshelf` command. The library re-exports the core; the adapters are behind the feature `infra`, the command behind the feature `cli`. | `-core`, `-infra` (optional) |
+//! | `whyshelf-core` | Core (SDK): [`domain`] (pure rules and types), [`app`] (use cases and their ports). No I/O crate. | — |
+//! | `whyshelf-infra` | Adapters of the ports: file system, Git, clock, TOML / YAML front matter / JSON, and the spaces. | `-core` |
+//! | `whyshelf-cli` | No code: its last release, 0.6.0, says that the command is in the crate `whyshelf`. | — |
+//! | `whyshelf-test-support` | Tests only, not published: the root of the repository, the directory of each package, reading and writing its files, and (`bless`) the one comparison of a generated file with its file, written when asked. | — |
+//!
+//! The picture of the layers is in the documentation of the core crate. The layer
+//! rules inside the core are in `arch-lint.toml` and run with `cargo test`. The rule
+//! between crates is the `[dependencies]` table: the core never depends on an I/O
+//! crate.
+//!
+//! The features of `whyshelf`, both on by default:
+//!
+//! - `infra` brings the adapters, `whyshelf-infra`, as the module `infra`. Off for a
+//!   caller that brings its own.
+//! - `cli` builds the `whyshelf` command, and turns `infra` on. The dependencies that
+//!   only the command uses (the parser of the command line, the width of a character
+//!   and the standard streams of the async runtime) are built only with it.
+//!
+//! A library that depends on `whyshelf` writes `default-features = false` for the core
+//! alone, and `default-features = false, features = ["infra"]` for the core and the
+//! adapters without the command's own dependencies.
+//!
+//! The command's modules are in `src/` beside this file, and only the command is
+//! compiled from them: this library declares none of them.
 #![warn(missing_docs)]
 
 pub use whyshelf_core::*;

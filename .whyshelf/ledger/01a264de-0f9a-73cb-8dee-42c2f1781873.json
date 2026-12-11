@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988530634,
+  "from": "crates/whyshelf-cli/src/books/output/map_tests.rs::each_ignored_prefix_is_drawn_as_a_quoted_string_so_a_comma_is_no_separator",
+  "id": "01a264de-0f9a-73cb-8dee-42c2f1781873",
+  "kind": "moved",
+  "reason": "#369: the command's sources moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/src/books/output/map_tests.rs::each_ignored_prefix_is_drawn_as_a_quoted_string_so_a_comma_is_no_separator",
+  "v": 1
+}

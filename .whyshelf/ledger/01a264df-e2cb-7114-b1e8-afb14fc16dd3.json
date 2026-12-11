@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/contrast_kept.rs::deleting_every_record_of_the_ledger_fails_the_gate_and_names_the_documents",
+  "id": "01a264df-e2cb-7114-b1e8-afb14fc16dd3",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/contrast_kept.rs::deleting_every_record_of_the_ledger_fails_the_gate_and_names_the_documents",
+  "v": 1
+}

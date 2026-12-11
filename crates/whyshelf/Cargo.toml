@@ -10,14 +10,52 @@ homepage.workspace = true
 documentation.workspace = true
 readme.workspace = true
 
+[[bin]]
+name = "whyshelf"
+path = "src/main.rs"
+required-features = ["cli"]
+# Cargo leaves a bin named as its package's library out of `cargo doc`; said here, so
+# the umbrella's page is the library's whatever cargo's default.
+doc = false
+
 [dependencies]
 whyshelf-core.workspace = true
 whyshelf-infra = { workspace = true, optional = true }
+# The bin's own direct dependencies. Optional, so that a library user who turns
+# `cli` off builds none of them that `infra` does not bring.
+clap = { workspace = true, optional = true }
+jiff = { workspace = true, optional = true }
+unicode-width = { workspace = true, optional = true }
+schemars = { workspace = true, optional = true }
+serde = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true, features = ["rt", "macros", "fs", "io-std", "io-util"] }
 
 [dev-dependencies]
+jsonschema.workspace = true
+proc-macro2.workspace = true
+serde_norway.workspace = true
+toml.workspace = true
 whyshelf-test-support.workspace = true
 
 [features]
-default = ["infra"]
+# Each optional dependency is named twice, and cargo needs both: `optional = true`
+# above makes it optional, and `dep:` here is the only way to name it in a feature
+# without cargo also making a public feature of the dependency's name (`clap`,
+# `jiff`, …), which would be part of this crate's semver surface. So the public
+# features are `infra` and `cli` alone. tests/manifest.rs checks that every optional
+# dependency is named by one of them.
+default = ["infra", "cli"]
 # The adapters (file system, Git, clock). Off for a caller that brings its own.
 infra = ["dep:whyshelf-infra"]
+# The `whyshelf` command.
+cli = [
+    "infra",
+    "dep:clap",
+    "dep:jiff",
+    "dep:unicode-width",
+    "dep:schemars",
+    "dep:serde",
+    "dep:serde_json",
+    "dep:tokio",
+]

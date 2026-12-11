@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/empty_values.rs::fmt_writes_a_key_with_no_value_as_null_and_reads_it_back_as_the_same_thing",
+  "id": "01a264e0-0b56-76e2-9e22-67f2fb08d323",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/empty_values.rs::fmt_writes_a_key_with_no_value_as_null_and_reads_it_back_as_the_same_thing",
+  "v": 1
+}

@@ -1,0 +1,115 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:7926315590633912b48331aa35d9c605df85aeea37bf1c90e3c0272c8c087c35",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args/command_lists.rs::a_command_with_verbs_is_listed_by_its_verbs",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:664005eb6885a662c7351e8e5fc8eb0531b7689a88c25f99ab4afcf49265ea1e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args/command_lists.rs::the_lists_of_commands_in_the_docs_are_generated_from_the_definition",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:80f6ceb2733b1d03533d43116fa2b83ec6446dd95b9e1d747c935e4159db6887",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args/relations/tests.rs::a_relation_is_enforced_by_the_parser_wherever_its_type_is_mounted",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7908511d50a32025797d76551526a028f33f0c85bbc7242141636c959f6bf1a2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args/relations/tests.rs::the_definition_passes_clap_s_own_checks",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6a685958dee24794a7d5025ecb88d5f4b006835f61b8692a5be70f27df7d67c9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args/relations/tests.rs::the_exactly_one_of_two_groups_refuse_both_and_neither",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:88a9855117927fb071434e1f1d66e29a8b838d1bdd7e477155cc087b450e79ee",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args/relations/tests.rs::the_help_of_an_argument_ends_with_each_of_its_relations",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "8bbdf9640f33b5cfb17d27fcb45d4dbee02f0bfb",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:4d6e6a246b153185d9486847e785b28f62de84c139496bac36a182a2fa8461eb",
+      "link": "tests",
+      "name": "crates/whyshelf/src/args/relations.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796991634025,
+  "expires": null,
+  "frame": [
+    {
+      "address": "a82e00eb800fb8f250cffb16a340e9aa4a5d4cf3",
+      "hash": "sha256:990c58097ae2662d87228964588408d3ca643b9c28c40b36d663197aa4596674",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "157"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26393-7b5a-704d-9702-396d447abc14"
+    }
+  ],
+  "id": "01a2650f-5003-70ed-9c43-850775ad1840",
+  "kind": "decision",
+  "reason": "Blind review of #369 (an agent other than the author, from the issue and the branch), with a review of the diff and a judgement of the code by the architecture rules: the command is built from the package whyshelf as the issue asks, the tests and sources moved with their moves declared, the books state the new places after the review's findings were fixed (DEC-140 and DEC-159 among them), and the tests these records name pass in just rust-check",
+  "revision": "dd8df6b672216a6858335909ba566bde5a02c58a",
+  "seen": "sha256:5caad6f9afce8d9b8480c5e0b21eaaeafcd2f3ad7725771d5de93c1e371b0678",
+  "seen_address": "8295ad2a58618b511799e19bdf43a069d144fe8c",
+  "subject": "01a26393-7b5a-704d-9702-396ecbb170d5",
+  "v": 1,
+  "verb": "approve"
+}

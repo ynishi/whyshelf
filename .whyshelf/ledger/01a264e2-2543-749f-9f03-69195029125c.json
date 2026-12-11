@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/upstream_words.rs::an_upstream_retired_refuses_an_approval_and_breaks_what_stands_on_it",
+  "id": "01a264e2-2543-749f-9f03-69195029125c",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/upstream_words.rs::an_upstream_retired_refuses_an_approval_and_breaks_what_stands_on_it",
+  "v": 1
+}

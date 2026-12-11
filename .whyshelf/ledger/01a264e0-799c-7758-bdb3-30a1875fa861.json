@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/gate_faults.rs::init_alone_and_qa_first_still_check_clean_with_the_keep_file",
+  "id": "01a264e0-799c-7758-bdb3-30a1875fa861",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/gate_faults.rs::init_alone_and_qa_first_still_check_clean_with_the_keep_file",
+  "v": 1
+}

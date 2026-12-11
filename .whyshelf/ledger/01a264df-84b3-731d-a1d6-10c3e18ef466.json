@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/change_gate.rs::editing_a_file_an_approval_stands_on_fails_the_approvals_with_the_commands_in_words",
+  "id": "01a264df-84b3-731d-a1d6-10c3e18ef466",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/change_gate.rs::editing_a_file_an_approval_stands_on_fails_the_approvals_with_the_commands_in_words",
+  "v": 1
+}

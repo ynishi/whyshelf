@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/verification_spread.rs",
+  "id": "01a264df-0c4d-7429-9e2e-3450bc52fa32",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package, this one with the paths of the packages it reads changed, see DEC-159",
+  "space": "file",
+  "to": "crates/whyshelf/tests/verification_spread.rs",
+  "v": 1
+}

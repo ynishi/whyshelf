@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/init.rs::a_second_init_exits_2_names_what_is_in_the_way_and_changes_no_file",
+  "id": "01a264e0-bd42-77a8-98a1-60601f0fbc34",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/init.rs::a_second_init_exits_2_names_what_is_in_the_way_and_changes_no_file",
+  "v": 1
+}

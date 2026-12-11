@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/change_gate.rs::a_directory_of_the_change_that_is_no_utf8_text_is_read_and_cannot_be_written",
+  "id": "01a264df-70e5-720e-903e-a511544d7028",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/change_gate.rs::a_directory_of_the_change_that_is_no_utf8_text_is_read_and_cannot_be_written",
+  "v": 1
+}

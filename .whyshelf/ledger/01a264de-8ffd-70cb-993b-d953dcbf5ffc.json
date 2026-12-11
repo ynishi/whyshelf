@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988530634,
+  "from": "crates/whyshelf-cli/src/books/output/untold_tests.rs::check_warns_of_the_pins_to_raise_in_two_numbers_and_of_each_raise_not_whole",
+  "id": "01a264de-8ffd-70cb-993b-d953dcbf5ffc",
+  "kind": "moved",
+  "reason": "#369: the command's sources moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/src/books/output/untold_tests.rs::check_warns_of_the_pins_to_raise_in_two_numbers_and_of_each_raise_not_whole",
+  "v": 1
+}

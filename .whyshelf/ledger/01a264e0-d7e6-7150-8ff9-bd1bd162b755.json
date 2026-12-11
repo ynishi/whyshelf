@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/md_sections.rs::a_cover_lists_the_sections_no_document_names_and_a_parent_does_not_reach_its_children",
+  "id": "01a264e0-d7e6-7150-8ff9-bd1bd162b755",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/md_sections.rs::a_cover_lists_the_sections_no_document_names_and_a_parent_does_not_reach_its_children",
+  "v": 1
+}

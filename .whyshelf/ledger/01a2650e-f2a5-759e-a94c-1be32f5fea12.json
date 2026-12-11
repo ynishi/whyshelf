@@ -1,0 +1,77 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "e4ae9bc62c87a160083b56ad164e1452a9cbb545",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:9a37c05337733198af47fe3a1232360e859bfa53cbeab65a0f59abfa011b1e31",
+      "link": "tests",
+      "name": "crates/whyshelf/tests/gate_scenarios.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "a22677c57aca703a8bb50f8d1f59c0b932144b33",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7b01022b27be3af7e4ab7784119350b05083ee13a32b8e1947c4d3b5023f6af9",
+      "link": "tests",
+      "name": "site/data/gate/scenarios.json",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "523414b1394415a993d3560166678dd7586eb46b",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:95e1a77607864094236e66194ea93159b1f97f6935fa9602f6d242df01d04a4d",
+      "link": "tests",
+      "name": "site/words/gate-scenarios.md",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796991634025,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ffc612c1621abebde7f79d1f4e4ef8b52bd4218c",
+      "hash": "sha256:20121938f2f74c57c96a5464060c258e324bf1a4f4f815ed6d1d85c5f1d03f17",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "140"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24bbd-ac42-775d-b09c-6366b0570511"
+    }
+  ],
+  "id": "01a2650e-f2a5-759e-a94c-1be32f5fea12",
+  "kind": "decision",
+  "reason": "Blind review of #369 (an agent other than the author, from the issue and the branch), with a review of the diff and a judgement of the code by the architecture rules: the command is built from the package whyshelf as the issue asks, the tests and sources moved with their moves declared, the books state the new places after the review's findings were fixed (DEC-140 and DEC-159 among them), and the tests these records name pass in just rust-check",
+  "revision": "dd8df6b672216a6858335909ba566bde5a02c58a",
+  "seen": "sha256:d96d9eb4d5ae7ccc32270fe94d835fcd7a5d317c1c24e983cb95b06c8029684f",
+  "seen_address": "cb4674796840c47321d1f20fcb9868c9ad883e84",
+  "subject": "01a24bbd-ac42-775d-b09c-63670cbf66e4",
+  "v": 1,
+  "verb": "approve"
+}

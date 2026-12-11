@@ -1,13 +1,13 @@
 {{- /*
-  The known ways a change could pass the gate, as a table. The data is made from
-  the list ENTRIES in crates/whyshelf-cli/tests/gate_scenarios.rs, whose test
-  checks every entry, and is mounted at data/gate in hugo.yaml. Each word is shown
-  as the data writes it. The build fails when the data is missing, or when the
-  menu in hugo.yaml has no address of GitHub, so no row and no link is lost.
+  The known ways a change could pass the gate, as a table. The data is made by the
+  test gate_scenarios from its list ENTRIES, which checks every entry, into the
+  site's data directory. Each word is shown as the data writes it. The build fails
+  when the data is missing, or when the menu in hugo.yaml has no address of GitHub,
+  so no row and no link is lost.
 */ -}}
 {{- $data := hugo.Data.gate.scenarios -}}
 {{- if not $data -}}
-  {{- errorf "gate-scenarios: no data at data/gate/scenarios.json; see the mount in hugo.yaml (used in %s)" .Position -}}
+  {{- errorf "gate-scenarios: no data of the ways past the gate; run the test that writes it with the bless assignment (used in %s)" .Position -}}
 {{- end -}}
 {{- $github := "" -}}
 {{- range site.Menus.main -}}

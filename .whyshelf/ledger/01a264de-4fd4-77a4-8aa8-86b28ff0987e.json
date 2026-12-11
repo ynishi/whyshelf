@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988530634,
+  "from": "crates/whyshelf-cli/src/books/output/shape_tests.rs::a_hash_is_the_scheme_and_sixty_four_hexadecimal_digits",
+  "id": "01a264de-4fd4-77a4-8aa8-86b28ff0987e",
+  "kind": "moved",
+  "reason": "#369: the command's sources moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/src/books/output/shape_tests.rs::a_hash_is_the_scheme_and_sixty_four_hexadecimal_digits",
+  "v": 1
+}

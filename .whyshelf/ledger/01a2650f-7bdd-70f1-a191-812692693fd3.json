@@ -1,0 +1,105 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "cd543351504dafd7066ec9f62be42b59f3736cc6",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:c8d11958c27df10b55a2976b4564be767b38fb8b80bd761abe1b794a10e90e08",
+      "link": "tests",
+      "name": "Justfile",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "2e6a7ae89f53f2db3e30a5d90c1e33d1630dc01c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:03422283aa141eab163491b968ba4885cadc5bee53899d99578bfc9c8b41b7b3",
+      "link": "tests",
+      "name": "action.yml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "91d5f960bfefd92795602b55eb172f9137ef6a90",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:0589181058cce4de7dc23743b487bd44480b90e46c131a1a2453e95dea3ac5c8",
+      "link": "tests",
+      "name": "crates/whyshelf/Cargo.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "35206b306bdb1bfba2f0568778eac8b727061f6d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:a7463643d4b3f2cfff165ab013a15a4a07c6688cee86593c80ad76f63e5b9664",
+      "link": "tests",
+      "name": "release-plz.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "8d63de67736d63a3a87663c28e4dd3da9f470227",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7c7433b19f9c423b941e5108ebf85483b50ca01ce172f43994289844cbb13eef",
+      "link": "tests",
+      "name": "site/hugo.yaml",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1796991634025,
+  "expires": null,
+  "frame": [
+    {
+      "address": "22b2fda65ecc1072e872ed8cfdce4b33859ddef9",
+      "hash": "sha256:9e1187a194740d1c7e1c19072c053737a23547a5e7611ce6a1cd7f1cc12e60b4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "159"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a264dc-a04d-7053-a4a4-f323fe11541c"
+    }
+  ],
+  "id": "01a2650f-7bdd-70f1-a191-812692693fd3",
+  "kind": "decision",
+  "reason": "Blind review of #369 (an agent other than the author, from the issue and the branch), with a review of the diff and a judgement of the code by the architecture rules: the command is built from the package whyshelf as the issue asks, the tests and sources moved with their moves declared, the books state the new places after the review's findings were fixed (DEC-140 and DEC-159 among them), and the tests these records name pass in just rust-check",
+  "revision": "dd8df6b672216a6858335909ba566bde5a02c58a",
+  "seen": "sha256:73d5a1d4586381c0003923cc1284e8eec2cdaecfe3732b488edafdfb11f934de",
+  "seen_address": "9f7dc660482c3c2f849ac6725f5f71e6c3d614e4",
+  "subject": "01a264dc-a04d-7053-a4a4-f326b2ee4c0e",
+  "v": 1,
+  "verb": "approve"
+}

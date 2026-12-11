@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/required_fields.rs::new_refuses_a_blank_required_title_and_writes_no_file",
+  "id": "01a264e1-93f4-7213-9c78-8ad165529a30",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/required_fields.rs::new_refuses_a_blank_required_title_and_writes_no_file",
+  "v": 1
+}

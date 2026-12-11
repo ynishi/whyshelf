@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988657914,
+  "from": "crates/whyshelf-cli/tests/contrast.rs::two_branches_read_through_git_are_told_side_by_side",
+  "id": "01a264df-ac8d-7172-bbbe-fb3899b0d7fa",
+  "kind": "moved",
+  "reason": "#369: the command's tests moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/tests/contrast.rs::two_branches_read_through_git_are_told_side_by_side",
+  "v": 1
+}

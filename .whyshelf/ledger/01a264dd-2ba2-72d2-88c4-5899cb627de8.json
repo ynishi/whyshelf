@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988530634,
+  "from": "crates/whyshelf-cli/src/books/guide/write.txt",
+  "id": "01a264dd-2ba2-72d2-88c4-5899cb627de8",
+  "kind": "moved",
+  "reason": "#369: the command's sources moved into the umbrella package unchanged, see DEC-159",
+  "space": "file",
+  "to": "crates/whyshelf/src/books/guide/write.txt",
+  "v": 1
+}

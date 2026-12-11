@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1796988530634,
+  "from": "crates/whyshelf-cli/src/books/output/shape_tests.rs::an_identity_is_hyphenated_lowercase_hexadecimal_of_the_version_seven",
+  "id": "01a264de-61d8-7317-9581-4a0af946cd76",
+  "kind": "moved",
+  "reason": "#369: the command's sources moved into the umbrella package unchanged, see DEC-159",
+  "space": "rust-test",
+  "to": "crates/whyshelf/src/books/output/shape_tests.rs::an_identity_is_hyphenated_lowercase_hexadecimal_of_the_version_seven",
+  "v": 1
+}
