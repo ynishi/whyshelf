@@ -63,6 +63,20 @@ and this project adheres to
   any other read or write error names the path. Only the files that differ are
   written when writing is asked, and each one written is named on stderr
   (`wrote <path>`, shown with `-- --show-output`).
+- The README's tables of commands and the manual's block of commands are
+  generated from the definition of the command line (#345), so `cover`, missing
+  from the README, is listed, and each command shows its usage, its text and its
+  arguments as the binary does. The help of an argument now ends with what it
+  needs and what it cannot go with ("Needs --since.", "Not with --from."), made
+  from the definition and not written in words, and a command that takes one of
+  two arguments shows it in its usage (`<BOOK|--from <PATH>>`). The texts of
+  `same`, `moved`, `exempt`, `withdraw` and `reinterpret` say what each command
+  declares or does in their first line.
+
+### Fixed
+
+- `impact`, `contrast` and `gate` refuse `--until` or `--index` given with
+  `--before`, which they took and ignored (#345).
 
 ## [0.5.0] - 2026-12-10
 
