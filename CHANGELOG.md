@@ -94,6 +94,23 @@ and this project adheres to
   a list that is not empty and returns the references; `WithdrawRequest::records`
   is a set that is not empty; `NonBlank` and `Actor` implement `FromStr` (#353).
   This changes the public API: the release is a minor.
+- The `whyshelf` command is installed with `cargo install whyshelf` (from a
+  checkout, `cargo install --path crates/whyshelf`); the package `whyshelf-cli`
+  holds it no more (#369). A machine that has the command from `whyshelf-cli`
+  runs `cargo uninstall whyshelf-cli` first: cargo does not replace a binary
+  another package installed.
+- The crate `whyshelf` has a feature `cli`, on by default, that builds the
+  command (#369). A library that depends on `whyshelf` writes
+  `default-features = false, features = ["infra"]` to keep the adapters without
+  the command's own dependencies (clap, unicode-width), or
+  `default-features = false` for the core alone.
+- The GitHub Action installs the crate `whyshelf`; its `version` is 0.6.0 or
+  later, and an older version is installed by the action of that version
+  (`ynishi/whyshelf@v<version>`) (#369).
+- `whyshelf-cli` 0.6.0 is its last release: it installs nothing, and its page
+  says where the command went (#369).
+- The documentation is built in one run of `cargo doc --workspace --no-deps`;
+  the crates and their features are in the manual's section Crates (#369).
 
 ### Fixed
 
