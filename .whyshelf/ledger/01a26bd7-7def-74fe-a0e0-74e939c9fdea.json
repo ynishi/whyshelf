@@ -1,0 +1,217 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "dde0d06b80371d496370cd51cba2b616cc6de1af",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:636ee7593ab54fa35893467191c14a6e0cf4b7e72dd11cc6e038d9b567a96276",
+      "link": "tests",
+      "name": "CONTRIBUTING.md",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "4f63228a6e1159f268bf85c3b4dc28ee1110e637",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:e1b218b250e92aa8e44562964501c0b0ed425dd8e6af302a06cc239566d06e50",
+      "link": "tests",
+      "name": "README.md",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "fa29c08cd63dce9cfd71f6f7688d5fdb1b21378b",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:c91e1434d79b9102a0089ae14a7c4df5c54cb0c1ccdfcd1b0264878b0a9bab67",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/app/shelf/judge.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "71e7d05381c61da3c2de2a7066c4abe0e757afc3",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:1aa447289656d8bbc6a1d798062dea80751e0b0d78336905b2f784d8b330ac0c",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/new.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "81586695e0ec222112e994ceedd52a6f5dadb055",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:ff19a06b9b1d7a232f59c8e8569523685e21a5629d12a183ff32bab464712b62",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/change_gate.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "bbf23783c6d61e736df5c6713f3a86593b6421aa",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:dc6f1d2518dc90af01717b516b2899b17e8922190cf2414488382b085e4b4bbc",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/lookup.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "cf18e4bcf31e6bb91fd71eb485fa423c9d935eca",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:b66e269c29621501ef422419f1196becc76494cdf4afeb46f07082394cb91e0f",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/mod.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "68e645250fc7183f6a711fd9b0314bfe2bce44fb",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:b4405de42a13bb64ad028747cb0d5ae7f99ad64e00aed89386da8d8576e6757a",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/state/git.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "88e1b7d70e32337d9daf5efa7e87876fa49049c0",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5b092f7053f0b37926e2fe8acaae7e5c564f3ce800fc2cc9293bc23c0feb6d6f",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/system.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "4f9312097ac43f86d91b5286986f06fbd62469ea",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:2d113cb5765b7824c3891ea19fd7bb3a5fdbfd608f09dbeab08aa87a49472c98",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/args.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "ad7a2dfcd3cbc1de16e8cdacf411a4793ca92e07",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:1c022d8e213402f28963dc85b3146e8d9d9d4fcc2269d9988f54d166bb8b94c4",
+      "link": "tests",
+      "name": "crates/whyshelf/src/lib.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "b51804efccbc86943c7d88ae53d2c84f4b10b0c1",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d7da4ceac94fe3f9b8c397351e4c08486db2d6aeab2079f28d3b884f5d87c605",
+      "link": "tests",
+      "name": "site/content/docs/file-formats.md",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "0957ef99fb32c54022f23315f477cb425be1ca9d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d62a89d643d401615a5c106e1bfdd630b867c175ef86fc926808ecb4f4346ef4",
+      "link": "tests",
+      "name": "site/content/docs/getting-started/quickstart.md",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797105601205,
+  "expires": null,
+  "frame": [
+    {
+      "address": "9588dc4247d0c2d3a0833abc09c00f62d4fff2b8",
+      "hash": "sha256:7996d4288d95bb4a7eec7e5a0fa961655b7e2215c164439e8c5504a8b0111197",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "162"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a269a6-56d6-74fa-862c-592da1bcda45"
+    }
+  ],
+  "id": "01a26bd7-7def-74fe-a0e0-74e939c9fdea",
+  "kind": "decision",
+  "reason": "Blind review of #402 (an agent other than the author, from the issue and the branch, not given the design; two readings, the second of the corrections): the guide for contributors states once, in Pull requests, the procedure by which an agent pushes, opens its pull request and merges, by what must hold and not by who types the command, and the disclosure policy and the pointers for agents only point to it. F-132 says what the two texts said before and that no record of the ledger says an agent ran it; REQ-70, DEC-166 and V-229 are true of the text as it is: the review found the exception of the gate on records impossible before a pull request exists (it now holds the merge only), the gap of a change of only skipped files not listed as a limit (listed), and the evidence of the review written by the author (the procedure now reads the reviewer's own output), and all three were corrected and read again, with no finding left that must be fixed. V-221 is read again for the guide: the section rewritten and the sentence added on who ran a judge point to no help and no schema and state no value a constant or a help says, the two parts the tests write are unchanged, and the other files it names are untouched",
+  "revision": "1c8d9d3977e0a6f1f97b5e08150ec29a68f9bfe9",
+  "seen": "sha256:eb79c36d4edfe08c4b5ed57b3048fc59497d979c0f986ab0b2a90b9122a728d1",
+  "seen_address": "2a6dbe4ef8b932d57d05baa8bee56769f5b38e2f",
+  "subject": "01a269a6-b33a-7564-93ec-5fd56d0aef0c",
+  "v": 1,
+  "verb": "approve"
+}

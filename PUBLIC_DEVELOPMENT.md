@@ -15,9 +15,10 @@ elsewhere.
 An outcome under this policy is never permission to act. ALLOW means a piece of
 information may appear in a public artifact; it says nothing about whether a
 push, publish, or release may happen, or who may run it. Those operations are
-governed by their own rules — coding agents do not push, publish, or open pull
-requests regardless of how a diff classifies — and no outcome in this document
-loosens them.
+governed by their own rules — for a push, a pull request and its merge,
+[CONTRIBUTING.md, "Pull requests"](CONTRIBUTING.md#pull-requests); for a
+publish, [CONTRIBUTING.md, "Releases"](CONTRIBUTING.md#releases) — and no
+outcome in this document loosens them.
 
 Two neighbouring documents pick up where this one stops:
 [SECURITY.md](SECURITY.md) for vulnerability reports, and

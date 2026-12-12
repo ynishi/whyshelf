@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797105601205,
+  "expires": null,
+  "frame": [],
+  "id": "01a26bd7-8d0f-7323-96ca-74dab7d0c92a",
+  "kind": "decision",
+  "reason": "Blind review of #402 (an agent other than the author, from the issue and the branch, not given the design; two readings, the second of the corrections): the guide for contributors states once, in Pull requests, the procedure by which an agent pushes, opens its pull request and merges, by what must hold and not by who types the command, and the disclosure policy and the pointers for agents only point to it. F-132 says what the two texts said before and that no record of the ledger says an agent ran it; REQ-70, DEC-166 and V-229 are true of the text as it is: the review found the exception of the gate on records impossible before a pull request exists (it now holds the merge only), the gap of a change of only skipped files not listed as a limit (listed), and the evidence of the review written by the author (the procedure now reads the reviewer's own output), and all three were corrected and read again, with no finding left that must be fixed. V-221 is read again for the guide: the section rewritten and the sentence added on who ran a judge point to no help and no schema and state no value a constant or a help says, the two parts the tests write are unchanged, and the other files it names are untouched",
+  "revision": "1c8d9d3977e0a6f1f97b5e08150ec29a68f9bfe9",
+  "seen": "sha256:382ad9066f58a5557c3e6d13933cdea9b40109309b0c3471b72c87c275724a9d",
+  "seen_address": "97c9fd24476f236cbee353cf576bbfb981cdec11",
+  "subject": "01a26bcd-6a00-7404-bd9a-bc582c07764f",
+  "v": 1,
+  "verb": "approve"
+}
