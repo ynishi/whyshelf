@@ -63,7 +63,8 @@ pub enum StateError {
 // read through Git: the types of the core, the argument of the composition root
 // (`Project::for_change`), which turns it into the one `ProjectTree` of the run. They
 // are named here too, where they were first.
-pub use whyshelf_core::app::shelf::{ChangeAsk, GitAfter};
+pub use git::DEFAULT_UNTIL;
+pub use whyshelf_core::app::shelf::{ChangeAsk, FilesAfter, GitAfter};
 
 /// Whether a run reads what the system that holds the tree resolves (a link out of
 /// the tree, a place that is no name of it, built docs outside the project) at one

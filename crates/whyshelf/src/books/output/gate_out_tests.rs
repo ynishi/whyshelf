@@ -4,17 +4,19 @@
 //! tested on the binary (`tests/change_gate.rs`), against each part's own command.
 
 use std::collections::BTreeSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
-use whyshelf_core::app::shelf::{ChangeFault, ErrorClass, PartError, PartView, ShelfError};
+use whyshelf_core::app::shelf::{
+    ChangeFault, ErrorClass, FilesAfter, PartError, PartView, ShelfError,
+};
 use whyshelf_core::domain::nonempty::NonEmptyVec;
 use whyshelf_core::domain::shelf::change_gate::{
     CommitDeclaration, CommitName, Declarations, DeclaredRef, Named, NamedAnswer, NamedFault, Part,
     PartVerdict, SkipWhy, WITHIN_KEY,
 };
 
-use super::gate::{AfterOut, dir_end, named_out, part_out, parts_not_asked};
+use super::gate::{AfterOut, dir_end, dir_text, named_out, part_out, parts_not_asked};
 
 fn word<T: serde::Serialize>(value: T) -> Value {
     serde_json::to_value(value).unwrap()
@@ -159,23 +161,28 @@ fn a_reference_a_trailer_writes_that_names_nothing_is_the_fault_with_its_commits
 }
 
 #[test]
-fn a_directory_is_its_text_or_not_utf8_and_none_after_is_the_project_root() {
+fn a_directory_is_its_text_or_not_utf8_and_an_after_not_given_is_the_project_root() {
+    assert_eq!(dir_text(Path::new("old dir")), Some("old dir"));
     assert_eq!(
         word(dir_end(Path::new("old dir"))),
         json!({"is": "text", "path": "old dir"})
     );
-    assert_eq!(word(AfterOut::of(None)), json!({"is": "project_root"}));
     assert_eq!(
-        word(AfterOut::of(Some(Path::new("new")))),
+        word(AfterOut::of(&FilesAfter::ProjectRoot)),
+        json!({"is": "project_root"})
+    );
+    assert_eq!(
+        word(AfterOut::of(&FilesAfter::Dir(PathBuf::from("new")))),
         json!({"is": "text", "path": "new"})
     );
     #[cfg(unix)]
     {
         use std::os::unix::ffi::OsStrExt;
         let not_text = Path::new(std::ffi::OsStr::from_bytes(b"old\xff"));
+        assert_eq!(dir_text(not_text), None);
         assert_eq!(word(dir_end(not_text)), json!({"is": "not_utf8"}));
         assert_eq!(
-            word(AfterOut::of(Some(not_text))),
+            word(AfterOut::of(&FilesAfter::Dir(not_text.to_path_buf()))),
             json!({"is": "not_utf8"})
         );
     }

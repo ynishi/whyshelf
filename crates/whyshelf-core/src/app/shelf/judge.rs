@@ -184,6 +184,18 @@ pub(super) enum Decided {
     LeftOut(LeftOut),
 }
 
+/// How [`judge_all`](ShelfApp::judge_all) takes the documents of a run, in the words of
+/// the domain: in the order given, each decided on the ledger as the ones before it
+/// left it, on one reading of the project, and all written together, or none when one
+/// is refused. The help of the verbs that take documents says it.
+///
+/// What holds each phrase: a refusal later in the run writes nothing
+/// (`a_refusal_later_in_the_run_still_writes_nothing`), and an approval is decided on
+/// the ledger the ones before it left (`pending_and_stale_together_are_one_run_upstream_first`).
+pub const RUN_ORDER: &str = "each decided on the ledger as the ones before it left it, on one \
+                             reading of the project, and all written together or none when one \
+                             is refused";
+
 impl<P: ShelfWrite> ShelfApp<P> {
     /// Make a judgement and append it to the ledger, or leave out an approval that
     /// would only repeat the one that stands: a run of one, as

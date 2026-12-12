@@ -519,7 +519,16 @@ fn hold_of(
     })
 }
 
-/// The identities of `among`, each after every one of `among` it stands on.
+/// The order of [`upstream_first`], in words: what a run that approves, or divides into
+/// units of work, takes its documents in.
+///
+/// What holds it: a run takes the pending documents upstream first
+/// (`every_pending_document_is_approved_upstream_first_a_withdrawn_one_too`) and the
+/// stale ones too (`an_edited_upstream_and_what_stands_on_it_are_approved_again_upstream_first`).
+pub const UPSTREAM_FIRST: &str = "upstream first by the links";
+
+/// The identities of `among`, each after every one of `among` it stands on
+/// ([`UPSTREAM_FIRST`]).
 ///
 /// A document stands on what its `Depends` links resolve to now ([`Shelf::build`])
 /// and on what the approval that stands about it pinned ([`Ledger::declared`]).

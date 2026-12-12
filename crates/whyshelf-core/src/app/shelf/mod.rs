@@ -233,9 +233,11 @@ pub use exempt::{ExemptAsk, ExemptRequest, Exempted};
 pub use fmt::{Dropped, FmtReport, LeftAlone, LeftAloneWhy};
 pub use gate::{ChangeFault, GateChange, GateExit, GateReport, PartError, PartView};
 pub use init::{InitFile, InitRequest, Initialized};
-pub use judge::{JudgeRequest, Judgement};
+pub use judge::{JudgeRequest, Judgement, RUN_ORDER};
 pub use moved::{MovedPrefix, MovedRequest, PrefixMovedRequest};
-pub use new_doc::{Created, EntryInput, ItemInput, NewDocRequest, NewMany, UnresolvedIn};
+pub use new_doc::{
+    Created, EntryInput, ItemInput, LIST_MARK, NewDocRequest, NewMany, UnresolvedIn,
+};
 pub use ports::{
     ActorSource, ArtifactSource, BookSchemaSource, ChangeDeclarations, ChangeWriters, Clock,
     CommitsRead, CommitsReading, ContentOf, ContentStore, Creation, DeclarationText,
@@ -261,8 +263,8 @@ pub use report::{
 pub use run_writes::Edited;
 pub use same_meaning::{Declared, DeclaredAbout, SameMeaningAbout, SameMeaningRequest};
 pub use state::{
-    AtSide, Beyond, ByteBound, ChangeAsk, DirListing, Entries, EntryKind, GitAfter, Leads,
-    NameAnswers, NotADir, RawPart, ReadWay, Side, StateList, StateRead, TreeFiles, Unnamed,
+    AtSide, Beyond, ByteBound, ChangeAsk, DirListing, Entries, EntryKind, FilesAfter, GitAfter,
+    Leads, NameAnswers, NotADir, RawPart, ReadWay, Side, StateList, StateRead, TreeFiles, Unnamed,
 };
 pub use unlinked::{UnlinkedAsk, UnlinkedFilter};
 pub use withdraw::{SurplusWithdrawn, WithdrawRequest, WithdrawSurplusRequest, WithdrawnExemption};

@@ -31,7 +31,7 @@ pub enum GuideTopic {
 
 impl GuideTopic {
     /// Its name, as the command line reads it (`after-change`).
-    pub(super) fn name(self) -> String {
+    pub(crate) fn name(self) -> String {
         self.to_possible_value()
             .map(|value| value.get_name().to_owned())
             .unwrap_or_default()

@@ -28,6 +28,8 @@ use crate::books::args::GROUPS;
 #[cfg(test)]
 mod command_lists;
 pub(crate) mod decided;
+#[cfg(test)]
+mod doc_texts;
 pub(crate) mod relations;
 
 /// whyshelf: documents a project declares, linked to one another and to the files they stand on.
@@ -36,12 +38,51 @@ pub(crate) mod relations;
 // argument is a command or a wrong request answered in JSON.
 #[command(name = "whyshelf", version, disable_help_subcommand = true)]
 pub struct Cli {
-    /// The project root (default: the current directory).
-    #[arg(long, global = true, value_name = "DIR")]
+    /// The project root; its help, as `--help` shows it, is `root_help`.
+    #[arg(long, global = true, value_name = "DIR", help = root_help())]
     pub root: Option<PathBuf>,
     /// What to do.
     #[command(subcommand)]
     pub command: crate::books::BooksCommand,
+}
+
+/// The directory a run opens when no `--root` is given.
+const CURRENT_DIRECTORY: &str = ".";
+
+/// What is said of [`CURRENT_DIRECTORY`], in the help of `--root`.
+const CURRENT_DIRECTORY_SAID: &str = "the current directory";
+
+/// The help of `--root`, as `--help` shows it: what the root is, and what a run opens
+/// when none is given ([`RootAsk::CurrentDirectory`]).
+fn root_help() -> String {
+    format!("The project root (default: {CURRENT_DIRECTORY_SAID}).")
+}
+
+/// What `--root` asked: the one place a root that was not given is told from one that
+/// was. Whoever reads the root matches this, and none turns it back into an optional
+/// path.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RootAsk {
+    /// No `--root` was given: the project is in the current directory.
+    CurrentDirectory,
+    /// `--root` was given, with this directory, as typed.
+    Given(PathBuf),
+}
+
+impl From<Option<PathBuf>> for RootAsk {
+    fn from(typed: Option<PathBuf>) -> Self {
+        typed.map_or(Self::CurrentDirectory, Self::Given)
+    }
+}
+
+impl RootAsk {
+    /// The directory a run opens: the one place the current directory is written.
+    pub fn path(&self) -> PathBuf {
+        match self {
+            Self::CurrentDirectory => PathBuf::from(CURRENT_DIRECTORY),
+            Self::Given(dir) => dir.clone(),
+        }
+    }
 }
 
 /// The command line as it is parsed: the definition clap derives, with each conflict
@@ -259,8 +300,55 @@ mod tests {
             kind(&["init", "--template", "nosuch"]),
             ErrorKind::InvalidValue
         );
-        // `--since` of `stats` is read by the command, not by the parser.
-        assert!(parse(["whyshelf", "stats", "--since", "not-a-time"]).is_ok());
+        // A time the parser reads: `--since` of `stats` and `--until` of `judge approve`.
+        assert_eq!(
+            kind(&["stats", "--since", "not-a-time"]),
+            ErrorKind::ValueValidation
+        );
+        assert_eq!(
+            kind(&["judge", "approve", "F-1", "--until", "not-a-time"]),
+            ErrorKind::ValueValidation
+        );
+        assert_eq!(
+            kind(&["stats", "--since", "2026-11-11T00:00:00"]),
+            ErrorKind::ValueValidation
+        );
+        assert!(parse(["whyshelf", "stats", "--since", "2026-11-11"]).is_ok());
+    }
+
+    #[test]
+    fn the_root_is_the_current_directory_unless_given() {
+        let asked = |args: &[&str]| {
+            RootAsk::from(
+                parse([&["whyshelf"][..], args].concat())
+                    .unwrap_or_else(|error| panic!("{args:?}: {error}"))
+                    .root,
+            )
+        };
+        assert_eq!(asked(&["stale"]), RootAsk::CurrentDirectory);
+        assert_eq!(
+            asked(&["--root=books", "stale"]),
+            RootAsk::Given(PathBuf::from("books"))
+        );
+        // A root that is written as the current directory is a root given.
+        assert_eq!(
+            asked(&["--root", ".", "stale"]),
+            RootAsk::Given(PathBuf::from("."))
+        );
+        assert_eq!(RootAsk::CurrentDirectory.path(), PathBuf::from("."));
+        assert_eq!(
+            RootAsk::Given(PathBuf::from("books")).path(),
+            PathBuf::from("books")
+        );
+        // The help says what a run opens when none is given.
+        let definition = command();
+        let root = definition
+            .get_arguments()
+            .find(|arg| arg.get_id().as_str() == "root")
+            .expect("the argument --root");
+        let help = root.get_help().expect("a help of --root").to_string();
+        assert!(help.contains(CURRENT_DIRECTORY_SAID), "{help}");
+        assert!(root.get_long_help().is_none());
     }
 
     #[test]

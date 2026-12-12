@@ -26,7 +26,7 @@ These rules are easy to get wrong.
 - A word that the declaration takes is one of a short list: the schema lists the words of `type`, `key`, `count`, `means`, `compare`, `cover` and `without_front_matter`.
 - A link to artifacts (`target = "artifact"`) means `depends` or `informs`. Only a link to a book may mean `replaces`.
 - A table takes the keys it names and no other. A key it does not name is an error when whyshelf reads the file.
-- A time (`since`, `from`, `until`) is an RFC 3339 time with an offset or `Z`, or a date written `YYYY-MM-DD`. Write it as a quoted text, or as a TOML date or date-time, which whyshelf reads as its text. The schema says only the form of a text: whether an editor's check takes a TOML date there depends on the editor.
+- A time (`since`, `from`, `until`) is written in the forms the schema of the file lists: run `whyshelf schema`. Write it as a quoted text, or as a TOML date or date-time, which whyshelf reads as its text. The schema says only the form of a text: whether an editor's check takes a TOML date there depends on the editor.
 - An entry that you may leave out cannot be `null`, as TOML has no `null`.
 
 To make an editor check the file, put this line at the top of `.whyshelf/books.toml`. Replace the version with the one you installed.

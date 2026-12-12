@@ -9,11 +9,12 @@ use std::path::PathBuf;
 use clap::Parser;
 use clap::error::ErrorKind;
 use whyshelf_core::app::shelf::{
-    ApproveChosenRequest, Choose, EntryInput, GitAfter, PendingScope, WithdrawRequest,
+    ApproveChosenRequest, Choose, EntryInput, FilesAfter, GitAfter, PendingScope, WithdrawRequest,
     WithdrawSurplusRequest,
 };
 use whyshelf_core::domain::shelf::change_gate::NamedFrom;
 use whyshelf_core::domain::shelf::lookup::Reference;
+use whyshelf_infra::shelf::system::parse_time;
 
 use super::*;
 use crate::args::{self, Cli};
@@ -100,7 +101,7 @@ fn approve_asks_named_documents_or_a_run_the_rules_choose() {
     ));
     let error = approve(&["N-1", "--until", "soon"]).unwrap_err();
     assert_eq!(error.kind(), ErrorKind::ValueValidation);
-    assert!(error.to_string().contains("--until `soon`: "), "{error}");
+    assert!(error.to_string().contains("soon"), "{error}");
 
     // A run the rules choose.
     assert_eq!(chosen(&["--stale", "--reason", "x"]).choose, Choose::Stale);
@@ -294,10 +295,7 @@ fn the_ends_of_a_change_are_one_value_and_gate_names_its_documents_once() {
     assert_eq!(gate(&[]).unwrap(), GateAsk::Tree);
     assert_eq!(
         gate(&["--since", "x"]).unwrap(),
-        trailers(git(
-            "x",
-            GitAfter::Commit(crate::books::args::DEFAULT_UNTIL.to_owned())
-        ))
+        trailers(git("x", GitAfter::Default))
     );
     assert_eq!(
         gate(&["--since", "x", "--until", "v2"]).unwrap(),
@@ -312,14 +310,14 @@ fn the_ends_of_a_change_are_one_value_and_gate_names_its_documents_once() {
         gate(&["--before", "../old dir"]).unwrap(),
         trailers(ChangeAsk::Files {
             before: PathBuf::from("../old dir"),
-            after: None,
+            after: FilesAfter::ProjectRoot,
         })
     );
     assert_eq!(
         gate(&["--before", "a", "--after", "b"]).unwrap(),
         trailers(ChangeAsk::Files {
             before: PathBuf::from("a"),
-            after: Some(PathBuf::from("b")),
+            after: FilesAfter::Dir(PathBuf::from("b")),
         })
     );
 
@@ -351,13 +349,7 @@ fn the_ends_of_a_change_are_one_value_and_gate_names_its_documents_once() {
     else {
         panic!("impact");
     };
-    assert_eq!(
-        ends,
-        git(
-            "x",
-            GitAfter::Commit(crate::books::args::DEFAULT_UNTIL.to_owned())
-        )
-    );
+    assert_eq!(ends, git("x", GitAfter::Default));
     let BooksCommand::AfterChange(AfterChangeCommand::Contrast {
         way: Decided(ends), ..
     }) = read(&["contrast", "--before", "old"]).unwrap()
@@ -368,9 +360,95 @@ fn the_ends_of_a_change_are_one_value_and_gate_names_its_documents_once() {
         ends,
         ChangeAsk::Files {
             before: PathBuf::from("old"),
-            after: None,
+            after: FilesAfter::ProjectRoot,
         }
     );
+}
+
+#[test]
+fn an_end_left_out_is_the_default_and_one_written_is_kept() {
+    let ends = |args: &[&str]| match read(&[&["impact"][..], args].concat()).unwrap() {
+        BooksCommand::AfterChange(AfterChangeCommand::Impact(WithRelations(ImpactArgs {
+            way: Decided(asked),
+            ..
+        }))) => asked,
+        other => panic!("impact: {other:?}"),
+    };
+    let since = |until: GitAfter| ChangeAsk::Git {
+        since: "x".to_owned(),
+        until,
+    };
+    // An end left out is the default, and no revision is written in its place.
+    assert_eq!(ends(&["--since", "x"]), since(GitAfter::Default));
+    // An end written is kept as it was written, whatever it is: `HEAD` too is no
+    // longer the same as none.
+    assert_eq!(
+        ends(&["--since", "x", "--until", "HEAD"]),
+        since(GitAfter::Commit("HEAD".to_owned()))
+    );
+    assert_ne!(
+        ends(&["--since", "x", "--until", "HEAD"]),
+        ends(&["--since", "x"])
+    );
+    // `--index` is the index, whether or not `--until` is there to be read.
+    assert_eq!(ends(&["--since", "x", "--index"]), since(GitAfter::Index));
+    // The directory after, as the end after of Git is: left out, or written as it was.
+    let files = |after: FilesAfter| ChangeAsk::Files {
+        before: PathBuf::from("old"),
+        after,
+    };
+    assert_eq!(ends(&["--before", "old"]), files(FilesAfter::ProjectRoot));
+    assert_eq!(
+        ends(&["--before", "old", "--after", "."]),
+        files(FilesAfter::Dir(PathBuf::from(".")))
+    );
+}
+
+#[test]
+fn the_next_root_reads_the_root_asked() {
+    use crate::args::RootAsk;
+    use output::NextRoot;
+
+    // No root asked: the commands of a `next` carry none.
+    assert!(matches!(
+        next_root(&RootAsk::CurrentDirectory),
+        NextRoot::Current
+    ));
+    // A root asked is carried as typed, whatever it is: the current directory written
+    // out is a root given.
+    for typed in ["my dir", "."] {
+        let asked = RootAsk::Given(PathBuf::from(typed));
+        assert!(
+            matches!(next_root(&asked), NextRoot::Given(text) if text == typed),
+            "{typed}"
+        );
+    }
+    // A root that is no UTF-8 text cannot be written in a command.
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        let asked = RootAsk::Given(PathBuf::from(std::ffi::OsStr::from_bytes(b"dir\xff")));
+        assert!(matches!(next_root(&asked), NextRoot::NotText));
+    }
+}
+
+#[test]
+fn a_time_argument_is_read_when_the_arguments_are_read_and_keeps_its_text() {
+    let at = "2030-01-01T00:00:00Z";
+    let BooksCommand::Read(ReadCommand::Stats { since: Some(since) }) =
+        read(&["stats", "--since", at]).unwrap()
+    else {
+        panic!("stats with a time");
+    };
+    assert_eq!(since.at(), parse_time(at).unwrap());
+    assert_eq!(since.text(), at);
+    let BooksCommand::Read(ReadCommand::Stats { since: None }) = read(&["stats"]).unwrap() else {
+        panic!("stats with no time");
+    };
+    // A text that is no time is refused by the parser, as a value is, for both.
+    let error = read(&["stats", "--since", "never"]).unwrap_err();
+    assert_eq!(error.kind(), ErrorKind::ValueValidation);
+    assert!(error.to_string().contains("never"), "{error}");
 }
 
 #[test]

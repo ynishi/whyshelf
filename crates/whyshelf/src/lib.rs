@@ -296,9 +296,13 @@
 //!
 //! ```text
 //!   .whyshelf/books.toml         the declaration of the books
-//!   <book dir>/**/*.md           the documents: Markdown with a flat YAML front matter
+//!   <book dir>/**                the documents: Markdown with a flat YAML front matter
 //!   .whyshelf/ledger/<id>.json   one decision per file (two branches merge without a conflict)
 //! ```
+//!
+//! The file of a document ends in the extension
+//! [`DOC_EXTENSION`](domain::shelf::schema::DOC_EXTENSION), and `new --help` says where
+//! the file of a key is.
 //!
 //! A chain of four books, finding -> requirement -> decision -> verification, is
 //! what `whyshelf init --template sample` writes (a test keeps it clean); change what you
@@ -403,7 +407,7 @@
 //! that the range comes to leave out is gone, as if its file were deleted: `stale`
 //! lists its approval as broken, because no file in the books' ranges carries the
 //! document. `new`
-//! refuses a document whose file, `<dir>/<key>.md`, the range leaves out, for a
+//! refuses a document whose file (the one `new --help` says of `--key`) the range leaves out, for a
 //! `--key` and for the next key alike (exit 2, naming the book, the path and the
 //! patterns, before anything is written).
 //!
@@ -1285,7 +1289,8 @@
 //! ```
 //!
 //! There is no authentication: the rule is about the name a record writes, taken
-//! as declared (`--actor`, `WHYSHELF_ACTOR`, Git's `user.name`), as its time is; who
+//! as declared (the name `--actor` gives, or its default as `judge approve --help`
+//! says), as its time is; who
 //! ran the command (`ran_by`) is read by none of these rules (the map of committers,
 //! below, reads it). It
 //! checks the ledger against what contributors agreed, and stops no one who writes
@@ -1438,12 +1443,10 @@
 //!   with a notice that what lands is not what was checked. It fetches the history it
 //!   needs, and a base it cannot fetch fails the step.
 //! - The documents a change is meant for are named by `--within <ref>...`, else by the
-//!   trailers `Whyshelf-Within:` of the commits from the base to the change, those of a
-//!   merged branch among them (`git commit --trailer "Whyshelf-Within: DEC-3, REQ-4"`).
-//!   References are split at white space, new lines included, and at commas, the same
-//!   for the flag and for a trailer, so `--within DEC-3 REQ-4` and `--within "DEC-3,
-//!   REQ-4"` name the same two. The trailers are not read when `--within` is given;
-//!   with neither, `within` is not asked (`none_named`), and the answer says so.
+//!   trailers of the commits from the base to the change, those of a merged branch among
+//!   them: `gate --help` says the key of the trailer and how references are split, the
+//!   same for the flag and for a trailer. The trailers are not read when `--within` is
+//!   given; with neither, `within` is not asked (`none_named`), and the answer says so.
 //! - A word of a trailer that is no reference, or a reference a trailer writes that
 //!   names no document, is a fault of the change: `within` does not pass
 //!   (`fault_of_change`), and the answer names the commit. A reference of `--within`
@@ -1463,8 +1466,8 @@
 //!   the gaps the change adds, and the command that runs the gate again. It is drawn
 //!   from the answer alone and decides nothing: the answer and the exit are what a
 //!   program reads.
-//! - `again` is that command, with the `--root` the run had, `--until` only when it is
-//!   not `HEAD`, `--after` only when it is not the project root, and `--within` only
+//! - `again` is that command, with the `--root` the run had, `--until` only when it was
+//!   given, `--after` only when it is not the project root, and `--within` only
 //!   when it was given. It cannot be written when the root is no UTF-8 text (`why`
 //!   `root`), or a directory of the change is none (`why` `directory`, with `end`
 //!   `before` or `after`); a line on stderr says so.
@@ -1484,7 +1487,7 @@
 //!     stand on
 //!
 //!     --root <DIR>
-//!         The project root (default: the current directory)
+//!         The project root (default: the current directory).
 //!
 //! Start:
 //!
@@ -1493,19 +1496,22 @@
 //!       Start a project: the declaration and the documents of a template.
 //!
 //!       Write `.whyshelf/books.toml` and the documents of a template beside it, with the
-//!       files they name (by default `minimal`, one book of notes with comments that show
-//!       how to extend it), where no declaration is; it writes nothing when one of the
-//!       files it would write is there already, and writes no approval.
+//!       files they name, where no declaration is; it writes nothing when one of the files
+//!       it would write is there already, and writes no approval.
 //!
 //!       --template <NAME>
-//!           The template to write. Not with --sample.
-//!           - minimal: one book of notes, commented to show how to extend it; no document
+//!           The template to write (default: `minimal`). Not with --sample.
+//!           - minimal: one book of notes, with comments on how to add a field, a link and
+//!           a link to files; no document
 //!           - sample: four books, finding -> requirement -> decision -> verification, and
 //!           one pending document of each, in one chain
-//!           - qa-first: the four books of sample, loosened for checks written before
-//!           decisions, and a finding, a requirement and a verification
-//!           - experiment: the four books of sample, for measurements planned before they
-//!           are run, and one chain ending in a plan with its table
+//!           - qa-first: the four books of sample, with two rules loosened so checks can be
+//!           written before the decisions they check; a finding, a requirement and a
+//!           verification, no decision yet
+//!           - experiment: the four books of sample, for checks that are measurements
+//!           planned before they are run: a decision names its code, and a plan and its
+//!           result are two verifications; one chain ending in a plan, with its table of
+//!           what is expected
 //!       --sample
 //!           A shorthand for `--template sample`. Not with --template.
 //!
@@ -1513,15 +1519,15 @@
 //!
 //!       Create one new document, or every document of a file of JSON lines.
 //!
-//!       Create one new document, valid for its book, at `<book dir>/<key>.md` (never in
-//!       place of a file that is there), or with `--from` every document of a file of JSON
-//!       lines, all or none.
+//!       Create one new document, valid for its book, at the file of its key (see `--key`;
+//!       never in place of a file that is there), or with `--from` every document of a file
+//!       of JSON lines, all or none.
 //!
 //!       [BOOK]
 //!           The book
 //!       [ENTRIES]...
 //!           More entries, `<entry>=<value>`. A list or tags field or a link takes `a,b`,
-//!           or one item at a time with `<entry>+=<item>`, commas kept; a truth value
+//!           or one item at a time with `<entry>+=<item>`, the `,` kept; a truth value
 //!           `true` or `false`; a whole number its digits. Links are keys. Not with --from.
 //!       --title <TITLE>
 //!           A shorthand for the entry `title=<text>`, for a book that declares a `title`
@@ -1529,16 +1535,16 @@
 //!       --key <KEY>
 //!           The key (default: the book's next number; a book of slugs needs one). Without
 //!           --key, a key whose file is already there is passed over for the next number,
-//!           up to 64 keys. Not with --from.
+//!           up to 64 keys. The file is `<book dir>/<key>.md`. Not with --from.
 //!       --body <BODY>
 //!           The body. Not with --from.
 //!       --from <PATH>
 //!           Write the documents of this file, one JSON object per line (`-` is the
-//!           standard input): each line has `book`, `key`, `as`, `entries` and `body`, and
-//!           an item of a link may be `{"as": "<name>"}`, the document of the line of that
-//!           name. The shape of a line is `inputs."new --from"` of `schema`. Every line is
-//!           judged before any file is written, and any line refused writes nothing; the
-//!           shelf is read once. Not with <ENTRIES>, --title, --key, --body.
+//!           standard input); the shape of a line is `inputs."new --from"` of `schema`. An
+//!           item of a link may be `{"as": "<name>"}`, the document of the line of that
+//!           name. Every line is judged before any file is written, and any line refused
+//!           writes nothing; the shelf is read once. Not with <ENTRIES>, --title, --key,
+//!           --body.
 //!
 //!   whyshelf check [OPTIONS]
 //!
@@ -1547,8 +1553,7 @@
 //!       Check the declaration, the documents and the ledger: whether Git leaves out the
 //!       declaration or the ledger, the books whose directory is not there, the links that
 //!       cannot be followed, what no covering link reaches, and the names with nothing
-//!       there and those that cannot be told now, the last two told and not wrong; exit 1
-//!       if anything is wrong.
+//!       there and those that cannot be told now, the last two told and not wrong.
 //!
 //!   whyshelf map [OPTIONS]
 //!
@@ -1556,16 +1561,15 @@
 //!
 //!       What the declaration says: every book and every link, in the order the declaration
 //!       writes them, with a drawing of them, and every vocabulary with its words (no count
-//!       of use: that is `vocabulary`); it reads nothing else, and exits 1 as `check` does
-//!       when the declaration cannot be used.
+//!       of use: that is `vocabulary`); it reads nothing else.
 //!
 //!   whyshelf schema [OPTIONS]
 //!
 //!       The JSON Schema of the answer of every command, and of the files whyshelf reads.
 //!
-//!       The JSON Schema of the answer of every command, and under `files` what the
-//!       declaration, a document's front matter and a record of the ledger may hold. It
-//!       reads no document and no record.
+//!       The JSON Schema of the answer of every command, and of what the declaration, a
+//!       document's front matter and a record of the ledger may hold. It reads no document
+//!       and no record.
 //!
 //!       --front-matter
 //!           Also the schema of the front matter of the documents of each book, made from
@@ -1579,41 +1583,40 @@
 //!
 //!       The documents, what was decided about each and whether it still holds; every
 //!       document unless filtered. A document must pass every kind of filter given, and any
-//!       one of the values of a kind repeated. `health` is of the whole project, not of the
-//!       documents listed. A book or a field that is not declared, a value no book reads as
-//!       the field's type, a value left empty (`--where field=`), a field asked with a
-//!       value (`--where`, `--with`) and with no value, no value asked of a field every
-//!       book that declares it requires, or a word that is no standing or no count of
-//!       readers is a request error (exit 2).
+//!       one of the values of a kind repeated. The health is of the whole project, not of
+//!       the documents listed.
 //!
 //!       --book <NAME>
-//!           Only the documents of this book; repeat it for any of several books
+//!           Only the documents of this book; repeat it for any of several books. A book
+//!           that is not declared is a request error
 //!       --standing <WORD>
-//!           Only the documents at this standing, in the word an answer gives as a
-//!           document's `standing` (a word that is none is told with the words there are);
-//!           repeat it for any of several
+//!           Only the documents at this standing, in the word an answer gives (a word that
+//!           is none is a request error, told with the words there are); repeat it for any
+//!           of several
 //!       --readers <WORD>
 //!           Only the approved documents read by this many names now, in the word an answer
-//!           gives as a document's `readers.count` (a word that is none is told with the
-//!           words there are); repeat it for any of several
+//!           gives (a word that is none is a request error, told with the words there are);
+//!           repeat it for any of several
 //!       --where <FIELD=VALUE>
 //!           Only the documents of a book that declares the field, with the value given:
 //!           equal to it, or for a list or tags field holding it as an item; the text after
-//!           the first `=` is the value. Repeat it for each condition a document must hold
+//!           the first `=` is the value. Repeat it for each condition a document must hold.
+//!           A field no book declares, a value no book reads as the field's type, and a
+//!           value left empty (`--where field=`) are request errors.
 //!       --without <FIELD>
 //!           Only the documents of a book that declares the field, which hold no value for
 //!           it: they do not write it, or write it with nothing in it. Repeat it for each
 //!           field a document must hold none of; it is one more condition beside the
 //!           others, as `--where` is. A field no book declares, one that is also asked with
 //!           `--where`, and one that every book that declares it requires are request
-//!           errors (exit 2)
+//!           errors
 //!       --with <FIELD>
 //!           Only the documents of a book that declares the field, which hold a value for
 //!           it, whichever value: they write it with something in it. Repeat it for each
 //!           field a document must hold; it is one more condition beside the others, as
 //!           `--where` is, and may be given with `--where` on the same field. A field no
-//!           book declares, and one that is also asked with `--without`, are request errors
-//!           (exit 2). It is for finding the documents that hold a field before the
+//!           book declares, and one that is also asked with `--without`, are request
+//!           errors. It is for finding the documents that hold a field before the
 //!           declaration of it is taken out
 //!
 //!   whyshelf get [OPTIONS] <REFERENCE>
@@ -1621,7 +1624,8 @@
 //!       One document in full, with where its approval stops holding
 //!
 //!       <REFERENCE>
-//!           A key (`REQ-1`, `requirement:REQ-1`), an identifier or a short identifier
+//!           The document: a key (`REQ-1`, `requirement:REQ-1`), an identifier or a short
+//!           identifier.
 //!       --approved
 //!           Show what the approval that stands saw instead: the document, the upstreams
 //!           and the artifacts, each with its content as it was approved, or why that
@@ -1632,7 +1636,8 @@
 //!       What a document links to and what links to it, transitively
 //!
 //!       <REFERENCE>
-//!           A key, an identifier or a short identifier
+//!           The document: a key (`REQ-1`, `requirement:REQ-1`), an identifier or a short
+//!           identifier.
 //!
 //!   whyshelf reach [OPTIONS] <REFERENCE>...
 //!
@@ -1642,11 +1647,12 @@
 //!       whose `Depends` links reach one named, transitively, the artifacts each stands on
 //!       (its links now and the pins of its approval) with where each lives, and the files
 //!       of the project all of it is in; what may depend on them and could not be read is
-//!       counted (`untold`), with a warning on stderr. A reference that names no document,
-//!       or several, is a request error (exit 2).
+//!       counted, with a warning on stderr.
 //!
 //!       <REFERENCE>...
-//!           Keys, identifiers or short identifiers
+//!           The documents, each a key (`REQ-1`, `requirement:REQ-1`), an identifier or a
+//!           short identifier. A reference that names no document, or several, is a request
+//!           error.
 //!
 //!   whyshelf cover [OPTIONS]
 //!
@@ -1656,27 +1662,27 @@
 //!       that declares a `cover`, the selection of names it takes, whether every name it
 //!       takes is listed, and which names are reached by a document, exempt or a gap. A
 //!       gap, a listing that is not the whole and a selection that takes nothing are told,
-//!       not failed (`check` fails them); exit 1 only when the declaration cannot be used,
-//!       as for `map`.
+//!       not failed (`check` fails them).
 //!
 //!       --link <BOOK.LINK>
 //!           Only this link, as `<book>.<link>`: the book that declares it, and its name.
-//!           One that is no link to artifacts with a `cover` is a request error (exit 2)
+//!           One that is no link to artifacts with a `cover` is a request error.
 //!
 //!   whyshelf unlinked [OPTIONS]
 //!
 //!       The documents linked neither way.
 //!
 //!       The documents linked neither way (look there first), those no link reaches and
-//!       those that hold none, those decided against apart; exit 0 whenever the declaration
-//!       can be used, whatever it lists.
+//!       those that hold none, those decided against apart.
 //!
 //!       --book <BOOK>
 //!           Only the documents of this book
 //!       --no-incoming
-//!           Of the two one-way lists, only `no_incoming`. Not with --no-outgoing.
+//!           Of the two one-way lists, only the documents no link reaches. Not with
+//!           --no-outgoing.
 //!       --no-outgoing
-//!           Of the two one-way lists, only `no_outgoing`. Not with --no-incoming.
+//!           Of the two one-way lists, only the documents that hold no link. Not with
+//!           --no-incoming.
 //!
 //!   whyshelf stats [OPTIONS]
 //!
@@ -1689,23 +1695,23 @@
 //!
 //!       --since <SINCE>
 //!           Only the records at or after this time: an RFC 3339 time with an offset or `Z`
-//!           (`2026-11-11T00:00:00+09:00`, `2026-11-11T00:00:00Z`), or a date `YYYY-MM-DD`,
-//!           the start of that day in UTC. A time with no offset is refused
+//!           (`2026-12-31T00:00:00+09:00`, `2026-12-31T00:00:00Z`), or a date `YYYY-MM-DD`
+//!           (`2026-12-31`), the start of that day in UTC. A time with no offset is
+//!           refused.
 //!
 //!   whyshelf doctor [OPTIONS]
 //!
 //!       The signs of what the shelf costs to keep.
 //!
 //!       The signs of what the shelf costs to keep, each a fact of the ledger, the
-//!       declaration or a listing, with the commands to look further (`next`): a file named
-//!       whole where another space lists names in it (`whole_files`), a file no listing
-//!       could be made of (`unlisted`), a document or an artifact changed under approvals
-//!       made again with no declaration naming it (`again_undeclared`), an artifact several
-//!       documents stand on (`shared_artifact`), and a pinned name with nothing behind it
-//!       now (`absent`). Each kind is told the costliest first, and only the first of each
-//!       kind are shown (`counts` has, per kind, how many there are and how many are shown,
-//!       and `next` the command with `--all` when any is cut). It never says what an edit
-//!       meant, writes nothing, and exits 0 whatever it finds.
+//!       declaration or a listing, with the commands to look further: a file named whole
+//!       where another space lists names in it, a file no listing could be made of, a
+//!       document or an artifact changed under approvals made again with no declaration
+//!       naming it, an artifact several documents stand on, and a pinned name with nothing
+//!       behind it now. Each kind is told the costliest first, and only the first of each
+//!       kind are shown, with how many there are and how many are shown, and the command
+//!       with `--all` when any is cut. It never says what an edit meant, and writes
+//!       nothing.
 //!
 //!       --all
 //!           Show every finding of every kind, not only the costliest of each
@@ -1717,24 +1723,23 @@
 //!       Each vocabulary of the declaration, in the order the declaration writes them (or
 //!       only those named), with each of its words and how many valid documents hold it, by
 //!       book and field; a word no document holds is listed with none. A document of any
-//!       standing counts, once for each word it holds; one that is not valid does not. A
-//!       name that is no vocabulary of the declaration is a request error (exit 2). It
+//!       standing counts, once for each word it holds; one that is not valid does not. It
 //!       writes nothing.
 //!
 //!       [NAME]...
-//!           Only this vocabulary; repeat it for several. Without one, every vocabulary
+//!           Only this vocabulary; repeat it for several. Without one, every vocabulary. A
+//!           name that is no vocabulary of the declaration is a request error
 //!
 //!   whyshelf guide [OPTIONS] [TOPIC]
 //!
 //!       The guide: how the commands are used, in the order of the work.
 //!
-//!       One topic of the guide, as text in the JSON (`text`; `jq -r .text` prints it),
-//!       with the commands it gives (`commands`), each made from this command line and
-//!       carrying the `--root` the run had. Without a topic, `start`. It reads nothing of
-//!       the project and writes nothing.
+//!       One topic of the guide, as text, with the commands it gives, each made from this
+//!       command line and carrying the `--root` the run had. It reads nothing of the
+//!       project and writes nothing.
 //!
 //!       [TOPIC]
-//!           The topic
+//!           The topic (default: `start`).
 //!           - start: Start a project, check it and approve its first documents
 //!           - adopt: Bring a project that already exists onto a shelf
 //!           - write: Write a document, link it, check it and approve it
@@ -1756,13 +1761,12 @@
 //!       Whether a change makes approvals not hold: the project before and after it, read
 //!       the same one way and each judged at one time, and for every document whether its
 //!       approval held, holds, and whether the change adds a cause that makes it not hold,
-//!       by the rule `stale` uses (`yes` with where it starts, `no`, or `cannot_tell` with
-//!       what cannot be told). The way is the flags': through Git (`--since`) or through
-//!       two directories (`--before`); an end that cannot be opened as asked is a request
-//!       error (exit 2). With `--within`, it also answers for every document whether the
-//!       change reaches it and, if so, whether it is inside the reach of the documents
-//!       named as the project stood before the change (`within`). It writes nothing, and
-//!       the exit is 0 unless `--exit-code` is given.
+//!       by the rule `stale` uses, with where it starts, or what cannot be told. The way is
+//!       the flags': through Git (`--since`) or through two directories (`--before`); an
+//!       end that cannot be opened as asked is a request error. With `--within`, it also
+//!       answers for every document whether the change reaches it and, if so, whether it is
+//!       inside the reach of the documents named as the project stood before the change. It
+//!       writes nothing.
 //!
 //!       --since <SINCE>
 //!           The commit before the change: a revision Git reads. Each end read through Git
@@ -1783,16 +1787,17 @@
 //!           The directory of the project after the change (default the project root).
 //!           Needs --before. Not with --since.
 //!       --within <REFERENCE>...
-//!           The documents the change is meant for: keys, identifiers or short identifiers,
-//!           each read at the end before the change, or at the end after when it names
-//!           nothing before (a document the change adds). A key only the ledger knows
-//!           before the change names the identity it had then; to name a document that took
-//!           that key since, give its identifier. Their reach is the documents named and
-//!           those that depend on them, transitively, on the shelf before the change. A
-//!           reference that names no document, or several, is a request error (exit 2)
+//!           The documents the change is meant for, each a key (`REQ-1`,
+//!           `requirement:REQ-1`), an identifier or a short identifier, each read at the
+//!           end before the change, or at the end after when it names nothing before (a
+//!           document the change adds). A key only the ledger knows before the change names
+//!           the identity it had then; to name a document that took that key since, give
+//!           its identifier. Their reach is the documents named and those that depend on
+//!           them, transitively, on the shelf before the change. A reference that names no
+//!           document, or several, is a request error.
 //!       --exit-code
-//!           Exit 1 when the gate does not pass (`within.passes` is false), otherwise 0.
-//!           The verdicts and when the gate passes are on the page of the library's
+//!           Exit 1 when the gate on the documents named does not pass, otherwise 0. The
+//!           verdicts and when the gate passes are on the page of the library's
 //!           `domain::shelf::within`. Needs --within.
 //!
 //!   whyshelf contrast [OPTIONS] <--since <SINCE>|--before <BEFORE>>
@@ -1800,23 +1805,18 @@
 //!       Two revisions of the project side by side.
 //!
 //!       Two revisions of the project side by side: each read by its own declaration and
-//!       ledger, the same one way and each judged at one time (the flags of `impact`:
-//!       through Git (`--since`) or through two directories (`--before`)), every document
-//!       on the side or sides it is on, with its file, standing and holding there and
-//!       whether its content is the same; each book and each covering link with what each
-//!       side declares and holds (the gaps at one side only told). A side with no
-//!       declaration, or one that cannot be used, is that side's answer. By default a
-//!       document that is the same at both sides is counted in `hidden` and not listed. It
-//!       compares the two ends as given: for what a branch changed since it left another,
-//!       give `--since $(git merge-base A B) --until B`. It also says whether the ledger
-//!       before is kept whole after (`ledger`), and whether who committed what the change
-//!       wrote may write it, by the side before's `.whyshelf/commits.toml` (`committed`).
-//!       The ledger only grows: a decision is taken back by a record that withdraws it, so
-//!       every record of the side before is expected in the side after, and one that is
-//!       gone or rewritten is told with the documents it is about. It writes nothing; the
-//!       exit is 0 whenever it answers, whatever differs, unless `--exit-code` is given; 2
-//!       for an end that cannot be opened and 3 when Git fails, or when the ledger of a
-//!       side with no declaration cannot be read.
+//!       ledger, the same one way and each judged at one time, every document on the side
+//!       or sides it is on, with its file, standing and holding there and whether its
+//!       content is the same; each book and each covering link with what each side declares
+//!       and holds (the gaps at one side only told). A side with no declaration, or one
+//!       that cannot be used, is that side's answer. It compares the two ends as given: for
+//!       what a branch changed since it left another, give `--since $(git merge-base A B)
+//!       --until B`. It also says whether the ledger before is kept whole after, and
+//!       whether who committed what the change wrote may write it, by the side before's
+//!       `.whyshelf/commits.toml`. The ledger only grows: a decision is taken back by a
+//!       record that withdraws it, so every record of the side before is expected in the
+//!       side after, and one that is gone or rewritten is told with the documents it is
+//!       about. It writes nothing.
 //!
 //!       --since <SINCE>
 //!           The commit before the change: a revision Git reads. Each end read through Git
@@ -1837,12 +1837,12 @@
 //!           The directory of the project after the change (default the project root).
 //!           Needs --before. Not with --since.
 //!       --all
-//!           List every document, the same at both sides too
+//!           List every document, the same at both sides too; by default those that are the
+//!           same at both sides are only counted
 //!       --exit-code
-//!           Exit 1 when the gate of contrast does not pass (the library's `ContrastGate`:
-//!           the ledger before kept whole after, `ledger`, and who committed what the
-//!           change wrote, `committed`), otherwise 0. What differs in the documents does
-//!           not change the exit
+//!           Exit 1 when the gate of contrast does not pass (the ledger before kept whole
+//!           after, and who committed what the change wrote), otherwise 0. What differs in
+//!           the documents does not change the exit
 //!
 //!   whyshelf gate [OPTIONS]
 //!
@@ -1852,13 +1852,9 @@
 //!       work tree, and, with a base (`--since` or `--before`, the flags of `impact`),
 //!       whether the ledger before is kept whole after and who committed what the change
 //!       wrote may write it (`contrast`) and, when the change names the documents it is
-//!       meant for, whether it stays inside them (`impact --within`). The documents named
-//!       are `--within`, else the values of the `Whyshelf-Within` trailers of the commits
-//!       of the change (`--since` only). Each part answers as its own command does, and
-//!       `text` says the whole in words (`jq -r .text`). The exit is 0 when it passes, 1
-//!       when a part does not pass, and, when a part could not answer, the exit of the
-//!       gravest error (2 for a request, 3 for a failed run); an end that cannot be opened
-//!       is answered as `contrast` answers it. It writes nothing.
+//!       meant for, whether it stays inside them (`impact --within`). Each part answers as
+//!       its own command does; an end that cannot be opened is answered as `contrast`
+//!       answers it. It writes nothing.
 //!
 //!       --since <SINCE>
 //!           The commit before the change: a revision Git reads. Each end read through Git
@@ -1879,18 +1875,18 @@
 //!           The directory of the project after the change (default the project root).
 //!           Needs --before. Not with --since.
 //!       --within <REFERENCE>...
-//!           The documents the change is meant for, as for `impact --within`; the trailers
-//!           of the commits are not read then. References are split at white space (new
-//!           lines too) and commas, as a `Whyshelf-Within` trailer's value is. Needs one of
-//!           --since, --before.
+//!           The documents the change is meant for, as for `impact --within`; without it,
+//!           the values of the `Whyshelf-Within` trailers of the commits of the change are
+//!           read (`--since` only). References are split at white space (new lines too) and
+//!           at `,`, as the value of a trailer is. Needs one of --since, --before.
 //!
 //!   whyshelf stale [OPTIONS]
 //!
 //!       The approvals that no longer hold, with where each starts to fail.
 //!
 //!       The approvals that no longer hold, strongest first, with where each starts to
-//!       fail, and for each origin the commands that can settle it with what each does
-//!       (`steps`); `guide` opens the topic `after-change`.
+//!       fail, and for each origin the commands that can settle it with what each does;
+//!       `guide` opens the topic `after-change`.
 //!
 //!       --exit-code
 //!           Exit 1 when any approval does not hold (as `git diff --exit-code`), or stands
@@ -1904,8 +1900,8 @@
 //!       The approvals that no longer hold, divided into units of work that share nothing:
 //!       no unit stands on an artifact that lives in a file another stands on, on a
 //!       document of another, or on an upstream outside them that holds another back; each
-//!       unit with its documents upstream first, the files its artifacts live in, and the
-//!       upstreams it waits on. It writes nothing, and the exit is 0.
+//!       unit with its documents in the order `judge approve --stale` takes them, the files
+//!       its artifacts live in, and the upstreams it waits on. It writes nothing.
 //!
 //!       --pending
 //!           Divide the pending documents too
@@ -1918,7 +1914,8 @@
 //!       it is now, with a line diff where both are text.
 //!
 //!       <REFERENCE>
-//!           A key, an identifier or a short identifier
+//!           The document: a key (`REQ-1`, `requirement:REQ-1`), an identifier or a short
+//!           identifier.
 //!
 //!   whyshelf moves [OPTIONS]
 //!
@@ -1936,9 +1933,13 @@
 //!       The document is sound as it is now
 //!
 //!       [REFERENCES]...
-//!           The documents, as for every verb: keys, identifiers or short identifiers; with
-//!           --pending, the pending documents to approve with the pending ones they stand
-//!           on. Not needed with --stale or --pending.
+//!           The documents, each a key (`REQ-1`, `requirement:REQ-1`), an identifier or a
+//!           short identifier. Without --stale and --pending, they are judged in the order
+//!           written, each decided on the ledger as the ones before it left it, on one
+//!           reading of the project, and all written together or none when one is refused;
+//!           write an upstream before what stands on it. With --pending (alone or with
+//!           --stale), the run takes them upstream first by the links. Not needed with
+//!           --stale or --pending.
 //!       --stale
 //!           Approve again, in one run and upstream first by the links, every approval that
 //!           is expired or stale and would hold once approved; the rest are left out, each
@@ -1967,17 +1968,20 @@
 //!           `WHYSHELF_RAN_BY`, else no one).
 //!       --until <UNTIL>
 //!           When the approval lapses: an RFC 3339 time with an offset or `Z`
-//!           (`2026-11-11T00:00:00+09:00`, `2026-11-11T00:00:00Z`), or a date `YYYY-MM-DD`,
-//!           the start of that day in UTC. A time with no offset is refused
+//!           (`2026-12-31T00:00:00+09:00`, `2026-12-31T00:00:00Z`), or a date `YYYY-MM-DD`
+//!           (`2026-12-31`), the start of that day in UTC. A time with no offset is
+//!           refused.
 //!
 //!   whyshelf judge deny [OPTIONS] <REFERENCES>...
 //!
 //!       The document is refused as it is now
 //!
 //!       <REFERENCES>...
-//!           The documents, in order: keys, identifiers or short identifiers. They are
-//!           judged one after another on one reading of the project, upstream first as
-//!           written, and written all together, or none when one is refused
+//!           The documents, each a key (`REQ-1`, `requirement:REQ-1`), an identifier or a
+//!           short identifier. They are judged in the order written, each decided on the
+//!           ledger as the ones before it left it, on one reading of the project, and all
+//!           written together or none when one is refused; write an upstream before what
+//!           stands on it.
 //!       --reason <REASON>
 //!           Why
 //!       --actor <ACTOR>
@@ -1992,9 +1996,11 @@
 //!       The document is to be replaced
 //!
 //!       <REFERENCES>...
-//!           The documents, in order: keys, identifiers or short identifiers. They are
-//!           judged one after another on one reading of the project, upstream first as
-//!           written, and written all together, or none when one is refused
+//!           The documents, each a key (`REQ-1`, `requirement:REQ-1`), an identifier or a
+//!           short identifier. They are judged in the order written, each decided on the
+//!           ledger as the ones before it left it, on one reading of the project, and all
+//!           written together or none when one is refused; write an upstream before what
+//!           stands on it.
 //!       --successor <SUCCESSOR>
 //!           A document that replaces it (checked against its `replaces` links)
 //!       --reason <REASON>
@@ -2011,9 +2017,11 @@
 //!       The document is no longer kept
 //!
 //!       <REFERENCES>...
-//!           The documents, in order: keys, identifiers or short identifiers. They are
-//!           judged one after another on one reading of the project, upstream first as
-//!           written, and written all together, or none when one is refused
+//!           The documents, each a key (`REQ-1`, `requirement:REQ-1`), an identifier or a
+//!           short identifier. They are judged in the order written, each decided on the
+//!           ledger as the ones before it left it, on one reading of the project, and all
+//!           written together or none when one is refused; write an upstream before what
+//!           stands on it.
 //!       --reason <REASON>
 //!           Why
 //!       --actor <ACTOR>
@@ -2028,9 +2036,11 @@
 //!       Withdraw the decision that stands about the document
 //!
 //!       <REFERENCES>...
-//!           The documents, in order: keys, identifiers or short identifiers. They are
-//!           judged one after another on one reading of the project, upstream first as
-//!           written, and written all together, or none when one is refused
+//!           The documents, each a key (`REQ-1`, `requirement:REQ-1`), an identifier or a
+//!           short identifier. They are judged in the order written, each decided on the
+//!           ledger as the ones before it left it, on one reading of the project, and all
+//!           written together or none when one is refused; write an upstream before what
+//!           stands on it.
 //!       --reason <REASON>
 //!           Why
 //!       --actor <ACTOR>
@@ -2054,7 +2064,7 @@
 //!           under the root), in the one space the documents link it in; may be repeated
 //!       --from <HASH>
 //!           The earlier hash the edit was read from (`sha256:...`), for one document or
-//!           file, when approvals pinned several that do not mean the same
+//!           file, when approvals pinned several that do not mean the same.
 //!       --reason <REASON>
 //!           Why the meaning is kept
 //!       --actor <ACTOR>
@@ -2072,10 +2082,7 @@
 //!       approval's pin of something at the old name, made at or before the declaration, is
 //!       read as a pin of the new one, with the hash it pinned (a pin of the old name as
 //!       absent is read as written). The old name has nothing behind it now and the new one
-//!       has something, as the space's adapter says. With `--prefix`, the two are prefixes,
-//!       and every name an approval pins under the first (in any space) is declared moved
-//!       to the same name under the second, one declaration for each, in one run: all or
-//!       none.
+//!       has something, as the space's adapter says.
 //!
 //!       <OLD>
 //!           The old name (for the space `file`, its path under the root): the name a pin
@@ -2087,7 +2094,9 @@
 //!       --prefix
 //!           Move every name under a prefix: OLD and NEW are prefixes (a directory, a
 //!           module, a file and a path in it), and each space's adapter says which of the
-//!           names pinned are under OLD and what each is under NEW
+//!           names pinned are under OLD and what each is under NEW. Every name an approval
+//!           pins under OLD (in any space) is declared moved to the same name under NEW,
+//!           one declaration for each, in one run: all or none
 //!       --reason <REASON>
 //!           Why it is the same thing
 //!       --actor <ACTOR>
@@ -2103,19 +2112,21 @@
 //!       Declare that documents or artifacts need not be reached by one covering link.
 //!
 //!       Declare that each document, or each artifact with `--artifact`, is not expected to
-//!       be reached by one covering link: it is not listed in `check`'s `uncovered`
-//!       (`artifact_uncovered`) for that link, and does not fail `check` under `cover =
-//!       true`. The link is declared with a cover and points into the document's book (or
-//!       to artifacts, for an artifact), does not reach the subject now, and a document is
-//!       not decided against; an artifact is one the link's selection takes now.
+//!       be reached by one covering link: `check` does not list it as uncovered for that
+//!       link, and does not fail it under `cover = true`. The link is declared with a cover
+//!       and points into the document's book (or to artifacts, for an artifact), does not
+//!       reach the subject now, and a document is not decided against; an artifact is one
+//!       the link's selection takes now.
 //!
 //!       [REFERENCES]...
-//!           The documents, in order: keys, identifiers or short identifiers
+//!           The documents, each a key (`REQ-1`, `requirement:REQ-1`), an identifier or a
+//!           short identifier.
 //!       --artifact <NAME>
 //!           An artifact, by its name as a link writes it (for the space `file`, its path
 //!           under the root), in the space of the link; may be repeated
 //!       --from <BOOK.LINK>
-//!           The covering link, as `<book>.<link>`: the book that declares it, and its name
+//!           The covering link, as `<book>.<link>`: the book that declares it, and its
+//!           name.
 //!       --reason <REASON>
 //!           Why the document is meant to stay unreached
 //!       --actor <ACTOR>
@@ -2127,20 +2138,17 @@
 //!
 //!   whyshelf judge withdraw [OPTIONS] --reason <REASON> <RECORD_ID|--surplus>
 //!
-//!       Withdraw decisions or declarations by their record, or the surplus exemptions.
-//!
-//!       Withdraw decisions or declarations by the `id` of their record, or with
-//!       `--surplus` the exemptions that need no decision to withdraw, with one revocation.
+//!       Withdraw decisions or declarations by their record, or the surplus exemptions
 //!
 //!       [RECORD_ID]...
 //!           The ids of the records, as answers and notices show them
 //!       --surplus
-//!           Withdraw, in one run, the exemptions that need no decision to withdraw:
-//!           unneeded exemptions (the link reaches the document or name now, is no covering
-//!           link of it any more, or the document was decided against), and all but one of
-//!           each repeated; one that is unneeded because the document is not valid now, the
-//!           listing does not take the name now, or names are found in the part is left for
-//!           you to look at and to withdraw by its id
+//!           Withdraw, in one run and with one revocation, the exemptions that need no
+//!           decision to withdraw: unneeded exemptions (the link reaches the document or
+//!           name now, is no covering link of it any more, or the document was decided
+//!           against), and all but one of each repeated; one that is unneeded because the
+//!           document is not valid now, the listing does not take the name now, or names
+//!           are found in the part is left for you to look at and to withdraw by its id
 //!       --reason <REASON>
 //!           Why
 //!       --actor <ACTOR>
@@ -2182,14 +2190,11 @@
 //!
 //!       Write every document's file in the one form `new` writes.
 //!
-//!       Write every document's file in the one form `new` writes (`id` and `key` first,
-//!       every text in double quotes, the whole text normalized as it is read: `\n` line
-//!       endings, no trailing white space), when that changes no reading of it; a file it
-//!       cannot write so is left as it is, and listed with why. With `--drop NAME` it also
-//!       takes out of each file the entry of that name, when the book of the file declares
-//!       no field, link or link to artifacts of that name, and says which names it took out
-//!       of which file. A name that is `id` or `key`, or that every book declares, or that
-//!       is empty is a request error (exit 2), and nothing is written.
+//!       Write every document's file in the one form `new` writes, when that changes no
+//!       reading of it; a file it cannot write so is left as it is, and listed with why.
+//!       With `--drop NAME` it also takes out of each file the entry of that name, when the
+//!       book of the file declares no field, link or link to artifacts of that name, and
+//!       says which names it took out of which file.
 //!
 //!       --check
 //!           Write nothing: list the files not in the form, those it would write and those
@@ -2198,26 +2203,28 @@
 //!       --drop <NAME>
 //!           Take the entry of this name out of every file whose book does not declare it
 //!           (a field, a link or a link to artifacts taken out of the declaration of the
-//!           books); an entry of that name in a book that declares it stays. Repeat it for
-//!           each name
+//!           books); an entry of that name in a book that declares it stays. A name that is
+//!           `id` or `key`, or that every book declares, or that is empty is a request
+//!           error, and nothing is written. Repeat it for each name
 //!
 //!   whyshelf rekey [OPTIONS] <REFERENCE>
 //!
 //!       Give one document a new key, and rewrite the links that mean it.
 //!
 //!       Give one document a new key, and rewrite the links that mean it: for two documents
-//!       of one key after a merge, the one to renumber. The new key is the book's next (or
-//!       `--key`), the file is `<book dir>/<key>.md` and the identity stays. Each document
+//!       of one key after a merge, the one to renumber. The identity stays. Each document
 //!       that writes the old key in a link is decided by the approval that stands about it
 //!       (what it pinned) or by `--follow`, `--stay` or `--both`; one that is neither is
 //!       refused with every such document listed, and nothing is written. The files are
 //!       written all or none, and the ledger is not written.
 //!
 //!       <REFERENCE>
-//!           The document that takes the new key: an identifier or a short identifier (a
-//!           key that two files write names two documents)
+//!           The document that takes the new key: a key (`REQ-1`, `requirement:REQ-1`), an
+//!           identifier or a short identifier; a key that two files write names two
+//!           documents, so give its identifier.
 //!       --key <KEY>
-//!           The new key (default: the book's next number); it must be free
+//!           The new key (default: the book's next number); it must be free. The file is
+//!           `<book dir>/<key>.md`.
 //!       --follow <REF>
 //!           A document whose link to the old key means the document that takes the new
 //!           key: it is rewritten to the new key. Repeat it for each
@@ -2232,21 +2239,20 @@
 //! ```
 //! <!-- /whyshelf:commands -->
 //!
-//! `<command> --help` says the same of each command. The commands are verbs at the
-//! top level all the same.
+//! `<command> --help` says the same of each command; the forms of a reference and of a
+//! time, the marks of an entry and the defaults are said there, and the bullets below
+//! do not say them again. The commands are verbs at the top level all the same.
 //!
 //! - The parts of `gate` (`check`, `form`, `approvals`, `ledger`, `within`, in that
 //!   order) are the words of the library's one list of them,
 //!   [`for_each_part!`](crate::for_each_part!): the keys of its `parts`, and the rows of
 //!   its `text`.
-//! - A `<ref>` is a key (`REQ-1`), a key in a book (`requirement:REQ-1`), an identity, or the
-//!   end of one. It is read once, into one type, before anything runs: a reference
-//!   that is not one, a book that is not declared, or a key the book's grammar
-//!   refuses is told as such, not as "not found".
-//! - `judge` takes several references and decides them in order on one reading of
-//!   the project, each on what the ones before it left (so `judge approve REQ-1 DEC-1`
-//!   frames DEC-1 on REQ-1's new approval); it writes all of them, or none when one is
-//!   refused. The answer is `{"judged": [...], "left_out": [...]}`.
+//! - A `<ref>` is one of the forms `get --help` says. It is read once, into one type,
+//!   before anything runs: a reference that is not one, a book that is not declared,
+//!   or a key the book's grammar refuses is told as such, not as "not found".
+//! - `judge` takes several references and decides them in the order `judge deny --help`
+//!   says (so `judge approve REQ-1 DEC-1` frames DEC-1 on REQ-1's new approval). The
+//!   answer is `{"judged": [...], "left_out": [...]}`.
 //! - `judge approve` leaves out a document whose approval would only repeat the
 //!   reading of the one who approves (the rule is on
 //!   [`ApprovalKind`](domain::shelf::ledger::ApprovalKind)): the approval it would
@@ -2272,9 +2278,9 @@
 //!   `--stale` uses, and written on stderr as `warning: <key> was not approved again:
 //!   <detail>; pass --again to approve it anyway`. Leaving out is no refusal: the
 //!   others of the run are judged and written as before, and a run that leaves out
-//!   every document writes nothing and exits 0. The actor (`--actor`, else
-//!   `WHYSHELF_ACTOR`, else Git's `user.name`), and who ran the command (`--ran-by`,
-//!   else `WHYSHELF_RAN_BY`) with it, is asked once per run, after every
+//!   every document writes nothing and exits 0. The actor (`--actor`), and who ran the
+//!   command (`--ran-by`) with it, as `judge approve --help` says their defaults, is
+//!   asked once per run, after every
 //!   reference resolves and every expiry is after now, and before any document is
 //!   decided, since what an approval is depends on who makes it: with no name the
 //!   run fails (exit 3), even one that would only leave out repeats, which exited 0
@@ -2288,8 +2294,7 @@
 //!   is not). In the library,
 //!   [`ShelfApp::judge`](app::shelf::ShelfApp::judge) and `judge_all` return a
 //!   [`JudgedAll`](app::shelf::JudgedAll), the records written and those left out.
-//! - `judge approve --stale` takes no reference (one given beside it is a request
-//!   error, exit 2). It approves again, in one such run, every
+//! - `judge approve --stale` approves again, in one such run, every
 //!   approval whose standing is `expired` or `stale` and that would hold once
 //!   approved, each after every one of them it stands on (the rule is on
 //!   [`upstream_first`](domain::shelf::order::upstream_first)); no order of books is
@@ -2334,16 +2339,16 @@
 //!   with exit 0, when nothing can be approved. Otherwise the exits are those of
 //!   `judge`.
 //! - `judge approve --pending` approves in the same way, in one
-//!   run upstream first, every pending document: a valid document no decision stands
+//!   run, every pending document: a valid document no decision stands
 //!   about, never approved or with every decision about it withdrawn (`status` says
 //!   `"declared": "pending"` of it). An invalid one (its `presence` there has
 //!   `"state": "invalid"`, though it is pending in the ledger) is not taken, nor one
 //!   approved or decided against. The ledger knows no standing
 //!   "superseded": a pending document another replaces is pending, and is approved
-//!   with its replacement. With references, it takes the documents named, each
-//!   pending, and every pending document they stand on through `depends` links,
-//!   transitively, as the documents link now (through documents that are not
-//!   pending too), and nothing else; a named one that is not pending is a request
+//!   with its replacement. Which pending documents it takes is said by `judge approve
+//!   --help`; the pending documents a named one stands on are those it stands on
+//!   through `depends` links, transitively, as the documents link now (through
+//!   documents that are not pending too). A named one that is not pending is a request
 //!   error, exit 2, that names it and says what it is. Nothing that is not pending
 //!   is approved. Each document is decided on the ledger the earlier ones of the run
 //!   left, and so is what holds it back: a document whose `depends` link names one
@@ -2354,7 +2359,8 @@
 //!   approval the model refuses is left out as `refused`. Each is told on stderr as
 //!   `warning: <key> was not approved: <detail>`. A pending document has no approval
 //!   to repeat or read again, so `repeats` and `second_reading` come only from a
-//!   stale document in a run with `--stale`. With `--stale` too, both are one run on one reading, upstream first,
+//!   stale document in a run with `--stale`. With `--stale` too, both are one run on one
+//!   reading, in the order `judge approve --help` says,
 //!   so a pending upstream is approved before the stale document on it, and a stale
 //!   upstream again before the pending document on it; each entry of `judged` and
 //!   of `left_out` says which rule took it, `"rule": "stale"` or `"pending"`.
@@ -2370,12 +2376,10 @@
 //! - `new` takes the book's next key (`V-4` after `V-3`, counting every key a file
 //!   of the book writes, valid or not; a file whose front matter cannot be read is
 //!   not counted) unless `--key` gives one; a book
-//!   of slugs needs `--key`, and a key that is taken is refused. Each `<entry>` is
-//!   read by the book's declaration: a list or tags field or a link takes `a,b` (links are
-//!   keys), or one item at a time with `<entry>+=<item>`, commas kept and white space
-//!   around it left out (after the items of `<entry>=`, in the order given; an empty
-//!   item is refused); a truth value
-//!   `true` or `false`, a whole number its digits. The document
+//!   of slugs needs `--key`, and a key that is taken is refused. Each entry is
+//!   read by the book's declaration, in the forms `new --help` says: an item given
+//!   one at a time goes after the items of the entry of its name, in the order given
+//!   (an empty item is refused). The document
 //!   is checked by the same rules as every file before anything is written (fields,
 //!   required fields, enum words, link names and counts, types), with every problem
 //!   listed; a link to a key no document has yet is allowed, and listed in
@@ -2467,13 +2471,12 @@
 //!   would write, the names it would take out. Every other rule of `fmt` holds: a file
 //!   with a comment, a read-only file and a hard link are left alone, and the entry
 //!   stays in them. The names are checked against the declaration before anything is
-//!   read or written: an empty name is an argument error, and `id`, `key` and a name
-//!   every book declares are request errors (exit 2), each told, nothing written.
-//!   The last is so that a name still declared everywhere is noticed.
+//!   read or written, as `fmt --help` says of `--drop`: each refused is told, nothing
+//!   is written, and a name still declared everywhere is noticed.
 //! - `rekey <ref>` gives one document a new key (the reasons and how a link is read are
 //!   under "Working from several branches"). The document is one file with an identity
-//!   and a key that read; the new key is `--key` (free, as for `new`) or the book's
-//!   next, and its file `<book dir>/<key>.md`. The documents that write the old key are
+//!   and a key that read; the new key and its file are the ones `rekey --help` says
+//!   (free, as for `new`). The documents that write the old key are
 //!   every file whose `key:` reads in the book's grammar, valid or not and whatever its
 //!   `id:`; the documents that write it in a link are every file that has it in a link,
 //!   valid or not. A file that could not be read at all and may write the key (any file
@@ -2504,14 +2507,15 @@
 //!   one new file, documents' files that are there written over, and one removed, as
 //!   above; every other
 //!   command, `fmt --check` and `rekey --dry-run` among them, only reads and creates nothing. Who judges
-//!   is `--actor`, else `WHYSHELF_ACTOR`, else Git's `user.name`; never a committed
-//!   file.
+//!   is the name `--actor` gives, or its default as `judge approve --help` says; never
+//!   a committed file.
 //! - Who ran the command is told beside who judges, when it is another: a program (a
 //!   coding agent, a script) may run `judge` for a person who answers for it, and the
 //!   record then names both, the person as `actor` and the program as `ran_by`. Every
-//!   `judge` verb takes `--ran-by <name>`; without it `WHYSHELF_RAN_BY` names one (a
-//!   blank value is none), else no one: never Git's `user.name`, which names the person
-//!   whose checkout it is whoever runs the command in it, and never a committed file.
+//!   `judge` verb takes `--ran-by <name>`; without it, its default as `judge approve
+//!   --help` says (a blank value is none): never Git's `user.name`, which names the
+//!   person whose checkout it is whoever runs the command in it, and never a committed
+//!   file.
 //!   A name that is the actor's is one name: no `ran_by` is written, and the answers
 //!   say `null`. A record has the key only when there is one, so every other record
 //!   keeps the form, and the hash, it has always had; a whyshelf that does not know

@@ -12,6 +12,13 @@ use crate::domain::shelf::schema::{
 use super::fake_tests::{FakeShelf, block_on, file, fr, path};
 use super::{EntryInput, ErrorClass, NewDocRequest, ShelfApp, ShelfError};
 
+#[test]
+fn a_text_is_a_list_of_the_items_the_list_mark_splits() {
+    use super::new_doc::LIST_MARK;
+    let text = format!("a{LIST_MARK} b{LIST_MARK}");
+    assert_eq!(super::new_doc::list(&text), ["a", "b"]);
+}
+
 fn request(book: &str, key: Option<&str>, entries: &[(&str, &str)]) -> NewDocRequest {
     NewDocRequest {
         row: 1,

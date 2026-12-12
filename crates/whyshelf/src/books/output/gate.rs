@@ -14,20 +14,20 @@ use std::path::Path;
 use schemars::JsonSchema;
 use serde::Serialize;
 use whyshelf_core::app::shelf::{
-    BooksCheck, ChangeAsk, ChangeFault, ContrastReport, ErrorClass, FmtReport, GateChange,
-    GateReport, GitAfter, PartError, PartView, ShelfError, StaleReport,
+    BooksCheck, ChangeAsk, ChangeFault, ContrastReport, ErrorClass, FilesAfter, FmtReport,
+    GateChange, GateReport, GitAfter, PartError, PartView, ShelfError, StaleReport,
 };
 use whyshelf_core::domain::shelf::change_gate::{
     Named, NamedAnswer, NamedFault, Outcome, Part, PartVerdict, SkipWhy, WITHIN_KEY,
 };
+use whyshelf_infra::shelf::state::DEFAULT_UNTIL;
 
-use super::next::{GateEnds, GateUntil, gate_words, invocation};
+use super::next::{GateAfter, GateEnds, GateUntil, gate_words, invocation};
 use super::{
     BooksCheckOut, ClassOut, ContrastOut, ErrorOut, FmtOut, ImpactOut, NextRoot, StaleOut,
     books_check, check_notes, check_warnings, contrast, error, fmt, fmt_warnings, impact,
     messages_of, stale, stale_warnings, store_warnings,
 };
-use crate::books::args::DEFAULT_UNTIL;
 
 /// The answer of `gate`.
 #[derive(Debug, Serialize, JsonSchema)]
@@ -94,7 +94,7 @@ pub enum ChangeOut {
 #[derive(Debug, Serialize, JsonSchema)]
 #[serde(tag = "is", rename_all = "snake_case")]
 pub enum UntilOut {
-    /// A revision, as given (`HEAD` when none was).
+    /// A revision: the one given, or the one taken when none was given.
     Commit {
         /// The revision.
         rev: String,
@@ -143,19 +143,26 @@ impl From<BeforeOut> for AfterOut {
 }
 
 impl AfterOut {
-    /// The directory after a change, as given: none is the project root.
-    pub(super) fn of(after: Option<&Path>) -> Self {
+    /// The directory after a change, as asked: [`FilesAfter::ProjectRoot`] when none
+    /// was given.
+    pub(super) fn of(after: &FilesAfter) -> Self {
         match after {
-            None => Self::ProjectRoot,
-            Some(dir) => dir_end(dir).into(),
+            FilesAfter::ProjectRoot => Self::ProjectRoot,
+            FilesAfter::Dir(dir) => dir_end(dir).into(),
         }
     }
 }
 
-/// A directory of a change as the answer writes it: the one place whether its name is
-/// UTF-8 text is asked.
+/// The name of a directory of a change as UTF-8 text, when it is: the one place whether
+/// it is is asked, for the answer ([`dir_end`]) and for the command that runs `gate`
+/// again ([`gate_command`]).
+pub(super) fn dir_text(dir: &Path) -> Option<&str> {
+    dir.to_str()
+}
+
+/// A directory of a change as the answer writes it.
 pub(super) fn dir_end(dir: &Path) -> BeforeOut {
-    match dir.to_str() {
+    match dir_text(dir) {
         Some(path) => BeforeOut::Text {
             path: path.to_owned(),
         },
@@ -473,13 +480,16 @@ fn change_out(change: &GateChange) -> ChangeOut {
             since: since.clone(),
             until: match until {
                 GitAfter::Commit(rev) => UntilOut::Commit { rev: rev.clone() },
+                GitAfter::Default => UntilOut::Commit {
+                    rev: DEFAULT_UNTIL.to_owned(),
+                },
                 GitAfter::Index => UntilOut::Index,
             },
             way,
         },
         ChangeAsk::Files { before, after } => ChangeOut::Files {
             before: dir_end(before),
-            after: AfterOut::of(after.as_deref()),
+            after: AfterOut::of(after),
             way,
         },
     }
@@ -542,35 +552,35 @@ pub(super) enum DirEnd {
     After,
 }
 
-/// The command that runs `gate` again on the ends `change` (none for no base), with
-/// the references `within` gave, carrying the `--root` the run had; or why it cannot
-/// be written: the root first, then the directory before, then the one after. Its
-/// words are written where every command's are ([`gate_words`]).
+/// The command that runs `gate` again on the ends `change` asked (none for no base),
+/// with the references `within` gave, carrying the `--root` the run had; or why it
+/// cannot be written: the root first, then the directory before, then the one after.
+/// An end is written only when it was given: an end left out ([`GitAfter::Default`],
+/// [`FilesAfter::ProjectRoot`]) is left out again, and one given is written, whatever
+/// it is. Its words are written where every command's are ([`gate_words`]).
 pub(super) fn gate_command(
-    change: Option<&ChangeOut>,
+    change: Option<&ChangeAsk>,
     within: &[String],
     root: NextRoot<'_>,
 ) -> Result<String, GateUnwritable> {
     let program = invocation(root).ok_or(GateUnwritable::Root)?;
     let ends = match change {
         None => GateEnds::None,
-        Some(ChangeOut::Git { since, until, .. }) => GateEnds::Git {
+        Some(ChangeAsk::Git { since, until }) => GateEnds::Git {
             since: since.as_str(),
             until: match until {
-                UntilOut::Commit { rev } if rev == DEFAULT_UNTIL => GateUntil::Default,
-                UntilOut::Commit { rev } => GateUntil::Commit(rev.as_str()),
-                UntilOut::Index => GateUntil::Index,
+                GitAfter::Default => GateUntil::Default,
+                GitAfter::Commit(rev) => GateUntil::Commit(rev.as_str()),
+                GitAfter::Index => GateUntil::Index,
             },
         },
-        Some(ChangeOut::Files { before, after, .. }) => GateEnds::Files {
-            before: match before {
-                BeforeOut::Text { path } => path.as_str(),
-                BeforeOut::NotUtf8 => return Err(GateUnwritable::Directory(DirEnd::Before)),
-            },
+        Some(ChangeAsk::Files { before, after }) => GateEnds::Files {
+            before: dir_text(before).ok_or(GateUnwritable::Directory(DirEnd::Before))?,
             after: match after {
-                AfterOut::Text { path } => Some(path.as_str()),
-                AfterOut::NotUtf8 => return Err(GateUnwritable::Directory(DirEnd::After)),
-                AfterOut::ProjectRoot => None,
+                FilesAfter::ProjectRoot => GateAfter::ProjectRoot,
+                FilesAfter::Dir(dir) => {
+                    GateAfter::Dir(dir_text(dir).ok_or(GateUnwritable::Directory(DirEnd::After))?)
+                }
             },
         },
     };
@@ -585,7 +595,8 @@ pub(super) fn gate_command(
 pub(super) fn answer(report: &GateReport, root: NextRoot<'_>) -> GateOut {
     let outcome = outcome_out(report.outcome());
     let change = report.change().map(change_out);
-    let again = match gate_command(change.as_ref(), &flag_refs(report.named()), root) {
+    let asked = report.change().map(|change| &change.ask);
+    let again = match gate_command(asked, &flag_refs(report.named()), root) {
         Ok(command) => AgainOut::Command { command },
         Err(GateUnwritable::Root) => AgainOut::CannotWrite(UnwritableOut::Root),
         Err(GateUnwritable::Directory(DirEnd::Before)) => {
@@ -621,7 +632,13 @@ pub fn gate_warnings(report: &GateReport, answer: &GateOut) -> Vec<String> {
         ) => {
             let (word, dir) = match end {
                 EndOut::Before => ("before", Some(before.as_path())),
-                EndOut::After => ("after", after.as_deref()),
+                EndOut::After => (
+                    "after",
+                    match after {
+                        FilesAfter::Dir(dir) => Some(dir.as_path()),
+                        FilesAfter::ProjectRoot => None,
+                    },
+                ),
             };
             dir.map(|dir| {
                 format!(

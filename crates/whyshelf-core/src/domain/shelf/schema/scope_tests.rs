@@ -524,6 +524,31 @@ fn a_new_document_outside_the_range_is_refused_naming_the_book_and_the_path() {
 }
 
 #[test]
+fn a_document_is_a_file_of_the_extension_the_domain_names() {
+    let schema = schema_of(scoped(None, &[], None));
+    let named = |stem: &str, extension: &str| format!("docs/spec/{stem}.{extension}");
+    assert!(takes(&schema, &named("SP-1", DOC_EXTENSION)));
+    assert!(takes(&schema, &named("a.b", DOC_EXTENSION)));
+    // Another extension, no extension, and an extension with no name before it.
+    assert!(!takes(&schema, &named("SP-1", "txt")));
+    assert!(!takes(
+        &schema,
+        &named("SP-1", &format!("{DOC_EXTENSION}x"))
+    ));
+    assert!(!takes(&schema, &format!("docs/spec/{DOC_EXTENSION}")));
+    assert!(!takes(&schema, &format!("docs/spec/.{DOC_EXTENSION}")));
+    // A pattern that names no file of the extension is refused, naming the extension.
+    assert!(Pattern::new(&format!("archive/a.{DOC_EXTENSION}")).is_ok());
+    let refused = Pattern::new("archive/a.txt").unwrap_err();
+    assert!(
+        refused
+            .to_string()
+            .contains(&format!("names no `.{DOC_EXTENSION}` file")),
+        "{refused}"
+    );
+}
+
+#[test]
 fn the_next_key_outside_the_range_is_refused_naming_the_patterns() {
     let schema = schema_of(scoped(Some(&["notes/**"]), &["notes/old/**"], None));
     let shelf = Shelf::build(&schema, Vec::new(), &ArtifactReadings::new());

@@ -64,6 +64,37 @@ pub fn parse_time(text: &str) -> Result<JudgedAt, TimeError> {
         .map(|at| JudgedAt::new(at.as_millisecond()))
 }
 
+/// What a time may be typed as, in words: each form with its examples, in the order
+/// [`parse_time`] tries them, the way a person is told when a time is refused and when
+/// a command asks for one.
+pub fn time_forms() -> String {
+    TimeForm::ALL
+        .iter()
+        .map(|form| form.said())
+        .collect::<Vec<_>>()
+        .join(", or ")
+}
+
+/// What a refused time is told as, in words: it is neither of the forms, each said as
+/// [`time_forms`] says it (`neither <form> nor <form>`).
+fn neither_form() -> String {
+    format!(
+        "neither {}",
+        TimeForm::ALL
+            .iter()
+            .map(|form| form.said())
+            .collect::<Vec<_>>()
+            .join(" nor ")
+    )
+}
+
+/// What is said of a time with no offset, beside [`time_forms`]: it is refused, for
+/// which instant it means depends on a zone it does not say.
+///
+/// What holds it: a time with no offset is refused
+/// (`a_time_with_no_offset_and_a_date_in_another_form_are_refused`).
+pub const NO_OFFSET: &str = "A time with no offset is refused.";
+
 /// A way a time may be typed: the one list of them, in the order [`parse_time`] tries
 /// them. The `format` each gives is the one a JSON Schema of a file names for it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -89,6 +120,31 @@ pub(crate) struct TimeRule {
 impl TimeForm {
     /// Every form, in the order [`parse_time`] tries them.
     pub(crate) const ALL: [Self; 2] = [Self::DateTime, Self::Date];
+
+    /// Texts written in the form, as examples of it: each is read by [`parse_time`]
+    /// (`the_examples_of_a_form_are_read_by_the_reader_of_a_time`).
+    pub(crate) const fn examples(self) -> &'static [&'static str] {
+        match self {
+            Self::DateTime => &["2026-12-31T00:00:00+09:00", "2026-12-31T00:00:00Z"],
+            Self::Date => &["2026-12-31"],
+        }
+    }
+
+    /// The form in words, with its examples: one arm per form.
+    pub(crate) fn said(self) -> String {
+        let examples = self
+            .examples()
+            .iter()
+            .map(|example| format!("`{example}`"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        match self {
+            Self::DateTime => format!("an RFC 3339 time with an offset or `Z` ({examples})"),
+            Self::Date => {
+                format!("a date `YYYY-MM-DD` ({examples}), the start of that day in UTC")
+            }
+        }
+    }
 
     /// The rule of the form: one arm per form.
     pub(crate) fn rule(self) -> TimeRule {
@@ -133,10 +189,7 @@ fn is_plain_date(text: &str) -> bool {
 #[derive(Debug, thiserror::Error)]
 pub enum TimeError {
     /// Neither form: no RFC 3339 time with an offset, and not written `YYYY-MM-DD`.
-    #[error(
-        "not an RFC 3339 time with an offset or `Z` (`2026-12-31T00:00:00Z`, \
-         `2026-12-31T00:00:00+09:00`) nor a date `YYYY-MM-DD`: {0}"
-    )]
+    #[error("{}: {}", neither_form(), .0)]
     Unreadable(#[source] jiff::Error),
     /// Written `YYYY-MM-DD`, but no day of the calendar (`2026-02-30`).
     #[error("not a day of the calendar: {0}")]
@@ -306,6 +359,30 @@ mod tests {
         ] {
             assert!(parse_time(text).is_err(), "{text:?} was read");
         }
+    }
+
+    #[test]
+    fn the_examples_of_a_form_are_read_by_the_reader_of_a_time() {
+        for form in TimeForm::ALL {
+            assert!(!form.examples().is_empty());
+            for example in form.examples() {
+                assert!(parse_time(example).is_ok(), "{example}");
+                assert!(form.said().contains(&format!("`{example}`")), "{example}");
+            }
+        }
+        // Each form is said as it is listed, and a time that is neither is refused in
+        // the words of each form, as neither of them.
+        let forms = time_forms();
+        let mut said = Vec::new();
+        for form in TimeForm::ALL {
+            assert!(forms.contains(&form.said()), "{forms}");
+            said.push(form.said());
+        }
+        let error = parse_time("never").unwrap_err().to_string();
+        assert!(
+            error.starts_with(&format!("neither {}: ", said.join(" nor "))),
+            "{error}"
+        );
     }
 
     #[tokio::test]

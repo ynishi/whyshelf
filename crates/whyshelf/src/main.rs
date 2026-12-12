@@ -24,5 +24,5 @@ async fn main() -> ExitCode {
         Ok(cli) => cli,
         Err(error) => return books::refuse_arguments(&error),
     };
-    books::run(cli.root, cli.command).await
+    books::run(args::RootAsk::from(cli.root), cli.command).await
 }

@@ -15,13 +15,16 @@
 //! A command that has verbs (`judge`) is listed by its verbs, each as a command of its
 //! own. The two texts are generated between the markers `whyshelf:commands`, through
 //! `whyshelf_test_support::bless::compare_or_bless`: this binary holds the one call on
-//! `README.md` and on the manual that is its own (the lists of the presets are the call
-//! of `whyshelf`'s `doc_lists`, in another test binary).
+//! `README.md`, on the manual that is its own and on `CONTRIBUTING.md`, whose two
+//! examples are made from the marks of the command line (`doc_texts`); the lists of
+//! the presets, the table of templates and the trailer are the call of `whyshelf`'s
+//! `doc_lists`, in another test binary.
 
 use clap::{Arg, Command};
 use whyshelf_test_support::bless::{Place, Target, compare_or_bless};
 use whyshelf_test_support::workspace;
 
+use super::doc_texts;
 use crate::args::{Group, grouped};
 
 /// The columns the manual's block is wrapped at, not counting the `//! ` before each
@@ -270,9 +273,11 @@ fn manual(root: &Command, groups: &[Group<'_>]) -> String {
     format!("\n//! ```text\n{}\n//! ```\n", body.join("\n"))
 }
 
-/// The two lists of the docs, each as a target between its markers, rendered from the
-/// definition as `args::command()` builds it.
-fn targets() -> [Target; 2] {
+/// The texts of the docs, each as a target between its markers: the two lists of
+/// commands, rendered from the definition as `args::command()` builds it, and the two
+/// examples of the guide for contributors, rendered from the marks the command line
+/// reads ([`doc_texts`]).
+fn targets() -> [Target; 4] {
     let mut root = crate::args::command();
     root.build();
     let groups = grouped(&root);
@@ -293,6 +298,22 @@ fn targets() -> [Target; 2] {
                 close: "//! <!-- /whyshelf:commands -->",
             },
             rendered: manual(&root, &groups),
+        },
+        Target {
+            path: workspace.join("CONTRIBUTING.md"),
+            place: Place::Between {
+                open: "<!-- whyshelf:new-example -->",
+                close: "<!-- /whyshelf:new-example -->",
+            },
+            rendered: doc_texts::new_example(),
+        },
+        Target {
+            path: workspace.join("CONTRIBUTING.md"),
+            place: Place::Between {
+                open: "<!-- whyshelf:exempt-example -->",
+                close: "<!-- /whyshelf:exempt-example -->",
+            },
+            rendered: doc_texts::exempt_example(),
         },
     ]
 }

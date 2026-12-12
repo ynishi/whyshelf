@@ -1,7 +1,8 @@
 //! The range of a book: which files under its directory are its documents.
 //!
-//! A book reads the `.md` files under its directory. A project brought into an
-//! existing directory finds files there that are not documents, so the declaration
+//! A book reads the files of the extension [`DOC_EXTENSION`] under its directory. A
+//! project brought into an existing directory finds files there that are not
+//! documents, so the declaration
 //! of a book may narrow the range with `include` and `exclude` (glob patterns
 //! relative to the directory) and say what a file in the range with no front
 //! matter is (`without_front_matter`). This module is the one owner of both
@@ -19,9 +20,10 @@
 //!
 //! # The rule
 //!
-//! A file is a document of a book when it is a `.md` file under the book's
-//! directory, its path below the directory matches some `include` (every file when
-//! `include` is not written) and matches no `exclude`. The path matched is the one
+//! A file is a document of a book when its extension is [`DOC_EXTENSION`] and it is
+//! under the book's directory, its path below the directory matches some `include`
+//! (every file when `include` is not written) and matches no `exclude`. The path
+//! matched is the one
 //! below the directory, with `/` between its segments, and a pattern is matched
 //! against it segment by segment, in the grammar of [`PathGlob`] (`**`, `*` and `?`
 //! only; the table is on its page), which this module calls and does not copy.
@@ -31,7 +33,8 @@
 //! Every form [`PathGlob`] refuses is refused here, as a problem of the declaration
 //! ([`SchemaProblem::BadScopePattern`](super::SchemaProblem::BadScopePattern)), and
 //! so is one thing more, which is the book's own: a pattern whose last segment has
-//! no `*` or `?` and does not end in `.md`, which names a directory or a file that
+//! no `*` or `?` and does not end in the extension [`DOC_EXTENSION`], which names a
+//! directory or a file that
 //! is no document and so takes nothing (`archive` for `archive/**`). A [`Pattern`]
 //! is a [`PathGlob`] with that rule.
 //!
@@ -54,6 +57,25 @@ use crate::domain::location::{GlobProblem, PathGlob, RelPath};
 use crate::domain::words::{Join, Mark, listed};
 
 use super::{BookDir, BookEntry, BookWord, Words, read_book_word, report};
+
+/// The extension of the file of a document, without the dot: the one place it is
+/// written. The files a book reads end in it (`takes`), a pattern of the range names
+/// one that does (`Pattern::new`), and the file `new` writes for a key ends in it
+/// (`doc_file_said`, in the build).
+pub const DOC_EXTENSION: &str = "md";
+
+/// Whether the last segment of a path ends in a dot and [`DOC_EXTENSION`].
+fn has_doc_extension(name: &str) -> bool {
+    name.rsplit_once('.')
+        .is_some_and(|(_, extension)| extension == DOC_EXTENSION)
+}
+
+/// Whether a file name is a document's: it ends in a dot and [`DOC_EXTENSION`], with
+/// something before the dot.
+fn is_doc_name(name: &str) -> bool {
+    name.rsplit_once('.')
+        .is_some_and(|(stem, extension)| !stem.is_empty() && extension == DOC_EXTENSION)
+}
 
 /// What a file in a book's range with no front matter at all is.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -162,7 +184,10 @@ pub enum PatternProblem {
     SplitDoubleStar,
     /// The last segment has no `*` or `?` and does not end in `.md`: the pattern
     /// names a directory, or a file that is no document, and takes no file.
-    #[error("names no `.md` file: to take everything under a directory, write `{text}/**`")]
+    #[error(
+        "names no `.{}` file: to take everything under a directory, write `{text}/**`",
+        DOC_EXTENSION
+    )]
     NoFile {
         /// The pattern, as written.
         text: String,
@@ -206,7 +231,7 @@ impl Pattern {
     pub fn new(text: &str) -> Result<Self, PatternProblem> {
         let glob = PathGlob::new(text)?;
         let last = text.rsplit('/').next().unwrap_or(text);
-        if !last.contains(['*', '?']) && !last.ends_with(".md") {
+        if !last.contains(['*', '?']) && !has_doc_extension(last) {
             return Err(PatternProblem::NoFile {
                 text: text.to_owned(),
             });
@@ -356,7 +381,7 @@ impl BookRange {
     /// the range takes it).
     pub fn takes_below(&self, below: &str) -> bool {
         let name = below.rsplit('/').next().unwrap_or(below);
-        name.len() > ".md".len() && name.ends_with(".md") && self.scope.admits(below)
+        is_doc_name(name) && self.scope.admits(below)
     }
 
     /// Whether a listing may leave out the directory `below` (below the book's

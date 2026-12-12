@@ -15,7 +15,7 @@ use thiserror::Error;
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum ValueError {
     /// A hash text did not start with the `sha256:` scheme.
-    #[error("a content hash starts with `sha256:`")]
+    #[error("a content hash starts with `{}`", crate::domain::hash::SCHEME)]
     HashPrefix,
     /// A hash digest was not 64 characters long.
     #[error("a content hash digest has 64 hex characters, found {len}")]

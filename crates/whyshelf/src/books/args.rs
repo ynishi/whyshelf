@@ -7,21 +7,30 @@ use clap::builder::{PossibleValue, PossibleValuesParser, TypedValueParser};
 use clap::error::ErrorKind;
 use clap::{Args, Subcommand};
 use whyshelf_core::app::shelf::{
-    ApproveChosenRequest, AttributionAsk, ChangeAsk, Choose, EntryInput, GitAfter, JudgeRequest,
-    Judgement, NewDocRequest, PendingScope, WithdrawRequest, WithdrawSurplusRequest,
+    ApproveChosenRequest, AttributionAsk, ChangeAsk, Choose, EntryInput, FilesAfter, GitAfter,
+    JudgeRequest, Judgement, LIST_MARK, NewDocRequest, PendingScope, RUN_ORDER, WithdrawRequest,
+    WithdrawSurplusRequest,
 };
 use whyshelf_core::domain::actor::Actor;
+use whyshelf_core::domain::hash::SCHEME;
 use whyshelf_core::domain::id::EntityId;
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 use whyshelf_core::domain::shelf::artifact::ArtifactName;
-use whyshelf_core::domain::shelf::build::NEXT_KEY_TRIES;
-use whyshelf_core::domain::shelf::change_gate::{Named, NamedFrom};
-use whyshelf_core::domain::shelf::ledger::JudgementId;
-use whyshelf_core::domain::shelf::lookup::Reference;
+use whyshelf_core::domain::shelf::build::{NEXT_KEY_SAID, NEXT_KEY_TRIES, doc_file_said};
+use whyshelf_core::domain::shelf::change_gate::{
+    Named, NamedFrom, WITHIN_KEY, reference_words_said,
+};
+use whyshelf_core::domain::shelf::doc::{FALSE_WORD, TRUE_WORD};
+use whyshelf_core::domain::shelf::ledger::{JudgedAt, JudgementId};
+use whyshelf_core::domain::shelf::lookup::{Reference, reference_forms};
+use whyshelf_core::domain::shelf::order::UPSTREAM_FIRST;
 use whyshelf_core::domain::shelf::schema::{BookName, EntryName};
+use whyshelf_infra::shelf::PROJECT_ROOT_SAID;
 use whyshelf_infra::shelf::init::Template;
-use whyshelf_infra::shelf::system::parse_time;
+use whyshelf_infra::shelf::state::DEFAULT_UNTIL;
+use whyshelf_infra::shelf::system::{NO_OFFSET, TimeError, parse_time, time_forms};
 
+use super::new_lines::STDIN_PATH;
 use super::output::GuideTopic;
 use crate::args::decided::{Decide, Decided, held_by_parser};
 use crate::args::relations::{WithRelations, relations};
@@ -33,11 +42,80 @@ pub const ACTOR_VAR: &str = "WHYSHELF_ACTOR";
 /// who judges.
 pub const RAN_BY_VAR: &str = "WHYSHELF_RAN_BY";
 
-/// A link of a book as written in `--from`: `<book>.<link>`, read once by clap.
+/// The mark between the name and the value of an entry (`new`) and of a condition
+/// (`status --where`): the one mark [`split_name_value`] splits by, and the shapes the
+/// helps, the refusals and the value names write ([`name_value_shape`],
+/// [`name_value_name`]) are made of.
+pub const NAME_VALUE_MARK: char = '=';
+
+/// The mark that makes an entry one item of a list, written before
+/// [`NAME_VALUE_MARK`] (`<entry>+=<item>`): the one mark `new` reads it by
+/// ([`new_request`]), and [`item_shape`] writes.
+pub const ITEM_MARK: char = '+';
+
+/// The entry the shorthand `new --title` writes: one of the entries of a book, with
+/// nothing of its own.
+pub const TITLE_ENTRY: &str = "title";
+
+/// The mark between the book and the link of a link of a book (`<book>.<link>`): the
+/// one mark [`BookLink`] is split by, and [`book_link_shape`], [`book_link_name`] and
+/// [`book_link_placeholder`] write.
+pub const BOOK_LINK_MARK: char = '.';
+
+/// `text` split at its first [`NAME_VALUE_MARK`] into the name before it and the value
+/// after it, or none when it holds none: the one place an entry or a condition is
+/// split, for `new` and for `status --where`.
+pub fn split_name_value(text: &str) -> Option<(&str, &str)> {
+    text.split_once(NAME_VALUE_MARK)
+}
+
+/// The shape of a name and a value, as a person writes them and the help shows them:
+/// `<name>=<value>`, each word between `<` and `>`.
+pub fn name_value_shape(name: &str, value: &str) -> String {
+    format!("<{name}>{NAME_VALUE_MARK}<{value}>")
+}
+
+/// The shape of an item of a list, written one at a time: `<name>+=<item>`.
+pub fn item_shape(name: &str, item: &str) -> String {
+    format!("<{name}>{ITEM_MARK}{NAME_VALUE_MARK}<{item}>")
+}
+
+/// The name of the value of an argument that is a name and a value (`NAME=VALUE`), as
+/// the usage shows it: each word in capitals, with no `<` and `>` (clap writes those).
+pub fn name_value_name(name: &str, value: &str) -> String {
+    format!(
+        "{}{NAME_VALUE_MARK}{}",
+        name.to_uppercase(),
+        value.to_uppercase()
+    )
+}
+
+/// The shape of a link of a book, as a person writes it and the help shows it:
+/// `<book>.<link>`.
+pub fn book_link_shape() -> String {
+    format!("<book>{BOOK_LINK_MARK}<link>")
+}
+
+/// The name of the value of an argument that is a link of a book (`BOOK.LINK`), as the
+/// usage shows it: with no `<` and `>` (clap writes those).
+pub fn book_link_name() -> String {
+    format!("BOOK{BOOK_LINK_MARK}LINK")
+}
+
+/// What a person writes in place of the covering link, in the guide: the book that
+/// declares it and its name, as `book.link`. It is no word in `<...>`, since the parser
+/// of `--from` reads names of lowercase letters, digits, `-` and `_` only, and the test
+/// that parses every command of the guide would refuse one.
+pub fn book_link_placeholder() -> String {
+    format!("book{BOOK_LINK_MARK}link")
+}
+
+/// A link of a book as written in `--from`: `<book>.<link>`
+/// ([`book_link_shape`]), read once by clap.
 ///
 /// Neither grammar lets a name hold a `.` (a name is `a-z 0-9 - _`, at most 64
-/// characters), so the text is split at its one `.`; a text with none, or more than
-/// one, is no link of a book.
+/// characters), so the text is split at its one [`BOOK_LINK_MARK`]; a text with none,
+/// or more than one, is no link of a book.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BookLink {
     /// The book that declares the link.
@@ -51,8 +129,8 @@ impl FromStr for BookLink {
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {
         let (book, link) = text
-            .split_once('.')
-            .ok_or_else(|| format!("`{text}` is not `<book>.<link>`"))?;
+            .split_once(BOOK_LINK_MARK)
+            .ok_or_else(|| format!("`{text}` is not `{}`", book_link_shape()))?;
         Ok(Self {
             book: BookName::new(book).map_err(|e| format!("the book of `{text}`: {e}"))?,
             link: EntryName::new(link).map_err(|e| format!("the link of `{text}`: {e}"))?,
@@ -60,15 +138,256 @@ impl FromStr for BookLink {
     }
 }
 
-/// The help of `new --key`, as `--help` shows it. The number of keys passed over is
-/// the domain's ([`NEXT_KEY_TRIES`]), said here and not decided here, so the help
+/// A time as typed in an argument (`stats --since`, `judge approve --until`): read once,
+/// when the arguments are read, by [`parse_time`], the one place a time is read. The
+/// text is kept as it was typed, for an answer that echoes it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TimeArg {
+    /// The time as typed.
+    text: String,
+    /// The instant it names.
+    at: JudgedAt,
+}
+
+impl FromStr for TimeArg {
+    type Err = TimeError;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        parse_time(text).map(|at| Self {
+            text: text.to_owned(),
+            at,
+        })
+    }
+}
+
+impl TimeArg {
+    /// The instant the time names.
+    pub fn at(&self) -> JudgedAt {
+        self.at
+    }
+
+    /// The time as typed.
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+}
+
+// The helps of the arguments that are not one fixed sentence: each is a function that
+// writes what the code that decides it says, so a help cannot differ from what the
+// command does. A value or a form is said by the function or the constant that sits
+// beside the code that decides it (`reference_forms`, `time_forms`, `NEXT_KEY_SAID`,
+// the marks above); the words about the command line are written here.
+
+/// The help of an argument that is one document, as `--help` shows it.
+fn document_help() -> String {
+    format!("The document: {}.", reference_forms())
+}
+
+/// The lead of the help of an argument that is documents, each read as a reference.
+fn documents_each() -> String {
+    format!("The documents, each {}.", reference_forms())
+}
+
+/// The help of the documents `reach` takes, as `--help` shows it.
+fn reach_help() -> String {
+    format!(
+        "{} A reference that names no document, or several, is a request error.",
+        documents_each()
+    )
+}
+
+/// The help of the documents the verbs that judge take, as `--help` shows it: the order
+/// they are judged in is the domain's ([`RUN_ORDER`]).
+fn documents_help() -> String {
+    format!(
+        "{} They are judged in the order written, {RUN_ORDER}; write an upstream before \
+         what stands on it.",
+        documents_each()
+    )
+}
+
+/// The help of the documents `judge approve` takes, as `--help` shows it: named alone,
+/// they are judged as for the other verbs; `--stale` alone takes none, and in a run
+/// `--pending` makes (alone or with `--stale`) they are taken in the order of that run
+/// ([`UPSTREAM_FIRST`]).
+fn approve_documents_help() -> String {
+    format!(
+        "{} Without --stale and --pending, they are judged in the order written, \
+         {RUN_ORDER}; write an upstream before what stands on it. With --pending (alone \
+         or with --stale), the run takes them {UPSTREAM_FIRST}.",
+        documents_each()
+    )
+}
+
+/// The help of the document `rekey` gives a new key, as `--help` shows it.
+fn rekey_reference_help() -> String {
+    format!(
+        "The document that takes the new key: {}; a key that two files write names two \
+         documents, so give its identifier.",
+        reference_forms()
+    )
+}
+
+/// The help of `--within` of `impact`, as `--help` shows it.
+fn impact_within_help() -> String {
+    format!(
+        "The documents the change is meant for, each {}, each read at the end before the \
+         change, or at the end after when it names nothing before (a document the change \
+         adds). A key only the ledger knows before the change names the identity it had \
+         then; to name a document that took that key since, give its identifier. Their \
+         reach is the documents named and those that depend on them, transitively, on the \
+         shelf before the change. A reference that names no document, or several, is a \
+         request error.",
+        reference_forms()
+    )
+}
+
+/// The help of `--within` of `gate`, as `--help` shows it: the key of the trailer and
+/// how a value is split are the domain's ([`WITHIN_KEY`], [`reference_words_said`]).
+fn gate_within_help() -> String {
+    format!(
+        "The documents the change is meant for, as for `impact --within`; without it, the \
+         values of the `{WITHIN_KEY}` trailers of the commits of the change are read \
+         (`--since` only). References are {}, as the value of a trailer is.",
+        reference_words_said()
+    )
+}
+
+/// The help of an argument that is a time, as `--help` shows it: what it is for, then
+/// the forms a time is written in and what is refused ([`time_forms`], [`NO_OFFSET`]).
+fn time_help(lead: &str) -> String {
+    format!("{lead}: {}. {NO_OFFSET}", time_forms())
+}
+
+/// The help of `stats --since`, as `--help` shows it.
+fn since_help() -> String {
+    time_help("Only the records at or after this time")
+}
+
+/// The help of `judge approve --until`, as `--help` shows it.
+fn approve_until_help() -> String {
+    time_help("When the approval lapses")
+}
+
+/// The help of `--until` of the flags of a change, as `--help` shows it: the end after
+/// a change that was not named is the adapter's ([`DEFAULT_UNTIL`]).
+fn until_help() -> String {
+    format!("The commit after the change (default `{DEFAULT_UNTIL}`).")
+}
+
+/// The help of `--after` of the flags of a change, as `--help` shows it: the directory
+/// after a change that was not named is the adapter's ([`PROJECT_ROOT_SAID`]).
+fn after_help() -> String {
+    format!("The directory of the project after the change (default {PROJECT_ROOT_SAID}).")
+}
+
+/// The help of `new --key`, as `--help` shows it. The next number, the file of a key
+/// and the number of keys passed over are the domain's ([`NEXT_KEY_SAID`],
+/// [`doc_file_said`], [`NEXT_KEY_TRIES`]), said here and not decided here, so the help
 /// cannot differ from what `new` does.
 fn key_help() -> String {
     format!(
-        "The key (default: the book's next number; a book of slugs needs one). \
+        "The key (default: {NEXT_KEY_SAID}; a book of slugs needs one). \
          Without --key, a key whose file is already there is passed over for the next \
-         number, up to {NEXT_KEY_TRIES} keys."
+         number, up to {NEXT_KEY_TRIES} keys. The file is `{}`.",
+        doc_file_said()
     )
+}
+
+/// The help of `rekey --key`, as `--help` shows it.
+fn rekey_key_help() -> String {
+    format!(
+        "The new key (default: {NEXT_KEY_SAID}); it must be free. The file is `{}`.",
+        doc_file_said()
+    )
+}
+
+/// The help of `new --title`, as `--help` shows it.
+fn title_help() -> String {
+    format!(
+        "A shorthand for the entry `{TITLE_ENTRY}{NAME_VALUE_MARK}<text>`, for a book that \
+         declares a `{TITLE_ENTRY}` field; a book declares whether a title is required."
+    )
+}
+
+/// The help of the entries of `new`, as `--help` shows it: the marks are the ones the
+/// request is read by ([`new_request`], [`LIST_MARK`]) and the truth values the ones a
+/// field reads ([`TRUE_WORD`], [`FALSE_WORD`]).
+fn entries_help() -> String {
+    format!(
+        "More entries, `{}`. A list or tags field or a link takes `a{LIST_MARK}b`, or one \
+         item at a time with `{}`, the `{LIST_MARK}` kept; a truth value `{TRUE_WORD}` or \
+         `{FALSE_WORD}`; a whole number its digits. Links are keys.",
+        name_value_shape("entry", "value"),
+        item_shape("entry", "item")
+    )
+}
+
+/// The help of `new --from`, as `--help` shows it: the shape of a line is the schema's,
+/// and no key of it is written here.
+fn from_lines_help() -> String {
+    format!(
+        "Write the documents of this file, one JSON object per line (`{STDIN_PATH}` is the \
+         standard input); the shape of a line is `inputs.\"new --from\"` of `schema`. An \
+         item of a link may be `{{\"as\": \"<name>\"}}`, the document of the line of that \
+         name. Every line is judged before any file is written, and any line refused \
+         writes nothing; the shelf is read once."
+    )
+}
+
+/// The help of `status --where`, as `--help` shows it.
+fn where_help() -> String {
+    format!(
+        "Only the documents of a book that declares the field, with the value given: equal \
+         to it, or for a list or tags field holding it as an item; the text after the first \
+         `{NAME_VALUE_MARK}` is the value. Repeat it for each condition a document must \
+         hold. A field no book declares, a value no book reads as the field's type, and a \
+         value left empty (`--where field{NAME_VALUE_MARK}`) are request errors."
+    )
+}
+
+/// The help of a link of a book (`cover --link`, `judge exempt --from`), as `--help`
+/// shows it: `what` is what the link is for.
+fn book_link_help(what: &str) -> String {
+    format!(
+        "{what}, as `{}`: the book that declares it, and its name.",
+        book_link_shape()
+    )
+}
+
+/// The help of `cover --link`, as `--help` shows it.
+fn cover_link_help() -> String {
+    format!(
+        "{} One that is no link to artifacts with a `cover` is a request error.",
+        book_link_help("Only this link")
+    )
+}
+
+/// The help of `judge exempt --from`, as `--help` shows it.
+fn exempt_from_help() -> String {
+    book_link_help("The covering link")
+}
+
+/// The help of `judge same --from`, as `--help` shows it.
+fn same_from_help() -> String {
+    format!(
+        "The earlier hash the edit was read from (`{SCHEME}...`), for one document or \
+         file, when approvals pinned several that do not mean the same."
+    )
+}
+
+/// The help of `init --template`, as `--help` shows it: the templates and what each is
+/// are listed beside it as the values it takes, and the default is the library's.
+fn template_help() -> String {
+    format!(
+        "The template to write (default: `{}`).",
+        Template::default().name()
+    )
+}
+
+/// The help of the topic of `guide`, as `--help` shows it.
+fn topic_help() -> String {
+    format!("The topic (default: `{}`).", GuideTopic::default().name())
 }
 
 /// The name of a template of `init`, read by clap from the one closed set the
@@ -170,12 +489,11 @@ pub enum StartCommand {
     /// Start a project: the declaration and the documents of a template.
     ///
     /// Write `.whyshelf/books.toml` and the documents of a template beside it, with
-    /// the files they name (by default `minimal`, one book of notes with comments that
-    /// show how to extend it), where no declaration is; it writes nothing when one of
+    /// the files they name, where no declaration is; it writes nothing when one of
     /// the files it would write is there already, and writes no approval.
     Init {
-        /// The template to write.
-        #[arg(long, value_name = "NAME", value_parser = TemplateName)]
+        /// The template to write; its help, as `--help` shows it, is `template_help`.
+        #[arg(long, value_name = "NAME", value_parser = TemplateName, help = template_help())]
         template: Option<Template>,
         /// A shorthand for `--template sample`.
         #[arg(long, conflicts_with = "template")]
@@ -183,30 +501,29 @@ pub enum StartCommand {
     },
     /// Create one new document, or every document of a file of JSON lines.
     ///
-    /// Create one new document, valid for its book, at `<book dir>/<key>.md` (never
-    /// in place of a file that is there), or with `--from` every document of a file
-    /// of JSON lines, all or none.
+    /// Create one new document, valid for its book, at the file of its key (see
+    /// `--key`; never in place of a file that is there), or with `--from` every
+    /// document of a file of JSON lines, all or none.
     New(Decided<NewArgs>),
     /// Check the declaration, the documents and the ledger.
     ///
     /// Check the declaration, the documents and the ledger: whether Git leaves out the
     /// declaration or the ledger, the books whose directory is not there, the links that
     /// cannot be followed, what no covering link reaches, and the names with nothing
-    /// there and those that cannot be told now, the last two told and not wrong; exit 1
-    /// if anything is wrong.
+    /// there and those that cannot be told now, the last two told and not wrong.
     Check,
     /// What the declaration says: every book, every link and every vocabulary.
     ///
     /// What the declaration says: every book and every link, in the order the
     /// declaration writes them, with a drawing of them, and every vocabulary with its
-    /// words (no count of use: that is `vocabulary`); it reads nothing else, and exits
-    /// 1 as `check` does when the declaration cannot be used.
+    /// words (no count of use: that is `vocabulary`); it reads nothing
+    /// else.
     Map,
     /// The JSON Schema of the answer of every command, and of the files whyshelf reads.
     ///
-    /// The JSON Schema of the answer of every command, and under `files` what the
-    /// declaration, a document's front matter and a record of the ledger may hold. It
-    /// reads no document and no record.
+    /// The JSON Schema of the answer of every command, and of what the declaration, a
+    /// document's front matter and a record of the ledger may hold. It reads no
+    /// document and no record.
     Schema {
         /// Also the schema of the front matter of the documents of each book, made
         /// from the declaration of this project.
@@ -223,39 +540,37 @@ pub enum ReadCommand {
     ///
     /// The documents, what was decided about each and whether it still holds; every
     /// document unless filtered. A document must pass every kind of filter given, and
-    /// any one of the values of a kind repeated. `health` is of the whole project,
-    /// not of the documents listed. A book or a field that is not declared, a value
-    /// no book reads as the field's type, a value left empty (`--where field=`), a
-    /// field asked with a value (`--where`, `--with`) and with no value, no value
-    /// asked of a field every
-    /// book that declares it requires, or a word that is no standing or no count of
-    /// readers is a request error (exit 2).
+    /// any one of the values of a kind repeated. The health is of the whole project,
+    /// not of the documents listed.
     Status {
-        /// Only the documents of this book; repeat it for any of several books.
+        /// Only the documents of this book; repeat it for any of several books. A book
+        /// that is not declared is a request error.
         #[arg(long = "book", value_name = "NAME")]
         books: Vec<String>,
-        /// Only the documents at this standing, in the word an answer gives as a
-        /// document's `standing` (a word that is none is told with the words there
-        /// are); repeat it for any of several.
+        /// Only the documents at this standing, in the word an answer gives (a word
+        /// that is none is a request error, told with the words there are); repeat it
+        /// for any of several.
         #[arg(long = "standing", value_name = "WORD")]
         standings: Vec<String>,
         /// Only the approved documents read by this many names now, in the word an
-        /// answer gives as a document's `readers.count` (a word that is none is told
-        /// with the words there are); repeat it for any of several.
+        /// answer gives (a word that is none is a request error, told with the words
+        /// there are); repeat it for any of several.
         #[arg(long = "readers", value_name = "WORD")]
         readers: Vec<String>,
-        /// Only the documents of a book that declares the field, with the value
-        /// given: equal to it, or for a list or tags field holding it as an item; the text
-        /// after the first `=` is the value. Repeat it for each condition a
-        /// document must hold.
-        #[arg(long = "where", value_name = "FIELD=VALUE")]
+        /// Only the documents of a book that declares the field, with the value given;
+        /// its help, as `--help` shows it, is `where_help`.
+        #[arg(
+            long = "where",
+            value_name = name_value_name("field", "value"),
+            help = where_help()
+        )]
         wheres: Vec<String>,
         /// Only the documents of a book that declares the field, which hold no
         /// value for it: they do not write it, or write it with nothing in it. Repeat
         /// it for each field a document must hold none of; it is one more condition
         /// beside the others, as `--where` is. A field no book declares, one that
         /// is also asked with `--where`, and one that every book that declares it
-        /// requires are request errors (exit 2).
+        /// requires are request errors.
         #[arg(long = "without", value_name = "FIELD")]
         withouts: Vec<String>,
         /// Only the documents of a book that declares the field, which hold a value
@@ -263,14 +578,15 @@ pub enum ReadCommand {
         /// each field a document must hold; it is one more condition beside the
         /// others, as `--where` is, and may be given with `--where` on the same field.
         /// A field no book declares, and one that is also asked with `--without`, are
-        /// request errors (exit 2). It is for finding the documents that hold a field
-        /// before the declaration of it is taken out.
+        /// request errors. It is for finding the documents that hold a field before
+        /// the declaration of it is taken out.
         #[arg(long = "with", value_name = "FIELD")]
         withs: Vec<String>,
     },
     /// One document in full, with where its approval stops holding.
     Get {
-        /// A key (`REQ-1`, `requirement:REQ-1`), an identifier or a short identifier.
+        /// The document; its help, as `--help` shows it, is `document_help`.
+        #[arg(help = document_help())]
         reference: Reference,
         /// Show what the approval that stands saw instead: the document, the
         /// upstreams and the artifacts, each with its content as it was approved, or
@@ -280,7 +596,8 @@ pub enum ReadCommand {
     },
     /// What a document links to and what links to it, transitively.
     Trace {
-        /// A key, an identifier or a short identifier.
+        /// The document; its help, as `--help` shows it, is `document_help`.
+        #[arg(help = document_help())]
         reference: Reference,
     },
     /// What depends on the documents named, and what they stand on.
@@ -289,11 +606,10 @@ pub enum ReadCommand {
     /// document whose `Depends` links reach one named, transitively, the artifacts each
     /// stands on (its links now and the pins of its approval) with where each lives, and
     /// the files of the project all of it is in; what may depend on them and could not
-    /// be read is counted (`untold`), with a warning on stderr. A reference that names
-    /// no document, or several, is a request error (exit 2).
+    /// be read is counted, with a warning on stderr.
     Reach {
-        /// Keys, identifiers or short identifiers.
-        #[arg(required = true, value_name = "REFERENCE")]
+        /// The documents; their help, as `--help` shows it, is `reach_help`.
+        #[arg(required = true, value_name = "REFERENCE", help = reach_help())]
         references: Vec<Reference>,
     },
     /// What the covering links to artifacts expect, and how each stands.
@@ -302,28 +618,29 @@ pub enum ReadCommand {
     /// link that declares a `cover`, the selection of names it takes, whether every
     /// name it takes is listed, and which names are reached by a document, exempt or
     /// a gap. A gap, a listing that is not the whole and a selection that takes
-    /// nothing are told, not failed (`check` fails them); exit 1 only when the
-    /// declaration cannot be used, as for `map`.
+    /// nothing are told, not failed (`check` fails them).
     Cover {
-        /// Only this link, as `<book>.<link>`: the book that declares it, and its
-        /// name. One that is no link to artifacts with a `cover` is a request error
-        /// (exit 2).
-        #[arg(long, value_name = "BOOK.LINK", value_parser = BookLink::from_str)]
+        /// Only this link; its help, as `--help` shows it, is `cover_link_help`.
+        #[arg(
+            long,
+            value_name = book_link_name(),
+            value_parser = BookLink::from_str,
+            help = cover_link_help()
+        )]
         link: Option<BookLink>,
     },
     /// The documents linked neither way.
     ///
     /// The documents linked neither way (look there first), those no link reaches and
-    /// those that hold none, those decided against apart; exit 0 whenever the
-    /// declaration can be used, whatever it lists.
+    /// those that hold none, those decided against apart.
     Unlinked {
         /// Only the documents of this book.
         #[arg(long)]
         book: Option<String>,
-        /// Of the two one-way lists, only `no_incoming`.
+        /// Of the two one-way lists, only the documents no link reaches.
         #[arg(long, conflicts_with = "no_outgoing")]
         no_incoming: bool,
-        /// Of the two one-way lists, only `no_outgoing`.
+        /// Of the two one-way lists, only the documents that hold no link.
         #[arg(long)]
         no_outgoing: bool,
     },
@@ -335,26 +652,22 @@ pub enum ReadCommand {
     /// documents and artifacts that changed under approvals made again; it writes
     /// nothing.
     Stats {
-        /// Only the records at or after this time: an RFC 3339 time with an offset or
-        /// `Z` (`2026-11-11T00:00:00+09:00`, `2026-11-11T00:00:00Z`), or a date
-        /// `YYYY-MM-DD`, the start of that day in UTC. A time with no offset is
-        /// refused.
-        #[arg(long)]
-        since: Option<String>,
+        /// Only the records at or after this time; its help, as `--help` shows it, is
+        /// `since_help`.
+        #[arg(long, help = since_help())]
+        since: Option<TimeArg>,
     },
     /// The signs of what the shelf costs to keep.
     ///
     /// The signs of what the shelf costs to keep, each a fact of the ledger, the
-    /// declaration or a listing, with the commands to look further (`next`): a file
-    /// named whole where another space lists names in it (`whole_files`), a file no
-    /// listing could be made of (`unlisted`), a document or an artifact changed under
-    /// approvals made again with no declaration naming it (`again_undeclared`), an
-    /// artifact several documents stand on (`shared_artifact`), and a pinned name with
-    /// nothing behind it now (`absent`). Each kind is told the costliest first, and
-    /// only the first of each kind are shown (`counts` has, per kind, how many there
-    /// are and how many are shown, and `next` the command with `--all` when any is
-    /// cut). It never says what an edit meant, writes nothing, and exits 0 whatever
-    /// it finds.
+    /// declaration or a listing, with the commands to look further: a file named
+    /// whole where another space lists names in it, a file no listing could be made
+    /// of, a document or an artifact changed under approvals made again with no
+    /// declaration naming it, an artifact several documents stand on, and a pinned
+    /// name with nothing behind it now. Each kind is told the costliest first, and
+    /// only the first of each kind are shown, with how many there are and how many
+    /// are shown, and the command with `--all` when any is cut. It never says what an
+    /// edit meant, and writes nothing.
     Doctor {
         /// Show every finding of every kind, not only the costliest of each.
         #[arg(long)]
@@ -366,22 +679,21 @@ pub enum ReadCommand {
     /// only those named), with each of its words and how many valid documents hold it,
     /// by book and field; a word no document holds is listed with none. A document of
     /// any standing counts, once for each word it holds; one that is not valid does not.
-    /// A name that is no vocabulary of the declaration is a request error (exit 2). It
-    /// writes nothing.
+    /// It writes nothing.
     Vocabulary {
         /// Only this vocabulary; repeat it for several. Without one, every vocabulary.
+        /// A name that is no vocabulary of the declaration is a request error.
         #[arg(value_name = "NAME")]
         names: Vec<String>,
     },
     /// The guide: how the commands are used, in the order of the work.
     ///
-    /// One topic of the guide, as text in the JSON (`text`; `jq -r .text` prints it),
-    /// with the commands it gives (`commands`), each made from this command line and
-    /// carrying the `--root` the run had. Without a topic, `start`. It reads nothing
-    /// of the project and writes nothing.
+    /// One topic of the guide, as text, with the commands it gives, each made from this
+    /// command line and carrying the `--root` the run had. It reads nothing of the
+    /// project and writes nothing.
     Guide {
-        /// The topic.
-        #[arg(value_enum)]
+        /// The topic; its help, as `--help` shows it, is `topic_help`.
+        #[arg(value_enum, help = topic_help())]
         topic: Option<GuideTopic>,
     },
 }
@@ -393,48 +705,40 @@ pub enum AfterChangeCommand {
     ///
     /// Whether a change makes approvals not hold: the project before and after it,
     /// read the same one way and each judged at one time, and for every document
-    /// whether its approval held, holds,
-    /// and whether the change adds a cause that makes it not hold, by the rule `stale`
-    /// uses (`yes` with where it starts, `no`, or `cannot_tell` with what cannot be
-    /// told). The way is the flags': through Git (`--since`) or through two directories
-    /// (`--before`); an end that cannot be opened as asked is a request error (exit 2).
-    /// With `--within`, it also answers for every document
-    /// whether the change reaches it and, if so, whether it is inside the reach of the
-    /// documents named as the project stood before the change (`within`). It writes
-    /// nothing, and the exit is 0 unless `--exit-code` is given.
+    /// whether its approval held, holds, and whether the change adds a cause that
+    /// makes it not hold, by the rule `stale` uses, with where it starts, or what
+    /// cannot be told. The way is the flags': through Git (`--since`) or through two
+    /// directories (`--before`); an end that cannot be opened as asked is a request
+    /// error. With `--within`, it also answers for every document whether the change
+    /// reaches it and, if so, whether it is inside the reach of the documents named as
+    /// the project stood before the change. It writes nothing.
     Impact(WithRelations<ImpactArgs>),
     /// Two revisions of the project side by side.
     ///
     /// Two revisions of the project side by side: each read by its own declaration and
-    /// ledger, the same one way and each judged at one time (the flags of `impact`:
-    /// through Git (`--since`) or through two directories (`--before`)),
-    /// every document on the side or sides it is on, with its file,
-    /// standing and holding there and whether its content is the same; each book and
-    /// each covering link with what each side declares and holds (the gaps at one side
-    /// only told). A side with no declaration, or one that cannot be used, is that
-    /// side's answer. By default a document that is the same at both sides is counted
-    /// in `hidden` and not listed. It compares the two ends as given: for what a
-    /// branch changed since it left another, give `--since $(git merge-base A B) --until B`.
-    /// It also says whether the ledger before is kept whole after (`ledger`), and
-    /// whether who committed what the change wrote may write it, by the side before's
-    /// `.whyshelf/commits.toml` (`committed`). The ledger only grows: a decision is
-    /// taken back by a record that withdraws it, so
-    /// every record of the side before is expected in the side after, and one that is
-    /// gone or rewritten is told with the documents it is about. It writes nothing; the
-    /// exit is 0 whenever it answers, whatever differs, unless `--exit-code` is given;
-    /// 2 for an end that cannot be opened and 3 when Git fails, or when the ledger of a
-    /// side with no declaration cannot be read.
+    /// ledger, the same one way and each judged at one time, every document on the
+    /// side or sides it is on, with its file, standing and holding there and whether
+    /// its content is the same; each book and each covering link with what each side
+    /// declares and holds (the gaps at one side only told). A side with no
+    /// declaration, or one that cannot be used, is that side's answer. It compares the
+    /// two ends as given: for what a branch changed since it left another, give
+    /// `--since $(git merge-base A B) --until B`. It also says whether the ledger
+    /// before is kept whole after, and whether who committed what the change wrote may
+    /// write it, by the side before's `.whyshelf/commits.toml`. The ledger only grows:
+    /// a decision is taken back by a record that withdraws it, so every record of the
+    /// side before is expected in the side after, and one that is gone or rewritten is
+    /// told with the documents it is about. It writes nothing.
     Contrast {
         /// How the two sides are read.
         #[command(flatten)]
         way: Decided<ChangeWay>,
-        /// List every document, the same at both sides too.
+        /// List every document, the same at both sides too; by default those that are
+        /// the same at both sides are only counted.
         #[arg(long)]
         all: bool,
-        /// Exit 1 when the gate of contrast does not pass (the library's
-        /// `ContrastGate`: the ledger before kept whole after, `ledger`, and who
-        /// committed what the change wrote, `committed`), otherwise 0. What differs in
-        /// the documents does not change the exit.
+        /// Exit 1 when the gate of contrast does not pass (the ledger before kept whole
+        /// after, and who committed what the change wrote), otherwise 0. What differs
+        /// in the documents does not change the exit.
         #[arg(long)]
         exit_code: bool,
     },
@@ -443,21 +747,15 @@ pub enum AfterChangeCommand {
     /// The gate on a change, in one answer: `check`, `fmt --check` and `stale` on the
     /// work tree, and, with a base (`--since` or `--before`, the flags of `impact`),
     /// whether the ledger before is kept whole after and who committed what the change
-    /// wrote may write it (`contrast`) and, when the change
-    /// names the documents it is meant for, whether it stays inside them (`impact
-    /// --within`). The documents named are `--within`, else the values of the
-    /// `Whyshelf-Within` trailers of the commits of the change (`--since` only). Each
-    /// part answers as its own command does, and `text` says the whole in words (`jq -r
-    /// .text`). The exit is 0 when it passes, 1 when a part does not pass, and, when a
-    /// part could not answer, the exit of the gravest error (2 for a request, 3 for a
-    /// failed run); an end that cannot be opened is answered as `contrast` answers it.
-    /// It writes nothing.
+    /// wrote may write it (`contrast`) and, when the change names the documents it is
+    /// meant for, whether it stays inside them (`impact --within`). Each part answers
+    /// as its own command does; an end that cannot be opened is answered as `contrast`
+    /// answers it. It writes nothing.
     Gate(Decided<WithRelations<GateArgs>>),
     /// The approvals that no longer hold, with where each starts to fail.
     ///
     /// The approvals that no longer hold, strongest first, with where each starts to
-    /// fail, and for each origin the commands that can settle it with what each does
-    /// (`steps`);
+    /// fail, and for each origin the commands that can settle it with what each does;
     /// `guide` opens the topic `after-change`.
     Stale {
         /// Exit 1 when any approval does not hold (as `git diff --exit-code`), or
@@ -471,8 +769,9 @@ pub enum AfterChangeCommand {
     /// The approvals that no longer hold, divided into units of work that share
     /// nothing: no unit stands on an artifact that lives in a file another stands on,
     /// on a document of another, or on an upstream outside them that holds another
-    /// back; each unit with its documents upstream first, the files its artifacts live
-    /// in, and the upstreams it waits on. It writes nothing, and the exit is 0.
+    /// back; each unit with its documents in the order `judge approve --stale` takes
+    /// them, the files its artifacts live in, and the upstreams it waits on. It writes
+    /// nothing.
     Units {
         /// Divide the pending documents too.
         #[arg(long)]
@@ -483,7 +782,8 @@ pub enum AfterChangeCommand {
     /// Each item of the approval that stands about a document, as it was approved and
     /// as it is now, with a line diff where both are text.
     Diff {
-        /// A key, an identifier or a short identifier.
+        /// The document; its help, as `--help` shows it, is `document_help`.
+        #[arg(help = document_help())]
         reference: Reference,
     },
     /// The pinned names with nothing behind them now, and where they may be.
@@ -500,8 +800,7 @@ pub enum AfterChangeCommand {
 pub enum JudgeCommand {
     /// Record a judgement or a declaration about a document.
     ///
-    /// Record a judgement about a document (it, `new`, `init`, `fmt` and `rekey` are
-    /// the only ones of these that write).
+    /// Record a judgement about a document.
     #[command(subcommand)]
     Judge(Verb),
 }
@@ -511,15 +810,11 @@ pub enum JudgeCommand {
 pub enum RepairCommand {
     /// Write every document's file in the one form `new` writes.
     ///
-    /// Write every document's file in the one form `new` writes (`id` and `key`
-    /// first, every text in double quotes, the whole text normalized as it is read:
-    /// `\n` line endings, no trailing white space), when that changes no
+    /// Write every document's file in the one form `new` writes, when that changes no
     /// reading of it; a file it cannot write so is left as it is, and listed with why.
     /// With `--drop NAME` it also takes out of each file the entry of that name, when
     /// the book of the file declares no field, link or link to artifacts of that name,
-    /// and says which names it took out of which file. A name that is `id` or `key`,
-    /// or that every book declares, or that is empty is a request error (exit 2),
-    /// and nothing is written.
+    /// and says which names it took out of which file.
     Fmt {
         /// Write nothing: list the files not in the form, those it would write and
         /// those it would leave alone apart, and exit 1 when there is any of either;
@@ -528,27 +823,27 @@ pub enum RepairCommand {
         check: bool,
         /// Take the entry of this name out of every file whose book does not declare
         /// it (a field, a link or a link to artifacts taken out of the declaration of
-        /// the books); an entry of that name in a book that declares it stays. Repeat
-        /// it for each name.
+        /// the books); an entry of that name in a book that declares it stays. A name
+        /// that is `id` or `key`, or that every book declares, or that is empty is a
+        /// request error, and nothing is written. Repeat it for each name.
         #[arg(long = "drop", value_name = "NAME")]
         drops: Vec<String>,
     },
     /// Give one document a new key, and rewrite the links that mean it.
     ///
     /// Give one document a new key, and rewrite the links that mean it: for two
-    /// documents of one key after a merge, the one to renumber. The new key is the
-    /// book's next (or `--key`), the file is `<book dir>/<key>.md` and the identity
-    /// stays. Each document that writes the old key in a link is decided by the
-    /// approval that stands about it (what it pinned) or by `--follow`, `--stay` or
-    /// `--both`; one that is neither is refused with every such document listed, and
-    /// nothing is written. The files are written all or none, and the ledger is not
-    /// written.
+    /// documents of one key after a merge, the one to renumber. The identity stays.
+    /// Each document that writes the old key in a link is decided by the approval that
+    /// stands about it (what it pinned) or by `--follow`, `--stay` or `--both`; one
+    /// that is neither is refused with every such document listed, and nothing is
+    /// written. The files are written all or none, and the ledger is not written.
     Rekey {
-        /// The document that takes the new key: an identifier or a short identifier (a
-        /// key that two files write names two documents).
+        /// The document that takes the new key; its help, as `--help` shows it, is
+        /// `rekey_reference_help`.
+        #[arg(help = rekey_reference_help())]
         reference: Reference,
-        /// The new key (default: the book's next number); it must be free.
-        #[arg(long, value_name = "KEY")]
+        /// The new key; its help, as `--help` shows it, is `rekey_key_help`.
+        #[arg(long, value_name = "KEY", help = rekey_key_help())]
         key: Option<String>,
         /// A document whose link to the old key means the document that takes the new
         /// key: it is rewritten to the new key. Repeat it for each.
@@ -585,11 +880,6 @@ pub struct ChangeWay {
     pub flags: WithRelations<ChangeFlags>,
 }
 
-/// The end after a change when `--until` is not given: the one place it is written,
-/// for [`ChangeFlags::ask`], which fills it in, and for the command of `gate` written
-/// again, which leaves it out.
-pub const DEFAULT_UNTIL: &str = "HEAD";
-
 /// The flags that name the two ends of a change, with no group: through Git
 /// (`--since`) or through two directories (`--before`).
 #[derive(Debug, Args)]
@@ -600,8 +890,8 @@ pub struct ChangeFlags {
     /// repository's attributes convert a file, not those of your own settings.
     #[arg(long, conflicts_with_all = ["before", "after"])]
     pub since: Option<String>,
-    /// The commit after the change (default `HEAD`).
-    #[arg(long, conflicts_with_all = ["index", "before"])]
+    /// The commit after the change; its help, as `--help` shows it, is `until_help`.
+    #[arg(long, conflicts_with_all = ["index", "before"], help = until_help())]
     pub until: Option<String>,
     /// The index after the change: what is staged. A path added with `git add -N` reads
     /// there as an empty file.
@@ -611,8 +901,9 @@ pub struct ChangeFlags {
     /// `git worktree add --detach <dir> <rev>` makes one).
     #[arg(long)]
     pub before: Option<PathBuf>,
-    /// The directory of the project after the change (default the project root).
-    #[arg(long)]
+    /// The directory of the project after the change; its help, as `--help` shows it,
+    /// is `after_help`.
+    #[arg(long, help = after_help())]
     pub after: Option<PathBuf>,
 }
 
@@ -623,18 +914,12 @@ pub struct ImpactArgs {
     /// How the two ends are read.
     #[command(flatten)]
     pub way: Decided<ChangeWay>,
-    /// The documents the change is meant for: keys, identifiers or short
-    /// identifiers, each read at the end before the change, or at the end after
-    /// when it names nothing before (a document the change adds). A key only the
-    /// ledger knows before the change names the identity it had then; to name a
-    /// document that took that key since, give its identifier. Their reach is the
-    /// documents named and those that depend on them, transitively, on the shelf
-    /// before the change. A reference that names no document, or several, is a
-    /// request error (exit 2).
-    #[arg(long, num_args = 1.., value_name = "REFERENCE")]
+    /// The documents the change is meant for; their help, as `--help` shows it, is
+    /// `impact_within_help`.
+    #[arg(long, num_args = 1.., value_name = "REFERENCE", help = impact_within_help())]
     pub within: Vec<Reference>,
-    /// Exit 1 when the gate does not pass (`within.passes` is false), otherwise 0.
-    /// The verdicts and when the gate passes are on the page of the library's
+    /// Exit 1 when the gate on the documents named does not pass, otherwise 0. The
+    /// verdicts and when the gate passes are on the page of the library's
     /// `domain::shelf::within`.
     #[arg(long)]
     pub exit_code: bool,
@@ -650,34 +935,34 @@ pub struct GateArgs {
     /// How the two ends are read, when there is a base.
     #[command(flatten)]
     pub flags: WithRelations<ChangeFlags>,
-    /// The documents the change is meant for, as for `impact --within`; the
-    /// trailers of the commits are not read then. References are split at white
-    /// space (new lines too) and commas, as a `Whyshelf-Within` trailer's value is.
-    #[arg(long, num_args = 1.., value_name = "REFERENCE")]
+    /// The documents the change is meant for; their help, as `--help` shows it, is
+    /// `gate_within_help`.
+    #[arg(long, num_args = 1.., value_name = "REFERENCE", help = gate_within_help())]
     pub within: Vec<String>,
 }
 
 impl ChangeFlags {
-    /// The ends the flags name: the one place they are made from the flags. Through
-    /// Git, the end after is `--index`, else `--until`, else [`DEFAULT_UNTIL`];
-    /// through two directories, each as given. None when no flag names a change.
+    /// The ends the flags name: the one place they are made from the flags, and the one
+    /// place an end left out is told from one given. Through Git, the end after is
+    /// `--index`, else `--until` as given, else [`GitAfter::Default`]; through two
+    /// directories, `--before`, and `--after` as given, else [`FilesAfter::ProjectRoot`].
+    /// What each default is, is the adapter's. None when no flag names a change.
     pub fn ask(&self) -> Option<ChangeAsk> {
         match (&self.since, &self.before) {
             (Some(since), _) => Some(ChangeAsk::Git {
                 since: since.clone(),
-                until: if self.index {
-                    GitAfter::Index
-                } else {
-                    GitAfter::Commit(
-                        self.until
-                            .clone()
-                            .unwrap_or_else(|| DEFAULT_UNTIL.to_owned()),
-                    )
+                until: match (self.index, &self.until) {
+                    (true, _) => GitAfter::Index,
+                    (false, Some(rev)) => GitAfter::Commit(rev.clone()),
+                    (false, None) => GitAfter::Default,
                 },
             }),
             (None, Some(before)) => Some(ChangeAsk::Files {
                 before: before.clone(),
-                after: self.after.clone(),
+                after: match &self.after {
+                    Some(dir) => FilesAfter::Dir(dir.clone()),
+                    None => FilesAfter::ProjectRoot,
+                },
             }),
             (None, None) => None,
         }
@@ -734,10 +1019,8 @@ impl From<AttributionArgs> for AttributionAsk {
 #[derive(Debug, Args)]
 #[group(skip)]
 pub struct Documents {
-    /// The documents, in order: keys, identifiers or short identifiers. They are
-    /// judged one after another on one reading of the project, upstream first as
-    /// written, and written all together, or none when one is refused.
-    #[arg(required = true, num_args = 1..)]
+    /// The documents, in order; their help, as `--help` shows it, is `documents_help`.
+    #[arg(required = true, num_args = 1.., help = documents_help())]
     pub references: Vec<Reference>,
 }
 
@@ -753,9 +1036,9 @@ pub struct SameArgs {
     /// repeated.
     #[arg(long = "artifact", value_name = "NAME")]
     pub artifacts: Vec<ArtifactName>,
-    /// The earlier hash the edit was read from (`sha256:...`), for one document or
-    /// file, when approvals pinned several that do not mean the same.
-    #[arg(long, value_name = "HASH")]
+    /// The earlier hash the edit was read from; its help, as `--help` shows it, is
+    /// `same_from_help`.
+    #[arg(long, value_name = "HASH", help = same_from_help())]
     pub from: Option<String>,
     /// Why the meaning is kept.
     #[arg(long)]
@@ -779,23 +1062,16 @@ pub enum ApproveAsk {
 #[derive(Debug, Args)]
 #[group(skip)]
 pub struct ApproveArgs {
-    /// The documents, as for every verb: keys, identifiers or short identifiers;
-    /// with --pending, the pending documents to approve with the pending ones they
-    /// stand on.
-    #[arg(num_args = 1..)]
+    /// The documents; their help, as `--help` shows it, is `approve_documents_help`.
+    #[arg(num_args = 1.., help = approve_documents_help())]
     references: Vec<Reference>,
-    /// Approve again, in one run and upstream first by the links, every approval
-    /// that is expired or stale and would hold once approved; the rest are left
-    /// out, each with a warning on stderr; its help, as `--help` shows it, is
+    /// Approve again what is expired or stale; its help, as `--help` shows it, is
     /// `stale_help`.
     #[arg(long, help = stale_help())]
     stale: bool,
-    /// Approve, in one run and upstream first by the links, every pending
-    /// document (never approved, or every approval withdrawn) that would hold
-    /// once approved, or only the documents named, each pending, and the pending
-    /// documents they stand on through `depends` links; the rest are left out,
-    /// each with a warning on stderr (may be given with --stale, as one run).
-    #[arg(long)]
+    /// Approve the pending documents; its help, as `--help` shows it, is
+    /// `pending_help`.
+    #[arg(long, help = pending_help())]
     pending: bool,
     /// Approve even a document whose approval would only repeat the actor's own
     /// (same pins, same expiry, by one who approved that content), for a person
@@ -810,24 +1086,35 @@ pub struct ApproveArgs {
     /// Who judges, and who ran the command.
     #[command(flatten)]
     by: AttributionArgs,
-    /// When the approval lapses: an RFC 3339 time with an offset or `Z`
-    /// (`2026-11-11T00:00:00+09:00`, `2026-11-11T00:00:00Z`), or a date
-    /// `YYYY-MM-DD`, the start of that day in UTC. A time with no offset is
-    /// refused.
-    #[arg(long)]
-    until: Option<String>,
+    /// When the approval lapses; its help, as `--help` shows it, is
+    /// `approve_until_help`.
+    #[arg(long, help = approve_until_help())]
+    until: Option<TimeArg>,
 }
 
 /// What `--stale` without `--pending` does not take, said once: the help of `--stale`
 /// and its refusal read it.
 const STALE_ALONE: &str = "takes no document without --pending";
 
-/// The help of `--stale`, as `--help` shows it.
+/// The help of `--stale`, as `--help` shows it: the order is the domain's
+/// ([`UPSTREAM_FIRST`]).
 fn stale_help() -> String {
     format!(
-        "Approve again, in one run and upstream first by the links, every approval that \
-         is expired or stale and would hold once approved; the rest are left out, each \
-         with a warning on stderr. It {STALE_ALONE}."
+        "Approve again, in one run and {UPSTREAM_FIRST}, every approval that is expired or \
+         stale and would hold once approved; the rest are left out, each with a warning on \
+         stderr. It {STALE_ALONE}."
+    )
+}
+
+/// The help of `--pending`, as `--help` shows it: the order is the domain's
+/// ([`UPSTREAM_FIRST`]).
+fn pending_help() -> String {
+    format!(
+        "Approve, in one run and {UPSTREAM_FIRST}, every pending document (never approved, \
+         or every approval withdrawn) that would hold once approved, or only the documents \
+         named, each pending, and the pending documents they stand on through `depends` \
+         links; the rest are left out, each with a warning on stderr (may be given with \
+         --stale, as one run)."
     )
 }
 
@@ -841,8 +1128,8 @@ pub struct WithdrawArgs {
     /// The ids of the records, as answers and notices show them.
     #[arg(num_args = 1.., value_name = "RECORD_ID")]
     records: Vec<String>,
-    /// Withdraw, in one run, the exemptions that need no decision to withdraw:
-    /// unneeded exemptions (the link reaches the document or name now, is no
+    /// Withdraw, in one run and with one revocation, the exemptions that need no
+    /// decision to withdraw: unneeded exemptions (the link reaches the document or name now, is no
     /// covering link of it any more, or the document was decided against), and
     /// all but one of each repeated; one that is unneeded because the document
     /// is not valid now, the listing does not take the name now, or names are
@@ -875,30 +1162,26 @@ pub enum WithdrawAsk {
 pub struct NewArgs {
     /// The book.
     book: Option<String>,
-    /// A shorthand for the entry `title=<text>`, for a book that declares a
-    /// `title` field; a book declares whether a title is required.
-    #[arg(long)]
+    /// A shorthand for an entry of the title; its help, as `--help` shows it, is
+    /// `title_help`.
+    #[arg(long, help = title_help())]
     title: Option<String>,
     /// The key; its help, as `--help` shows it, is `key_help`.
     #[arg(long, help = key_help())]
     key: Option<String>,
-    /// More entries, `<entry>=<value>`. A list or tags field or a link takes `a,b`, or one
-    /// item at a time with `<entry>+=<item>`, commas kept; a truth value `true` or
-    /// `false`; a whole number its digits. Links are keys.
+    /// More entries; their help, as `--help` shows it, is `entries_help`.
+    #[arg(help = entries_help())]
     entries: Vec<String>,
     /// The body.
     #[arg(long)]
     body: Option<String>,
-    /// Write the documents of this file, one JSON object per line (`-` is the
-    /// standard input): each line has `book`, `key`, `as`, `entries` and `body`,
-    /// and an item of a link may be `{"as": "<name>"}`, the document of the line
-    /// of that name. The shape of a line is `inputs."new --from"` of `schema`.
-    /// Every line is judged before any file is written, and any line refused
-    /// writes nothing; the shelf is read once.
+    /// The file of the documents to write; its help, as `--help` shows it, is
+    /// `from_lines_help`.
     #[arg(
         long,
         value_name = "PATH",
-        conflicts_with_all = ["title", "key", "entries", "body"]
+        conflicts_with_all = ["title", "key", "entries", "body"],
+        help = from_lines_help()
     )]
     from: Option<String>,
 }
@@ -906,8 +1189,9 @@ pub struct NewArgs {
 /// How `new` is asked: the documents of a file, or one document.
 #[derive(Debug)]
 pub enum NewAsk {
-    /// The documents of the file at `path` (`-` is the standard input). The file is
-    /// read by [`new_lines`](super::new_lines), an async read the parse does not do.
+    /// The documents of the file at `path` ([`STDIN_PATH`] is the standard input). The
+    /// file is read by [`new_lines`](super::new_lines), an async read the parse does
+    /// not do.
     Lines {
         /// The path, as typed.
         path: String,
@@ -1001,13 +1285,13 @@ pub enum Verb {
     /// before the declaration, is read as a pin of the new one, with the hash it
     /// pinned (a pin of the old name as absent is read as written). The old
     /// name has nothing behind it now and the new one has something, as the space's
-    /// adapter says. With `--prefix`, the two are prefixes, and every name an approval
-    /// pins under the first (in any space) is declared moved to the same name under
-    /// the second, one declaration for each, in one run: all or none.
+    /// adapter says.
     Moved {
         /// Move every name under a prefix: OLD and NEW are prefixes (a directory, a
         /// module, a file and a path in it), and each space's adapter says which of the
-        /// names pinned are under OLD and what each is under NEW.
+        /// names pinned are under OLD and what each is under NEW. Every name an approval
+        /// pins under OLD (in any space) is declared moved to the same name under NEW,
+        /// one declaration for each, in one run: all or none.
         #[arg(long)]
         prefix: bool,
         /// The old name (for the space `file`, its path under the root): the name a
@@ -1029,24 +1313,28 @@ pub enum Verb {
     /// Declare that documents or artifacts need not be reached by one covering link.
     ///
     /// Declare that each document, or each artifact with `--artifact`, is not expected
-    /// to be reached by one covering link: it is not listed in
-    /// `check`'s `uncovered` (`artifact_uncovered`) for that link, and does not fail
-    /// `check` under `cover = true`. The link is declared with a cover and points
-    /// into the document's book (or to artifacts, for an artifact), does not reach
-    /// the subject now, and a document is not decided against; an artifact is one
-    /// the link's selection takes now.
+    /// to be reached by one covering link: `check` does not list it as uncovered for
+    /// that link, and does not fail it under `cover = true`. The link is declared with
+    /// a cover and points into the document's book (or to artifacts, for an artifact),
+    /// does not reach the subject now, and a document is not decided against; an
+    /// artifact is one the link's selection takes now.
     #[command(group(clap::ArgGroup::new("subjects").required(true).args(["references", "artifacts"])))]
     Exempt {
-        /// The documents, in order: keys, identifiers or short identifiers.
-        #[arg(num_args = 0..)]
+        /// The documents; their help, as `--help` shows it, is `documents_each`.
+        #[arg(num_args = 0.., help = documents_each())]
         references: Vec<Reference>,
         /// An artifact, by its name as a link writes it (for the space `file`, its
         /// path under the root), in the space of the link; may be repeated.
         #[arg(long = "artifact", value_name = "NAME")]
         artifacts: Vec<ArtifactName>,
-        /// The covering link, as `<book>.<link>`: the book that declares it, and its
-        /// name.
-        #[arg(long, required = true, value_name = "BOOK.LINK", value_parser = BookLink::from_str)]
+        /// The covering link; its help, as `--help` shows it, is `exempt_from_help`.
+        #[arg(
+            long,
+            required = true,
+            value_name = book_link_name(),
+            value_parser = BookLink::from_str,
+            help = exempt_from_help()
+        )]
         from: BookLink,
         /// Why the document is meant to stay unreached.
         #[arg(long)]
@@ -1056,10 +1344,6 @@ pub enum Verb {
         by: AttributionArgs,
     },
     /// Withdraw decisions or declarations by their record, or the surplus exemptions.
-    ///
-    /// Withdraw decisions or declarations by the `id` of their record, or with
-    /// `--surplus` the exemptions that need no decision to withdraw,
-    /// with one revocation.
     Withdraw(Decided<WithdrawArgs>),
     /// Raise the pins that read the same under this whyshelf's interpretation.
     ///
@@ -1130,16 +1414,7 @@ impl Decide for ApproveArgs {
             by,
             until,
         } = self;
-        let until = until
-            .map(|text| {
-                parse_time(&text).map_err(|error| {
-                    clap::Error::raw(
-                        ErrorKind::ValueValidation,
-                        format!("--until `{text}`: {error}"),
-                    )
-                })
-            })
-            .transpose()?;
+        let until = until.as_ref().map(TimeArg::at);
         let by = AttributionAsk::from(by);
         let documents = NonEmptyVec::from_vec(references).ok();
         let choose = match (stale, pending, documents) {
@@ -1307,16 +1582,24 @@ pub fn new_request(
     // is there and whether it must be.
     let mut pairs: Vec<(String, EntryInput)> = title
         .into_iter()
-        .map(|title| ("title".to_owned(), EntryInput::Text(title)))
+        .map(|title| (TITLE_ENTRY.to_owned(), EntryInput::Text(title)))
         .collect();
     // `name+=text` is one item of a list, exactly as written; `name=text` an entry.
     let mut items = Vec::new();
     for entry in entries {
-        let (name, value) = entry
-            .split_once('=')
-            .ok_or_else(|| format!("`{entry}` is not `<entry>=<value>` or `<entry>+=<item>`"))?;
-        match name.strip_suffix('+') {
-            Some("") => return Err(format!("`{entry}` names no entry before `+=`")),
+        let (name, value) = split_name_value(&entry).ok_or_else(|| {
+            format!(
+                "`{entry}` is not `{}` or `{}`",
+                name_value_shape("entry", "value"),
+                item_shape("entry", "item")
+            )
+        })?;
+        match name.strip_suffix(ITEM_MARK) {
+            Some("") => {
+                return Err(format!(
+                    "`{entry}` names no entry before `{ITEM_MARK}{NAME_VALUE_MARK}`"
+                ));
+            }
             Some(name) => items.push((name.to_owned(), value.to_owned())),
             None => pairs.push((name.to_owned(), EntryInput::Text(value.to_owned()))),
         }

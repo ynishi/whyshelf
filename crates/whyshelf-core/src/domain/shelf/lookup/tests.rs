@@ -126,6 +126,33 @@ fn a_reference_is_read_into_one_of_four_shapes() {
 }
 
 #[test]
+fn reference_forms_are_read_by_the_reader_of_a_reference() {
+    // The examples the forms are worded with are read as the shapes they stand for.
+    assert!(matches!(
+        r(EXAMPLE_KEY),
+        Reference::Key(key) if key.as_str() == EXAMPLE_KEY
+    ));
+    let in_book = format!("{EXAMPLE_BOOK}{BOOK_KEY_MARK}{EXAMPLE_KEY}");
+    assert!(matches!(
+        r(&in_book),
+        Reference::InBook { book, key }
+            if book.as_str() == EXAMPLE_BOOK && key.as_str() == EXAMPLE_KEY
+    ));
+    let forms = reference_forms();
+    for example in [EXAMPLE_KEY, in_book.as_str()] {
+        assert!(forms.contains(&format!("`{example}`")), "{forms}");
+    }
+    // The mark is the one the reader splits by, and a key may not hold it.
+    let error = format!("{EXAMPLE_BOOK}{BOOK_KEY_MARK}a{BOOK_KEY_MARK}b")
+        .parse::<Reference>()
+        .unwrap_err();
+    assert!(
+        error.to_string().contains(&format!("`{BOOK_KEY_MARK}`")),
+        "{error}"
+    );
+}
+
+#[test]
 fn an_empty_text_is_no_reference() {
     assert_eq!("".parse::<Reference>(), Err(ReferenceProblem::Empty));
 }

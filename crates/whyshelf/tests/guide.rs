@@ -119,14 +119,16 @@ fn the_help_lists_the_commands_in_their_groups_on_one_screen() {
 #[test]
 fn a_value_its_parser_refuses_is_the_error_json_of_a_request_with_its_text_on_stderr() {
     let project = Project::new("values");
-    // Refused by the parser of the argument: a link of a book with no `.`, and a
-    // template that is none.
+    // Refused by the parser of the argument: a link of a book with no `.`, a template
+    // that is none, and a time that is none (`stats --since`, `judge approve --until`).
     for args in [
         &[
             "judge", "exempt", "N-1", "--from", "nobook", "--reason", "x",
         ][..],
         &["cover", "--link", "nobook"],
         &["init", "--template", "nosuch"],
+        &["stats", "--since", "not-a-time"],
+        &["judge", "approve", "N-1", "--until", "not-a-time"],
     ] {
         let output = project.run(args);
         assert_eq!(output.status.code(), Some(2), "{args:?}");
@@ -141,18 +143,6 @@ fn a_value_its_parser_refuses_is_the_error_json_of_a_request_with_its_text_on_st
         assert!(stderr.contains("invalid value"), "{args:?}: {stderr}");
         assert!(stderr.contains("try '--help'"), "{args:?}: {stderr}");
     }
-    // Read by the command, not by the parser: the same answer, from the command.
-    let output = project.run(&["stats", "--since", "not-a-time"]);
-    assert_eq!(output.status.code(), Some(2));
-    let answer = json(&output);
-    assert_eq!(answer["error"], "request");
-    assert!(
-        answer["messages"][0]
-            .as_str()
-            .unwrap()
-            .contains("--since `not-a-time`"),
-        "{answer}"
-    );
 }
 
 #[test]
