@@ -1,0 +1,107 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:9b23d046508c29183f5cdfca1545b5ed9a509d023086d7f6ec65a5e5c0be8b1f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/actor.rs::the_actor_comes_from_the_variable",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9571fe4585cdcc6290f0c48abf8bf66d1b8d7ce19b1005de54666c34ca1d8cbe",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::a_wrong_argument_is_the_error_json_of_a_request",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8aedfb650dd27d80cf4538d0b9e86ddadde408d8680f268e2f1bf1c02d6ea216",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::check_exits_1_when_it_finds_something_wrong",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ce96b507f46b4cc189eab7a49806a690a30693c4423845bc23715e5b6b0268be",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::every_answer_is_json_with_its_version",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0029f79101518b670f1085c3f625751971f849fbae19657662d4eae118012569",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::no_argument_at_all_is_the_error_json_of_a_request",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797101061301,
+  "expires": null,
+  "frame": [
+    {
+      "address": "888118cf061c07d1689198d76b31d61b95c1288d",
+      "hash": "sha256:54089027a637e424f7191e751013b4ad0681843b2fb3495d6ab6dab2662ce435",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "31"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-d99a-72ad-86a3-e75931d0b50a"
+    },
+    {
+      "address": "21e42f90dd665c3ca09ac3cc7178356b5be87770",
+      "hash": "sha256:80bfc4f09ec1c0eb72ccd6ada6c22ea93451fa3e97328aa9279f811ebdf4a56f",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "33"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-dfd2-7125-a8b3-7f3af22d2fce"
+    }
+  ],
+  "id": "01a26b92-443f-7578-b628-a511b3c77ca0",
+  "kind": "decision",
+  "reason": "Blind review of #390 (an agent other than the author, from the books and the branch, not given the design): the error the command line answers carries its class, respond::error gives the status of that class whether or not the answer was written, and each of its eleven callers returns it, with the same status as before in every one; F-131 says what the callers did before, and DEC-33 now also says where that status is made, with what the review found said too wide narrowed (a call left as a statement is what is warned of; gate takes its status from its report). V-16 and V-36 are read again for DEC-33: their tests are unchanged and still show each class its status and a wrong argument its request error, while the one place is held by the type and the must_use, not by them. V-126, V-129 and V-130 name the structure test whole, where only the widest visibility allowed in the error answer's module rose by one for the field; what they check is unchanged. The case of V-184 builds the error of the part with the function that makes a failure instead of a struct literal, the same answer. The command built without and with the change answers schema and five errors with the same bytes and statuses, and the tests pass in just rust-check",
+  "revision": "38c4dddc7c4210628804710758b11be250d5a323",
+  "seen": "sha256:a725a15dd6c237bec4d809f78e96066750a340532a0f84b641036ca3d8e16820",
+  "seen_address": "13efab75735fbc7ad59387d911f32c76f7ca47b3",
+  "subject": "01a1c765-21d2-758d-ab46-8928cc29c746",
+  "v": 1,
+  "verb": "approve"
+}

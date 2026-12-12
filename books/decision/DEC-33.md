@@ -2,11 +2,11 @@
 id: "01a1c55d-dfd2-7125-a8b3-7f3af22d2fce"
 key: "DEC-33"
 about: ["answer"]
-issues: ["#30"]
+issues: ["#30", "#390"]
 rejected: ["A catch-all class: an error added later would take it without anyone choosing"]
 replaces: ["DEC-20"]
 rustdoc: ["whyshelf", "whyshelf_core::app::shelf::ErrorClass", "whyshelf_core::app::shelf::ShelfError::class"]
 serves: ["REQ-4"]
 title: "Four exit statuses over three classes of error"
 ---
-The exit status is 0 answered, 1 when check found something wrong, when the model refused a judgement, when stale --exit-code found an approval that does not hold (DEC-26), or when map or unlinked was given a declaration that cannot be used, 2 a wrong request and 3 a failed run. Every error belongs to one of three classes (request, refused, failed), with no catch-all, so an error added without a class does not build.
+The exit status is 0 answered, 1 when check found something wrong, when the model refused a judgement, when stale --exit-code found an approval that does not hold (DEC-26), or when map or unlinked was given a declaration that cannot be used, 2 a wrong request and 3 a failed run. Every error belongs to one of three classes (request, refused, failed), with no catch-all, so an error added without a class does not build. An error the command line answers carries its class, and the status of the command that answers it is made from that class by the one function that writes the error (respond::error), whether or not the error could be written; no caller sets a status of its own, and a call of that function left as a statement, its status unused, is warned of (it is must_use), which the checks deny. gate takes its status from its report, not from the errors its parts hold.

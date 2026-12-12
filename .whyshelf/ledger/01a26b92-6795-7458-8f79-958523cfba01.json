@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797101061301,
+  "expires": null,
+  "frame": [],
+  "id": "01a26b92-6795-7458-8f79-958523cfba01",
+  "kind": "decision",
+  "reason": "Blind review of #390 (an agent other than the author, from the books and the branch, not given the design): the error the command line answers carries its class, respond::error gives the status of that class whether or not the answer was written, and each of its eleven callers returns it, with the same status as before in every one; F-131 says what the callers did before, and DEC-33 now also says where that status is made, with what the review found said too wide narrowed (a call left as a statement is what is warned of; gate takes its status from its report). V-16 and V-36 are read again for DEC-33: their tests are unchanged and still show each class its status and a wrong argument its request error, while the one place is held by the type and the must_use, not by them. V-126, V-129 and V-130 name the structure test whole, where only the widest visibility allowed in the error answer's module rose by one for the field; what they check is unchanged. The case of V-184 builds the error of the part with the function that makes a failure instead of a struct literal, the same answer. The command built without and with the change answers schema and five errors with the same bytes and statuses, and the tests pass in just rust-check",
+  "revision": "38c4dddc7c4210628804710758b11be250d5a323",
+  "seen": "sha256:9e9cc961c58819934b7f5a70742e53bb011f11acc0ff2482ceb41b61f043599b",
+  "seen_address": "ae38adb27ba1b4652fc65c83a7504221897a7e74",
+  "subject": "01a26b87-5e6c-7334-b16e-aeb69136567a",
+  "v": 1,
+  "verb": "approve"
+}
