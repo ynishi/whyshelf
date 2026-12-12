@@ -19,9 +19,12 @@ pub(super) fn flagged<A: Answers>(answer: &A::Flag) -> Exit {
     print(answer)
 }
 
-/// Print the answer every command gives when it fails (under `ERROR_KEY`).
+/// Print the answer every command gives when it fails (under `ERROR_KEY`), and give
+/// the status of its class, whether or not it could be written.
+#[must_use]
 pub(super) fn error(answer: &ErrorOut) -> Exit {
-    print(answer)
+    print(answer);
+    super::exit_of(answer.class)
 }
 
 /// Print an answer as one JSON document on stdout.

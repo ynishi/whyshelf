@@ -143,6 +143,10 @@ and this project adheres to
 
 ### Changed
 
+- The exit status of an error the command line answers is made in one place,
+  from the class its answer names in `error` (#390); each caller of the
+  function that writes the error set a status of its own beside that class
+  before. No status, answer or schema changes.
 - The guide for contributors says the order a change is made in (#385): the
   books a change touches are read before its design, the design says which
   documents change and how, and their text is written once the code is settled.

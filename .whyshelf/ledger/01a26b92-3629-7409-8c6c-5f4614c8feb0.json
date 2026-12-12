@@ -1,0 +1,68 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::ErrorClass",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::ShelfError::class",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797101061301,
+  "expires": null,
+  "frame": [
+    {
+      "address": "6765eca99f833d46f54b2b149fbd57c5f541a7d4",
+      "hash": "sha256:23d8faf8289b871bbabbc81b45d2d523869fcbd6be264d3a500316cd623b195f",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "4"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1c332-38d9-72fc-8ee9-4bc78bdcca4c"
+    }
+  ],
+  "id": "01a26b92-3629-7409-8c6c-5f4614c8feb0",
+  "kind": "decision",
+  "reason": "Blind review of #390 (an agent other than the author, from the books and the branch, not given the design): the error the command line answers carries its class, respond::error gives the status of that class whether or not the answer was written, and each of its eleven callers returns it, with the same status as before in every one; F-131 says what the callers did before, and DEC-33 now also says where that status is made, with what the review found said too wide narrowed (a call left as a statement is what is warned of; gate takes its status from its report). V-16 and V-36 are read again for DEC-33: their tests are unchanged and still show each class its status and a wrong argument its request error, while the one place is held by the type and the must_use, not by them. V-126, V-129 and V-130 name the structure test whole, where only the widest visibility allowed in the error answer's module rose by one for the field; what they check is unchanged. The case of V-184 builds the error of the part with the function that makes a failure instead of a struct literal, the same answer. The command built without and with the change answers schema and five errors with the same bytes and statuses, and the tests pass in just rust-check",
+  "revision": "38c4dddc7c4210628804710758b11be250d5a323",
+  "seen": "sha256:80bfc4f09ec1c0eb72ccd6ada6c22ea93451fa3e97328aa9279f811ebdf4a56f",
+  "seen_address": "21e42f90dd665c3ca09ac3cc7178356b5be87770",
+  "subject": "01a1c55d-dfd2-7125-a8b3-7f3af22d2fce",
+  "v": 1,
+  "verb": "approve"
+}
