@@ -1,0 +1,66 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "cca28ee9c988f17507ab4f66fb2debda41456bfa",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d285f51593d88b6d57f3ee40db3483f06733f752a631a673700123063c431c45",
+      "link": "tests",
+      "name": "crates/whyshelf/tests/verification_spread.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797034937690,
+  "expires": null,
+  "frame": [
+    {
+      "address": "89aaf63bce85216f18e1868e59ec20644e4ba3dd",
+      "hash": "sha256:7fe9ae4de291774bb097ab086c802265e78045754ab69c9f87ff1d7473854553",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "56"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c877-8fbd-7353-9e60-cfe043fb39a9"
+    },
+    {
+      "address": "53b77a2bdaf89e6f1bc24e46b5f1a9dcb693001b",
+      "hash": "sha256:b6d67298b0a46ab5e46abb875b40caa267a731203e313ab639e340db15f97382",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "112"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2102b-3567-73b5-a69f-5a6bc7544b7c"
+    }
+  ],
+  "id": "01a267a1-5af7-76fe-893e-2ee44d88dcea",
+  "kind": "decision",
+  "reason": "Blind review of #373 (an agent other than the author, from the issue and the branch, not given the design): the code does what the issue asks, DEC-160 states what the code does sentence by sentence after its findings were fixed, the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "81ca94099f76661e59fd182ececbaeb6e5dbf9e6",
+  "seen": "sha256:be20b8e3692d3769bbc0f03cb050a68079a912d8a2f71f754b4008b9e06c3b3d",
+  "seen_address": "98e07ec68aa38e446c558b5ccea2b00732de5562",
+  "subject": "01a1c877-9138-726f-9e0d-817c5f8f866f",
+  "v": 1,
+  "verb": "approve"
+}

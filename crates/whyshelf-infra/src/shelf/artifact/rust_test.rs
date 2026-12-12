@@ -187,9 +187,13 @@
 //! The inert attributes are [`INERT_ATTRIBUTES`], any attribute of a tool
 //! (`rustfmt::…`, `clippy::…`, `rust_analyzer::…`, `diagnostic::…`), a
 //! `cfg_attr` whose attributes are all inert, an `unsafe(…)` of an inert one
-//! (`#[unsafe(no_mangle)]`), and a `derive` of [`INERT_DERIVES`] only (those of the
-//! standard library; a derive of a crate may write items). The reason names the first
-//! few that may make it, each once, and how many more there are.
+//! (`#[unsafe(no_mangle)]`), a `derive` of [`INERT_DERIVES`] (those of the standard
+//! library), and the macros of crates of [`KNOWN_INERT`] with the helper attributes its
+//! derives register on the item they are on; any other derive or attribute macro of a
+//! crate may write items. A name is read as the module it is written in resolves it
+//! (listing the names of a selection, below), alike on the way to a test, in a listing
+//! and in the docs. The reason names the first few that may make it, each once, and how
+//! many more there are.
 //!
 //! So where a module on the way holds an item macro or an attribute that is not
 //! inert, a test removed (or renamed) reads as "cannot tell", not as gone: an
@@ -408,8 +412,9 @@
 //! file not whole, and a doc test not found in that file cannot be told: a doc test on
 //! a field or a variant, in the body of a function, of a macro or of an `extern` block,
 //! in a macro call, in an `impl` whose self type the scan cannot read, or on an item
-//! with an attribute that is not inert (`#[async_trait]`, an attribute macro of a
-//! crate, a derive of a crate: what it writes may change the docs), and under it; a
+//! with an attribute that is not inert (`#[async_trait]`, an attribute macro or a
+//! derive of a crate outside [`KNOWN_INERT`]: what it writes may change the docs), and
+//! under it; a
 //! block whose info string holds `{`, a character rustdoc's words do not hold (a
 //! quote, a parenthesis, `=`, one that is not ASCII) or a word that starts with one no
 //! word starts with, an error code (`E0277`, which rustdoc reads as one on a nightly
@@ -515,23 +520,42 @@
 //! (`#[test] #[gen_variants]`), which may write more tests. A test attribute that is
 //! a path (`#[tokio::test]`, `#[test_log::test]`) is a macro of a crate: the function
 //! is listed as the test of its name, and the file is not whole, since such a macro
-//! may write more than one test. A `derive` is inert only when every derive it names
-//! is one of [`INERT_DERIVES`], under `std` or `core`, or by its bare name when, in
-//! the module the derive is written in, no `use` names an item so (as the last
-//! segment of a path or an alias) and no glob `use` (`use x::*;`) is written: a `use`
-//! may bring a crate's derive in under a name of the standard library's, so a
-//! spelling alone is not trusted. The scope is the module's own, as Rust resolves a
-//! name: a `use` of a module around it, or of a module in it, does not reach it, so
-//! `use super::*;` in `mod tests` makes the bare derives of `mod tests` makers, and
-//! none of the file's others. Any other
-//! derive is a macro of a crate, and may. A module out of line read by `#[path]` from
-//! a file that does not end in `.rs` (`#[path = "x.inc"] mod tests;`), or by a
-//! `path` the scan cannot read as one literal, is never taken by a listing, so its
-//! tests would be passed over: the file that declares it is not whole. Such an
-//! attribute beside a test does not change how the test itself is resolved: the
-//! test named is there, with its text, while the listing of its file is not whole. A
-//! doc test the scan does not name, and docs it does not read ("Doc tests", above),
-//! make the file not whole too, with why.
+//! may write more than one test. Such an attribute beside a test does not change how
+//! the test itself is resolved: the test named is there, with its text, while the
+//! listing of its file is not whole.
+//!
+//! The path of a derive or of an attribute is resolved before it is told inert, by
+//! its first segment, in the module it is written in: a module that the module
+//! declares of that name is not followed; a name one `use` or `extern crate` of the
+//! module brings in is the path it is brought in from, the rest after it
+//! (`use thiserror::Error;` with `#[derive(Error)]` is `thiserror::Error`), unless that
+//! path starts at such a module or at a name brought in from another path; a name two of
+//! them bring in, or that only a glob `use` (`use x::*;`) may bring in, cannot be
+//! told. A derive is inert when each derive it names is one of [`INERT_DERIVES`] under
+//! `std` or `core` (written so, or brought in from there), or by its bare name when
+//! nothing of the module brings that name in (the prelude's), or a derive of
+//! [`KNOWN_INERT`]; for a bare derive, a path under `std` or `core` that is no derive
+//! there (`use std::error::Error;` beside `use thiserror::Error;`) is a trait of the
+//! name, not counted. An attribute of a crate is inert when it is an attribute of
+//! [`KNOWN_INERT`], or when it is one segment that nothing of the module names (no
+//! `use`, `extern crate` or module of the name; a glob `use` may be there) and a derive
+//! of [`KNOWN_INERT`] on the same item, told inert, registers as its helper. A path that
+//! cannot be told matches nothing, however it is spelled, and the reason says why (a
+//! glob, two `use`s, a module of the name). A built-in attribute, one of a tool and a
+//! derive written under `std` or `core` are not resolved: the language does not let
+//! them be named over. So a `use` may bring a crate's derive in under a name of the
+//! standard library's, and a spelling alone is not trusted. The scope is the module's
+//! own, as Rust resolves a name: a `use` of a module around it, or of a module in it,
+//! does not reach it, so `use super::*;` in `mod tests` makes the bare derives of
+//! `mod tests` makers, and none of the file's others; an inner attribute is read in the
+//! module it is in, and the items of the body of an `impl` or a `trait`, which holds no
+//! `use`, in the module around it. Any other derive is a macro of a crate, and may.
+//!
+//! A module out of line read by `#[path]` from a file that does not end in `.rs`
+//! (`#[path = "x.inc"] mod tests;`), or by a `path` the scan cannot read as one
+//! literal, is never taken by a listing, so its tests would be passed over: the file
+//! that declares it is not whole. A doc test the scan does not name, and docs it does
+//! not read ("Doc tests", above), make the file not whole too, with why.
 //!
 //! # Where it reads
 //!
@@ -629,6 +653,13 @@
 //!   (`cargo-nextest`, which runs no doc test) is not told.
 //! - The docs of an item with an attribute that is not inert are not named, since what
 //!   it writes may change them: its file is not whole.
+//! - [`KNOWN_INERT`] is what rust-test knows of the macros of crates, not what it saw
+//!   them write: a later version of one of them that writes a test is not seen.
+//! - A path is resolved through the `use` and `extern crate` items of its own module
+//!   only, one step. A crate renamed where the file does not show it (in a manifest,
+//!   `serde = { package = "x" }`, or by an `extern crate x as serde;` at the root of
+//!   the crate), and the macros a `#[macro_use] extern crate` brings in, are read by
+//!   their spelling; a path of the edition 2015 is read as from the edition 2018 on.
 //! - Markdown is read by `pulldown-cmark` 0.11.3, the one of rustdoc 1.95.0: a later
 //!   rustdoc that reads another block as a doc test is not followed until the
 //!   interpretation is raised.
@@ -745,10 +776,12 @@ pub const MAX_TREE_BYTES: u64 = 256 * 1024 * 1024;
 /// (<https://doc.rust-lang.org/reference/attributes.html#built-in-attributes-index>),
 /// with `coverage`, which the compiler reads the same way. Left out of it: `test`, a
 /// test attribute, read on its own; `derive`, read derive by derive
-/// ([`INERT_DERIVES`]). `macro_use` and `macro_export` are in it: they say where a
-/// macro's name is seen and write no item, and a call of a macro is a maker of its
-/// own. An attribute of a crate (a derive's helper `serde`, `error`, `command`) is
-/// none of these, and is no inert attribute.
+/// ([`INERT_DERIVES`], [`KNOWN_INERT`]). `macro_use` and `macro_export` are in it:
+/// they say where a macro's name is seen and write no item, and a call of a macro is a
+/// maker of its own. An attribute of a crate is none of these: it is inert only as an
+/// attribute of [`KNOWN_INERT`] (`tokio::main`) or as a helper (`serde`, `error`,
+/// `command`) that a derive of [`KNOWN_INERT`] on the same item registers, and a maker
+/// everywhere else.
 pub const INERT_ATTRIBUTES: &[&str] = &[
     // Conditional compilation.
     "cfg",
@@ -818,8 +851,10 @@ pub const INERT_ATTRIBUTES: &[&str] = &[
 ];
 
 /// The derives whose output is known to add no item that can be a test: those of the
-/// standard library. Any other derive (a derive macro of a crate) may, and is no
-/// inert attribute.
+/// standard library, under `std` or `core`, or by a bare name the module does not
+/// bring in from elsewhere (the prelude's). Of the derives of a crate, those of
+/// [`KNOWN_INERT`] are inert too; any other may write items, and is no inert
+/// attribute.
 pub const INERT_DERIVES: &[&str] = &[
     "Debug",
     "Clone",
@@ -830,6 +865,118 @@ pub const INERT_DERIVES: &[&str] = &[
     "Ord",
     "Hash",
     "Default",
+];
+
+/// Whether a path is of a derive of the standard library: under `std` or `core`, and
+/// then of a name of [`INERT_DERIVES`] (`Derive`) or of another (`NotDerive`); or not
+/// under them at all (`NotStd`). Three values, not a truth, since how the candidates of
+/// a bare derive are counted reads a path under `std` that is no derive apart.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum StdDerive {
+    Derive,
+    NotDerive,
+    NotStd,
+}
+
+impl StdDerive {
+    /// What `path` is (its segments, no mark of a derive): the one place
+    /// [`INERT_DERIVES`] is read.
+    fn of(path: &[String]) -> Self {
+        match path {
+            [root, .., name] if matches!(root.as_str(), "std" | "core") => {
+                if INERT_DERIVES.contains(&name.as_str()) {
+                    Self::Derive
+                } else {
+                    Self::NotDerive
+                }
+            }
+            _ => Self::NotStd,
+        }
+    }
+}
+
+/// A macro of a crate that rust-test knows to write no test, a row of
+/// [`KNOWN_INERT`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Known {
+    /// A derive macro, which adds impls to the item it is on and no other item.
+    Derive {
+        /// The path of the derive, by the name of the crate that defines it, a segment
+        /// each (`["serde", "Serialize"]`).
+        path: &'static [&'static str],
+        /// The helper attributes the derive registers, as its crate declares them
+        /// (`#[proc_macro_derive(Name, attributes(..))]`): on an item that carries the
+        /// derive, an attribute of one of these names, written as one segment that
+        /// nothing of the module names (no `use`, `extern crate` or module of the name),
+        /// is read by the derive and is inert too.
+        helpers: &'static [&'static str],
+    },
+    /// An attribute macro, which rewrites the one function it is on and writes no
+    /// other item.
+    Attribute {
+        /// The path of the attribute, by the name of the crate that defines it, a
+        /// segment each (`["tokio", "main"]`).
+        path: &'static [&'static str],
+    },
+}
+
+/// The macros of crates that rust-test knows to write no test, beside the derives of
+/// the standard library ([`INERT_DERIVES`]): on an item, one of them keeps a test not
+/// found absent rather than one that cannot be told, a listing whole, and the docs of
+/// the item named.
+///
+/// Which macro writes no test is knowledge of the adapter, not of the source, which is
+/// not expanded: a row is a macro in wide use that only adds impls to the item it is
+/// on (a derive) or only rewrites the one function it is on (an attribute), and whose
+/// helper attributes are those its crate declares. The helpers were read from the
+/// declarations of `thiserror-impl` 2.0, `serde_derive` 1.0, `schemars_derive` 1.2 and
+/// `clap_derive` 4.6. A test attribute (`tokio::test`) is no row: it writes a test,
+/// and may write more than one.
+///
+/// A path is matched as the module resolves it: the name a derive or an attribute is
+/// written by is followed through the `use` items and `extern crate` items of the
+/// module it is written in (`use thiserror::Error;` with `#[derive(Error)]` is
+/// `thiserror::Error`), and a name that cannot be followed there (a glob `use`, two
+/// items that bring it in, a module of the name, a name brought in from elsewhere at
+/// the start of the path) matches no row, whatever it is spelled. A row is trusted,
+/// not checked: a later version of a crate whose macro writes a test is not seen, nor
+/// a crate renamed in a manifest to the name of a row.
+pub const KNOWN_INERT: &[Known] = &[
+    Known::Derive {
+        path: &["thiserror", "Error"],
+        helpers: &["backtrace", "error", "from", "source"],
+    },
+    Known::Derive {
+        path: &["serde", "Serialize"],
+        helpers: &["serde"],
+    },
+    Known::Derive {
+        path: &["serde", "Deserialize"],
+        helpers: &["serde"],
+    },
+    Known::Derive {
+        path: &["schemars", "JsonSchema"],
+        helpers: &["schemars", "serde", "validate", "garde"],
+    },
+    Known::Derive {
+        path: &["clap", "Parser"],
+        helpers: &["clap", "structopt", "command", "arg", "group"],
+    },
+    Known::Derive {
+        path: &["clap", "Args"],
+        helpers: &["clap", "command", "arg", "group"],
+    },
+    Known::Derive {
+        path: &["clap", "Subcommand"],
+        helpers: &["clap", "command", "arg", "group"],
+    },
+    Known::Derive {
+        path: &["clap", "ValueEnum"],
+        helpers: &["clap", "value"],
+    },
+    Known::Attribute {
+        path: &["tokio", "main"],
+    },
 ];
 
 /// The mark of a path of a derive among the paths of an attribute.
@@ -1652,25 +1799,12 @@ struct Walk<'a> {
 /// The tests of `items` (inside the inline `modules`, as written, outermost first),
 /// and of every inline module among them, pushed onto `written` as spelled, a twin of
 /// one already in `twins` (its segments unraw) left out; and what may make a test,
-/// added to `makers`. A bare derive is read in the scope of the module it is written
-/// in (`items`), as Rust resolves it: the `use` items of that module, not of a module
-/// in it nor of one around it.
+/// added to `makers`. The attributes are read in the scope of the module they are
+/// written in (`items`), as Rust resolves a name: the `use` items of that module, not
+/// of a module in it nor of one around it.
 fn walk_tests(items: &Items, modules: &mut Vec<String>, walk: &mut Walk<'_>) {
-    items.makers(walk.makers);
     let scope = Scope::of(items);
-    // A bare derive of a name of the standard library's that the scope shadows: why.
-    let note = |p: &str| match p
-        .strip_prefix("derive(")
-        .and_then(|rest| rest.strip_suffix(')'))
-    {
-        Some(name) if INERT_DERIVES.contains(&name) && scope.names.contains(name) => {
-            format!(", where a `use` of the module brings in an item named `{name}`")
-        }
-        Some(name) if INERT_DERIVES.contains(&name) => {
-            format!(", where a glob `use` of the module may bring in a derive named `{name}`")
-        }
-        _ => String::new(),
-    };
+    items.makers(&scope, walk.makers);
     let path_of = |modules: &[String], last: &Ident| {
         modules
             .iter()
@@ -1690,9 +1824,12 @@ fn walk_tests(items: &Items, modules: &mut Vec<String>, walk: &mut Walk<'_>) {
                     ));
                 }
                 // An attribute macro beside the test attribute may make more tests.
-                for p in item.maker_beside_test() {
-                    walk.makers
-                        .add(format!("the attribute `#[{p}]` on the test `{test}`"));
+                for maker in item.attrs(&scope).every_maker() {
+                    walk.makers.add(format!(
+                        "{} on the test `{test}`{}",
+                        maker.attribute(),
+                        maker.note()
+                    ));
                 }
                 // A twin is the test already written.
                 let first = walk.twins.insert(path_of(modules, name));
@@ -1701,11 +1838,12 @@ fn walk_tests(items: &Items, modules: &mut Vec<String>, walk: &mut Walk<'_>) {
                 }
             }
             Kind::Fn(name) => {
-                for p in item.maker_in(&scope) {
+                for maker in item.attrs(&scope).makers() {
                     walk.makers.add(format!(
-                        "the attribute `#[{p}]` on the function `{}`{}",
+                        "{} on the function `{}`{}",
+                        maker.attribute(),
                         path_of(modules, name).join("::"),
-                        note(&p)
+                        maker.note()
                     ));
                 }
             }
@@ -1713,11 +1851,12 @@ fn walk_tests(items: &Items, modules: &mut Vec<String>, walk: &mut Walk<'_>) {
                 name,
                 body: Some(body),
             } => {
-                for p in item.maker_in(&scope) {
+                for maker in item.attrs(&scope).makers() {
                     walk.makers.add(format!(
-                        "the attribute `#[{p}]` on the module `{}`{}",
+                        "{} on the module `{}`{}",
+                        maker.attribute(),
                         path_of(modules, name).join("::"),
-                        note(&p)
+                        maker.note()
                     ));
                 }
                 modules.push(name.to_string());
@@ -1740,10 +1879,11 @@ fn walk_tests(items: &Items, modules: &mut Vec<String>, walk: &mut Walk<'_>) {
                             .join("::")
                     )
                 };
-                for p in item.maker_in(&scope) {
+                for maker in item.attrs(&scope).makers() {
                     walk.makers.add(format!(
-                        "the attribute `#[{p}]` on an item {at}{}",
-                        note(&p)
+                        "{} on an item {at}{}",
+                        maker.attribute(),
+                        maker.note()
                     ));
                 }
                 // A module out of line read from a file that is no `.rs` file: the
@@ -2424,26 +2564,24 @@ impl Scanned {
         matches!(self.kind, Kind::Fn(_)) && self.attrs.iter().any(is_test)
     }
 
-    /// What of its outer attributes may make an item: each that is not inert
-    /// ([`not_inert`]), as a path, in the order written; none when all are.
-    fn maker(&self) -> Vec<String> {
-        self.attrs.iter().filter_map(not_inert).collect()
-    }
-
-    /// What of its outer attributes, besides a test attribute, may make an item:
-    /// on a test, an attribute macro beside `#[test]` may make more tests.
-    fn maker_beside_test(&self) -> Vec<String> {
-        self.attrs.iter().flat_map(beside_test).collect()
-    }
-
-    /// [`maker`](Self::maker) in a module whose `use` items make `scope`: a bare
-    /// derive of a name one brings in, or of any name where a glob is, may be a
-    /// crate's.
-    fn maker_in(&self, scope: &Scope) -> Vec<String> {
-        self.attrs
+    /// Its outer attributes, each told in the module whose items make `scope`
+    /// ([`ItemAttrs::of`]). On a function, the paths of test attributes are left out
+    /// first: on a test they make it the test it is read as (and [`test_macros`] says
+    /// which may write more), and on a function that is no test there is none. The one
+    /// place a test attribute is left out of what may make an item.
+    fn attrs(&self, scope: &Scope) -> ItemAttrs {
+        let function = matches!(self.kind, Kind::Fn(_));
+        let paths = self
+            .attrs
             .iter()
-            .filter_map(|attr| not_inert_in(attr, scope))
-            .collect()
+            .map(|attr| {
+                attribute_paths(attr)
+                    .into_iter()
+                    .filter(|path| !(function && is_test_path(path)))
+                    .collect()
+            })
+            .collect();
+        ItemAttrs::of(paths, AttrSide::Outer, scope)
     }
 
     /// Its test attributes that are a path of more than one segment (`tokio::test`):
@@ -2471,6 +2609,26 @@ enum Kind {
     /// An item macro call, by the last segment of its path.
     Macro(Ident),
     Other,
+}
+
+/// What an item macro call is, as what may make a test: `include!`, which reads
+/// another file, or any other call. Either may write items, and macros are not
+/// expanded, so each is a maker.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Call {
+    Include,
+    Macro,
+}
+
+impl Call {
+    /// The call of the macro whose path ends in `name`: the one place a call is told.
+    fn of(name: &Ident) -> Self {
+        if name == "include" {
+            Self::Include
+        } else {
+            Self::Macro
+        }
+    }
 }
 
 impl Items {
@@ -2592,21 +2750,32 @@ impl Items {
             .collect()
     }
 
-    /// What in this list may make items: its inner attributes that are not inert,
-    /// and its item macro calls.
-    fn makers(&self, makers: &mut Makers) {
-        for (_, attr) in &self.inner {
-            if let Some(path) = not_inert(attr) {
-                makers.add(format!("the attribute `#![{path}]`"));
-            }
+    /// Its inner attributes, each told in the module whose items make `scope` (this
+    /// list's own module; for the body of an `impl` or a `trait`, the module around
+    /// it): [`ItemAttrs::of`], none left out.
+    fn inner_attrs(&self, scope: &Scope) -> ItemAttrs {
+        let paths = self
+            .inner
+            .iter()
+            .map(|(_, attr)| attribute_paths(attr))
+            .collect();
+        ItemAttrs::of(paths, AttrSide::Inner, scope)
+    }
+
+    /// What in this list may make items: its inner attributes that are not inert, in
+    /// the module whose items make `scope` (this list's own), and its item macro calls.
+    fn makers(&self, scope: &Scope, makers: &mut Makers) {
+        for maker in self.inner_attrs(scope).makers() {
+            makers.add(format!("{}{}", maker.attribute(), maker.note()));
         }
         for item in &self.items {
-            match &item.kind {
-                Kind::Macro(name) if name == "include" => {
-                    makers.add("`include!`, which reads another file,".to_owned());
+            if let Kind::Macro(name) = &item.kind {
+                match Call::of(name) {
+                    Call::Include => {
+                        makers.add("`include!`, which reads another file,".to_owned());
+                    }
+                    Call::Macro => makers.add(format!("the macro call `{name}!`")),
                 }
-                Kind::Macro(name) => makers.add(format!("the macro call `{name}!`")),
-                _ => {}
             }
         }
     }
@@ -2754,7 +2923,7 @@ fn find(
     function: &Segment,
 ) -> Result<Test, Found> {
     let mut makers = Makers::default();
-    top.makers(&mut makers);
+    top.makers(&Scope::of(top), &mut makers);
     // The first module of the name on the way that is declared out of line.
     let mut out_of_line: Option<String> = None;
     // The items of the modules the walk is in, once it is below the file, and
@@ -2768,6 +2937,7 @@ fn find(
         let mut next = Vec::new();
         let mut next_places = Vec::new();
         for (level, at) in levels.iter().zip(&places) {
+            let scope = Scope::of(level);
             for (index, item) in level.items.iter().enumerate() {
                 let Kind::Mod { name, body } = &item.kind else {
                     continue;
@@ -2779,14 +2949,16 @@ fn find(
                     out_of_line.get_or_insert_with(|| named.join("::"));
                     continue;
                 };
-                for p in item.maker() {
+                for maker in item.attrs(&scope).makers() {
                     makers.add(format!(
-                        "the attribute `#[{p}]` on the module `{}`",
-                        named.join("::")
+                        "{} on the module `{}`{}",
+                        maker.attribute(),
+                        named.join("::"),
+                        maker.note()
                     ));
                 }
                 let items = Items::scan(body.stream());
-                items.makers(&mut makers);
+                items.makers(&Scope::of(&items), &mut makers);
                 let under_test = item
                     .attrs
                     .iter()
@@ -2807,6 +2979,7 @@ fn find(
     let mut refs = Refs::default();
     let mut parts = BTreeMap::new();
     for (level, at) in levels.iter().zip(&places) {
+        let scope = Scope::of(level);
         for item in &level.items {
             let Kind::Fn(name) = &item.kind else {
                 continue;
@@ -2821,9 +2994,11 @@ fn find(
                 let (part, inline) = at.part();
                 parts.insert(part, inline);
             } else {
-                for p in item.maker() {
+                for maker in item.attrs(&scope).makers() {
                     makers.add(format!(
-                        "the attribute `#[{p}]` on the function `{function}`"
+                        "{} on the function `{function}`{}",
+                        maker.attribute(),
+                        maker.note()
                     ));
                 }
             }
@@ -3182,22 +3357,265 @@ fn is_test_path(path: &[String]) -> bool {
     path.first().is_none_or(|first| first != DERIVE) && path.last().is_some_and(|s| s == "test")
 }
 
-/// Whether the path of an attribute is inert: one of [`INERT_ATTRIBUTES`], one of a
-/// tool, or a derive of [`INERT_DERIVES`], under `std` or `core`, or by its bare name
-/// when no `use` of the module it is written in names an item so and no glob `use` is
-/// written there (`scope`: a `use` may bring a derive of a crate in under that name).
-fn inert(path: &[String], scope: &Scope) -> bool {
+/// What one path of an attribute (as [`attribute_paths`] gives it, a derive marked)
+/// comes to: inert, with the helper attributes it registers, or a maker, with why.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Told {
+    /// It writes no test. `helpers` are the names of the helper attributes a derive of
+    /// [`KNOWN_INERT`] registers; none for any other.
+    Inert { helpers: &'static [&'static str] },
+    /// It may make a test.
+    Maker(MakerWhy),
+}
+
+/// Why a path may make a test.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum MakerWhy {
+    /// It is resolved, and is none rust-test knows.
+    NotKnown,
+    /// A bare derive of a name of [`INERT_DERIVES`], which a `use` of the module brings
+    /// in from a path that is no derive of the standard library.
+    Shadowed,
+    /// The module does not say what it is ([`UnknownWhy`]).
+    Unresolved(UnknownWhy),
+}
+
+/// Whether the path of an attribute is inert ([`Told`]), in the module whose items
+/// make `scope`, on an item whose inert derives register `helpers`:
+///
+/// - inert, and not resolved, since the language does not let them be named over:
+///   no path, a `derive` with nothing in it, one of [`INERT_ATTRIBUTES`], one of a
+///   tool, and a derive written under `std` or `core` that is one of [`INERT_DERIVES`]
+///   (one of another name there is a maker);
+/// - any other derive, resolved ([`Scope::resolve`]): inert when it is one of
+///   [`INERT_DERIVES`] under `std` or `core` where it was brought in from, or a bare
+///   name of them that the module does not bring in (the prelude's), and when it is a
+///   derive of [`KNOWN_INERT`] (with that row's helpers); a bare name of
+///   [`INERT_DERIVES`] brought in from elsewhere is `Shadowed`;
+/// - any other attribute, resolved: inert when it is an attribute of [`KNOWN_INERT`],
+///   and when it is one segment of a name of `helpers`, not brought in by a `use` of
+///   the module (a glob may be there: an attribute macro of a helper's name beside the
+///   derive does not compile);
+/// - a path the module does not resolve is matched with no row, whatever it is
+///   spelled, and is `Unresolved`, a helper apart.
+///
+/// The one place a path is told inert; [`KNOWN_INERT`] is read here only.
+fn inert(path: &[String], scope: &Scope, helpers: &[&'static str]) -> Told {
+    const INERT: Told = Told::Inert { helpers: &[] };
+    let same = |row: &[&str], to: &[String]| {
+        row.len() == to.len() && row.iter().zip(to).all(|(a, b)| *a == b.as_str())
+    };
+    let derive_row = |to: &[String]| {
+        KNOWN_INERT.iter().find_map(|known| match known {
+            Known::Derive { path, helpers } if same(path, to) => Some(*helpers),
+            Known::Derive { .. } | Known::Attribute { .. } => None,
+        })
+    };
+    let attribute_row = |to: &[String]| {
+        KNOWN_INERT
+            .iter()
+            .any(|known| matches!(known, Known::Attribute { path } if same(path, to)))
+    };
     match path {
-        [] => true,
-        [derive, rest @ ..] if derive == DERIVE => match rest {
-            [] => true,
-            [name] => INERT_DERIVES.contains(&name.as_str()) && !scope.shadows(name),
-            [root, .., name] => {
-                matches!(root.as_str(), "std" | "core") && INERT_DERIVES.contains(&name.as_str())
+        [] => INERT,
+        [derive, rest @ ..] if derive == DERIVE => {
+            if rest.is_empty() {
+                return INERT;
             }
-        },
-        [one] => INERT_ATTRIBUTES.contains(&one.as_str()),
-        [tool, ..] => TOOLS.contains(&tool.as_str()),
+            match StdDerive::of(rest) {
+                StdDerive::Derive => INERT,
+                StdDerive::NotDerive => Told::Maker(MakerWhy::NotKnown),
+                StdDerive::NotStd => {
+                    // A bare name read as the prelude reads it.
+                    let prelude = match rest {
+                        [name] => {
+                            let at = ["core", "prelude", "v1"]
+                                .iter()
+                                .map(|s| (*s).to_owned())
+                                .chain(std::iter::once(name.clone()))
+                                .collect::<Vec<_>>();
+                            StdDerive::of(&at) == StdDerive::Derive
+                        }
+                        _ => false,
+                    };
+                    match scope.resolve(path) {
+                        Resolved::AsWritten if prelude => INERT,
+                        Resolved::AsWritten => match derive_row(rest) {
+                            Some(helpers) => Told::Inert { helpers },
+                            None => Told::Maker(MakerWhy::NotKnown),
+                        },
+                        Resolved::Brought(to) if StdDerive::of(&to) == StdDerive::Derive => INERT,
+                        Resolved::Brought(to) => match derive_row(to.as_slice()) {
+                            Some(helpers) => Told::Inert { helpers },
+                            None if prelude => Told::Maker(MakerWhy::Shadowed),
+                            None => Told::Maker(MakerWhy::NotKnown),
+                        },
+                        Resolved::Unknown(why) => Told::Maker(MakerWhy::Unresolved(why)),
+                    }
+                }
+            }
+        }
+        [one] if INERT_ATTRIBUTES.contains(&one.as_str()) => INERT,
+        [tool, _, ..] if TOOLS.contains(&tool.as_str()) => INERT,
+        _ => {
+            let helper = matches!(path, [one] if helpers.contains(&one.as_str()));
+            match scope.resolve(path) {
+                Resolved::AsWritten if attribute_row(path) => INERT,
+                Resolved::Brought(to) if attribute_row(to.as_slice()) => INERT,
+                Resolved::AsWritten | Resolved::Unknown(UnknownWhy::Glob) if helper => INERT,
+                Resolved::AsWritten | Resolved::Brought(_) => Told::Maker(MakerWhy::NotKnown),
+                Resolved::Unknown(why) => Told::Maker(MakerWhy::Unresolved(why)),
+            }
+        }
+    }
+}
+
+/// Which attributes of an item an [`ItemAttrs`] holds: its outer ones (`#[…]`) or
+/// the inner ones of a list (`#![…]`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AttrSide {
+    Outer,
+    Inner,
+}
+
+/// The attributes of an item (or the inner attributes of a list), each told once:
+/// for each attribute in the order written, each of its paths with what it comes to.
+#[derive(Debug)]
+struct ItemAttrs {
+    side: AttrSide,
+    attrs: Vec<Vec<(Vec<String>, Told)>>,
+}
+
+impl ItemAttrs {
+    /// The attributes whose paths are `paths` (for each attribute, its paths as
+    /// [`attribute_paths`] gives them), of `side`, in the module whose items make
+    /// `scope`: the derives are told first, then every other path with the helpers
+    /// the inert derives among them register ([`inert`]), each path once.
+    fn of(paths: Vec<Vec<Vec<String>>>, side: AttrSide, scope: &Scope) -> Self {
+        let derived: Vec<Vec<Option<Told>>> = paths
+            .iter()
+            .map(|attr| {
+                attr.iter()
+                    .map(|path| {
+                        path.first()
+                            .is_some_and(|first| first == DERIVE)
+                            .then(|| inert(path, scope, &[]))
+                    })
+                    .collect()
+            })
+            .collect();
+        let helpers: Vec<&'static str> = derived
+            .iter()
+            .flatten()
+            .flatten()
+            .flat_map(|told| -> &'static [&'static str] {
+                match told {
+                    Told::Inert { helpers } => helpers,
+                    Told::Maker(_) => &[],
+                }
+            })
+            .copied()
+            .collect();
+        let attrs = paths
+            .into_iter()
+            .zip(derived)
+            .map(|(attr, derived)| {
+                attr.into_iter()
+                    .zip(derived)
+                    .map(|(path, told)| {
+                        let told = told.unwrap_or_else(|| inert(&path, scope, &helpers));
+                        (path, told)
+                    })
+                    .collect()
+            })
+            .collect();
+        Self { side, attrs }
+    }
+
+    /// The first path of each attribute that may make a test, in the order written.
+    fn makers(&self) -> Vec<Maker> {
+        self.attrs
+            .iter()
+            .filter_map(|attr| {
+                attr.iter().find_map(|(path, told)| match told {
+                    Told::Maker(why) => Some(Maker {
+                        side: self.side,
+                        path: path.clone(),
+                        why: why.clone(),
+                    }),
+                    Told::Inert { .. } => None,
+                })
+            })
+            .collect()
+    }
+
+    /// Every path of each attribute that may make a test, in the order written: on a
+    /// test, each attribute macro beside its test attribute may write more tests.
+    fn every_maker(&self) -> Vec<Maker> {
+        self.attrs
+            .iter()
+            .flatten()
+            .filter_map(|(path, told)| match told {
+                Told::Maker(why) => Some(Maker {
+                    side: self.side,
+                    path: path.clone(),
+                    why: why.clone(),
+                }),
+                Told::Inert { .. } => None,
+            })
+            .collect()
+    }
+}
+
+/// A path of an attribute that may make a test: which side of the item it is on, the
+/// path as [`attribute_paths`] gives it (a derive marked), and why.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Maker {
+    side: AttrSide,
+    path: Vec<String>,
+    why: MakerWhy,
+}
+
+impl Maker {
+    /// The attribute, as a reason writes it: "the attribute `#[p]`" or, inner,
+    /// "the attribute `#![p]`".
+    fn attribute(&self) -> String {
+        let p = written(&self.path);
+        match self.side {
+            AttrSide::Outer => format!("the attribute `#[{p}]`"),
+            AttrSide::Inner => format!("the attribute `#![{p}]`"),
+        }
+    }
+
+    /// What a reason says after its place of why the module does not tell the path as
+    /// one that writes no test; nothing when it is resolved and unknown.
+    fn note(&self) -> String {
+        let (derive, segments) = match self.path.as_slice() {
+            [mark, rest @ ..] if mark == DERIVE => (true, rest),
+            all => (false, all),
+        };
+        let name = segments.join("::");
+        let first = segments.first().map_or("", String::as_str);
+        match &self.why {
+            MakerWhy::NotKnown => String::new(),
+            MakerWhy::Shadowed => {
+                format!(", where a `use` of the module brings in an item named `{name}`")
+            }
+            MakerWhy::Unresolved(UnknownWhy::Glob) if derive && segments.len() == 1 => {
+                format!(", where a glob `use` of the module may bring in a derive named `{name}`")
+            }
+            MakerWhy::Unresolved(UnknownWhy::Glob) => {
+                format!(", where a glob `use` of the module may bring in an item named `{first}`")
+            }
+            MakerWhy::Unresolved(UnknownWhy::Ambiguous) => {
+                format!(
+                    ", where more than one `use` of the module brings in an item named `{first}`"
+                )
+            }
+            MakerWhy::Unresolved(UnknownWhy::Local { segment }) => format!(
+                ", where `{segment}` names an item of the module or one a `use` of it brings in from elsewhere, which the scan does not follow"
+            ),
+        }
     }
 }
 
@@ -3208,30 +3626,6 @@ fn written(path: &[String]) -> String {
         [derive, rest @ ..] if derive == DERIVE => format!("derive({})", rest.join("::")),
         _ => path.join("::"),
     }
-}
-
-/// The first attribute of `attr` that is not inert, written as a path; none when
-/// all are.
-fn not_inert(attr: &Group) -> Option<String> {
-    not_inert_in(attr, &Scope::default())
-}
-
-/// [`not_inert`], in a module whose `use` items make `scope`.
-fn not_inert_in(attr: &Group, scope: &Scope) -> Option<String> {
-    attribute_paths(attr)
-        .into_iter()
-        .find(|path| !inert(path, scope))
-        .map(|path| written(&path))
-}
-
-/// Each attribute of `attr` that is neither inert nor a test attribute, written as a
-/// path: what, on a function that is a test, may make other tests.
-fn beside_test(attr: &Group) -> Vec<String> {
-    attribute_paths(attr)
-        .into_iter()
-        .filter(|path| !inert(path, &Scope::default()) && !is_test_path(path))
-        .map(|path| written(&path))
-        .collect()
 }
 
 /// Each test attribute of `attr` that is a path of more than one segment
@@ -3268,71 +3662,245 @@ fn path_is_rust(attr: &Group) -> Option<bool> {
         .then_some(false)
 }
 
-/// What the `use` items of one module (one list of items, not those of a module in
-/// it nor of one around it) bring into its scope, as Rust resolves a name there: the
-/// last segment of each path of a `use` tree, or its alias, and whether a glob
-/// (`use x::*;`) is among them, which may bring in any name.
+/// What the items of one module (one list of items, not those of a module in it nor
+/// of one around it) bring into its scope, as Rust resolves a name there: each name a
+/// `use` or an `extern crate` brings in, with the paths it is brought in from (a name
+/// may be brought in twice, in two namespaces), the names of the modules the list
+/// declares (inline or out of line), and whether a glob (`use x::*;`) is among them,
+/// which may bring in any name.
 #[derive(Debug, Default)]
 struct Scope {
-    names: BTreeSet<String>,
+    brought: BTreeMap<String, BTreeSet<Vec<String>>>,
+    modules: BTreeSet<String>,
     glob: bool,
 }
 
+/// What a written path names, as the scope of its module resolves its first segment.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Resolved {
+    /// Nothing of the module names its first segment: it is as written (an extern
+    /// crate, or a name of the prelude).
+    AsWritten,
+    /// The module brings its first segment in from one path: that path, then the rest
+    /// of the segments.
+    Brought(Vec<String>),
+    /// What it names cannot be told from the module.
+    Unknown(UnknownWhy),
+}
+
+/// Why the scope of a module cannot tell what a path names.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum UnknownWhy {
+    /// Nothing names its first segment, and a glob `use` of the module may.
+    Glob,
+    /// More than one `use` of the module brings its first segment in.
+    Ambiguous,
+    /// `segment`, its first (or that of the path its first was brought in from), is a
+    /// module of the list or a name a `use` of it brings in from another path, which
+    /// the scan does not follow.
+    Local { segment: String },
+}
+
 impl Scope {
-    /// The scope the `use` items of `items` make.
+    /// The scope the items of `items` make: their `use` and `extern crate` items, and
+    /// the names of their modules.
     fn of(items: &Items) -> Self {
         let mut scope = Self::default();
         for item in &items.items {
-            if !matches!(item.kind, Kind::Other) {
-                continue;
-            }
-            let tokens: Vec<TokenTree> = items.tokens_of(item).into_iter().collect();
-            let mut k = 2 * item.attrs.len();
-            if word(&tokens, k) == Some("pub") {
-                k += 1;
-                if matches!(tokens.get(k), Some(TokenTree::Group(g)) if g.delimiter() == Delimiter::Parenthesis)
-                {
-                    k += 1;
+            match &item.kind {
+                Kind::Mod { name, .. } => {
+                    scope.modules.insert(Segment::of(&name.to_string()).0);
                 }
-            }
-            if matches!(tokens.get(k), Some(TokenTree::Ident(u)) if u == "use") {
-                named_in_use(&tokens[k + 1..], &mut scope);
+                Kind::Other => {
+                    let tokens: Vec<TokenTree> = items.tokens_of(item).into_iter().collect();
+                    let mut k = 2 * item.attrs.len();
+                    if word(&tokens, k) == Some("pub") {
+                        k += 1;
+                        if matches!(tokens.get(k), Some(TokenTree::Group(g)) if g.delimiter() == Delimiter::Parenthesis)
+                        {
+                            k += 1;
+                        }
+                    }
+                    if matches!(tokens.get(k), Some(TokenTree::Ident(u)) if u == "use") {
+                        for leaf in named_in_use(&tokens[k + 1..]) {
+                            scope.bring(leaf);
+                        }
+                    } else if word(&tokens, k) == Some("extern")
+                        && matches!(tokens.get(k + 1), Some(TokenTree::Ident(c)) if c == "crate")
+                        && let Some(TokenTree::Ident(krate)) = tokens.get(k + 2)
+                    {
+                        // `extern crate a;` brings in `a`, `extern crate a as b;` `b`,
+                        // each the crate `a`.
+                        let path = vec![Segment::of(&krate.to_string()).0];
+                        let name = match (tokens.get(k + 3), tokens.get(k + 4)) {
+                            (Some(TokenTree::Ident(keyword)), Some(TokenTree::Ident(alias)))
+                                if keyword == "as" =>
+                            {
+                                Segment::of(&alias.to_string()).0
+                            }
+                            _ => path[0].clone(),
+                        };
+                        scope.bring(Leaf::Name {
+                            path,
+                            spelled: name,
+                        });
+                    }
+                }
+                Kind::Fn(_) | Kind::Macro(_) => {}
             }
         }
         scope
     }
 
-    /// Whether a bare `name` may name an item a `use` of the module brings in.
-    fn shadows(&self, name: &str) -> bool {
-        self.glob || self.names.contains(name)
+    /// Takes in one leaf of a `use` tree: a glob, or a name and its path. `as _`
+    /// brings in no name; a path that ends in `self` is its module, by the name of
+    /// that module or of its alias (`use a::b::{self}` is `b`, `{self as c}` `c`, each
+    /// `a::b`).
+    fn bring(&mut self, leaf: Leaf) {
+        let (mut path, spelled) = match leaf {
+            Leaf::Glob => {
+                self.glob = true;
+                return;
+            }
+            Leaf::Name { path, spelled } => (path, spelled),
+        };
+        if spelled == "_" {
+            return;
+        }
+        let name = if path.last().is_some_and(|last| last == "self") {
+            path.pop();
+            match (spelled.as_str(), path.last()) {
+                ("self", Some(module)) => module.clone(),
+                ("self", None) => return,
+                _ => spelled,
+            }
+        } else {
+            spelled
+        };
+        self.brought.entry(name).or_default().insert(path);
+    }
+
+    /// What the path `written` (as [`attribute_paths`] gives it, a derive marked)
+    /// names in this module, by its first segment, in this order: a module of the
+    /// list is `Local`; a name brought in from one path is that path with the rest
+    /// after it, unless the first segment of that path is a module of the list or a
+    /// name brought in from another path than itself (`Local`, an explicit `use`
+    /// winning over a glob); two or more are `Ambiguous`; none, with a glob `use`,
+    /// `Glob`; none, `AsWritten`. For a bare derive, a path brought in under `std` or
+    /// `core` that is no derive there ([`StdDerive`]) is no candidate: it is a trait of
+    /// the name (`std::error::Error` beside `thiserror::Error`).
+    fn resolve(&self, written: &[String]) -> Resolved {
+        let (derive, path) = match written {
+            [mark, rest @ ..] if mark == DERIVE => (true, rest),
+            all => (false, all),
+        };
+        let Some((first, rest)) = path.split_first() else {
+            return Resolved::AsWritten;
+        };
+        if self.modules.contains(first) {
+            return Resolved::Unknown(UnknownWhy::Local {
+                segment: first.clone(),
+            });
+        }
+        let candidates: Vec<&Vec<String>> = self
+            .brought
+            .get(first)
+            .into_iter()
+            .flatten()
+            .filter(|from| {
+                !(derive && rest.is_empty() && StdDerive::of(from) == StdDerive::NotDerive)
+            })
+            .collect();
+        match candidates.as_slice() {
+            [from] => {
+                let to: Vec<String> = from.iter().chain(rest).cloned().collect();
+                // A path brought in that starts at a module of the list, or at a name
+                // brought in from elsewhere: not followed. One brought in as itself
+                // (`use serde::{self, ..}`, `extern crate serde;`) is the crate.
+                match to.first() {
+                    Some(head)
+                        if self.modules.contains(head)
+                            || self.brought.get(head).is_some_and(|froms| {
+                                froms
+                                    .iter()
+                                    .any(|from| from.as_slice() != std::slice::from_ref(head))
+                            }) =>
+                    {
+                        Resolved::Unknown(UnknownWhy::Local {
+                            segment: head.clone(),
+                        })
+                    }
+                    _ => Resolved::Brought(to),
+                }
+            }
+            [] if self.glob => Resolved::Unknown(UnknownWhy::Glob),
+            [] => Resolved::AsWritten,
+            _ => Resolved::Unknown(UnknownWhy::Ambiguous),
+        }
     }
 }
 
-/// The names a `use` tree brings in: each identifier that ends a path (before `,`,
-/// `;` or the end of a group) and each one after `as`; and a `*`, a glob.
-fn named_in_use(tokens: &[TokenTree], out: &mut Scope) {
-    for (i, token) in tokens.iter().enumerate() {
-        match token {
-            TokenTree::Group(group) => {
-                let inside: Vec<TokenTree> = group.stream().into_iter().collect();
-                named_in_use(&inside, out);
-            }
-            TokenTree::Punct(p) if p.as_char() == '*' => out.glob = true,
-            TokenTree::Ident(ident) => {
-                let ends = match tokens.get(i + 1) {
-                    None => true,
-                    Some(TokenTree::Punct(p)) => matches!(p.as_char(), ',' | ';'),
-                    _ => false,
-                };
-                let aliased =
-                    i > 0 && matches!(&tokens[i - 1], TokenTree::Ident(before) if before == "as");
-                if ends || aliased {
-                    out.names.insert(Segment::of(&ident.to_string()).0);
+/// One leaf of a `use` tree: a name it brings in, with the whole path of it (the
+/// prefixes of its groups, no leading `::`, each segment unraw) and how it is spelled
+/// (its alias, or else its last segment, unraw: `self` and `_` as they are); or a
+/// glob.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Leaf {
+    Name { path: Vec<String>, spelled: String },
+    Glob,
+}
+
+/// The leaves of the `use` tree `tokens` (what follows `use`, up to its `;`), in the
+/// order written: `use a::{b::C, d as e, f::*}` is `a::b::C` spelled `C`, `a::d`
+/// spelled `e`, and a glob.
+fn named_in_use(tokens: &[TokenTree]) -> Vec<Leaf> {
+    fn trees(tokens: &[TokenTree], prefix: &[String], out: &mut Vec<Leaf>) {
+        let end = tokens
+            .iter()
+            .position(|t| matches!(t, TokenTree::Punct(p) if p.as_char() == ';'))
+            .unwrap_or(tokens.len());
+        for tree in tokens[..end].split(|t| matches!(t, TokenTree::Punct(p) if p.as_char() == ','))
+        {
+            let mut path = prefix.to_vec();
+            let mut k = if punct(tree, 0, ':') && punct(tree, 1, ':') {
+                2
+            } else {
+                0
+            };
+            loop {
+                match tree.get(k) {
+                    Some(TokenTree::Ident(ident)) => {
+                        let segment = Segment::of(&ident.to_string()).0;
+                        if punct(tree, k + 1, ':') && punct(tree, k + 2, ':') {
+                            path.push(segment);
+                            k += 3;
+                            continue;
+                        }
+                        let spelled = match (tree.get(k + 1), tree.get(k + 2)) {
+                            (Some(TokenTree::Ident(keyword)), Some(TokenTree::Ident(alias)))
+                                if keyword == "as" =>
+                            {
+                                Segment::of(&alias.to_string()).0
+                            }
+                            _ => segment.clone(),
+                        };
+                        path.push(segment);
+                        out.push(Leaf::Name { path, spelled });
+                    }
+                    Some(TokenTree::Group(group)) if group.delimiter() == Delimiter::Brace => {
+                        let inside: Vec<TokenTree> = group.stream().into_iter().collect();
+                        trees(&inside, &path, out);
+                    }
+                    Some(TokenTree::Punct(p)) if p.as_char() == '*' => out.push(Leaf::Glob),
+                    _ => {}
                 }
+                break;
             }
-            TokenTree::Punct(_) | TokenTree::Literal(_) => {}
         }
     }
+    let mut leaves = Vec::new();
+    trees(tokens, &[], &mut leaves);
+    leaves
 }
 
 /// The tokens without the doc attributes (`#[doc …]`, `#![doc …]`, which `///` and
@@ -3493,7 +4061,7 @@ mod tests {
             write(
                 &root,
                 "src/made.rs",
-                "#[derive(thiserror::Error)]\nenum E {}\n#[test]\nfn t() {}\n",
+                "#[derive(my::Derive)]\nenum E {}\n#[test]\nfn t() {}\n",
             )
             .await;
 
@@ -3548,8 +4116,8 @@ mod tests {
                                 ..ScanLimits::default()
                             }),
                     ),
-                    // A derive of a crate may make a test: the file is a part, the
-                    // file whole in the space `file`.
+                    // A derive of a crate rust-test does not know may make a test: the
+                    // file is a part, the file whole in the space `file`.
                     parts: Some(conformance::PartsCase {
                         selection: select(&["src/made.rs"]),
                         of: super::super::Adapter::File(file::FileSpace::new(root.clone())),
@@ -5333,7 +5901,7 @@ mod tests {
             ("only_call.rs", "opaque!(X);\n"),
             ("module.rs", "#[my_attr]\nmod m {\n    #[test]\n    fn a() {}\n}\n"),
             ("inner.rs", "#![my_inner]\n#[test]\nfn a() {}\n"),
-            ("main.rs", "#[tokio::main]\nasync fn main() {}\n"),
+            ("main.rs", "#[my_runtime::main]\nasync fn main() {}\n"),
             ("rstest.rs", "#[rstest]\nfn a() {}\n"),
             ("lex.rs", "fn a() { \"unclosed }\n"),
             ("deep.rs", &deep),
@@ -5368,7 +5936,7 @@ mod tests {
             (
                 "main.rs",
                 found(&[]),
-                "`#[tokio::main]` on the function `main`",
+                "`#[my_runtime::main]` on the function `main`",
             ),
             ("rstest.rs", found(&[]), "`#[rstest]` on the function `a`"),
             ("lex.rs", PartRead::Unread, "does not parse as Rust"),
@@ -5634,14 +6202,11 @@ mod tests {
         let with = |item: &str| format!("{item}\n{TEST}");
         let files = [
             ("impl.rs", with("#[my_macro]\nimpl S {}")),
-            (
-                "struct.rs",
-                with("#[derive(Debug, serde::Serialize)]\nstruct S;"),
-            ),
-            ("enum.rs", with("#[derive(thiserror::Error)]\nenum E {}")),
+            ("struct.rs", with("#[derive(Debug, my::Derive)]\nstruct S;")),
+            ("enum.rs", with("#[derive(my::Derive)]\nenum E {}")),
             (
                 "derive_only.rs",
-                "#[derive(thiserror::Error)]\nenum E {}\n".to_owned(),
+                "#[derive(my::Derive)]\nenum E {}\n".to_owned(),
             ),
             ("trait.rs", with("#[my_macro]\ntrait T {}")),
             ("const.rs", with("#[my_macro]\nconst X: u8 = 1;")),
@@ -5671,8 +6236,8 @@ mod tests {
         let space = RustTestSpace::new(dir.path().to_path_buf());
         for (file, maker) in [
             ("impl.rs", "`#[my_macro]` on an item at the top of the file"),
-            ("struct.rs", "`#[derive(serde::Serialize)]` on an item"),
-            ("enum.rs", "`#[derive(thiserror::Error)]` on an item"),
+            ("struct.rs", "`#[derive(my::Derive)]` on an item"),
+            ("enum.rs", "`#[derive(my::Derive)]` on an item"),
             ("trait.rs", "`#[my_macro]` on an item"),
             ("const.rs", "`#[my_macro]` on an item"),
             ("static.rs", "`#[my_macro]` on an item"),
@@ -5695,16 +6260,14 @@ mod tests {
             );
             assert!(why.contains(maker), "{file}: {why}");
         }
-        // A derive of a crate in a file with no test: a part read, with no test found.
+        // A derive of a crate rust-test does not know in a file with no test: a part
+        // read, with no test found.
         let (read, why) = one_part(
             &listing_of(&space, &["derive_only.rs"]).await,
             "derive_only.rs",
         );
         assert_eq!(read, PartRead::Found(BTreeSet::new()));
-        assert!(
-            why.contains("`#[derive(thiserror::Error)]` on an item"),
-            "{why}"
-        );
+        assert!(why.contains("`#[derive(my::Derive)]` on an item"), "{why}");
         // The derives of the standard library and the built-in attributes keep it
         // whole.
         assert_eq!(
@@ -5758,27 +6321,35 @@ mod tests {
         ];
         for attr in built_in {
             let top = Items::scan(format!("#[{attr}]\nstruct S;\n").parse().unwrap());
-            assert_eq!(top.items[0].maker(), Vec::<String>::new(), "#[{attr}]");
+            assert_eq!(makers_of(&top, 0), Vec::<String>::new(), "#[{attr}]");
         }
-        // A derive of a crate and its helper attributes: what it writes is not seen.
+        // The helper names of a derive on an item with no derive, a derive of a crate
+        // rust-test does not know (in a `cfg_attr` too), and another attribute macro:
+        // what it writes is not seen.
         for (attr, maker) in [
             ("serde(rename_all = \"snake_case\")", "serde"),
             ("error(\"x\")", "error"),
             ("command(name = \"x\")", "command"),
-            (
-                "derive(Debug, thiserror::Error)",
-                "derive(thiserror::Error)",
-            ),
-            (
-                "cfg_attr(unix, derive(serde::Serialize))",
-                "derive(serde::Serialize)",
-            ),
+            ("derive(Debug, my::Derive)", "derive(my::Derive)"),
+            ("cfg_attr(unix, derive(my::Derive))", "derive(my::Derive)"),
             ("my_macro", "my_macro"),
             ("test", "test"),
         ] {
             let top = Items::scan(format!("#[{attr}]\nstruct S;\n").parse().unwrap());
-            assert_eq!(top.items[0].maker(), vec![maker.to_owned()], "#[{attr}]");
+            assert_eq!(makers_of(&top, 0), vec![maker.to_owned()], "#[{attr}]");
         }
+    }
+
+    /// The paths of the attributes of the item at `index` of `top` that may make a
+    /// test (the first of each attribute), told in the scope of `top`, each as a reason
+    /// writes it.
+    fn makers_of(top: &Items, index: usize) -> Vec<String> {
+        top.items[index]
+            .attrs(&Scope::of(top))
+            .makers()
+            .iter()
+            .map(|maker| written(&maker.path))
+            .collect()
     }
 
     #[tokio::test]
@@ -5792,7 +6363,7 @@ mod tests {
             ("other.rs", "#[derive(my::Debug)]\nstruct S;\n#[test]\nfn a() {}\n"),
             (
                 "aliased.rs",
-                "use serde::Serialize as Debug;\n#[derive(Debug)]\nstruct S;\n#[test]\nfn a() {}\n",
+                "use my::Derive as Debug;\n#[derive(Debug)]\nstruct S;\n#[test]\nfn a() {}\n",
             ),
             (
                 "imported.rs",
@@ -5964,20 +6535,19 @@ mod tests {
                 .parse()
                 .unwrap(),
         );
-        let table: Vec<(bool, Vec<String>)> = top
-            .items
-            .iter()
-            .map(|item| (item.is_test(), item.maker()))
+        let table: Vec<(bool, Vec<String>)> = (0..top.items.len())
+            .map(|index| (top.items[index].is_test(), makers_of(&top, index)))
             .collect();
         let strings = |paths: &[&str]| paths.iter().map(|p| (*p).to_owned()).collect::<Vec<_>>();
         assert_eq!(
             table,
-            // A test attribute is itself not inert: what a test carries is never
-            // asked whether it may make one.
+            // A test attribute is itself not inert (on a module it is a maker), and on
+            // a function it is left out of what may make one: it makes the function
+            // the test it is read as.
             vec![
-                (true, strings(&["test"])),
-                (true, strings(&["tokio::test"])),
-                (true, strings(&["test"])),
+                (true, strings(&[])),
+                (true, strings(&[])),
+                (true, strings(&[])),
                 (false, strings(&[])),
                 (false, strings(&["rstest"])),
                 (false, strings(&["test"])),
@@ -6006,5 +6576,529 @@ mod tests {
         assert!(of(&[], "fn").is_err());
         let odd: RelPath = "a::b.rs".parse().unwrap();
         assert!(TestName::of(&odd, &[], "t").is_err());
+    }
+
+    /// The segments of a path written with `::` (`derive::Error` is a derive marked).
+    fn segments(path: &str) -> Vec<String> {
+        path.split("::").map(str::to_owned).collect()
+    }
+
+    /// The scope of the items of `source`, read as a file.
+    fn scope_of(source: &str) -> Scope {
+        Scope::of(&Items::scan(source.parse().unwrap()))
+    }
+
+    /// What the walk of a listing gathers of what may make a test in `source`, read as
+    /// a file.
+    fn walked(source: &str) -> String {
+        let top = Items::scan(source.parse().unwrap());
+        let mut makers = Makers::default();
+        let mut twins = BTreeSet::new();
+        let mut written = Vec::new();
+        let mut walk = Walk {
+            makers: &mut makers,
+            twins: &mut twins,
+            written: &mut written,
+        };
+        walk_tests(&top, &mut Vec::new(), &mut walk);
+        makers.to_string()
+    }
+
+    /// What may make a test of each item of `source`, read as a file, the first of each
+    /// attribute, as a reason writes each (the attribute and why), the items in turn.
+    fn makers_said(source: &str) -> Vec<String> {
+        let top = Items::scan(source.parse().unwrap());
+        let scope = Scope::of(&top);
+        top.items
+            .iter()
+            .flat_map(|item| item.attrs(&scope).makers())
+            .map(|maker| format!("{}{}", maker.attribute(), maker.note()))
+            .collect()
+    }
+
+    /// What the doc test `name` of `src/lib.rs` comes to in the source `text`.
+    fn doc_found(text: &str, name: &str) -> Found {
+        let test = TestName::parse(&format!("src/lib.rs::{name}")).unwrap();
+        look_up(&test.file, text, &[test.wanted()]).remove(0)
+    }
+
+    /// Why the doc test `name` of `src/lib.rs` cannot be told in the source `text`,
+    /// where the scan does not name it.
+    fn doc_unnamed(text: &str, name: &str) -> String {
+        match doc_found(text, name) {
+            Found::CannotTell(Untellable::DocNotNamed { why, .. }) => why,
+            other => panic!("{name}: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_use_tree_is_read_leaf_by_leaf_with_the_whole_path_of_each() {
+        let leaves = |tree: &str| {
+            let tokens: Vec<TokenTree> = tree.parse::<TokenStream>().unwrap().into_iter().collect();
+            named_in_use(&tokens)
+        };
+        let name = |path: &str, spelled: &str| Leaf::Name {
+            path: segments(path),
+            spelled: spelled.to_owned(),
+        };
+        let tree = "::a::{b::C, d as e, self, f::{self as g}, r#h, i as _, j::*};";
+        assert_eq!(
+            leaves(tree),
+            vec![
+                name("a::b::C", "C"),
+                name("a::d", "e"),
+                name("a::self", "self"),
+                name("a::f::self", "g"),
+                name("a::h", "h"),
+                name("a::i", "_"),
+                Leaf::Glob,
+            ]
+        );
+        assert_eq!(leaves("x::y;"), vec![name("x::y", "y")]);
+        assert_eq!(leaves("x::y as z;"), vec![name("x::y", "z")]);
+        // What each leaf spells is what a `pub use` of a residue is held by: each
+        // identifier that ends a path, or that follows `as`.
+        let spelled: BTreeSet<String> = leaves(tree)
+            .into_iter()
+            .filter_map(|leaf| match leaf {
+                Leaf::Name { spelled, .. } => Some(spelled),
+                Leaf::Glob => None,
+            })
+            .collect();
+        assert_eq!(
+            spelled,
+            BTreeSet::from(["C", "e", "self", "g", "h", "_"].map(str::to_owned))
+        );
+    }
+
+    #[test]
+    fn the_scope_of_a_module_holds_each_name_its_items_bring_in_with_its_path() {
+        let scope = scope_of(
+            "use a::b::{self, c as _, d::{self as e}};\nuse ::f::G;\nuse x::T;\nuse y::T;\nextern crate h;\nextern crate i as j;\nextern crate k as _;\nmod m {}\nmod n;\npub(crate) use o::*;\nfn p() {}\n",
+        );
+        let from = |paths: &[&str]| paths.iter().map(|p| segments(p)).collect::<BTreeSet<_>>();
+        assert_eq!(
+            scope.brought,
+            BTreeMap::from([
+                ("G".to_owned(), from(&["f::G"])),
+                ("T".to_owned(), from(&["x::T", "y::T"])),
+                ("b".to_owned(), from(&["a::b"])),
+                ("e".to_owned(), from(&["a::b::d"])),
+                ("h".to_owned(), from(&["h"])),
+                ("j".to_owned(), from(&["i"])),
+            ])
+        );
+        assert_eq!(
+            scope.modules,
+            BTreeSet::from(["m".to_owned(), "n".to_owned()])
+        );
+        assert!(scope.glob);
+        assert!(!scope_of("use a::B;\n").glob);
+    }
+
+    #[test]
+    fn a_path_is_resolved_by_its_first_segment_in_the_scope_of_its_module() {
+        let local = |segment: &str| {
+            Resolved::Unknown(UnknownWhy::Local {
+                segment: segment.to_owned(),
+            })
+        };
+        for (source, written, resolved) in [
+            // A module of the list, which wins over the crate of the name.
+            ("mod tokio {}\n", "tokio::main", local("tokio")),
+            // One name brought in: its path, then the rest.
+            (
+                "use tokio::main;\n",
+                "main",
+                Resolved::Brought(segments("tokio::main")),
+            ),
+            (
+                "use std::fmt;\nuse x::*;\n",
+                "derive::fmt::Debug",
+                Resolved::Brought(segments("std::fmt::Debug")),
+            ),
+            // Two.
+            (
+                "use a::serde;\nuse b::serde;\n",
+                "serde::Serialize",
+                Resolved::Unknown(UnknownWhy::Ambiguous),
+            ),
+            // None, beside a glob.
+            (
+                "use x::*;\n",
+                "tokio::main",
+                Resolved::Unknown(UnknownWhy::Glob),
+            ),
+            // None.
+            (
+                "use x::Y;\nfn tokio() {}\n",
+                "tokio::main",
+                Resolved::AsWritten,
+            ),
+            // The path brought in starts at a module of the list, or at a name brought
+            // in from elsewhere: not followed.
+            (
+                "mod tokio { pub use other::main; }\nuse tokio::main;\n",
+                "main",
+                local("tokio"),
+            ),
+            (
+                "use x as tokio;\nuse tokio::main;\n",
+                "main",
+                local("tokio"),
+            ),
+            // A crate brought in as itself is the crate.
+            (
+                "use serde::{self, Serialize};\n",
+                "derive::Serialize",
+                Resolved::Brought(segments("serde::Serialize")),
+            ),
+            (
+                "extern crate serde;\nuse serde::Serialize;\n",
+                "derive::Serialize",
+                Resolved::Brought(segments("serde::Serialize")),
+            ),
+            // For a bare derive, a path under `std` that is no derive there is no
+            // candidate; for anything else it is one.
+            (
+                "use std::error::Error;\nuse thiserror::Error;\n",
+                "derive::Error",
+                Resolved::Brought(segments("thiserror::Error")),
+            ),
+            (
+                "use std::error::Error;\nuse thiserror::Error;\n",
+                "Error",
+                Resolved::Unknown(UnknownWhy::Ambiguous),
+            ),
+            (
+                "use std::error::Error;\n",
+                "derive::Error",
+                Resolved::AsWritten,
+            ),
+            (
+                "use std::fmt::Debug;\nuse other::Debug;\n",
+                "derive::Debug",
+                Resolved::Unknown(UnknownWhy::Ambiguous),
+            ),
+        ] {
+            assert_eq!(
+                scope_of(source).resolve(&segments(written)),
+                resolved,
+                "{source} {written}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_macros_rust_test_knows_are_inert_as_written_and_as_brought_in() {
+        for source in [
+            "#[derive(thiserror::Error)]\nenum E {}\n",
+            "#[derive(Debug, serde::Serialize)]\nstruct S;\n",
+            "#[cfg_attr(unix, derive(serde::Serialize))]\nstruct S;\n",
+            "#[derive(serde::Deserialize, schemars::JsonSchema)]\nstruct S;\n",
+            "#[derive(clap::Parser, clap::Args, clap::Subcommand, clap::ValueEnum)]\nenum E {}\n",
+            "#[tokio::main]\nasync fn main() {}\n",
+            "#[tokio::main(flavor = \"current_thread\")]\nasync fn main() {}\n",
+            "use tokio::main;\n#[main]\nasync fn main() {}\n",
+            "use thiserror::Error;\n#[derive(Debug, Error)]\n#[error(\"x\")]\nenum E {}\n",
+            "use serde::Serialize as Debug;\n#[derive(Debug)]\nstruct S;\n",
+            // A trait and a derive of one name, in two namespaces: the derive is the
+            // crate's.
+            "use std::error::Error;\nuse thiserror::Error;\n#[derive(Debug, Error)]\n#[error(\"x\")]\nenum E {}\n",
+            "use serde::{self, Serialize};\n#[derive(Serialize)]\nstruct S;\n",
+            // A derive of the standard library's, brought in by its path.
+            "use std::fmt::Debug;\n#[derive(Debug)]\nstruct S;\n",
+            "use std::fmt;\n#[derive(fmt::Debug)]\nstruct S;\n",
+            // Under a glob: a derive written under `std` or `core`, a built-in attribute
+            // and one of a tool are not resolved, and stay inert.
+            "use x::*;\n#[derive(std::fmt::Debug, core::hash::Hash)]\n#[inline]\n#[repr(C)]\n#[clippy::x]\nstruct S;\n",
+            // The helpers of a derive, in another attribute, in a `cfg_attr` too.
+            "#[derive(serde::Serialize)]\n#[serde(rename_all = \"snake_case\")]\nstruct S;\n",
+            "#[cfg_attr(unix, derive(serde::Serialize))]\n#[cfg_attr(unix, serde(rename_all = \"snake_case\"))]\nstruct S;\n",
+            "#[derive(clap::Parser)]\n#[command(name = \"x\")]\nstruct S;\n",
+            // A helper beside a glob: a macro of its name would not compile beside the
+            // derive.
+            "use thiserror::Error;\nuse x::*;\n#[derive(Error)]\n#[error(\"x\")]\nenum E {}\n",
+        ] {
+            assert_eq!(makers_said(source), Vec::<String>::new(), "{source}");
+        }
+    }
+
+    #[test]
+    fn what_rust_test_does_not_know_or_its_module_does_not_tell_is_a_maker_with_why() {
+        let local = ", where `tokio` names an item of the module or one a `use` of it brings in from elsewhere, which the scan does not follow";
+        for (source, said) in [
+            // A bare name of a row, brought in by nothing: as written, of no row.
+            (
+                "#[derive(Serialize)]\nstruct S;\n",
+                "the attribute `#[derive(Serialize)]`".to_owned(),
+            ),
+            (
+                "#[derive(my::Derive)]\nstruct S;\n",
+                "the attribute `#[derive(my::Derive)]`".to_owned(),
+            ),
+            // A path under `std` or `core` that is no derive of the standard library's
+            // (`StdDerive::NotDerive`), under a glob too, where it is not resolved.
+            (
+                "#[derive(std::fmt::Display)]\nstruct S;\n",
+                "the attribute `#[derive(std::fmt::Display)]`".to_owned(),
+            ),
+            (
+                "use x::*;\n#[derive(std::fmt::Display)]\nstruct S;\n",
+                "the attribute `#[derive(std::fmt::Display)]`".to_owned(),
+            ),
+            (
+                "#[derive(core::marker::CoercePointee)]\nstruct S;\n",
+                "the attribute `#[derive(core::marker::CoercePointee)]`".to_owned(),
+            ),
+            // A helper of an inert derive whose name the module names: a module of the
+            // name, two `use`s of it, or one `use` from elsewhere.
+            (
+                "mod error {}\n#[derive(thiserror::Error)]\n#[error(\"x\")]\nenum E {}\n",
+                "the attribute `#[error]`, where `error` names an item of the module or one a `use` of it brings in from elsewhere, which the scan does not follow".to_owned(),
+            ),
+            (
+                "use a::error;\nuse b::error;\n#[derive(thiserror::Error)]\n#[error(\"x\")]\nenum E {}\n",
+                "the attribute `#[error]`, where more than one `use` of the module brings in an item named `error`".to_owned(),
+            ),
+            (
+                "use my::error;\n#[derive(thiserror::Error)]\n#[error(\"x\")]\nenum E {}\n",
+                "the attribute `#[error]`".to_owned(),
+            ),
+            // A helper name on an item with no derive that registers it, of a path, of
+            // another derive, or brought in by a `use`.
+            (
+                "#[serde(rename_all = \"snake_case\")]\nstruct S;\n",
+                "the attribute `#[serde]`".to_owned(),
+            ),
+            (
+                "#[derive(serde::Serialize)]\n#[serde::x]\nstruct S;\n",
+                "the attribute `#[serde::x]`".to_owned(),
+            ),
+            (
+                "#[derive(serde::Serialize)]\n#[error(\"x\")]\nstruct S;\n",
+                "the attribute `#[error]`".to_owned(),
+            ),
+            (
+                "use serde::{self, Serialize};\n#[derive(Serialize)]\n#[serde(rename_all = \"snake_case\")]\nstruct S;\n",
+                "the attribute `#[serde]`".to_owned(),
+            ),
+            // A bare derive of the standard library's name, brought in from elsewhere.
+            (
+                "use my::Derive as Debug;\n#[derive(Debug)]\nstruct S;\n",
+                "the attribute `#[derive(Debug)]`, where a `use` of the module brings in an item named `Debug`".to_owned(),
+            ),
+            // A glob: a row's path is not matched under it.
+            (
+                "use x::*;\n#[derive(Debug)]\nstruct S;\n",
+                "the attribute `#[derive(Debug)]`, where a glob `use` of the module may bring in a derive named `Debug`".to_owned(),
+            ),
+            (
+                "use x::*;\n#[derive(serde::Serialize)]\nstruct S;\n",
+                "the attribute `#[derive(serde::Serialize)]`, where a glob `use` of the module may bring in an item named `serde`".to_owned(),
+            ),
+            (
+                "use x::*;\n#[my_macro]\nstruct S;\n",
+                "the attribute `#[my_macro]`, where a glob `use` of the module may bring in an item named `my_macro`".to_owned(),
+            ),
+            (
+                "use std::fmt::Debug;\nuse other::Debug;\n#[derive(Debug)]\nstruct S;\n",
+                "the attribute `#[derive(Debug)]`, where more than one `use` of the module brings in an item named `Debug`".to_owned(),
+            ),
+            // A module of the name, or a name brought in from elsewhere, at the start.
+            (
+                "mod tokio {}\n#[tokio::main]\nasync fn main() {}\n",
+                format!("the attribute `#[tokio::main]`{local}"),
+            ),
+            (
+                "mod tokio { pub use other::main; }\nuse tokio::main;\n#[main]\nasync fn main() {}\n",
+                format!("the attribute `#[main]`{local}"),
+            ),
+            (
+                "use x as tokio;\nuse tokio::main;\n#[main]\nasync fn main() {}\n",
+                format!("the attribute `#[main]`{local}"),
+            ),
+        ] {
+            assert_eq!(makers_said(source), vec![said], "{source}");
+        }
+        // A module of the name of a crate: the derive's path starts at it, so the derive
+        // is not told inert and registers no helper, and its helper starts at it too.
+        let serde = ", where `serde` names an item of the module or one a `use` of it brings in from elsewhere, which the scan does not follow";
+        assert_eq!(
+            makers_said(
+                "mod serde {}\n#[derive(serde::Serialize)]\n#[serde(rename_all = \"snake_case\")]\nstruct S;\n"
+            ),
+            vec![
+                format!("the attribute `#[derive(serde::Serialize)]`{serde}"),
+                format!("the attribute `#[serde]`{serde}"),
+            ]
+        );
+        // An inner attribute is told the same, of its side.
+        let top = Items::scan("use x::*;\n#![my_inner]\n".parse().unwrap());
+        let said: Vec<String> = top
+            .inner_attrs(&Scope::of(&top))
+            .makers()
+            .iter()
+            .map(|maker| format!("{}{}", maker.attribute(), maker.note()))
+            .collect();
+        assert_eq!(
+            said,
+            [
+                "the attribute `#![my_inner]`, where a glob `use` of the module may bring in an item named `my_inner`"
+            ]
+        );
+    }
+
+    #[test]
+    fn each_attribute_is_one_maker_and_on_a_test_each_of_its_paths_is() {
+        let top = Items::scan(
+            "#[cfg_attr(unix, my_a, my_b)]\n#[my_c]\nstruct S;\n"
+                .parse()
+                .unwrap(),
+        );
+        let attrs = top.items[0].attrs(&Scope::of(&top));
+        let paths =
+            |makers: Vec<Maker>| makers.iter().map(|m| written(&m.path)).collect::<Vec<_>>();
+        assert_eq!(paths(attrs.makers()), ["my_a", "my_c"]);
+        assert_eq!(paths(attrs.every_maker()), ["my_a", "my_b", "my_c"]);
+        // The walk of a listing: one of each attribute on a function, every one on a
+        // test, a test attribute itself told apart.
+        assert_eq!(
+            walked("#[cfg_attr(unix, my_a, my_b)]\nfn f() {}\n"),
+            "the attribute `#[my_a]` on the function `f`"
+        );
+        assert_eq!(
+            walked("#[test]\n#[cfg_attr(unix, my_a, my_b)]\nfn a() {}\n"),
+            "the attribute `#[my_a]` on the test `a`, the attribute `#[my_b]` on the test `a`"
+        );
+        assert_eq!(
+            walked("#[tokio::test]\nasync fn a() {}\n"),
+            "the attribute `#[tokio::test]` on the test `a`, a macro that may write more than one test"
+        );
+        // Docs: the first of the item's.
+        let why = doc_unnamed(
+            "/// ```\n/// x();\n/// ```\n#[my_a]\n#[my_b]\npub struct S;\n",
+            "S#1",
+        );
+        assert!(why.contains("`#[my_a]` may change its docs"), "{why}");
+        assert!(!why.contains("my_b"), "{why}");
+    }
+
+    #[test]
+    fn the_walk_a_reading_and_the_docs_say_why_the_module_does_not_tell_a_path() {
+        // The walk of a listing, at the top and in a module, and an inner attribute
+        // read in its own module.
+        assert!(
+            walked("use x::*;\n#[derive(serde::Serialize)]\nstruct S;\n").contains(
+                "the attribute `#[derive(serde::Serialize)]` on an item at the top of the file, where a glob `use` of the module may bring in an item named `serde`"
+            )
+        );
+        assert!(
+            walked("mod m {\n    use std::fmt::Debug;\n    use other::Debug;\n    #[derive(Debug)]\n    fn f() {}\n}\n")
+                .contains("the attribute `#[derive(Debug)]` on the function `m::f`, where more than one `use` of the module brings in an item named `Debug`")
+        );
+        assert_eq!(
+            walked("mod m {\n    #![main]\n    use tokio::main;\n    #[test]\n    fn a() {}\n}\n"),
+            ""
+        );
+        // A reading of a test not found: the module on the way and the function of
+        // the name are read in the scope of their module.
+        let found = in_source("mod tokio {}\n#[tokio::main]\nasync fn a() {}\n", &[], "a");
+        let why = may_be_made(&found).unwrap_or_default();
+        assert!(
+            why.contains("the attribute `#[tokio::main]` on the function `a`, where `tokio` names an item of the module"),
+            "{found:?}"
+        );
+        let found = in_source("use x::*;\n#[derive(Debug)]\nmod t {}\n", &["t"], "a");
+        let why = may_be_made(&found).unwrap_or_default();
+        assert!(
+            why.contains("the attribute `#[derive(Debug)]` on the module `t`, where a glob `use` of the module may bring in a derive named `Debug`"),
+            "{found:?}"
+        );
+        // What rust-test knows on the way leaves a test not found absent.
+        for (source, modules) in [
+            ("#[tokio::main]\nasync fn a() {}\n", &[][..]),
+            (
+                "use thiserror::Error;\n#[derive(Error)]\nmod t {}\n",
+                &["t"],
+            ),
+        ] {
+            assert!(
+                matches!(in_source(source, modules, "a"), Found::Absent),
+                "{source}"
+            );
+        }
+        // The docs: an item's attributes, and those of the body of an `impl`, read in
+        // the scope of the module the item is in.
+        let why = doc_unnamed(
+            "use x::*;\n/// ```\n/// x();\n/// ```\n#[derive(Debug)]\npub struct S;\n",
+            "S#1",
+        );
+        assert!(
+            why.contains("the attribute `#[derive(Debug)]` may change its docs, and macros are not expanded, where a glob `use` of the module may bring in a derive named `Debug`"),
+            "{why}"
+        );
+        let why = doc_unnamed(
+            "use x::*;\nimpl S {\n    /// ```\n    /// x();\n    /// ```\n    #[my_attr]\n    fn f() {}\n}\n",
+            "S::f#1",
+        );
+        assert!(
+            why.contains("the attribute `#[my_attr]` may change its docs, and macros are not expanded, where a glob `use` of the module may bring in an item named `my_attr`"),
+            "{why}"
+        );
+        for (source, name) in [
+            (
+                "use tokio::main;\nimpl S {\n    /// ```\n    /// x();\n    /// ```\n    #[main]\n    fn f() {}\n}\n",
+                "S::f#1",
+            ),
+            (
+                "use x::*;\nimpl S {\n    /// ```\n    /// x();\n    /// ```\n    #[inline]\n    fn f() {}\n}\n",
+                "S::f#1",
+            ),
+            (
+                "use serde::Serialize;\n/// ```\n/// x();\n/// ```\n#[derive(Debug, Serialize)]\n#[serde(rename_all = \"snake_case\")]\npub struct S;\n",
+                "S#1",
+            ),
+        ] {
+            assert!(
+                matches!(doc_found(source, name), Found::Doc(_)),
+                "{source}: {:?}",
+                doc_found(source, name)
+            );
+        }
+    }
+
+    #[test]
+    fn an_item_macro_call_is_told_in_one_place_and_said_as_before() {
+        let top = Items::scan("include!(\"x.rs\");\nmy::m!();\n".parse().unwrap());
+        let calls: Vec<Call> = top
+            .items
+            .iter()
+            .filter_map(|item| match &item.kind {
+                Kind::Macro(name) => Some(Call::of(name)),
+                Kind::Fn(_) | Kind::Mod { .. } | Kind::Other => None,
+            })
+            .collect();
+        assert_eq!(calls, [Call::Include, Call::Macro]);
+        let mut makers = Makers::default();
+        top.makers(&Scope::of(&top), &mut makers);
+        let said = makers.to_string();
+        let include = said.find("`include!`, which reads another file");
+        let call = said.find("the macro call `m!`");
+        assert!(
+            include
+                .zip(call)
+                .is_some_and(|(include, call)| include < call),
+            "{said}"
+        );
+        let why = doc_unnamed("include!(\"x.rs\");\nmy::m!();\n", "S#1");
+        assert!(
+            why.contains("the macro call `include!` may write docs, and macros are not expanded"),
+            "{why}"
+        );
+        assert!(
+            why.contains("the macro call `m!` may write docs, and macros are not expanded"),
+            "{why}"
+        );
     }
 }

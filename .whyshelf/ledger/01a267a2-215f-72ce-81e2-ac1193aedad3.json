@@ -1,0 +1,79 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::rust_test::INERT_ATTRIBUTES",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::rust_test::INERT_DERIVES",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::rust_test::KNOWN_INERT",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::rust_test::Known",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797034937690,
+  "expires": null,
+  "frame": [
+    {
+      "address": "24d8f5a76ace71b7e59b4bbc2f44dec8e24d4ca4",
+      "hash": "sha256:f42f413b04e601d300fa28809f54e6a1638060e250bd9e88141c08c36a233389",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "66"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a26779-953b-7103-a1c7-dd074ef3d36a"
+    }
+  ],
+  "id": "01a267a2-215f-72ce-81e2-ac1193aedad3",
+  "kind": "decision",
+  "reason": "Blind review of #373 (an agent other than the author, from the issue and the branch, not given the design): the code does what the issue asks, DEC-160 states what the code does sentence by sentence after its findings were fixed, the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "81ca94099f76661e59fd182ececbaeb6e5dbf9e6",
+  "seen": "sha256:fc4fb54c848c11091df2882aa540d8af97198e033fc29940301d4cbe31ff4da3",
+  "seen_address": "f5a9939bc5142c75722d0f242d3865456206cf43",
+  "subject": "01a26779-b9b6-765b-8030-75b4a8a3e2cf",
+  "v": 1,
+  "verb": "approve"
+}

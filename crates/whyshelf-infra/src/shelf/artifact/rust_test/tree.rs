@@ -1290,12 +1290,19 @@ fn residue_item(
             ),
             _ if is_word(&t, k, "use") => {
                 let tree = &t[k + 1..];
-                let mut scope = super::Scope::default();
-                super::named_in_use(tree, &mut scope);
                 match public {
                     true => {
                         glob_modules(tree, globbed);
-                        (ResidueKind::Use, Via::Names(scope.names))
+                        // The names it spells, each leaf's (its alias, or its last
+                        // segment): the keys a test that writes one holds it by.
+                        let spelled = super::named_in_use(tree)
+                            .into_iter()
+                            .filter_map(|leaf| match leaf {
+                                super::Leaf::Name { spelled, .. } => Some(spelled),
+                                super::Leaf::Glob => None,
+                            })
+                            .collect();
+                        (ResidueKind::Use, Via::Names(spelled))
                     }
                     false => (ResidueKind::Use, Via::Names(BTreeSet::new())),
                 }

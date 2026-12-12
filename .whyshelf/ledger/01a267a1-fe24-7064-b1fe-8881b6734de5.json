@@ -1,0 +1,96 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:5b93d4737eb3e1e0fa109ce091dbdc9b1334c692afa851e7bdb5f4395bc91dd6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_scenarios.rs::the_entries_are_sound",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6781bd8576859613c4aae62561aad4385f4eeba8abd0fd1137859e398cc50197",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_scenarios.rs::the_gate_gives_every_entry_its_answer_on_the_binary",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e74100155a30a1618b89cab712698932f21dfd9a06d0e17dd0cce95457d89691",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_scenarios.rs::the_site_files_are_made_from_the_entries",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "a22677c57aca703a8bb50f8d1f59c0b932144b33",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7b01022b27be3af7e4ab7784119350b05083ee13a32b8e1947c4d3b5023f6af9",
+      "link": "tests",
+      "name": "site/data/gate/scenarios.json",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "523414b1394415a993d3560166678dd7586eb46b",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:95e1a77607864094236e66194ea93159b1f97f6935fa9602f6d242df01d04a4d",
+      "link": "tests",
+      "name": "site/words/gate-scenarios.md",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797034937690,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ffc612c1621abebde7f79d1f4e4ef8b52bd4218c",
+      "hash": "sha256:20121938f2f74c57c96a5464060c258e324bf1a4f4f815ed6d1d85c5f1d03f17",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "140"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24bbd-ac42-775d-b09c-6366b0570511"
+    }
+  ],
+  "id": "01a267a1-fe24-7064-b1fe-8881b6734de5",
+  "kind": "decision",
+  "reason": "Blind review of #373 (an agent other than the author, from the issue and the branch, not given the design): the code does what the issue asks, DEC-160 states what the code does sentence by sentence after its findings were fixed, the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "81ca94099f76661e59fd182ececbaeb6e5dbf9e6",
+  "seen": "sha256:f6255fa57f7d267da18dfb7c91d83163c8b33c3b4a1b272c671823a3fb0b8a98",
+  "seen_address": "7f0e7bb161a8d6a126baa1a73ca458192aa0a12a",
+  "subject": "01a24bbd-ac42-775d-b09c-63670cbf66e4",
+  "v": 1,
+  "verb": "approve"
+}

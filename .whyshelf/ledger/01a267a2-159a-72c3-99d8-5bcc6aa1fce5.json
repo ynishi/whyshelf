@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797034937690,
+  "expires": null,
+  "frame": [],
+  "id": "01a267a2-159a-72c3-99d8-5bcc6aa1fce5",
+  "kind": "decision",
+  "reason": "Blind review of #373 (an agent other than the author, from the issue and the branch, not given the design): the code does what the issue asks, DEC-160 states what the code does sentence by sentence after its findings were fixed, the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "81ca94099f76661e59fd182ececbaeb6e5dbf9e6",
+  "seen": "sha256:e4e5b15c7900a2a50226ab73aa23fc555976f89d92cd0f999d5293c7157b21c0",
+  "seen_address": "4dcc1a986d08139a29d9a0ae08b9148887e41589",
+  "subject": "01a26779-7135-771d-b8f4-e7cabb477fd4",
+  "v": 1,
+  "verb": "approve"
+}

@@ -26,8 +26,8 @@ use whyshelf_core::domain::nonempty::NonBlank;
 use super::super::test_listing::said;
 use super::tree::{declared_name, is_word, item_keyword, self_type};
 use super::{
-    DocIndex, Items, Kind, Makers, Scanned, Scope, Segment, attribute_paths, bracket, inert,
-    is_test, is_test_path, not_inert, path_at, predicates, punct, written,
+    Call, DocIndex, Items, Kind, Makers, Scanned, Scope, Segment, bracket, is_test, is_test_path,
+    path_at, predicates, punct,
 };
 
 /// What the `cfg`s over a doc test come to under the cfgs rustdoc sets for doc tests
@@ -171,10 +171,14 @@ pub(super) fn scan(top: &Items) -> DocScan {
     let Some(cfg) = cfg_of(inner.iter().copied()) else {
         return walk.done();
     };
-    let maker = inner.iter().find_map(|attr| not_inert(attr));
-    let naming = maker.map(|p| {
-        let why =
-            format!("the attribute `#![{p}]` may change its docs, and macros are not expanded");
+    let scope = Scope::of(top);
+    let maker = top.inner_attrs(&scope).makers().into_iter().next();
+    let naming = maker.map(|maker| {
+        let why = format!(
+            "{} may change its docs, and macros are not expanded{}",
+            maker.attribute(),
+            maker.note()
+        );
         walk.unnamed.add(format!("{why} (in the file)"));
         why
     });
@@ -186,7 +190,7 @@ pub(super) fn scan(top: &Items) -> DocScan {
         naming.as_deref(),
         "the file",
     );
-    walk.list(top, &[], &cfg, naming.as_deref());
+    walk.list(top, &[], &cfg, naming.as_deref(), &scope);
     walk.done()
 }
 
@@ -273,7 +277,8 @@ impl DocWalk {
     /// The docs of an item with a body of items (an `impl`, a `trait`) at `path` (none
     /// when the scan reads no path of it), its items in the list at `inside`: its docs
     /// outside, then those inside its body, one item's, under the `cfg`s of both and an
-    /// attribute that is not inert inside as well as outside.
+    /// attribute that is not inert inside as well as outside. A body holds no `use`, so
+    /// what is in it is read in `scope`, that of the module around it.
     #[allow(clippy::too_many_arguments)]
     fn bodied(
         &mut self,
@@ -284,6 +289,7 @@ impl DocWalk {
         cfg: &DocCfg,
         naming: Option<&str>,
         place: &str,
+        scope: &Scope,
     ) {
         let items = body.map(|body| Items::scan(body.stream()));
         let inner: Vec<&Group> = items
@@ -293,12 +299,18 @@ impl DocWalk {
         let Some(cfg) = DocCfg::and(Some(cfg.clone()), cfg_of(inner.iter().copied())) else {
             return;
         };
-        let maker = inner.iter().find_map(|attr| not_inert(attr)).map(|p| {
-            let why =
-                format!("the attribute `#![{p}]` may change its docs, and macros are not expanded");
-            self.unnamed.add(why.clone());
-            why
-        });
+        let maker = items
+            .as_ref()
+            .and_then(|items| items.inner_attrs(scope).makers().into_iter().next())
+            .map(|maker| {
+                let why = format!(
+                    "{} may change its docs, and macros are not expanded{}",
+                    maker.attribute(),
+                    maker.note()
+                );
+                self.unnamed.add(why.clone());
+                why
+            });
         let naming = naming.map(str::to_owned).or(maker);
         self.node(
             path,
@@ -308,15 +320,22 @@ impl DocWalk {
             place,
         );
         if let Some(items) = &items {
-            self.list(items, inside, &cfg, naming.as_deref());
+            self.list(items, inside, &cfg, naming.as_deref(), scope);
         }
     }
 
     /// The doc tests of the items of `items`, a list at `path` (an inline module, an
     /// `impl` or a `trait` by its name; none for the file), under `cfg`, named unless
-    /// `naming` says why not.
-    fn list(&mut self, items: &Items, path: &[String], cfg: &DocCfg, naming: Option<&str>) {
-        let scope = Scope::of(items);
+    /// `naming` says why not; their attributes read in `scope` (the list's own module,
+    /// or for a body, the module around it).
+    fn list(
+        &mut self,
+        items: &Items,
+        path: &[String],
+        cfg: &DocCfg,
+        naming: Option<&str>,
+        scope: &Scope,
+    ) {
         for item in &items.items {
             // A `cfg` false for doc tests: rustdoc does not see it, nor what is in it.
             let Some(cfg) = DocCfg::and(Some(cfg.clone()), cfg_of(&item.attrs)) else {
@@ -335,23 +354,17 @@ impl DocWalk {
                 }
             };
             // A test attribute left on a function that is no test here (under a
-            // `cfg_attr`) writes no docs; any other attribute not inert may.
-            let maker = item
-                .attrs
-                .iter()
-                .flat_map(attribute_paths)
-                .find(|path| {
-                    let decided = matches!(item.kind, Kind::Fn(_)) && is_test_path(path);
-                    !decided && !inert(path, &scope)
-                })
-                .map(|path| written(&path))
-                .map(|p| {
-                    let why = format!(
-                        "the attribute `#[{p}]` may change its docs, and macros are not expanded"
-                    );
-                    self.unnamed.add(why.clone());
-                    why
-                });
+            // `cfg_attr`) writes no docs, and `attrs` leaves it out; any other
+            // attribute not inert may.
+            let maker = item.attrs(scope).makers().into_iter().next().map(|maker| {
+                let why = format!(
+                    "{} may change its docs, and macros are not expanded{}",
+                    maker.attribute(),
+                    maker.note()
+                );
+                self.unnamed.add(why.clone());
+                why
+            });
             let naming = naming.map(str::to_owned).or(maker);
             let naming = naming.as_deref();
             match &item.kind {
@@ -373,13 +386,22 @@ impl DocWalk {
                         continue;
                     };
                     let at = under(path, &name.to_string());
-                    let maker = inner.iter().find_map(|attr| not_inert(attr)).map(|p| {
-                        let why = format!(
-                            "the attribute `#![{p}]` may change its docs, and macros are not expanded"
-                        );
-                        self.unnamed.add(why.clone());
-                        why
-                    });
+                    // The module's own scope, for its inner attributes and its items.
+                    let own = Scope::of(&inside);
+                    let maker = inside
+                        .inner_attrs(&own)
+                        .makers()
+                        .into_iter()
+                        .next()
+                        .map(|maker| {
+                            let why = format!(
+                                "{} may change its docs, and macros are not expanded{}",
+                                maker.attribute(),
+                                maker.note()
+                            );
+                            self.unnamed.add(why.clone());
+                            why
+                        });
                     let naming = naming.map(str::to_owned).or(maker);
                     // Its docs outside, then inside: one item's.
                     self.node(
@@ -389,24 +411,27 @@ impl DocWalk {
                         naming.as_deref(),
                         &place(&at),
                     );
-                    self.list(&inside, &at, &cfg, naming.as_deref());
+                    self.list(&inside, &at, &cfg, naming.as_deref(), &own);
                 }
                 Kind::Mod { name, body: None } => {
                     let at = under(path, &name.to_string());
                     self.node(Some(&at), &item.attrs, &cfg, naming, &place(&at));
                 }
-                Kind::Macro(name) => {
-                    self.unnamed.add(format!(
+                // Any call may write docs, whatever its kind; every kind is named so
+                // that one added to `Call` is decided here too.
+                Kind::Macro(name) => match Call::of(name) {
+                    Call::Include | Call::Macro => self.unnamed.add(format!(
                         "the macro call `{name}!` may write docs, and macros are not expanded"
-                    ));
-                }
-                Kind::Other => self.other(items, item, path, &cfg, naming),
+                    )),
+                },
+                Kind::Other => self.other(items, item, path, &cfg, naming, scope),
             }
         }
     }
 
     /// The doc tests of an item that is no function with a body, no module and no
-    /// macro call: by the keyword that starts it.
+    /// macro call: by the keyword that starts it, the body of an `impl` or a `trait`
+    /// read in `scope`, that of the module it is in.
     fn other(
         &mut self,
         items: &Items,
@@ -414,6 +439,7 @@ impl DocWalk {
         path: &[String],
         cfg: &DocCfg,
         naming: Option<&str>,
+        scope: &Scope,
     ) {
         let t: Vec<TokenTree> = items.tokens_of(item).into_iter().collect();
         let (k, _) = item_keyword(&t, 2 * item.attrs.len());
@@ -443,7 +469,7 @@ impl DocWalk {
                     // Spelled as the source spells it (`r#type`), as a name is.
                     let at = under(path, &spelled(&t, k + 1, name));
                     let place = place(&at);
-                    self.bodied(item, body, Some(&at), &at, cfg, naming, &place);
+                    self.bodied(item, body, Some(&at), &at, cfg, naming, &place, scope);
                 }
                 None => {
                     let why = naming
@@ -452,7 +478,16 @@ impl DocWalk {
                     // Its items are counted under a path no item has, so that they
                     // change the places of no doc test of an item the scan names.
                     let inside = under(path, "<impl>");
-                    self.bodied(item, body, None, &inside, cfg, Some(&why), "an `impl`");
+                    self.bodied(
+                        item,
+                        body,
+                        None,
+                        &inside,
+                        cfg,
+                        Some(&why),
+                        "an `impl`",
+                        scope,
+                    );
                 }
             }
             return;
@@ -486,7 +521,16 @@ impl DocWalk {
             let at = under(path, &spelled(&t, k + 1, name));
             if keyword == "trait" {
                 let place = place(&at);
-                self.bodied(item, last_brace(&t), Some(&at), &at, cfg, naming, &place);
+                self.bodied(
+                    item,
+                    last_brace(&t),
+                    Some(&at),
+                    &at,
+                    cfg,
+                    naming,
+                    &place,
+                    scope,
+                );
             } else {
                 self.node(Some(&at), &item.attrs, cfg, naming, &place(&at));
                 self.unnamed_in(
