@@ -143,6 +143,14 @@ and this project adheres to
 
 ### Changed
 
+- The guide for contributors says when a coding agent may push, open a pull
+  request and merge (#402): only through one procedure that first confirms
+  its gates (the checks, the blind review tied to a commit, its findings
+  settled, the publication check, the body, who ran the records of the
+  ledger, and nothing on the pull request that holds the merge back) and
+  stops when one does not hold. It said that an agent hands the push and the
+  pull request to a person, whatever the checks said. Releases stay with a
+  person.
 - The exit status of an error the command line answers is made in one place,
   from the class its answer names in `error` (#390); each caller of the
   function that writes the error set a status of its own beside that class
