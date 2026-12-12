@@ -174,6 +174,37 @@ and this project adheres to
   `current` of `RustTestSpace`, which would read with no word of the declaration,
   are no longer public: a project reads through the port (#376). This changes the public
   API: the release is a minor.
+- The helps of the commands (#354) say each value or form in the words kept
+  beside the code that decides it: the forms of a reference and of a time, the
+  marks of an entry (`=`, `+=`, `,`), of a link of a book (`.`) and of the
+  standard input (`-`), the default ends of a change and the default root, the
+  next key and the file of a key, the default template and topic, the key of a
+  trailer, the scheme of a hash and the order `judge` runs in; each parser, and
+  each value name in the usage, reads the same mark. A command says each rule
+  once, in an argument's help or in its long text, and no help or long text
+  states an exit (but `--exit-code` and `fmt --check`) or a key of an answer.
+  The manual's bullets and its section on the gate, the README, the guide for
+  contributors and the site point to the helps; the tables of the templates in
+  the README and in the manual, the README's example of a trailer, and the
+  contributors' examples of `new`, `judge exempt` and a trailer, are generated
+  from the code.
+- `stats --since` with a value that is no time is refused when the arguments
+  are read, as `judge approve --until` is; both are told in the parser's words
+  (`invalid value … for '--since <SINCE>'`), still a request error with exit 2.
+  The message of a time that is neither form reads `neither <one form> nor
+  <the other>: …`.
+- `again` of `gate` writes `--until` whenever it was given, `--until HEAD`
+  included; before, a `--until` that named `HEAD` was left out as if none had
+  been given. With no `--until` it is left out as before.
+- Library (#354): `GitAfter` gains `Default` (no end was named; the adapter
+  opens `HEAD`), and `ChangeAsk::Files` holds the end after as a `FilesAfter`
+  (`ProjectRoot` or `Dir`) in place of an optional path. The words the library
+  decides are constants and functions beside the code (`reference_forms`,
+  `DOC_EXTENSION`, `NEXT_KEY_SAID`, `doc_file_said`, `RUN_ORDER`,
+  `UPSTREAM_FIRST`, `LIST_MARK`, `WORD_MARK`, `BOOK_KEY_MARK`, `TRUE_WORD`,
+  `FALSE_WORD`, `reference_words_said`, and in whyshelf-infra `time_forms`,
+  `DEFAULT_UNTIL` and `PROJECT_ROOT_SAID`). This changes the public API: the
+  release is a minor.
 
 ### Fixed
 
