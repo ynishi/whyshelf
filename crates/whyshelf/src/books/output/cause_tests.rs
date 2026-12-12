@@ -1,14 +1,12 @@
-//! Tests of the words of an exemption that is not needed because a decision went
-//! against its document. The words of an upstream that does not stand as a
-//! settled approval are tested beside `upstream_status`, in `cause.rs`.
+//! Tests of the words of a pin whose space's interpretation changed. The words of an
+//! upstream that does not stand as a settled approval are tested beside
+//! `upstream_status`, in `cause.rs`.
 
 use whyshelf_core::domain::shelf::artifact::{Comparison, InterpretationVersion, Space};
 use whyshelf_core::domain::shelf::drift::WayOut;
 use whyshelf_core::domain::shelf::drift::{ArtifactReinterpretation, VersionChange};
-use whyshelf_core::domain::shelf::exemption::Unneeded;
-use whyshelf_core::domain::shelf::ledger::NotStanding;
 
-use super::cause::{artifact_reinterpreted, unneeded_word};
+use super::cause::artifact_reinterpreted;
 
 #[test]
 fn a_pin_of_a_version_its_space_keeps_points_at_judge_reinterpret_and_another_is_approved_again() {
@@ -51,19 +49,5 @@ fn a_pin_of_a_version_its_space_keeps_points_at_judge_reinterpret_and_another_is
             "{said}"
         );
         assert!(!said.contains("judge reinterpret"), "{said}");
-    }
-}
-
-#[test]
-fn an_exemption_of_a_document_decided_against_is_told_the_same_whichever_decision() {
-    for status in [
-        NotStanding::Denied,
-        NotStanding::Deprecated,
-        NotStanding::Retired,
-    ] {
-        assert_eq!(
-            unneeded_word(&Unneeded::DecidedAgainst(status)),
-            "decided_against"
-        );
     }
 }

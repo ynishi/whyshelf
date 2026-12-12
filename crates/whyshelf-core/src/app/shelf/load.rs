@@ -260,8 +260,7 @@ pub(super) async fn listings_of<A: ArtifactSource>(
 
 /// What the covering links are read through, once: the declaration, the project as
 /// [`load_with`] reads it, and the assessment made of it with the names every selection
-/// takes now. What `check` reads, and `judge withdraw --surplus` with it, so that the
-/// exemptions the one tells to be withdrawn are the ones the other withdraws.
+/// takes now. What `check` reads.
 pub(super) struct CoverRead {
     pub(super) schema: Schema,
     pub(super) loaded: Loaded,
@@ -274,7 +273,7 @@ pub(super) struct CoverRead {
 /// ([`schema_of`]), the project at [`Side::After`] ([`load_with`], at a time read
 /// once), the names every selection of a cover takes ([`listings_of`], always asked,
 /// as `check` always asks) and the assessment made from them. A declaration that is
-/// not sound is the problems, which `check` answers and a command that writes refuses.
+/// not sound is the problems, which `check` answers.
 pub(super) async fn cover_reading<P: ShelfRead>(
     ports: &P,
 ) -> Result<Result<CoverRead, NonEmptyVec<SchemaProblem>>, ShelfError> {

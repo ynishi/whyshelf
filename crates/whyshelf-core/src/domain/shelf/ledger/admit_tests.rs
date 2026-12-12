@@ -11,8 +11,8 @@ use crate::domain::canon::Canon;
 use crate::domain::shelf::artifact::ArtifactReadings;
 use crate::domain::shelf::fixtures_tests::{decls, docid, fr, jid, shelf, spaces};
 use crate::domain::shelf::schema::{
-    BookRuleDecl, BuiltinPresets, DecideDecl, DecideKind, GroupDecl, GroupName, MemberDecl,
-    RuleDecl, RuleTime, Schema, ShelfDecl,
+    BookRuleDecl, BuiltinPresets, DecideDecl, DecideKind, EntryName, GroupDecl, GroupName,
+    MemberDecl, RuleDecl, RuleTime, Schema, ShelfDecl,
 };
 
 use super::*;
@@ -408,4 +408,71 @@ fn a_record_that_names_no_book_keeps_its_form_and_one_that_names_one_reads_back(
     assert!(!map.contains_key("book"));
     assert_eq!(Record::from_canon(&by_ana.to_canon()).unwrap(), by_ana);
     assert_ne!(unnamed.hash(), by_ana.hash());
+}
+
+/// An exemption, as a release before 0.6.0 wrote one, of `FR-1` from the link `link`
+/// of the book `book`, by `by`.
+fn exempt_by(judgement: u128, book: &str, link: &str, by: &str) -> Record {
+    Record::Exempt(Exempt::new(
+        jid(judgement),
+        ExemptOf::new(
+            docid(1),
+            BookName::new(book).unwrap(),
+            EntryName::new(link).unwrap(),
+        ),
+        Attribution::one(Actor::new(by).unwrap()),
+        JudgedAt::new(10),
+        NonBlank::new("kept on purpose").unwrap(),
+    ))
+}
+
+#[test]
+fn an_exemption_record_is_admitted_as_before_by_the_book_of_its_link_or_else_by_decide() {
+    // `finding` limits exempt to `maintainers` (`ana`); `spec` is declared with no
+    // rule; `gone` is not declared, and `[decide]` lets only `others` (`dee`) write.
+    let shelf = ruled(rule(&[DecideKind::Exempt], None));
+    let admit = Admit::of(&shelf);
+    let only_problem = |ledger: &Ledger| -> NotAdmitted {
+        let [LedgerProblem::NotAdmitted(not)] = ledger.problems() else {
+            panic!("one problem: {:?}", ledger.problems());
+        };
+        not.clone()
+    };
+
+    // (a) A name outside the group the rule of the book of its link names.
+    let by_eve = Ledger::build(vec![exempt_by(2001, "finding", "base", "eve")], &admit);
+    let not = only_problem(&by_eve);
+    assert_eq!(not.record, jid(2001));
+    assert_eq!(not.kind, DecideKind::Exempt);
+    assert_eq!(
+        not.book,
+        RecordBook::Named(BookName::new("finding").unwrap())
+    );
+    assert_eq!(by_eve.exemption_records(), 0);
+
+    // (b) A name in it.
+    let ana = exempt_by(2002, "finding", "base", "ana");
+    assert_eq!(
+        admit.book_of(&ana),
+        RecordBook::Named(BookName::new("finding").unwrap())
+    );
+    let by_ana = Ledger::build(vec![ana], &admit);
+    assert!(by_ana.problems().is_empty(), "{:?}", by_ana.problems());
+    assert_eq!(by_ana.exemption_records(), 1);
+
+    // (c) The book of its link is not declared now: read with `[decide]`.
+    let elsewhere = Ledger::build(vec![exempt_by(2003, "gone", "grounds", "eve")], &admit);
+    let not = only_problem(&elsewhere);
+    assert_eq!(not.record, jid(2003));
+    assert_eq!(not.book, RecordBook::Shelf);
+
+    // (d) The book of its link is declared with no rule: unruled, any name may.
+    let unruled = exempt_by(2004, "spec", "grounds", "eve");
+    assert_eq!(
+        admit.book_of(&unruled),
+        RecordBook::Named(BookName::new("spec").unwrap())
+    );
+    let ledger = Ledger::build(vec![unruled], &admit);
+    assert!(ledger.problems().is_empty(), "{:?}", ledger.problems());
+    assert_eq!(ledger.exemption_records(), 1);
 }

@@ -26,12 +26,6 @@ cover = { strength = "warn", include = ["tests/**/*.py"] }
 # your tests). JavaScript or TypeScript: preset = "js-test", and no cover
 # (its tests are not listed).
 
-# [book.decide]: who may exempt from a link of this book (`checks`,
-# `cases`); keep it in verification. It limits exemptions only: anyone
-# may approve.
-[book.decide]
-exempt = ["maintainers"]
-
 [[book]]
 name = "requirement"
 dir = "books/requirement"
@@ -52,14 +46,3 @@ name = "spec"
 target = "artifact"
 preset = "file"
 count = "optional"
-
-# [decide]: for the records of no book (a move, say). Needed once any
-# book has a rule, as verification does.
-[decide]
-exempt = ["maintainers"]
-
-[[group]]
-name = "maintainers"
-# The names of the people who decide, as each gives it (`--actor`,
-# WHYSHELF_ACTOR or Git's user name); nothing proves who wrote a name.
-members = ["ana"]

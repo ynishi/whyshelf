@@ -1,26 +1,21 @@
-//! Declarations that a document or an artifact is not expected to be reached by one
-//! covering link: [`Exempt`], the record.
+//! The record of an exemption, [`Exempt`]: written by a release before 0.6.0; read
+//! and kept whole as a record, of no effect on any cover.
 //!
-//! A link declared with `cover` expects every document of its target book that no
-//! decision went against ([`NotStanding`]) to be reached by it ([`LinkKind::cover`]),
-//! and a link to artifacts with `cover` expects every name of its space its selection
-//! takes ([`ArtifactLinkKind::cover`]). A person may say, for one document or one
-//! name and one such link, that it is meant to stay unreached, and why (a finding
-//! kept on purpose that grounds no requirement). The rule stays declared for the
-//! whole book; the exception is a record of its own, by an actor, at a time, for a
-//! reason, read on every assessment like every other record ([`Ledger::exemptions`]),
-//! and withdrawn by a [`Revocation`](super::Revocation), as a decision is. Its
-//! canonical form is the ledger's, beside the other records': the subject is a text
-//! (the identity of a document) or a map of the space and the name (an artifact).
+//! A release before 0.6.0 let a person say, for one document or one name and one
+//! covering link ([`LinkKind::cover`], [`ArtifactLinkKind::cover`]), that it was meant
+//! to stay unreached, and why. No command writes one now, and nothing assesses a
+//! cover with one ([`coverage::assess`](super::super::coverage::assess)). A record of
+//! the kind is read as every record is: its canonical form and its hash are checked,
+//! it is written back byte for byte, two of one identity conflict, it is admitted by
+//! who may decide with the kind exempt and the book of its link, and it is withdrawn
+//! by a [`Revocation`](super::Revocation), as a decision is. The ledger keeps the
+//! identities of those that stand, and counts them
+//! ([`Ledger::exemption_records`](super::Ledger::exemption_records)). Its canonical
+//! form is the ledger's, beside the other records': the subject is a text (the
+//! identity of a document) or a map of the space and the name (an artifact).
 //!
-//! What an exemption may be made of, and how one reads now, is the module
-//! [`exemption`](super::super::exemption): it reads both the ledger and the
-//! documents, so it is above both, and the ledger knows nothing of it.
-//!
-//! [`NotStanding`]: super::NotStanding
 //! [`LinkKind::cover`]: super::super::schema::LinkKind::cover
 //! [`ArtifactLinkKind::cover`]: super::super::schema::ArtifactLinkKind::cover
-//! [`Ledger::exemptions`]: super::Ledger::exemptions
 
 use crate::domain::actor::{Actor, Attribution};
 use crate::domain::id::DocId;
@@ -31,7 +26,7 @@ use super::super::schema::{BookName, EntryName};
 use super::{JudgedAt, JudgementId};
 
 /// What an exemption is about: a document, or an artifact (a name in a space).
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ExemptSubject {
     /// A document, by its identity.
     Doc(DocId),
@@ -41,7 +36,7 @@ pub enum ExemptSubject {
 
 /// What an exemption is of: one subject (a document or an artifact), and the
 /// covering link, by its book and its name, that is not expected to reach it.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExemptOf {
     subject: ExemptSubject,
     book: BookName,
@@ -49,9 +44,7 @@ pub struct ExemptOf {
 }
 
 impl ExemptOf {
-    /// The document `doc`, from the link `link` of the book `book`. Whether the link
-    /// covers the document's book is
-    /// [`frame_exempt`](super::super::exemption::frame_exempt)'s to say.
+    /// The document `doc`, from the link `link` of the book `book`.
     pub fn new(doc: DocId, book: BookName, link: EntryName) -> Self {
         Self {
             subject: ExemptSubject::Doc(doc),
@@ -60,10 +53,7 @@ impl ExemptOf {
         }
     }
 
-    /// The artifact `artifact`, from the link `link` of the book `book`. Whether the
-    /// link covers the names of the artifact's space is
-    /// [`frame_exempt_artifact`](super::super::exemption::frame_exempt_artifact)'s to
-    /// say.
+    /// The artifact `artifact`, from the link `link` of the book `book`.
     pub fn of_artifact(artifact: ArtifactKey, book: BookName, link: EntryName) -> Self {
         Self {
             subject: ExemptSubject::Artifact(artifact),
@@ -104,8 +94,8 @@ impl ExemptOf {
     }
 }
 
-/// A person's declaration that a document is not expected to be reached by one
-/// covering link.
+/// A person's declaration, written by a release before 0.6.0, that a document or an
+/// artifact was not expected to be reached by one covering link. It has no effect now.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Exempt {
     pub(super) id: JudgementId,
@@ -116,9 +106,8 @@ pub struct Exempt {
 }
 
 impl Exempt {
-    /// An exemption ([`frame_exempt`](super::super::exemption::frame_exempt) framed
-    /// what it is of). The reason is required: an exemption is a claim a reader must
-    /// be able to check.
+    /// An exemption. The reason is required: an exemption is a claim a reader must be
+    /// able to check.
     pub fn new(
         id: JudgementId,
         of: ExemptOf,

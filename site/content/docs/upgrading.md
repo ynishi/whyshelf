@@ -23,7 +23,7 @@ The space `rust-test` names a Rust test function by its file and its path. The t
 
 ### Doc tests join the covers of `test` links
 
-A *cover* of a link expects the link to reach every test of the files it selects. A cover of a link with the preset `test` now lists the doc tests of its files. A doc test that no document names is a gap, which fails `whyshelf check` where the strength of the cover is an error (the default). An exemption of a *part*, a file that whyshelf cannot list whole, stops standing once whyshelf finds a doc test in it. Name each doc test, or name the file whole where it is a part.
+A *cover* of a link expects the link to reach every test of the files it selects. A cover of a link with the preset `test` now lists the doc tests of its files. A doc test that no document names is a gap, which fails `whyshelf check` where the strength of the cover is an error (the default). Name each doc test, or name the file whole where it is a *part*, a file that whyshelf cannot list whole.
 
 ## Upgrade in this order
 

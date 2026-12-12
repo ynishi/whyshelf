@@ -16,7 +16,7 @@
 //! ```
 //!
 //! What a run promises, which `new`, `init` and every use case that writes records to
-//! the ledger (judge, approve, exempt, moved, same meaning, withdraw) take over:
+//! the ledger (judge, approve, moved, same meaning, withdraw) take over:
 //!
 //! - Each file is written whole, or removed (the adapters' promise: a write that
 //!   fails after its file was made removes it). That is a promise about the

@@ -133,7 +133,7 @@ fn a_link_that_no_approval_decides_is_decided_by_a_word_and_the_files_are_rewrit
             SPEC_LANDED,
         ],
     );
-    assert_eq!(answer["version"], 1);
+    assert_eq!(answer["version"], 2);
     assert_eq!(answer["dry_run"], false);
     assert_eq!(answer["moved"]["doc"]["id"], BRANCH);
     assert_eq!(answer["moved"]["from_key"], "finding:F-1");

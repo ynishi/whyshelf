@@ -3,12 +3,10 @@
 //! selection takes is expected to be reached by a document.
 //!
 //! With `error` strength `check` fails while one file is reached by no document and
-//! names it, and passes once a document links it, or once it is exempted with
-//! `judge exempt --artifact`; with `warn` the same gap is listed and `check` exits 0;
-//! outside a Git repository the names cannot be listed, and an `error` cover fails
-//! rather than pass on a listing it could not make. After `judge moved` of an
-//! exempted file the exemption is told no longer needed (`not_listed`). `cover` tells
-//! the same per link and fails nothing.
+//! names it, with what settles the gap, and passes once a document links it; with
+//! `warn` the same gap is listed and `check` exits 0; outside a Git repository the
+//! names cannot be listed, and an `error` cover fails rather than pass on a listing
+//! it could not make. `cover` tells the same per link and fails nothing.
 
 mod common;
 
@@ -98,8 +96,6 @@ fn ok(output: &Output) -> serde_json::Value {
     json(output)
 }
 
-const KEPT: &str = "kept on purpose: it is read by nobody yet";
-
 #[test]
 fn an_error_cover_fails_check_while_a_file_is_reached_by_no_document_and_passes_once_one_links_it()
 {
@@ -108,20 +104,13 @@ fn an_error_cover_fails_check_while_a_file_is_reached_by_no_document_and_passes_
     assert_eq!(check.status.code(), Some(1), "{}", stderr(&check));
     let answer = json(&check);
     assert_eq!(answer["clean"], false);
-    let exempt = format!(
-        "whyshelf --root={} judge exempt --artifact src/b.rs --from note.files --reason '<why it stays unreached>'",
-        project.0.display()
-    );
+    // The gap says what settles it, and offers no command.
     assert_eq!(
         answer["artifact_uncovered"],
         serde_json::json!([{
             "book": "note", "link": "files", "name": "src/b.rs", "space": "file", "severity": "error",
             "of": "name", "whole": null, "part_kinds": null,
-            "next": [exempt],
-            "steps": [{
-                "command": exempt,
-                "effect": { "scope": "one_artifact", "writes": "exemption", "expiry": "untouched" },
-            }],
+            "detail": "no document reaches src/b.rs through `note.files`: name it under `files` from a document of `note` that counts, or leave it out of the selection of the cover",
         }])
     );
     // The file outside the selection is no gap, and the listing is the whole.
@@ -153,84 +142,6 @@ fn an_error_cover_fails_check_while_a_file_is_reached_by_no_document_and_passes_
 }
 
 #[test]
-fn a_file_exempt_from_an_error_cover_passes_check_and_is_listed_apart() {
-    let project = project("artifact-cover-exempt", None, &["src/a.rs"], true);
-    assert_eq!(project.run(&["check"]).status.code(), Some(1));
-
-    let done = ok(&project.run(&[
-        "judge",
-        "exempt",
-        "--artifact",
-        "src/b.rs",
-        "--from",
-        "note.files",
-        "--reason",
-        KEPT,
-    ]));
-    let one = &done["exempt"][0];
-    assert_eq!(one["doc"], serde_json::Value::Null);
-    assert_eq!(
-        (one["artifact"].clone(), one["space"].clone()),
-        ("src/b.rs".into(), "file".into())
-    );
-    assert_eq!(one["record"]["kind"], "exempt");
-    assert_eq!(
-        one["record"]["subject"],
-        serde_json::json!({"space": "file", "name": "src/b.rs"})
-    );
-    let id = one["record"]["id"].as_str().unwrap().to_owned();
-
-    let check = project.run(&["check"]);
-    let answer = ok(&check);
-    assert_eq!(answer["clean"], true);
-    assert_eq!(answer["artifact_uncovered"], serde_json::json!([]));
-    let listed = &answer["artifact_exempt"][0];
-    assert_eq!(listed["name"], "src/b.rs");
-    assert_eq!(listed["space"], "file");
-    assert_eq!(
-        (listed["book"].clone(), listed["link"].clone()),
-        ("note".into(), "files".into())
-    );
-    assert_eq!(listed["severity"], "error");
-    assert_eq!(listed["exemption"], id.as_str());
-    assert_eq!(listed["actor"], "tester");
-    assert_eq!(listed["reason"], KEPT);
-    assert_eq!(answer["artifact_cover"][0]["exempt"], 1);
-    assert_eq!(
-        stderr(&check),
-        "",
-        "an exemption that is needed warns of nothing"
-    );
-
-    // A second exemption of it is refused, and a document linking it makes the
-    // first one no longer needed.
-    let again = project.run(&[
-        "judge",
-        "exempt",
-        "--artifact",
-        "src/b.rs",
-        "--from",
-        "note.files",
-        "--reason",
-        KEPT,
-    ]);
-    assert_eq!(again.status.code(), Some(2), "{}", stderr(&again));
-    relink(&project, &["src/a.rs", "src/b.rs"]);
-    let check = project.run(&["check"]);
-    let answer = ok(&check);
-    assert_eq!(answer["artifact_exemption_unneeded"][0]["why"], "reached");
-    assert_eq!(
-        answer["artifact_exemption_unneeded"][0]["exemption"],
-        id.as_str()
-    );
-    assert!(
-        stderr(&check).contains(&format!("withdraw it with `judge withdraw {id}`")),
-        "{}",
-        stderr(&check)
-    );
-}
-
-#[test]
 fn a_warn_cover_lists_the_same_gap_and_check_exits_0() {
     let project = project("artifact-cover-warn", Some("warn"), &["src/a.rs"], true);
     let check = project.run(&["check"]);
@@ -258,19 +169,6 @@ fn a_cover_whose_names_cannot_be_listed_fails_instead_of_passing_unseen() {
     assert_eq!(link["selected"], serde_json::Value::Null);
     assert_eq!(answer["artifact_uncovered"], serde_json::json!([]));
 
-    // An exemption cannot be told either, and is refused.
-    let exempt = project.run(&[
-        "judge",
-        "exempt",
-        "--artifact",
-        "src/b.rs",
-        "--from",
-        "note.files",
-        "--reason",
-        KEPT,
-    ]);
-    assert_eq!(exempt.status.code(), Some(1), "{}", stderr(&exempt));
-
     // A `warn` cover of the same project says so and exits 0.
     let project = self::project("artifact-cover-nogit-warn", Some("warn"), &[], false);
     let check = project.run(&["check"]);
@@ -293,58 +191,8 @@ fn a_selection_that_takes_no_file_fails_an_error_cover() {
 }
 
 #[test]
-fn after_a_moved_declaration_the_exemption_of_the_old_name_is_not_listed() {
-    // Approved while it linked both files, so that a pin stands at `src/b.rs`.
-    let project = project(
-        "artifact-cover-moved",
-        None,
-        &["src/a.rs", "src/b.rs"],
-        true,
-    );
-    ok(&project.run(&["judge", "approve", "N-1"]));
-    relink(&project, &["src/a.rs"]);
-    ok(&project.run(&[
-        "judge",
-        "exempt",
-        "--artifact",
-        "src/b.rs",
-        "--from",
-        "note.files",
-        "--reason",
-        KEPT,
-    ]));
-    assert_eq!(project.run(&["check"]).status.code(), Some(0));
-
-    fs::rename(project.0.join("src/b.rs"), project.0.join("src/c.rs")).unwrap();
-    ok(&project.run(&[
-        "judge", "moved", "src/b.rs", "src/c.rs", "--reason", "renamed",
-    ]));
-    let check = project.run(&["check"]);
-    let answer = json(&check);
-    // The exemption does not move: the old name is no longer in the listing.
-    let unneeded = &answer["artifact_exemption_unneeded"][0];
-    assert_eq!(unneeded["name"], "src/b.rs");
-    assert_eq!(unneeded["why"], "not_listed");
-    assert_eq!(answer["artifact_exempt"], serde_json::json!([]));
-    assert!(stderr(&check).contains("not needed"), "{}", stderr(&check));
-    // The new name is a file nobody reaches.
-    assert_eq!(answer["artifact_uncovered"][0]["name"], "src/c.rs");
-    assert_eq!(check.status.code(), Some(1));
-}
-
-#[test]
 fn cover_tells_each_name_per_link_and_fails_nothing() {
     let project = project("artifact-cover-command", None, &["src/a.rs"], true);
-    ok(&project.run(&[
-        "judge",
-        "exempt",
-        "--artifact",
-        "src/b.rs",
-        "--from",
-        "note.files",
-        "--reason",
-        KEPT,
-    ]));
     relink(&project, &["src/a.rs", "src/gone.rs"]);
     let answer = ok(&project.run(&["cover"]));
     let link = &answer["links"][0];
@@ -356,13 +204,14 @@ fn cover_tells_each_name_per_link_and_fails_nothing() {
     assert_eq!(
         link["names"],
         serde_json::json!([
-            {"name": "src/a.rs", "stands": "reached", "exemption": null},
-            {"name": "src/b.rs", "stands": "exempt", "exemption": answer["exempt"][0]["exemption"]},
+            {"name": "src/a.rs", "stands": "reached"},
+            {"name": "src/b.rs", "stands": "gap"},
         ])
     );
-    assert_eq!(answer["uncovered"], serde_json::json!([]));
+    assert_eq!(answer["uncovered"][0]["name"], "src/b.rs");
 
     // A gap is told, not failed: `check` is the gate.
+    relink(&project, &["src/a.rs", "src/b.rs", "src/gone.rs"]);
     fs::write(project.0.join("src/c.rs"), "one\n").unwrap();
     let covered = project.run(&["cover", "--link", "note.files"]);
     let answer = ok(&covered);
@@ -380,25 +229,6 @@ fn cover_tells_each_name_per_link_and_fails_nothing() {
             stderr(&refused)
         );
     }
-}
-
-#[test]
-fn an_artifact_and_a_document_are_not_exempted_together() {
-    let project = project("artifact-cover-both", None, &["src/a.rs"], true);
-    let both = project.run(&[
-        "judge",
-        "exempt",
-        "N-1",
-        "--artifact",
-        "src/b.rs",
-        "--from",
-        "note.files",
-        "--reason",
-        KEPT,
-    ]);
-    assert_eq!(both.status.code(), Some(2), "{}", stderr(&both));
-    let neither = project.run(&["judge", "exempt", "--from", "note.files", "--reason", KEPT]);
-    assert_eq!(neither.status.code(), Some(2), "{}", stderr(&neither));
 }
 
 #[test]

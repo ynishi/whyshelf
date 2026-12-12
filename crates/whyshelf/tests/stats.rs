@@ -107,7 +107,7 @@ fn stats_answers_from_the_ledger_and_the_same_twice() {
     let first = project.run(&["stats"]);
     assert_eq!(first.status.code(), Some(0));
     let answer = json(&first);
-    assert_eq!(answer["version"], 1);
+    assert_eq!(answer["version"], 2);
     assert_eq!(answer["since"], serde_json::Value::Null);
     let doc = &answer["approvals"]["docs"][0];
     assert_eq!(doc["doc"]["key"], "note:N-1");
@@ -147,7 +147,7 @@ fn stats_creates_and_changes_no_file() {
     // Before any approval: no ledger directory exists, and none may be made.
     let before = project.files();
     for args in READS {
-        assert_eq!(json(&project.run(args))["version"], 1, "{args:?}");
+        assert_eq!(json(&project.run(args))["version"], 2, "{args:?}");
     }
     assert_eq!(project.files(), before, "before an approval");
     assert!(!project.0.join(".whyshelf/ledger").exists());

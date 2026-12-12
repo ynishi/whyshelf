@@ -1,5 +1,5 @@
 //! The commands an answer gives, as they are typed: those that can settle an origin
-//! of `stale` or a notice of `check` and `cover`, each with what it does ([`steps`]),
+//! of `stale` or a notice of `check`, each with what it does ([`steps`]),
 //! those to run after `init` ([`after_init`]), those to look further into a finding of
 //! `doctor` ([`after_doctor`]) and the one that shows all of them
 //! ([`after_doctor_cut`]), those of the guide ([`guide_command`]), and those of `gate`
@@ -33,7 +33,6 @@ use whyshelf_core::app::shelf::Names;
 use whyshelf_core::domain::id::DocId;
 use whyshelf_core::domain::shelf::doc::DocKey;
 use whyshelf_core::domain::shelf::doctor::Finding;
-use whyshelf_core::domain::shelf::ledger::ExemptSubject;
 use whyshelf_core::domain::shelf::settle::{Approval, SameSubject, Settlement};
 use whyshelf_infra::shelf::init::Template;
 
@@ -42,7 +41,6 @@ use super::topic::{GuideCommand, GuideTopic};
 use super::words::{expiry_word, scope_word, writes_word};
 use super::{NextRoot, shell_word};
 use crate::args::found;
-use crate::books::args::{BOOK_LINK_MARK, book_link_placeholder};
 
 /// What a person writes in place of the reason that an edit keeps the meaning.
 const WHY_SAME: &str = "<why the meaning is kept>";
@@ -54,13 +52,6 @@ const WHY_SAME_THING: &str = "<why it is the same thing>";
 const WHY_HOLDS: &str = "<why it holds>";
 /// What a person writes in place of the reason several approvals hold.
 const WHY_THEY_HOLD: &str = "<why they hold>";
-/// What a person writes in place of the reason a document stays unreached.
-const WHY_EXEMPT: &str = "<why it stays unreached>";
-/// What a person writes in place of the reason records are withdrawn.
-const WHY_WITHDRAW: &str = "<why it is withdrawn>";
-/// What a person writes in place of the reason every exemption that needs no decision
-/// is withdrawn.
-const WHY_WITHDRAW_SURPLUS: &str = "<why they are withdrawn>";
 /// What a person writes in place of the time an approval lapses.
 const UNTIL: &str = "<time>";
 /// What a person writes in place of a name that has not approved the document.
@@ -122,58 +113,8 @@ pub(super) fn program() -> String {
 const SAME: [&str; 2] = ["judge", "same"];
 /// The path of `judge approve`.
 const APPROVE: [&str; 2] = ["judge", "approve"];
-/// The path of `judge exempt`.
-const EXEMPT: [&str; 2] = ["judge", "exempt"];
 /// The path of `judge moved`.
 const MOVED: [&str; 2] = ["judge", "moved"];
-/// The path of `judge withdraw`.
-const WITHDRAW: [&str; 2] = ["judge", "withdraw"];
-
-/// `judge exempt` of the document `doc` (a word of a command), from the covering link
-/// `from` (`book.link`, a word of a command). The guide writes it too.
-fn exempt_command(program: &str, doc: &str, from: &str) -> String {
-    format!(
-        "{program} {} {doc} {} {from} {} {}",
-        word(&EXEMPT, None),
-        word(&EXEMPT, Some("from")),
-        word(&EXEMPT, Some("reason")),
-        shell_word(WHY_EXEMPT)
-    )
-}
-
-/// `judge exempt --artifact` of the artifact named `name` (a word of a command), from
-/// the covering link `from` (`book.link`, a word of a command).
-fn exempt_artifact_command(program: &str, name: &str, from: &str) -> String {
-    format!(
-        "{program} {} {} {name} {} {from} {} {}",
-        word(&EXEMPT, None),
-        word(&EXEMPT, Some("artifacts")),
-        word(&EXEMPT, Some("from")),
-        word(&EXEMPT, Some("reason")),
-        shell_word(WHY_EXEMPT)
-    )
-}
-
-/// `judge withdraw` of the records `ids` (words of a command, joined).
-fn withdraw_command(program: &str, ids: &str) -> String {
-    format!(
-        "{program} {} {ids} {} {}",
-        word(&WITHDRAW, None),
-        word(&WITHDRAW, Some("reason")),
-        shell_word(WHY_WITHDRAW)
-    )
-}
-
-/// `judge withdraw --surplus`.
-fn withdraw_surplus_command(program: &str) -> String {
-    format!(
-        "{program} {} {} {} {}",
-        word(&WITHDRAW, None),
-        word(&WITHDRAW, Some("surplus")),
-        word(&WITHDRAW, Some("reason")),
-        shell_word(WHY_WITHDRAW_SURPLUS)
-    )
-}
 
 /// `diff` of the document `doc` (a word of a command).
 fn diff_command(program: &str, doc: &str) -> String {
@@ -409,21 +350,6 @@ fn command(settlement: &Settlement, names: &Names, program: &str) -> String {
         }
         Settlement::Approve(Approval::Until(id)) => approve_until_command(program, &doc(id)),
         Settlement::ApproveStale => approve_stale_command(program),
-        Settlement::Withdraw(targets) => {
-            let ids: Vec<String> = targets.ids().map(|id| id.to_string()).collect();
-            withdraw_command(program, &ids.join(" "))
-        }
-        Settlement::WithdrawSurplus => withdraw_surplus_command(program),
-        Settlement::Exempt(target) => {
-            let of = target.of();
-            let from = shell_word(&format!("{}{BOOK_LINK_MARK}{}", of.book(), of.link()));
-            match of.subject() {
-                ExemptSubject::Doc(id) => exempt_command(program, &doc(id), &from),
-                ExemptSubject::Artifact(artifact) => {
-                    exempt_artifact_command(program, &shell_word(artifact.name().as_str()), &from)
-                }
-            }
-        }
     }
 }
 
@@ -489,9 +415,6 @@ pub(super) fn guide_command(command: &GuideCommand, program: &str) -> String {
             word(&["new"], None),
             word(&["new"], Some("from"))
         ),
-        GuideCommand::Exempt => {
-            exempt_command(program, &doc, &shell_word(&book_link_placeholder()))
-        }
         GuideCommand::Approve => approve_command(program, &doc),
         GuideCommand::ApprovePending => {
             approve_pending_command(program, &doc, &shell_word(WHY_THEY_HOLD))
@@ -624,13 +547,10 @@ mod tests {
         ApproveChosenRequest, ChangeAsk, Choose, FilesAfter, GitAfter, Judgement,
     };
     use whyshelf_core::domain::id::EntityId;
-    use whyshelf_core::domain::nonempty::NonEmptySet;
     use whyshelf_core::domain::shelf::artifact::{ArtifactKey, ArtifactName, Space};
     use whyshelf_core::domain::shelf::change_gate::NamedFrom;
-    use whyshelf_core::domain::shelf::ledger::{ExemptOf, JudgementId};
     use whyshelf_core::domain::shelf::lookup::Reference;
-    use whyshelf_core::domain::shelf::schema::{BookName, EntryName, KeyPattern};
-    use whyshelf_core::domain::shelf::settle::{ExemptTarget, WithdrawTargets};
+    use whyshelf_core::domain::shelf::schema::{BookName, KeyPattern};
     use whyshelf_infra::shelf::system::parse_time;
 
     #[cfg(unix)]
@@ -706,31 +626,7 @@ mod tests {
             Settlement::Approve(Approval::AsAnother(docid(1))),
             Settlement::Approve(Approval::Until(docid(1))),
             Settlement::ApproveStale,
-            Settlement::Withdraw(WithdrawTargets::new(NonEmptySet::new(
-                judgement(0xa1),
-                [judgement(0xa2)],
-            ))),
-            Settlement::WithdrawSurplus,
-            Settlement::Exempt(ExemptTarget::new(ExemptOf::new(
-                docid(1),
-                BookName::new("spec").unwrap(),
-                EntryName::new("grounds").unwrap(),
-            ))),
-            Settlement::Exempt(ExemptTarget::new(ExemptOf::of_artifact(
-                file("tests/a.rs"),
-                BookName::new("spec").unwrap(),
-                EntryName::new("tests").unwrap(),
-            ))),
         ]
-    }
-
-    /// The identity of a record.
-    fn judgement(n: u8) -> JudgementId {
-        JudgementId::new(
-            format!("01900000-0000-7000-8000-0000000000{n:02x}")
-                .parse::<EntityId>()
-                .unwrap(),
-        )
     }
 
     fn names() -> Names {
@@ -795,17 +691,6 @@ mod tests {
                 ),
                 format!("whyshelf judge approve {id} --until '<time>' --reason '<why it holds>'"),
                 "whyshelf judge approve --stale --reason '<why they hold>'".to_owned(),
-                format!(
-                    "whyshelf judge withdraw {} {} --reason '<why it is withdrawn>'",
-                    judgement(0xa1),
-                    judgement(0xa2)
-                ),
-                "whyshelf judge withdraw --surplus --reason '<why they are withdrawn>'".to_owned(),
-                format!(
-                    "whyshelf judge exempt {id} --from spec.grounds --reason '<why it stays unreached>'"
-                ),
-                "whyshelf judge exempt --artifact tests/a.rs --from spec.tests --reason '<why it stays unreached>'"
-                    .to_owned(),
             ]
         );
     }
@@ -829,10 +714,6 @@ mod tests {
                 ("one_doc", "approvals", "dropped"),
                 ("one_doc", "approvals", "given"),
                 ("every_stale", "approvals", "dropped"),
-                ("named_records", "withdrawal", "untouched"),
-                ("every_surplus_exemption", "withdrawal", "untouched"),
-                ("one_doc", "exemption", "untouched"),
-                ("one_artifact", "exemption", "untouched"),
             ]
         );
         assert!(steps(&every_settlement(), &names(), NextRoot::NotText).is_empty());
@@ -1023,11 +904,7 @@ mod tests {
                         Some("moves")
                     ) | (
                         BooksCommand::Judge(JudgeCommand::Judge(
-                            Verb::Same(..)
-                                | Verb::Moved { .. }
-                                | Verb::Approve(..)
-                                | Verb::Withdraw(..)
-                                | Verb::Exempt { .. }
+                            Verb::Same(..) | Verb::Moved { .. } | Verb::Approve(..)
                         )),
                         Some("judge")
                     )

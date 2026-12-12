@@ -1,39 +1,34 @@
 //! The answer of `cover` ([`CoverOut`]): what the covering links to artifacts expect
 //! and how each stands, and the parts of it `check` tells beside its own
-//! ([`ArtifactListsOut`], [`CoverLinkOut`]).
+//! ([`artifact_uncovered`], [`CoverLinkOut`]), with the sentence of a gap of either
+//! kind ([`uncovered_detail`]).
 //!
 //! A covering link to artifacts expects the names its selection takes. For each, the
 //! answer says whether the listing of those names is the whole (`completeness`), and,
-//! when it is, which of the names a document reaches, which an exemption keeps out of
-//! the gaps and which are gaps. It says it in words and in numbers; whether it fails
-//! is `check`'s to say.
+//! when it is, which of the names a document reaches and which are gaps. It says it in
+//! words and in numbers; whether it fails is `check`'s to say.
 
 use schemars::JsonSchema;
 use serde::Serialize;
-use whyshelf_core::app::shelf::{
-    ArtifactCoverLists, CoverReport, RepeatedArtifact, UncoveredArtifact, UncoveredOf,
-    UnneededArtifact,
-};
+use whyshelf_core::app::shelf::{ArtifactCoverLists, CoverReport, UncoveredArtifact, UncoveredOf};
 use whyshelf_core::domain::shelf::artifact::{
     ArtifactKey, ArtifactName, Completeness, ListingPart, PartRead, Unseen,
 };
 use whyshelf_core::domain::shelf::coverage::{
     Assessed, LinkCover, LinkProblem, NameCover, PartCover,
 };
-use whyshelf_core::domain::shelf::schema::{CoverSeverity, PartSeverity};
+use whyshelf_core::domain::shelf::schema::{BookName, CoverSeverity, EntryName, PartSeverity};
 
-use super::cause::{SeverityOut, unneeded_word};
+use super::cause::SeverityOut;
 use super::map::SelectionOut;
-use super::next::next_and_steps;
-use super::step::StepOut;
-use super::words::{plural, ran_by, schema_problem};
-use super::{HealthOut, Namer, NextRoot};
+use super::words::{plural, schema_problem};
+use super::{HealthOut, Namer};
 
 /// A name of an artifact a covering link expects to reach and nobody does.
 ///
-/// One flat shape for a name and a part, as the answers of version 1 have it: for a
-/// `name`, `whole` and `part_kinds` are null. Made by one function from what the
-/// artifact is of its listing, so that which keys a name leaves null is said once.
+/// One flat shape for a name and a part, as the answers have it: for a `name`, `whole`
+/// and `part_kinds` are null. Made by one function from what the artifact is of its
+/// listing, so that which keys a name leaves null is said once.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct UncoveredArtifactOut {
     /// The book that declares the link.
@@ -58,110 +53,11 @@ pub struct UncoveredArtifactOut {
     /// For a `part`, what keeps it from being listed whole, in the words of `kinds`
     /// of the part in the answer of `cover`; null for a `name`.
     pub part_kinds: Option<Vec<&'static str>>,
-    /// The commands that can settle it, as they are typed: exempt the name or the part
-    /// from the link, of either strength. Each is for a person to run (whyshelf runs
-    /// none) and to complete: the reason is a word in `<...>`. Each carries the
-    /// `--root` the run had; empty when that root is no UTF-8 text. They are the
-    /// commands of `steps`, in the same order.
-    pub next: Vec<String>,
-    /// The same commands, each with what carrying it out does (`effect`); empty
-    /// whenever `next` is.
-    pub steps: Vec<StepOut>,
-}
-
-/// An exemption of an artifact that stands and takes the place of a gap.
-#[derive(Debug, Serialize, JsonSchema)]
-pub struct ExemptArtifactOut {
-    /// The name.
-    pub name: String,
-    /// The space of the name.
-    pub space: String,
-    /// The book that declares the link.
-    pub book: String,
-    /// The link whose cover the artifact is exempt from.
-    pub link: String,
-    /// How strongly the link expects to reach the artifact, `warn` or `error`: for a
-    /// name, the strength of its cover; for a part, the strength its cover gives a
-    /// part (`warn` when its `parts` say `strength = "warn"`).
-    pub severity: SeverityOut,
-    /// The exemption's record id (`judge withdraw` takes it).
-    pub exemption: String,
-    /// Who declared it.
-    pub actor: String,
-    /// Who ran the command, when not the actor; null when the actor ran it.
-    pub ran_by: Option<String>,
-    /// When (unix milliseconds).
-    pub at: i64,
-    /// Why.
-    pub reason: String,
-}
-
-/// An exemption of an artifact that stands and is no longer needed.
-#[derive(Debug, Serialize, JsonSchema)]
-pub struct UnneededArtifactOut {
-    /// The name.
-    pub name: String,
-    /// The space of the name.
-    pub space: String,
-    /// The book that declares the link.
-    pub book: String,
-    /// The link the exemption names.
-    pub link: String,
-    /// The exemption's record id (`judge withdraw` takes it).
-    pub exemption: String,
-    /// Who declared it.
-    pub actor: String,
-    /// Who ran the command, when not the actor; null when the actor ran it.
-    pub ran_by: Option<String>,
-    /// When (unix milliseconds).
-    pub at: i64,
-    /// Why it was declared.
-    pub reason: String,
-    /// Why it is not needed now: `reached` (a document reaches the name through the
-    /// link now), `not_declared` (no such link to artifacts is declared now),
-    /// `no_cover` (the link is declared with no cover), `other_space` (the link
-    /// covers the names of another space), `not_listed` (the selection of the link
-    /// does not list the name now, or holds the part no longer; for a name that was
-    /// moved, `judge moved` leaves the exemption of the old name here) or
-    /// `names_found` (names are found in the part now: an exemption of a part stands
-    /// only while none is, so the part is a gap again until a document names it under
-    /// the link of parts).
-    pub why: &'static str,
-    /// A sentence for a person.
+    /// A sentence for a person: what the gap is, and what settles it (a document that
+    /// names it, or a selection that leaves it out); for a `part` of an `error` cover,
+    /// also that lowering the parts of the cover to `warn` lets `check` pass and
+    /// leaves it listed. No command settles a gap.
     pub detail: String,
-    /// The commands that can settle it, as they are typed: withdraw it by its id, and,
-    /// when it needs no decision to withdraw, every exemption that needs none
-    /// (`--surplus`). Each carries the `--root` the run had; empty when that root is no
-    /// UTF-8 text. They are the commands of `steps`, in the same order.
-    pub next: Vec<String>,
-    /// The same commands, each with what carrying it out does (`effect`); empty
-    /// whenever `next` is.
-    pub steps: Vec<StepOut>,
-}
-
-/// Two or more exemptions that stand of one artifact from one link.
-#[derive(Debug, Serialize, JsonSchema)]
-pub struct RepeatedArtifactOut {
-    /// The name.
-    pub name: String,
-    /// The space of the name.
-    pub space: String,
-    /// The book that declares the link.
-    pub book: String,
-    /// The link the exemptions name.
-    pub link: String,
-    /// The exemptions' record ids, in the order of identity: withdraw all but one.
-    pub exemptions: Vec<String>,
-    /// A sentence for a person.
-    pub detail: String,
-    /// The commands that can settle it, as they are typed: withdraw all but the one
-    /// that stays, or every exemption that needs no decision to withdraw
-    /// (`--surplus`). Each carries the `--root` the run had; empty when that root is no
-    /// UTF-8 text. They are the commands of `steps`, in the same order.
-    pub next: Vec<String>,
-    /// The same commands, each with what carrying it out does (`effect`); empty
-    /// whenever `next` is.
-    pub steps: Vec<StepOut>,
 }
 
 /// A covering link to artifacts: its selection, and whether the listing of the names
@@ -201,13 +97,12 @@ pub struct CoverLinkOut {
     /// expects nothing, which is a mistake of the declaration more than a fulfilled
     /// one.
     pub selects_nothing: bool,
-    /// How many names and parts the selection takes; null unless `assessed_whole`.
+    /// How many names and parts the selection takes (`reached` and `gaps` together);
+    /// null unless `assessed_whole`.
     pub selected: Option<usize>,
     /// How many of them a document reaches through the link (a part, through
     /// `parts_whole`); null unless `assessed_whole`.
     pub reached: Option<usize>,
-    /// How many are exempt from it; null unless `assessed_whole`.
-    pub exempt: Option<usize>,
     /// How many are gaps of it; null unless `assessed_whole`.
     pub gaps: Option<usize>,
     /// What keeps the link from being assessed as it declares (a part in another
@@ -217,14 +112,6 @@ pub struct CoverLinkOut {
     pub problems: Vec<String>,
     /// A sentence for a person.
     pub detail: String,
-}
-
-/// What `check` and `cover` tell of the gaps and the exemptions of artifacts.
-pub(super) struct ArtifactListsOut {
-    pub(super) uncovered: Vec<UncoveredArtifactOut>,
-    pub(super) exempt: Vec<ExemptArtifactOut>,
-    pub(super) unneeded: Vec<UnneededArtifactOut>,
-    pub(super) repeated: Vec<RepeatedArtifactOut>,
 }
 
 /// The word of how complete a listing is: the one place the words are written.
@@ -246,11 +133,10 @@ pub(super) fn completeness_why(completeness: &Completeness) -> Option<String> {
 }
 
 /// How a name or a part of a covering link stands, in one word, as the answers write
-/// it: `reached`, `exempt` or `gap`.
+/// it: `reached` or `gap`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Stands {
     Reached,
-    Exempt,
     Gap,
 }
 
@@ -258,7 +144,6 @@ impl Stands {
     fn of_name(state: NameCover) -> Self {
         match state {
             NameCover::Reached => Self::Reached,
-            NameCover::Exempt(_) => Self::Exempt,
             NameCover::Gap => Self::Gap,
         }
     }
@@ -266,7 +151,6 @@ impl Stands {
     fn of_part(state: PartCover) -> Self {
         match state {
             PartCover::Reached => Self::Reached,
-            PartCover::Exempt(_) => Self::Exempt,
             PartCover::Gap => Self::Gap,
         }
     }
@@ -274,7 +158,6 @@ impl Stands {
     fn word(self) -> &'static str {
         match self {
             Self::Reached => "reached",
-            Self::Exempt => "exempt",
             Self::Gap => "gap",
         }
     }
@@ -336,11 +219,11 @@ fn cover_detail(link: &LinkCover) -> String {
     let names = names.len();
     match (parts.len(), link.parts_whole()) {
         (0, _) | (_, None) => format!(
-            "{at}: its selection takes {names} name{}, {gaps} reached by no document and not exempt",
+            "{at}: its selection takes {names} name{}, {gaps} reached by no document",
             plural(names)
         ),
         (parts, Some(whole)) => format!(
-            "{at}: its selection takes {names} name{} and {parts} part{} taken whole through `{whole}`, {gaps} reached by no document and not exempt",
+            "{at}: its selection takes {names} name{} and {parts} part{} taken whole through `{whole}`, {gaps} reached by no document",
             plural(names),
             plural(parts)
         ),
@@ -362,93 +245,21 @@ pub(super) fn cover_link(link: &LinkCover) -> CoverLinkOut {
         selects_nothing: link.selects_nothing(),
         selected: whole_of(link).map(|(names, parts)| names.len() + parts.len()),
         reached: counted(link, Stands::Reached),
-        exempt: counted(link, Stands::Exempt),
         gaps: counted(link, Stands::Gap),
         problems: problems_of(link),
         detail: cover_detail(link),
     }
 }
 
-/// The gaps and the exemptions of artifacts as the answers tell them.
-pub(super) fn artifact_lists(
-    lists: &ArtifactCoverLists,
-    namer: &Namer<'_>,
-    root: NextRoot<'_>,
-) -> ArtifactListsOut {
-    ArtifactListsOut {
-        uncovered: lists
-            .uncovered
-            .iter()
-            .map(|u| uncovered_out(u, namer, root))
-            .collect(),
-        exempt: lists
-            .exempt
-            .iter()
-            .map(|e| ExemptArtifactOut {
-                name: e.artifact.name().to_string(),
-                space: e.artifact.space().to_string(),
-                book: e.record.of().book().to_string(),
-                link: e.record.of().link().to_string(),
-                severity: e.severity.into(),
-                exemption: e.record.id().to_string(),
-                actor: e.record.actor().as_str().to_owned(),
-                ran_by: ran_by(e.record.attribution()),
-                at: e.record.at().millis(),
-                reason: e.record.reason().as_str().to_owned(),
-            })
-            .collect(),
-        unneeded: lists
-            .unneeded
-            .iter()
-            .map(|u| {
-                let of = u.record.of();
-                let (next, steps) = next_and_steps(&u.next, namer.0, root);
-                UnneededArtifactOut {
-                    name: u.artifact.name().to_string(),
-                    space: u.artifact.space().to_string(),
-                    book: of.book().to_string(),
-                    link: of.link().to_string(),
-                    exemption: u.record.id().to_string(),
-                    actor: u.record.actor().as_str().to_owned(),
-                    ran_by: ran_by(u.record.attribution()),
-                    at: u.record.at().millis(),
-                    reason: u.record.reason().as_str().to_owned(),
-                    why: unneeded_word(&u.why),
-                    detail: unneeded_detail(namer, u),
-                    next,
-                    steps,
-                }
-            })
-            .collect(),
-        repeated: lists
-            .repeated
-            .iter()
-            .map(|r| {
-                let (next, steps) = next_and_steps(&r.next, namer.0, root);
-                RepeatedArtifactOut {
-                    name: r.artifact.name().to_string(),
-                    space: r.artifact.space().to_string(),
-                    book: r.book.to_string(),
-                    link: r.link.to_string(),
-                    exemptions: r.exemptions.iter().map(ToString::to_string).collect(),
-                    detail: repeated_detail(r),
-                    next,
-                    steps,
-                }
-            })
-            .collect(),
-    }
+/// The gaps of artifacts as the answers tell them, in the order of the lists.
+pub(super) fn artifact_uncovered(lists: &ArtifactCoverLists) -> Vec<UncoveredArtifactOut> {
+    lists.uncovered.iter().map(uncovered_out).collect()
 }
 
 /// An artifact a covering link expects and nobody reaches, as the answers tell it: the
 /// one place its flat shape is made from what it is of its listing (a name leaves
 /// `whole` and `part_kinds` null).
-pub(super) fn uncovered_out(
-    uncovered: &UncoveredArtifact,
-    namer: &Namer<'_>,
-    root: NextRoot<'_>,
-) -> UncoveredArtifactOut {
-    let (next, steps) = next_and_steps(&uncovered.next, namer.0, root);
+pub(super) fn uncovered_out(uncovered: &UncoveredArtifact) -> UncoveredArtifactOut {
     let artifact = uncovered.artifact();
     let (of, whole, part_kinds) = match &uncovered.of {
         UncoveredOf::Name { .. } => ("name", None, None),
@@ -467,8 +278,74 @@ pub(super) fn uncovered_out(
         of,
         whole,
         part_kinds,
-        next,
-        steps,
+        detail: uncovered_detail(&Gap::Artifact(uncovered)),
+    }
+}
+
+/// What a gap is of, as its sentence ([`uncovered_detail`]) tells it.
+pub(super) enum Gap<'a> {
+    /// A document a covering link into its book does not reach.
+    Doc {
+        /// The book that declares the link.
+        book: &'a BookName,
+        /// The link.
+        link: &'a EntryName,
+        /// The document as a sentence names it: its key, else its identity.
+        doc: String,
+    },
+    /// A name or a part a covering link to artifacts expects and nobody reaches.
+    Artifact(&'a UncoveredArtifact),
+}
+
+/// The sentence of a gap: what it is and what settles it, the one place it is written,
+/// for `check` and `cover`. It is made from what the gap is of alone (a document, a
+/// name, or a part with what keeps it from being listed whole) and says only what
+/// settles a gap in any space: a document that links it or names it, a document that
+/// is no longer wanted deprecated or retired, or a selection that leaves it out. A
+/// part of an `error` cover also hears that lowering the parts of the cover to `warn`
+/// lets `check` pass and leaves it listed: that settles nothing, so it is said apart.
+pub(super) fn uncovered_detail(gap: &Gap<'_>) -> String {
+    match gap {
+        Gap::Doc { book, link, doc } => format!(
+            "no document of `{book}` that counts reaches {doc} through `{link}`: link it from one, or deprecate or retire it if it is no longer wanted"
+        ),
+        Gap::Artifact(uncovered) => {
+            let name = uncovered.artifact().name();
+            let (book, link) = (&uncovered.book, &uncovered.link);
+            match &uncovered.of {
+                UncoveredOf::Name { .. } => format!(
+                    "no document reaches {name} through `{book}.{link}`: name it under `{link}` from a document of `{book}` that counts, or leave it out of the selection of the cover"
+                ),
+                UncoveredOf::Part {
+                    part,
+                    whole,
+                    severity,
+                } => {
+                    let held = part_kinds(part.read())
+                        .into_iter()
+                        .map(|kind| match kind {
+                            "unseen_names" => {
+                                format!("{name} may hold names whyshelf does not see")
+                            }
+                            "unnamed_docs" => format!("{name} has docs the listing cannot name"),
+                            _ => format!(
+                                "{name} could not be read, so whyshelf cannot tell what it holds"
+                            ),
+                        })
+                        .collect::<Vec<_>>()
+                        .join(", and ");
+                    let lowered = match severity {
+                        PartSeverity::AsCover(CoverSeverity::Error) => {
+                            ". Lowering the parts of the cover to warn (`parts = { strength = \"warn\" }`) lets check pass and leaves it listed as a gap"
+                        }
+                        PartSeverity::AsCover(CoverSeverity::Warn) | PartSeverity::Lowered => "",
+                    };
+                    format!(
+                        "{held}; name it whole under `{whole}` from a document of `{book}` that counts, or leave it out of the selection{lowered}"
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -510,40 +387,14 @@ fn artifact_label(artifact: &ArtifactKey) -> String {
     format!("`{}` in `{}`", artifact.name(), artifact.space())
 }
 
-/// The sentence of an exemption of an artifact that is not needed.
-fn unneeded_detail(namer: &Namer<'_>, unneeded: &UnneededArtifact) -> String {
-    let of = unneeded.record.of();
-    namer.unneeded_of(
-        &artifact_label(&unneeded.artifact),
-        of.book(),
-        of.link(),
-        unneeded.record.id(),
-        &unneeded.why,
-    )
-}
-
-/// The sentence of two or more exemptions of one artifact from one link.
-fn repeated_detail(repeated: &RepeatedArtifact) -> String {
-    Namer::repeated_of(
-        &artifact_label(&repeated.artifact),
-        &repeated.book,
-        &repeated.link,
-        &repeated.exemptions,
-    )
-}
-
 /// A name of a covering link that a selection takes, with how it stands.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct NameStandOut {
     /// The name.
     pub name: String,
-    /// How it stands: `reached` (a document that counts writes it under the link),
-    /// `exempt` (nobody reaches it, and an exemption keeps it out of the gaps) or
+    /// How it stands: `reached` (a document that counts writes it under the link) or
     /// `gap`.
     pub stands: &'static str,
-    /// For `exempt`, the exemption's record id (`judge withdraw` takes it); null
-    /// otherwise.
-    pub exemption: Option<String>,
 }
 
 /// A part of a listing a covering link takes whole, with how it stands.
@@ -570,12 +421,10 @@ pub struct PartStandOut {
     /// `read` says too.
     pub kinds: Vec<&'static str>,
     /// How it stands: `reached` (a document that counts writes it under the link the
-    /// cover takes parts whole through), `exempt`, or `gap` (nobody reaches it,
-    /// whatever was read of it: one read with no name found in it may still hold one
-    /// the adapter does not see).
+    /// cover takes parts whole through) or `gap` (nobody reaches it, whatever was read
+    /// of it: one read with no name found in it may still hold one the adapter does
+    /// not see).
     pub stands: &'static str,
-    /// For `exempt`, the exemption's record id; null otherwise.
-    pub exemption: Option<String>,
 }
 
 /// A covering link of `cover`: as `check` tells it, with each name it takes.
@@ -607,28 +456,17 @@ pub struct CoverOut {
     pub links: Vec<CoverLinkNamesOut>,
     /// The names a covering link expects and nobody reaches, of either strength.
     pub uncovered: Vec<UncoveredArtifactOut>,
-    /// The exemptions that stand and take the place of a gap, each with who, when and
-    /// why.
-    pub exempt: Vec<ExemptArtifactOut>,
-    /// The exemptions that stand and are no longer needed, each with why.
-    pub exemption_unneeded: Vec<UnneededArtifactOut>,
-    /// The artifacts two or more exemptions that stand exempt from one link.
-    pub exemption_repeated: Vec<RepeatedArtifactOut>,
     /// What is wrong around the documents; null when the declaration cannot be used.
     pub health: Option<HealthOut>,
 }
 
-/// The answer of `cover`. `root` is the `--root` the run had, which each command of a
-/// notice's `next` carries.
-pub fn cover(report: &CoverReport, root: NextRoot<'_>) -> CoverOut {
+/// The answer of `cover`.
+pub fn cover(report: &CoverReport) -> CoverOut {
     match report {
         CoverReport::SchemaInvalid(problems) => CoverOut {
             schema_problems: problems.iter().map(schema_problem).collect(),
             links: Vec::new(),
             uncovered: Vec::new(),
-            exempt: Vec::new(),
-            exemption_unneeded: Vec::new(),
-            exemption_repeated: Vec::new(),
             health: None,
         },
         CoverReport::Covered {
@@ -638,19 +476,12 @@ pub fn cover(report: &CoverReport, root: NextRoot<'_>) -> CoverOut {
             health,
             // Said on stderr only (`store_warnings`); the answer does not carry it.
             notice: _,
-        } => {
-            let namer = Namer(names);
-            let lists = artifact_lists(lists, &namer, root);
-            CoverOut {
-                schema_problems: Vec::new(),
-                links: links.iter().map(link_names).collect(),
-                uncovered: lists.uncovered,
-                exempt: lists.exempt,
-                exemption_unneeded: lists.unneeded,
-                exemption_repeated: lists.repeated,
-                health: Some(namer.health(health)),
-            }
-        }
+        } => CoverOut {
+            schema_problems: Vec::new(),
+            links: links.iter().map(link_names).collect(),
+            uncovered: artifact_uncovered(lists),
+            health: Some(Namer(names).health(health)),
+        },
     }
 }
 
@@ -664,10 +495,6 @@ fn link_names(link: &LinkCover) -> CoverLinkNamesOut {
             .map(|(name, state)| NameStandOut {
                 name: name.to_string(),
                 stands: Stands::of_name(*state).word(),
-                exemption: match state {
-                    NameCover::Exempt(id) => Some(id.to_string()),
-                    NameCover::Reached | NameCover::Gap => None,
-                },
             })
             .collect(),
         parts: parts
@@ -687,10 +514,6 @@ fn link_names(link: &LinkCover) -> CoverLinkNamesOut {
                     why: part.why().to_string(),
                     kinds: part_kinds(part.read()),
                     stands: Stands::of_part(*state).word(),
-                    exemption: match state {
-                        PartCover::Exempt(id) => Some(id.to_string()),
-                        PartCover::Reached | PartCover::Gap => None,
-                    },
                 }
             })
             .collect(),
@@ -766,23 +589,4 @@ pub(super) fn selects_nothing_sentence(link: &LinkCover) -> String {
         link.link(),
         link.space()
     )
-}
-
-/// The lines `check` writes on stderr about exemptions of artifacts that are no
-/// longer needed (each with the command that withdraws it), then those made twice.
-pub(super) fn exemption_lines(lists: &ArtifactCoverLists, namer: &Namer<'_>) -> Vec<String> {
-    let not_needed = lists.unneeded.iter().map(|u| {
-        format!(
-            "warning: {}; withdraw it with `judge withdraw {}`",
-            unneeded_detail(namer, u),
-            u.record.id()
-        )
-    });
-    let twice = lists.repeated.iter().map(|r| {
-        format!(
-            "warning: {}, with `judge withdraw <id>`",
-            repeated_detail(r)
-        )
-    });
-    not_needed.chain(twice).collect()
 }

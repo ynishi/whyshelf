@@ -112,7 +112,7 @@ message = "the registry hands an ask to an adapter and answers none itself: the 
 
 # The ledger reads the shelf's modules of what a document is (artifact, build, doc, graph,
 # schema), and drift, what a pinned content comes to now, and nothing that reads the
-# ledger: a module that reads it (freshness, cover, exemption, order, ...) is read by what
+# ledger: a module that reads it (freshness, cover, order, ...) is read by what
 # is above it, never by the ledger, so what was decided against a document is read once,
 # from the records. The rule is written from the side that is allowed: `ledger-reads-not`
 # is every module of the shelf but the ledger and the six it reads, so a module added to

@@ -16,7 +16,7 @@ fn map_answers_the_books_the_links_and_their_drawing() {
     let output = project.run(&["map"]);
     assert_eq!(output.status.code(), Some(0));
     let answer = json(&output);
-    assert_eq!(answer["version"], 1);
+    assert_eq!(answer["version"], 2);
     assert_eq!(answer["schema_problems"], serde_json::json!([]));
     assert_eq!(answer["books"][0]["name"], "note");
     assert_eq!(answer["books"][0]["description"], "what was noted");
@@ -40,7 +40,7 @@ fn map_of_a_declaration_that_cannot_be_used_is_its_problems_as_check_gives_them(
     assert_eq!(output.status.code(), check.status.code());
     assert_eq!(output.status.code(), Some(1));
     let answer = json(&output);
-    assert_eq!(answer["version"], 1);
+    assert_eq!(answer["version"], 2);
     assert_eq!(answer["schema_problems"], json(&check)["schema_problems"]);
     assert!(
         answer["schema_problems"][0]

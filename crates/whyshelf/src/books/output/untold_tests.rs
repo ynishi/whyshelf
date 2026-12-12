@@ -63,9 +63,6 @@ fn check_of(unknown: Vec<Unknown>) -> BooksCheck {
             absent: Vec::new(),
             unknown,
             moved: Vec::new(),
-            exempt: Vec::new(),
-            unneeded: Vec::new(),
-            repeated: Vec::new(),
             awaiting: Vec::new(),
             same_meaning_short: Vec::new(),
             reinterpretable: whyshelf_core::domain::shelf::ledger::Candidates {

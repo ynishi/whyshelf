@@ -144,7 +144,7 @@ fn an_edited_document_is_read_declared_about_and_approved_again_by_its_next() {
     let before = project.files();
     let diff = run_next(&project, &next[0], &[]);
     succeeded(&diff);
-    assert_eq!(json(&diff)["version"], 1);
+    assert_eq!(json(&diff)["version"], 2);
     assert_eq!(project.files(), before);
     // The second, with the reason a person gives, settles the origin.
     succeeded(&run_next(
@@ -371,6 +371,6 @@ fn the_schema_of_stale_has_next_for_each_origin() {
     }
     assert_eq!(properties["approve"]["type"], "string");
     assert_eq!(properties["detail"]["type"], "string");
-    // The shape only grew: the version stays.
-    assert_eq!(schema["version"], 1);
+    // The shape only grew: the version is the answers' version.
+    assert_eq!(schema["version"], 2);
 }

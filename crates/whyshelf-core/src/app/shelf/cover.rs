@@ -6,15 +6,13 @@
 //!   load_with, listings_of (ArtifactSource::list) ------> the shelf, the ledger, and the names
 //!                                                         each selection takes now
 //!   Loaded::assess(&Listings::Asked(..)) --------------> Assessment::cover(): per link, the names
-//!                                                         selected and which are reached,
-//!                                                         exempt or a gap, and how complete the
-//!                                                         listing is
-//!   artifact_lists --------------------------------------> the gaps and the exemptions, read
+//!                                                         selected and which are reached or a
+//!                                                         gap, and how complete the listing is
+//!   artifact_lists --------------------------------------> the gaps
 //! ```
 //!
-//! It decides nothing: what is a gap, how complete a listing is and what an exemption
-//! reads as are the assessment of coverage's ([`coverage::assess`]), told here per
-//! link. It reads and writes nothing else, and `check` tells the same from the same
+//! It decides nothing: what is a gap and how complete a listing is are the assessment
+//! of coverage's ([`coverage::assess`]), told here per link. It reads and writes nothing else, and `check` tells the same from the same
 //! assessment ([`artifact_lists`]); the difference is that this one asks about one
 //! link when it is asked to, and fails nothing: a gap, a listing that is not the whole
 //! and a selection that takes nothing are its answer, and the gate on them is
@@ -25,12 +23,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::domain::shelf::artifact::ArtifactKey;
-use crate::domain::shelf::coverage::{
-    Assessed, CoverAssessment, CoverTarget, NameCover, PartCover,
-};
-use crate::domain::shelf::exemption::{ExemptionReading, artifact_cover_of, artifact_space_of};
+use crate::domain::shelf::cover::artifact_cover_of;
+use crate::domain::shelf::coverage::{Assessed, CoverAssessment, NameCover, PartCover};
 use crate::domain::shelf::freshness::Assessment;
-use crate::domain::shelf::ledger::{GoneNames, Ledger};
+use crate::domain::shelf::ledger::GoneNames;
 use crate::domain::shelf::notice::{NoticeKey, subjects};
 use crate::domain::shelf::schema::{BookName, EntryName};
 use crate::domain::shelf::settle::{Settlement, settle_notice};
@@ -40,10 +36,7 @@ use super::ShelfApp;
 use super::error::ShelfError;
 use super::load::{View, listings_of, load_with, now, schema_of};
 use super::ports::ShelfRead;
-use super::report::{
-    ArtifactCoverLists, CoverReport, ExemptArtifact, RepeatedArtifact, UncoveredArtifact,
-    UncoveredOf, UnneededArtifact,
-};
+use super::report::{ArtifactCoverLists, CoverReport, UncoveredArtifact, UncoveredOf};
 use super::state::Side;
 
 /// A covering link to artifacts by the book that declares it and its name: what
@@ -86,15 +79,13 @@ impl NoticeNext {
     }
 }
 
-/// The gaps and the exemptions of the covering links to artifacts, as the assessment of
-/// coverage read them, of the link `only` or of every one: the one place they are
-/// made, for `check` and for `cover`. An exemption that cannot be told is in none of
-/// them. What can settle each is what `next` says of it.
+/// The gaps of the covering links to artifacts, as the assessment of coverage read
+/// them, of the link `only` or of every one: the one place they are made, for `check`
+/// and for `cover`. No command settles a gap; what does is said of it in words by the
+/// surface, from what it is of.
 pub(super) fn artifact_lists(
-    ledger: &Ledger,
     cover: &CoverAssessment,
     only: Option<&CoverLinkAsk>,
-    next: &NoticeNext,
 ) -> ArtifactCoverLists {
     let asked = |book: &BookName, link: &EntryName| only.is_none_or(|ask| ask.is(book, link));
     let mut lists = ArtifactCoverLists::default();
@@ -102,28 +93,17 @@ pub(super) fn artifact_lists(
         let Assessed::Whole { names, parts } = link.assessed() else {
             continue;
         };
-        let uncovered = |of: UncoveredOf, target: CoverTarget| {
-            let key = NoticeKey::Uncovered {
-                target,
-                book: link.book().clone(),
-                link: link.link().clone(),
-            };
-            UncoveredArtifact {
-                book: link.book().clone(),
-                link: link.link().clone(),
-                of,
-                next: next.of_key(&key),
-            }
+        let uncovered = |of: UncoveredOf| UncoveredArtifact {
+            book: link.book().clone(),
+            link: link.link().clone(),
+            of,
         };
         for (name, state) in names {
             if *state == NameCover::Gap {
-                lists.uncovered.push(uncovered(
-                    UncoveredOf::Name {
-                        artifact: ArtifactKey::new(link.space().clone(), name.clone()),
-                        severity: link.severity(),
-                    },
-                    CoverTarget::Artifact(name.clone()),
-                ));
+                lists.uncovered.push(uncovered(UncoveredOf::Name {
+                    artifact: ArtifactKey::new(link.space().clone(), name.clone()),
+                    severity: link.severity(),
+                }));
             }
         }
         // A part is of a cover that takes parts whole, through its link of parts, at
@@ -132,53 +112,13 @@ pub(super) fn artifact_lists(
             let severity = link.part_severity();
             for (part, state) in parts {
                 if *state == PartCover::Gap {
-                    lists.uncovered.push(uncovered(
-                        UncoveredOf::Part {
-                            part: part.clone(),
-                            whole: whole.clone(),
-                            severity,
-                        },
-                        CoverTarget::Part(part.key().clone()),
-                    ));
+                    lists.uncovered.push(uncovered(UncoveredOf::Part {
+                        part: part.clone(),
+                        whole: whole.clone(),
+                        severity,
+                    }));
                 }
             }
-        }
-    }
-    for group in cover.exemptions() {
-        let of = group.of();
-        let Some(artifact) = of.artifact() else {
-            continue;
-        };
-        if !asked(of.book(), of.link()) {
-            continue;
-        }
-        for read in group.reads() {
-            let Some(record) = ledger.exemption(read.id()) else {
-                continue;
-            };
-            match read.reading() {
-                ExemptionReading::Needed(severity) => lists.exempt.push(ExemptArtifact {
-                    artifact: artifact.clone(),
-                    severity: *severity,
-                    record: record.clone(),
-                }),
-                ExemptionReading::Unneeded(why) => lists.unneeded.push(UnneededArtifact {
-                    artifact: artifact.clone(),
-                    record: record.clone(),
-                    why: why.clone(),
-                    next: next.of_key(&NoticeKey::Unneeded(read.id())),
-                }),
-                ExemptionReading::CannotTell(_) => {}
-            }
-        }
-        if let Some(repeated) = group.repeated() {
-            lists.repeated.push(RepeatedArtifact {
-                artifact: artifact.clone(),
-                book: of.book().clone(),
-                link: of.link().clone(),
-                exemptions: repeated.clone(),
-                next: next.of_key(&NoticeKey::Repeated(of.clone())),
-            });
         }
     }
     lists
@@ -187,7 +127,7 @@ pub(super) fn artifact_lists(
 impl<P: ShelfRead> ShelfApp<P> {
     /// What the covering links to artifacts expect, and how each stands: for each, the
     /// selection it declares, how complete the listing of the names it takes is, and
-    /// each name that is reached, exempt or a gap; with the exemptions of those names.
+    /// each name that is reached or a gap.
     ///
     /// With `link`, only that link: a link that is declared with no cover over
     /// artifacts (not declared, a link into a book, or `cover` not written) is
@@ -209,10 +149,8 @@ impl<P: ShelfRead> ShelfApp<P> {
                     link: ask.link.clone(),
                     miss,
                 };
-                let space =
-                    artifact_space_of(&schema, &ask.book, &ask.link).map_err(not_a_cover)?;
-                let cover =
-                    artifact_cover_of(&schema, &ask.book, &ask.link, space).map_err(not_a_cover)?;
+                let (space, cover) =
+                    artifact_cover_of(&schema, &ask.book, &ask.link).map_err(not_a_cover)?;
                 BTreeSet::from([(space.clone(), cover.selection().clone())])
             }
             None => schema.cover_selections(),
@@ -231,8 +169,6 @@ impl<P: ShelfRead> ShelfApp<P> {
             assessment: &assessment,
         };
         let cover = assessment.cover();
-        // `cover` tells no name with nothing there, so no name is looked up as gone.
-        let next = NoticeNext::of(&assessment, &GoneNames::default());
         Ok(CoverReport::Covered {
             links: cover
                 .links()
@@ -240,7 +176,7 @@ impl<P: ShelfRead> ShelfApp<P> {
                 .filter(|l| link.as_ref().is_none_or(|ask| ask.is(l.book(), l.link())))
                 .cloned()
                 .collect(),
-            lists: artifact_lists(&loaded.ledger, cover, link.as_ref(), &next),
+            lists: artifact_lists(cover, link.as_ref()),
             names: loaded.names(),
             health: view.health(),
             notice: notice.merge(listed),

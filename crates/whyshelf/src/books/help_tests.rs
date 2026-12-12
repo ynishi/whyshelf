@@ -21,9 +21,8 @@ use whyshelf_infra::shelf::state::DEFAULT_UNTIL;
 use whyshelf_infra::shelf::system::{NO_OFFSET, time_forms};
 
 use super::args::{
-    BOOK_LINK_MARK, BookLink, ITEM_MARK, NAME_VALUE_MARK, TITLE_ENTRY, TimeArg,
-    book_link_placeholder, book_link_shape, declared, item_shape, name_value_shape, new_request,
-    split_name_value,
+    BOOK_LINK_MARK, BookLink, ITEM_MARK, NAME_VALUE_MARK, TITLE_ENTRY, TimeArg, book_link_shape,
+    declared, item_shape, name_value_shape, new_request, split_name_value,
 };
 use super::new_lines::STDIN_PATH;
 use super::output::{GuideTopic, schemas};
@@ -73,7 +72,6 @@ fn each_value_a_help_says_is_the_wording_beside_its_decider() {
     says(&["reach"], "references", &[forms]);
     says(&["impact"], "within", &[forms]);
     says(&["rekey"], "reference", &[forms]);
-    says(&["judge", "exempt"], "references", &[forms]);
     // The documents a verb judges, and the order they are judged in.
     for verb in ["approve", "deny", "deprecate", "retire", "revoke"] {
         says(&["judge", verb], "references", &[forms, RUN_ORDER]);
@@ -126,7 +124,6 @@ fn each_value_a_help_says_is_the_wording_beside_its_decider() {
     // A link of a book.
     let link = book_link_shape();
     says(&["cover"], "link", &[&link]);
-    says(&["judge", "exempt"], "from", &[&link]);
     // The key of the trailer and how its value is split.
     let words = reference_words_said();
     says(&["gate"], "within", &[WITHIN_KEY, &words]);
@@ -145,7 +142,6 @@ fn the_usage_lines_keep_their_value_names() {
     for (path, line) in [
         (&["status"][..], "--where <FIELD=VALUE>"),
         (&["cover"], "--link <BOOK.LINK>"),
-        (&["judge", "exempt"], "--from <BOOK.LINK>"),
     ] {
         let mut shown = find(&root, path).clone();
         let help = shown.render_long_help().to_string();
@@ -330,8 +326,6 @@ fn the_marks_are_one_constant_each_that_the_parsers_and_the_helps_read() {
     assert_eq!((link.book.as_str(), link.link.as_str()), ("note", "see"));
     let refused = BookLink::from_str("note").unwrap_err();
     assert!(refused.contains(&book_link_shape()), "{refused}");
-    // The placeholder the guide writes is a link the parser reads.
-    assert!(book_link_placeholder().parse::<BookLink>().is_ok());
 
     // A time typed is kept as typed, and refused when it is no time.
     let time = TimeArg::from_str("2026-12-31").unwrap();

@@ -1,0 +1,80 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::settle::settle_notice",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797094333146,
+  "expires": null,
+  "frame": [
+    {
+      "address": "c74c65e6b31f0acaabc6fe6c86c4765acb0c75d4",
+      "hash": "sha256:1c5538d721663a881332ad24d68b62dad24ddcec7094603960a26de0b870eabf",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "31"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1db32-29d7-737d-bea9-8794eb43f223"
+    },
+    {
+      "address": "3222fae9db0f68e54b970f0f42c81e173d52080f",
+      "hash": "sha256:188fa45d32ba92f2f7fe83d60d4b738b0244ea56eeacc7c2023ef4819792080b",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "49"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a24b20-2321-7232-8a02-5c1d2e3f4a02"
+    },
+    {
+      "address": "cc83bad9c17f05a331ee763ab62ee7ca24b73503",
+      "hash": "sha256:d02e7d887ea3d85e53527a49eb598c01342edbcc875b3e0e1e996fb99e3e165c",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "69"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a26b05-59f2-74da-ba9c-88dda17b2883"
+    }
+  ],
+  "id": "01a26b2e-41a3-7250-9241-916864cd3a58",
+  "kind": "decision",
+  "reason": "Exemptions are removed (#377): no command writes one, a record of the kind exempt is read and kept whole and has no effect, doctor counts those that stand, and each entry of uncovered and of artifact_uncovered says in its detail what settles it; F-130, REQ-69, DEC-165, V-227 and V-228 say so, the documents that spoke of exemptions are brought in line, and main (#338) was merged in; just rust-check passes on the tree",
+  "revision": "0fe6ce34199ca39e49bb1b7e1b4a2f29c2afe0b4",
+  "seen": "sha256:cd0eca8786746cd1e0836200f3d4dcac57e3f6abe95fd1f7bcf7b0e93c3f9b4e",
+  "seen_address": "a114e65439514f39657cba0ff1b18c60919ff2c6",
+  "subject": "01a25628-43e5-7990-8ae3-03b5a0d7677f",
+  "v": 1,
+  "verb": "approve"
+}

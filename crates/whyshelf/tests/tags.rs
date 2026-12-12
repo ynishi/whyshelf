@@ -249,7 +249,7 @@ fn vocabulary_lists_each_word_with_its_count() {
     // The words are sorted, an unused word is listed with none, and the fields that hold
     // a word are in the order of the books.
     let expected = value!({
-        "version": 1,
+        "version": 2,
         "vocabularies": [{
             "name": "topics",
             "words": [
@@ -374,6 +374,12 @@ fn run_here(project: &Project, args: &[&str]) -> Output {
 /// each element holds all that it held, and a number, a text, a truth value and a null
 /// are equal. A key only `new` has is allowed: an answer only grows (a version of the
 /// answers does not change by a new key).
+///
+/// Version 2 of the answers (#377) took out the keys that told exemptions, the `why`
+/// of each notice, and raised `version`; those ([`REMOVED_BY_VERSION_2`]: the
+/// `version` of each answer, the six keys of `check` that told exemptions, and the
+/// `why` of each notice of `status`) are taken out of the kept answers before the
+/// comparison, so that the file stays what the binary before tags wrote.
 fn missing_from(old: &Value, new: &Value, at: &str, missing: &mut Vec<String>) {
     match (old, new) {
         (Value::Object(old), Value::Object(new)) => {
@@ -399,6 +405,44 @@ fn missing_from(old: &Value, new: &Value, at: &str, missing: &mut Vec<String>) {
     }
 }
 
+/// What version 2 of the answers took out of what `tags/no_tags.json` keeps, each
+/// under the command it answered, `[*]` for every item of an array: the `version`,
+/// which was raised (the new one is a key only the new answer has), the six keys of
+/// `check` that told exemptions, and the `why` of each notice of a document.
+const REMOVED_BY_VERSION_2: [&str; 10] = [
+    "check.version",
+    "status.version",
+    "map.version",
+    "check.exempt",
+    "check.exemption_unneeded",
+    "check.exemption_repeated",
+    "check.artifact_exempt",
+    "check.artifact_exemption_unneeded",
+    "check.artifact_exemption_repeated",
+    "status.docs[*].notices[*].why",
+];
+
+/// `value` with what `steps` leads to taken out: each step a key of an object, or `*`
+/// for every item of an array. A step that leads nowhere takes out nothing.
+fn take_out(value: &mut Value, steps: &[String]) {
+    match (steps, value) {
+        ([last], Value::Object(map)) => {
+            map.remove(last);
+        }
+        ([step, rest @ ..], Value::Array(items)) if step == "*" => {
+            for item in items {
+                take_out(item, rest);
+            }
+        }
+        ([step, rest @ ..], Value::Object(map)) => {
+            if let Some(next) = map.get_mut(step) {
+                take_out(next, rest);
+            }
+        }
+        _ => {}
+    }
+}
+
 /// A project that declares no vocabulary and no field of tags, kept under
 /// `tags/no_tags`, is answered by `check`, `status` and `map` with at least what the
 /// binary before tags answered, which `tags/no_tags.json` holds. `vocabulary` answers
@@ -415,6 +459,12 @@ fn missing_from(old: &Value, new: &Value, at: &str, missing: &mut Vec<String>) {
 /// status` and `whyshelf --root . map`, each answer put under `answers`. It is not made
 /// again, and not blessed: an answer that grows keeps holding it, and an answer that
 /// stops holding it is a change of what the commands answered.
+///
+/// Version 2 of the answers (#377) took out the keys that told exemptions, the `why`
+/// of each notice, and raised `version`; those ([`REMOVED_BY_VERSION_2`]: the
+/// `version` of each answer, the six keys of `check` that told exemptions, and the
+/// `why` of each notice of `status`) are taken out of the kept answers before the
+/// comparison, so that the file stays what the binary before tags wrote.
 #[test]
 fn a_project_with_no_tags_field_answers_at_least_what_it_answered_before() {
     let tags = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/tags");
@@ -425,11 +475,20 @@ fn a_project_with_no_tags_field_answers_at_least_what_it_answered_before() {
     let project = Project::empty("tags-before");
     copy_tree(&tags.join("no_tags"), &project.0);
 
+    let mut kept = before["answers"].clone();
+    for path in REMOVED_BY_VERSION_2 {
+        let steps: Vec<String> = path
+            .replace("[*]", ".*")
+            .split('.')
+            .map(str::to_owned)
+            .collect();
+        take_out(&mut kept, &steps);
+    }
     let mut missing = Vec::new();
     for command in ["check", "status", "map"] {
         let output = run_here(&project, &[command]);
         let now = json(&output);
-        missing_from(&before["answers"][command], &now, command, &mut missing);
+        missing_from(&kept[command], &now, command, &mut missing);
     }
     assert!(
         missing.is_empty(),

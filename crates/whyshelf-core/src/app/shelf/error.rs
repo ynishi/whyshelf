@@ -19,8 +19,8 @@ use crate::domain::shelf::artifact::{Comparison, InterpretationVersion, Space};
 use crate::domain::shelf::build::{
     ClaimKeyProblem, DropProblem, NewDocProblem, NextKeyProblem, NoFreeKey, PlanProblem,
 };
+use crate::domain::shelf::cover::CoverMiss;
 use crate::domain::shelf::doc::DocKey;
-use crate::domain::shelf::exemption::{CoverMiss, ExemptRefusal};
 use crate::domain::shelf::filter::FilterProblem;
 use crate::domain::shelf::ledger::{
     DecisionProblem, FrameRefusal, MovedRefusal, NamedWhy, NotAdmitted, NotComparedWhy,
@@ -248,11 +248,6 @@ pub enum ShelfError {
     /// none is moved).
     #[error("the declaration of the move of a prefix is refused")]
     MovedPrefixRefused(#[from] PrefixRefusal),
-    /// The exemption cannot be made: the document is not valid, the link is no
-    /// covering link into its book, it reaches the document now, the document is
-    /// decided against, or an exemption that stands already exempts it.
-    #[error("the exemption is refused")]
-    ExemptRefused(#[from] ExemptRefusal),
     /// `cover` was asked about a link that is no covering link to artifacts: not
     /// declared as one, or declared with no `cover`.
     #[error("{book}.{link} is no covering link to artifacts")]
@@ -695,7 +690,6 @@ impl ShelfError {
             | Self::NewerRecords(_)
             | Self::SameMeaningRefused(_)
             | Self::Withdraw(_)
-            | Self::ExemptRefused(_)
             | Self::Refused(_)
             | Self::Decision(_)
             | Self::NotAdmitted(_)
@@ -773,22 +767,10 @@ impl ShelfError {
             )
             | Self::Withdraw(
                 WithdrawRefusal::Unknown { .. } | WithdrawRefusal::AlreadyWithdrawn { .. },
-            )
-            // As a reference that names nothing and nothing left to declare: a link
-            // that is no covering link into the document's book, a document it
-            // reaches or that is decided against (an exemption unneeded at once), and
-            // an exemption already made.
-            | Self::ExemptRefused(
-                ExemptRefusal::NotCovering { .. }
-                | ExemptRefusal::Reached { .. }
-                | ExemptRefusal::DecidedAgainst { .. }
-                | ExemptRefusal::AlreadyExempt { .. }
-                | ExemptRefusal::AlreadyExemptInRun { .. },
             ) => ErrorClass::Request,
             // As a judgement the model refuses: no valid document, an artifact with
-            // nothing behind it now or that cannot be told now, a part in which names
-            // are found, a pin under a link that no longer writes its name, or of a
-            // document that is not valid.
+            // nothing behind it now or that cannot be told now, a pin under a link that
+            // no longer writes its name, or of a document that is not valid.
             Self::Refused(_)
             | Self::Decision(_)
             | Self::NotAdmitted(_)
@@ -801,12 +783,7 @@ impl ShelfError {
                     ..
                 },
             )
-            | Self::SameMeaning(_)
-            | Self::ExemptRefused(
-                ExemptRefusal::DocNotValid { .. }
-                | ExemptRefusal::CannotTell { .. }
-                | ExemptRefusal::NamesFound { .. },
-            ) => ErrorClass::Refused,
+            | Self::SameMeaning(_) => ErrorClass::Refused,
             // As a judgement the model refuses what cannot be told or cannot be done now:
             // files that could not be read, so that the writers of a key are not known
             // whole, files that would not read as planned, and a file the form cannot

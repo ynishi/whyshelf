@@ -1,0 +1,152 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:ee881e5e62d2165f225a1c587076469fc335f12f6ad705ac6a695dba162ec559",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/exit_tests.rs::each_class_of_error_has_its_exit_status",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:505822a31875c5a64629a4becd365782c8c4064bb7627373e223f03364848adb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/exit_tests.rs::the_error_json_names_the_class_and_keeps_the_messages",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3c64a5d7184b36b26d5fe3023b69c7301c7155fc5a6e1631a4b807f07be0aaf9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/exit_tests.rs::the_error_json_of_an_ambiguous_reference_lists_the_candidates",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4185bef97774cfba8973daa85a337e2b73eae8b3ab9795565e4a416399f685d0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output.rs::tests::every_answer_has_its_version_required_whatever_its_shape",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:31c6c22fd60018038ee4790b2a1f3bdf0b56813575ba532025fe4f0952988542",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output.rs::tests::the_schema_covers_every_answer_with_its_version",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:97be91b117756bdfce39fa67c75f0e1392e83db1d90381909cb556b94b4cb6ae",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/same_meaning_tests.rs::the_schema_of_judge_same_and_judge_withdraw_has_their_fields",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797094333146,
+  "expires": null,
+  "frame": [
+    {
+      "address": "1acd41bca65aa6795001500108aa75e78a7668a2",
+      "hash": "sha256:02b7004211900b0b2c7de8806af0e81a0002b109b1cd7ad310a46740a4f06af5",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "30"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-d626-73e6-9e17-45d0aef14328"
+    },
+    {
+      "address": "888118cf061c07d1689198d76b31d61b95c1288d",
+      "hash": "sha256:54089027a637e424f7191e751013b4ad0681843b2fb3495d6ab6dab2662ce435",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "31"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-d99a-72ad-86a3-e75931d0b50a"
+    },
+    {
+      "address": "8dcf1fbbb9d77becbfa906fe0364d1866323f905",
+      "hash": "sha256:aff5256241a088f858d579a3f459c6644719720634507669c8abfbdc05c2eb04",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "32"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-dcde-76e2-a624-77aadb435255"
+    },
+    {
+      "address": "3705976d0a42dd1dba9f77cb7bc7770ff8c51444",
+      "hash": "sha256:d88e6d1814d7b2e75efb71d01733b22aac530d81f83bcfbefeb17b635890398a",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "33"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-dfd2-7125-a8b3-7f3af22d2fce"
+    }
+  ],
+  "id": "01a26b2b-b77c-7018-9c96-2a6de41bcfc5",
+  "kind": "decision",
+  "reason": "Exemptions are removed (#377): no command writes one, a record of the kind exempt is read and kept whole and has no effect, doctor counts those that stand, and each entry of uncovered and of artifact_uncovered says in its detail what settles it; F-130, REQ-69, DEC-165, V-227 and V-228 say so, the documents that spoke of exemptions are brought in line, and main (#338) was merged in; just rust-check passes on the tree",
+  "revision": "0fe6ce34199ca39e49bb1b7e1b4a2f29c2afe0b4",
+  "seen": "sha256:c3c6a1fe7298e512e2c3c9f06d0c7a785e7fc0bb7d1d19f98aa95a3812adb33c",
+  "seen_address": "22056427e97f9c02a10acc3db69d5913c98f9b5f",
+  "subject": "01a1c4ba-1a9f-7201-9b7f-62a0f1be9e14",
+  "v": 1,
+  "verb": "approve"
+}

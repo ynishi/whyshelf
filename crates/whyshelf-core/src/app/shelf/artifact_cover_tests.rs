@@ -1,33 +1,36 @@
 //! Tests of a cover over artifacts in the use cases, over the in-memory fake: what
 //! `check` lists and when it is not clean, the one listing two links with one
-//! selection share, `cover` and the exemption of an artifact, and that the one way a
-//! declaration becomes a schema leaves no selection unasked, for `load` and for
-//! `init`.
+//! selection share, `cover`, a record of the kind exempt that leaves every gap as it
+//! was, and that the one way a declaration becomes a schema leaves no selection
+//! unasked, for `load` and for `init`.
 
 use std::collections::BTreeSet;
 
+use crate::domain::actor::{Actor, Attribution};
 use crate::domain::nonempty::{NonEmptySet, NonEmptyVec};
 use crate::domain::shelf::artifact::{
-    ArtifactName, Completeness, ListingPart, NameListing, PartRead, Selection, Space, Unseen,
+    ArtifactKey, ArtifactName, Completeness, ListingPart, NameListing, PartRead, Selection, Space,
+    Unseen,
 };
 use crate::domain::shelf::coverage::{
     Assessed, CoverAssessment, CoverProblem, CoverTarget, LinkCover, LinkProblem, NameCover,
     PartCover,
 };
-use crate::domain::shelf::exemption::{CoverMiss, ExemptRefusal, ExemptionReading, Unneeded};
+use crate::domain::shelf::ledger::{Exempt, ExemptOf, JudgedAt, JudgementId, Record};
 use crate::domain::shelf::schema::{
     BookName, BookSchemaDecl, Cardinality, CoverDecl, CoverSeverity, EntryName, LinkEntryDecl,
     LinkTargetDecl, PartSeverity, PartsDecl, Propagation, Schema, SchemaProblem, ShelfDecl,
 };
 
 use super::fake_tests::{
-    FakeShelf, aname, artifact, block_on, decls, file, file_space, other_space, reason, sp_tested,
+    FakeShelf, aname, artifact, block_on, decls, eid, file, file_space, other_space, reason,
+    sp_tested,
 };
 use super::load::declared_schema;
 use super::ports::ArtifactSource;
 use super::{
     ArtifactCoverLists, BooksCheck, CoverLinkAsk, CoverReport, DeclarationCheck, ErrorClass,
-    ExemptAsk, ExemptRequest, ShelfApp, ShelfError, UncoveredOf,
+    ShelfApp, ShelfError, UncoveredOf,
 };
 
 fn table(strength: Option<&str>) -> CoverDecl {
@@ -241,166 +244,6 @@ fn a_part_is_reached_only_through_the_link_of_parts_and_any_other_is_a_gap() {
 }
 
 #[test]
-fn a_part_is_exempt_by_its_name_until_the_link_of_parts_reaches_it_or_it_is_no_part() {
-    let mut app = app_parts(
-        None,
-        true,
-        &[("tests", &["a.rs"]), ("cases", &["src/z.rs::t"])],
-        in_parts(&file_space()),
-    );
-    assert!(!check(&app).is_clean());
-    let request = |name: &str| ExemptRequest {
-        link: EntryName::new("cases").unwrap(),
-        ..exempt_request(name)
-    };
-    // Each part is exempt in the space it is in, `c.rs` (read, no test found) too;
-    // a part reached already is refused.
-    assert!(block_on(app.exempt(vec![request("a.rs")])).is_err());
-    let done = block_on(app.exempt(vec![request("b.rs"), request("c.rs")])).unwrap();
-    assert_eq!(done[0].artifact(), Some(&artifact(&file_space(), "b.rs")));
-    assert_eq!(done[1].artifact(), Some(&artifact(&file_space(), "c.rs")));
-    let checked = check(&app);
-    assert!(matches!(
-        &parts_of(cases(&checked))[1..],
-        [
-            ("b.rs", PartCover::Exempt(_)),
-            ("c.rs", PartCover::Exempt(_))
-        ]
-    ));
-    assert!(checked.is_clean(), "{checked:?}");
-
-    // A document names `b.rs` under the link of parts: its exemption is unneeded,
-    // reached from that document.
-    *app.ports().readings.lock().unwrap() = vec![file(
-        "specs/sp-3.md",
-        3,
-        "SP-3",
-        "t",
-        &[("tests", &["a.rs", "b.rs"]), ("cases", &["src/z.rs::t"])],
-    )];
-    let checked = check(&app);
-    let (lists, _) = parts(&checked);
-    assert_eq!(lists.unneeded.len(), 1, "{lists:?}");
-    assert_eq!(lists.unneeded[0].artifact, artifact(&file_space(), "b.rs"));
-    assert!(matches!(
-        &lists.unneeded[0].why,
-        Unneeded::Reached { by } if by.len() == 1
-    ));
-    // `c.rs` is no part of the listing now (listed whole, by name): its exemption is
-    // of nothing the listing holds.
-    app.ports().list_names(
-        &other_space(),
-        NameListing::Parted {
-            found: BTreeSet::from([aname("src/z.rs::t"), aname("c.rs::t")]),
-            parts: NonEmptyVec::new(
-                ListingPart::new(
-                    artifact(&file_space(), "a.rs"),
-                    reason("a macro"),
-                    PartRead::Unread,
-                ),
-                vec![ListingPart::new(
-                    artifact(&file_space(), "b.rs"),
-                    reason("a macro"),
-                    PartRead::Unread,
-                )],
-            ),
-        },
-    );
-    let checked = check(&app);
-    let (lists, _) = parts(&checked);
-    let c = lists
-        .unneeded
-        .iter()
-        .find(|u| u.artifact == artifact(&file_space(), "c.rs"))
-        .expect("the exemption of c.rs is unneeded");
-    assert!(matches!(&c.why, Unneeded::Cover(CoverMiss::NotListed)));
-}
-
-#[test]
-fn an_exemption_of_a_part_stands_only_while_no_name_is_found_in_it() {
-    let mut app = app_parts(
-        None,
-        true,
-        &[("cases", &["src/z.rs::t"])],
-        in_parts(&file_space()),
-    );
-    let request = |name: &str| ExemptRequest {
-        link: EntryName::new("cases").unwrap(),
-        ..exempt_request(name)
-    };
-    // `a.rs` holds a test: an exemption of it would not stand, and is not made.
-    let error = block_on(app.exempt(vec![request("a.rs")])).unwrap_err();
-    assert!(
-        matches!(
-            &error,
-            ShelfError::ExemptRefused(ExemptRefusal::NamesFound { names, .. })
-                if names.iter().map(ArtifactName::as_str).collect::<Vec<_>>() == ["a.rs::t"]
-        ),
-        "{error:?}"
-    );
-    // `c.rs`, read with no test found in it, is exempt; the check passes once `a.rs`
-    // and `b.rs` are named under the link of parts.
-    block_on(app.exempt(vec![request("c.rs")])).unwrap();
-    *app.ports().readings.lock().unwrap() = vec![file(
-        "specs/sp-3.md",
-        3,
-        "SP-3",
-        "t",
-        &[("tests", &["a.rs", "b.rs"]), ("cases", &["src/z.rs::t"])],
-    )];
-    assert!(check(&app).is_clean());
-
-    // A test is found in `c.rs` now: the exemption no longer clears it, the part is
-    // a gap, and the exemption is told with the test.
-    let with_test = |space_of_parts: &Space| {
-        let part = |path: &str, read: PartRead| {
-            ListingPart::new(artifact(space_of_parts, path), reason("a macro"), read)
-        };
-        NameListing::Parted {
-            found: BTreeSet::from([aname("src/z.rs::t")]),
-            parts: NonEmptyVec::new(
-                part("a.rs", found(&["a.rs::t"])),
-                vec![
-                    part("b.rs", PartRead::Unread),
-                    part("c.rs", found(&["c.rs::new"])),
-                ],
-            ),
-        }
-    };
-    app.ports()
-        .list_names(&other_space(), with_test(&file_space()));
-    let checked = check(&app);
-    assert!(!checked.is_clean());
-    assert_eq!(parts_of(cases(&checked))[2], ("c.rs", PartCover::Gap));
-    let (lists, _) = parts(&checked);
-    assert!(lists.exempt.is_empty(), "{lists:?}");
-    assert!(matches!(
-        &lists.unneeded[..],
-        [u] if u.artifact == artifact(&file_space(), "c.rs")
-            && matches!(&u.why, Unneeded::NamesFound { names }
-                if names.iter().map(ArtifactName::as_str).collect::<Vec<_>>() == ["c.rs::new"])
-    ));
-
-    // Nothing of a link is assessed while a part is in another space: no exemption
-    // from it can be told needed or not.
-    app.ports()
-        .list_names(&other_space(), in_parts(&other_space()));
-    let checked = check(&app);
-    let (lists, cover) = parts(&checked);
-    assert!(
-        lists.exempt.is_empty() && lists.unneeded.is_empty(),
-        "{lists:?}"
-    );
-    assert_eq!(cover.exemptions().count(), 1);
-    assert!(cover.exemptions().all(|group| {
-        group
-            .reads()
-            .iter()
-            .all(|read| matches!(read.reading(), ExemptionReading::CannotTell(_)))
-    }));
-}
-
-#[test]
 fn a_cover_with_no_parts_reads_a_listing_in_parts_as_not_the_whole() {
     let failing = check(&app_parts(
         None,
@@ -489,42 +332,6 @@ fn a_part_lowered_to_warn_is_listed_at_warn_and_leaves_the_check_clean() {
         }
     )));
     assert!(!checked.is_clean());
-}
-
-#[test]
-fn an_exemption_of_a_part_lowered_to_warn_is_listed_at_warn() {
-    // Under an `error` cover, a part exempt is listed at the strength the cover gives
-    // a part: `error` as written, `warn` once its `parts` say so.
-    for (parts_strength, expected) in [
-        (None, CoverSeverity::Error),
-        (Some("warn"), CoverSeverity::Warn),
-    ] {
-        let mut app = app_parts_at(
-            None,
-            parts_strength,
-            true,
-            &[("tests", &["a.rs"]), ("cases", &["src/z.rs::t"])],
-            in_parts(&file_space()),
-        );
-        let request = |name: &str| ExemptRequest {
-            link: EntryName::new("cases").unwrap(),
-            ..exempt_request(name)
-        };
-        block_on(app.exempt(vec![request("b.rs"), request("c.rs")])).unwrap();
-        let checked = check(&app);
-        assert!(checked.is_clean(), "{parts_strength:?}: {checked:?}");
-        let (lists, _) = parts(&checked);
-        let told: Vec<(&str, CoverSeverity)> = lists
-            .exempt
-            .iter()
-            .map(|e| (e.artifact.name().as_str(), e.severity))
-            .collect();
-        assert_eq!(
-            told,
-            [("b.rs", expected), ("c.rs", expected)],
-            "{parts_strength:?}"
-        );
-    }
 }
 
 #[test]
@@ -748,8 +555,8 @@ fn a_check_that_declares_no_cover_over_artifacts_asks_no_listing() {
 }
 
 #[test]
-fn cover_tells_each_link_with_its_names_and_the_exemptions_of_them() {
-    let mut app = app_listing(table(None), all());
+fn cover_tells_each_link_with_its_names_and_how_each_stands() {
+    let app = app_listing(table(None), all());
     let before = block_on(app.cover(None)).unwrap();
     let CoverReport::Covered { links, lists, .. } = before else {
         panic!("the declaration is sound");
@@ -758,37 +565,112 @@ fn cover_tells_each_link_with_its_names_and_the_exemptions_of_them() {
     assert_eq!(links[0].book().as_str(), "spec");
     assert_eq!(links[0].link().as_str(), "tests");
     assert_eq!(links[0].selection(), &selection());
+    assert_eq!(
+        names_of(&links[0]),
+        [
+            (aname("a.rs"), NameCover::Reached),
+            (aname("b.rs"), NameCover::Gap)
+        ]
+    );
     assert_eq!(lists.uncovered.len(), 1);
+    assert_eq!(lists.uncovered[0].artifact().name(), &aname("b.rs"));
 
-    // Exempt the gap: it stands as exempt, and is no gap.
-    let done = block_on(app.exempt(vec![exempt_request("b.rs")])).unwrap();
-    assert_eq!(done[0].doc(), None);
-    assert_eq!(done[0].artifact().unwrap().name(), &aname("b.rs"));
-    let after = block_on(app.cover(Some(CoverLinkAsk {
+    // The link asked for by name is answered the same.
+    let asked = block_on(app.cover(Some(CoverLinkAsk {
         book: BookName::new("spec").unwrap(),
         link: EntryName::new("tests").unwrap(),
     })))
     .unwrap();
-    let CoverReport::Covered { links, lists, .. } = after else {
+    let CoverReport::Covered {
+        links: asked_links,
+        lists: asked_lists,
+        ..
+    } = asked
+    else {
         panic!("the declaration is sound");
     };
-    assert!(lists.uncovered.is_empty());
-    assert_eq!(lists.exempt.len(), 1);
-    assert!(matches!(
-        names_of(&links[0])[1].1,
-        NameCover::Exempt(id) if id == lists.exempt[0].record.id()
-    ));
-    assert!(check(&app).is_clean());
+    assert_eq!(asked_links, links);
+    assert_eq!(asked_lists, lists);
+    assert!(!check(&app).is_clean());
 }
 
-fn exempt_request(name: &str) -> ExemptRequest {
-    ExemptRequest {
-        subject: ExemptAsk::Artifact(aname(name)),
-        book: BookName::new("spec").unwrap(),
-        link: EntryName::new("tests").unwrap(),
-        reason: reason("kept on purpose"),
-        by: Default::default(),
-    }
+/// A record of the kind exempt, as a release before 0.6.0 wrote it, of `subject`
+/// from the spec's link `link`.
+fn exemption_of(n: u128, subject: ArtifactKey, link: &str) -> Record {
+    Record::Exempt(Exempt::new(
+        JudgementId::new(eid(n)),
+        ExemptOf::of_artifact(
+            subject,
+            BookName::new("spec").unwrap(),
+            EntryName::new(link).unwrap(),
+        ),
+        Attribution::one(Actor::new("alice").unwrap()),
+        JudgedAt::new(50),
+        reason("kept on purpose"),
+    ))
+}
+
+#[test]
+fn an_exemption_record_of_a_name_or_a_part_leaves_its_gap() {
+    // A name: `b.rs`, which no document reaches through `tests`.
+    let app = app_listing(table(None), all());
+    let without = check(&app);
+    app.ports().records.lock().unwrap().push(exemption_of(
+        2001,
+        artifact(&file_space(), "b.rs"),
+        "tests",
+    ));
+    let with = check(&app);
+    assert_eq!(with, without);
+    let (lists, cover) = parts(&with);
+    assert_eq!(
+        names_of(&cover.links()[0]),
+        [
+            (aname("a.rs"), NameCover::Reached),
+            (aname("b.rs"), NameCover::Gap)
+        ]
+    );
+    assert_eq!(lists.uncovered.len(), 1);
+    assert!(!with.is_clean());
+
+    // A part: `b.rs` and `c.rs`, which no document reaches through the link of parts.
+    let app = app_parts(
+        None,
+        true,
+        &[("tests", &["a.rs"]), ("cases", &["src/z.rs::t"])],
+        in_parts(&file_space()),
+    );
+    let without = check(&app);
+    app.ports().records.lock().unwrap().extend([
+        exemption_of(2002, artifact(&file_space(), "b.rs"), "cases"),
+        exemption_of(2003, artifact(&file_space(), "c.rs"), "cases"),
+    ]);
+    let with = check(&app);
+    assert_eq!(with, without);
+    assert_eq!(
+        parts_of(cases(&with)),
+        [
+            ("a.rs", PartCover::Reached),
+            ("b.rs", PartCover::Gap),
+            ("c.rs", PartCover::Gap),
+        ]
+    );
+    let told: Vec<&str> = parts(&with)
+        .0
+        .uncovered
+        .iter()
+        .map(|u| u.artifact().name().as_str())
+        .collect();
+    assert_eq!(told, ["b.rs", "c.rs"]);
+    assert!(!with.is_clean());
+
+    // `cover` reads them as nothing too.
+    let CoverReport::Covered { lists, .. } = block_on(app.cover(None)).unwrap() else {
+        panic!("the declaration is sound");
+    };
+    assert_eq!(lists.uncovered.len(), 2);
+    // Nothing was written.
+    assert_eq!(app.ports().append_count(), 0);
 }
 
 #[test]
@@ -810,89 +692,6 @@ fn cover_of_a_link_that_covers_no_artifacts_is_a_request_error() {
         );
         assert_eq!(error.class(), ErrorClass::Request);
     }
-}
-
-#[test]
-fn an_artifact_the_selection_does_not_take_or_a_document_reaches_or_a_listing_not_whole_is_refused()
-{
-    let mut app = app_listing(table(None), all());
-    for (name, expect) in [("z.rs", "not_listed"), ("a.rs", "reached")] {
-        let error = block_on(app.exempt(vec![exempt_request(name)])).unwrap_err();
-        let ShelfError::ExemptRefused(refusal) = &error else {
-            panic!("{error:?}");
-        };
-        match (expect, refusal) {
-            ("not_listed", ExemptRefusal::NotCovering { .. }) => {}
-            ("reached", ExemptRefusal::Reached { .. }) => {}
-            other => panic!("{name}: {other:?}"),
-        }
-        assert_eq!(error.class(), ErrorClass::Request);
-    }
-
-    // The names cannot all be listed: no exemption can be told to be needed.
-    let mut app = app_listing(
-        table(None),
-        NameListing::Some {
-            found: BTreeSet::from([aname("a.rs")]),
-            why: reason("cut at 1"),
-        },
-    );
-    let error = block_on(app.exempt(vec![exempt_request("b.rs")])).unwrap_err();
-    assert!(
-        matches!(
-            error,
-            ShelfError::ExemptRefused(ExemptRefusal::CannotTell { .. })
-        ),
-        "{error:?}"
-    );
-    assert_eq!(error.class(), ErrorClass::Refused);
-    // Nothing was written.
-    assert_eq!(app.ports().record_count(), 0);
-
-    // A link to no artifacts cannot take one.
-    let mut app = app_listing(table(None), all());
-    let mut wrong = exempt_request("b.rs");
-    wrong.link = EntryName::new("grounds").unwrap();
-    let error = block_on(app.exempt(vec![wrong])).unwrap_err();
-    assert!(
-        matches!(
-            error,
-            ShelfError::ExemptRefused(ExemptRefusal::NotCovering { .. })
-        ),
-        "{error:?}"
-    );
-}
-
-#[test]
-fn an_exemption_whose_name_left_the_listing_is_not_listed_and_one_the_listing_cannot_tell_is_not_said()
- {
-    let mut app = app_listing(table(None), all());
-    block_on(app.exempt(vec![exempt_request("b.rs")])).unwrap();
-    // `b.rs` is gone from what the selection takes now.
-    app.ports().list_names(
-        &file_space(),
-        NameListing::All(BTreeSet::from([aname("a.rs"), aname("c.rs")])),
-    );
-    let checked = check(&app);
-    let (lists, _) = parts(&checked);
-    assert_eq!(lists.unneeded.len(), 1);
-    assert!(matches!(
-        &lists.unneeded[0].why,
-        Unneeded::Cover(CoverMiss::NotListed)
-    ));
-    assert!(lists.exempt.is_empty());
-    // And `c.rs` is the new gap.
-    assert_eq!(lists.uncovered[0].artifact().name(), &aname("c.rs"));
-
-    // With the listing no longer the whole, the exemption is neither needed nor
-    // unneeded: nothing is said of it.
-    app.ports().list_names(
-        &file_space(),
-        NameListing::CannotList(reason("no work tree")),
-    );
-    let checked = check(&app);
-    let (lists, _) = parts(&checked);
-    assert!(lists.exempt.is_empty() && lists.unneeded.is_empty());
 }
 
 #[test]

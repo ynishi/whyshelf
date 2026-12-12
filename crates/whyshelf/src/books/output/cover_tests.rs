@@ -173,14 +173,10 @@ fn check_with(severity: CoverSeverity) -> BooksCheck {
                 book: book("spec"),
                 link: link("grounds"),
                 severity,
-                next: Vec::new(),
             }],
             absent: Vec::new(),
             unknown: Vec::new(),
             moved: Vec::new(),
-            exempt: Vec::new(),
-            unneeded: Vec::new(),
-            repeated: Vec::new(),
             awaiting: Vec::new(),
             same_meaning_short: Vec::new(),
             reinterpretable: whyshelf_core::domain::shelf::ledger::Candidates {
@@ -203,8 +199,10 @@ fn listed(severity: &str) -> Value {
         "book": "spec",
         "link": "grounds",
         "severity": severity,
-        "next": [],
-        "steps": [],
+        "detail": format!(
+            "no document of `spec` that counts reaches {} through `grounds`: link it from one, or deprecate or retire it if it is no longer wanted",
+            docid(2)
+        ),
     }])
 }
 
@@ -302,9 +300,6 @@ fn a_file_of_the_ledger_that_is_no_record_is_a_fault_with_its_file() {
         absent,
         unknown,
         moved,
-        exempt,
-        unneeded,
-        repeated,
         awaiting,
         same_meaning_short,
         reinterpretable,
@@ -337,9 +332,6 @@ fn a_file_of_the_ledger_that_is_no_record_is_a_fault_with_its_file() {
             absent,
             unknown,
             moved,
-            exempt,
-            unneeded,
-            repeated,
             awaiting,
             same_meaning_short,
             reinterpretable,
@@ -382,9 +374,6 @@ fn checked(
             absent: Vec::new(),
             unknown: Vec::new(),
             moved: Vec::new(),
-            exempt: Vec::new(),
-            unneeded: Vec::new(),
-            repeated: Vec::new(),
             awaiting: Vec::new(),
             same_meaning_short: Vec::new(),
             reinterpretable: whyshelf_core::domain::shelf::ledger::Candidates {
@@ -938,7 +927,6 @@ fn uncovered_of(of: UncoveredOf) -> UncoveredArtifact {
         book: book("spec"),
         link: link("tests"),
         of,
-        next: Vec::new(),
     }
 }
 
@@ -1008,18 +996,14 @@ fn a_part_tells_its_kinds_in_cover_and_check_and_a_name_leaves_them_null() {
                 severity: PartSeverity::AsCover(CoverSeverity::Error),
             }),
         ],
-        ..Default::default()
     };
-    let out = serde_json::to_value(super::cover::cover(
-        &CoverReport::Covered {
-            links,
-            lists: lists.clone(),
-            names: Names::default(),
-            health: Health::default(),
-            notice: whyshelf_core::domain::shelf::store::StoreNotice::Quiet,
-        },
-        NextRoot::Current,
-    ))
+    let out = serde_json::to_value(super::cover::cover(&CoverReport::Covered {
+        links,
+        lists: lists.clone(),
+        names: Names::default(),
+        health: Health::default(),
+        notice: whyshelf_core::domain::shelf::store::StoreNotice::Quiet,
+    }))
     .unwrap();
     // `cover` tells the kinds of each part of the link, `unread` as `read` says it.
     let parts: Vec<Value> = out["links"][0]["parts"]
@@ -1092,7 +1076,6 @@ fn a_gap_at_warn_says_on_stderr_what_makes_it_a_warning() {
                 severity: PartSeverity::AsCover(CoverSeverity::Error),
             }),
         ],
-        ..Default::default()
     };
     assert_eq!(
         super::cover::warn_lines(&lists, &[]),
@@ -1105,5 +1088,84 @@ fn a_gap_at_warn_says_on_stderr_what_makes_it_a_warning() {
     assert_eq!(
         super::cover::part_strength_said(PartSeverity::Lowered),
         "(parts = { strength = \"warn\" })"
+    );
+}
+
+#[test]
+fn the_detail_of_a_gap_says_what_settles_it_for_each_kind_and_strength() {
+    use super::cover::{Gap, uncovered_detail};
+    // A document, by its key when it has one, else by its identity.
+    let (spec, grounds) = (book("spec"), link("grounds"));
+    let doc = |doc: String| {
+        uncovered_detail(&Gap::Doc {
+            book: &spec,
+            link: &grounds,
+            doc,
+        })
+    };
+    assert_eq!(
+        doc("spec:SP-2".to_owned()),
+        "no document of `spec` that counts reaches spec:SP-2 through `grounds`: link it from one, or deprecate or retire it if it is no longer wanted"
+    );
+    assert_eq!(
+        doc(docid(2).to_string()),
+        format!(
+            "no document of `spec` that counts reaches {} through `grounds`: link it from one, or deprecate or retire it if it is no longer wanted",
+            docid(2)
+        )
+    );
+    // A name of the listing.
+    let artifact_gap = |of: UncoveredOf| uncovered_detail(&Gap::Artifact(&uncovered_of(of)));
+    assert_eq!(
+        artifact_gap(UncoveredOf::Name {
+            artifact: ArtifactKey::new(file_space(), artifact("tests/z.rs")),
+            severity: CoverSeverity::Error,
+        }),
+        "no document reaches tests/z.rs through `spec.tests`: name it under `tests` from a document of `spec` that counts, or leave it out of the selection of the cover"
+    );
+    // A part, by what keeps it from being listed whole, at a strength that only warns:
+    // no word of lowering.
+    let part = |read: PartRead, severity: PartSeverity| {
+        artifact_gap(UncoveredOf::Part {
+            part: file_part("tests/p.rs", read),
+            whole: link("files"),
+            severity,
+        })
+    };
+    let warn = PartSeverity::AsCover(CoverSeverity::Warn);
+    let tail = "; name it whole under `files` from a document of `spec` that counts, or leave it out of the selection";
+    assert_eq!(
+        part(read_beside(NonEmptySet::new(Unseen::Names, [])), warn),
+        format!("tests/p.rs may hold names whyshelf does not see{tail}")
+    );
+    assert_eq!(
+        part(read_beside(NonEmptySet::new(Unseen::Docs, [])), warn),
+        format!("tests/p.rs has docs the listing cannot name{tail}")
+    );
+    assert_eq!(
+        part(
+            read_beside(NonEmptySet::new(Unseen::Docs, [Unseen::Names])),
+            warn
+        ),
+        format!(
+            "tests/p.rs may hold names whyshelf does not see, and tests/p.rs has docs the listing cannot name{tail}"
+        )
+    );
+    assert_eq!(
+        part(PartRead::Unread, warn),
+        format!("tests/p.rs could not be read, so whyshelf cannot tell what it holds{tail}")
+    );
+    // At the strength `error` of its cover, it also hears what lowering the parts
+    // does; lowered already, it does not.
+    let names = || read_beside(NonEmptySet::new(Unseen::Names, []));
+    assert_eq!(
+        part(names(), PartSeverity::AsCover(CoverSeverity::Error)),
+        format!(
+            "tests/p.rs may hold names whyshelf does not see{tail}. Lowering the parts of the cover to warn (`parts = {{ strength = \"warn\" }}`) lets check pass and leaves it listed as a gap"
+        )
+    );
+    assert_eq!(
+        part(names(), PartSeverity::Lowered),
+        format!("tests/p.rs may hold names whyshelf does not see{tail}")
     );
 }

@@ -33,7 +33,7 @@ fn approving_a_fresh_approval_again_leaves_it_out_and_again_writes_it() {
     assert_eq!(second.status.code(), Some(0));
     assert_eq!(records(&project), 1, "nothing written");
     let answer = json(&second);
-    assert_eq!(answer["version"], 1);
+    assert_eq!(answer["version"], 2);
     assert_eq!(answer["judged"], serde_json::json!([]));
     let left = &answer["left_out"][0];
     assert_eq!(left["doc"]["key"], "note:N-1");

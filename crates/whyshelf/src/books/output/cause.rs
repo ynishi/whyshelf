@@ -1,26 +1,22 @@
 //! What an answer says of why an approval does not hold and of what is worth knowing
 //! beside it: one [`CauseOut`] for each cause and one [`NoticeOut`] for each notice,
-//! each the one translation of its domain value, and the sentences of exemptions and
-//! of names with nothing there, or that cannot be told now, or that were moved.
+//! each the one translation of its domain value, and the sentences of names with
+//! nothing there, or that cannot be told now, or that were moved.
 
 use schemars::JsonSchema;
 use serde::Serialize;
 use whyshelf_core::domain::id::DocId;
-use whyshelf_core::domain::nonempty::TwoOrMore;
 use whyshelf_core::domain::shelf::artifact::{
     ArtifactKey, Comparison, InterpretationVersion, Space,
 };
 use whyshelf_core::domain::shelf::build::{Detail, FailureTag};
 use whyshelf_core::domain::shelf::doc::DocLabel;
 use whyshelf_core::domain::shelf::drift::{ArtifactReinterpretation, VersionChange, WayOut};
-use whyshelf_core::domain::shelf::exemption::{CoverMiss, Unneeded};
 use whyshelf_core::domain::shelf::freshness::{
     Cause, LinkFaultCount, Notice, Refused, RowTeller, Severity, Unapproved, UpstreamStatus,
 };
-use whyshelf_core::domain::shelf::ledger::{FramePin, JudgementId, NotStanding, ReadPin};
-use whyshelf_core::domain::shelf::schema::{
-    BookName, CoverSeverity, EntryName, FaultSeverity, Propagation,
-};
+use whyshelf_core::domain::shelf::ledger::{FramePin, NotStanding, ReadPin};
+use whyshelf_core::domain::shelf::schema::{CoverSeverity, EntryName, FaultSeverity, Propagation};
 use whyshelf_core::domain::words::{Join, Mark, listed};
 
 use super::step::StepOut;
@@ -138,7 +134,7 @@ impl From<RowTeller> for RowTellerOut {
 pub enum NoticeCount {
     /// A notice of a cover, or of no strength: `{"severity": ...}`, null when none.
     Cover {
-        /// `warn` or `error` for `not_covered` and `exempt`; null otherwise.
+        /// `warn` or `error` for `not_covered`; null otherwise.
         severity: Option<SeverityOut>,
     },
     /// A link that cannot be followed: `{"counts": "fails", "severity"}` or
@@ -192,10 +188,9 @@ pub struct NoticeOut {
     /// What kind (`informs_not_fresh`, `informs_unresolved`, `depends_unresolved`,
     /// `replaces_unresolved`, `upstream_expired`,
     /// `self_same_meaning`, `upstream_same_meaning`, `artifact_same_meaning`,
-    /// `not_covered`, `exempt`, `exemption_unneeded`, `exemption_repeated`,
-    /// `artifact_absent`, `artifact_unknown`).
+    /// `not_covered`, `artifact_absent`, `artifact_unknown`).
     pub kind: &'static str,
-    /// For `not_covered` and `exempt`: `severity`, how strongly the link expects to
+    /// For `not_covered`: `severity`, how strongly the link expects to
     /// reach the document (`warn` or `error`); null for any other kind but a link that
     /// cannot be followed (`informs_unresolved`, `depends_unresolved`,
     /// `replaces_unresolved`). For such a link: `counts` `fails` with a `severity`, or
@@ -216,110 +211,12 @@ pub struct NoticeOut {
     /// when people declared it moved since (`judge moved`); none otherwise.
     pub read_as: Option<String>,
     /// For an edit declared to keep the meaning, the declarations (record ids) that
-    /// join the hash pinned to the hash now, in order; for `exempt` and
-    /// `exemption_unneeded`, the exemption (`judge withdraw` takes it); for
-    /// `exemption_repeated`, every exemption of the document from the link; empty
-    /// otherwise.
+    /// join the hash pinned to the hash now, in order; empty otherwise.
     pub declared: Vec<String>,
-    /// For `not_covered`, `exempt`, `exemption_unneeded` and `exemption_repeated`,
-    /// the book that declares
-    /// `link`; null for any other kind.
+    /// For `not_covered`, the book that declares `link`; null for any other kind.
     pub book: Option<String>,
-    /// For `exemption_unneeded`, why the exemption is not needed: `reached` (the
-    /// link reaches the document now), `not_declared` (no such link into a book is
-    /// declared now), `no_cover` (the link is declared with no cover), `other_book`
-    /// (it points into another book than the document's), `not_valid` (the document
-    /// is not valid now) or `decided_against` (a decision went against it: it is
-    /// denied, deprecated or retired; `unlinked` lists such documents apart); null
-    /// for any other kind. (An exemption of an artifact is told by `check` and
-    /// `cover` with the words `reached`, `not_declared`, `no_cover`, `other_space`
-    /// and `not_listed`, as their own lists give them.)
-    pub why: Option<&'static str>,
     /// A sentence for a person.
     pub detail: String,
-}
-
-/// An exemption that stands and takes the place of a gap.
-#[derive(Debug, Serialize, JsonSchema)]
-pub struct ExemptOut {
-    /// The document.
-    pub doc: DocRef,
-    /// The book that declares the link.
-    pub book: String,
-    /// The link whose cover the document is exempt from.
-    pub link: String,
-    /// How strongly the link expects to reach the documents of its book: `warn` or
-    /// `error`.
-    pub severity: SeverityOut,
-    /// The exemption's record id (`judge withdraw` takes it).
-    pub exemption: String,
-    /// Who declared it.
-    pub actor: String,
-    /// Who ran the command, when not the actor; null when the actor ran it.
-    pub ran_by: Option<String>,
-    /// When (unix milliseconds).
-    pub at: i64,
-    /// Why.
-    pub reason: String,
-}
-
-/// An exemption that stands and is no longer needed.
-#[derive(Debug, Serialize, JsonSchema)]
-pub struct UnneededOut {
-    /// The document.
-    pub doc: DocRef,
-    /// The book that declares the link.
-    pub book: String,
-    /// The link the exemption names.
-    pub link: String,
-    /// The exemption's record id (`judge withdraw` takes it).
-    pub exemption: String,
-    /// Who declared it.
-    pub actor: String,
-    /// Who ran the command, when not the actor; null when the actor ran it.
-    pub ran_by: Option<String>,
-    /// When (unix milliseconds).
-    pub at: i64,
-    /// Why it was declared.
-    pub reason: String,
-    /// Why it is not needed now, as the notice `exemption_unneeded` gives it.
-    pub why: &'static str,
-    /// A sentence for a person.
-    pub detail: String,
-    /// The commands that can settle it, as they are typed, in the order a person
-    /// would try them: withdraw it by its id, and, when it needs no decision to
-    /// withdraw, every exemption that needs none (`--surplus`). Each is for a person
-    /// to run (whyshelf runs none) and to complete: the reason is a word in `<...>`.
-    /// Each carries the `--root` the run had; empty when that root is no UTF-8 text.
-    /// They are the commands of `steps`, in the same order.
-    pub next: Vec<String>,
-    /// The same commands, each with what carrying it out does (`effect`); empty
-    /// whenever `next` is.
-    pub steps: Vec<StepOut>,
-}
-
-/// Two or more exemptions that stand of one document from one link.
-#[derive(Debug, Serialize, JsonSchema)]
-pub struct RepeatedOut {
-    /// The document.
-    pub doc: DocRef,
-    /// The book that declares the link.
-    pub book: String,
-    /// The link the exemptions name.
-    pub link: String,
-    /// The exemptions' record ids, in the order of identity: withdraw all but one.
-    pub exemptions: Vec<String>,
-    /// A sentence for a person.
-    pub detail: String,
-    /// The commands that can settle it, as they are typed: withdraw all but the one
-    /// that stays (the first of `exemptions`, unless every one is to be withdrawn), or
-    /// every exemption that needs no decision to withdraw (`--surplus`). Each carries
-    /// the `--root` the run had; empty when that root is no UTF-8 text. They are the
-    /// commands of `steps`, in the same order.
-    pub next: Vec<String>,
-    /// The same commands, each with what carrying it out does (`effect`); empty
-    /// whenever `next` is.
-    pub steps: Vec<StepOut>,
 }
 
 /// A name a link writes that an approval pinned, declared moved since.
@@ -641,7 +538,6 @@ impl Namer<'_> {
                 read_as: None,
                 declared: Vec::new(),
                 book: None,
-                why: None,
                 detail: format!("a document it informs of is {}", standing(*kind)),
             },
             Notice::LinkUnresolved(fault) => NoticeOut {
@@ -658,7 +554,6 @@ impl Namer<'_> {
                 read_as: None,
                 declared: Vec::new(),
                 book: None,
-                why: None,
                 detail: fault.unresolved.to_string(),
             },
             Notice::UpstreamExpired { pin, since } => NoticeOut {
@@ -671,7 +566,6 @@ impl Namer<'_> {
                 read_as: None,
                 declared: Vec::new(),
                 book: None,
-                why: None,
                 detail: format!(
                     "the approval of {} lapsed at {} (unix ms)",
                     self.pin_said(pin),
@@ -692,7 +586,6 @@ impl Namer<'_> {
                 read_as: None,
                 declared: declared.iter().map(ToString::to_string).collect(),
                 book: None,
-                why: None,
                 detail: format!(
                     "the document was edited since its approval ({approved} -> {now}), and the edit was declared to keep the meaning"
                 ),
@@ -707,7 +600,6 @@ impl Namer<'_> {
                 read_as: None,
                 declared: declared.iter().map(ToString::to_string).collect(),
                 book: None,
-                why: None,
                 detail: format!(
                     "{} was edited since it was pinned ({} -> {now}), and the edit was declared to keep the meaning",
                     self.pin_said(pin),
@@ -724,7 +616,6 @@ impl Namer<'_> {
                 read_as: pin.moved_away().map(|a| a.name().to_string()),
                 declared: declared.iter().map(ToString::to_string).collect(),
                 book: None,
-                why: None,
                 detail: format!(
                     "{} changed since it was pinned (now {now}), and the change was declared to keep the meaning",
                     pin.read_as()
@@ -740,7 +631,6 @@ impl Namer<'_> {
                 read_as: None,
                 declared: Vec::new(),
                 book: None,
-                why: None,
                 detail: absent_detail(artifact),
             },
             Notice::ArtifactUnknown {
@@ -757,7 +647,6 @@ impl Namer<'_> {
                 read_as: None,
                 declared: Vec::new(),
                 book: None,
-                why: None,
                 detail: unknown_detail(artifact, &why.as_str()),
             },
             Notice::NotCovered {
@@ -774,188 +663,15 @@ impl Namer<'_> {
                 read_as: None,
                 declared: Vec::new(),
                 book: Some(book.to_string()),
-                why: None,
                 detail: format!(
                     "no document of `{book}` reaches this one through `{link}`, which is declared to cover its book"
                 ),
-            },
-            Notice::Exempt {
-                book,
-                link,
-                severity,
-                exemption,
-            } => NoticeOut {
-                kind: "exempt",
-                count: NoticeCount::cover(Some((*severity).into())),
-                link: link.to_string(),
-                target: None,
-                artifact: None,
-                space: None,
-                read_as: None,
-                declared: vec![exemption.to_string()],
-                book: Some(book.to_string()),
-                why: None,
-                detail: format!(
-                    "no document of `{book}` reaches this one through `{link}`, and {exemption} declares it is not expected to"
-                ),
-            },
-            Notice::ExemptionUnneeded {
-                book,
-                link,
-                exemption,
-                why,
-            } => NoticeOut {
-                kind: "exemption_unneeded",
-                count: NoticeCount::cover(None),
-                link: link.to_string(),
-                target: None,
-                artifact: None,
-                space: None,
-                read_as: None,
-                declared: vec![exemption.to_string()],
-                book: Some(book.to_string()),
-                why: Some(unneeded_word(why)),
-                detail: self.unneeded(None, book, link, *exemption, why),
-            },
-            Notice::ExemptionRepeated {
-                book,
-                link,
-                exemptions,
-            } => NoticeOut {
-                kind: "exemption_repeated",
-                count: NoticeCount::cover(None),
-                link: link.to_string(),
-                target: None,
-                artifact: None,
-                space: None,
-                read_as: None,
-                declared: exemptions.iter().map(ToString::to_string).collect(),
-                book: Some(book.to_string()),
-                why: None,
-                detail: self.repeated(None, book, link, exemptions),
             },
         }
     }
 
     pub(super) fn label(&self, id: DocId) -> String {
         DocLabel::new(id, self.0.key_of(id).cloned()).to_string()
-    }
-}
-
-/// The word of why an exemption is not needed, as `exemption_unneeded` gives it.
-pub(super) fn unneeded_word(why: &Unneeded) -> &'static str {
-    match why {
-        Unneeded::Reached { .. } => "reached",
-        Unneeded::Cover(CoverMiss::NotDeclared | CoverMiss::NotDeclaredToArtifacts) => {
-            "not_declared"
-        }
-        Unneeded::Cover(CoverMiss::NoCover) => "no_cover",
-        Unneeded::Cover(CoverMiss::OtherBook { .. }) => "other_book",
-        Unneeded::Cover(CoverMiss::OtherSpace { .. }) => "other_space",
-        Unneeded::Cover(CoverMiss::NotListed) => "not_listed",
-        Unneeded::NotValid(_) => "not_valid",
-        Unneeded::DecidedAgainst(_) => "decided_against",
-        Unneeded::NamesFound { .. } => "names_found",
-    }
-}
-
-impl Namer<'_> {
-    /// The sentence of an exemption that is not needed: the one place it is
-    /// written, for the notice, `check`'s list and its warning. The document is
-    /// named by its key (its identity when it has none); a notice, which a row of the
-    /// document carries, names it `it` (`doc` none). The documents the link reaches
-    /// it from are named by their keys.
-    pub(super) fn unneeded(
-        &self,
-        doc: Option<DocId>,
-        book: &BookName,
-        link: &EntryName,
-        exemption: JudgementId,
-        why: &Unneeded,
-    ) -> String {
-        let doc = doc.map_or_else(|| "it".to_owned(), |id| self.label(id));
-        self.unneeded_of(&doc, book, link, exemption, why)
-    }
-
-    /// The sentence of an exemption that is not needed, of the subject `subject` as
-    /// the sentence names it (a document by its key, an artifact by its name in its
-    /// space).
-    pub(super) fn unneeded_of(
-        &self,
-        subject: &str,
-        book: &BookName,
-        link: &EntryName,
-        exemption: JudgementId,
-        why: &Unneeded,
-    ) -> String {
-        let because = match why {
-            Unneeded::Reached { by } => format!(
-                "`{book}.{link}` reaches it now, from {}",
-                listed(
-                    by.iter().map(|id| self.label(*id)),
-                    Mark::Plain,
-                    Join::Comma
-                )
-            ),
-            Unneeded::Cover(CoverMiss::NotDeclared) => {
-                format!("no link `{book}.{link}` into a book is declared now")
-            }
-            Unneeded::Cover(CoverMiss::NoCover) => {
-                format!("`{book}.{link}` is declared with no cover now")
-            }
-            Unneeded::Cover(CoverMiss::OtherBook { target, doc_book }) => format!(
-                "`{book}.{link}` points into `{target}` now, and the document is of `{doc_book}`"
-            ),
-            Unneeded::Cover(CoverMiss::NotDeclaredToArtifacts) => {
-                format!("no link `{book}.{link}` to artifacts is declared now")
-            }
-            Unneeded::Cover(CoverMiss::OtherSpace {
-                link_space,
-                artifact_space,
-            }) => format!(
-                "`{book}.{link}` covers the names of `{link_space}` now, and the artifact is in `{artifact_space}`"
-            ),
-            Unneeded::Cover(CoverMiss::NotListed) => {
-                format!("the selection of `{book}.{link}` does not list it now")
-            }
-            Unneeded::NotValid(tag) => tag.said_of(&"the document"),
-            Unneeded::DecidedAgainst(_) => {
-                "the document is decided against, and no covering link expects to reach it"
-                    .to_owned()
-            }
-            Unneeded::NamesFound { names } => format!(
-                "names are found in the part now ({}): the exemption no longer keeps it out of the gaps of `{book}.{link}`, so name the file whole under the link of parts",
-                listed(names.iter(), Mark::Backtick, Join::Comma)
-            ),
-        };
-        format!("{exemption} exempts {subject} from `{book}.{link}` and is not needed: {because}")
-    }
-
-    /// The sentence of two or more exemptions of one document from one link.
-    pub(super) fn repeated(
-        &self,
-        doc: Option<DocId>,
-        book: &BookName,
-        link: &EntryName,
-        exemptions: &TwoOrMore<JudgementId>,
-    ) -> String {
-        let doc = doc.map_or_else(|| "it".to_owned(), |id| self.label(id));
-        Self::repeated_of(&doc, book, link, exemptions)
-    }
-
-    /// The sentence of two or more exemptions of one subject from one link, as the
-    /// sentence names it.
-    pub(super) fn repeated_of(
-        subject: &str,
-        book: &BookName,
-        link: &EntryName,
-        exemptions: &TwoOrMore<JudgementId>,
-    ) -> String {
-        format!(
-            "{} exemptions exempt {subject} from `{book}.{link}` ({}): one is enough, withdraw the others",
-            exemptions.len(),
-            listed(exemptions.iter(), Mark::Plain, Join::Comma)
-        )
     }
 }
 

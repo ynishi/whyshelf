@@ -1,0 +1,68 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:0cce616c4be0113e9db1d7b36c66664076c23b5a48baedeb167c5a8b5ef79226",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/artifact_cover.rs::an_error_cover_fails_check_while_a_file_is_reached_by_no_document_and_passes_once_one_links_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ac7015cf364886b6675dff5437b643f6204a4b804a4fbc2bebc1355bd9871438",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret_rust.rs::a_doc_test_named_under_cases_is_listed_by_the_cover_and_made_stale_by_an_edit_of_its_code_alone",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7bcb3c0fee39e5c3ee2d9b03a0a719d82329b1a18cacf452ce533521b49150c2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/warn_cover.rs::a_warn_cover_lists_the_document_it_does_not_reach_and_leaves_check_clean",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797094333146,
+  "expires": null,
+  "frame": [
+    {
+      "address": "a114e65439514f39657cba0ff1b18c60919ff2c6",
+      "hash": "sha256:cd0eca8786746cd1e0836200f3d4dcac57e3f6abe95fd1f7bcf7b0e93c3f9b4e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "146"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25628-43e5-7990-8ae3-03b5a0d7677f"
+    }
+  ],
+  "id": "01a26b2e-5002-778d-91df-c9ebdeb300a7",
+  "kind": "decision",
+  "reason": "Exemptions are removed (#377): no command writes one, a record of the kind exempt is read and kept whole and has no effect, doctor counts those that stand, and each entry of uncovered and of artifact_uncovered says in its detail what settles it; F-130, REQ-69, DEC-165, V-227 and V-228 say so, the documents that spoke of exemptions are brought in line, and main (#338) was merged in; just rust-check passes on the tree",
+  "revision": "0fe6ce34199ca39e49bb1b7e1b4a2f29c2afe0b4",
+  "seen": "sha256:d40dc3306a13ca4b4e3ca1412612317e53fe0f6b99eba1300e788b1ea0784f68",
+  "seen_address": "0bada45fc01102db75d6ddb4e4f82ed1b576d91f",
+  "subject": "01a25628-4860-7e1d-8d12-d8de9569b1c1",
+  "v": 1,
+  "verb": "approve"
+}

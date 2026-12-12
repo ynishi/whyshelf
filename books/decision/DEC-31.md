@@ -7,6 +7,6 @@ rejected: ["Leave a wrong argument to the parser's text: a caller reading JSON w
 replaces: ["DEC-20"]
 rustdoc: ["whyshelf"]
 serves: ["REQ-4"]
-title: "Every answer is one versioned JSON that only grows, a wrong argument included"
+title: "Every answer is one versioned JSON whose shape only grows within a version, a wrong argument included"
 ---
 Every answer is one JSON document with a version field. A wrong argument is answered with the error of a request, its text also on stderr; only --help and --version answer in text. Within a version the shape only grows.

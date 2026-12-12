@@ -67,7 +67,7 @@ fn approve_stale_approves_again_what_an_edit_made_stale_upstream_first() {
     let output = project.run(&["judge", "approve", "--stale", "--reason", "x"]);
     assert_eq!(output.status.code(), Some(0));
     let answer = json(&output);
-    assert_eq!(answer["version"], 1);
+    assert_eq!(answer["version"], 2);
     assert_eq!(keys_of(&answer["judged"], "doc"), ["note:N-2", "note:N-1"]);
     assert_eq!(answer["judged"][0]["record"]["reason"], "x");
     assert_eq!(answer["left_out"], serde_json::json!([]));

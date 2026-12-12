@@ -128,7 +128,7 @@ fn the_rule_of_the_ledgers_ground_catches_what_it_is_written_for() {
         ),
         (
             "ledger/exempt.rs",
-            "/// [x](super::super::exemption::frame_exempt)\nfn g() {}\n",
+            "/// [x](super::super::coverage::assess)\nfn g() {}\n",
         ),
         ("ledger/pin.rs", "use super::super::stats::Stats;\n"),
         ("ledger/canon.rs", "use super::super::*;\n"),

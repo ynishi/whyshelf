@@ -3,8 +3,8 @@
 //! A [`Record`] is a [`Decision`] about one document (approve, deny, deprecate,
 //! retire), a [`SameMeaning`] (a declaration that an edit of a document or a file
 //! keeps the meaning; see its page), a [`Moved`] (a declaration that an artifact moved
-//! from one name to another; see its page), an [`Exempt`] (a declaration that a
-//! document is not expected to be reached by one covering link; see its page), or a
+//! from one name to another; see its page), an [`Exempt`] (written by a release before
+//! 0.6.0, and of no effect on any cover; see its page), or a
 //! [`Revocation`] of decisions and declarations. The domain holds a record as a value
 //! with no wire format: [`Record::to_canon`] and [`Record::from_canon`] are the two
 //! ends of its canonical form, and an adapter turns that form into JSON and back.
@@ -475,7 +475,8 @@ struct Grouped {
     revocations: BTreeMap<JudgementId, Revocation>,
     same_meanings: BTreeMap<JudgementId, SameMeaning>,
     moveds: BTreeMap<JudgementId, Moved>,
-    exempts: BTreeMap<JudgementId, Exempt>,
+    /// The records of the kind exempt, by identity alone: nothing reads what they say.
+    exempts: BTreeSet<JudgementId>,
     reinterpreteds: BTreeMap<JudgementId, Reinterpreted>,
     reinterpreted_hashes: BTreeMap<JudgementId, ReinterpretedHashes>,
     conflicted: BTreeSet<JudgementId>,
@@ -505,7 +506,7 @@ impl Grouped {
             revocations: BTreeMap::new(),
             same_meanings: BTreeMap::new(),
             moveds: BTreeMap::new(),
-            exempts: BTreeMap::new(),
+            exempts: BTreeSet::new(),
             reinterpreteds: BTreeMap::new(),
             reinterpreted_hashes: BTreeMap::new(),
             conflicted: BTreeSet::new(),
@@ -540,8 +541,8 @@ impl Grouped {
                 Count::One(Record::Moved(m)) => {
                     grouped.moveds.insert(id, m);
                 }
-                Count::One(Record::Exempt(e)) => {
-                    grouped.exempts.insert(id, e);
+                Count::One(Record::Exempt(_)) => {
+                    grouped.exempts.insert(id);
                 }
                 Count::One(Record::Reinterpreted(r)) => {
                     grouped.reinterpreteds.insert(id, r);
@@ -683,7 +684,7 @@ fn revoked_by(
             } else if decisions.contains_key(&target)
                 || same_meanings.contains_key(&target)
                 || moveds.contains_key(&target)
-                || exempts.contains_key(&target)
+                || exempts.contains(&target)
                 || reinterpreteds.contains_key(&target)
             {
                 match admit.revocation(revocation, target, &target_book(books, target)) {
@@ -717,8 +718,10 @@ pub struct Ledger {
     same_meanings: BTreeMap<JudgementId, SameMeaning>,
     /// The declarations of moves that are not revoked.
     moveds: BTreeMap<JudgementId, Moved>,
-    /// The exemptions that are not revoked.
-    exempts: BTreeMap<JudgementId, Exempt>,
+    /// The records of the kind exempt that stand (neither revoked, nor set aside by the
+    /// rules or by a conflict), by identity alone: they have no effect, and what they
+    /// say stays in the record.
+    exempts: BTreeSet<JudgementId>,
     /// The declarations of reinterpretations that are not revoked.
     reinterpreteds: BTreeMap<JudgementId, Reinterpreted>,
     /// The identities of those declarations, by the approval each names, in the order
@@ -779,7 +782,7 @@ impl Ledger {
         decisions.retain(|id, _| !set_aside.contains(id));
         same_meanings.retain(|id, _| !revoked.contains(id) && !set_aside.contains(id));
         moveds.retain(|id, _| !revoked.contains(id) && !set_aside.contains(id));
-        exempts.retain(|id, _| !revoked.contains(id) && !set_aside.contains(id));
+        exempts.retain(|id| !revoked.contains(id) && !set_aside.contains(id));
         reinterpreteds.retain(|id, _| !revoked.contains(id) && !set_aside.contains(id));
         // A record of hashes is not withdrawn (a revocation of one names no record it
         // withdraws): it is used while its declaration stands.
@@ -1184,16 +1187,12 @@ impl Ledger {
         ids
     }
 
-    /// The exemptions that are not revoked, by identity: the one place the
-    /// exemptions that stand are read, by
-    /// [`exemption`](super::exemption)'s acceptance and reading.
-    pub fn exemptions(&self) -> impl Iterator<Item = &Exempt> {
-        self.exempts.values()
-    }
-
-    /// An exemption that is not revoked, by its identity.
-    pub fn exemption(&self, id: JudgementId) -> Option<&Exempt> {
-        self.exempts.get(&id)
+    /// The records of the kind exempt that stand: neither withdrawn by a revocation,
+    /// nor set aside by the rules of who may decide or by a conflict. They have no
+    /// effect since 0.6.0; a release before it still reads them as exemptions.
+    /// `doctor` tells how many there are.
+    pub fn exemption_records(&self) -> usize {
+        self.exempts.len()
     }
 
     /// The artifact pins of the approval `view` (of this ledger), each as it is read
@@ -1237,7 +1236,7 @@ impl Ledger {
         } else if self.decisions.contains_key(&id)
             || self.same_meanings.contains_key(&id)
             || self.moveds.contains_key(&id)
-            || self.exempts.contains_key(&id)
+            || self.exempts.contains(&id)
             || self.reinterpreteds.contains_key(&id)
             || self.set_aside.contains(&id)
         {

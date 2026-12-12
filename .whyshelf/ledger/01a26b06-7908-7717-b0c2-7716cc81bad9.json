@@ -1,0 +1,11 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797091898742,
+  "id": "01a26b06-7908-7717-b0c2-7716cc81bad9",
+  "kind": "decision",
+  "reason": "Replaced by DEC-165: no command writes an exemption, and a record of the kind exempt has no effect (#377)",
+  "seen": "sha256:b71af9dea3b8ace2eeb7b65eb007f0ac49581a2c2d0f4c6c6a75b2fb7ef9459e",
+  "subject": "01a1cae7-17e9-7631-bef0-e6d4c9095984",
+  "v": 1,
+  "verb": "deprecate"
+}

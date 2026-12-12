@@ -8,6 +8,63 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Breaking
+
+- Exemptions are removed (#377, #371). `judge exempt` and `judge withdraw
+  --surplus` are no commands: each is a wrong request (exit 2) that writes
+  nothing, and `judge withdraw` takes record ids only. A covering link leaves out
+  what the `exclude` of its selection leaves out and nothing else. A record of
+  the kind `exempt` that a release before this one wrote, and the withdrawals of
+  it, stay in the ledger and are read as records: kept whole, admitted by who
+  may write one as the declaration says, withdrawn by its id, and seen by the
+  gate. It has no effect on any cover: a document, a name or a part it named is a
+  gap as if it were not there, and no notice, list or count tells it. One the
+  rules do not admit still fails `check` as a problem of the ledger, as in 0.5.0,
+  until an admitted name withdraws it with `judge withdraw <RECORD_ID>...`.
+  `doctor` counts those that stand (`exemption_records`). An exemption named its
+  subject by path and did not follow `judge moved --prefix` (#371); that is gone
+  with it.
+- The answers are version 2: every answer's `version` is `2`. Version 2 removes
+  the keys that told exemptions: of `check`, `exempt`, `exemption_unneeded`,
+  `exemption_repeated`, `artifact_exempt`, `artifact_exemption_unneeded` and
+  `artifact_exemption_repeated`, and the `next` and `steps` of each entry of
+  `uncovered` and `artifact_uncovered` (a gap has a `detail` instead); of
+  `cover`, the count `exempt` of each link, `exempt`, `exemption_unneeded`,
+  `exemption_repeated`, the `exemption` of each name and part, the word
+  `exempt` of `stands`, and the `next` and `steps` of each entry of `uncovered`
+  (which has a `detail` instead); the words `exempt`, `exemption_unneeded` and
+  `exemption_repeated` of a notice, and its field `why`; the words
+  `named_records` and `every_surplus_exemption` of the scope of a step, and
+  `withdrawal` and `exemption` of what it writes; the answers of `judge exempt`
+  and `judge withdraw --surplus` in `schema`; and the command `exempt` of
+  `guide`. A reader that checks `version == 1` checks `2`. The GitHub Action
+  reads only `.text` and is not changed.
+- Before the upgrade, settle each exemption that stands (the `exempt` and
+  `artifact_exempt` of `check` in 0.5.0 list them), since its gap comes back:
+  - a document: link it from a document that counts, deprecate or retire it if
+    it is no longer wanted, or lower the strength of the link's cover to `warn`;
+  - a name (a test or a file the selection takes): name it from a document, or
+    leave it out with the `exclude` of the cover's selection;
+  - a part: name its file whole under the link of parts, leave it out with
+    `exclude`, or lower the strength of the cover to `warn`.
+  Only after the upgrade, in the same change, since 0.5.0 refuses both: vouch
+  for the macro that makes a file a part under `[space.<space>]` with `vouch`
+  (#376), or lower only the parts with
+  `parts = { whole = "…", strength = "warn" }` (#379). After the upgrade a file
+  that was a part may be listed whole (`rust-test` knows macros that write no
+  test (#373), and the project may vouch for others), so its tests and doc tests
+  become names to reach one by one, and naming the file whole reaches none of
+  them.
+  The records need not be withdrawn after the upgrade, since they have no
+  effect. Do not delete them: a record taken out of the ledger makes `gate` and
+  `contrast --exit-code` say the ledger is not kept whole.
+- Keep `exempt = [...]` in `[decide]` and `[book.decide]` while the ledger holds
+  exemptions written under that rule: without it the kind is read with the
+  rule's `default` (or by any name when there is none), and a record written by
+  a name outside that group is no longer admitted and fails `check`.
+- Upgrade the team and CI together: a release before this one still reads the
+  exemptions, so on one ledger its `check` may pass where this one fails.
+
 ### Added
 
 - Tags (#322): a field that holds a set of words from a vocabulary the shelf
@@ -66,12 +123,23 @@ and this project adheres to
   part nobody reaches (null for a name). A cover that takes its parts whole may
   write `parts = { whole = "<link>", strength = "warn" }`: under an `error` cover
   a part no document names is then listed at `warn` and leaves `check` clean, and
-  its line on stderr says `(parts = { strength = "warn" })`, and an exemption of
-  such a part is listed in `artifact_exempt` and `exempt` at `warn`; `strength = "error"`
+  its line on stderr says `(parts = { strength = "warn" })`; `strength = "error"`
   is taken only under an `error` cover, and any other word is refused with the
   declaration. A declaration without `parts.strength` is read and answered as
-  before, but for the new keys (the answers' version stays 1). A binary from
+  before, but for the new keys. A binary from
   before this release refuses a declaration whose `parts` has `strength`.
+- `doctor` answers `exemption_records` (#377): how many records of the kind
+  `exempt` stand in the ledger, neither withdrawn nor set aside by the rules of
+  who may decide or by a conflict; they have no effect. When there is one at
+  least, its drawing says so in one line.
+- Each entry of `uncovered` and `artifact_uncovered` of `check` and `cover` has a
+  `detail` (#377), one sentence that says what settles the gap: for a document,
+  to link it from one, or to deprecate or retire it if it is no longer wanted;
+  for a name, to name it from a document or to leave it out of the selection;
+  for a part, what keeps it a part, then to name it whole under the link of parts
+  or to leave it out of the selection, and, when the part is held at `error`,
+  that lowering the parts of the cover to `warn` lets `check` pass and leaves it
+  listed as a gap.
 
 ### Changed
 
@@ -106,7 +174,7 @@ and this project adheres to
   needs and what it cannot go with ("Needs --since.", "Not with --from."), made
   from the definition and not written in words, and a command that takes one of
   two arguments shows it in its usage (`<BOOK|--from <PATH>>`). The texts of
-  `same`, `moved`, `exempt`, `withdraw` and `reinterpret` say what each command
+  `same`, `moved`, `withdraw` and `reinterpret` say what each command
   declares or does in their first line.
 - `judge approve` shows the usage the command line makes, and its arguments say
   what they need as every other command's do (`--stale` and `--pending` need
@@ -170,19 +238,13 @@ and this project adheres to
 - After the upgrade, run `whyshelf check`. A file that was a part and is listed
   whole now has its tests and its doc tests as names to reach: one no document
   names under the link of the cover is a gap, so name them there (a file named whole
-  under the link of its parts reaches none of them). An exemption of such a file is
-  told as no longer needed, under `artifact_exemption_unneeded` with why
-  `not_listed`, which `judge withdraw --surplus` leaves for you to look at: withdraw
-  each by the record id its `exemption` gives, `whyshelf judge withdraw <RECORD_ID>...
-  --reason <text>` (#373).
+  under the link of its parts reaches none of them) (#373).
 - In a project whose declaration vouches for macros, the answer for a named name
   whose file only those macros made a part may change from one that cannot be
   told to absent, and its file is listed whole (#376). A project that declares no
   word reads as before. After declaring words, run `whyshelf check`: the tests
   and doc tests of a file now listed whole are names to reach, so name them under
-  the link of the cover, and withdraw an exemption told as no longer needed
-  (`artifact_exemption_unneeded`, why `not_listed`) by its record id with
-  `whyshelf judge withdraw <RECORD_ID>... --reason <text>`.
+  the link of the cover.
 - Library: `SpaceAdapter` has `type Vouch` (`VouchesNothing`, or `Answers` with
   `SpaceVouch`); its `resolve` and `current`, `NameList::list` and
   `SpaceEarlier::resolve_earlier` take `&Vouched`, and `ArtifactSource` and
@@ -213,8 +275,7 @@ and this project adheres to
   The manual's bullets and its section on the gate, the README, the guide for
   contributors and the site point to the helps; the tables of the templates in
   the README and in the manual, the README's example of a trailer, and the
-  contributors' examples of `new`, `judge exempt` and a trailer, are generated
-  from the code.
+  contributors' examples of `new` and a trailer, are generated from the code.
 - `stats --since` with a value that is no time is refused when the arguments
   are read, as `judge approve --until` is; both are told in the parser's words
   (`invalid value … for '--since <SINCE>'`), still a request error with exit 2.
@@ -234,8 +295,9 @@ and this project adheres to
   release is a minor.
 - Each command declares the types of its answers where it is defined (#338),
   and `schema` lists exactly what is declared: a command can no longer be
-  written with no schema. The answers of `schema` and of `schema
-  --front-matter` are the same as before, byte for byte. The manual says that
+  written with no schema. The declarations change nothing in the answers of
+  `schema` and of `schema --front-matter`, byte for byte, beside what version 2
+  changes (see Breaking). The manual says that
   the answers are declared where the commands are defined and that the answer
   of `schema` has no key of its own.
 - The end-to-end tests read the commands from the help the binary prints
@@ -245,6 +307,38 @@ and this project adheres to
   every verb of `judge`, `reinterpret` among them, is held to take `--ran-by`.
 - This repository's books name the five commands that write (`judge`, `new`,
   `init`, `fmt` and `rekey`), as the manual does; they named three.
+
+### Removed
+
+- `judge exempt` and `judge withdraw --surplus` (#377); see Breaking.
+- In the library (#377): the module `domain::shelf::exemption` with all its
+  items (`exemption_reading`, `read_exemption`, `ExemptionReading`, `Unneeded`,
+  `DocUnneeded`, `ArtifactRead`, `frame_exempt`, `frame_exempt_artifact`,
+  `first_exemption`, `ExemptRefusal`, `cover_of`, `artifact_cover_of`,
+  `artifact_space_of`); the refusal of `cover --link`
+  (`ShelfError::NotACoverLink`) still carries a `CoverMiss` (now `coverage::CoverMiss`), of two variants
+  (`NotDeclaredToArtifacts`, `NoCover`). In `coverage`: `ReadExemption`,
+  `ExemptionGroup`, `Surplus`, `CoverAssessment::exemptions` and
+  `CoverAssessment::exemptions_of`, and the variants `NameCover::Exempt` and
+  `PartCover::Exempt`. The notices `Notice::Exempt`,
+  `Notice::ExemptionUnneeded` and `Notice::ExemptionRepeated`; the subjects
+  `NoticeSubject::UnneededSurplus`, `UnneededHeld`, `Repeated` and `Uncovered`,
+  and `NoticeKey::Uncovered`, `Unneeded` and `Repeated` (`NoticeKey` is now a
+  struct of `doc`, `link` and `artifact`, what `NoticeKey::Absent` held); the
+  settlements
+  `Settlement::Withdraw`, `WithdrawSurplus` and `Exempt`, `WithdrawTargets`,
+  `ExemptTarget`, `EffectScope::NamedRecords` and `EverySurplusExemption`, and
+  `EffectWrites::Withdrawal` and `Exemption`. `Ledger::exemptions` and
+  `Ledger::exemption` (`Ledger::exemption_records` counts those that stand).
+  `ShelfApp::exempt`, `ExemptAsk`, `ExemptRequest` and `Exempted`;
+  `ShelfApp::withdraw_surplus`, `WithdrawSurplusRequest`, `WithdrawnExemption`
+  and `SurplusWithdrawn`; `ShelfError::ExemptRefused`; `ExemptEntry`,
+  `UnneededExemption`, `RepeatedExemption`, `ExemptArtifact`,
+  `UnneededArtifact` and `RepeatedArtifact`, the fields `exempt`, `unneeded` and
+  `repeated` of `ArtifactCoverLists` and of `DeclarationCheck::Checked`, and
+  `Uncovered::next` and `UncoveredArtifact::next`. The record types `Exempt`,
+  `ExemptOf` and `ExemptSubject` stay, with their constructors and accessors.
+  This changes the public API: the release is a minor.
 
 ### Fixed
 

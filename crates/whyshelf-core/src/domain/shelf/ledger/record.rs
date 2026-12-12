@@ -55,8 +55,9 @@ pub enum Record {
     SameMeaning(SameMeaning),
     /// A declaration that an artifact moved from one name to another.
     Moved(Moved),
-    /// A declaration that a document is not expected to be reached by one covering
-    /// link.
+    /// A declaration, written by a release before 0.6.0, that a document or an
+    /// artifact was not expected to be reached by one covering link: read and kept
+    /// as a record, of no effect on any cover.
     Exempt(Exempt),
     /// A declaration that the hashes of an approval's pins hold under later versions
     /// of the interpretation.

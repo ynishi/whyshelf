@@ -355,8 +355,6 @@ pub(super) fn scope_word(scope: EffectScope) -> &'static str {
         EffectScope::OneArtifact => "one_artifact",
         EffectScope::EveryStale => "every_stale",
         EffectScope::EveryMissingName => "every_missing_name",
-        EffectScope::NamedRecords => "named_records",
-        EffectScope::EverySurplusExemption => "every_surplus_exemption",
     }
 }
 
@@ -367,8 +365,6 @@ pub(super) fn writes_word(writes: EffectWrites) -> &'static str {
         EffectWrites::SameMeaning => "same_meaning",
         EffectWrites::Moved => "moved",
         EffectWrites::Approvals => "approvals",
-        EffectWrites::Withdrawal => "withdrawal",
-        EffectWrites::Exemption => "exemption",
     }
 }
 

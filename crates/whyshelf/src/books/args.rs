@@ -13,7 +13,6 @@ use serde::{Serialize, Serializer};
 use whyshelf_core::app::shelf::{
     ApproveChosenRequest, AttributionAsk, ChangeAsk, Choose, EntryInput, FilesAfter, GitAfter,
     JudgeRequest, Judgement, LIST_MARK, NewDocRequest, PendingScope, RUN_ORDER, WithdrawRequest,
-    WithdrawSurplusRequest,
 };
 use whyshelf_core::domain::actor::Actor;
 use whyshelf_core::domain::hash::SCHEME;
@@ -42,10 +41,10 @@ use super::new_lines::{NewLineIn, STDIN_PATH};
 use super::output::gate::GateOut;
 use super::output::{
     ApprovedOut, BooksCheckOut, ChosenApprovedOut, ContrastOut, CoverOut, CreatedOut,
-    DeclaredAllOut, DiffOut, DoctorOut, ErrorOut, ExemptedAllOut, FmtOut, GetOut, GuideOut,
-    GuideTopic, ImpactOut, InitOut, JudgedAllOut, MapOut, MovedAllOut, MovedPrefixOut, MovesOut,
-    NewManyOut, ReachOut, ReinterpretedAllOut, RekeyOut, SchemasOut, StaleOut, StatsOut, StatusOut,
-    SurplusWithdrawnOut, TraceOut, UnitsOut, UnlinkedOut, VocabularyOut, WithdrawnOut,
+    DeclaredAllOut, DiffOut, DoctorOut, ErrorOut, FmtOut, GetOut, GuideOut, GuideTopic, ImpactOut,
+    InitOut, JudgedAllOut, MapOut, MovedAllOut, MovedPrefixOut, MovesOut, NewManyOut, ReachOut,
+    ReinterpretedAllOut, RekeyOut, SchemasOut, StaleOut, StatsOut, StatusOut, TraceOut, UnitsOut,
+    UnlinkedOut, VocabularyOut, WithdrawnOut,
 };
 use crate::args::decided::{Decide, Decided, held_by_parser};
 use crate::args::relations::{WithRelations, relations};
@@ -73,8 +72,8 @@ pub const ITEM_MARK: char = '+';
 pub const TITLE_ENTRY: &str = "title";
 
 /// The mark between the book and the link of a link of a book (`<book>.<link>`): the
-/// one mark [`BookLink`] is split by, and [`book_link_shape`], [`book_link_name`] and
-/// [`book_link_placeholder`] write.
+/// one mark [`BookLink`] is split by, and [`book_link_shape`] and [`book_link_name`]
+/// write.
 pub const BOOK_LINK_MARK: char = '.';
 
 /// `text` split at its first [`NAME_VALUE_MARK`] into the name before it and the value
@@ -117,15 +116,7 @@ pub fn book_link_name() -> String {
     format!("BOOK{BOOK_LINK_MARK}LINK")
 }
 
-/// What a person writes in place of the covering link, in the guide: the book that
-/// declares it and its name, as `book.link`. It is no word in `<...>`, since the parser
-/// of `--from` reads names of lowercase letters, digits, `-` and `_` only, and the test
-/// that parses every command of the guide would refuse one.
-pub fn book_link_placeholder() -> String {
-    format!("book{BOOK_LINK_MARK}link")
-}
-
-/// A link of a book as written in `--from`: `<book>.<link>`
+/// A link of a book as written in `--link`: `<book>.<link>`
 /// ([`book_link_shape`]), read once by clap.
 ///
 /// Neither grammar lets a name hold a `.` (a name is `a-z 0-9 - _`, at most 64
@@ -360,8 +351,8 @@ fn where_help() -> String {
     )
 }
 
-/// The help of a link of a book (`cover --link`, `judge exempt --from`), as `--help`
-/// shows it: `what` is what the link is for.
+/// The help of a link of a book (`cover --link`), as `--help` shows it: `what` is what
+/// the link is for.
 fn book_link_help(what: &str) -> String {
     format!(
         "{what}, as `{}`: the book that declares it, and its name.",
@@ -375,11 +366,6 @@ fn cover_link_help() -> String {
         "{} One that is no link to artifacts with a `cover` is a request error.",
         book_link_help("Only this link")
     )
-}
-
-/// The help of `judge exempt --from`, as `--help` shows it.
-fn exempt_from_help() -> String {
-    book_link_help("The covering link")
 }
 
 /// The help of `judge same --from`, as `--help` shows it.
@@ -971,8 +957,8 @@ pub enum ReadCommand in read {
     ///
     /// What the covering links to artifacts expect, and how each stands: for each
     /// link that declares a `cover`, the selection of names it takes, whether every
-    /// name it takes is listed, and which names are reached by a document, exempt or
-    /// a gap. A gap, a listing that is not the whole and a selection that takes
+    /// name it takes is listed, and which names are reached by a document or are a
+    /// gap. A gap, a listing that is not the whole and a selection that takes
     /// nothing are told, not failed (`check` fails them).
     Cover {
         /// Only this link; its help, as `--help` shows it, is `cover_link_help`.
@@ -1477,36 +1463,17 @@ fn pending_help() -> String {
 /// The arguments of `judge withdraw`.
 #[derive(Debug, Args)]
 #[group(skip)]
-// The group `withdrawn` is the parser's: exactly one of the records and `--surplus`.
-// `WithdrawArgs::decide` relies on it.
-#[command(group(clap::ArgGroup::new("withdrawn").required(true).args(["records", "surplus"])))]
 pub struct WithdrawArgs {
     /// The ids of the records, as answers and notices show them.
-    #[arg(num_args = 1.., value_name = "RECORD_ID")]
+    // Required by the parser: `WithdrawArgs::decide` relies on it.
+    #[arg(required = true, num_args = 1.., value_name = "RECORD_ID")]
     records: Vec<String>,
-    /// Withdraw, in one run and with one revocation, the exemptions that need no
-    /// decision to withdraw: unneeded exemptions (the link reaches the document or name now, is no
-    /// covering link of it any more, or the document was decided against), and
-    /// all but one of each repeated; one that is unneeded because the document
-    /// is not valid now, the listing does not take the name now, or names are
-    /// found in the part is left for you to look at and to withdraw by its id.
-    #[arg(long)]
-    surplus: bool,
     /// Why.
     #[arg(long)]
     reason: NonBlank,
     /// Who withdraws them, and who ran the command.
     #[command(flatten)]
     by: AttributionArgs,
-}
-
-/// How `judge withdraw` is asked: records named, or every exemption that is surplus.
-#[derive(Debug)]
-pub enum WithdrawAsk {
-    /// The records named, at least one.
-    Records(WithdrawRequest),
-    /// Every exemption that is surplus.
-    Surplus(WithdrawSurplusRequest),
 }
 
 /// The arguments of `new`.
@@ -1667,41 +1634,8 @@ pub enum Verb in verb, parent JudgedAllOut {
         #[command(flatten)]
         by: AttributionArgs,
     } => own(MovedAllOut) flag(prefix => MovedPrefixOut),
-    /// Declare that documents or artifacts need not be reached by one covering link.
-    ///
-    /// Declare that each document, or each artifact with `--artifact`, is not expected
-    /// to be reached by one covering link: `check` does not list it as uncovered for
-    /// that link, and does not fail it under `cover = true`. The link is declared with
-    /// a cover and points into the document's book (or to artifacts, for an artifact),
-    /// does not reach the subject now, and a document is not decided against; an
-    /// artifact is one the link's selection takes now.
-    #[command(group(clap::ArgGroup::new("subjects").required(true).args(["references", "artifacts"])))]
-    Exempt {
-        /// The documents; their help, as `--help` shows it, is `documents_each`.
-        #[arg(num_args = 0.., help = documents_each())]
-        references: Vec<Reference>,
-        /// An artifact, by its name as a link writes it (for the space `file`, its
-        /// path under the root), in the space of the link; may be repeated.
-        #[arg(long = "artifact", value_name = "NAME")]
-        artifacts: Vec<ArtifactName>,
-        /// The covering link; its help, as `--help` shows it, is `exempt_from_help`.
-        #[arg(
-            long,
-            required = true,
-            value_name = book_link_name(),
-            value_parser = BookLink::from_str,
-            help = exempt_from_help()
-        )]
-        from: BookLink,
-        /// Why the document is meant to stay unreached.
-        #[arg(long)]
-        reason: NonBlank,
-        /// Who declares it, and who ran the command.
-        #[command(flatten)]
-        by: AttributionArgs,
-    } => own(ExemptedAllOut),
-    /// Withdraw decisions or declarations by their record, or the surplus exemptions.
-    Withdraw(Decided<WithdrawArgs>) => own(WithdrawnOut) flag(surplus => SurplusWithdrawnOut),
+    /// Withdraw decisions or declarations by their record.
+    Withdraw(Decided<WithdrawArgs>) => own(WithdrawnOut),
     /// Raise the pins that read the same under this whyshelf's interpretation.
     ///
     /// Raise the pins whose hash is the same under this whyshelf's interpretation and
@@ -1838,32 +1772,26 @@ fn record_id(text: &str) -> Result<JudgementId, clap::Error> {
 }
 
 impl Decide for WithdrawArgs {
-    type Ask = WithdrawAsk;
+    type Ask = WithdrawRequest;
 
-    fn decide(self) -> Result<WithdrawAsk, clap::Error> {
+    fn decide(self) -> Result<WithdrawRequest, clap::Error> {
         let Self {
             records,
-            surplus,
             reason,
             by,
         } = self;
-        let by = AttributionAsk::from(by);
-        match (surplus, NonEmptyVec::from_vec(records)) {
-            (true, Err(_)) => Ok(WithdrawAsk::Surplus(WithdrawSurplusRequest { reason, by })),
-            (false, Ok(records)) => {
-                let mut ids = NonEmptySet::new(record_id(records.first())?, []);
-                for record in records.iter().skip(1) {
-                    ids.insert(record_id(record)?);
-                }
-                Ok(WithdrawAsk::Records(WithdrawRequest {
-                    records: ids,
-                    reason,
-                    by,
-                }))
-            }
-            // The group `withdrawn`: exactly one of the records and `--surplus`.
-            (true, Ok(_)) | (false, Err(_)) => Err(held_by_parser("group withdrawn")),
+        // The records are required by the parser.
+        let records =
+            NonEmptyVec::from_vec(records).map_err(|_| held_by_parser("required records"))?;
+        let mut ids = NonEmptySet::new(record_id(records.first())?, []);
+        for record in records.iter().skip(1) {
+            ids.insert(record_id(record)?);
         }
+        Ok(WithdrawRequest {
+            records: ids,
+            reason,
+            by: AttributionAsk::from(by),
+        })
     }
 }
 

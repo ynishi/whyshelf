@@ -167,7 +167,8 @@ pub enum DecideKind {
     Revoke,
     /// A declaration that an edit keeps the meaning.
     Same,
-    /// An exemption from a covering link.
+    /// An exemption from a covering link, a record a release before 0.6.0 wrote: read
+    /// for the records of the ledger, which have no effect. No command writes one.
     Exempt,
     /// A declaration that an artifact moved.
     Moved,

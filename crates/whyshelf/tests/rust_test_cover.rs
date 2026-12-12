@@ -4,14 +4,13 @@
 //! document, which names it by function.
 //!
 //! `check` fails while a test is reached by no document and names it, and passes
-//! once a document names it, or once it is exempted with `judge exempt --artifact`.
+//! once a document names it; each gap says in its `detail` what settles it.
 //! A file in which a macro may make a test the scan does not see is a part of the
 //! listing, which the cover takes whole through the link `tests` (`parts = { whole =
 //! "tests" }`): `check` of the error cover is not clean while no document names the
 //! file under `tests`, says which file and what in it, and passes once one does. A
 //! document that spells a test otherwise than the source does (`foo` for `r#foo`)
-//! does not reach it, though it names the one test. A doc test found in a part later
-//! is a name found in it, so an exemption of the part stands no more.
+//! does not reach it, though it names the one test.
 
 mod common;
 
@@ -134,20 +133,12 @@ fn an_error_cover_over_tests_fails_check_while_a_test_is_named_by_no_document_an
     let project = project("gap", &["src/a.rs::tests::one", "src/a.rs::tests::r#foo"]);
     let answer = failed(&project.run(&["check"]));
     assert_eq!(answer["clean"], false);
-    let exempt_two = format!(
-        "whyshelf --root={} judge exempt --artifact src/a.rs::tests::two --from note.cases --reason '<why it stays unreached>'",
-        project.0.display()
-    );
     assert_eq!(
         answer["artifact_uncovered"],
         serde_json::json!([{
             "book": "note", "link": "cases", "name": "src/a.rs::tests::two", "space": "rust-test", "severity": "error",
             "of": "name", "whole": null, "part_kinds": null,
-            "next": [exempt_two],
-            "steps": [{
-                "command": exempt_two,
-                "effect": { "scope": "one_artifact", "writes": "exemption", "expiry": "untouched" },
-            }],
+            "detail": "no document reaches src/a.rs::tests::two through `note.cases`: name it under `cases` from a document of `note` that counts, or leave it out of the selection of the cover",
         }])
     );
     // The tests of the file are listed whole, by function.
@@ -166,32 +157,6 @@ fn an_error_cover_over_tests_fails_check_while_a_test_is_named_by_no_document_an
 }
 
 #[test]
-fn a_test_exempt_from_the_cover_passes_check() {
-    let project = project(
-        "exempt",
-        &["src/a.rs::tests::one", "src/a.rs::tests::r#foo"],
-    );
-    failed(&project.run(&["check"]));
-    let done = ok(&project.run(&[
-        "judge",
-        "exempt",
-        "--artifact",
-        "src/a.rs::tests::two",
-        "--from",
-        "note.cases",
-        "--reason",
-        "kept on purpose: it checks the fixture alone",
-    ]));
-    assert_eq!(
-        done["exempt"][0]["record"]["subject"],
-        serde_json::json!({"space": "rust-test", "name": "src/a.rs::tests::two"})
-    );
-    let answer = ok(&project.run(&["check"]));
-    assert_eq!(answer["artifact_uncovered"], serde_json::json!([]));
-    assert_eq!(answer["artifact_cover"][0]["exempt"], 1);
-}
-
-#[test]
 fn a_file_where_a_macro_may_make_a_test_is_a_part_a_gap_until_tests_names_it_whole() {
     let project = project("maker", &ALL);
     // Its test is found, but what the macro writes is not seen. A file read with no
@@ -204,28 +169,22 @@ fn a_file_where_a_macro_may_make_a_test_is_a_part_a_gap_until_tests_names_it_who
     .unwrap();
     fs::write(project.0.join("src/derived.rs"), "opaque!(X);\n").unwrap();
     let answer = failed(&project.run(&["check"]));
-    // A part is exempted by its name, as a name is, with the effect of one artifact.
-    let exempt_part = |name: &str| {
+    // A part has no command: its detail says what keeps it a part and what settles
+    // it, and, as its cover is error, that lowering the parts leaves it listed.
+    let detail = |name: &str| {
         format!(
-            "whyshelf --root={} judge exempt --artifact {name} --from note.cases --reason '<why it stays unreached>'",
-            project.0.display()
+            "{name} may hold names whyshelf does not see, and {name} has docs the listing cannot name; name it whole under `tests` from a document of `note` that counts, or leave it out of the selection. Lowering the parts of the cover to warn (`parts = {{ strength = \"warn\" }}`) lets check pass and leaves it listed as a gap"
         )
-    };
-    let step = |name: &str| {
-        serde_json::json!({
-            "command": exempt_part(name),
-            "effect": { "scope": "one_artifact", "writes": "exemption", "expiry": "untouched" },
-        })
     };
     assert_eq!(
         answer["artifact_uncovered"],
         serde_json::json!([
             {"book": "note", "link": "cases", "name": "src/arch.rs", "space": "file", "severity": "error",
              "of": "part", "whole": "tests", "part_kinds": ["unseen_names", "unnamed_docs"],
-             "next": [exempt_part("src/arch.rs")], "steps": [step("src/arch.rs")]},
+             "detail": detail("src/arch.rs")},
             {"book": "note", "link": "cases", "name": "src/derived.rs", "space": "file", "severity": "error",
              "of": "part", "whole": "tests", "part_kinds": ["unseen_names", "unnamed_docs"],
-             "next": [exempt_part("src/derived.rs")], "steps": [step("src/derived.rs")]}
+             "detail": detail("src/derived.rs")}
         ])
     );
     let link = &answer["artifact_cover"][0];
@@ -238,17 +197,6 @@ fn a_file_where_a_macro_may_make_a_test_is_a_part_a_gap_until_tests_names_it_who
         why.contains("`src/arch.rs` in `file` (the macro call `check!` may make a test"),
         "{why}"
     );
-    // A person who holds the file to hold no test says so, with a reason.
-    ok(&project.run(&[
-        "judge",
-        "exempt",
-        "--artifact",
-        "src/derived.rs",
-        "--from",
-        "note.cases",
-        "--reason",
-        "the macro writes no test",
-    ]));
     // `cover` tells each part with what was read of it and how it stands.
     let cover = ok(&project.run(&["cover"]));
     assert_eq!(
@@ -258,94 +206,33 @@ fn a_file_where_a_macro_may_make_a_test_is_a_part_a_gap_until_tests_names_it_who
             "found": ["src/arch.rs::holds"],
             "why": "the macro call `check!` may make a test, and macros are not expanded",
             "kinds": ["unseen_names", "unnamed_docs"],
-            "stands": "gap", "exemption": null
+            "stands": "gap"
         })
     );
 
-    // Named whole under `tests`, the other part is reached, and the check passes.
+    // Named whole under `tests`, one part is reached and the other is still a gap.
     fs::write(
         project.0.join("notes/N-1.md"),
         note_with(&ALL, &["src/arch.rs"]),
     )
     .unwrap();
+    let answer = failed(&project.run(&["check"]));
+    assert_eq!(
+        answer["artifact_uncovered"][0]["name"], "src/derived.rs",
+        "{answer}"
+    );
+    assert_eq!(answer["artifact_cover"][0]["gaps"], 1);
+
+    // Both named whole under `tests`: every part is reached, and the check passes.
+    fs::write(
+        project.0.join("notes/N-1.md"),
+        note_with(&ALL, &["src/arch.rs", "src/derived.rs"]),
+    )
+    .unwrap();
     let answer = ok(&project.run(&["check"]));
     assert_eq!(answer["artifact_uncovered"], serde_json::json!([]));
     assert_eq!(answer["artifact_cover"][0]["gaps"], 0);
-    assert_eq!(answer["artifact_cover"][0]["reached"], 4);
-    assert_eq!(answer["artifact_cover"][0]["exempt"], 1);
-
-    // A test written in the exempt part later is not hidden by the exemption, which
-    // says a part holds none: the part is a gap again, and the exemption is told
-    // with the test found in it.
-    fs::write(
-        project.0.join("src/derived.rs"),
-        "opaque!(X);\n\n#[test]\nfn later() {}\n",
-    )
-    .unwrap();
-    let output = project.run(&["check"]);
-    let answer = failed(&output);
-    assert_eq!(
-        answer["artifact_uncovered"][0]["name"], "src/derived.rs",
-        "{answer}"
-    );
-    let unneeded = &answer["artifact_exemption_unneeded"][0];
-    assert_eq!(unneeded["name"], "src/derived.rs", "{answer}");
-    assert_eq!(unneeded["why"], "names_found", "{unneeded}");
-    assert!(
-        unneeded["detail"]
-            .as_str()
-            .unwrap()
-            .contains("`src/derived.rs::later`"),
-        "{unneeded}"
-    );
-    assert!(
-        stderr(&output).contains("names are found in the part now"),
-        "{}",
-        stderr(&output)
-    );
-}
-
-#[test]
-fn an_exemption_of_a_part_stands_no_more_once_a_doc_test_is_found_in_it() {
-    let project = project("doc-exempt", &ALL);
-    // A macro may make a test: the file is a part, with no test found in it.
-    fs::write(project.0.join("src/derived.rs"), "opaque!(X);\n").unwrap();
-    failed(&project.run(&["check"]));
-    ok(&project.run(&[
-        "judge",
-        "exempt",
-        "--artifact",
-        "src/derived.rs",
-        "--from",
-        "note.cases",
-        "--reason",
-        "the macro writes no test",
-    ]));
-    let answer = ok(&project.run(&["check"]));
-    assert_eq!(answer["artifact_uncovered"], serde_json::json!([]));
-    // A doc test written in the exempt part later is found in it: the exemption, which
-    // says the part holds none, stands no more, and the part is a gap again.
-    fs::write(
-        project.0.join("src/derived.rs"),
-        "opaque!(X);\n\n/// ```\n/// x();\n/// ```\npub fn f() {}\n",
-    )
-    .unwrap();
-    let output = project.run(&["check"]);
-    let answer = failed(&output);
-    assert_eq!(
-        answer["artifact_uncovered"][0]["name"], "src/derived.rs",
-        "{answer}"
-    );
-    let unneeded = &answer["artifact_exemption_unneeded"][0];
-    assert_eq!(unneeded["name"], "src/derived.rs", "{answer}");
-    assert_eq!(unneeded["why"], "names_found", "{unneeded}");
-    assert!(
-        unneeded["detail"]
-            .as_str()
-            .unwrap()
-            .contains("`src/derived.rs::f#1`"),
-        "{unneeded}"
-    );
+    assert_eq!(answer["artifact_cover"][0]["reached"], 5);
 }
 
 #[test]

@@ -1,0 +1,14 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797091916907,
+  "id": "01a26b06-a72e-7266-9da0-5ef86269e48e",
+  "kind": "decision",
+  "reason": "Its tests are removed with judge exempt (#377); DEC-165 is checked by V-227 and V-228",
+  "seen": {
+    "hash": "sha256:68e65bcfbc930b0f26a64fa5a403d35a32e05d93ea126c02093bd52b125c2e0a",
+    "state": "at"
+  },
+  "subject": "01a1cae7-1aa8-740a-9ad6-de66b9638908",
+  "v": 1,
+  "verb": "retire"
+}

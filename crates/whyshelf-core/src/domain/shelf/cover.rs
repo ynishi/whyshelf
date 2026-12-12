@@ -1,21 +1,18 @@
 //! What a covering link reaches: the fact of `cover` that the assessment of coverage
-//! and the rule of an exemption both read.
+//! reads, and which link `cover --link` may name ([`artifact_cover_of`]).
 //!
 //! ```text
 //!   cover     ──► schema, artifact, doc,    decided_of ──► what was decided of a document
 //!                 build, ledger               counts ──► whether a document counts
 //!                                             covering_reach ──► Reached { docs, artifacts }
-//!   exemption ──► cover, ledger, ...         reads it, to accept and to read an exemption
-//!   coverage  ──► cover, exemption, ...      gaps, exemptions, repeated: what a covering link
-//!                                            expects and does not reach (CoverAssessment)
-//!   freshness ──► coverage, cover,           NotCovered, Exempt, ExemptionUnneeded,
-//!                 exemption                  ExemptionRepeated, told from CoverAssessment
+//!   coverage  ──► cover, ...                 gaps: what a covering link expects and does
+//!                                            not reach (CoverAssessment)
+//!   freshness ──► coverage, cover            NotCovered, told from CoverAssessment
 //! ```
 //!
-//! It is here, at the bottom of the three, so that none imports another's above it:
-//! coverage decides what is missing and what is exempt with what
-//! [`exemption`](super::exemption) reads, freshness tells the notices from what
-//! [`coverage`](super::coverage) decided, and the exemption reads nothing of either.
+//! It is here, at the bottom of the two, so that neither imports the other's above it:
+//! coverage decides what is missing, and freshness tells the notices from what
+//! [`coverage`](super::coverage) decided.
 //! Which documents count is [`counts`], the one statement of it: what the ledger
 //! declares ([`decided_of`]) and a [`Standing`](super::freshness::Standing) each come
 //! to a [`Decided`], and [`Standing::stands`] is `counts` of its own. What a covering
@@ -27,13 +24,42 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use thiserror::Error;
+
 use crate::domain::id::DocId;
 
-use super::artifact::{ArtifactKey, ArtifactName, Completeness, ListedNames, ListingPart, Space};
+use super::artifact::{ArtifactKey, ArtifactName, ListedNames, ListingPart, Space};
 use super::build::Shelf;
 use super::doc::LinkState;
 use super::ledger::{DeclaredStatus, Ledger, NotStanding};
-use super::schema::{ArtifactCover, BookName, EntryName};
+use super::schema::{ArtifactCover, BookName, EntryName, Schema};
+
+/// Why a link of a book is no covering link to artifacts.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+pub enum CoverMiss {
+    /// The book is not declared, or declares no link of that name to artifacts.
+    #[error("no link of that name to artifacts is declared")]
+    NotDeclaredToArtifacts,
+    /// The link is declared and expects nothing (`cover` is false, or not written).
+    #[error("the link is declared with no cover")]
+    NoCover,
+}
+
+/// The space of the names the link `link` of the book `book` points at, with the cover
+/// it declares over them, or why it is no covering link to artifacts: what `cover
+/// --link` may name, which is told by the link, not by the person who asks.
+pub fn artifact_cover_of<'a>(
+    schema: &'a Schema,
+    book: &BookName,
+    link: &EntryName,
+) -> Result<(&'a Space, &'a ArtifactCover), CoverMiss> {
+    let kind = schema
+        .book(book)
+        .and_then(|b| b.artifact_links().get(link))
+        .ok_or(CoverMiss::NotDeclaredToArtifacts)?;
+    let cover = kind.cover.as_ref().ok_or(CoverMiss::NoCover)?;
+    Ok((&kind.space, cover))
+}
 
 /// What was decided about a document, without what each decision carries: the one
 /// shape that a declared status and a standing both come to. A decision against it
@@ -60,15 +86,14 @@ impl From<&DeclaredStatus> for Decided {
 
 /// What the ledger declares of the document `id`, as a [`Decided`]: the one place that
 /// is made of a ledger, for what reads it of any document (the assessment of
-/// coverage, the rule of an exemption).
+/// coverage).
 pub(crate) fn decided_of(ledger: &Ledger, id: DocId) -> Decided {
     Decided::from(&ledger.status_of(id))
 }
 
 /// Whether a document counts for coverage (and stands): no decision went against
 /// it. What was decided against neither reaches nor is expected to be reached. The one
-/// statement of it: [`Standing::stands`] is this of the standing, and an exemption
-/// reads it of what the ledger declares.
+/// statement of it: [`Standing::stands`] is this of the standing.
 ///
 /// [`Standing::stands`]: super::freshness::Standing::stands
 pub(crate) fn counts(decided: Decided) -> bool {
@@ -139,8 +164,7 @@ impl Reached {
 
 /// The documents that reach the part `part` of a listing that the cover of a link of
 /// the book `book` takes whole through its link `whole`, when some do: the one rule of
-/// how a part stands, which the assessment of coverage and the reading of an
-/// exemption of a part both read. A part is expected whatever was read of it, and
+/// how a part stands, which the assessment of coverage reads. A part is expected whatever was read of it, and
 /// nothing but a document that counts and writes its name under `whole` reaches it.
 pub(crate) fn part_reach<'a>(
     reached: &'a Reached,
@@ -160,7 +184,7 @@ pub(crate) enum ListingRead<'a> {
         parts: &'a [ListingPart],
     },
     /// The listing is not the whole, and the cover does not take it whole.
-    NotWhole(Completeness),
+    NotWhole,
     /// Parts are in another space than the link of parts: no document can reach
     /// them, and nothing of the link is assessed.
     OtherSpace(Vec<&'a ListingPart>),
@@ -169,7 +193,7 @@ pub(crate) enum ListingRead<'a> {
 /// How the cover `cover` over `space` reads the listing of its selection, with
 /// `whole_space` the space of the link it takes parts whole through (none when it
 /// declares no `parts`): the one rule of what of a link is assessed, which the
-/// assessment of coverage and the reading of an exemption both read.
+/// assessment of coverage reads.
 pub(crate) fn read_listing<'a>(
     listed: &'a ListedNames,
     space: &Space,
@@ -180,11 +204,11 @@ pub(crate) fn read_listing<'a>(
     let Some(whole_space) = whole_space else {
         return match listed.names(space, selection) {
             Ok(names) => ListingRead::Whole { names, parts: &[] },
-            Err(completeness) => ListingRead::NotWhole(completeness),
+            Err(_) => ListingRead::NotWhole,
         };
     };
     match listed.names_and_parts(space, selection) {
-        Err(completeness) => ListingRead::NotWhole(completeness),
+        Err(_) => ListingRead::NotWhole,
         Ok((names, parts)) => {
             let other: Vec<&ListingPart> = parts
                 .iter()

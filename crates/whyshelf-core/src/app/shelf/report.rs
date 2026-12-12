@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::domain::actor::Actor;
 use crate::domain::id::DocId;
 use crate::domain::location::RelPath;
-use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec, TwoOrMore};
+use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 use crate::domain::shape::FileShape;
 use crate::domain::shelf::artifact::{Artifact, ArtifactKey, ListingPart, Untold};
 use crate::domain::shelf::build::{BookTally, DocPresence, InvalidDoc, NowNamed, SkippedFile};
@@ -24,7 +24,6 @@ use crate::domain::shelf::contrast::{BookContrast, ContrastGate, ContrastRow, Li
 use crate::domain::shelf::coverage::{CoverAssessment, CoverGap, LinkCover, LinkProblem};
 use crate::domain::shelf::doc::{Doc, DocKey, KeyCollision, UnresolvedLink};
 use crate::domain::shelf::doctor::Findings;
-use crate::domain::shelf::exemption::Unneeded;
 use crate::domain::shelf::filter::StatusFilterAsk;
 use crate::domain::shelf::freshness::{
     Degradation, DirFaultTold, Holding, LinkFaultCount, Notice, OriginGroup, RootCause, Severity,
@@ -34,7 +33,7 @@ use crate::domain::shelf::graph::Cycle;
 use crate::domain::shelf::impact::ImpactEntry;
 use crate::domain::shelf::kept::Kept;
 use crate::domain::shelf::ledger::{
-    Candidates, Decision, DeclaredStatus, Exempt, FramePin, FrameRefusal, JudgementId, LeaveOut,
+    Candidates, Decision, DeclaredStatus, FramePin, FrameRefusal, JudgementId, LeaveOut,
     LedgerProblem, MoveSuggestions, NotAdmitted, PinName, Record, ReinterpretationWarning,
     SettledReinterpretation, ShortSameMeaning,
 };
@@ -257,21 +256,6 @@ pub enum DeclarationCheck {
         /// causes of every approval): the approval is stale, and the link is to
         /// write the name the pin is read as. They leave the check clean too.
         moved: Vec<MovedAway>,
-        /// The exemptions that stand and take the place of a gap (the
-        /// [`Notice::Exempt`](crate::domain::shelf::freshness::Notice::Exempt)
-        /// notices of every document), each with who made it, when and why. An
-        /// exempt document is not in `uncovered`, and leaves the check clean
-        /// whatever the strength of the link.
-        exempt: Vec<ExemptEntry>,
-        /// The exemptions that stand and are no longer needed (the
-        /// [`Notice::ExemptionUnneeded`](crate::domain::shelf::freshness::Notice::ExemptionUnneeded)
-        /// notices), each with why. They leave the check clean too.
-        unneeded: Vec<UnneededExemption>,
-        /// The (document, link)s two or more exemptions that stand are of (the
-        /// [`Notice::ExemptionRepeated`](crate::domain::shelf::freshness::Notice::ExemptionRepeated)
-        /// notices), as merged branches can leave them. They leave the check clean
-        /// too.
-        repeated: Vec<RepeatedExemption>,
         /// The approvals whose content fewer different names read than the rule of
         /// who may decide asks for, at any freshness (the
         /// [`Quorum::Short`](crate::domain::shelf::ledger::Quorum::Short) of every
@@ -306,11 +290,10 @@ pub enum DeclarationCheck {
         /// [`is_clean`](BooksCheck::is_clean) reads, and how complete the listing of
         /// each covering link to artifacts is.
         cover: CoverAssessment,
-        /// What the covering links to artifacts expect to reach and do not, and
-        /// the exemptions of artifacts, each read as for documents.
+        /// What the covering links to artifacts expect to reach and do not, read as
+        /// for documents.
         artifacts: ArtifactCoverLists,
-        /// The keys of the valid documents, for the documents the entries name
-        /// (such as those an unneeded exemption's link reaches it from).
+        /// The keys of the valid documents, for the documents the entries name.
         names: Names,
         /// The parts a clone must have that the version control leaves out, each for
         /// one reason, or why it was not asked
@@ -330,9 +313,6 @@ pub struct UncoveredArtifact {
     /// What it is of the link's listing, a name or a part taken whole, with its
     /// artifact and its strength.
     pub of: UncoveredOf,
-    /// What can settle it, in the order a person would try it
-    /// ([`settle_notice`](crate::domain::shelf::settle::settle_notice)).
-    pub next: Vec<Settlement>,
 }
 
 impl UncoveredArtifact {
@@ -380,63 +360,13 @@ pub enum UncoveredOf {
     },
 }
 
-/// An exemption of an artifact that stands and takes the place of a gap.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ExemptArtifact {
-    /// The space and the name.
-    pub artifact: ArtifactKey,
-    /// How strongly the link expects to reach the artifact: for a name, the strength
-    /// of its cover; for a part, the strength its cover gives a part
-    /// ([`LinkCover::part_severity`]).
-    pub severity: CoverSeverity,
-    /// The exemption, with the book and the link, who, when and why.
-    pub record: Exempt,
-}
-
-/// An exemption of an artifact that stands and is no longer needed.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct UnneededArtifact {
-    /// The space and the name.
-    pub artifact: ArtifactKey,
-    /// The exemption, with the book and the link, who, when and why.
-    pub record: Exempt,
-    /// Why it is not needed.
-    pub why: Unneeded,
-    /// What can settle it, in the order a person would try it.
-    pub next: Vec<Settlement>,
-}
-
-/// Two or more exemptions that stand of one artifact from one link.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RepeatedArtifact {
-    /// The space and the name.
-    pub artifact: ArtifactKey,
-    /// The book the exemptions name.
-    pub book: BookName,
-    /// The link they name.
-    pub link: EntryName,
-    /// The exemptions, in the order of identity.
-    pub exemptions: TwoOrMore<JudgementId>,
-    /// What can settle it, in the order a person would try it.
-    pub next: Vec<Settlement>,
-}
-
-/// What the covering links to artifacts and the exemptions of artifacts come to,
-/// as the assessment of coverage read them: for `check` and for `cover`.
-///
-/// An exemption that cannot be told (its link's listing is not the whole) is in none
-/// of the lists: the completeness of the link says it.
+/// What the covering links to artifacts come to, as the assessment of coverage read
+/// them: for `check` and for `cover`.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ArtifactCoverLists {
     /// The names a covering link expects and nobody reaches, of either strength,
     /// in the order of the links, then of the names.
     pub uncovered: Vec<UncoveredArtifact>,
-    /// The exemptions that stand and take the place of a gap.
-    pub exempt: Vec<ExemptArtifact>,
-    /// The exemptions that stand and are no longer needed.
-    pub unneeded: Vec<UnneededArtifact>,
-    /// The (artifact, link)s two or more exemptions that stand are of.
-    pub repeated: Vec<RepeatedArtifact>,
 }
 
 /// An approval whose content awaits the approvals of other names.
@@ -453,51 +383,6 @@ pub struct Awaiting {
     pub readers: NonEmptySet<Actor>,
     /// How many different names the rule asks for.
     pub need: Approvals,
-}
-
-/// Two or more exemptions that stand of one document from one link.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RepeatedExemption {
-    /// The document.
-    pub doc: DocId,
-    /// Its key, when it is valid.
-    pub key: Option<DocKey>,
-    /// The book the exemptions name.
-    pub book: BookName,
-    /// The link they name.
-    pub link: EntryName,
-    /// The exemptions, in the order of identity.
-    pub exemptions: TwoOrMore<JudgementId>,
-    /// What can settle it, in the order a person would try it.
-    pub next: Vec<Settlement>,
-}
-
-/// An exemption that stands and takes the place of a gap.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ExemptEntry {
-    /// The document.
-    pub doc: DocId,
-    /// Its key.
-    pub key: Option<DocKey>,
-    /// How strongly the link expects to reach the documents of its book.
-    pub severity: CoverSeverity,
-    /// The exemption, with the book and the link, who, when and why.
-    pub record: Exempt,
-}
-
-/// An exemption that stands and is no longer needed.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct UnneededExemption {
-    /// The document.
-    pub doc: DocId,
-    /// Its key, when it is valid.
-    pub key: Option<DocKey>,
-    /// The exemption, with the book and the link, who, when and why.
-    pub record: Exempt,
-    /// Why it is not needed.
-    pub why: Unneeded,
-    /// What can settle it, in the order a person would try it.
-    pub next: Vec<Settlement>,
 }
 
 /// A name a link writes that an approval pinned, declared moved since.
@@ -576,8 +461,6 @@ pub struct Uncovered {
     pub link: EntryName,
     /// How strongly the link expects to reach it.
     pub severity: CoverSeverity,
-    /// What can settle it, in the order a person would try it.
-    pub next: Vec<Settlement>,
 }
 
 impl BooksCheck {
@@ -611,7 +494,7 @@ impl DeclarationCheck {
     /// |---|---|
     /// | of documents, or of names of artifacts | no document and no name is a gap of it |
     /// | of names of artifacts | the listing of the names its selection takes is assessed whole ([`LinkCover::is_whole`]): the whole ([`Completeness::All`](crate::domain::shelf::artifact::Completeness::All)), or in parts that the cover takes whole (`parts`); a listing that is partial, cannot be made or was not asked proves no absence of a gap, so it fails |
-    /// | of names of artifacts | no part of its listing is a gap of it at `error`: a part, whatever was read of it, that no document reaches through the link of `parts` and no exemption keeps out, unless its `parts` lower it to `warn` ([`LinkCover::part_severity`]) |
+    /// | of names of artifacts | no part of its listing is a gap of it at `error`: a part, whatever was read of it, that no document reaches through the link of `parts`, unless its `parts` lower it to `warn` ([`LinkCover::part_severity`]) |
     /// | of names of artifacts | its selection takes at least one name or part: one that takes none expects nothing, which is a mistake of the declaration more than a fulfilled one |
     ///
     /// A covering link to artifacts with a problem
@@ -623,8 +506,7 @@ impl DeclarationCheck {
     /// check clean, as `absent` and `unknown` do. So does a part an `error` cover
     /// lowers to `warn` (`parts = { strength = "warn" }`), listed at `warn`, and so do
     /// a `warn` cover that selects nothing or whose listing is not assessed whole. A
-    /// document, a name or a part exempt from a link is not a gap of it, whatever the
-    /// strength, and an exemption no longer needed leaves the check clean too.
+    /// record of the kind exempt changes none of it: it has no effect since 0.6.0.
     ///
     /// Beside the cover, the check is not clean when the directory of a book is not
     /// there (`health.dirs`, DEC-130), nor when a link of a document that counts cannot
@@ -743,7 +625,7 @@ pub enum CoverReport {
         /// selection, how complete the listing is and, when it is the whole, each
         /// name with how it stands.
         links: Vec<LinkCover>,
-        /// The gaps and the exemptions of those links.
+        /// The gaps of those links.
         lists: ArtifactCoverLists,
         /// The keys of the valid documents.
         names: Names,
@@ -1310,6 +1192,10 @@ pub struct DoctorReport {
     pub names: Names,
     /// What is wrong around the documents.
     pub health: Health,
+    /// How many records of the kind exempt stand in the ledger
+    /// ([`Ledger::exemption_records`](crate::domain::shelf::ledger::Ledger::exemption_records)):
+    /// written by a release before 0.6.0, they have no effect.
+    pub exemption_records: usize,
     /// What the run tells beside the answer ([`StoreNotice`]): not a fault, and not in
     /// `health`.
     pub notice: StoreNotice,

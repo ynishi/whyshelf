@@ -327,7 +327,6 @@ fn no_module_but_run_writes_calls_a_create_port() {
         ("approve_chosen", include_str!("approve_chosen.rs")),
         ("approved", include_str!("approved.rs")),
         ("error", include_str!("error.rs")),
-        ("exempt", include_str!("exempt.rs")),
         ("fmt", include_str!("fmt.rs")),
         ("init", include_str!("init.rs")),
         ("judge", include_str!("judge.rs")),
