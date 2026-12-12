@@ -75,6 +75,10 @@ and this project adheres to
 
 ### Changed
 
+- The guide for contributors says the order a change is made in (#385): the
+  books a change touches are read before its design, the design says which
+  documents change and how, and their text is written once the code is settled.
+  It said the books were written before the code.
 - The problem of a document whose enum value is no word at all (it does not
   follow the grammar of a word) now also says why (#322).
 - The site's tool versions moved from `site/.hugo-version` and
