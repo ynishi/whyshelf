@@ -290,12 +290,6 @@ mod tests {
         // A value its parser refuses: a link of a book with no `.`, a template that
         // is none.
         assert_eq!(
-            kind(&[
-                "judge", "exempt", "V-1", "--from", "nobook", "--reason", "x"
-            ]),
-            ErrorKind::ValueValidation
-        );
-        assert_eq!(
             kind(&["cover", "--link", "nobook"]),
             ErrorKind::ValueValidation
         );

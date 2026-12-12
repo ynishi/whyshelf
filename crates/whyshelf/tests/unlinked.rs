@@ -40,7 +40,7 @@ fn unlinked_isolates_a_lone_document_and_lists_a_linked_pair_as_each_fits_and_ag
     let output = project.run(&["unlinked"]);
     assert_eq!(output.status.code(), Some(0));
     let answer = json(&output);
-    assert_eq!(answer["version"], 1);
+    assert_eq!(answer["version"], 2);
     let none = Some(Vec::<String>::new());
     assert_eq!(
         unlinked_keys(&answer["isolated"]),

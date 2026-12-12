@@ -1,5 +1,5 @@
-//! Tests of the exemption as a record: its canonical form, and its withdrawal. What
-//! one may be made of is tested with its rule, in `exemption`.
+//! Tests of the exemption as a record, which a release before 0.6.0 wrote: its
+//! canonical form, and its withdrawal. It has no effect on any cover.
 
 use std::collections::BTreeMap;
 
@@ -275,8 +275,7 @@ fn a_subject_that_is_neither_a_document_nor_an_artifact_in_a_space_is_refused() 
 fn an_exemption_is_withdrawn_by_its_identity_and_then_no_longer_stands() {
     let records = vec![exempt(2001, 1, 50)];
     let l = ledger(records.clone());
-    assert_eq!(l.exemptions().count(), 1);
-    assert_eq!(l.exemption(jid(2001)), Some(&exempt_of(2001, 1, 50)));
+    assert_eq!(l.exemption_records(), 1);
     assert_eq!(l.check_withdraw(jid(2001)), Ok(()));
 
     let mut withdrawn = records;
@@ -289,8 +288,7 @@ fn an_exemption_is_withdrawn_by_its_identity_and_then_no_longer_stands() {
     )));
     let l = ledger(withdrawn);
     assert!(l.problems().is_empty(), "{:?}", l.problems());
-    assert_eq!(l.exemptions().count(), 0);
-    assert_eq!(l.exemption(jid(2001)), None);
+    assert_eq!(l.exemption_records(), 0);
     assert!(l.is_revoked(jid(2001)));
     assert_eq!(
         l.check_withdraw(jid(2001)),

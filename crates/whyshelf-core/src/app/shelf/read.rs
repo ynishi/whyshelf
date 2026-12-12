@@ -7,7 +7,7 @@
 //!
 //! | use case | asks |
 //! |---|---|
-//! | `books_check` | first the map of who commits under which name, read by its port, whether it can be used told by [`CommitsFile::state`], and whether the ledger is read through a link while the map is there; then [`Schema::declared`] (the declaration expanded, then checked), then [`Shelf::tally_by_book`] and [`assess`] for the faults around the documents and the approvals that await other names, and [`Ledger::same_meaning_short`]; and [`SharingCheck::of`] of what the version control leaves out of [`SharedPart::GATE`]; the reading of the covering links is [`cover_reading`](super::load::cover_reading)'s, the one `judge withdraw --surplus` reads too, and what can settle each gap, exemption and name with nothing there is [`subjects`](crate::domain::shelf::notice::subjects) then [`settle_notice`](crate::domain::shelf::settle::settle_notice) |
+//! | `books_check` | first the map of who commits under which name, read by its port, whether it can be used told by [`CommitsFile::state`], and whether the ledger is read through a link while the map is there; then [`Schema::declared`] (the declaration expanded, then checked), then [`Shelf::tally_by_book`] and [`assess`] for the faults around the documents and the approvals that await other names, and [`Ledger::same_meaning_short`]; and [`SharingCheck::of`] of what the version control leaves out of [`SharedPart::GATE`]; the reading of the covering links is [`cover_reading`](super::load::cover_reading)'s, and what can settle each name with nothing there is [`subjects`](crate::domain::shelf::notice::subjects) then [`settle_notice`](crate::domain::shelf::settle::settle_notice) |
 //! | `map` | [`Schema::declared`], then [`ShelfMap::of`]; nothing else is read |
 //! | `vocabulary` | [`load`](super::load), then [`VocabularyAsk::select`] of the shelf, which counts the use of each word with [`VocabularyUse::of`]; [`assess`] only for the health |
 //! | `status` | [`assess`]: every identity's [`Standing`], with [`Ledger::status_of`] beside it; with a filter ([`status_filtered`](ShelfApp::status_filtered)), [`StatusFilter::new`] against the declaration and [`StatusFilter::admits`] per identity |
@@ -52,12 +52,11 @@ use crate::domain::shape::{FileShape, Writer};
 use crate::domain::shelf::artifact::{ArtifactKey, Listings};
 use crate::domain::shelf::build::front_matter_shape;
 use crate::domain::shelf::commits::{CommitsFile, MapState};
-use crate::domain::shelf::coverage::CoverTarget;
 use crate::domain::shelf::doc::LinkNamed;
 use crate::domain::shelf::filter::{StatusFilter, StatusFilterAsk};
 use crate::domain::shelf::freshness::{Cause, Holding, Notice};
 use crate::domain::shelf::impact;
-use crate::domain::shelf::ledger::{ExemptOf, JudgedAt, MovedTo, PinnedNames, Quorum};
+use crate::domain::shelf::ledger::{JudgedAt, MovedTo, PinnedNames, Quorum};
 use crate::domain::shelf::lookup::{Reference, Resolution, resolve};
 use crate::domain::shelf::map::ShelfMap;
 use crate::domain::shelf::notice::NoticeKey;
@@ -84,11 +83,10 @@ use super::ports::{
 };
 use super::report::{
     Absent, Awaiting, BookCount, BookFrontMatter, BookLinks, BookLinksReport, BooksCheck,
-    CommitsCheck, DeclarationCheck, DownstreamEdge, ExemptEntry, FrontMatterShapes, Gate,
-    GetReport, ImpactReport, MapReport, MovedAway, ReachReport, ReachedArtifact, ReachedDoc,
-    RepeatedExemption, SettledOrigin, StaleEntry, StaleReport, StatsReport, StatusReport,
-    TraceReport, Uncovered, UnitsReport, Unknown, UnneededExemption, UpstreamEdge, UpstreamEnd,
-    VocabularyReport,
+    CommitsCheck, DeclarationCheck, DownstreamEdge, FrontMatterShapes, Gate, GetReport,
+    ImpactReport, MapReport, MovedAway, ReachReport, ReachedArtifact, ReachedDoc, SettledOrigin,
+    StaleEntry, StaleReport, StatsReport, StatusReport, TraceReport, Uncovered, UnitsReport,
+    Unknown, UpstreamEdge, UpstreamEnd, VocabularyReport,
 };
 use super::state::Side;
 
@@ -232,8 +230,7 @@ impl<P: ShelfSharing> ShelfApp<P> {
     /// [`books_check`](Self::books_check)).
     async fn declaration_check(&self) -> Result<DeclarationCheck, ShelfError> {
         // `check` is the gate on a cover of artifacts, so it always asks the adapters
-        // for the names the selections take: the reading is the one `judge withdraw
-        // --surplus` withdraws by.
+        // for the names the selections take.
         let CoverRead {
             schema,
             loaded,
@@ -296,11 +293,6 @@ impl<P: ShelfSharing> ShelfApp<P> {
                             book: book.clone(),
                             link: link.clone(),
                             severity: *severity,
-                            next: next.of_key(&NoticeKey::Uncovered {
-                                target: CoverTarget::Doc(*id),
-                                book: book.clone(),
-                                link: link.clone(),
-                            }),
                         }),
                         _ => None,
                     })
@@ -375,60 +367,6 @@ impl<P: ShelfSharing> ShelfApp<P> {
                     })
             })
             .collect();
-        // The exemptions, as freshness read them: those that take the place of a gap,
-        // and those no longer needed. Each names its record, which the ledger keeps.
-        let mut exempt = Vec::new();
-        let mut unneeded = Vec::new();
-        let mut repeated = Vec::new();
-        for (id, notices) in assessment.noticed() {
-            let key = loaded.shelf.doc(id).map(|doc| doc.key().clone());
-            for notice in notices {
-                match notice {
-                    Notice::Exempt {
-                        severity,
-                        exemption,
-                        ..
-                    } => {
-                        if let Some(record) = loaded.ledger.exemption(*exemption) {
-                            exempt.push(ExemptEntry {
-                                doc: id,
-                                key: key.clone(),
-                                severity: *severity,
-                                record: record.clone(),
-                            });
-                        }
-                    }
-                    Notice::ExemptionRepeated {
-                        book,
-                        link,
-                        exemptions,
-                    } => repeated.push(RepeatedExemption {
-                        doc: id,
-                        key: key.clone(),
-                        book: book.clone(),
-                        link: link.clone(),
-                        exemptions: exemptions.clone(),
-                        next: next.of_key(&NoticeKey::Repeated(ExemptOf::new(
-                            id,
-                            book.clone(),
-                            link.clone(),
-                        ))),
-                    }),
-                    Notice::ExemptionUnneeded { exemption, why, .. } => {
-                        if let Some(record) = loaded.ledger.exemption(*exemption) {
-                            unneeded.push(UnneededExemption {
-                                doc: id,
-                                key: key.clone(),
-                                record: record.clone(),
-                                why: why.clone(),
-                                next: next.of_key(&NoticeKey::Unneeded(*exemption)),
-                            });
-                        }
-                    }
-                    _ => {}
-                }
-            }
-        }
         // The approvals that await other names, at any freshness, as the ledger
         // counted them for the assessment.
         let awaiting = assessment
@@ -454,15 +392,12 @@ impl<P: ShelfSharing> ShelfApp<P> {
             absent,
             unknown,
             moved,
-            exempt,
-            unneeded,
-            repeated,
             awaiting,
             same_meaning_short: loaded.ledger.same_meaning_short(&loaded.shelf),
             reinterpretable: loaded.ledger.reinterpret_candidates(&loaded.shelf),
             reinterpretation_warnings: loaded.ledger.reinterpretation_warnings(),
             collisions: loaded.shelf.collisions(),
-            artifacts: artifact_lists(&loaded.ledger, assessment.cover(), None, next),
+            artifacts: artifact_lists(assessment.cover(), None),
             cover: assessment.cover().clone(),
             names: loaded.names(),
             sharing,

@@ -542,20 +542,14 @@ fn a_doc_test_named_under_cases_is_listed_by_the_cover_and_made_stale_by_an_edit
         String::from_utf8_lossy(&output.stderr)
     );
     let answer = json(&output);
-    let exempt_second = format!(
-        "whyshelf --root={} judge exempt --artifact 'src/lib.rs::Item#2' --from verification.cases --reason '<why it stays unreached>'",
-        project.0.display()
-    );
     assert_eq!(
         answer["artifact_uncovered"],
         value!([{
             "book": "verification", "link": "cases", "name": second, "space": RUST_TEST,
             "severity": "error", "of": "name", "whole": null, "part_kinds": null,
-            "next": [exempt_second],
-            "steps": [{
-                "command": exempt_second,
-                "effect": { "scope": "one_artifact", "writes": "exemption", "expiry": "untouched" },
-            }],
+            "detail": format!(
+                "no document reaches {second} through `verification.cases`: name it under `cases` from a document, or leave it out of the selection of the cover"
+            ),
         }]),
         "{answer}"
     );

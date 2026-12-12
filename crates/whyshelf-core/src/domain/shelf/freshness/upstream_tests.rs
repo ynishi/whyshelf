@@ -5,8 +5,8 @@
 //! with the others fails here.
 //!
 //! The columns: whether `frame_approve` refuses a new approval on it
-//! ([`NotStanding`]), and `Ledger::may_stand_on` with it, whether it counts, why an
-//! exemption of it is unneeded, what it is to what stands on it ([`UpstreamReading`]),
+//! ([`NotStanding`]), and `Ledger::may_stand_on` with it, whether it counts, whether
+//! a link that covers it expects it, what it is to what stands on it ([`UpstreamReading`]),
 //! the causes that come of it with their strength, the events at the origins
 //! ([`OriginEvent`]), whether a run holds what stands on it back ([`held_back`], with
 //! the upstream in the run and out of it, and left out of it), whether what `--stale`
@@ -15,15 +15,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::domain::shelf::artifact::{ArtifactReadings, ListedNames, Listings};
+use crate::domain::shelf::artifact::ArtifactReadings;
 use crate::domain::shelf::build::DocReading;
 use crate::domain::shelf::cover::{counts, decided_of};
-use crate::domain::shelf::exemption::{ExemptionReading, Unneeded, exemption_reading};
 use crate::domain::shelf::fixtures_tests::{
     admitted, approve, approve_as, approved, asking, decls, deny, deprecate, docid, fr, fr_titled,
     ledger, list, reading, retire, ruled_shelf, shelf, spaces, text,
 };
-use crate::domain::shelf::ledger::{ExemptOf, FrameRefusal, Record, frame_approve};
+use crate::domain::shelf::ledger::{FrameRefusal, Record, frame_approve};
 use crate::domain::shelf::order::{Foreseen, Hold, held_back, stale_taken};
 use crate::domain::shelf::schema::{CoverDecl, Schema};
 use crate::domain::shelf::settle::{Settlement, settlements};
@@ -408,24 +407,18 @@ fn what_a_decision_about_an_upstream_is_to_what_stands_on_it_is_read_once() {
         );
         assert_eq!(upstream.stands(), expect.counts, "{what}: stands");
 
-        // Why an exemption of it from a link that covers it is unneeded.
+        // Whether a link that covers it, and that nothing reaches it through, expects
+        // it: a gap while it counts, none once it is decided against.
         let covered = Shelf::build_listed(&covering(), now, &ArtifactReadings::new());
-        let of = ExemptOf::new(
-            docid(1),
-            BookName::new("spec").unwrap(),
-            EntryName::new("grounds").unwrap(),
-        );
-        let exemption = match exemption_reading(
-            &covered,
-            &ledger,
-            &of,
-            &ListedNames::of(&Listings::NotAsked),
-        ) {
-            ExemptionReading::Needed(_) => None,
-            ExemptionReading::Unneeded(Unneeded::DecidedAgainst(status)) => Some(status),
-            other => panic!("{what}: {other:?}"),
-        };
-        assert_eq!(exemption, expect.refused, "{what}: exemption");
+        let gap = assess(&covered, &ledger, JudgedAt::new(100))
+            .cover()
+            .gap_of(
+                &CoverTarget::Doc(docid(1)),
+                &BookName::new("spec").unwrap(),
+                &EntryName::new("grounds").unwrap(),
+            )
+            .is_some();
+        assert_eq!(gap, expect.counts, "{what}: expected by a covering link");
 
         // What it is to what stands on it, and the causes that come of that.
         assert_eq!(

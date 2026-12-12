@@ -89,7 +89,8 @@
 //! ```toml
 //! [book.decide]
 //! approve = ["maintainers"]        # any of approve, deny, deprecate, retire, revoke,
-//!                                  # same, exempt, moved
+//!                                  # same, moved (and exempt, read for the records
+//!                                  # a release before 0.6.0 wrote)
 //! default = ["maintainers"]        # the kinds not named
 //! since = "2026-12-01"             # optional: the records made from then on
 //! approvals = 2                    # optional: different names to approve the same content
@@ -496,7 +497,8 @@ struct RuleDto {
     revoke: Option<Vec<String>>,
     /// The groups that may say two documents mean the same.
     same: Option<Vec<String>>,
-    /// The groups that may exempt.
+    /// The groups that could write an exemption, a record a release before 0.6.0
+    /// wrote: read for the records of the ledger, which have no effect.
     exempt: Option<Vec<String>>,
     /// The groups that may say a document moved.
     moved: Option<Vec<String>>,
@@ -1551,6 +1553,51 @@ means = "informs"
         // A project that declares none is unruled.
         let plain = validate(parse("[[book]]\nname='a'\ndir='a'\nkey='slug'\n").unwrap()).unwrap();
         assert!(plain.authority().is_unruled());
+    }
+
+    #[test]
+    fn a_declaration_that_names_exempt_among_who_may_decide_is_read_as_before() {
+        // `exempt` names who could write a record a release before 0.6.0 wrote: in
+        // `[decide]` and in a `[book.decide]` alike, it is read into the rule, for the
+        // admission of those records.
+        let decls = parse(
+            "[[group]]\nname='maintainers'\nmembers=['ana']\n\
+             [decide]\ndefault=['maintainers']\nexempt=['maintainers']\n\
+             [[book]]\nname='a'\ndir='a'\nkey='slug'\n\
+             [book.decide]\nexempt=['maintainers']\n",
+        )
+        .unwrap();
+        let named = |rule: &RuleDecl| {
+            rule.kinds
+                .iter()
+                .find(|(kind, _)| *kind == DecideKind::Exempt)
+                .map(|(_, groups)| groups.clone())
+        };
+        assert_eq!(
+            decls.decide.shelf.as_ref().and_then(named),
+            Some(vec!["maintainers".to_owned()])
+        );
+        assert_eq!(
+            named(&decls.decide.books[0].rule),
+            Some(vec!["maintainers".to_owned()])
+        );
+        let schema = validate(decls).unwrap();
+        let authority = schema.authority();
+        let book = schema.book("a").unwrap().name().clone();
+        assert!(
+            authority
+                .rule_of(Some(&book))
+                .unwrap()
+                .named(DecideKind::Exempt)
+                .is_some()
+        );
+        assert!(
+            authority
+                .rule_of(None)
+                .unwrap()
+                .named(DecideKind::Exempt)
+                .is_some()
+        );
     }
 
     #[test]

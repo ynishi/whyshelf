@@ -277,7 +277,7 @@ fn manual(root: &Command, groups: &[Group<'_>]) -> String {
 /// commands, rendered from the definition as `args::command()` builds it, and the two
 /// examples of the guide for contributors, rendered from the marks the command line
 /// reads ([`doc_texts`]).
-fn targets() -> [Target; 4] {
+fn targets() -> [Target; 3] {
     let mut root = crate::args::command();
     root.build();
     let groups = grouped(&root);
@@ -306,14 +306,6 @@ fn targets() -> [Target; 4] {
                 close: "<!-- /whyshelf:new-example -->",
             },
             rendered: doc_texts::new_example(),
-        },
-        Target {
-            path: workspace.join("CONTRIBUTING.md"),
-            place: Place::Between {
-                open: "<!-- whyshelf:exempt-example -->",
-                close: "<!-- /whyshelf:exempt-example -->",
-            },
-            rendered: doc_texts::exempt_example(),
         },
     ]
 }

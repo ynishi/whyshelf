@@ -156,7 +156,7 @@ pub struct BookContrastOut {
     pub sides: OnSidesOut<BookSideOut>,
 }
 
-/// A target a covering link expects that nobody reaches and nothing exempts.
+/// A target a covering link expects that nobody reaches.
 #[derive(Debug, Serialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum GapOut {

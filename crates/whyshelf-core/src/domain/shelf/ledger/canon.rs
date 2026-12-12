@@ -1185,7 +1185,7 @@ const MOVED: Form = Form {
 
 /// The keys of an exemption.
 const EXEMPT: Form = Form {
-    about: "An exemption: a declaration that a document or an artifact is not expected to be reached by one covering link.",
+    about: "An exemption, written by a release before 0.6.0: a declaration that a document or an artifact was not expected to be reached by one covering link. It is read and kept as a record, and has no effect on any cover.",
     keys: &[
         &V,
         &KIND,

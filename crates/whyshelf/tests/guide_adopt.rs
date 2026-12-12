@@ -2,14 +2,12 @@
 //! changelog, the declaration and the lines the topic shows (the same files it puts
 //! in its text) make documents that are all pending and pass `check`, with one
 //! requirement no verification reaches listed as a warning, and approve nothing and
-//! change no file of the project. The declaration lets only the group `maintainers`
-//! exempt: a name outside it is refused (exit 1, no record written), also after
-//! another book is added to the declaration, and a name in it exempts.
+//! change no file of the project.
 
 mod common;
 
 use std::fs;
-use std::process::{Command, Output};
+use std::process::Command;
 
 use common::{Project, apart_from_git, json, succeeded};
 
@@ -23,49 +21,11 @@ const CHANGELOG: &str = "# Changelog\n\n## 0.2.0\n\n- Completing a completed tas
 const README: &str = "# Tasks\n\nA small task list.\n";
 const TESTS: &str = "def test_add_assigns_next_id():\n    assert True\n\n\ndef test_complete_twice():\n    assert True\n";
 
-/// The binary run on the project as the person `actor`, who writes that name.
-fn run_as(project: &Project, actor: &str, args: &[&str]) -> Output {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_whyshelf"));
-    apart_from_git(&mut command, &project.0)
-        .arg("--root")
-        .arg(&project.0)
-        .args(args)
-        .env("WHYSHELF_ACTOR", actor)
-        .output()
-        .expect("the binary runs")
-}
-
 /// How many records the ledger holds.
 fn records(project: &Project) -> usize {
     fs::read_dir(project.0.join(".whyshelf/ledger"))
         .map(|dir| dir.count())
         .unwrap_or(0)
-}
-
-/// A refusal of `judge exempt` of REQ-2, from the link `checks`, by `actor`: it
-/// exits 1 and writes no record.
-fn exempt_is_refused(project: &Project, actor: &str) {
-    let before = records(project);
-    let output = run_as(
-        project,
-        actor,
-        &[
-            "judge",
-            "exempt",
-            "REQ-2",
-            "--from",
-            "verification.checks",
-            "--reason",
-            "no test yet, kept on purpose",
-        ],
-    );
-    assert_eq!(
-        output.status.code(),
-        Some(1),
-        "{actor}: {}",
-        String::from_utf8_lossy(&output.stdout)
-    );
-    assert_eq!(records(project), before, "{actor}: a record was written");
 }
 
 #[test]
@@ -134,37 +94,4 @@ fn following_adopt_gives_pending_documents_that_pass_check_and_approves_nothing(
     assert_eq!(records(&project), 0);
     // The spec file is as it was.
     assert_eq!(fs::read(root.join("docs/spec.md")).unwrap(), spec_before);
-
-    // A name outside the group is refused.
-    exempt_is_refused(&project, "mallory");
-
-    // A book added to the end of the declaration takes no rule: the rule stays with
-    // the book it was written in. The book has its directory, since `check` is not run.
-    let books = fs::read_to_string(root.join(".whyshelf/books.toml")).unwrap();
-    fs::write(
-        root.join(".whyshelf/books.toml"),
-        format!(
-            "{books}\n[[book]]\nname = \"note\"\ndir = \"books/note\"\nkey = {{ prefix = \"N\" }}\n"
-        ),
-    )
-    .unwrap();
-    fs::create_dir_all(root.join("books/note")).unwrap();
-    exempt_is_refused(&project, "mallory");
-
-    // A name of the group exempts, and one record is written.
-    let output = run_as(
-        &project,
-        "ana",
-        &[
-            "judge",
-            "exempt",
-            "REQ-2",
-            "--from",
-            "verification.checks",
-            "--reason",
-            "no test yet, kept on purpose",
-        ],
-    );
-    succeeded(&output);
-    assert_eq!(records(&project), 1);
 }

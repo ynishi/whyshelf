@@ -1,12 +1,14 @@
 //! Tests of `books_check` with covering links: a document a covering link fails to
 //! reach is listed with the link's strength, and only a gap of strength `error`
-//! makes the check not clean.
+//! makes the check not clean; and what settles a name with nothing there.
 
 use crate::domain::shelf::build::DocReading;
+use crate::domain::shelf::lookup::Reference;
 use crate::domain::shelf::schema::{CoverDecl, CoverSeverity};
+use crate::domain::shelf::settle::Settlement;
 
-use super::fake_tests::{FakeShelf, block_on, decls, docid, fr, sp};
-use super::{BooksCheck, DeclarationCheck, ShelfApp};
+use super::fake_tests::{FakeShelf, artifact, block_on, decls, docid, file, file_space, fr, sp};
+use super::{BooksCheck, DeclarationCheck, JudgeRequest, Judgement, ShelfApp};
 
 /// The fake's books with the spec's `grounds` covering the findings as `cover`
 /// says.
@@ -87,4 +89,65 @@ fn books_check_of_covered_documents_is_clean() {
     let app = app(vec![fr(1, "grounded", &[]), sp(3, "cache", &["FR-1"])]);
     let check = block_on(app.books_check()).unwrap();
     assert!(check.is_clean(), "{check:?}");
+}
+
+#[test]
+fn a_name_with_nothing_there_is_settled_by_looking_for_where_it_went_only_when_it_was_pinned() {
+    let fake = FakeShelf::new().with_files(vec![
+        fr(1, "slow", &[]),
+        file(
+            "specs/sp-2.md",
+            2,
+            "SP-2",
+            "cache",
+            &[("grounds", &["FR-1"]), ("tests", &["tests/a.rs"])],
+        ),
+    ]);
+    fake.put_file("tests/a.rs", b"a");
+    let mut app = ShelfApp::new(fake);
+    let approve = |reference: &str| JudgeRequest {
+        judgement: Judgement::Approve {
+            until: None,
+            reason: None,
+            again: false,
+        },
+        reference: reference.parse::<Reference>().unwrap(),
+        by: Default::default(),
+    };
+    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    // `tests/a.rs` was pinned and is gone; `tests/new.rs` is only written, with nothing
+    // there.
+    app.ports().remove_file("tests/a.rs");
+    app.ports().edit(
+        file(
+            "specs/sp-2.md",
+            2,
+            "SP-2",
+            "cache",
+            &[
+                ("grounds", &["FR-1"]),
+                ("tests", &["tests/a.rs", "tests/new.rs"]),
+            ],
+        ),
+        2,
+    );
+
+    let checked = block_on(app.books_check()).unwrap();
+    let DeclarationCheck::Checked { absent, .. } = &checked.declaration else {
+        panic!("the declaration is sound");
+    };
+    let next_of = |name: &str| {
+        absent
+            .iter()
+            .find(|a| a.artifact.name().as_str() == name)
+            .map(|a| a.next.clone())
+    };
+    assert_eq!(
+        next_of("tests/a.rs"),
+        Some(vec![
+            Settlement::FindMoves,
+            Settlement::DeclareMoved(artifact(&file_space(), "tests/a.rs")),
+        ])
+    );
+    assert_eq!(next_of("tests/new.rs"), Some(Vec::new()));
 }

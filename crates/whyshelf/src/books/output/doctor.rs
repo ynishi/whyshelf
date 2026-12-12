@@ -46,8 +46,13 @@ pub struct DoctorOut {
     pub not_asked_spaces: Vec<String>,
     /// What is wrong around the documents.
     pub health: HealthOut,
+    /// The records of the kind exempt that stand: neither withdrawn by a revocation,
+    /// nor set aside by the rules of who may decide or by a conflict. They have no
+    /// effect since 0.6.0; a release before it still reads them as exemptions.
+    pub exemption_records: usize,
     /// The same as text for a person (`jq -r .drawing`), made from this answer alone;
-    /// it says how many of each kind were cut.
+    /// it says how many of each kind were cut, and how many records of the kind exempt
+    /// stand when one or more does.
     pub drawing: String,
 }
 
@@ -257,13 +262,20 @@ pub fn doctor(report: &DoctorReport, root: NextRoot<'_>, all: bool) -> DoctorOut
     } else {
         Vec::new()
     };
-    let drawing = doctor_drawing(&findings, &counts, &next, &not_asked_spaces);
+    let drawing = doctor_drawing(
+        &findings,
+        &counts,
+        &next,
+        &not_asked_spaces,
+        report.exemption_records,
+    );
     DoctorOut {
         findings,
         counts,
         next,
         not_asked_spaces,
         health: namer.health(&report.health),
+        exemption_records: report.exemption_records,
         drawing,
     }
 }
@@ -334,12 +346,14 @@ fn doc_word(doc: &DocRef) -> &str {
 }
 
 /// The text of `doctor`: a line per finding, in the order of the answer, then how many
-/// of each kind were cut, and the spaces not asked.
+/// of each kind were cut, the spaces not asked, and, when there is one or more, how
+/// many records of the kind exempt stand.
 fn doctor_drawing(
     findings: &[FindingOut],
     counts: &CountsOut,
     next: &[String],
     not_asked_spaces: &[String],
+    exemption_records: usize,
 ) -> String {
     let mut text = String::new();
     if findings.is_empty() {
@@ -435,6 +449,17 @@ fn doctor_drawing(
     }
     if !not_asked_spaces.is_empty() {
         text.push_str(&format!("not asked: {}\n", not_asked_spaces.join(", ")));
+    }
+    if exemption_records > 0 {
+        let (stand, have) = if exemption_records == 1 {
+            ("stands", "it has")
+        } else {
+            ("stand", "they have")
+        };
+        text.push_str(&format!(
+            "{exemption_records} record{} of the kind exempt {stand} in the ledger; {have} no effect since 0.6.0\n",
+            plural(exemption_records)
+        ));
     }
     text
 }

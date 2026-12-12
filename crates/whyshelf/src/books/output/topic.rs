@@ -107,8 +107,6 @@ guide_commands! {
     Moves,
     /// `judge moved <file> <new name> --reason ...`.
     Moved,
-    /// `judge exempt <doc> --from book.link --reason ...`.
-    Exempt,
     /// `judge approve <doc> --until <time> --reason ...`.
     ApproveUntil,
     /// `judge approve --stale --reason ...`.

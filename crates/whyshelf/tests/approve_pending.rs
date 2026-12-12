@@ -65,7 +65,7 @@ fn approve_pending_approves_the_sample_upstream_first_and_leaves_nothing_stale()
     let output = project.run(&["judge", "approve", "--pending", "--reason", "r"]);
     assert_eq!(output.status.code(), Some(0));
     let answer = json(&output);
-    assert_eq!(answer["version"], 1);
+    assert_eq!(answer["version"], 2);
     assert_eq!(
         keys_of(&answer),
         [

@@ -36,7 +36,7 @@ Once a person has approved the documents, whyshelf tells you what to read again.
 
 - When a test or a spec file changes, you see which requirements need a new look.
 - A list shows each requirement that no test checks, and each test that no verification names.
-- A person can leave a gap on purpose, with a reason, and take it back later. The declaration decides which names may do this.
+- A gap a project means to keep is left listed under a cover at warn, or its document is deprecated or retired. A cover of a link to artifacts takes only what its selection takes.
 
 ## The limit
 

@@ -21,7 +21,7 @@ fn the_actor_comes_from_the_variable() {
     let output = project.run(&["judge", "approve", "N-1"]);
     assert_eq!(output.status.code(), Some(0));
     let answer = json(&output);
-    assert_eq!(answer["version"], 1);
+    assert_eq!(answer["version"], 2);
     assert_eq!(answer["judged"][0]["record"]["actor"], "tester");
 }
 
@@ -100,7 +100,7 @@ fn the_actor_given_on_the_command_line_wins_over_the_variable() {
     );
     assert_eq!(output.status.code(), Some(0));
     let answer = json(&output);
-    assert_eq!(answer["version"], 1);
+    assert_eq!(answer["version"], 2);
     assert_eq!(answer["judged"][0]["record"]["actor"], "ana");
 }
 
@@ -111,7 +111,7 @@ fn the_variable_wins_over_gits_user_name() {
     let output = whyshelf(&project, &["judge", "approve", "N-1"], Some("tester"));
     assert_eq!(output.status.code(), Some(0));
     let answer = json(&output);
-    assert_eq!(answer["version"], 1);
+    assert_eq!(answer["version"], 2);
     assert_eq!(answer["judged"][0]["record"]["actor"], "tester");
 }
 
@@ -122,7 +122,7 @@ fn with_no_variable_gits_user_name_of_the_project_is_used() {
     let output = whyshelf(&project, &["judge", "approve", "N-1"], None);
     assert_eq!(output.status.code(), Some(0));
     let answer = json(&output);
-    assert_eq!(answer["version"], 1);
+    assert_eq!(answer["version"], 2);
     assert_eq!(answer["judged"][0]["record"]["actor"], "gina");
 }
 
@@ -152,7 +152,7 @@ fn with_no_actor_the_judgement_is_refused_and_no_file_names_one() {
     let output = whyshelf(&project, &["judge", "approve", "N-1"], None);
     let answer = json(&output);
     assert_eq!(output.status.code(), Some(3), "{answer}");
-    assert_eq!(answer["version"], 1, "{answer}");
+    assert_eq!(answer["version"], 2, "{answer}");
     assert_eq!(answer["error"], "failed", "{answer}");
     assert!(
         answer["messages"].to_string().contains("WHYSHELF_ACTOR"),

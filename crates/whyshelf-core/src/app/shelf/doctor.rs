@@ -39,7 +39,9 @@ impl<P: ShelfRead> ShelfApp<P> {
     /// where another space lists names in them, the files no listing could be made of,
     /// the origins of approvals made again that no declaration names, the artifacts
     /// several documents stand on that changed under them, and the pinned names with
-    /// nothing behind them now; and the spaces that read no selection.
+    /// nothing behind them now; and the spaces that read no selection. Beside them, how
+    /// many records of the kind exempt stand in the ledger, which have no effect since
+    /// 0.6.0 ([`Ledger::exemption_records`](crate::domain::shelf::ledger::Ledger::exemption_records)).
     ///
     /// The artifact source is asked once by the load, about the names the documents
     /// link to, as for every reading; once more about the pinned names only (not at all
@@ -119,6 +121,7 @@ impl<P: ShelfRead> ShelfApp<P> {
             findings: findings(&loaded.shelf, &loaded.ledger, &gone, &listed, &taken),
             names: loaded.names(),
             health: view.health(),
+            exemption_records: loaded.ledger.exemption_records(),
             notice,
         })
     }

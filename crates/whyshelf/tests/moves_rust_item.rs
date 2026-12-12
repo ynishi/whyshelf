@@ -122,7 +122,7 @@ fn moves(project: &Project) -> serde_json::Value {
     );
     assert_eq!(project.files(), before, "moves wrote something");
     let answer = json(&out);
-    assert_eq!(answer["version"], 1);
+    assert_eq!(answer["version"], 2);
     answer
 }
 

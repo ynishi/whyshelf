@@ -240,7 +240,7 @@ impl LinkSide {
         self.severity
     }
 
-    /// The targets it expects that nobody reaches and nothing exempts.
+    /// The targets it expects that nobody reaches.
     pub fn gaps(&self) -> &BTreeSet<CoverTarget> {
         &self.gaps
     }

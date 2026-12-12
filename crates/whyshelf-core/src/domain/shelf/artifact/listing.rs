@@ -298,8 +298,7 @@ impl fmt::Display for Completeness {
 /// listing is and, when it is the whole, its names.
 ///
 /// [`ListedNames::of`] is the one reader of the variants of [`NameListing`]: the rule
-/// of coverage and the reading of an exemption are given this value, and never match
-/// a listing themselves.
+/// of coverage is given this value, and never matches a listing itself.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ListedNames {
     of: BTreeMap<(Space, Selection), Read>,

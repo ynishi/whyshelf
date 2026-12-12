@@ -30,7 +30,7 @@ fn fmt_writes_an_approved_file_in_the_form_and_its_approval_holds() {
     let check = project.run(&["fmt", "--check"]);
     assert_eq!(check.status.code(), Some(1));
     let answer = json(&check);
-    assert_eq!(answer["version"], 1);
+    assert_eq!(answer["version"], 2);
     assert_eq!(answer["not_in_form"], serde_json::json!(["notes/N-1.md"]));
     assert_eq!(answer["rewritten"], serde_json::json!([]));
     assert_eq!(answer["in_form"], 0);

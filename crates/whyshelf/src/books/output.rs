@@ -197,9 +197,7 @@ pub fn schemas() -> SchemasOut {
     put("judge same", schema_for!(DeclaredAllOut));
     put("judge moved", schema_for!(MovedAllOut));
     put("judge moved --prefix", schema_for!(MovedPrefixOut));
-    put("judge exempt", schema_for!(ExemptedAllOut));
     put("judge withdraw", schema_for!(WithdrawnOut));
-    put("judge withdraw --surplus", schema_for!(SurplusWithdrawnOut));
     put("judge reinterpret", schema_for!(ReinterpretedAllOut));
     put("new", schema_for!(CreatedOut));
     put("new --from", schema_for!(NewManyOut));
@@ -253,7 +251,19 @@ fn front_matter_schemas(shapes: &FrontMatterShapes) -> std::collections::BTreeMa
 /// Why: a reader (often an agent) can tell which shape it has. Changes within a
 /// version only add: a new field, a new word in a field that holds words. Anything
 /// else is a new version.
-pub const FORMAT_VERSION: u32 = 1;
+///
+/// Version 2 (0.6.0) removed what told exemptions: of `check`, the keys `exempt`,
+/// `exemption_unneeded`, `exemption_repeated`, `artifact_exempt`,
+/// `artifact_exemption_unneeded` and `artifact_exemption_repeated`, and the `next` and
+/// `steps` of each entry of `uncovered` and `artifact_uncovered` (which tell a `detail`
+/// instead); of `cover`, the count `exempt` of a link, the keys `exempt`,
+/// `exemption_unneeded` and `exemption_repeated`, the `exemption` of a name and of a
+/// part, and the word `exempt` of `stands`; of a notice of a document, the words
+/// `exempt`, `exemption_unneeded` and `exemption_repeated` and the field `why`; of the
+/// effect of a step, the scopes `named_records` and `every_surplus_exemption` and the
+/// writes `withdrawal` and `exemption`; of `schema`, the answers of `judge exempt` and
+/// `judge withdraw --surplus`; of `guide`, the verb `exempt` of a command.
+pub const FORMAT_VERSION: u32 = 2;
 
 /// An answer with its `version` field, the one place every printed answer passes.
 pub fn versioned(answer: Value) -> Value {
@@ -353,9 +363,7 @@ mod untold;
 mod vocabulary;
 mod words;
 
-pub use cause::{
-    AbsentOut, CauseOut, ExemptOut, MovedNameOut, NoticeOut, RepeatedOut, UnknownOut, UnneededOut,
-};
+pub use cause::{AbsentOut, CauseOut, MovedNameOut, NoticeOut, UnknownOut};
 pub use check::{BooksCheckOut, books_check, check_notes, check_warnings};
 pub use contrast::{ContrastOut, contrast};
 pub use cover::{CoverOut, cover};
@@ -368,10 +376,9 @@ pub use guide::{GuideOut, guide};
 pub use impact::{ImpactOut, impact};
 pub use init::{InitOut, init_warnings, initialized};
 pub use judge::{
-    ChosenApprovedOut, DeclaredAllOut, ExemptedAllOut, JudgedAllOut, MovedAllOut, MovedPrefixOut,
-    ReinterpretedAllOut, SurplusWithdrawnOut, WithdrawnOut, chosen_approved,
-    chosen_approved_warnings, exempted, judged, judged_warnings, moved, moved_prefix,
-    reinterpreted, same_meaning, surplus_withdrawn, surplus_withdrawn_lines, withdrawn,
+    ChosenApprovedOut, DeclaredAllOut, JudgedAllOut, MovedAllOut, MovedPrefixOut,
+    ReinterpretedAllOut, WithdrawnOut, chosen_approved, chosen_approved_warnings, judged,
+    judged_warnings, moved, moved_prefix, reinterpreted, same_meaning, withdrawn,
 };
 pub use map::{MapOut, map};
 pub use moves::{MovesOut, moves};
@@ -469,7 +476,6 @@ mod tests {
             "judge approve --pending",
             "judge same",
             "judge withdraw",
-            "judge withdraw --surplus",
             "new",
             "init",
             "fmt",
@@ -606,24 +612,6 @@ mod tests {
                 schema["properties"]["version"]["const"], FORMAT_VERSION,
                 "{command}"
             );
-        }
-    }
-
-    #[test]
-    fn the_answer_of_withdraw_surplus_tells_both_outcomes_and_what_it_withdrew() {
-        let outputs = schemas().outputs;
-        let schema = serde_json::to_string(&outputs["judge withdraw --surplus"]).unwrap();
-        for word in [
-            "\"outcome\"",
-            "\"nothing\"",
-            "\"withdrawn\"",
-            "\"record\"",
-            "\"exemption_unneeded\"",
-            "\"exemption_repeated\"",
-            "\"kept\"",
-            "\"subject\"",
-        ] {
-            assert!(schema.contains(word), "{word}");
         }
     }
 

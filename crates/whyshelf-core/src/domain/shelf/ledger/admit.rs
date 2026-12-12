@@ -14,12 +14,12 @@
 //! | a decision, a declaration of the same meaning of a document, naming a book declared now (key `book`) | that book |
 //! | the same, naming a book not declared now | `[decide]` |
 //! | the same, naming none (made before records named one, or of a document whose book could not be told) | the book the shelf tells its document is in now, else `[decide]` |
-//! | an exemption | the book of its link, else (not declared now) `[decide]` |
+//! | an exemption (written by a release before 0.6.0, of no effect on any cover) | the book of its link, else (not declared now) `[decide]` |
 //! | a declaration of a move, of the same meaning of an artifact, of a reinterpretation | `[decide]` |
 //! | a revocation | for each record it names, that record's book, with the kind `revoke` |
 //!
 //! A record the rules do not admit is not used: it makes no decision stand, reads no
-//! one as a reader, exempts and declares nothing, and no count reads it. It stays in
+//! one as a reader, declares nothing, and no count reads it. It stays in
 //! the ledger as a [`LedgerProblem::NotAdmitted`](super::LedgerProblem::NotAdmitted)
 //! (so `check` fails), until a revocation by a name admitted to revoke in its book
 //! withdraws it. A revocation not admitted for one record it names withdraws nothing

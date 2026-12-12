@@ -1,5 +1,5 @@
 //! Tests of the use cases that write records to the ledger (`judge`, `approve_chosen`,
-//! `same_meaning`, `exempt`, `moved`, `moved_prefix`, `withdraw`) as runs of writes: every record is
+//! `same_meaning`, `moved`, `moved_prefix`, `withdraw`) as runs of writes: every record is
 //! written, then put on disk once, with the path of each record's file; a write that
 //! fails part way is told as the records written; records all written and not put on
 //! disk are not durable. Over the in-memory fake, which counts each call to put files
@@ -12,16 +12,14 @@ use crate::domain::canon::Canon;
 use crate::domain::location::RelPath;
 use crate::domain::nonempty::{NonBlank, NonEmptySet};
 use crate::domain::shelf::artifact::{NamePrefix, PrefixMove};
-use crate::domain::shelf::build::DocReading;
 use crate::domain::shelf::ledger::Record;
 use crate::domain::shelf::lookup::Reference;
-use crate::domain::shelf::schema::{BookName, CoverDecl, EntryName};
 
-use super::fake_tests::{FakeShelf, aname, block_on, decls, file_space, fr, reason, sp, sp_tested};
+use super::fake_tests::{FakeShelf, aname, block_on, file_space, fr, reason, sp, sp_tested};
 use super::{
-    ApproveChosenRequest, Choose, ErrorClass, ExemptAsk, ExemptRequest, JudgeRequest, Judgement,
-    LedgerAppend, MovedRequest, PendingScope, PrefixMovedRequest, SameMeaningAbout,
-    SameMeaningRequest, ShelfApp, ShelfError, ShelfPort, WithdrawRequest,
+    ApproveChosenRequest, Choose, ErrorClass, JudgeRequest, Judgement, LedgerAppend, MovedRequest,
+    PendingScope, PrefixMovedRequest, SameMeaningAbout, SameMeaningRequest, ShelfApp, ShelfError,
+    ShelfPort, WithdrawRequest,
 };
 
 fn r(text: &str) -> Reference {
@@ -85,37 +83,6 @@ fn tested() -> ShelfApp<FakeShelf> {
     app
 }
 
-/// The fake's books with `cover = true` on the spec's `grounds`: FR-2 and FR-4 are
-/// alone, and may be exempt.
-fn covering() -> ShelfApp<FakeShelf> {
-    let mut books = decls();
-    books
-        .iter_mut()
-        .find(|b| b.name == "spec")
-        .and_then(|b| b.links.iter_mut().find(|l| l.name == "grounds"))
-        .expect("the fake declares it")
-        .cover = Some(CoverDecl::Truth(true));
-    let files: Vec<DocReading> = vec![
-        fr(1, "grounded", &[]),
-        fr(2, "kept", &[]),
-        fr(4, "also kept", &[]),
-        sp(3, "cache", &["FR-1"]),
-    ];
-    let fake = FakeShelf::new().with_files(files);
-    *fake.decls.lock().unwrap() = books;
-    ShelfApp::new(fake)
-}
-
-fn exempt(reference: &str) -> ExemptRequest {
-    ExemptRequest {
-        subject: ExemptAsk::Doc(r(reference)),
-        book: BookName::new("spec").unwrap(),
-        link: EntryName::new("grounds").unwrap(),
-        reason: NonBlank::new("kept on purpose").unwrap(),
-        by: Default::default(),
-    }
-}
-
 fn same(reference: &str) -> SameMeaningRequest {
     SameMeaningRequest {
         about: SameMeaningAbout::Doc(r(reference)),
@@ -160,12 +127,6 @@ fn cases() -> Vec<Case> {
             name: "same_meaning",
             make: edited,
             run: |app| block_on(app.same_meaning(vec![same("FR-1"), same("SP-2")])).map(drop),
-            records: 2,
-        },
-        Case {
-            name: "exempt",
-            make: covering,
-            run: |app| block_on(app.exempt(vec![exempt("FR-2"), exempt("FR-4")])).map(drop),
             records: 2,
         },
         Case {
@@ -394,7 +355,6 @@ fn a_record_names_no_one_who_ran_it_when_the_port_names_none() {
 fn no_module_but_run_writes_appends_a_record() {
     let modules = [
         ("approve_chosen", include_str!("approve_chosen.rs")),
-        ("exempt", include_str!("exempt.rs")),
         ("judge", include_str!("judge.rs")),
         ("moved", include_str!("moved.rs")),
         ("same_meaning", include_str!("same_meaning.rs")),

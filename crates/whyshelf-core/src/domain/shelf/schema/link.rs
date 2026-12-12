@@ -344,9 +344,8 @@ impl ArtifactCover {
     /// The strength of the gap of a part no document reaches: lowered when the cover's
     /// `parts` say so, otherwise the cover's (a cover without `parts` too).
     ///
-    /// The one rule of a part's strength: the assessment of coverage, the reading of an
-    /// exemption and the list of what nobody reaches each ask it, and none decides it
-    /// again.
+    /// The one rule of a part's strength: the assessment of coverage and the list of
+    /// what nobody reaches each ask it, and neither decides it again.
     pub fn part_severity(&self) -> PartSeverity {
         match &self.parts {
             Some((_, PartsStrength::Lowered)) => PartSeverity::Lowered,

@@ -24,7 +24,6 @@ use crate::domain::shelf::artifact::{
 use crate::domain::shelf::build::{
     DocFailure, DocPresence, DocReading, DocState, FailureTag, NowNamed, RawProblem, ReadId, Shelf,
 };
-use crate::domain::shelf::exemption::{ExemptRefusal, frame_exempt};
 use crate::domain::shelf::fixtures_tests::{
     actor, approve, approved, docid, eid, file_artifact, file_space, fr, ledger, name, path,
     read_pins, reading, retire, schema, shelf, sided, sp_testing,
@@ -36,7 +35,6 @@ use crate::domain::shelf::ledger::{
     MovedRefusal, Record, Seen, frame_approve, frame_moved, frame_present,
 };
 use crate::domain::shelf::lookup::{Absence, Reference, Resolution, resolve};
-use crate::domain::shelf::schema::{BookName, EntryName};
 use crate::domain::shelf::snapshot::{ItemKind, Snapshot, SnapshotItem, doc_now};
 use crate::domain::shelf::stats;
 
@@ -256,7 +254,7 @@ fn beside_a_conflict_every_reader_tells_a_document_no_side_shows_as_gone_and_one
             },
             "{n}"
         );
-        // An approval, a presence and an exemption are refused for it.
+        // An approval and a presence are refused for it.
         match frame_approve(&s, &known, id) {
             Err(FrameRefusal::NotValid(failure)) => assert_eq!(failure.tag(), tag, "{n}"),
             other => panic!("{n}: {other:?}"),
@@ -265,17 +263,6 @@ fn beside_a_conflict_every_reader_tells_a_document_no_side_shows_as_gone_and_one
             Err(FrameRefusal::NotValid(failure)) => assert_eq!(failure.tag(), tag, "{n}"),
             other => panic!("{n}: {other:?}"),
         }
-        assert_eq!(
-            frame_exempt(
-                &s,
-                &known,
-                id,
-                BookName::new("finding").unwrap(),
-                EntryName::new("base").unwrap()
-            ),
-            Err(ExemptRefusal::DocNotValid { id, tag }),
-            "{n}"
-        );
         // It has changed from what was approved.
         let snapshot = Snapshot::of(&known, id).expect("an approval stands");
         assert!(

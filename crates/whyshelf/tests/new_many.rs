@@ -53,7 +53,7 @@ fn the_documents_of_a_file_are_written_and_told_in_one_answer() {
     let output = project.run(&["new", "--from", &path]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     let answer = json(&output);
-    assert_eq!(answer["version"], 1);
+    assert_eq!(answer["version"], 2);
     let keys: Vec<&str> = answer["docs"]
         .as_array()
         .unwrap()
@@ -416,7 +416,7 @@ fn schema_has_the_answer_and_the_shape_of_a_line() {
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     let answer = json(&output);
     let out = &answer["outputs"]["new --from"];
-    assert_eq!(out["properties"]["version"]["const"], 1);
+    assert_eq!(out["properties"]["version"]["const"], 2);
     assert!(out["properties"]["docs"].is_object(), "{out}");
     assert!(out["properties"]["heads"].is_object(), "{out}");
     let line = &answer["inputs"]["new --from"];

@@ -121,9 +121,9 @@ pub struct MovesNoteOut {
     pub detail: String,
 }
 
-/// A name a gone artifact may have moved to. This answer is the flat wire form of
-/// version 1, made from the sum type `FoundBy` with one match, so that fields are only
-/// ever added within a version.
+/// A name a gone artifact may have moved to. This answer is the flat wire form, made
+/// from the sum type `FoundBy` with one match, so that fields are only ever added
+/// within a version.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct MovesCandidateOut {
     /// The new name: the new name of a `judge moved`.

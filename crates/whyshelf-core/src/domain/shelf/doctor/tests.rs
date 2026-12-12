@@ -385,7 +385,7 @@ fn a_part_taken_whole_through_the_link_that_names_it_is_not_told() {
     );
 
     // A part taken whole through another link than the one that names t.rs, or by a
-    // cover of another book, is not the exemption of this document.
+    // cover of another book, does not take this document's t.rs whole.
     assert_eq!(
         tell(&schema_with_cases(true), &taking("others", "t.rs")),
         at_least()

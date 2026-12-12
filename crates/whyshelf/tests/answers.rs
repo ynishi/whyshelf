@@ -18,7 +18,7 @@ fn every_answer_is_json_with_its_version() {
     );
     for args in READS {
         let output = project.run(args);
-        assert_eq!(json(&output)["version"], 1, "{args:?}");
+        assert_eq!(json(&output)["version"], 2, "{args:?}");
     }
 }
 
@@ -30,7 +30,7 @@ fn a_wrong_argument_is_the_error_json_of_a_request() {
         assert_eq!(output.status.code(), Some(2), "{args:?}");
         let answer = json(&output);
         assert_eq!(answer["error"], "request", "{args:?}");
-        assert_eq!(answer["version"], 1, "{args:?}");
+        assert_eq!(answer["version"], 2, "{args:?}");
         assert!(
             !answer["messages"][0].as_str().unwrap().is_empty(),
             "{args:?}"

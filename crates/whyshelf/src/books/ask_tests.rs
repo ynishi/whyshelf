@@ -10,7 +10,6 @@ use clap::Parser;
 use clap::error::ErrorKind;
 use whyshelf_core::app::shelf::{
     ApproveChosenRequest, Choose, EntryInput, FilesAfter, GitAfter, PendingScope, WithdrawRequest,
-    WithdrawSurplusRequest,
 };
 use whyshelf_core::domain::shelf::change_gate::NamedFrom;
 use whyshelf_core::domain::shelf::lookup::Reference;
@@ -39,7 +38,7 @@ fn approve(args: &[&str]) -> Result<ApproveAsk, clap::Error> {
     }
 }
 
-fn withdraw(args: &[&str]) -> Result<WithdrawAsk, clap::Error> {
+fn withdraw(args: &[&str]) -> Result<WithdrawRequest, clap::Error> {
     match judge(&[&["withdraw"][..], args].concat())? {
         Verb::Withdraw(Decided(ask)) => Ok(ask),
         other => panic!("withdraw: {other:?}"),
@@ -165,24 +164,14 @@ fn approve_asks_named_documents_or_a_run_the_rules_choose() {
 }
 
 #[test]
-fn withdraw_asks_records_as_a_set_or_the_surplus() {
+fn withdraw_asks_records_as_a_set() {
     let first = "0190a000-0000-7000-8000-000000000001";
     let second = "0190a000-0000-7000-8000-000000000002";
-    let WithdrawAsk::Records(WithdrawRequest {
+    let WithdrawRequest {
         records, reason, ..
-    }) = withdraw(&[first, second, first, "--reason", "x"]).unwrap()
-    else {
-        panic!("records named");
-    };
+    } = withdraw(&[first, second, first, "--reason", "x"]).unwrap();
     // Each record is held once.
     assert_eq!(records.len(), 2);
-    assert_eq!(reason.as_str(), "x");
-
-    let WithdrawAsk::Surplus(WithdrawSurplusRequest { reason, .. }) =
-        withdraw(&["--surplus", "--reason", "x"]).unwrap()
-    else {
-        panic!("the surplus");
-    };
     assert_eq!(reason.as_str(), "x");
 
     let error = withdraw(&["not-an-id", "--reason", "x"]).unwrap_err();
@@ -192,7 +181,7 @@ fn withdraw_asks_records_as_a_set_or_the_surplus() {
         "{error}"
     );
 
-    // The group holds exactly one of the two.
+    // At least one record is required, and `--surplus` is no argument.
     assert_eq!(
         withdraw(&["--reason", "x"]).unwrap_err().kind(),
         ErrorKind::MissingRequiredArgument
@@ -201,7 +190,7 @@ fn withdraw_asks_records_as_a_set_or_the_surplus() {
         withdraw(&[first, "--surplus", "--reason", "x"])
             .unwrap_err()
             .kind(),
-        ErrorKind::ArgumentConflict
+        ErrorKind::UnknownArgument
     );
 }
 

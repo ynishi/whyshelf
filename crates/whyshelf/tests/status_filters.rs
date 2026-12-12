@@ -106,7 +106,7 @@ fn answered(project: &Project, args: &[&str]) -> Value {
 fn no_filter_is_every_document_and_the_filters_are_empty() {
     let project = project("status-none");
     let answer = answered(&project, &[]);
-    assert_eq!(answer["version"], 1);
+    assert_eq!(answer["version"], 2);
     assert_eq!(
         keys(&answer),
         // In the order of the identities, as `status` always answered.

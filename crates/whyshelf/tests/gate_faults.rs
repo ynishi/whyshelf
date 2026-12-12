@@ -72,7 +72,7 @@ fn a_mistyped_dir_with_nothing_approved_fails_check_naming_book_and_dir() {
     // The book is counted as it was: its fault is the health's.
     assert_eq!(answer["books"][0]["valid"], 0);
     assert_eq!(answer["books"][0]["invalid"], 0);
-    assert_eq!(answer["version"], 1);
+    assert_eq!(answer["version"], 2);
 }
 
 #[test]

@@ -43,7 +43,7 @@ fn init_sample_makes_a_project_that_checks_clean_maps_four_books_and_traces_one_
     let output = project.run(&["init", "--sample"]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     let answer = json(&output);
-    assert_eq!(answer["version"], 1);
+    assert_eq!(answer["version"], 2);
     assert_eq!(answer["declaration"], ".whyshelf/books.toml");
     let keys: Vec<&str> = answer["documents"]
         .as_array()

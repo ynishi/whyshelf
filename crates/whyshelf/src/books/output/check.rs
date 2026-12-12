@@ -1,5 +1,5 @@
 //! The answer of `check` ([`BooksCheckOut`]): the books counted, what is wrong around
-//! the documents, and the gaps, names and exemptions it lists; and the lines it writes
+//! the documents, and the gaps and names it lists; and the lines it writes
 //! on stderr beside it ([`check_warnings`], [`check_notes`]). What the version control
 //! leaves out ([`IgnoredOut`]) is written here for `init` too.
 
@@ -25,23 +25,16 @@ use whyshelf_core::domain::shelf::sharing::{
 use whyshelf_core::domain::shelf::untold::untold_causes;
 use whyshelf_core::domain::words::{Join, Mark, listed};
 
-use super::cause::{
-    CountOut, RowTellerOut, SeverityOut, absent_detail, moved_detail, unneeded_word,
-};
+use super::cause::{CountOut, RowTellerOut, SeverityOut, absent_detail, moved_detail};
 use super::contrast::COMMITS_FILE;
 use super::cover::{
-    CoverLinkOut, ExemptArtifactOut, RepeatedArtifactOut, UncoveredArtifactOut,
-    UnneededArtifactOut, artifact_lists, cover_link, exemption_lines, not_whole_sentence,
-    problems_of, selects_nothing_sentence, warn_lines,
+    CoverLinkOut, Gap, UncoveredArtifactOut, artifact_uncovered, cover_link, not_whole_sentence,
+    problems_of, selects_nothing_sentence, uncovered_detail, warn_lines,
 };
 use super::next::next_and_steps;
-use super::step::StepOut;
 use super::untold::{CHECK_UNTOLD, untold_line};
-use super::words::{plural, ran_by, schema_problem, untold_out};
-use super::{
-    AbsentOut, DocRef, ExemptOut, HealthOut, MovedNameOut, Namer, NextRoot, RepeatedOut,
-    UnknownOut, UnneededOut, standing,
-};
+use super::words::{plural, schema_problem, untold_out};
+use super::{AbsentOut, DocRef, HealthOut, MovedNameOut, Namer, NextRoot, UnknownOut, standing};
 
 /// One book, counted.
 #[derive(Debug, Serialize, JsonSchema)]
@@ -121,17 +114,6 @@ pub struct BooksCheckOut {
     /// moved since (`judge moved`): the approval is stale, and the link is to write
     /// `moved_to`. They leave `clean` as it is.
     pub moved: Vec<MovedNameOut>,
-    /// The exemptions that stand and take the place of a gap (`judge exempt`), each
-    /// with who, when and why: an exempt document is not in `uncovered` for that
-    /// link, and leaves `clean` as it is whatever the strength.
-    pub exempt: Vec<ExemptOut>,
-    /// The exemptions that stand and are no longer needed, each with why (the
-    /// notice `exemption_unneeded`); they leave `clean` as it is.
-    pub exemption_unneeded: Vec<UnneededOut>,
-    /// The documents two or more exemptions that stand exempt from one link (the
-    /// notice `exemption_repeated`), as merged branches can leave them; they leave
-    /// `clean` as it is.
-    pub exemption_repeated: Vec<RepeatedOut>,
     /// The approvals whose content fewer different names read than their rule of
     /// who may decide asks for, at any freshness (`standing` is `awaiting` when it is
     /// fresh): another name is to approve the same content. They leave `clean` as it
@@ -150,19 +132,6 @@ pub struct BooksCheckOut {
     /// `uncovered`); which strength makes `clean` false is [`BooksCheck::is_clean`]'s
     /// rule.
     pub artifact_uncovered: Vec<UncoveredArtifactOut>,
-    /// The exemptions of artifacts that stand and take the place of a gap
-    /// (`judge exempt --artifact`), each with who, when and why: an exempt name is
-    /// not in `artifact_uncovered` for that link, and leaves `clean` as it is
-    /// whatever the strength.
-    pub artifact_exempt: Vec<ExemptArtifactOut>,
-    /// The exemptions of artifacts that stand and are no longer needed, each with
-    /// why (`reached`, `not_declared`, `no_cover`, `other_space`, `not_listed`); they
-    /// leave `clean` as it is. A name that `judge moved` moved is `not_listed` under
-    /// the exemption of its old name.
-    pub artifact_exemption_unneeded: Vec<UnneededArtifactOut>,
-    /// The artifacts two or more exemptions that stand exempt from one link; they
-    /// leave `clean` as it is.
-    pub artifact_exemption_repeated: Vec<RepeatedArtifactOut>,
     /// Each covering link to artifacts: its selection, and whether the listing of the
     /// names it takes is the whole (`completeness`: `all`, `partial`, `cannot_list`).
     /// A link of strength `error` whose listing is not the whole, or whose selection
@@ -904,16 +873,10 @@ pub struct UncoveredOut {
     pub link: String,
     /// How strongly the link expects to reach it: `warn` or `error`.
     pub severity: SeverityOut,
-    /// The commands that can settle it, as they are typed: exempt the document from
-    /// the link, of either strength (the exemption is for a gap, and `check` takes it
-    /// for one). Each is for a person to run (whyshelf runs none) and to complete: the
-    /// reason is a word in `<...>`. Each carries the `--root` the run had; empty when
-    /// that root is no UTF-8 text. They are the commands of `steps`, in the same
-    /// order.
-    pub next: Vec<String>,
-    /// The same commands, each with what carrying it out does (`effect`); empty
-    /// whenever `next` is.
-    pub steps: Vec<StepOut>,
+    /// A sentence for a person: what the gap is, and what settles it (a document of
+    /// the book that links it, or a decision that deprecates or retires it when it is
+    /// no longer wanted). No command settles a gap.
+    pub detail: String,
 }
 
 /// The lines `check` writes on stderr: first the run's notice of the store of content
@@ -926,14 +889,10 @@ pub struct UncoveredOut {
 /// them, naming the document or documents that write them; the answer on stdout
 /// keeps every name), then one per name with nothing
 /// there, in the order of `absent`, then one per name a link still writes
-/// that was declared moved since an approval pinned it, in the order of `moved`,
-/// then one per exemption no longer needed, in the order of `exemption_unneeded`,
-/// then one per document exempt from one link more than once, in the order of
-/// `exemption_repeated`; and, for the covering links to artifacts, one per name a
-/// link of strength `warn` does not reach, one per such link whose listing is not the
-/// whole or whose selection takes no name, then one per exemption of an artifact no
-/// longer needed (with the `judge withdraw` that withdraws it) and one per artifact
-/// exempt from one link more than once; then one line that counts, in two numbers, the
+/// that was declared moved since an approval pinned it, in the order of `moved`;
+/// and, for the covering links to artifacts, one per name a link of strength `warn`
+/// does not reach, then one per such link whose listing is not the whole or whose
+/// selection takes no name; then one line that counts, in two numbers, the
 /// pins `judge reinterpret` raises as they are and those it checks under the version
 /// of their space they were made under, when there are any; last, one line for each
 /// raise whose declarations are none of them whole, naming the approval and the
@@ -946,8 +905,6 @@ pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
         unknown,
         absent,
         moved,
-        unneeded,
-        repeated,
         names,
         cover,
         artifacts,
@@ -1005,23 +962,7 @@ pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
             m.moved_to.name()
         )
     });
-    let namer = Namer(names);
-    let not_needed = unneeded.iter().map(|u| {
-        let of = u.record.of();
-        format!(
-            "warning: {}; withdraw it with `judge withdraw {}`",
-            namer.unneeded(Some(u.doc), of.book(), of.link(), u.record.id(), &u.why),
-            u.record.id()
-        )
-    });
-    let twice = repeated.iter().map(|r| {
-        format!(
-            "warning: {}, with `judge withdraw <id>`",
-            namer.repeated(Some(r.doc), &r.book, &r.link, &r.exemptions)
-        )
-    });
     let artifact_gaps = warn_lines(artifacts, cover.links());
-    let artifact_exemptions = exemption_lines(artifacts, &namer);
     let Candidates { same, to_check } = *reinterpretable;
     let reinterpret = (same + to_check > 0).then(|| {
         format!(
@@ -1042,10 +983,7 @@ pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
         .chain(untold)
         .chain(nothing)
         .chain(moved_away)
-        .chain(not_needed)
-        .chain(twice)
         .chain(artifact_gaps)
-        .chain(artifact_exemptions)
         .chain(reinterpret)
         .chain(incomplete)
         .collect()
@@ -1185,16 +1123,10 @@ pub fn books_check(check: &BooksCheck, root: NextRoot<'_>) -> BooksCheckOut {
             absent: Vec::new(),
             unknown: Vec::new(),
             moved: Vec::new(),
-            exempt: Vec::new(),
-            exemption_unneeded: Vec::new(),
-            exemption_repeated: Vec::new(),
             awaiting: Vec::new(),
             same_meaning_short: Vec::new(),
             collisions: Vec::new(),
             artifact_uncovered: Vec::new(),
-            artifact_exempt: Vec::new(),
-            artifact_exemption_unneeded: Vec::new(),
-            artifact_exemption_repeated: Vec::new(),
             artifact_cover: Vec::new(),
         },
         DeclarationCheck::Checked {
@@ -1205,9 +1137,6 @@ pub fn books_check(check: &BooksCheck, root: NextRoot<'_>) -> BooksCheckOut {
             absent,
             unknown,
             moved,
-            exempt,
-            unneeded,
-            repeated,
             awaiting,
             same_meaning_short,
             collisions,
@@ -1222,7 +1151,6 @@ pub fn books_check(check: &BooksCheck, root: NextRoot<'_>) -> BooksCheckOut {
             notice: _,
         } => {
             let namer = Namer(names);
-            let of_artifacts = artifact_lists(artifacts, &namer, root);
             BooksCheckOut {
                 clean: check.is_clean(),
                 faults: check_faults(check, names),
@@ -1265,19 +1193,22 @@ pub fn books_check(check: &BooksCheck, root: NextRoot<'_>) -> BooksCheckOut {
                     .collect(),
                 uncovered: uncovered
                     .iter()
-                    .map(|u| {
-                        let (next, steps) = next_and_steps(&u.next, names, root);
-                        UncoveredOut {
-                            doc: DocRef {
-                                id: u.doc.to_string(),
-                                key: u.key.as_ref().map(ToString::to_string),
-                            },
-                            book: u.book.to_string(),
-                            link: u.link.to_string(),
-                            severity: u.severity.into(),
-                            next,
-                            steps,
-                        }
+                    .map(|u| UncoveredOut {
+                        doc: DocRef {
+                            id: u.doc.to_string(),
+                            key: u.key.as_ref().map(ToString::to_string),
+                        },
+                        book: u.book.to_string(),
+                        link: u.link.to_string(),
+                        severity: u.severity.into(),
+                        detail: uncovered_detail(&Gap::Doc {
+                            book: &u.book,
+                            link: &u.link,
+                            doc: u
+                                .key
+                                .as_ref()
+                                .map_or_else(|| u.doc.to_string(), ToString::to_string),
+                        }),
                     })
                     .collect(),
                 absent: absent
@@ -1328,71 +1259,6 @@ pub fn books_check(check: &BooksCheck, root: NextRoot<'_>) -> BooksCheckOut {
                         detail: moved_detail(&m.link, &m.artifact, &m.moved_to),
                     })
                     .collect(),
-                exempt: exempt
-                    .iter()
-                    .map(|e| ExemptOut {
-                        doc: DocRef {
-                            id: e.doc.to_string(),
-                            key: e.key.as_ref().map(ToString::to_string),
-                        },
-                        book: e.record.of().book().to_string(),
-                        link: e.record.of().link().to_string(),
-                        severity: e.severity.into(),
-                        exemption: e.record.id().to_string(),
-                        actor: e.record.actor().as_str().to_owned(),
-                        ran_by: ran_by(e.record.attribution()),
-                        at: e.record.at().millis(),
-                        reason: e.record.reason().as_str().to_owned(),
-                    })
-                    .collect(),
-                exemption_unneeded: unneeded
-                    .iter()
-                    .map(|u| {
-                        let of = u.record.of();
-                        let (next, steps) = next_and_steps(&u.next, names, root);
-                        UnneededOut {
-                            doc: DocRef {
-                                id: u.doc.to_string(),
-                                key: u.key.as_ref().map(ToString::to_string),
-                            },
-                            book: of.book().to_string(),
-                            link: of.link().to_string(),
-                            exemption: u.record.id().to_string(),
-                            actor: u.record.actor().as_str().to_owned(),
-                            ran_by: ran_by(u.record.attribution()),
-                            at: u.record.at().millis(),
-                            reason: u.record.reason().as_str().to_owned(),
-                            why: unneeded_word(&u.why),
-                            detail: namer.unneeded(
-                                Some(u.doc),
-                                of.book(),
-                                of.link(),
-                                u.record.id(),
-                                &u.why,
-                            ),
-                            next,
-                            steps,
-                        }
-                    })
-                    .collect(),
-                exemption_repeated: repeated
-                    .iter()
-                    .map(|r| {
-                        let (next, steps) = next_and_steps(&r.next, names, root);
-                        RepeatedOut {
-                            doc: DocRef {
-                                id: r.doc.to_string(),
-                                key: r.key.as_ref().map(ToString::to_string),
-                            },
-                            book: r.book.to_string(),
-                            link: r.link.to_string(),
-                            exemptions: r.exemptions.iter().map(ToString::to_string).collect(),
-                            detail: namer.repeated(Some(r.doc), &r.book, &r.link, &r.exemptions),
-                            next,
-                            steps,
-                        }
-                    })
-                    .collect(),
                 awaiting: awaiting.iter().map(|a| namer.awaiting(a)).collect(),
                 same_meaning_short: same_meaning_short
                     .iter()
@@ -1413,10 +1279,7 @@ pub fn books_check(check: &BooksCheck, root: NextRoot<'_>) -> BooksCheckOut {
                         detail: collision_detail(collision),
                     })
                     .collect(),
-                artifact_uncovered: of_artifacts.uncovered,
-                artifact_exempt: of_artifacts.exempt,
-                artifact_exemption_unneeded: of_artifacts.unneeded,
-                artifact_exemption_repeated: of_artifacts.repeated,
+                artifact_uncovered: artifact_uncovered(artifacts),
                 artifact_cover: cover.links().iter().map(cover_link).collect(),
             }
         }

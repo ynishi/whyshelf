@@ -459,10 +459,8 @@ issue -> finding -> requirement / decision / verification (pending)
   (`unknown`); it lists a part of a listing that is not reached with `of: part`
   and the link to name it under (`whole`, here `tests`); `whyshelf cover` tells
   each part's reason, what was read of it and how it stands. Name that file
-  whole under `tests`, or, when no test is found in it or it could not be read,
-  exempt it with a reason
-  (<!-- whyshelf:exempt-example -->`whyshelf judge exempt --artifact <path> --from verification.cases --reason …`<!-- /whyshelf:exempt-example -->),
-  which stands only while no test is found in it (DEC-112).
+  whole under `tests`; when a macro the project knows writes no test keeps it a
+  part, vouch for the macro under `[space.rust-test]` (DEC-161) instead.
 
 Everything else is RustDoc: crate and module docs (`//!`) and item docs (`///`),
 with diagrams as ASCII in code blocks tagged `text`; concepts, file formats,

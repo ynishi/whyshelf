@@ -126,20 +126,19 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::domain::id::DocId;
-use crate::domain::nonempty::{NonEmptySet, NonEmptyVec, TwoOrMore};
+use crate::domain::nonempty::{NonEmptySet, NonEmptyVec};
 
 use super::artifact::{
     ArtifactHash, ArtifactKey, Comparison, InterpretationVersion, Listings, Untold,
 };
 use super::build::{DirFault, DocFailure, FailureTag, InvalidDoc, Shelf};
 use super::cover::{Counted, Decided, counts, decided_of};
-use super::coverage::{CoverAssessment, CoverTarget, ExemptionGroup, assess as assess_cover};
+use super::coverage::{CoverAssessment, CoverTarget, assess as assess_cover};
 use super::doc::{DependsNow, Doc, DocHash, LinkState, UnresolvedLink, UnresolvedWhy};
 use super::drift::{
     ArtifactChange, ArtifactDrift, ArtifactReinterpretation, DocDrift, Edit, Interpretations,
     WayOut,
 };
-use super::exemption::{ExemptionReading, Unneeded};
 use super::graph::{Cycle, CycleId};
 use super::ledger::{
     ApprovalPins, DeclaredNow, DeclaredStatus, FramePin, JudgedAt, JudgementId, Ledger,
@@ -1068,43 +1067,6 @@ pub enum Notice {
         /// How strongly the link expects to reach it.
         severity: CoverSeverity,
     },
-    /// A covering link does not reach this document, and people declared it is not
-    /// expected to ([`Exempt`](super::ledger::Exempt)): no [`Notice::NotCovered`] for that link, whatever
-    /// its strength. Given in the place the `NotCovered` would be.
-    Exempt {
-        /// The book whose link would be expected to reach it.
-        book: BookName,
-        /// The link.
-        link: EntryName,
-        /// How strongly the link expects to reach the documents of its book.
-        severity: CoverSeverity,
-        /// The exemption.
-        exemption: JudgementId,
-    },
-    /// An exemption of this document is no longer needed ([`Unneeded`] says why):
-    /// the link reaches it now, or no longer expects to. As Rust's `#[expect]` tells
-    /// an expectation no longer met; withdraw the exemption.
-    ExemptionUnneeded {
-        /// The book the exemption names.
-        book: BookName,
-        /// The link it names.
-        link: EntryName,
-        /// The exemption.
-        exemption: JudgementId,
-        /// Why it is not needed.
-        why: Unneeded,
-    },
-    /// Two or more exemptions that stand are of this document from the same link,
-    /// as branches merged can leave them (`judge exempt` refuses a second): one is
-    /// enough, so withdraw the others. Each is read and told as well.
-    ExemptionRepeated {
-        /// The book the exemptions name.
-        book: BookName,
-        /// The link they name.
-        link: EntryName,
-        /// The exemptions, in the order of identity.
-        exemptions: TwoOrMore<JudgementId>,
-    },
     /// A name a link to artifacts writes has nothing there now
     /// ([`Doc::absent_artifacts`]): the evidence is not written yet, or the name is
     /// wrong.
@@ -1429,9 +1391,7 @@ impl Assessment {
         self.notices.get(&id).map_or(&[], Vec::as_slice)
     }
 
-    /// Every identity that has notices, with them, by identity. Among them may be an
-    /// identity [`Assessment::standings`] does not list: one an exemption names that
-    /// no file and no decision has, whose exemption is then unneeded.
+    /// Every identity that has notices, with them, by identity.
     pub fn noticed(&self) -> impl Iterator<Item = (DocId, &[Notice])> {
         self.notices.iter().map(|(id, n)| (*id, n.as_slice()))
     }
@@ -2229,47 +2189,9 @@ fn counted(standings: &BTreeMap<DocId, Standing>, id: DocId) -> bool {
     standings.get(&id).is_some_and(Standing::stands)
 }
 
-/// The notices of the exemptions that stand of one document from one link, as the
-/// assessment of coverage read them: `Exempt`, in the place of a `NotCovered`, or
-/// `ExemptionUnneeded`, each; then `ExemptionRepeated` when two or more stand. An
-/// exemption that cannot be told (of an artifact, whose listing is not the whole) is
-/// no notice of a document.
-fn exemption_notices(group: &ExemptionGroup) -> Vec<Notice> {
-    let of = group.of();
-    let mut notices: Vec<Notice> = group
-        .reads()
-        .iter()
-        .filter_map(|read| match read.reading() {
-            ExemptionReading::Needed(severity) => Some(Notice::Exempt {
-                book: of.book().clone(),
-                link: of.link().clone(),
-                severity: *severity,
-                exemption: read.id(),
-            }),
-            ExemptionReading::Unneeded(why) => Some(Notice::ExemptionUnneeded {
-                book: of.book().clone(),
-                link: of.link().clone(),
-                exemption: read.id(),
-                why: why.clone(),
-            }),
-            ExemptionReading::CannotTell(_) => None,
-        })
-        .collect();
-    if let Some(repeated) = group.repeated() {
-        notices.push(Notice::ExemptionRepeated {
-            book: of.book().clone(),
-            link: of.link().clone(),
-            exemptions: repeated.clone(),
-        });
-    }
-    notices
-}
-
-/// The notices of the valid documents, and those of the exemptions. They change no
-/// freshness.
+/// The notices of the valid documents. They change no freshness.
 ///
-/// What the covering links expect and do not reach, and what each exemption reads as,
-/// is decided once, by [`coverage::assess`](super::coverage::assess); the notices
+/// What the covering links expect and do not reach is decided once, by [`coverage::assess`](super::coverage::assess); the notices
 /// about it are made from that answer, not decided again.
 ///
 /// | case | notice |
@@ -2279,10 +2201,7 @@ fn exemption_notices(group: &ExemptionGroup) -> Vec<Notice> {
 /// | a `Depends` link of an approved document cannot be followed | none: its cause says it (and a `LinkFault`) |
 /// | a pinned upstream's causes include `Expired` | `UpstreamExpired` |
 /// | a `Replaces` link that resolves | none |
-/// | a gap of the assessment of coverage at a document: a document no decision went against, of a book a covering link points into, that no such document reaches through it, and that no exemption exempts from it | `NotCovered` |
-/// | an exemption that stands, of a document a covering link does not reach | `Exempt` (see `exemption_notices`) |
-/// | an exemption that stands and is not needed now | `ExemptionUnneeded` (see `exemption_notices`) |
-/// | two or more exemptions that stand of one document from one link, after their own notices | `ExemptionRepeated` |
+/// | a gap of the assessment of coverage at a document: a document no decision went against, of a book a covering link points into, that no such document reaches through it | `NotCovered` |
 /// | a document no decision went against whose link to artifacts writes a name with nothing there | `ArtifactAbsent` |
 /// | a document no decision went against whose link to artifacts writes a name its adapter cannot tell about now, pinned or not | `ArtifactUnknown` |
 ///
@@ -2311,25 +2230,10 @@ fn collect_notices(
     let mut all: BTreeMap<DocId, Vec<Notice>> = BTreeMap::new();
     let mut link_faults: Vec<ToldFault> = Vec::new();
     let pending = Standing::Pending;
-    // The exemptions of documents that stand, each told from its reading; those of a
-    // document with a valid file that a covering link expects are told in the place
-    // of the `NotCovered` they take, the rest after every document. Two or more of
-    // one document and link are told as repeated, after their readings.
-    let mut exemptions: BTreeMap<(DocId, BookName, EntryName), Vec<Notice>> = BTreeMap::new();
-    for group in cover.exemptions() {
-        let of = group.of();
-        if let Some(doc) = of.doc() {
-            exemptions.insert(
-                (doc, of.book().clone(), of.link().clone()),
-                exemption_notices(group),
-            );
-        }
-    }
     for doc in cx.shelf.docs().values() {
         let mut notices = same_meaning.remove(&doc.id()).unwrap_or_default();
         if counted(standings, doc.id()) {
             for expecting in cover.expected_of(doc.id()) {
-                let at = (doc.id(), expecting.book().clone(), expecting.link().clone());
                 if let Some(gap) = cover.gap_of(
                     &CoverTarget::Doc(doc.id()),
                     expecting.book(),
@@ -2341,7 +2245,6 @@ fn collect_notices(
                         severity: gap.severity(),
                     });
                 }
-                notices.extend(exemptions.remove(&at).unwrap_or_default());
             }
             for (link, artifact) in doc.absent_artifacts() {
                 notices.push(Notice::ArtifactAbsent {
@@ -2416,11 +2319,6 @@ fn collect_notices(
         if !notices.is_empty() {
             all.insert(doc.id(), notices);
         }
-    }
-    // The exemptions of no expectation now: every one is unneeded, of a document
-    // whose file is valid or not.
-    for ((doc, _, _), read) in exemptions {
-        all.entry(doc).or_default().extend(read);
     }
     Noticed {
         notices: all,

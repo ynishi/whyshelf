@@ -59,7 +59,6 @@ fn mark(command: GuideCommand) -> String {
         GuideCommand::Get => "get",
         GuideCommand::NewTitle => "new",
         GuideCommand::NewFrom => "new-from",
-        GuideCommand::Exempt => "exempt",
         GuideCommand::Approve => "approve",
         GuideCommand::ApprovePending => "approve-pending",
         GuideCommand::Reach => "reach",

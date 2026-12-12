@@ -23,16 +23,12 @@ documents and approves them (step 5).
        the body that no record says why.
 
 2. Write the declaration to .whyshelf/books.toml. It declares two books, the
-   requirements and the verifications that check them, and who may exempt a
-   gap:
+   requirements and the verifications that check them:
 
 {{adopt-books}}
 
    Then change it to fit the project:
 
-   - Put in `members` the names of the people who decide: the name each
-     one gives by `--actor`, WHYSHELF_ACTOR or Git's user name. The rule
-     limits exemptions only. Anyone can write an approval under any name.
    - `cover = "warn"` lists each requirement no verification reaches, and
      each test no verification names. `"error"` fails `check` on them: set
      it once the gaps are closed. Until then they stay in the list.
@@ -71,23 +67,10 @@ documents and approves them (step 5).
 
      {{approve-pending}}
 
-6. A gap can stay in two ways. Leave the cover at "warn", and the gap stays
-   in the list. Or a person exempts it: a decision with a reason, which
-   `judge withdraw` takes back.
-
-     {{exempt}}
-
-   For `book.link`, write the book that declares the link and the link's
-   name: `verification.checks` for a requirement. For a test no verification
-   names, give `--artifact <test>` in place of the document, with
-   `verification.cases`.
-
-   The declaration above lets only the group `maintainers` exempt. If an
-   exemption is refused, look for your name in `members`. The rule reads the
-   name as it is given, and proves nothing about who wrote it. To tie a name
-   to who committed:
-
-     {{guide-commits}}
+6. A gap stays listed while the cover is "warn". A document no longer wanted
+   is deprecated or retired, and no cover expects it any more. A cover of a
+   link to artifacts takes the names its selection takes: to take a test or a
+   file out of what it expects, change the selection (`exclude`).
 
 7. From now on, a build or a pull request fails on what no longer holds:
 
@@ -107,5 +90,8 @@ What to know:
   of a file. Do not copy the file to get around it.
 - `stale` exits 0 whether or not something is stale. Give it `--exit-code`
   to exit 1.
-- A decision, an approval or an exemption carries the name given by
-  `--actor`, else WHYSHELF_ACTOR, else Git's user name.
+- A decision or an approval carries the name given by `--actor`, else
+  WHYSHELF_ACTOR, else Git's user name. The name proves nothing about who
+  wrote it. To tie a name to who committed:
+
+    {{guide-commits}}

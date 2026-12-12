@@ -36,10 +36,8 @@
 //! | [`moves`](ShelfApp::moves) | no | [`MovesReport`]: the names approvals that stand pinned something at that have nothing behind them now, each with the documents that pin it and the names its space's adapter suggests it moved to (by the same content, by a rename in the space's history, or by the end of the name), the spaces that cannot suggest, and the moves of a prefix that several gone names share, each tried as `judge moved --prefix` would take it: those that stand, those refused, and how many were not tried |
 //! | [`moved`](ShelfApp::moved) | **yes** | [`Moved`](crate::domain::shelf::ledger::Moved): the declarations that an artifact moved from one name to another, after the space's adapter said the old name has nothing and the new one has something |
 //! | [`moved_prefix`](ShelfApp::moved_prefix) | **yes** | [`MovedPrefix`]: the declarations that every name approvals pin under one prefix moved to the same name under another (one declaration per name, in one run), the names each space's adapter built, and the spaces whose adapter takes no prefix |
-//! | [`cover`](ShelfApp::cover) | no | [`CoverReport`]: the problems of the declaration, or each covering link to artifacts with its selection, how complete the listing of the names it takes is, and each name reached, exempt or a gap |
-//! | [`exempt`](ShelfApp::exempt) | **yes** | [`Exempted`]: the declarations that a document, or an artifact, is not expected to be reached by one covering link, each with the document's key |
+//! | [`cover`](ShelfApp::cover) | no | [`CoverReport`]: the problems of the declaration, or each covering link to artifacts with its selection, how complete the listing of the names it takes is, and each name reached or a gap |
 //! | [`withdraw`](ShelfApp::withdraw) | **yes** | [`Record`](crate::domain::shelf::ledger::Record): the revocation that withdraws the records named by their identity |
-//! | [`withdraw_surplus`](ShelfApp::withdraw_surplus) | **yes** | [`SurplusWithdrawn`]: the one revocation that withdraws every exemption that needs no decision of a person to withdraw, read as `check` reads the shelf, with each exemption it withdrew and why; or nothing, when there is none (nothing is written) |
 //! | [`new_doc`](ShelfApp::new_doc) | **yes** | [`Created`]: the new document's identity, key and file, with the links of it that cannot be followed yet |
 //! | [`new_docs`](ShelfApp::new_docs) | **yes** | [`NewMany`]: the documents of a run written, each as `new_doc` makes one, in the order they were written, and the ones no other stands on |
 //! | [`init`](ShelfApp::init) | **yes** | [`Initialized`]: the file of the declaration it wrote, and the documents it made beside it, each as `new_doc` makes one; the files to commit, the directory of the ledger, and what the version control leaves out |
@@ -61,7 +59,7 @@
 //! wrote them). [`judge`](ShelfApp::judge),
 //! [`approve_chosen`](ShelfApp::approve_chosen), [`approve_stale`](ShelfApp::approve_stale),
 //! [`same_meaning`](ShelfApp::same_meaning),
-//! [`moved`](ShelfApp::moved), [`moved_prefix`](ShelfApp::moved_prefix), [`exempt`](ShelfApp::exempt), [`withdraw`](ShelfApp::withdraw), [`withdraw_surplus`](ShelfApp::withdraw_surplus), [`new_doc`](ShelfApp::new_doc),
+//! [`moved`](ShelfApp::moved), [`moved_prefix`](ShelfApp::moved_prefix), [`withdraw`](ShelfApp::withdraw), [`new_doc`](ShelfApp::new_doc),
 //! [`new_docs`](ShelfApp::new_docs), [`init`](ShelfApp::init), [`fmt`](ShelfApp::fmt) and [`rekey`](ShelfApp::rekey) take `&mut self` and [`ShelfWrite`]: the writes of one
 //! program run one at a time, by the type. Two processes can still write at once;
 //! that is safe because a record is a file of its own named by its own identity, and
@@ -107,7 +105,6 @@ mod dispatch;
 mod doctor;
 mod ends;
 mod error;
-mod exempt;
 mod fmt;
 mod gate;
 mod init;
@@ -152,8 +149,6 @@ mod comparison_tests;
 mod cover_tests;
 #[cfg(test)]
 mod doctor_tests;
-#[cfg(test)]
-mod exempt_tests;
 #[cfg(test)]
 mod fake_tests;
 #[cfg(test)]
@@ -229,7 +224,6 @@ pub use dispatch::{DispatchError, ReservedText, SpaceRegistry, Spaces};
 pub use error::{
     ErrorClass, Interpreter, NewerInterpretation, Obstacle, PersistProblem, ShelfError,
 };
-pub use exempt::{ExemptAsk, ExemptRequest, Exempted};
 pub use fmt::{Dropped, FmtReport, LeftAlone, LeftAloneWhy};
 pub use gate::{ChangeFault, GateChange, GateExit, GateReport, PartError, PartView};
 pub use init::{InitFile, InitRequest, Initialized};
@@ -251,14 +245,12 @@ pub use rekey::{RekeyReport, RekeyRequest, Rekeyed};
 pub use report::{
     Absent, ApprovedItem, ApprovedReport, ArtifactCoverLists, Awaiting, BookCount, BookFrontMatter,
     BookLinks, BookLinksReport, BooksCheck, CheckFault, CommitsCheck, ContrastReport, CoverReport,
-    DeclarationCheck, DiffItem, DiffReport, DoctorReport, DownstreamEdge, ExemptArtifact,
-    ExemptEntry, FrontMatterShapes, Gate, GetReport, Health, HealthFault, ImpactReport, Judged,
-    JudgedAll, LeftOut, LeftOutKind, LeftOutWhy, MapReport, MovedAway, MovesReport, Names,
-    ReachReport, ReachedArtifact, ReachedDoc, RepeatedArtifact, RepeatedExemption, Row,
-    SettledOrigin, StaleEntry, StaleReport, StatsReport, StatusReport, TraceReport, Uncovered,
+    DeclarationCheck, DiffItem, DiffReport, DoctorReport, DownstreamEdge, FrontMatterShapes, Gate,
+    GetReport, Health, HealthFault, ImpactReport, Judged, JudgedAll, LeftOut, LeftOutKind,
+    LeftOutWhy, MapReport, MovedAway, MovesReport, Names, ReachReport, ReachedArtifact, ReachedDoc,
+    Row, SettledOrigin, StaleEntry, StaleReport, StatsReport, StatusReport, TraceReport, Uncovered,
     UncoveredArtifact, UncoveredOf, UnitsReport, Unknown, UnlinkedEntry, UnlinkedLists,
-    UnlinkedReport, UnneededArtifact, UnneededExemption, UpstreamEdge, UpstreamEnd,
-    VocabularyReport,
+    UnlinkedReport, UpstreamEdge, UpstreamEnd, VocabularyReport,
 };
 pub use run_writes::Edited;
 pub use same_meaning::{Declared, DeclaredAbout, SameMeaningAbout, SameMeaningRequest};
@@ -267,7 +259,7 @@ pub use state::{
     Leads, NameAnswers, NotADir, RawPart, ReadWay, Side, StateList, StateRead, TreeFiles, Unnamed,
 };
 pub use unlinked::{UnlinkedAsk, UnlinkedFilter};
-pub use withdraw::{SurplusWithdrawn, WithdrawRequest, WithdrawSurplusRequest, WithdrawnExemption};
+pub use withdraw::WithdrawRequest;
 
 /// The use cases of a shelf over a bundle of ports.
 ///

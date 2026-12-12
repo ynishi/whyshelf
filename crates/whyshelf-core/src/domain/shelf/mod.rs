@@ -57,15 +57,11 @@
 //!                 ledger                               covering_reach ──► what a covering link
 //!                                                        reaches (documents and artifacts) from
 //!                                                        those that stand
-//!   exemption ──► schema, artifact, doc, build,        exemption_reading ──► Needed, Unneeded or
-//!                 ledger, cover                          CannotTell;
-//!                                                      frame_exempt ──► ExemptOf (or a refusal)
 //!   coverage  ──► schema, artifact, doc, build,        assess ──► CoverAssessment (what covering
-//!                 ledger, cover, exemption               links expect, what is missing, what is
-//!                                                        exempt, how complete each listing is)
+//!                 ledger, cover                          links expect, what is missing, how
+//!                                                        complete each listing is)
 //!   freshness ──► schema, artifact, doc, graph,        assess ──► Assessment   (whether it still holds;
-//!                 build, ledger, cover, exemption,       its cover is coverage's answer)
-//!                 coverage
+//!                 build, ledger, cover, coverage         its cover is coverage's answer)
 //!   trace     ──► schema, artifact, doc, build,        trace ──► Trace         (the links, up and down)
 //!                 freshness                            linkage ──► Linkage     (linked at all, each way,
 //!                                                        and what the declaration lets be)
@@ -77,9 +73,9 @@
 //!                                                        judged in again;
 //!                                                      Foreseen::of ──► Foreseen (what the
 //!                                                        approving commands of stale would approve)
-//!   notice    ──► artifact, coverage, exemption,       subjects ──► NoticeSubject (what each gap,
-//!                 freshness, ledger, schema              exemption and name with nothing there
-//!                                                        that `check` tells is about)
+//!   notice    ──► artifact, freshness, ledger,         subjects ──► NoticeSubject (what each name
+//!                 schema                                 with nothing there that `check` tells
+//!                                                        is about)
 //!   settle    ──► freshness, artifact, ledger, order,  origins_asked ──► OriginsAsked;
 //!                 coverage, notice                     settle_all ──► Settled (what can settle
 //!                                                        an origin: read, declare, approve; and the
@@ -227,15 +223,13 @@
 //! | whether the content of an item came back (A6) | [`SnapshotItem::retrieval`] | a [`Retrieval`]: read, an address that cannot be read, or no address |
 //! | whether an item of a snapshot changed, and its hash now | [`SnapshotItem::compared`], by hash, the way it was pinned, and no declaration asked | an [`ItemCompared`](snapshot::ItemCompared) |
 //! | the level of a freshness | [`Degradation::level`], computed from the causes; [`Freshness::from_causes`] is the only maker of a [`Degradation`] | a [`Severity`] |
-//! | which covering links expect which documents and names, which of them nobody reaches, which exemptions stand and read as needed, unneeded or cannot-tell, which are repeated, and how complete each listing of names is | [`coverage::assess`], once for an [`assess`], from the same shelf and ledger and the [`Listings`](artifact::Listings) the command asked for | a [`CoverAssessment`](coverage::CoverAssessment), which [`Assessment::cover`] returns |
-//! | whether an exemption is needed | [`exemption::exemption_reading`], and [`exemption::frame_exempt`] for one about to be written | an [`ExemptionReading`](exemption::ExemptionReading): needed, unneeded (why) or cannot tell (a listing that is not the whole) |
+//! | which covering links expect which documents and names, which of them nobody reaches, and how complete each listing of names is | [`coverage::assess`], once for an [`assess`], from the same shelf and ledger and the [`Listings`](artifact::Listings) the command asked for; it reads no record of the kind exempt, which a release before 0.6.0 wrote | a [`CoverAssessment`](coverage::CoverAssessment), which [`Assessment::cover`] returns |
 //! | freshness, propagation, notices | [`assess`] | an [`Assessment`] |
 //! | where one identity stands, listed or not | [`Assessment::standing_of`] | a [`Standing`] |
 //! | where a degradation starts | [`Assessment::roots_of`] | [`RootCause`]s |
 //! | where a cause starts and what happened there | [`Cause::located`](freshness::Cause::located), gathered by [`Assessment::origins`](freshness::Assessment::origins) | an [`Origin`](freshness::Origin) and an [`OriginEvent`](freshness::OriginEvent); per origin, the events and the approvals that hold a cause there |
 //! | what can settle each origin | [`origins_asked`](settle::origins_asked), for the documents the settlements approve by name, then [`Foreseen::of`](order::Foreseen::of), for what the approving commands would approve (what `--stale` would approve again, [`order::stale_taken`], and what the frame says of each approval by name), then [`settle_all`](settle::settle_all) | the [`Settled`](settle::Settled) of each origin: its [`Settlement`](settle::Settlement)s, read first, then declare, then approve, and the approvals the frame refuses, each with its [`FrameRefusal`](ledger::FrameRefusal) |
-//! | which of the exemptions that stand of one subject from one link can be withdrawn with no decision of a person (all but the one that stays when two or more stand, and the one that stays when it is unneeded for a reason that leaves nothing to look at again) | [`ExemptionGroup::surplus`](coverage::ExemptionGroup::surplus), from the reading of the group | the [`Surplus`](coverage::Surplus) of the group, in the order of identity |
-//! | what a gap, an exemption not needed, exemptions repeated, or a name with nothing there that `check` tells is about | [`notice::subjects`], from the [`Assessment`] and the names pinned with nothing behind them; whether a name with nothing there is one an approval pinned is [`GoneNames::absent`](ledger::GoneNames::absent) | a [`NoticeSubject`](notice::NoticeSubject) per notice, by its [`NoticeKey`](notice::NoticeKey) |
+//! | what a name with nothing there that `check` tells is about | [`notice::subjects`], from the [`Assessment`] and the names pinned with nothing behind them; whether a name with nothing there is one an approval pinned is [`GoneNames::absent`](ledger::GoneNames::absent) | a [`NoticeSubject`](notice::NoticeSubject) per notice, by its [`NoticeKey`](notice::NoticeKey) |
 //! | what can settle a notice of `check` | [`settle_notice`](settle::settle_notice), from its [`NoticeSubject`](notice::NoticeSubject) | its [`Settlement`](settle::Settlement)s, in the order a person would try them |
 //! | which documents a run of approvals takes: the expired or stale ones, or the pending ones | [`order::stale`], [`order::pending`] and [`order::pending_upstream`] (one document: [`order::pending_of`]), from an [`Assessment`] | the identities, each with how it lapsed (`Lapse`), with the broken ones told apart for `stale` |
 //! | the order a set of approvals is judged in again | [`upstream_first`](order::upstream_first), from the links and the pins | the identities, upstream first |
@@ -488,7 +482,6 @@ pub mod doc;
 pub mod doctor;
 pub mod drift;
 mod ends;
-pub mod exemption;
 pub mod filter;
 mod footing;
 pub mod freshness;

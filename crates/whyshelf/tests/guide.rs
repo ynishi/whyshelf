@@ -15,7 +15,7 @@ fn the_guide_answers_each_topic_as_text_in_its_json() {
     let output = project.run(&["guide"]);
     assert_eq!(output.status.code(), Some(0));
     let answer = json(&output);
-    assert_eq!(answer["version"], 1);
+    assert_eq!(answer["version"], 2);
     assert_eq!(answer["topic"], "start");
     let topics: Vec<String> = answer["topics"]
         .as_array()
@@ -122,10 +122,7 @@ fn a_value_its_parser_refuses_is_the_error_json_of_a_request_with_its_text_on_st
     // Refused by the parser of the argument: a link of a book with no `.`, a template
     // that is none, and a time that is none (`stats --since`, `judge approve --until`).
     for args in [
-        &[
-            "judge", "exempt", "N-1", "--from", "nobook", "--reason", "x",
-        ][..],
-        &["cover", "--link", "nobook"],
+        &["cover", "--link", "nobook"][..],
         &["init", "--template", "nosuch"],
         &["stats", "--since", "not-a-time"],
         &["judge", "approve", "N-1", "--until", "not-a-time"],
@@ -134,7 +131,7 @@ fn a_value_its_parser_refuses_is_the_error_json_of_a_request_with_its_text_on_st
         assert_eq!(output.status.code(), Some(2), "{args:?}");
         let answer = json(&output);
         assert_eq!(answer["error"], "request", "{args:?}");
-        assert_eq!(answer["version"], 1, "{args:?}");
+        assert_eq!(answer["version"], 2, "{args:?}");
         let message = answer["messages"][0].as_str().unwrap();
         assert!(!message.is_empty(), "{args:?}");
         // The text the command formatted: the refused value, and the hint to the

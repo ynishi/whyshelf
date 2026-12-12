@@ -1,19 +1,25 @@
 //! Tests of `doctor` over the in-memory fake: a shelf held at a cost tells every kind
 //! of sign its facts show, one that names its tests by function and declares what it
-//! changed tells none, a space that reads no selection is asked no more, and nothing
-//! is written.
+//! changed tells none, a space that reads no selection is asked no more, the records
+//! of the kind exempt that stand are counted, and nothing is written.
 
 use std::collections::BTreeSet;
 
-use crate::domain::nonempty::{NonEmptySet, NonEmptyVec};
+use crate::domain::actor::{Actor, Attribution};
+use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 use crate::domain::shelf::artifact::{ListingPart, NameListing, PartRead, Space, Unseen};
 use crate::domain::shelf::build::DocReading;
 use crate::domain::shelf::doctor::{Finding, WholeListing};
+use crate::domain::shelf::ledger::{Exempt, ExemptOf, JudgedAt, JudgementId, Record, Revocation};
 use crate::domain::shelf::lookup::Reference;
-use crate::domain::shelf::schema::{CoverDecl, EntryName, PartsDecl};
+use crate::domain::shelf::schema::{
+    BookName, BookRuleDecl, CoverDecl, DecideDecl, DecideKind, EntryName, GroupDecl, MemberDecl,
+    PartsDecl, RuleDecl, ShelfDecl,
+};
 
 use super::fake_tests::{
-    FakeShelf, aname, artifact, block_on, decls, docid, file, file_space, other_space, reason,
+    FakeShelf, aname, artifact, block_on, decls, docid, eid, file, file_space, fr, other_space,
+    reason, sp,
 };
 use super::{JudgeRequest, Judgement, ShelfApp};
 
@@ -258,4 +264,78 @@ fn a_space_that_reads_no_selection_is_named_and_asked_about_no_file() {
     assert_eq!(report.findings.not_asked_spaces, [other_space()]);
     assert_eq!(report.findings.findings, []);
     assert!(app.ports().listed().is_empty());
+}
+
+/// The exemption `n` of FR-1 from `spec.grounds`, written by `name` for `why`.
+fn exemption(n: u128, name: &str, why: &str) -> Record {
+    Record::Exempt(Exempt::new(
+        JudgementId::new(eid(n)),
+        ExemptOf::new(
+            docid(1),
+            BookName::new("spec").unwrap(),
+            EntryName::new("grounds").unwrap(),
+        ),
+        Attribution::one(Actor::new(name).unwrap()),
+        JudgedAt::new(50),
+        NonBlank::new(why).unwrap(),
+    ))
+}
+
+#[test]
+fn doctor_counts_the_exemption_records_that_stand() {
+    // `maintainers` (ana) may decide everything; the book of the link, `spec`, names
+    // them for exempt too, so eve may write no record of it.
+    let fake = FakeShelf::new().with_files(vec![fr(1, "slow", &[]), sp(2, "cache", &["FR-1"])]);
+    let maintainers = || vec!["maintainers".to_owned()];
+    let books = fake.decls.lock().unwrap().clone();
+    *fake.written.lock().unwrap() = Some(ShelfDecl {
+        decide: DecideDecl {
+            groups: vec![GroupDecl {
+                name: "maintainers".to_owned(),
+                members: vec![MemberDecl {
+                    name: "ana".to_owned(),
+                    from: None,
+                    until: None,
+                }],
+            }],
+            shelf: Some(RuleDecl {
+                default: Some(maintainers()),
+                ..RuleDecl::default()
+            }),
+            books: vec![BookRuleDecl {
+                book: "spec".to_owned(),
+                rule: RuleDecl {
+                    kinds: vec![(DecideKind::Exempt, maintainers())],
+                    default: Some(maintainers()),
+                    ..RuleDecl::default()
+                },
+            }],
+        },
+        ..ShelfDecl::of_books(books)
+    });
+    fake.records.lock().unwrap().extend([
+        // Two that stand.
+        exemption(2001, "ana", "kept on purpose"),
+        exemption(2002, "ana", "kept on purpose"),
+        // One withdrawn by ana.
+        exemption(2003, "ana", "kept on purpose"),
+        Record::Revocation(Revocation::new(
+            JudgementId::new(eid(3001)),
+            NonEmptySet::new(JudgementId::new(eid(2003)), []),
+            Attribution::one(Actor::new("ana").unwrap()),
+            JudgedAt::new(60),
+            NonBlank::new("it is grounded after all").unwrap(),
+        )),
+        // One the rules do not admit.
+        exemption(2004, "eve", "kept on purpose"),
+        // Two of one identity that differ: a conflict.
+        exemption(2005, "ana", "kept on purpose"),
+        exemption(2005, "ana", "kept for another reason"),
+    ]);
+    let app = ShelfApp::new(fake);
+
+    let report = block_on(app.doctor()).unwrap();
+
+    assert_eq!(report.exemption_records, 2);
+    assert_eq!(app.ports().append_count(), 0, "nothing is written");
 }

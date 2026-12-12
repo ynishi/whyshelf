@@ -76,7 +76,8 @@
 //!   removes is so outside unless it is named or reached. (A retired document stays on
 //!   the shelf, so a link to it still resolves.)
 //! - Not claimed: a record about an artifact alone (a move, a declaration of the same
-//!   meaning or an exemption of an artifact) that changes no approval; a file with no
+//!   meaning, or an exemption of an artifact that a release before 0.6.0 wrote) that
+//!   changes no approval; a file with no
 //!   `id:` (it is no document); and a rename of a document's file that keeps its
 //!   identity, its key and its content (nothing it is read as changes).
 //! - Read through Git, nothing is built, so an approval on a `rust-item` cannot be
