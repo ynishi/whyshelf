@@ -1,5 +1,6 @@
 //! What the end-to-end tests of the command line share: a small project of files,
-//! the binary run on it, its answer read as JSON, and the reading commands.
+//! the binary run on it, its answer read as JSON, and the commands its help lists,
+//! with how each is run so that it writes nothing ([`RUNS`]).
 //!
 //! Each project is made under the system's temporary directory with the standard
 //! library only, and removed when the test ends.
@@ -19,6 +20,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
+
+use whyshelf_test_support::help::{self, HelpGroup};
 
 pub(crate) const BOOKS: &str = r#"[[book]]
 name = "note"
@@ -232,27 +235,186 @@ pub(crate) fn note(n: u32, entries: &str) -> String {
     )
 }
 
-/// The reading commands, each with the arguments it runs with on [`NOTE`].
-pub(crate) const READS: [&[&str]; 18] = [
-    &["fmt", "--check"],
-    &["check"],
-    &["map"],
-    &["status"],
-    &["unlinked"],
-    &["stale"],
-    &["stale", "--exit-code"],
-    &["units", "--pending"],
-    &["get", "N-1"],
-    &["trace", "N-1"],
-    &["reach", "N-1"],
-    &["get", "N-1", "--approved"],
-    &["diff", "N-1"],
-    &["schema"],
-    &["schema", "--front-matter"],
-    &["stats"],
-    &["moves"],
-    &["vocabulary"],
+/// The groups of the help the binary prints for `args` (`--help`, `judge --help`),
+/// as `whyshelf_test_support::help::groups` reads them, clap's own command left out.
+pub(crate) fn help_groups(project: &Project, args: &[&str]) -> Vec<HelpGroup> {
+    let output = project.run(args);
+    succeeded(&output);
+    help::groups(&String::from_utf8_lossy(&output.stdout))
+        .into_iter()
+        .map(|group| HelpGroup {
+            heading: group.heading,
+            commands: group
+                .commands
+                .into_iter()
+                .filter(|name| !help::added_by_clap(name))
+                .collect(),
+        })
+        .collect()
+}
+
+/// How a command of the help is run on the small project, where it is not run bare.
+#[derive(Debug)]
+pub(crate) enum Run {
+    /// It writes the project's files, whatever it is asked: never run as a read.
+    Writes { why: &'static str },
+    /// It writes the project's files, but not in these runs, which it is run with.
+    WritesUnless {
+        runs: &'static [&'static [&'static str]],
+        why: &'static str,
+    },
+    /// It is not run on the small project.
+    Skipped { why: &'static str },
+    /// It reads, and is run with these arguments.
+    ReadsWith {
+        runs: &'static [&'static [&'static str]],
+        why: &'static str,
+    },
+}
+
+/// A command of the help that is not run bare, and how it is run instead.
+pub(crate) struct Row {
+    /// The command, as the help names it.
+    pub(crate) command: &'static str,
+    /// How it is run.
+    pub(crate) run: Run,
+}
+
+/// The commands of the help that are not run bare on [`NOTE`], each with how it is run
+/// instead and why: every other command of the help is run with no argument.
+pub(crate) const RUNS: &[Row] = &[
+    Row {
+        command: "init",
+        run: Run::Writes {
+            why: "writes the declaration and the documents of a template",
+        },
+    },
+    Row {
+        command: "new",
+        run: Run::Writes {
+            why: "writes new documents",
+        },
+    },
+    Row {
+        command: "rekey",
+        run: Run::Writes {
+            why: "writes the file of the document it gives a new key, and the files that link \
+                  to it",
+        },
+    },
+    Row {
+        command: "fmt",
+        run: Run::WritesUnless {
+            runs: &[&["--check"]],
+            why: "writes the files of documents unless --check",
+        },
+    },
+    Row {
+        command: "judge",
+        run: Run::WritesUnless {
+            runs: &[&["reinterpret", "--dry-run"]],
+            why: "writes the ledger, and reinterpret --dry-run makes its records and writes none",
+        },
+    },
+    Row {
+        command: "impact",
+        run: Run::Skipped {
+            why: "reads two revisions of the project",
+        },
+    },
+    Row {
+        command: "contrast",
+        run: Run::Skipped {
+            why: "reads two revisions of the project",
+        },
+    },
+    Row {
+        command: "get",
+        run: Run::ReadsWith {
+            runs: &[&["N-1"], &["N-1", "--approved"]],
+            why: "takes a document",
+        },
+    },
+    Row {
+        command: "trace",
+        run: Run::ReadsWith {
+            runs: &[&["N-1"]],
+            why: "takes a document",
+        },
+    },
+    Row {
+        command: "reach",
+        run: Run::ReadsWith {
+            runs: &[&["N-1"]],
+            why: "takes one document or more",
+        },
+    },
+    Row {
+        command: "diff",
+        run: Run::ReadsWith {
+            runs: &[&["N-1"]],
+            why: "takes a document",
+        },
+    },
+    Row {
+        command: "stale",
+        run: Run::ReadsWith {
+            runs: &[&[], &["--exit-code"]],
+            why: "--exit-code changes its exit",
+        },
+    },
+    Row {
+        command: "units",
+        run: Run::ReadsWith {
+            runs: &[&["--pending"]],
+            why: "with --pending it reads the pending documents too",
+        },
+    },
+    Row {
+        command: "schema",
+        run: Run::ReadsWith {
+            runs: &[&[], &["--front-matter"]],
+            why: "--front-matter reads the declaration",
+        },
+    },
 ];
+
+/// The runs of `command` that write nothing, each its words in order: the command bare
+/// when [`RUNS`] has no row for it, the runs of its row for [`Run::ReadsWith`] and
+/// [`Run::WritesUnless`], none for [`Run::Writes`] and [`Run::Skipped`].
+pub(crate) fn runs_of(command: &str) -> Vec<Vec<String>> {
+    let with = |runs: &[&[&str]]| -> Vec<Vec<String>> {
+        runs.iter()
+            .map(|run| {
+                std::iter::once(command)
+                    .chain(run.iter().copied())
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .collect()
+    };
+    match RUNS.iter().find(|row| row.command == command) {
+        None => vec![vec![command.to_owned()]],
+        Some(Row {
+            run: Run::ReadsWith { runs, .. } | Run::WritesUnless { runs, .. },
+            ..
+        }) => with(runs),
+        Some(Row {
+            run: Run::Writes { .. } | Run::Skipped { .. },
+            ..
+        }) => Vec::new(),
+    }
+}
+
+/// Every run that writes nothing, each its words in order, of every command the help
+/// lists, in the order it lists them.
+pub(crate) fn reads(project: &Project) -> Vec<Vec<String>> {
+    help_groups(project, &["--help"])
+        .iter()
+        .flat_map(|group| &group.commands)
+        .flat_map(|command| runs_of(command))
+        .collect()
+}
 
 /// An RFC 3339 time in UTC, `seconds` from now, no later than that (the seconds
 /// of now are whole).
