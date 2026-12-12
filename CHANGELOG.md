@@ -111,6 +111,34 @@ and this project adheres to
   says where the command went (#369).
 - The documentation is built in one run of `cargo doc --workspace --no-deps`;
   the crates and their features are in the manual's section Crates (#369).
+- `rust-test` knows that some macros of crates write no test (#373): the derives
+  of `thiserror`, `serde`, `schemars` and `clap`, with the helper attributes each
+  registers on the item it is on, and `#[tokio::main]` (`KNOWN_INERT` on the page of
+  the space). The name of a derive or of an attribute is read through the `use` and
+  `extern crate` items of its module, so `use thiserror::Error;` with
+  `#[derive(Error)]` is that derive, and `use std::fmt::Debug;` with
+  `#[derive(Debug)]` is the standard library's and inert (it was a maker); a name
+  that a glob `use` may bring in, that two `use`s bring in, or whose path starts at a
+  module of the file or a name brought in from elsewhere stays a maker, whatever it is
+  spelled, and the reason says which. So a file whose only makers were these is
+  listed whole, a test not found past them is absent rather than one that cannot be
+  told, and the docs of an item that carries them are named, their doc tests listed.
+  The reading of a named test that is not found reads the attributes on its way in
+  the scope of their module too, as a listing did, and so does every reading of an
+  inner attribute and, for the docs, of the items in the body of an `impl` or a
+  `trait`: a bare derive of a name of the standard library's under a glob `use` is a
+  maker there now as well. The text of a test found is the same, so no approval goes
+  stale by its text; an approval of a name that could not be told before and is
+  absent or there now (one of a `#[tokio::main] fn main`, or of a doc test of an item
+  that carries a derive of these crates) is read as absent or there.
+- After the upgrade, run `whyshelf check`. A file that was a part and is listed
+  whole now has its tests and its doc tests as names to reach: one no document
+  names under the link of the cover is a gap, so name them there (a file named whole
+  under the link of its parts reaches none of them). An exemption of such a file is
+  told as no longer needed, under `artifact_exemption_unneeded` with why
+  `not_listed`, which `judge withdraw --surplus` leaves for you to look at: withdraw
+  each by the record id its `exemption` gives, `whyshelf judge withdraw <RECORD_ID>...
+  --reason <text>` (#373).
 
 ### Fixed
 
