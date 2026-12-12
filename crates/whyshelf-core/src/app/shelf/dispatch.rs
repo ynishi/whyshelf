@@ -24,6 +24,13 @@
 //! | [`list`](ArtifactSource::list) | [`NameListing::CannotList`], "no adapter offers the space" |
 //! | [`places`](ArtifactSource::places) | [`Placement::Unplaced`], each name, with why |
 //! | [`resolve_earlier`](EarlierSource::resolve_earlier) | [`EarlierAnswer::NotKept`] (also for a version its adapter does not keep, with no adapter asked) |
+//! | [`vouch`](ArtifactSource::vouch) | the answer of [`VouchesNothing`] |
+//!
+//! The asks that read a name ([`resolve`](ArtifactSource::resolve),
+//! [`current`](ArtifactSource::current), [`list`](ArtifactSource::list),
+//! [`resolve_earlier`](EarlierSource::resolve_earlier)) are given the words of every
+//! space ([`VouchedSpaces`]), and hand each adapter the words of its own space
+//! ([`VouchedSpaces::of`]).
 
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
@@ -36,7 +43,8 @@ use crate::domain::shelf::artifact::{
     ArtifactAsks, ArtifactKey, ArtifactName, ArtifactReading, ArtifactReadings, ContentAddress,
     EarlierAnswer, EarlierAsks, EarlierReadings, InterpretationVersion, KeptInterpretations,
     KnownSpaces, NameListing, PrefixAnswers, PrefixAsks, PrefixMove, Selection, SelectionCheck,
-    Space, SpaceAsks, SpacePrefixes, SpaceProblem, SpaceReadings, SpaceRenamed,
+    Space, SpaceAsks, SpacePrefixes, SpaceProblem, SpaceReadings, SpaceRenamed, VouchCheck,
+    Vouched, VouchedSpaces,
 };
 use crate::domain::shelf::ledger::{GoneName, SpaceSuggestions};
 use crate::domain::shelf::placement::Placement;
@@ -45,7 +53,7 @@ use crate::domain::shelf::store::{Noticed, StoreAnswer, StoreNotice};
 
 use super::adapter::{
     AsyncVisit, CannotSuggest, EarlierWay, ListWay, NoEarlier, NoPrefixes, NoReadBack, PlacesWay,
-    PrefixesWay, ReadBackWay, SpaceAdapter, SuggestWay, Visit,
+    PrefixesWay, ReadBackWay, SpaceAdapter, SuggestWay, Visit, VouchWay, VouchesNothing,
 };
 use super::ports::{ArtifactSource, EarlierSource, MoveSource};
 use super::state::Side;
@@ -271,11 +279,17 @@ impl<R: SpaceRegistry> ArtifactSource for Spaces<R> {
         &self,
         side: Side,
         asks: &ArtifactAsks,
+        vouched: &VouchedSpaces,
     ) -> Result<Noticed<ArtifactReadings>, R::Error> {
         let mut readings = ArtifactReadings::new();
         let mut notice = StoreNotice::Quiet;
         for (space, names) in asks.spaces() {
-            let found = match self.ask_reading(space, Resolve { side, asks: names }).await {
+            let resolve = Resolve {
+                side,
+                asks: names,
+                vouched: vouched.of(space),
+            };
+            let found = match self.ask_reading(space, resolve).await {
                 Some(found) => found?,
                 None => {
                     let why = NonBlank::new(format!("no adapter offers the space `{space}`"))?;
@@ -312,12 +326,14 @@ impl<R: SpaceRegistry> ArtifactSource for Spaces<R> {
         &self,
         side: Side,
         artifact: &ArtifactKey,
+        vouched: &VouchedSpaces,
     ) -> Result<Option<Vec<u8>>, R::Error> {
-        let name = artifact.name();
-        match self
-            .ask_reading(artifact.space(), Current { side, name })
-            .await
-        {
+        let current = Current {
+            side,
+            name: artifact.name(),
+            vouched: vouched.of(artifact.space()),
+        };
+        match self.ask_reading(artifact.space(), current).await {
             Some(bytes) => bytes,
             None => Ok(None),
         }
@@ -330,13 +346,26 @@ impl<R: SpaceRegistry> ArtifactSource for Spaces<R> {
         }
     }
 
+    fn vouch(&self, space: &Space, vouched: &Vouched) -> Result<VouchCheck, R::Error> {
+        match self.ask(space, Vouch { vouched }) {
+            Some(check) => Ok(check),
+            None => Ok(VouchesNothing::answer(vouched)),
+        }
+    }
+
     async fn list(
         &self,
         side: Side,
         space: &Space,
         selection: &Selection,
+        vouched: &VouchedSpaces,
     ) -> Result<Noticed<NameListing>, R::Error> {
-        match self.ask_reading(space, ListNames { side, selection }).await {
+        let list = ListNames {
+            side,
+            selection,
+            vouched: vouched.of(space),
+        };
+        match self.ask_reading(space, list).await {
             Some(listing) => listing,
             None => Ok(Noticed::quiet(NameListing::CannotList(NonBlank::from(
                 NO_ADAPTER,
@@ -417,6 +446,7 @@ impl<R: SpaceRegistry> EarlierSource for Spaces<R> {
         &self,
         side: Side,
         asks: &EarlierAsks,
+        vouched: &VouchedSpaces,
     ) -> Result<Noticed<EarlierReadings>, R::Error> {
         let mut readings = EarlierReadings::new();
         let mut notice = StoreNotice::Quiet;
@@ -427,17 +457,13 @@ impl<R: SpaceRegistry> EarlierSource for Spaces<R> {
                 readings.insert(space.clone(), version, NoEarlier::answer());
                 continue;
             }
-            let found = match self
-                .ask_reading(
-                    space,
-                    ResolveEarlier {
-                        version,
-                        side,
-                        asks: names,
-                    },
-                )
-                .await
-            {
+            let earlier = ResolveEarlier {
+                version,
+                side,
+                asks: names,
+                vouched: vouched.of(space),
+            };
+            let found = match self.ask_reading(space, earlier).await {
                 Some(found) => found?,
                 None => Noticed::quiet(NoEarlier::answer()),
             };
@@ -482,6 +508,7 @@ struct ResolveEarlier<'a> {
     version: InterpretationVersion,
     side: Side,
     asks: &'a SpaceAsks,
+    vouched: &'a Vouched,
 }
 
 impl<E: Send> AsyncVisit<E> for ResolveEarlier<'_> {
@@ -491,7 +518,7 @@ impl<E: Send> AsyncVisit<E> for ResolveEarlier<'_> {
     where
         E: From<A::Error>,
     {
-        A::Earlier::resolve_earlier(adapter, self.version, self.side, self.asks)
+        A::Earlier::resolve_earlier(adapter, self.version, self.side, self.asks, self.vouched)
             .await
             .map_err(E::from)
     }
@@ -518,6 +545,7 @@ impl<E> Visit<E> for Rename<'_> {
 struct Resolve<'a> {
     side: Side,
     asks: &'a SpaceAsks,
+    vouched: &'a Vouched,
 }
 
 impl<E: Send> AsyncVisit<E> for Resolve<'_> {
@@ -527,7 +555,10 @@ impl<E: Send> AsyncVisit<E> for Resolve<'_> {
     where
         E: From<A::Error>,
     {
-        adapter.resolve(self.side, self.asks).await.map_err(E::from)
+        adapter
+            .resolve(self.side, self.asks, self.vouched)
+            .await
+            .map_err(E::from)
     }
 }
 
@@ -535,6 +566,7 @@ impl<E: Send> AsyncVisit<E> for Resolve<'_> {
 struct Current<'a> {
     side: Side,
     name: &'a ArtifactName,
+    vouched: &'a Vouched,
 }
 
 impl<E: Send> AsyncVisit<E> for Current<'_> {
@@ -544,7 +576,10 @@ impl<E: Send> AsyncVisit<E> for Current<'_> {
     where
         E: From<A::Error>,
     {
-        adapter.current(self.side, self.name).await.map_err(E::from)
+        adapter
+            .current(self.side, self.name, self.vouched)
+            .await
+            .map_err(E::from)
     }
 }
 
@@ -582,10 +617,27 @@ impl<E> Visit<E> for Select<'_> {
     }
 }
 
+/// Whether the adapter reads the words a project vouches for in its space.
+struct Vouch<'a> {
+    vouched: &'a Vouched,
+}
+
+impl<E> Visit<E> for Vouch<'_> {
+    type Output = VouchCheck;
+
+    fn visit<A: SpaceAdapter>(self, adapter: &A) -> Self::Output
+    where
+        E: From<A::Error>,
+    {
+        A::Vouch::vouch(adapter, self.vouched)
+    }
+}
+
 /// The names of the adapter's space that a selection takes.
 struct ListNames<'a> {
     side: Side,
     selection: &'a Selection,
+    vouched: &'a Vouched,
 }
 
 impl<E: Send> AsyncVisit<E> for ListNames<'_> {
@@ -595,7 +647,7 @@ impl<E: Send> AsyncVisit<E> for ListNames<'_> {
     where
         E: From<A::Error>,
     {
-        A::List::list(adapter, self.side, self.selection)
+        A::List::list(adapter, self.side, self.selection, self.vouched)
             .await
             .map_err(E::from)
     }
@@ -646,12 +698,13 @@ mod notice_tests;
 mod tests {
     use crate::app::shelf::adapter::{
         Answers, CannotList, CannotPlace, NameList, NamePlaces, NamePrefixes, SpaceEarlier,
-        SpaceReadBack, SpaceSuggest,
+        SpaceReadBack, SpaceSuggest, SpaceVouch,
     };
     use crate::domain::location::RelPath;
     use crate::domain::nonempty::NonEmptySet;
     use crate::domain::shelf::artifact::{
-        ArtifactState, Comparison, NamePrefix, NotASelection, Renamed, SpaceStanding, Untold,
+        ArtifactState, Comparison, NamePrefix, NotASelection, NotAVouch, Renamed, SpaceStanding,
+        Untold,
     };
     use crate::domain::shelf::ledger::NameSuggestions;
     use crate::domain::shelf::schema::{PresetValues, Propagation};
@@ -707,18 +760,23 @@ mod tests {
             .collect()
     }
 
-    /// The text a selection of the fakes is refused for.
+    /// The text a selection of the fakes is refused for, and a word of them is.
     const NOT_A_PATTERN: &str = "!";
 
     fn selecting(include: &str) -> Selection {
         Selection::new(vec![include.to_owned()], vec![]).unwrap()
     }
 
+    /// The words `words`, as a declaration writes them.
+    fn vouching(words: &[&str]) -> Vouched {
+        Vouched::new(words.iter().map(|word| (*word).to_owned()).collect())
+    }
+
     /// An adapter that answers every ask: a name is there with its text as content,
     /// every name is outside a prefix, no name moved, every address reads back, a
     /// selection takes the name "a.rs" (but for [`NOT_A_PATTERN`], which no selection is),
-    /// and a name lives in the file of its own text. Its readings tell `notice`
-    /// beside them.
+    /// every word is read (but for [`NOT_A_PATTERN`]), and a name lives in the file of
+    /// its own text. Its readings tell `notice` beside them.
     pub(super) struct Answering {
         space: &'static str,
         presets: Vec<(&'static str, Option<&'static str>)>,
@@ -733,6 +791,7 @@ mod tests {
         type List = Answers;
         type Places = Answers;
         type Earlier = Answers;
+        type Vouch = Answers;
 
         fn space(&self) -> &str {
             self.space
@@ -750,6 +809,7 @@ mod tests {
             &self,
             _: Side,
             asks: &SpaceAsks,
+            _: &Vouched,
         ) -> Result<Noticed<SpaceReadings>, FakeError> {
             Ok(Noticed {
                 answer: there(asks),
@@ -761,8 +821,25 @@ mod tests {
             &self,
             _: Side,
             name: &ArtifactName,
+            _: &Vouched,
         ) -> Result<Option<Vec<u8>>, FakeError> {
             Ok(Some(name.as_str().as_bytes().to_vec()))
+        }
+    }
+
+    impl SpaceVouch for Answering {
+        fn vouch(&self, vouched: &Vouched) -> Result<(), NotAVouch> {
+            match vouched
+                .words()
+                .iter()
+                .position(|word| word == NOT_A_PATTERN)
+            {
+                Some(at) => {
+                    let why = NonBlank::new("a bang is no word").unwrap();
+                    Err(NotAVouch::new(at, why))
+                }
+                None => Ok(()),
+            }
         }
     }
 
@@ -809,6 +886,7 @@ mod tests {
             &self,
             _: Side,
             selection: &Selection,
+            _: &Vouched,
         ) -> Result<Noticed<NameListing>, FakeError> {
             Ok(Noticed::quiet(match self.select(selection) {
                 Ok(()) => NameListing::All(BTreeSet::from([name("a.rs")])),
@@ -848,6 +926,7 @@ mod tests {
             version: InterpretationVersion,
             _: Side,
             asks: &SpaceAsks,
+            _: &Vouched,
         ) -> Result<Noticed<SpaceReadings>, FakeError> {
             Ok(Noticed {
                 answer: asks
@@ -889,6 +968,7 @@ mod tests {
         type List = CannotList;
         type Places = CannotPlace;
         type Earlier = NoEarlier;
+        type Vouch = VouchesNothing;
 
         fn space(&self) -> &str {
             "quiet"
@@ -906,12 +986,24 @@ mod tests {
             &self,
             _: Side,
             asks: &SpaceAsks,
+            _: &Vouched,
         ) -> Result<Noticed<SpaceReadings>, FakeError> {
             Ok(Noticed::quiet(there(asks)))
         }
 
-        async fn current(&self, _: Side, _: &ArtifactName) -> Result<Option<Vec<u8>>, FakeError> {
+        async fn current(
+            &self,
+            _: Side,
+            _: &ArtifactName,
+            _: &Vouched,
+        ) -> Result<Option<Vec<u8>>, FakeError> {
             Ok(None)
+        }
+    }
+
+    impl SpaceVouch for Silent {
+        fn vouch(&self, _: &Vouched) -> Result<(), NotAVouch> {
+            panic!("an adapter that names VouchesNothing is asked whether it reads a word")
         }
     }
 
@@ -945,7 +1037,12 @@ mod tests {
             panic!("an adapter that names CannotList is asked whether it reads a selection")
         }
 
-        async fn list(&self, _: Side, _: &Selection) -> Result<Noticed<NameListing>, FakeError> {
+        async fn list(
+            &self,
+            _: Side,
+            _: &Selection,
+            _: &Vouched,
+        ) -> Result<Noticed<NameListing>, FakeError> {
             panic!("an adapter that names CannotList is asked to list")
         }
     }
@@ -970,6 +1067,7 @@ mod tests {
             _: InterpretationVersion,
             _: Side,
             _: &SpaceAsks,
+            _: &Vouched,
         ) -> Result<Noticed<SpaceReadings>, FakeError> {
             panic!("an adapter that names NoEarlier is asked to read under an earlier version")
         }
@@ -1157,11 +1255,14 @@ mod tests {
     fn a_space_with_no_adapter_has_the_fixed_answer_of_each_ask() {
         let spaces = dispatch(vec![answering("file", &[])]);
         let other = space("other");
+        let none = VouchedSpaces::none();
 
         let mut asks = ArtifactAsks::new();
         asks.ask(space("file"), name("a.rs"), Comparison::Bytes);
         asks.ask(other.clone(), name("a.rs"), Comparison::Bytes);
-        let found = block_on(spaces.resolve(Side::After, &asks)).unwrap().answer;
+        let found = block_on(spaces.resolve(Side::After, &asks, &none))
+            .unwrap()
+            .answer;
         assert!(
             found
                 .get(&space("file"), &name("a.rs"))
@@ -1176,7 +1277,10 @@ mod tests {
         ));
 
         let key = ArtifactKey::new(other.clone(), name("a.rs"));
-        assert_eq!(block_on(spaces.current(Side::After, &key)).unwrap(), None);
+        assert_eq!(
+            block_on(spaces.current(Side::After, &key, &none)).unwrap(),
+            None
+        );
         assert_eq!(
             block_on(spaces.suggest(&other, &[])).unwrap(),
             Noticed::quiet(SpaceSuggestions::CannotSuggest)
@@ -1191,8 +1295,16 @@ mod tests {
             SelectionCheck::CannotList(why.clone())
         );
         assert_eq!(
-            block_on(spaces.list(Side::After, &other, &selecting("*.rs"))).unwrap(),
+            block_on(spaces.list(Side::After, &other, &selecting("*.rs"), &none)).unwrap(),
             Noticed::quiet(NameListing::CannotList(why))
+        );
+        assert_eq!(
+            spaces.vouch(&other, &Vouched::none()).unwrap(),
+            VouchCheck::Ok
+        );
+        assert_eq!(
+            spaces.vouch(&other, &vouching(&["call tags"])).unwrap(),
+            VouchCheck::VouchesNothing
         );
         let placed = block_on(spaces.places(
             Side::After,
@@ -1222,12 +1334,26 @@ mod tests {
     fn an_adapter_that_answers_an_ask_is_asked_it() {
         let spaces = dispatch(vec![answering("file", &[])]);
         let file = space("file");
+        let none = VouchedSpaces::none();
         let key = ArtifactKey::new(file.clone(), name("a.rs"));
         assert_eq!(
-            block_on(spaces.current(Side::After, &key))
+            block_on(spaces.current(Side::After, &key, &none))
                 .unwrap()
                 .as_deref(),
             Some(&b"a.rs"[..])
+        );
+        assert_eq!(
+            spaces.vouch(&file, &vouching(&["call tags"])).unwrap(),
+            VouchCheck::Ok
+        );
+        assert_eq!(
+            spaces
+                .vouch(&file, &vouching(&["call tags", NOT_A_PATTERN]))
+                .unwrap(),
+            VouchCheck::NotAVouch(NotAVouch::new(
+                1,
+                NonBlank::new("a bang is no word").unwrap()
+            ))
         );
         assert_eq!(
             block_on(spaces.suggest(&file, &[])).unwrap(),
@@ -1246,7 +1372,7 @@ mod tests {
             SelectionCheck::NotASelection(NonBlank::new("a bang is no pattern").unwrap())
         );
         assert_eq!(
-            block_on(spaces.list(Side::After, &file, &selecting("*.rs"))).unwrap(),
+            block_on(spaces.list(Side::After, &file, &selecting("*.rs"), &none)).unwrap(),
             Noticed::quiet(NameListing::All(BTreeSet::from([name("a.rs")])))
         );
         assert_eq!(
@@ -1280,9 +1406,14 @@ mod tests {
             spaces.select(&quiet, &selecting("*.rs")).unwrap(),
             CannotList::selection()
         );
+        let none = VouchedSpaces::none();
         assert_eq!(
-            block_on(spaces.list(Side::After, &quiet, &selecting("*.rs"))).unwrap(),
+            block_on(spaces.list(Side::After, &quiet, &selecting("*.rs"), &none)).unwrap(),
             Noticed::quiet(CannotList::listing())
+        );
+        assert_eq!(
+            spaces.vouch(&quiet, &vouching(&["call tags"])).unwrap(),
+            VouchesNothing::answer(&vouching(&["call tags"]))
         );
         let names = BTreeSet::from([name("a")]);
         let key = ArtifactKey::new(quiet.clone(), name("a"));
@@ -1293,7 +1424,9 @@ mod tests {
         // The asks every adapter answers still reach it.
         let mut asks = ArtifactAsks::new();
         asks.ask(quiet.clone(), name("a"), Comparison::Bytes);
-        let found = block_on(spaces.resolve(Side::After, &asks)).unwrap().answer;
+        let found = block_on(spaces.resolve(Side::After, &asks, &none))
+            .unwrap()
+            .answer;
         assert!(found.get(&quiet, &name("a")).unwrap().is_present());
     }
 
@@ -1390,7 +1523,7 @@ mod tests {
         );
         asks.ask(space("quiet"), KEPT, name("a"), Comparison::Bytes);
         asks.ask(space("other"), KEPT, name("a"), Comparison::Bytes);
-        let read = block_on(spaces.resolve_earlier(Side::After, &asks))
+        let read = block_on(spaces.resolve_earlier(Side::After, &asks, &VouchedSpaces::none()))
             .unwrap()
             .answer;
         match read.get(&space("file"), KEPT) {

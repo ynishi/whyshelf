@@ -1,0 +1,104 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:3b3e7602a140682ff168fdd2bcf082149722be5486a91477125a5ae678471578",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/readers_tests.rs::another_actor_asking_another_expiry_than_the_approval_that_stands_renews_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:60b1b8a4e4cc87851000e8e0231107c300e014d06ea608fd203e2f3aea5f75cf",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::each_settlement_has_the_effect_of_the_table",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c1e670f5813f12d598685e1bab03ed15473e0fd72bd309b225998199e5e02913",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/next.rs::tests::each_settlement_is_one_command_with_what_a_person_writes_in_angle_brackets",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b2c884f2353b637e1e50178668f3930eed108ff169625040496494e763716544",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/next.rs::tests::each_step_is_its_command_with_the_words_of_its_effect",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:282cb1f9b1d1cd2f8089fae145b565fb5ac57222529aab819503d5066be3c4dc",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/next.rs::tests::stale_gives_each_origin_its_commands_and_none_when_the_root_is_no_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "d950e2e9477d9c82d1e4923195c8256207affa7e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:59dec8468f92d5f3114940650a24f3f0b9f681b6a9d08190f8d22cfc04b7c121",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/output/step.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797058430123,
+  "expires": null,
+  "frame": [
+    {
+      "address": "074fc29d44b33a3c79f8c980081de89cfccbc61c",
+      "hash": "sha256:bcb78012b31a5c0ebf8bf1dfccc5fdf201bb865fc1ecad3c7f74106e5cbae5e2",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "123"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2324-7232-8a05-5c1d2e3f4a05"
+    }
+  ],
+  "id": "01a2690a-742c-7237-83e1-cf99d04b9010",
+  "kind": "decision",
+  "reason": "Blind review of #376 (an agent other than the author, from the books and the branch, not given the design): no input makes a listing and a reading of one name disagree, the layers hold, DEC-161 states what the code does sentence by sentence after its findings were fixed (a call vouched for whose tokens hold an include! stays a maker, a word that could never match is refused), the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "f293b8ed2412960decdc4a60be8a6587b6be7fb8",
+  "seen": "sha256:3c3cc6df3c459cd409606d8c6dcffa657a8728a52dbc15510e800ac0e053eae1",
+  "seen_address": "b1b74d3be2d7386051e897aa42bad5a4a326ba37",
+  "subject": "01a24b20-2328-7232-8a09-5c1d2e3f4a09",
+  "v": 1,
+  "verb": "approve"
+}

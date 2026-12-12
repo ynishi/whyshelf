@@ -1,0 +1,147 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:be02e5a613d88753c9ce8256c390c0a996cfe73b09c7210ca9cfd8be2f7a7413",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/doc_lists.rs::the_lists_of_spaces_and_presets_in_the_docs_are_generated_from_the_registry",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:38a65f649831570f20d04463db62a3462b019f4f7b7496f69dd33f5b3be65ecc",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/doc_lists.rs::the_spaces_the_prose_names_are_the_registered_ones",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "77ac74ec3cbd21eefe2c81d14249907b9746091c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:9d023ab1bddbea08b90c66881d224d6d58e9b7ad30e56a2333062ea21d90234f",
+      "link": "tests",
+      "name": "arch-lint.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "0d37a435c9ffb0f8d45b9caf0af98d5507bb9e40",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f266a4ab2df8767a35e06c79e21916178839a99cad335f201f76b9101104e493",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/app/shelf/dispatch.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "f54e285b4e399eef1af6dc5ec6bc0471b987b57d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6fa4d2022288f8082e726ecd85c22edb64c1a63c4cdf32660e882b71da9f9b22",
+      "link": "tests",
+      "name": "crates/whyshelf-core/tests/architecture.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "6b4e4c0843bf5a4d14c59e440e04313954c7c73e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:c7a97a7328d7847e77880d9287b0d245903cf2745ddc92dd6fbff860df1b1a30",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/registry.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797058430123,
+  "expires": null,
+  "frame": [
+    {
+      "address": "9fe7751c47283159e204cf63a438745f438ec2fe",
+      "hash": "sha256:edcff6e9ff3dc3a429950a026df4439f17ff8c2d3712bbf5f3f37cf1cd99efae",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "84"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f3c4-16db-7158-a8f3-5fb875ef9cb6"
+    },
+    {
+      "address": "d9a0dbb3ecdd4b7f71b07bdb8f58199db9f95eb2",
+      "hash": "sha256:e09a42522655de73aa85f67ce9bc443244c9cc8d04f76e476aaec32fd1ccd60d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "86"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f44e-7ea5-700b-90ca-49a9faa991ca"
+    },
+    {
+      "address": "3d1b5a7f0450a3bcb2cbab1be9ccd8bab5096ec3",
+      "hash": "sha256:dd393384fef55a606f995a1ef1a3ae1662035c228ec98d8b793b28bcc5dc4c81",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "129"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e13-7a04-9c04-4c5d6e7f8a04"
+    }
+  ],
+  "id": "01a26909-87f5-71e2-a7f2-5aa3f10d6811",
+  "kind": "decision",
+  "reason": "Blind review of #376 (an agent other than the author, from the books and the branch, not given the design): no input makes a listing and a reading of one name disagree, the layers hold, DEC-161 states what the code does sentence by sentence after its findings were fixed (a call vouched for whose tokens hold an include! stays a maker, a word that could never match is refused), the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "f293b8ed2412960decdc4a60be8a6587b6be7fb8",
+  "seen": "sha256:67eb1e2b895c664bff07ba27125db325c57a5ba4805aee98b65d087f691ed5fe",
+  "seen_address": "2cc150fd1bb34787013e4055105bab184600c10f",
+  "subject": "01a1f44e-ba3e-7339-a475-d1d5a9a24315",
+  "v": 1,
+  "verb": "approve"
+}

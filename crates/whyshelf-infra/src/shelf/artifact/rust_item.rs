@@ -485,14 +485,14 @@ use tokio::sync::OnceCell;
 
 use whyshelf_core::app::shelf::{
     Answers, Beyond, CannotList, DirListing, NamePlaces, NamePrefixes, NoReadBack, Side,
-    SpaceAdapter, SpaceSuggest, StateList,
+    SpaceAdapter, SpaceSuggest, StateList, VouchesNothing,
 };
 use whyshelf_core::domain::error::ValueError;
 use whyshelf_core::domain::location::{PathLiteral, RelPath};
 use whyshelf_core::domain::nonempty::{NonBlank, TextLiteral};
 use whyshelf_core::domain::shelf::artifact::{
     ArtifactName, ArtifactReading, Comparison, InterpretationVersion, NotOfSources, PrefixMove,
-    SpaceAsks, SpacePrefixes, SpaceReadings, SpaceRenamed,
+    SpaceAsks, SpacePrefixes, SpaceReadings, SpaceRenamed, Vouched,
 };
 use whyshelf_core::domain::shelf::ledger::{GoneName, NameSuggestions};
 use whyshelf_core::domain::shelf::placement::Placement;
@@ -598,6 +598,7 @@ impl SpaceAdapter for RustItemSpace {
     type List = CannotList;
     type Places = Answers;
     type Earlier = whyshelf_core::app::shelf::NoEarlier;
+    type Vouch = VouchesNothing;
 
     fn space(&self) -> &str {
         RUST_ITEM_SPACE
@@ -616,6 +617,7 @@ impl SpaceAdapter for RustItemSpace {
         &self,
         side: Side,
         asks: &SpaceAsks,
+        _: &Vouched,
     ) -> Result<Noticed<SpaceReadings>, RustItemError> {
         self.resolve_at(side, asks).await.map(Noticed::quiet)
     }
@@ -624,6 +626,7 @@ impl SpaceAdapter for RustItemSpace {
         &self,
         side: Side,
         name: &ArtifactName,
+        _: &Vouched,
     ) -> Result<Option<Vec<u8>>, RustItemError> {
         self.current_at(side, name).await
     }

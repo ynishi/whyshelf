@@ -1,0 +1,13 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797058417958,
+  "id": "01a26907-8213-759c-bad7-fb6622ff6106",
+  "kind": "revocation",
+  "reason": "Not needed since #376 (DEC-161): the declaration vouches for the item macro calls tags! and name_type!, so the two files that hold only them are listed whole and hold no test; the file that joins the parts of the declarations stays a part for its docs made by concat! and is reached by V-206, which names it whole with the tests of its module",
+  "targets": [
+    "01a210e4-893d-77a3-b053-24f7dd46c544",
+    "01a210e4-8a93-71dd-b15f-9ce94fed0d40",
+    "01a21612-2e63-739e-a68a-f980f9a28f64"
+  ],
+  "v": 1
+}

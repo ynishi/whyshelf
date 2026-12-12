@@ -1,0 +1,233 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:e03db63c322824eedcaf007a3cb9c79cd1a9768f855ff500743c2d0d26b04e7e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_pending_tests.rs::a_broken_upstream_leaves_the_named_one_out_as_standing_on_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b56a387ed77049a2c047558932085ede2fb82dc65bc0b1b3c6955151da021283",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_pending_tests.rs::a_named_document_that_is_not_pending_is_an_error_of_the_request",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:17496ebaca03af47e708f75360eb3215b12b78186d2f4710b64e7a3baf580ad8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_pending_tests.rs::a_named_document_that_is_not_valid_is_not_pending",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4362372171b730f19cba3e03b58a6bf04184a996dfc711208ec763fa8e7d72d2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_pending_tests.rs::a_reference_takes_itself_and_its_pending_upstream_only",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a08058ce85e3bc712e6a14dce3ea220301ad6b82730ba91c0352996739b249a2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_pending_tests.rs::a_refused_one_does_not_stop_the_rest",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1e44f490cc3725fd8a908fe85acb4d0248a5eeecadff88bfb3e721ba2806cc41",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_pending_tests.rs::a_stale_document_on_a_pending_one_is_decided_after_it_in_one_run",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5bda73efb8abf866e38c5da97dc80ec9b584097a5a665244e1d146259e8ea8f5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_pending_tests.rs::a_stale_upstream_under_pending_alone_is_not_approved_and_holds_the_named_one_back",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5d94ac1b91d4432a6a2c10c7dab560467ce9e6083a454ae61bf6419644df623c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_pending_tests.rs::a_superseded_pending_document_is_taken_with_its_replacement",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1d615a900f5e006404cb334ffde55d5c36c7b17593b3ad51099bd3c6dd265ff1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_pending_tests.rs::an_upstream_stale_only_through_one_the_run_approves_holds_nothing_back",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b36ee3a4ab4ce192ffae20a2655920e1f42553e824420c04a893c8d513e97e41",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_pending_tests.rs::every_pending_document_is_approved_upstream_first_a_withdrawn_one_too",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:790d6904c730c901f4d7d1d7ebfaecb680f30db869e1592fcc61b7b1879c51be",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_pending_tests.rs::nothing_pending_is_an_empty_run_that_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5d794449bc3d72432a67a55f873ca66e42a6691cc6cb3229b45b08eb4c8d94f7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_pending_tests.rs::pending_and_stale_together_are_one_run_upstream_first",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:29b3fb30978db5d3bb1c81cef2823cf029c70d9b014bfb85993f863d152e1a74",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_pending_tests.rs::the_approvals_of_one_run_share_one_time",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c609d1d8b3804ae74b693a5b489cc979914c32b2ea3a7c442e00ceaab26ee70f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_pending_tests.rs::until_and_actor_reach_every_record",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f30866455dcab96a74aebe8d50ce9d3fdecadd814fecbb722a8cabdb56a44e3a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/order.rs::tests::a_pending_document_is_one_valid_with_no_decision_standing_withdrawn_or_never_made",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b6b35ed288d921627e15e87f98ba89807e73a881a2f0c33e735d267b74d3f486",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/order.rs::tests::a_pending_or_left_out_upstream_holds_an_approval_back_and_a_stale_one_does_not",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2c9b519cf2e8df4d678a4e7b41c5dd885df68266466775c6d79f5826c06e1a9f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/order.rs::tests::the_pending_upstream_of_a_document_is_reached_through_depends_links_only",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a19c87c99ea8fb80ec80e804a9f0b74f8d57aa5c3e1fc1ad463667fb45a56b67",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/order.rs::tests::the_stale_rule_takes_the_expired_and_the_stale_and_tells_the_broken",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797058430123,
+  "expires": null,
+  "frame": [
+    {
+      "address": "d01d4ccb0568d6752fc06746f5b0bcd923579160",
+      "hash": "sha256:bc82b070efd63b593529936674c857b52918de71e1a78c7444a5716512eb005e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "62"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c9f3-aee6-7222-8d82-16fea9ebae6a"
+    }
+  ],
+  "id": "01a26908-c361-76e6-862d-b508d1286797",
+  "kind": "decision",
+  "reason": "Blind review of #376 (an agent other than the author, from the books and the branch, not given the design): no input makes a listing and a reading of one name disagree, the layers hold, DEC-161 states what the code does sentence by sentence after its findings were fixed (a call vouched for whose tokens hold an include! stays a maker, a word that could never match is refused), the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "f293b8ed2412960decdc4a60be8a6587b6be7fb8",
+  "seen": "sha256:91f429c34d99cf910f88cfaef6aab4df4901f19eb4e4b8e5274cc35c64b68f1f",
+  "seen_address": "bfb6f4a9c7c94e2383680df50e84d44a4bf682de",
+  "subject": "01a1c9f3-b108-73b3-b1df-7e62e073cb0b",
+  "v": 1,
+  "verb": "approve"
+}

@@ -161,6 +161,7 @@ fn declared_with(
         &BuiltinPresets::new(),
         &spaces(),
         checks,
+        &Default::default(),
     )
     .map_err(NonEmptyVec::into_vec)
 }

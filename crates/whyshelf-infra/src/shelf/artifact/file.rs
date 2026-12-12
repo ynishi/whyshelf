@@ -237,6 +237,7 @@ use std::path::PathBuf;
 
 use whyshelf_core::app::shelf::{
     Answers, NameList, NamePlaces, NamePrefixes, Side, SpaceAdapter, SpaceReadBack, SpaceSuggest,
+    VouchesNothing,
 };
 use whyshelf_core::domain::error::ValueError;
 use whyshelf_core::domain::location::{PathGlob, RelPath};
@@ -244,7 +245,7 @@ use whyshelf_core::domain::nonempty::{NonBlank, TextLiteral};
 use whyshelf_core::domain::shelf::artifact::{
     ArtifactKey, ArtifactName, ContentAddress, InterpretationVersion, NameListing, NamePrefix,
     NotASelection, PrefixMove, Renamed, Selection, SelectionList, Space, SpaceAsks, SpacePrefixes,
-    SpaceReadings, SpaceRenamed,
+    SpaceReadings, SpaceRenamed, Vouched,
 };
 use whyshelf_core::domain::shelf::ledger::{GoneName, NameSuggestions, PATH_ONLY_SPACE};
 use whyshelf_core::domain::shelf::placement::Placement;
@@ -349,6 +350,7 @@ impl SpaceAdapter for FileSpace {
     type List = Answers;
     type Places = Answers;
     type Earlier = whyshelf_core::app::shelf::NoEarlier;
+    type Vouch = VouchesNothing;
 
     fn space(&self) -> &str {
         FILE_SPACE
@@ -366,6 +368,7 @@ impl SpaceAdapter for FileSpace {
         &self,
         side: Side,
         asks: &SpaceAsks,
+        _: &Vouched,
     ) -> Result<Noticed<SpaceReadings>, ArtifactError> {
         self.resolve_at(side, asks).await
     }
@@ -374,6 +377,7 @@ impl SpaceAdapter for FileSpace {
         &self,
         side: Side,
         name: &ArtifactName,
+        _: &Vouched,
     ) -> Result<Option<Vec<u8>>, ArtifactError> {
         self.current_at(side, name).await
     }
@@ -416,6 +420,7 @@ impl NameList for FileSpace {
         &self,
         side: Side,
         selection: &Selection,
+        _: &Vouched,
     ) -> Result<Noticed<NameListing>, ArtifactError> {
         self.list_at(side, selection).await
     }
@@ -1181,6 +1186,7 @@ mod tests {
             decls,
             &presets(),
             &KnownSpaces::from(BTreeSet::from([space])),
+            &Default::default(),
             &Default::default(),
         )
         .unwrap();

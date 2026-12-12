@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "72be2647495146e2b0176af31d835c46a7a0c472",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6917a37a7d10caafaa55b06e7e78c3f7382e1b1d81d0a0eeb6ddd1099ca184d8",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "396e7dd2c108c28ac078aeb228c7eaac2c4f933c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7a8b9d047ec620ffbb7f6fa784f1d7be3c684afc18265d437e2286851ac04be3",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init/tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797058430123,
+  "expires": null,
+  "frame": [
+    {
+      "address": "4566a056c915080d0aac22b9d411047c9faa922f",
+      "hash": "sha256:7e7c186acd58d06daf1df2ce12c135334d460b40cee3faa824374a310652af76",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "152"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25cab-02aa-7133-ab47-4a0821413834"
+    }
+  ],
+  "id": "01a2690b-000a-77b4-81a0-f0f8926776ca",
+  "kind": "decision",
+  "reason": "Blind review of #376 (an agent other than the author, from the books and the branch, not given the design): no input makes a listing and a reading of one name disagree, the layers hold, DEC-161 states what the code does sentence by sentence after its findings were fixed (a call vouched for whose tokens hold an include! stays a maker, a word that could never match is refused), the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "f293b8ed2412960decdc4a60be8a6587b6be7fb8",
+  "seen": "sha256:a9670647a9d449279c01a6707ac909085a7471786cef1f52a79920815a1b87f2",
+  "seen_address": "c8bd0e27a2b3fc6d4bc01180ab929da67e236352",
+  "subject": "01a25cab-02aa-7133-ab47-4a0902f5091f",
+  "v": 1,
+  "verb": "approve"
+}

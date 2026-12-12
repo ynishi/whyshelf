@@ -28,7 +28,7 @@ use crate::domain::shelf::schema::{
     ShelfDecl,
 };
 
-use super::adapter::CannotList;
+use super::adapter::{CannotList, VouchesNothing};
 use super::ports::{
     ActorSource, ArtifactSource, BookSchemaSource, ChangeDeclarations, ChangeWriters, Clock,
     CommitsRead, CommitsReading, ContentOf, ContentStore, Creation, DeclarationText,
@@ -43,7 +43,7 @@ use crate::domain::shelf::artifact::{
     ArtifactAsks, ArtifactHash, ArtifactKey, ArtifactName, ArtifactReading, ArtifactReadings,
     Comparison, ContentAddress, EarlierAnswer, EarlierAsks, EarlierReadings, InterpretationVersion,
     KeptInterpretations, KnownSpaces, NameListing, PrefixAnswers, PrefixAsks, PrefixMove, Renamed,
-    Revision, Selection, SelectionCheck, Space, SpacePrefixes,
+    Revision, Selection, SelectionCheck, Space, SpacePrefixes, VouchCheck, Vouched, VouchedSpaces,
 };
 use crate::domain::shelf::committed::{
     ChangeCommits, NotCommits, PathWriters, RecordFiles, WriterAsk, WriterAsks,
@@ -1575,6 +1575,7 @@ impl EarlierSource for FakeShelf {
         &self,
         side: Side,
         asks: &EarlierAsks,
+        _: &VouchedSpaces,
     ) -> Result<Noticed<EarlierReadings>, FakeError> {
         *lock(&self.earlier_asked) += 1;
         if let Some(why) = *lock(&self.earlier_failing) {
@@ -1640,6 +1641,7 @@ impl ArtifactSource for FakeShelf {
         &self,
         side: Side,
         asks: &ArtifactAsks,
+        _: &VouchedSpaces,
     ) -> Result<Noticed<ArtifactReadings>, FakeError> {
         let before = self.before_at(side)?;
         let nth = {
@@ -1705,6 +1707,7 @@ impl ArtifactSource for FakeShelf {
         &self,
         side: Side,
         artifact: &ArtifactKey,
+        _: &VouchedSpaces,
     ) -> Result<Option<Vec<u8>>, FakeError> {
         let before = self.before_at(side)?;
         Ok(self.bytes_of(before.as_ref(), artifact))
@@ -1720,6 +1723,13 @@ impl ArtifactSource for FakeShelf {
         })
     }
 
+    /// No space of the fake reads a word: it answers as the adapters that name
+    /// [`VouchesNothing`] do.
+    fn vouch(&self, _: &Space, vouched: &Vouched) -> Result<VouchCheck, FakeError> {
+        self.check()?;
+        Ok(VouchesNothing::answer(vouched))
+    }
+
     /// The listing the fake was told to give for the space, whatever the selection
     /// (each ask is kept: [`FakeShelf::listed`]); [`CannotList`] for any other.
     async fn list(
@@ -1727,6 +1737,7 @@ impl ArtifactSource for FakeShelf {
         side: Side,
         space: &Space,
         selection: &Selection,
+        _: &VouchedSpaces,
     ) -> Result<Noticed<NameListing>, FakeError> {
         self.before_at(side)?;
         lock(&self.listed).push((space.clone(), selection.clone()));

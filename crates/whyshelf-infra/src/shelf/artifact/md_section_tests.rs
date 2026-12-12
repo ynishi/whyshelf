@@ -839,7 +839,7 @@ async fn in_git(files: &[(&str, &[u8])]) -> Option<tempfile::TempDir> {
 
 async fn listing_of(space: &MdSectionSpace, include: &[&str]) -> NameListing {
     space
-        .list(Side::After, &select(include))
+        .list(Side::After, &select(include), &Vouched::none())
         .await
         .unwrap()
         .answer

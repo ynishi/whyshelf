@@ -1,0 +1,272 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:4ed8f2ef479f18a7c0bab70eb30adaee278bcf8caf8766c30ae5443ff3c6cf37",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::a_hold_the_runs_own_approval_makes_is_not_foreseen",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2551f43ede55e6db617e6d9773bea90c1f0c61e2e6c8058380ea9a17b9ef1364",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::an_upstream_the_frame_refuses_does_not_end_the_search_for_one_that_holds_back",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cae50b3c132810787a9bc9188d897c960ec5e2a1563dc5696b28875caa28228c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::what_a_run_is_foreseen_to_approve_again_on_a_deprecated_upstream_is_what_it_approves",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:989a95a4b9967ab63709f1911fae02f7fb672516b3324bbda22f1733ac9f368d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::what_a_run_is_foreseen_to_approve_again_on_an_artifact_not_told_is_what_it_approves",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5ac83f51d7644e3b09f7b8c8d9ab1e03fc074cefea8767b913b7a34447690cc6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/tests.rs::a_cycle_an_approval_would_close_among_the_frames_is_not_foreseen",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:354b1e0a4ff2b3d2d1bceb82f6b63a5670b56f6f8c3132cac5b9540db4a05001",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/tests.rs::a_new_approval_may_stand_on_an_upstream_unless_a_decision_against_it_stands",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:accd83a856a9bc8f25779bab34cd4b21f0ecc3ee621d7ad041da44f268993816",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/tests.rs::an_approval_on_a_pending_upstream_is_taken",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ec39f7f11dc1caa743d14fbbc75a048337aa6c7f07c369493a58d2a76c3bd79d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/tests.rs::what_the_shelf_and_the_declared_statuses_refuse_is_foreseen_as_the_frame_refuses_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:69e6664a101f2ed214f0ae4c0c6d028e74ae152b0dcce44c766a68534f9a451a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cause.rs::tests::each_way_an_upstream_does_not_stand_as_a_settled_approval_has_its_own_words",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:70a110b8ab866af537c42aca452bc342261783c6d6c56d3e4edf54170a4f836c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cause_tests.rs::an_exemption_of_a_document_decided_against_is_told_the_same_whichever_decision",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "77ac74ec3cbd21eefe2c81d14249907b9746091c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:9d023ab1bddbea08b90c66881d224d6d58e9b7ad30e56a2333062ea21d90234f",
+      "link": "tests",
+      "name": "arch-lint.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "30f1b64ab1bea1667bacc46efe6f564ff045656b",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:267bd6840e7ed88cc0291dee15754cfe928435f8f5f253064c72793f1ac990fb",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/upstream_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "f54e285b4e399eef1af6dc5ec6bc0471b987b57d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6fa4d2022288f8082e726ecd85c22edb64c1a63c4cdf32660e882b71da9f9b22",
+      "link": "tests",
+      "name": "crates/whyshelf-core/tests/architecture.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797058430123,
+  "expires": null,
+  "frame": [
+    {
+      "address": "46ee793d0f1b370f5729b2c607af443b4147bef1",
+      "hash": "sha256:1f7311e9569c39cf8bcae5e5d92d69b0e87aa89e2afa813136a7604cae680a92",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "5"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c333-d435-7f4d-abb6-036e89451d8b"
+    },
+    {
+      "address": "a472fc9ff0d89efd77597d2542fccd88c52fdc18",
+      "hash": "sha256:175cba43800edcaaf8d2cb957f6dba46aec4d5525b5c4692766bb15000d58acb",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "15"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c4ba-131c-70e3-ae5e-e8e75931bc90"
+    },
+    {
+      "address": "7fca41631c6b6a205a2beef6c2e828c44b389b7e",
+      "hash": "sha256:cae749d52c17c5b0f1272a8c62f9fffa475a719d29f79d6681359f3d7a80c68b",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "51"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c6a9-7880-7658-9fdc-915180d46b03"
+    },
+    {
+      "address": "511adaabe6ccb434f2d19da57af50d7129a3f7af",
+      "hash": "sha256:b71af9dea3b8ace2eeb7b65eb007f0ac49581a2c2d0f4c6c6a75b2fb7ef9459e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "65"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1cae7-17e9-7631-bef0-e6d4c9095984"
+    },
+    {
+      "address": "d07625c3a6cac0128c3e0bb225b78b70a59ef2c9",
+      "hash": "sha256:4e131d48d73c72ad2fb47346c020942c4a0f10a5522e22cf07df7c34027fcb08",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "71"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1db32-2c6f-7019-be31-9436bee5c856"
+    },
+    {
+      "address": "206935d89c00e6cfd52c7e315c60de75891b20b2",
+      "hash": "sha256:c4ccd43e97e28bd090ffc70ae8c1d3d431809f72ecfda8013e12aabc41f866dc",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "97"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2018b-8730-7780-ae0d-cbfe389fed66"
+    }
+  ],
+  "id": "01a26909-ebdd-7349-be51-a488cf814927",
+  "kind": "decision",
+  "reason": "Blind review of #376 (an agent other than the author, from the books and the branch, not given the design): no input makes a listing and a reading of one name disagree, the layers hold, DEC-161 states what the code does sentence by sentence after its findings were fixed (a call vouched for whose tokens hold an include! stays a maker, a word that could never match is refused), the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "f293b8ed2412960decdc4a60be8a6587b6be7fb8",
+  "seen": "sha256:07156c01bc7864a377677d4d578ab1440d6230a0dd94f8340e9b0b54eac1f5bc",
+  "seen_address": "0fa62ea75f52cc80064ae65871bce3c573b6ec4a",
+  "subject": "01a2018b-cea2-707b-891b-8a7e19cacd2e",
+  "v": 1,
+  "verb": "approve"
+}

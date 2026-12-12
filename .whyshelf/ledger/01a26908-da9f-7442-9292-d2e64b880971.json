@@ -1,0 +1,401 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:5773daebd8ed77faae549feea371606eeb5cb6026bd198017fee02898526755e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/exempt_tests.rs::a_refused_exemption_writes_nothing_of_its_run",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cddfa94c270666488ea752295c746552452bc27e4006467992e1151426d1398e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/exempt_tests.rs::an_exemption_is_unneeded_once_the_link_reaches_the_document",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:355ee94f3589977dba9dacd5ba46eac34a640eec6b69bec7bb1c3a06a299689f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/exempt_tests.rs::an_exemption_is_withdrawn_by_its_record_id",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:05db5847d3b439427d2e581978d1d89757c67e06a3f77de21a39bc75fe7f801a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/exempt_tests.rs::an_exemption_under_a_true_cover_makes_check_clean_and_is_listed_apart",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:27534b53bea63853d8eed933aee9b1ffe3660d146d60e04705101d170d6c2b00",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/exempt_tests.rs::an_exemption_unneeded_at_once_is_refused_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:daafe5bedc48e429c50cd676646fd4b76699a8a0d648c81fc2d6b4356118e415",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/exempt_tests.rs::two_exemptions_of_one_document_from_one_link_are_listed_as_repeated",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5a0a116d8d68a70b5b9c2ac37635c6bfd0c6d36d285b0ade5bba32c15b90db50",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/exemption/tests.rs::a_reaching_document_denied_deprecated_or_invalid_reaches_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7a143b205d77252ffc86f07925dc2b5805cd8c01a37bdf0cc71f2b90acc362f7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/exemption/tests.rs::a_reason_is_never_blank",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c1b7f28cf0b6aacd5e692d5369f9361ade85a803e030fe6baa60b2836a9bae33",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/exemption/tests.rs::a_second_exemption_of_the_same_document_from_the_same_link_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f4c203a15cf72619d6ed1b7a28ccfdda2987c19a1a5e833930983dfbec6b4564",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/exemption/tests.rs::a_withdrawn_exemption_no_longer_blocks_a_new_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c75d46112fd7d24ab4fe5028ffa906d9baecbff2d510a8e916d96a517fe8cee2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/exemption/tests.rs::acceptance_and_reading_agree",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:05ea2b3a703a2b7b052be9aa9f4003e6cae6d815168ef337dbe28c41584c04b4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/exemption/tests.rs::an_exemption_from_a_link_that_covers_nothing_of_the_document_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ce9ef8e8237c2521482fff456a70b4193721bf56540a0d3aa3a92efc6c1722ae",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/exemption/tests.rs::an_exemption_from_a_warn_cover_is_framed_too",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:375dd3ffca05d747ceb0f88fd235ed299c313097cf4e4f2de1a298e8ff5a8adb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/exemption/tests.rs::an_exemption_of_a_document_decided_against_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c48c43cd22fb3c4df9890cb432a29146546bc5becc4a24ef4c1d7185072b2f07",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/exemption/tests.rs::an_exemption_of_a_document_that_is_not_valid_is_refused_with_why_in_words",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:33ea56aef4cd235276675e6e5ecf79a8325ee452f726a1d1f08d7ebadb3bdae0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/exemption/tests.rs::an_exemption_of_a_document_the_link_reaches_now_is_refused_naming_whence",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:649fc662cf1e1e664fa95343ee40a96474e235fd7e5a9b5d7e90bb12159ef2a1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/exemption/tests.rs::an_exemption_of_a_valid_document_from_a_link_covering_its_book_is_framed",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:baea56f9307ca850350c2c310b4abb652a88cfe175082d33250802a4add05b4d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/exemption/tests.rs::cover_of_tells_a_covering_link_into_the_documents_book_from_every_other",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1c7d2ba557cff187842be3c239d9e21e94ac44e55a095e2fb88d50aed2ff2f4c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/exemption/tests.rs::what_counts_is_one_statement_for_the_ledger_and_the_standing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2a3281f10f4bee6d52dd9fb52f37b14b9f3aad0bdaeab32a703a02059183d292",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/exempt_tests.rs::an_exempt_document_is_not_uncovered_by_that_link",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ed31c943e221383ac12753be8896125a8c5a83784bf38a4d39d28091159d1480",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/exempt_tests.rs::an_exemption_changes_no_freshness",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8d7e89b85279891db1ee462df12010171a8bfe2c73ce3b4a92e194e12a943204",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/exempt_tests.rs::an_exemption_from_a_link_into_another_book_is_unneeded",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:485160986c518e9bb6ddaa43e6ca0f08c30bafb7b75645717ba0a43fb0cd63a9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/exempt_tests.rs::an_exemption_of_a_document_decided_against_or_not_valid_is_unneeded",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9ea86b9638a4b88f7409e410b35df4dcfb5ca5cfaf968a60746f83043bcf52fe",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/exempt_tests.rs::an_exemption_of_a_document_the_link_reaches_is_unneeded",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6b03669e41b1231c2ec8fec9886f682f62435e01fc8661a7828d5fab85e026f5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/exempt_tests.rs::an_exemption_whose_cover_is_gone_is_unneeded_with_why",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6b46246863ee5fdcf93487aca85a62fb9da78ca0e7cc3fab9a9c88be2d0fefc4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/exempt_tests.rs::an_exemption_withdrawn_leaves_the_gap_as_it_was",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:10cd708afac3be1f46f9ff842ad3a1d32b02b157512b20499b642c21083e4a6f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/exempt_tests.rs::two_exemptions_of_one_document_from_one_link_are_told_as_repeated",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:234b1f8a0c54a682c0776fb2a01f985cbb05594c1bd14e3384f71ad69645586d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/exempt_tests.rs::a_canonical_form_of_an_exemption_with_a_bad_value_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ec507ea17d4fc3762a22f31127d38f78483a8e9d4645c49fcf9ec3c0b571440b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/exempt_tests.rs::a_canonical_form_of_an_exemption_with_a_key_too_many_or_too_few_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a7cc71bbf093a0d2d2b6397639fc83a349be607a28dc7775119efcc2ac8f2a7e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/exempt_tests.rs::an_exemption_is_withdrawn_by_its_identity_and_then_no_longer_stands",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bde3d3dc5c4426f93831e04b78389e2b5f9088c0c90b415379388ed23935fdf6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/exempt_tests.rs::an_exemption_survives_its_canonical_form_with_exact_keys",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1ef0971218aa64a9a63bc38d9126300abb8fdb15fe467a22fc9c3e53106a4698",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/exempt_tests.rs::the_records_of_the_other_kinds_read_as_they_did",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "d89a9a89f2d955f3cd93d2ed70e93b6ff1faea88",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f6964381754a133b250cbe0ad976ca989bf12a2b1a6a10e327dcd6b3c2708bc5",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/args.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797058430123,
+  "expires": null,
+  "frame": [
+    {
+      "address": "511adaabe6ccb434f2d19da57af50d7129a3f7af",
+      "hash": "sha256:b71af9dea3b8ace2eeb7b65eb007f0ac49581a2c2d0f4c6c6a75b2fb7ef9459e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "65"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1cae7-17e9-7631-bef0-e6d4c9095984"
+    }
+  ],
+  "id": "01a26908-da9f-7442-9292-d2e64b880971",
+  "kind": "decision",
+  "reason": "Blind review of #376 (an agent other than the author, from the books and the branch, not given the design): no input makes a listing and a reading of one name disagree, the layers hold, DEC-161 states what the code does sentence by sentence after its findings were fixed (a call vouched for whose tokens hold an include! stays a maker, a word that could never match is refused), the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "f293b8ed2412960decdc4a60be8a6587b6be7fb8",
+  "seen": "sha256:68e65bcfbc930b0f26a64fa5a403d35a32e05d93ea126c02093bd52b125c2e0a",
+  "seen_address": "4a7593c7c9ec6d062c086386dfc6560398eb0a9d",
+  "subject": "01a1cae7-1aa8-740a-9ad6-de66b9638908",
+  "v": 1,
+  "verb": "approve"
+}

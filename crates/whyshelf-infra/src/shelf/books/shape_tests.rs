@@ -62,6 +62,7 @@ fn the_schema_is_of_draft_2020_12_and_names_no_type_of_this_module() {
         "MemberSpan",
         "Preset",
         "Rule",
+        "SpaceSays",
         "Vocabulary",
     ];
     let mut listed: Vec<&str> = defs.iter().map(|name| name.as_str()).collect();
@@ -82,6 +83,7 @@ fn the_declaration_holds_the_keys_the_reader_takes_and_no_other() {
             "defaults",
             "group",
             "preset",
+            "space",
             "vocabulary"
         ]
     );

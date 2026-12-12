@@ -58,6 +58,7 @@ pub(super) fn tagged_schema() -> Schema {
         &BuiltinPresets::new(),
         &spaces(),
         &Default::default(),
+        &Default::default(),
     )
     .unwrap()
 }

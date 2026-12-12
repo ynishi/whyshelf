@@ -221,7 +221,7 @@ impl<P: ShelfRead> ShelfApp<P> {
         let Noticed {
             answer: listings,
             notice: listed,
-        } = listings_of(self.ports.artifacts(), Side::After, asks).await?;
+        } = listings_of(self.ports.artifacts(), Side::After, asks, schema.vouched()).await?;
         let assessment = loaded.assess(&listings);
         let view = View {
             loaded: &loaded,

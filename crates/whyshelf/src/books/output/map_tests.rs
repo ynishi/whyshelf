@@ -79,6 +79,7 @@ fn schema_of(books: &str) -> Schema {
         &builtins,
         &KnownSpaces::from(BTreeSet::from([space])),
         &Default::default(),
+        &Default::default(),
     )
     .unwrap()
 }
@@ -345,6 +346,7 @@ fn a_link_to_artifacts_that_covers_shows_its_selection_in_the_json_and_the_drawi
         &whyshelf_infra::shelf::artifact::file::presets(),
         &KnownSpaces::from(BTreeSet::from([space.clone()])),
         &SelectionChecks::from([((space, selection), SelectionCheck::Ok)]),
+        &Default::default(),
     )
     .unwrap();
     let drawn = map(&MapReport::Mapped(ShelfMap::of(&schema)));
@@ -394,6 +396,7 @@ fn a_problem_of_the_declaration_says_its_reason() {
         parse(books).unwrap(),
         &builtins,
         &KnownSpaces::from(BTreeSet::from([space])),
+        &Default::default(),
         &Default::default(),
     )
     .unwrap_err();

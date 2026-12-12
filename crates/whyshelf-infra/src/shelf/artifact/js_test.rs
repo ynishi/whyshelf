@@ -498,6 +498,8 @@
 //!   configuration includes, or under a condition never met, reads as there.
 //! - Moves are not suggested: the adapter names [`CannotSuggest`].
 //! - Names are not listed: the adapter names [`CannotList`].
+//! - No word of the macros a project vouches for is read: the adapter names
+//!   [`VouchesNothing`].
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -507,14 +509,14 @@ use std::sync::Arc;
 
 use whyshelf_core::app::shelf::{
     Answers, CannotList, CannotSuggest, NamePlaces, NamePrefixes, NoReadBack, Side, SpaceAdapter,
-    SpaceEarlier,
+    SpaceEarlier, VouchesNothing,
 };
 use whyshelf_core::domain::error::ValueError;
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 use whyshelf_core::domain::shelf::artifact::{
     ArtifactName, ArtifactReading, Comparison, InterpretationVersion, PrefixMove, SpaceAsks,
-    SpacePrefixes, SpaceReadings, SpaceRenamed,
+    SpacePrefixes, SpaceReadings, SpaceRenamed, Vouched,
 };
 use whyshelf_core::domain::shelf::placement::Placement;
 use whyshelf_core::domain::shelf::schema::{BuiltinPresets, PresetName, PresetValues, Propagation};
@@ -769,6 +771,7 @@ impl SpaceAdapter for JsTestSpace {
     type List = CannotList;
     type Places = Answers;
     type Earlier = Answers;
+    type Vouch = VouchesNothing;
 
     fn space(&self) -> &str {
         JS_TEST_SPACE
@@ -787,6 +790,7 @@ impl SpaceAdapter for JsTestSpace {
         &self,
         side: Side,
         asks: &SpaceAsks,
+        _: &Vouched,
     ) -> Result<Noticed<SpaceReadings>, JsTestError> {
         self.resolve_at(side, asks, Holding::Reached)
             .await
@@ -797,6 +801,7 @@ impl SpaceAdapter for JsTestSpace {
         &self,
         side: Side,
         name: &ArtifactName,
+        _: &Vouched,
     ) -> Result<Option<Vec<u8>>, JsTestError> {
         self.current_at(side, name, Holding::Reached).await
     }
@@ -817,6 +822,7 @@ impl SpaceEarlier for JsTestSpace {
         version: InterpretationVersion,
         side: Side,
         asks: &SpaceAsks,
+        _: &Vouched,
     ) -> Result<Noticed<SpaceReadings>, JsTestError> {
         if version != EARLIER {
             self.state.reads(side)?;
@@ -4543,10 +4549,11 @@ test('a \\ b', () => {});
         // checked against the rows.
         let asked = asks(&names);
         let read = space.resolve(&asked).await.unwrap();
-        let read_earlier = SpaceEarlier::resolve_earlier(&space, EARLIER, Side::After, &asked)
-            .await
-            .unwrap()
-            .answer;
+        let read_earlier =
+            SpaceEarlier::resolve_earlier(&space, EARLIER, Side::After, &asked, &Vouched::none())
+                .await
+                .unwrap()
+                .answer;
         let bytes = BTreeSet::from([Comparison::Bytes]);
         for ((name, text), (_, earlier_text)) in now.iter().zip(&earlier) {
             let (Some(text), Some(earlier_text)) = (text, earlier_text) else {
@@ -5927,10 +5934,11 @@ describe("other", () => {
         let names: Vec<&str> = cases.iter().map(|(name, _)| *name).collect();
         let asked = asks(&names);
         let found = space.resolve(&asked).await.unwrap();
-        let earlier = SpaceEarlier::resolve_earlier(&space, EARLIER, Side::After, &asked)
-            .await
-            .unwrap()
-            .answer;
+        let earlier =
+            SpaceEarlier::resolve_earlier(&space, EARLIER, Side::After, &asked, &Vouched::none())
+                .await
+                .unwrap()
+                .answer;
         for (name, says) in cases {
             match found[&n(name)].state(&Comparison::Bytes) {
                 ArtifactState::Unknown(Untold::Said(why)) => {
@@ -6340,10 +6348,11 @@ describe("other", () => {
         write(r, "web/testing/h.ts", "x = (\n").await;
         let space = JsTestSpace::new(r.to_path_buf());
         let asked = asks(&[name]);
-        let earlier = SpaceEarlier::resolve_earlier(&space, EARLIER, Side::After, &asked)
-            .await
-            .unwrap()
-            .answer;
+        let earlier =
+            SpaceEarlier::resolve_earlier(&space, EARLIER, Side::After, &asked, &Vouched::none())
+                .await
+                .unwrap()
+                .answer;
         assert!(earlier[&n(name)].is_present());
         assert_eq!(
             own_text(r, name).await.unwrap(),
@@ -6464,10 +6473,11 @@ describe("other", () => {
             .collect();
         let space = JsTestSpace::new(r.to_path_buf());
         let two = space.resolve(&asked).await.unwrap();
-        let one = SpaceEarlier::resolve_earlier(&space, EARLIER, Side::After, &asked)
-            .await
-            .unwrap()
-            .answer;
+        let one =
+            SpaceEarlier::resolve_earlier(&space, EARLIER, Side::After, &asked, &Vouched::none())
+                .await
+                .unwrap()
+                .answer;
         let same = |name: &str| assert_eq!(one[&n(name)], two[&n(name)], "{name}");
         let differ = |name: &str| {
             assert_ne!(

@@ -7,9 +7,10 @@
 //! grammar, description and fields, and a link its holder, name, target, meaning,
 //! count, cover and, for artifacts, its comparison and the preset it was expanded
 //! from. The vocabularies the declaration names are listed with their words and no
-//! count. Drawing it is the adapter's.
+//! count, and the macros the project vouches for with their words, by space, as the
+//! declaration writes them. Drawing it is the adapter's.
 
-use super::artifact::{Comparison, Space};
+use super::artifact::{Comparison, Space, VouchedSpaces};
 use super::schema::{
     ArtifactCover, BookDescription, BookDir, BookName, BookScope, Cardinality, CoverSeverity,
     DeclaredLink, EntryName, FieldDecl, KeyPattern, PresetOrigin, Propagation, Schema, Vocabulary,
@@ -28,6 +29,10 @@ pub struct ShelfMap {
     /// [`VocabularyUse`](super::vocabulary_use::VocabularyUse)'s, which reads the
     /// documents; the map reads the declaration only).
     pub vocabularies: Vec<Vocabulary>,
+    /// The words of the macros the project vouches for, by space: the same words
+    /// every ask that reads a name is given ([`Schema::vouched`]), so that what reads
+    /// the declaration through the map asks with them as the use cases do.
+    pub vouched: VouchedSpaces,
 }
 
 /// One book of a [`ShelfMap`].
@@ -151,6 +156,7 @@ impl ShelfMap {
             books,
             links,
             vocabularies,
+            vouched: schema.vouched().clone(),
         }
     }
 }

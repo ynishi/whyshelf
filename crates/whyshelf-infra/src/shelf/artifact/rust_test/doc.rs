@@ -26,8 +26,8 @@ use whyshelf_core::domain::nonempty::NonBlank;
 use super::super::test_listing::said;
 use super::tree::{declared_name, is_word, item_keyword, self_type};
 use super::{
-    Call, DocIndex, Items, Kind, Makers, Scanned, Scope, Segment, bracket, is_test, is_test_path,
-    path_at, predicates, punct,
+    Call, DocIndex, Items, Kind, Makers, Scanned, Scope, Segment, Trusted, bracket, is_test,
+    is_test_path, path_at, predicates, punct,
 };
 
 /// What the `cfg`s over a doc test come to under the cfgs rustdoc sets for doc tests
@@ -164,15 +164,21 @@ pub(super) struct DocScan {
 /// macro or an `extern` block, under an attribute that is not inert, in an `impl` whose
 /// self type it cannot read) and docs it does not read are why the file may hold more.
 /// It reads the source text of the spans of the doc attributes, so it is called while
-/// the spans of the file are kept.
-pub(super) fn scan(top: &Items) -> DocScan {
-    let mut walk = DocWalk::default();
+/// the spans of the file are kept. The macros `trusted` are inert, and a call they
+/// vouch for writes no docs but those in its tokens.
+pub(super) fn scan(top: &Items, trusted: &Trusted) -> DocScan {
+    let mut walk = DocWalk {
+        found: Vec::new(),
+        unnamed: Makers::default(),
+        counts: BTreeMap::new(),
+        trusted,
+    };
     let inner: Vec<&Group> = top.inner.iter().map(|(_, attr)| attr).collect();
     let Some(cfg) = cfg_of(inner.iter().copied()) else {
         return walk.done();
     };
     let scope = Scope::of(top);
-    let maker = top.inner_attrs(&scope).makers().into_iter().next();
+    let maker = top.inner_attrs(&scope, trusted).makers().into_iter().next();
     let naming = maker.map(|maker| {
         let why = format!(
             "{} may change its docs, and macros are not expanded{}",
@@ -195,12 +201,13 @@ pub(super) fn scan(top: &Items) -> DocScan {
 }
 
 /// What a walk of the docs of one file gathers: the doc tests found, why it may hold
-/// more, and how many doc tests each path (its segments unraw) has had so far.
-#[derive(Default)]
-struct DocWalk {
+/// more, and how many doc tests each path (its segments unraw) has had so far; and the
+/// macros it reads them with.
+struct DocWalk<'t> {
     found: Vec<DocFound>,
     unnamed: Makers,
     counts: BTreeMap<Vec<String>, u32>,
+    trusted: &'t Trusted,
 }
 
 /// The path `path` and then `name`, as the source spells each.
@@ -215,7 +222,7 @@ fn place(path: &[String]) -> String {
     format!("the item `{}`", path.join("::"))
 }
 
-impl DocWalk {
+impl DocWalk<'_> {
     fn done(self) -> DocScan {
         DocScan {
             found: self.found,
@@ -301,7 +308,13 @@ impl DocWalk {
         };
         let maker = items
             .as_ref()
-            .and_then(|items| items.inner_attrs(scope).makers().into_iter().next())
+            .and_then(|items| {
+                items
+                    .inner_attrs(scope, self.trusted)
+                    .makers()
+                    .into_iter()
+                    .next()
+            })
             .map(|maker| {
                 let why = format!(
                     "{} may change its docs, and macros are not expanded{}",
@@ -356,15 +369,20 @@ impl DocWalk {
             // A test attribute left on a function that is no test here (under a
             // `cfg_attr`) writes no docs, and `attrs` leaves it out; any other
             // attribute not inert may.
-            let maker = item.attrs(scope).makers().into_iter().next().map(|maker| {
-                let why = format!(
-                    "{} may change its docs, and macros are not expanded{}",
-                    maker.attribute(),
-                    maker.note()
-                );
-                self.unnamed.add(why.clone());
-                why
-            });
+            let maker = item
+                .attrs(scope, self.trusted)
+                .makers()
+                .into_iter()
+                .next()
+                .map(|maker| {
+                    let why = format!(
+                        "{} may change its docs, and macros are not expanded{}",
+                        maker.attribute(),
+                        maker.note()
+                    );
+                    self.unnamed.add(why.clone());
+                    why
+                });
             let naming = naming.map(str::to_owned).or(maker);
             let naming = naming.as_deref();
             match &item.kind {
@@ -372,7 +390,7 @@ impl DocWalk {
                     let at = under(path, &name.to_string());
                     self.node(Some(&at), &item.attrs, &cfg, naming, &place(&at));
                     self.unnamed_in(
-                        &after_attrs(items, item),
+                        items.after_attrs(item),
                         &format!("the body of the function `{}`", at.join("::")),
                     );
                 }
@@ -389,7 +407,7 @@ impl DocWalk {
                     // The module's own scope, for its inner attributes and its items.
                     let own = Scope::of(&inside);
                     let maker = inside
-                        .inner_attrs(&own)
+                        .inner_attrs(&own, self.trusted)
                         .makers()
                         .into_iter()
                         .next()
@@ -417,13 +435,20 @@ impl DocWalk {
                     let at = under(path, &name.to_string());
                     self.node(Some(&at), &item.attrs, &cfg, naming, &place(&at));
                 }
-                // Any call may write docs, whatever its kind; every kind is named so
-                // that one added to `Call` is decided here too.
-                Kind::Macro(name) => match Call::of(name) {
-                    Call::Include | Call::Macro => self.unnamed.add(format!(
-                        "the macro call `{name}!` may write docs, and macros are not expanded"
-                    )),
-                },
+                // A call not vouched for may write docs, whatever its kind; one vouched
+                // for writes none but those in its tokens, which are read as data.
+                // Every kind is named so that one added to `Call` is decided here too.
+                Kind::Macro { path, name } => {
+                    match Call::of(path, items.after_attrs(item), scope, self.trusted) {
+                        Call::Include | Call::Macro(_) => self.unnamed.add(format!(
+                            "the macro call `{name}!` may write docs, and macros are not expanded"
+                        )),
+                        Call::Vouched => {
+                            let whole: Vec<TokenTree> = items.tokens_of(item).into_iter().collect();
+                            self.unnamed_in(&whole, &format!("the macro call `{name}!`"));
+                        }
+                    }
+                }
                 Kind::Other => self.other(items, item, path, &cfg, naming, scope),
             }
         }
@@ -443,7 +468,7 @@ impl DocWalk {
     ) {
         let t: Vec<TokenTree> = items.tokens_of(item).into_iter().collect();
         let (k, _) = item_keyword(&t, 2 * item.attrs.len());
-        let rest = after_attrs(items, item);
+        let rest = items.after_attrs(item);
         // A function with no body (in a trait).
         let mut f = k;
         while ["async", "const", "unsafe", "safe", "extern"]
@@ -498,7 +523,7 @@ impl DocWalk {
         {
             let at = under(path, &name.to_string());
             self.node(Some(&at), &item.attrs, cfg, naming, &place(&at));
-            self.unnamed_in(&rest, &format!("the body of the macro `{name}!`"));
+            self.unnamed_in(rest, &format!("the body of the macro `{name}!`"));
             return;
         }
         if is_word(&t, k, "extern") && is_word(&t, k + 1, "crate") {
@@ -534,7 +559,7 @@ impl DocWalk {
             } else {
                 self.node(Some(&at), &item.attrs, cfg, naming, &place(&at));
                 self.unnamed_in(
-                    &rest,
+                    rest,
                     &format!("a field, a variant or the value of `{}`", at.join("::")),
                 );
             }
@@ -550,7 +575,7 @@ impl DocWalk {
             false => format!("an item in `{}`", path.join("::")),
         };
         self.node(None, &item.attrs, cfg, Some(&why), &at);
-        self.unnamed_in(&rest, &at);
+        self.unnamed_in(rest, &at);
     }
 
     /// Notes each run of doc attributes inside `tokens` (at any depth) that holds a doc
@@ -596,15 +621,6 @@ impl DocWalk {
             Ok(_) => {}
         }
     }
-}
-
-/// The tokens of `item` after its outer attributes (two tokens each).
-fn after_attrs(items: &Items, item: &Scanned) -> Vec<TokenTree> {
-    items
-        .tokens_of(item)
-        .into_iter()
-        .skip(2 * item.attrs.len())
-        .collect()
 }
 
 /// The name `name` (unraw, as the scan reads it) as the source spells it (`r#type`):

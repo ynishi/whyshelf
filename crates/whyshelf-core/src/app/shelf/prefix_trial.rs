@@ -21,7 +21,9 @@
 //! [`Ledger::accept`]: crate::domain::shelf::ledger::Ledger::accept
 
 use crate::domain::nonempty::NonEmptyVec;
-use crate::domain::shelf::artifact::{ArtifactAsks, ArtifactReadings, PrefixMove, Space};
+use crate::domain::shelf::artifact::{
+    ArtifactAsks, ArtifactReadings, PrefixMove, Space, VouchedSpaces,
+};
 use crate::domain::shelf::ledger::{
     MovedOf, PinnedNames, PrefixRefusal, frame_prefix_moves, plan_prefix_moves,
 };
@@ -53,11 +55,14 @@ impl<P: ShelfRead> ShelfApp<P> {
     /// refusal is in its result, and a port that fails is the error of the use case.
     ///
     /// Nothing is asked of the adapters for the names when every move is refused
-    /// before that. Beside the results, what the reading of the names told.
+    /// before that; the names are read with the words the project vouches for
+    /// (`vouched`, the schema's). Beside the results, what the reading of the names
+    /// told.
     pub(super) async fn frame_prefixes(
         &self,
         pinned: &PinnedNames,
         moves: &[PrefixMove],
+        vouched: &VouchedSpaces,
     ) -> Result<Noticed<Vec<FramedPrefix>>, ShelfError> {
         let prefix_asks = pinned.prefix_asks();
         let mut asks = ArtifactAsks::new();
@@ -83,7 +88,7 @@ impl<P: ShelfRead> ShelfApp<P> {
         } = if planned.iter().any(|(_, plan)| plan.is_ok()) {
             self.ports
                 .artifacts()
-                .resolve(Side::After, &asks)
+                .resolve(Side::After, &asks, vouched)
                 .await
                 .map_err(port(ShelfPort::Artifacts))?
         } else {

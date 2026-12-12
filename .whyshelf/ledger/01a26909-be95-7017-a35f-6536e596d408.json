@@ -1,0 +1,114 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "8a6534a8195f715a1cf978229aa866b7a88737a6",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:db46c49d8b636916dc103fa612c3bd456b654ea88a6bde42337f4465f80ea1a3",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "6107a2186cb4af304a59fcfa719a35660ad8037d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:bc5a83db510742f95ac8b343af12b29c8a1ad390bf4a176ed9cb2aa5fdf03911",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test/tree.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797058430123,
+  "expires": null,
+  "frame": [
+    {
+      "address": "c0b2a29dd8ef16e04bfad63323d89976633b2e38",
+      "hash": "sha256:4951127d048d4da667a9b9cd0ba582d9113aaf1be06da3ace28867a5dd284a73",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "64"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1cad2-37e9-76e8-8c16-174a6c7ee1f5"
+    },
+    {
+      "address": "9b3ab4e6aa58a04339d86cc86a20bde487371f19",
+      "hash": "sha256:4bf26285895fc6c89eb15b6a9f171eeb3d94e6c28d00b714f0c93d0b5766eb39",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "90"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f9c4-5e21-7a3b-9d47-6c1e2b8f0a55"
+    },
+    {
+      "address": "6152727be1dc87a265eb0134a4cf19abe3813170",
+      "hash": "sha256:990495fc8479e1fbb1b479587a0b9313fc22c332c64a79069d562a56c900e751",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "125"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a23d1b-9e24-7293-b594-aa09c580925f"
+    },
+    {
+      "address": "46f801e5a3c08f31ee8b83d3a6848db14672c75a",
+      "hash": "sha256:97847de7a2ede5aebdd3fcd560385c2dc055f2016573727386e1d0b60a53b15e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "124"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24df6-c661-7c24-9e51-4a7f2d0b3c12"
+    }
+  ],
+  "id": "01a26909-be95-7017-a35f-6536e596d408",
+  "kind": "decision",
+  "reason": "Blind review of #376 (an agent other than the author, from the books and the branch, not given the design): no input makes a listing and a reading of one name disagree, the layers hold, DEC-161 states what the code does sentence by sentence after its findings were fixed (a call vouched for whose tokens hold an include! stays a maker, a word that could never match is refused), the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "f293b8ed2412960decdc4a60be8a6587b6be7fb8",
+  "seen": "sha256:dc46fc79a38072f5caa4f4a42b07cae464415f46ee80cbf6d396049e085a2f11",
+  "seen_address": "5db1e0b61629fa6770e87b581638fdc80203f296",
+  "subject": "01a1f9c4-5e22-7c18-a6d3-2f9b4e7c1d08",
+  "v": 1,
+  "verb": "approve"
+}

@@ -31,7 +31,7 @@
 //! | [`DocReplace`] | a document's file that is there, replaced whole by its text in the form, after a comparison with what was read (an edit saved just after it is overwritten); and, to undo that, the bytes it had put back as they were |
 //! | [`DocRemove`] | a document's file that is there, removed after a comparison with what was read |
 //! | [`ActorSource`] | who is acting |
-//! | [`ArtifactSource`] | the spaces it offers and the spaces kept for later, and the presets of links to artifacts each adapter offers for its own; for each name a document links to in one: there (hashes, an address?), absent, cannot tell (why), or not a name (why); for a move of a prefix, which names are under it and what each is under the new one, by the space's own grammar of names; whether a space reads a selection, and the names a selection takes there now (all, some, or that the space cannot list); the bytes of an artifact now; and where each artifact asked lives in the files of the project (a [`Placement`]) |
+//! | [`ArtifactSource`] | the spaces it offers and the spaces kept for later, and the presets of links to artifacts each adapter offers for its own; for each name a document links to in one: there (hashes, an address?), absent, cannot tell (why), or not a name (why); for a move of a prefix, which names are under it and what each is under the new one, by the space's own grammar of names; whether a space reads a selection, and the names a selection takes there now (all, some, or that the space cannot list); whether a space reads the words of the macros the project vouches for in it; the bytes of an artifact now; and where each artifact asked lives in the files of the project (a [`Placement`]) |
 //! | [`ContentStore`] | content read back by its [`ContentAddress`], by the adapter of the document or the space it is of, or "not readable" |
 //! | [`RevisionSource`] | the point of the project's history now, if there is one |
 //! | [`MoveSource`] | for the names of a space with nothing behind them now, the names each may have moved to, each with how it was found, or that the space cannot suggest |
@@ -84,7 +84,8 @@ use crate::domain::nonempty::NonEmptyVec;
 use crate::domain::shelf::artifact::{
     ArtifactAsks, ArtifactKey, ArtifactReadings, ContentAddress, EarlierAsks, EarlierReadings,
     InterpretationVersion, KeptInterpretations, KnownSpaces, NameListing, PrefixAnswers,
-    PrefixAsks, PrefixMove, Revision, Selection, SelectionCheck, Space,
+    PrefixAsks, PrefixMove, Revision, Selection, SelectionCheck, Space, VouchCheck, Vouched,
+    VouchedSpaces,
 };
 #[cfg(doc)]
 use crate::domain::shelf::build::Shelf;
@@ -804,7 +805,8 @@ pub trait ArtifactSource: Send + Sync {
     /// is for what stops the whole reading (a store that cannot be asked at all, one
     /// call of it past its bound of time), and then no name is answered. What a
     /// space's names are is each adapter's own rule, on its page. Every name is read
-    /// at `side`.
+    /// at `side`, with the words the project vouches for in its space (`vouched`,
+    /// [`Schema::vouched`](crate::domain::shelf::schema::Schema::vouched)).
     ///
     /// Beside the readings, what the reading tells of the store of content by address
     /// ([`Noticed`]): the notices of the spaces, merged in the order of the spaces by
@@ -813,6 +815,7 @@ pub trait ArtifactSource: Send + Sync {
         &self,
         side: Side,
         asks: &ArtifactAsks,
+        vouched: &VouchedSpaces,
     ) -> impl Future<Output = Result<Noticed<ArtifactReadings>, Self::Error>> + Send;
 
     /// What each space's adapter says of a move of a prefix (`of`): for each space in
@@ -836,12 +839,14 @@ pub trait ArtifactSource: Send + Sync {
     /// [`Renamed`]: crate::domain::shelf::artifact::Renamed
     fn renamed(&self, asks: &PrefixAsks, of: &PrefixMove) -> Result<PrefixAnswers, Self::Error>;
 
-    /// The bytes of the artifact as they are at `side`, or none when nothing is there
-    /// or they cannot be read: what `diff` sets beside the content that was approved.
+    /// The bytes of the artifact as they are at `side`, read with the words the project
+    /// vouches for in its space, or none when nothing is there or they cannot be read:
+    /// what `diff` sets beside the content that was approved.
     fn current(
         &self,
         side: Side,
         artifact: &ArtifactKey,
+        vouched: &VouchedSpaces,
     ) -> impl Future<Output = Result<Option<Vec<u8>>, Self::Error>> + Send;
 
     /// Whether the adapter of `space` reads `selection` ([`SelectionCheck`]): yes, no
@@ -853,18 +858,30 @@ pub trait ArtifactSource: Send + Sync {
     /// grammar of the space does.
     fn select(&self, space: &Space, selection: &Selection) -> Result<SelectionCheck, Self::Error>;
 
+    /// Whether the adapter of `space` reads the words the project vouches for in it
+    /// ([`VouchCheck`]): yes, no (a word is none of the space's grammar, with which and
+    /// why), or the space reads no word (also a space no adapter names; none written
+    /// is yes). It does no I/O, so it is a plain function like
+    /// [`presets`](Self::presets).
+    ///
+    /// The domain keeps the words of a [`Vouched`] and never reads them: only the
+    /// grammar of the space does.
+    fn vouch(&self, space: &Space, vouched: &Vouched) -> Result<VouchCheck, Self::Error>;
+
     /// The names of `space` that `selection` takes and that are there now
     /// ([`NameListing`]): all of them, some of them (the listing was cut at a bound,
     /// with why: never counted as all of them), or that none can be listed (the space
     /// lists nothing, no adapter names it, or nothing here to list from, with why).
     /// Every name of a listing is one [`resolve`](Self::resolve) answers as there at the
-    /// same `side`. An error is for what stops the whole ask. A store that lists the
-    /// files and is there and cannot be read is told beside the listing ([`Noticed`]).
+    /// same `side`, asked with the same words `vouched`. An error is for what stops the
+    /// whole ask. A store that lists the files and is there and cannot be read is told
+    /// beside the listing ([`Noticed`]).
     fn list(
         &self,
         side: Side,
         space: &Space,
         selection: &Selection,
+        vouched: &VouchedSpaces,
     ) -> impl Future<Output = Result<Noticed<NameListing>, Self::Error>> + Send;
 
     /// For each artifact asked, where it lives in the files of the project at `side`,
@@ -929,12 +946,14 @@ pub trait EarlierSource: Send + Sync {
     /// The versions each space keeps, as its adapter says, with no I/O.
     fn kept(&self) -> KeptInterpretations;
 
-    /// The readings under the earlier versions asked; a (space, version) not kept is
-    /// `NotKept` with no adapter asked.
+    /// The readings under the earlier versions asked, each with the words the project
+    /// vouches for in its space; a (space, version) not kept is `NotKept` with no
+    /// adapter asked.
     fn resolve_earlier(
         &self,
         side: Side,
         asks: &EarlierAsks,
+        vouched: &VouchedSpaces,
     ) -> impl Future<Output = Result<Noticed<EarlierReadings>, Self::Error>> + Send;
 }
 

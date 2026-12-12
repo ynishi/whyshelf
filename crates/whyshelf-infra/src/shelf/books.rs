@@ -74,6 +74,10 @@
 //! [decide]                         # who may decide about the records of no book
 //! default = ["maintainers"]
 //! approvals = 2                    # optional: at least the most a book asks for
+//!
+//! [space.rust-test]                # optional: what the project says to a space's adapter
+//! vouch = ["call tags"]            # the macros it vouches for, words of the space's
+//!                                  # grammar; refused where the space reads none
 //! ```
 //!
 //! and, in a `[[book]]`, who may decide about its documents:
@@ -152,6 +156,7 @@ mod read;
 mod shape_tests;
 mod write;
 
+use std::collections::BTreeMap;
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -162,7 +167,7 @@ use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::Deserialize;
 use std::borrow::Cow;
 use whyshelf_core::domain::location::RelPath;
-use whyshelf_core::domain::shelf::artifact::ComparisonKind;
+use whyshelf_core::domain::shelf::artifact::{ComparisonKind, Vouched};
 use whyshelf_core::domain::shelf::schema::{
     ARTIFACT_TARGET, ArtifactPropagation, BookRuleDecl, BookSchemaDecl, Cardinality, CoverDecl,
     CoverSeverity, DecideDecl, DecideKind, DefaultsDecl, FieldEntryDecl, FieldPresence,
@@ -287,12 +292,17 @@ pub fn parse(text: &str) -> Result<ShelfDecl, toml::de::Error> {
             shelf: file.decide.map(RuleDto::into_decl),
             books: rules,
         },
+        spaces: file
+            .space
+            .into_iter()
+            .map(|(space, says)| (space, Vouched::new(says.vouch)))
+            .collect(),
     })
 }
 
 /// The shape of `.whyshelf/books.toml`: the books of a project, the vocabularies a
-/// field of tags names, the presets it defines, its defaults, the groups of actors and
-/// who may decide.
+/// field of tags names, the presets it defines, its defaults, the groups of actors,
+/// who may decide, and what it says to the adapters of spaces.
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(rename = "Declaration")]
@@ -314,6 +324,24 @@ struct FileDto {
     group: Vec<GroupDto>,
     /// The `[decide]` rule of the records of no book.
     decide: Option<RuleDto>,
+    /// A `[space.<space>]`: what the project says to the adapter of a space, by the
+    /// name of the space.
+    #[serde(default)]
+    space: BTreeMap<String, SpaceDto>,
+}
+
+/// What the project says to the adapter of one space. Any other key is refused.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(rename = "SpaceSays")]
+struct SpaceDto {
+    /// The macros the project vouches for in the space, each a word of the grammar of
+    /// the space (for `rust-test`: `call <path>`, `attribute <path>`, `derive <path>`
+    /// or `derive <path>(<helper>, …)`); the adapter reads them, and the declaration is
+    /// refused when one is none of them or the space reads none. An empty list is as
+    /// none written.
+    #[serde(default)]
+    vouch: Vec<String>,
 }
 
 /// The schema of the declaration `.whyshelf/books.toml`, as JSON, in the draft of
@@ -1096,6 +1124,7 @@ means = "informs"
             &builtins,
             &KnownSpaces::from(spaces()),
             &Default::default(),
+            &Default::default(),
         )
     }
 
@@ -1137,6 +1166,32 @@ means = "informs"
         assert!(parse("[[book]]\nname='a'\ndir='a'\nkey=[]\n").is_err());
         // A table with a key it does not know.
         assert!(parse("[[book]]\nname='a'\ndir='a'\nkey={prefix='F',colour='red'}\n").is_err());
+    }
+
+    #[test]
+    fn the_words_vouched_for_in_a_space_are_kept_as_written_for_its_adapter() {
+        let decls = parse(
+            "[space.rust-test]\nvouch = ['call tags', 'derive my::Make(make)']\n\n[space.file]\n",
+        )
+        .unwrap();
+        assert_eq!(
+            decls.spaces,
+            BTreeMap::from([
+                (
+                    "rust-test".to_owned(),
+                    Vouched::new(vec![
+                        "call tags".to_owned(),
+                        "derive my::Make(make)".to_owned()
+                    ])
+                ),
+                ("file".to_owned(), Vouched::none()),
+            ])
+        );
+        // None written: no space.
+        assert!(parse("").unwrap().spaces.is_empty());
+        // A key a space's table does not know, and words that are no list of texts.
+        assert!(parse("[space.rust-test]\nmacros = ['call tags']\n").is_err());
+        assert!(parse("[space.rust-test]\nvouch = 'call tags'\n").is_err());
     }
 
     #[test]
@@ -1651,6 +1706,7 @@ means = "informs"
             decls,
             &builtins,
             &KnownSpaces::from(offered),
+            &Default::default(),
             &Default::default(),
         )
         .unwrap();

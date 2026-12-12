@@ -23,8 +23,14 @@ fn the_map_holds_the_vocabularies_in_the_order_declared() {
         ],
         ..ShelfDecl::of_books(tagged_decls())
     };
-    let schema =
-        Schema::declared(decl, &BuiltinPresets::new(), &spaces(), &Default::default()).unwrap();
+    let schema = Schema::declared(
+        decl,
+        &BuiltinPresets::new(),
+        &spaces(),
+        &Default::default(),
+        &Default::default(),
+    )
+    .unwrap();
     let map = ShelfMap::of(&schema);
     let listed: Vec<(&str, Vec<&str>)> = map
         .vocabularies

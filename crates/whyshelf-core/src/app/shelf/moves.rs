@@ -64,7 +64,7 @@ impl<P: ShelfRead> ShelfApp<P> {
         } else {
             self.ports
                 .artifacts()
-                .resolve(Side::After, &asks)
+                .resolve(Side::After, &asks, loaded.shelf.schema().vouched())
                 .await
                 .map_err(port(ShelfPort::Artifacts))?
         };
@@ -83,7 +83,9 @@ impl<P: ShelfRead> ShelfApp<P> {
         }
         let mut suggestions = gone.suggest(answers);
         let trials = suggestions.prefix_trials();
-        let tried = self.frame_prefixes(&pinned, &trials).await?;
+        let tried = self
+            .frame_prefixes(&pinned, &trials, loaded.shelf.schema().vouched())
+            .await?;
         notice = notice.merge(tried.notice);
         for tried in tried.answer {
             suggestions.offer(tried.of, tried.framed, tried.not_asked);

@@ -31,7 +31,7 @@ use std::fmt;
 
 use crate::domain::nonempty::NonEmptyVec;
 
-use super::super::artifact::{Comparison, KnownSpaces, Space, SpaceStanding};
+use super::super::artifact::{Comparison, KnownSpaces, Space, SpaceStanding, Vouched};
 use super::{
     ArtifactPropagation, BookSchemaDecl, Cardinality, CompareDecl, CoverDecl, DecideDecl,
     LinkEntryDecl, LinkTargetDecl, NamePlace, NameProblem, PresetName, Propagation, SchemaProblem,
@@ -169,7 +169,8 @@ impl From<LinkEntryDecl> for WrittenLinkDecl {
 pub type WrittenBookDecl = BookSchemaDecl<WrittenLinkDecl>;
 
 /// The declaration of a project as an adapter read it: the books, the vocabularies,
-/// the presets, the defaults and who may decide, nothing checked.
+/// the presets, the defaults, who may decide and the words of each space, nothing
+/// checked.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ShelfDecl {
     /// The books.
@@ -184,6 +185,10 @@ pub struct ShelfDecl {
     pub defaults: DefaultsDecl,
     /// Who may decide about the documents of the books.
     pub decide: DecideDecl,
+    /// The words of the macros the project vouches for, by the name of the space as
+    /// written: [`Schema::declared`](super::Schema::declared) says whether the space is
+    /// one an adapter offers and whether its adapter reads them.
+    pub spaces: BTreeMap<String, Vouched>,
 }
 
 impl ShelfDecl {
@@ -206,7 +211,17 @@ impl ShelfDecl {
             presets: Vec::new(),
             defaults: DefaultsDecl::default(),
             decide: DecideDecl::default(),
+            spaces: BTreeMap::new(),
         }
+    }
+
+    /// The words of the macros the project vouches for, by the name of the space as
+    /// written, leaving out a space written with an empty list: an empty list is as none
+    /// written, decided here alone. The check of the words and the schema read them so.
+    pub fn vouched_said(&self) -> impl Iterator<Item = (&String, &Vouched)> {
+        self.spaces
+            .iter()
+            .filter(|(_, vouched)| !vouched.is_empty())
     }
 }
 

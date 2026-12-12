@@ -106,7 +106,13 @@ impl<P: ShelfRead> ShelfApp<P> {
         let listings = match asks {
             EndAsks::NotAsked => Noticed::quiet(Listings::NotAsked),
             EndAsks::CoverSelections => {
-                listings_of(self.ports.artifacts(), side, schema.cover_selections()).await?
+                listings_of(
+                    self.ports.artifacts(),
+                    side,
+                    schema.cover_selections(),
+                    schema.vouched(),
+                )
+                .await?
             }
         };
         let assessment = loaded.assess(&listings.answer);

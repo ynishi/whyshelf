@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797058430123,
+  "expires": null,
+  "frame": [],
+  "id": "01a2690b-0de3-7280-8a03-86165ff544c1",
+  "kind": "decision",
+  "reason": "Blind review of #376 (an agent other than the author, from the books and the branch, not given the design): no input makes a listing and a reading of one name disagree, the layers hold, DEC-161 states what the code does sentence by sentence after its findings were fixed (a call vouched for whose tokens hold an include! stays a maker, a word that could never match is refused), the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "f293b8ed2412960decdc4a60be8a6587b6be7fb8",
+  "seen": "sha256:d64e169a96d46dae84275dde83be4a9adf27d81386a32d1ecb559ab480d604ca",
+  "seen_address": "14259f8a42806c2d860db3c6b2892ddc28741718",
+  "subject": "01a26779-953b-7103-a1c7-dd074ef3d36a",
+  "v": 1,
+  "verb": "approve"
+}

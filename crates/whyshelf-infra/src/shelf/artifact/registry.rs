@@ -191,7 +191,7 @@ mod tests {
     use whyshelf_core::app::shelf::{ArtifactSource, Side, Spaces};
     use whyshelf_core::domain::nonempty::NonBlank;
     use whyshelf_core::domain::shelf::artifact::{
-        ArtifactAsks, ArtifactKey, ArtifactName, Comparison, Space,
+        ArtifactAsks, ArtifactKey, ArtifactName, Comparison, Space, VouchedSpaces,
     };
     use whyshelf_core::domain::shelf::ledger::PATH_ONLY_SPACE;
 
@@ -275,7 +275,12 @@ mod tests {
         let mut asks = ArtifactAsks::new();
         asks.ask(space("file"), name("a.rs"), Comparison::Bytes);
         asks.ask(space("rust-test"), name("a.rs"), Comparison::Bytes);
-        let found = source.resolve(Side::After, &asks).await.unwrap().answer;
+        let none = VouchedSpaces::none();
+        let found = source
+            .resolve(Side::After, &asks, &none)
+            .await
+            .unwrap()
+            .answer;
         assert!(
             found
                 .get(&space("file"), &name("a.rs"))
@@ -290,7 +295,11 @@ mod tests {
         );
         let key = ArtifactKey::new(space("file"), name("a.rs"));
         assert_eq!(
-            source.current(Side::After, &key).await.unwrap().as_deref(),
+            source
+                .current(Side::After, &key, &none)
+                .await
+                .unwrap()
+                .as_deref(),
             Some(&b"one\n"[..])
         );
     }

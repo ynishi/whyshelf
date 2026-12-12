@@ -1,5 +1,8 @@
 //! The answer of `map` ([`MapOut`]): what the declaration says, its books with their
-//! keys and fields and its links with what they point at, and the drawing of them.
+//! keys and fields and its links with what they point at, the macros it vouches for,
+//! and the drawing of them.
+
+use std::collections::BTreeMap;
 
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -27,6 +30,10 @@ pub struct MapOut {
     /// count of their use (`vocabulary` answers that); empty when the declaration
     /// cannot be used.
     pub vocabularies: Vec<MapVocabularyOut>,
+    /// The macros the project vouches for, by space (`[space.<space>] vouch`), each
+    /// space's words as written, in their order; a space with none is not named. Empty
+    /// when the declaration cannot be used.
+    pub vouch: BTreeMap<String, Vec<String>>,
     /// The books and links drawn as text, one block per book; null when the
     /// declaration cannot be used.
     pub diagram: Option<String>,
@@ -187,6 +194,7 @@ pub fn map(report: &MapReport) -> MapOut {
                 books: Vec::new(),
                 links: Vec::new(),
                 vocabularies: Vec::new(),
+                vouch: BTreeMap::new(),
                 diagram: None,
             };
         }
@@ -292,6 +300,11 @@ pub fn map(report: &MapReport) -> MapOut {
                 name: vocabulary.name().to_string(),
                 words: vocabulary.words().iter().map(ToString::to_string).collect(),
             })
+            .collect(),
+        vouch: map
+            .vouched
+            .iter()
+            .map(|(space, vouched)| (space.to_string(), vouched.words().to_vec()))
             .collect(),
         diagram: Some(super::diagram::draw(map)),
     }

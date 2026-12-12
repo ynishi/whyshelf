@@ -110,6 +110,7 @@ fn shelf(
             artifact: default.map(str::to_owned),
         },
         decide: Default::default(),
+        spaces: BTreeMap::new(),
     }
 }
 
@@ -497,6 +498,7 @@ fn a_declaration_with_a_default_is_the_schema_of_one_that_writes_the_space() {
         &builtins(),
         &spaces,
         &Default::default(),
+        &Default::default(),
     )
     .unwrap();
     let mut full = artifact("tests", None);
@@ -506,6 +508,7 @@ fn a_declaration_with_a_default_is_the_schema_of_one_that_writes_the_space() {
         shelf(vec![full], Vec::new(), None),
         &builtins(),
         &spaces,
+        &Default::default(),
         &Default::default(),
     )
     .unwrap();
@@ -765,9 +768,15 @@ fn the_problems_of_expansion_and_of_the_books_are_told_at_once() {
         fields: Vec::new(),
         links: Vec::new(),
     });
-    let found = Schema::declared(decl, &builtins(), &spaces(), &Default::default())
-        .unwrap_err()
-        .into_vec();
+    let found = Schema::declared(
+        decl,
+        &builtins(),
+        &spaces(),
+        &Default::default(),
+        &Default::default(),
+    )
+    .unwrap_err()
+    .into_vec();
     assert!(
         matches!(
             &found[..],

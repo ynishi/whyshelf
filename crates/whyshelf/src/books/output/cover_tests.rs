@@ -784,6 +784,7 @@ fn artifact_assessed(strength: &str, parts: bool, listing: NameListing) -> Cover
         &Default::default(),
         &spaces,
         &checks,
+        &Default::default(),
     )
     .unwrap();
     let readings = vec![DocReading::Parsed {

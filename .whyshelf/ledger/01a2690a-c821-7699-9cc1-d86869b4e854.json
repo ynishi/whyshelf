@@ -1,0 +1,93 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:88fd79be7c36a79f97fb7053ba6d0dfdf24360f39ffddd73cfa8150396514973",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::a_javascript_ending_is_looked_for_under_its_typescript_endings_after_the_path_as_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f30250a4378bc0ab454b457a28a7b108aacffd4e197568c8649534f2865a9558",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::none_there_is_the_path_as_written_missing_though_substitutes_were_looked_at",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:00459fe8e4683042ecfc7f40a3c6e65da3f76fa229da05fb9ef9dc61d75c87bf",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::the_file_as_written_and_every_substitute_there_are_found_together",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6e92118b5acca623ac8592dffdae1ae7b33b171f7994814e717ffaf5376da77c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::the_typescript_endings_for_each_ending_of_extensions",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "341a81f82242b73c9ccdf19a5577c280dd1cde09",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:cb568bf8d060bc9dcf9bdbdabad851b3aa35b4ec5c3849d864fc27905575b155",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797058430123,
+  "expires": null,
+  "frame": [
+    {
+      "address": "336497dd2c51cabcf7e00ee84ddf0a1dc0787b25",
+      "hash": "sha256:ff750d048bac4da98a510afca15d3b10881f8b877747c496ac98e66cace3f090",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "141"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c99-aa5c-7775-bf9d-35aa3db51b11"
+    }
+  ],
+  "id": "01a2690a-c821-7699-9cc1-d86869b4e854",
+  "kind": "decision",
+  "reason": "Blind review of #376 (an agent other than the author, from the books and the branch, not given the design): no input makes a listing and a reading of one name disagree, the layers hold, DEC-161 states what the code does sentence by sentence after its findings were fixed (a call vouched for whose tokens hold an include! stays a maker, a word that could never match is refused), the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "f293b8ed2412960decdc4a60be8a6587b6be7fb8",
+  "seen": "sha256:4741e5fec7861ce1e6bc83a22ae7238e9d7102fd45afb8b3f14fb1b4e00f5b76",
+  "seen_address": "72109d03112df26c1f2380a4605f2bf915214dde",
+  "subject": "01a24ec0-9811-7c3e-9a5d-2f81b6c47e09",
+  "v": 1,
+  "verb": "approve"
+}

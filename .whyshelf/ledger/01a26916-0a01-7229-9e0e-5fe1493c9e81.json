@@ -1,0 +1,49 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "034de3bef95c9c937ebfc66527f0c1e5536382a2",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:bd308713aa415099c2adf59312ea5173757a8c4e415171017aef7e769123fd98",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797059353042,
+  "expires": null,
+  "frame": [
+    {
+      "address": "fc5933ada5622c7c9e7592138bbc6d75f1515be2",
+      "hash": "sha256:f8c8d4c5e7d05c4f9d73d16c95264f50daf0cd42fd56809b08698c176ae77746",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "160"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26779-b9b6-765b-8030-75b4a8a3e2cf"
+    }
+  ],
+  "id": "01a26916-0a01-7229-9e0e-5fe1493c9e81",
+  "kind": "decision",
+  "reason": "After the approvals of #376 one file changed, with no change of behaviour: the two tests of a call (is it include!, is it macro_rules!) were each gathered into one function that the reading of a call and the refusal of a word both ask, as a check against the architecture rules asked; just rust-check passes after it",
+  "revision": "f293b8ed2412960decdc4a60be8a6587b6be7fb8",
+  "seen": "sha256:dcb508fe00bfe52ba0853b3a827cbfa2380dc977ef3cd272dd07b581ee49ff01",
+  "seen_address": "289462356d336749f83103443211448d13e7b029",
+  "subject": "01a26779-de9a-7294-8285-7327681ee24f",
+  "v": 1,
+  "verb": "approve"
+}

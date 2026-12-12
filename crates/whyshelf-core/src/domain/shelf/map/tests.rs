@@ -1,5 +1,7 @@
 //! Tests of the map of a declaration.
 
+use std::collections::BTreeMap;
+
 use super::*;
 use crate::domain::shelf::artifact::LinePrefix;
 use crate::domain::shelf::fixtures_tests::spaces;
@@ -253,9 +255,17 @@ fn a_link_to_artifacts_is_mapped_with_its_values_and_the_preset_it_came_from() {
             artifact: Some("file".to_owned()),
         },
         decide: Default::default(),
+        spaces: BTreeMap::new(),
     };
-    let map =
-        ShelfMap::of(&Schema::declared(decl, &builtins, &spaces(), &Default::default()).unwrap());
+    let declared = Schema::declared(
+        decl,
+        &builtins,
+        &spaces(),
+        &Default::default(),
+        &Default::default(),
+    )
+    .unwrap();
+    let map = ShelfMap::of(&declared);
     let presets: Vec<Option<PresetOrigin>> = map
         .links
         .iter()

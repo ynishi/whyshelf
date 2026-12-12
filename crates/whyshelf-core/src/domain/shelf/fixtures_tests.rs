@@ -495,7 +495,14 @@ fn ruled_schema(decide: DecideDecl) -> Schema {
 fn ruled_schema_of(books: Vec<BookSchemaDecl>, decide: DecideDecl) -> Schema {
     let mut decl = ShelfDecl::of_books(books);
     decl.decide = decide;
-    Schema::declared(decl, &BuiltinPresets::new(), &spaces(), &Default::default()).unwrap()
+    Schema::declared(
+        decl,
+        &BuiltinPresets::new(),
+        &spaces(),
+        &Default::default(),
+        &Default::default(),
+    )
+    .unwrap()
 }
 
 /// A shelf of the three books and `readings`, under who may decide as `decide` says.
