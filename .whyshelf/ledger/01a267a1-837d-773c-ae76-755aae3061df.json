@@ -1,0 +1,225 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:dee4488217a9aa6bb76ffae7039ba79ec4aa2079d92300e46a2db29a5ddfca81",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item/promise.rs::tests::a_blank_line_added_to_the_docs_counts_for_bytes_and_not_for_lines",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e0bc26d23b65c4c3ceaa1d95a267ea2645c5bf2d20132c51425ce4ab03161a06",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item/promise.rs::tests::a_change_of_the_docs_the_declaration_or_no_docs_at_all_is_a_change_of_the_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:217570704e0169d2d2b837cb2471daef1706e990aa8f2ed56584b9cf3aaed308",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item/promise.rs::tests::a_docblock_in_single_quotes_is_read",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2698e01c6cfd07fddda010a9314db13f52962611e404a147d099bc7873a617ae",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item/promise.rs::tests::a_field_promises_its_code_and_the_docblock_after_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:73cd97fa5cdd700b6c7a4ffd602f36c30b49c6fecf878d9ecefaca1a09daa5c3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item/promise.rs::tests::a_kind_with_a_declaration_and_a_page_without_one_cannot_be_read",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bdd0b3d4434f26e5625bc3c4329f2fb51ef7f0f6210f113886782af0c96c8f46",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item/promise.rs::tests::a_layout_that_is_not_read_says_so",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f2c0f3b9f964358d3be96a8220f88058fa07674114db0d68d506fc9cf7d028c8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item/promise.rs::tests::a_line_of_the_docs_never_reads_as_a_line_of_the_declaration",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3554d0a735cab86a00a5ce2e0edc2337ebf34e43c61a92d72dca330d09ae5dc3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item/promise.rs::tests::a_member_promises_its_code_header_and_the_docblock_after_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2e694052ccb3ae1c622c22d289705b99a2a90d92efa9434e28e6d93f366ac5db",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item/promise.rs::tests::a_module_a_crate_a_primitive_and_a_keyword_promise_their_docs_only",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b08c448c0ece53e29f9ad40c1e83afac9f9c05fa7bbc24008e6ac56b386ba889",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item/promise.rs::tests::a_public_field_added_to_the_declaration_of_a_type_is_a_change_of_its_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:67186ecce0d6b357f846238146c2364238391404f8380457e511d337006d4bde",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item/promise.rs::tests::a_variant_promises_its_fields_too",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6ff444f1dcfc3b695134df4d7e245927bfb19f7c7a5aa53a6add13cdf1817e8b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item/promise.rs::tests::an_impl_added_after_the_last_method_changes_nothing_of_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0ece74cce3df610f071b07d0f4ab5a44a81ac4c9355f390bef4e7dea90e13f49",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item/promise.rs::tests::an_item_promises_its_declaration_and_its_docs",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:754fcafb8511073a6b6ee72e6d6033de2058132580a5d041f217bebb22e3ad30",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item/promise.rs::tests::an_item_without_docs_promises_its_declaration_and_no_docs",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a33e4bfa0d00fee4137730811ad8462c5645bc3b694ea40e01d7fbd9229bc2e6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item/promise.rs::tests::entities_are_put_back_and_the_tags_of_rustdoc_leave_no_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ffc9d769a8b82c06f3dbff0f3ea00831541a688cbc399a5ab2a6fbb6e6376390",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item/promise.rs::tests::what_is_not_the_item_is_not_in_its_promise",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "361f08bb78a5b47021f36385c05474f17b6eae1c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:12cdfe35cbb64183b00cf58a3e9cdfc3e82295a320cf7eb9b060d1a38510c041",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797034937690,
+  "expires": null,
+  "frame": [
+    {
+      "address": "0c00ea817f78a89f8441f6784e7e0dacc2119cdb",
+      "hash": "sha256:46aecce18a6e3ab49d87f8e393bacc4ca31cdcb8c70e87c2e83e24e2b8f8ef37",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "83"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f2a3-70f9-7184-8e59-6b255b74caf0"
+    }
+  ],
+  "id": "01a267a1-837d-773c-ae76-755aae3061df",
+  "kind": "decision",
+  "reason": "Blind review of #373 (an agent other than the author, from the issue and the branch, not given the design): the code does what the issue asks, DEC-160 states what the code does sentence by sentence after its findings were fixed, the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "81ca94099f76661e59fd182ececbaeb6e5dbf9e6",
+  "seen": "sha256:0c5527d1b1b0962d1fabeb61dbfb4e9e10a80f61bd35321bc1d7716c5d21839c",
+  "seen_address": "b6559c2bf51f3255a40dcd93ef980253e80ed60b",
+  "subject": "01a1f2a3-70f9-7184-8e59-6b2611579257",
+  "v": 1,
+  "verb": "approve"
+}

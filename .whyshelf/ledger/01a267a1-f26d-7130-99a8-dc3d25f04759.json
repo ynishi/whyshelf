@@ -1,0 +1,107 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:da6e17424c946f13e5b7451b8d2fe4bec4cfaba27ab69240cd4c9ffa9089ac92",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::an_error_of_reading_the_matches_is_formatted_by_the_command",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f2a77c015d41bcd9edee56505524fff6f30187267c2906d4cff37809199d941b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::help_and_version_are_the_only_text_and_the_rest_errors_of_the_parser",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4a5be4e4abf5cee4c6218a759129a9de5211e66ae7f390fec13a27c3e1a78bf6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::the_commands_parse_as_before_through_the_groups",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7cc4d67feb7acf118846dc32a89ee2ec5ebdfe1b25dacfabeadccdfff8946972",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::the_groups_hold_every_command_once",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:379bcb5db96bae370bb06255e4d9bb0eaa91ad1465614d5af3778fa6f2011598",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::the_help_is_one_screen_of_short_lines_in_the_groups",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797034937690,
+  "expires": null,
+  "frame": [
+    {
+      "address": "fdf34019145c6f05813fe4578588f991602554ab",
+      "hash": "sha256:d3def1ac1e246b1dfee87e19f31afb92eaba33cffc1b6f3cb5efd1ccc45cd349",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "31"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-d99a-72ad-86a3-e75931d0b50a"
+    },
+    {
+      "address": "aa7b197457ebc26bab5f43c7961f61576ed85b09",
+      "hash": "sha256:6505e6b6dba1895db36df690bf03485e3d2eabf2e245811a464d5d8007649b93",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "122"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2323-7232-8a04-5c1d2e3f4a04"
+    }
+  ],
+  "id": "01a267a1-f26d-7130-99a8-dc3d25f04759",
+  "kind": "decision",
+  "reason": "Blind review of #373 (an agent other than the author, from the issue and the branch, not given the design): the code does what the issue asks, DEC-160 states what the code does sentence by sentence after its findings were fixed, the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "81ca94099f76661e59fd182ececbaeb6e5dbf9e6",
+  "seen": "sha256:087a859d5ca6bd8b815c97b385169aefb79859b335ec590386be8577908c486a",
+  "seen_address": "9e9ab30c6043fcb678058e81f865d537ccefa5db",
+  "subject": "01a24b20-2326-7232-8a07-5c1d2e3f4a07",
+  "v": 1,
+  "verb": "approve"
+}

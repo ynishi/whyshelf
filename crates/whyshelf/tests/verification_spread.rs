@@ -1031,7 +1031,7 @@ fn assert_has(problems: &[String], needle: &str) {
 }
 
 const ONE: &str = "#[test]\nfn one() {}\n";
-const MAKER: &str = "#[derive(serde::Serialize)]\nstruct S;\n#[test]\nfn one() {}\n";
+const MAKER: &str = "#[derive(my::Derive)]\nstruct S;\n#[test]\nfn one() {}\n";
 const COVER: &str = "{ include = [\"crates/x/src/**\"], parts = { whole = \"tests\" } }";
 
 /// The guard's answer of the link with the preset test, read from a declaration
@@ -1640,7 +1640,7 @@ async fn a_verification_naming_a_shared_helper_of_the_end_to_end_tests_is_refuse
 
     for (holds, text) in [
         ("test", "#[test]\nfn t() {}\n"),
-        ("derive", "#[derive(serde::Serialize)]\npub struct S;\n"),
+        ("derive", "#[derive(my::Derive)]\npub struct S;\n"),
     ] {
         let helped = project(holds, None, &[], &[(&a, "mod common;\n"), (&common, text)]);
         assert_has(

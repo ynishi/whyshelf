@@ -617,7 +617,11 @@
 //!
 //! What cannot be told leaves an approval as it is, with a notice: a file that cannot
 //! be read, is too large or does not lex; a test not found where a macro on the way may
-//! make it (an item macro call, an attribute that is not inert), or under a module
+//! make it (an item macro call, an attribute that is not inert: one that is no built-in
+//! attribute, no derive of the standard library and none of the macros of crates the
+//! page of rust-test holds to write no test, `KNOWN_INERT`, such as a derive of
+//! `serde` with its helper attributes or `#[tokio::main]`, each read through the `use`
+//! and `extern crate` items of its module), or under a module
 //! declared out of line (`mod x;`), which is not followed to find a test (name such a
 //! test by the file of its module); a test whose held module or included file is not
 //! there or cannot be read, that includes by a path that is no literal, or whose

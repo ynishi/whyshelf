@@ -1,0 +1,49 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "f9c5ad225cc84b87c378dd63be2df78811a5e21a",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6b337edc256f1fc75cbad14d2f76947b9772244b5389ab340a33d1450efd3697",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797034937690,
+  "expires": null,
+  "frame": [
+    {
+      "address": "f5a9939bc5142c75722d0f242d3865456206cf43",
+      "hash": "sha256:fc4fb54c848c11091df2882aa540d8af97198e033fc29940301d4cbe31ff4da3",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "160"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26779-b9b6-765b-8030-75b4a8a3e2cf"
+    }
+  ],
+  "id": "01a267a2-2743-74da-b1ad-e87c213006ec",
+  "kind": "decision",
+  "reason": "Blind review of #373 (an agent other than the author, from the issue and the branch, not given the design): the code does what the issue asks, DEC-160 states what the code does sentence by sentence after its findings were fixed, the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "81ca94099f76661e59fd182ececbaeb6e5dbf9e6",
+  "seen": "sha256:dcb508fe00bfe52ba0853b3a827cbfa2380dc977ef3cd272dd07b581ee49ff01",
+  "seen_address": "289462356d336749f83103443211448d13e7b029",
+  "subject": "01a26779-de9a-7294-8285-7327681ee24f",
+  "v": 1,
+  "verb": "approve"
+}
