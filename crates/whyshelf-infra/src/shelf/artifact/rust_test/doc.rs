@@ -196,7 +196,13 @@ pub(super) fn scan(top: &Items, trusted: &Trusted) -> DocScan {
         naming.as_deref(),
         "the file",
     );
-    walk.list(top, &[], &cfg, naming.as_deref(), &scope);
+    let around = Around {
+        path: &[],
+        cfg: &cfg,
+        naming: naming.as_deref(),
+        scope: &scope,
+    };
+    walk.list(top, around);
     walk.done()
 }
 
@@ -208,6 +214,36 @@ struct DocWalk<'t> {
     unnamed: Makers,
     counts: BTreeMap<Vec<String>, u32>,
     trusted: &'t Trusted,
+}
+
+/// What the items of a list are read in: the path of the list (each segment as the
+/// source spells it; empty for the file), what the `cfg`s over it come to for doc
+/// tests, why its docs are not named (none when they are), and the scope its
+/// attributes are read in (that of the module the list is in).
+#[derive(Clone, Copy)]
+struct Around<'a> {
+    path: &'a [String],
+    cfg: &'a DocCfg,
+    naming: Option<&'a str>,
+    scope: &'a Scope,
+}
+
+impl<'a> Around<'a> {
+    /// The same list, under `cfg` and named as `naming` says: an item of it, or a body
+    /// once its inner attributes are read.
+    fn with(self, cfg: &'a DocCfg, naming: Option<&'a str>) -> Self {
+        Self {
+            cfg,
+            naming,
+            ..self
+        }
+    }
+
+    /// The body of an `impl` or a `trait`, its items counted under `path`. A body
+    /// holds no `use`, so what is in it is read in the scope of the module around it.
+    fn body(self, path: &'a [String]) -> Self {
+        Self { path, ..self }
+    }
 }
 
 /// The path `path` and then `name`, as the source spells each.
@@ -282,35 +318,31 @@ impl DocWalk<'_> {
     }
 
     /// The docs of an item with a body of items (an `impl`, a `trait`) at `path` (none
-    /// when the scan reads no path of it), its items in the list at `inside`: its docs
-    /// outside, then those inside its body, one item's, under the `cfg`s of both and an
-    /// attribute that is not inert inside as well as outside. A body holds no `use`, so
-    /// what is in it is read in `scope`, that of the module around it.
-    #[allow(clippy::too_many_arguments)]
+    /// when the scan reads no path of it), its items in the list `around` says, made
+    /// by [`Around::body`]: its docs outside, then those inside its body, one item's,
+    /// under the `cfg`s of both and an attribute that is not inert inside as well as
+    /// outside.
     fn bodied(
         &mut self,
         item: &Scanned,
         body: Option<&Group>,
         path: Option<&[String]>,
-        inside: &[String],
-        cfg: &DocCfg,
-        naming: Option<&str>,
         place: &str,
-        scope: &Scope,
+        around: Around<'_>,
     ) {
         let items = body.map(|body| Items::scan(body.stream()));
         let inner: Vec<&Group> = items
             .iter()
             .flat_map(|items| items.inner.iter().map(|(_, attr)| attr))
             .collect();
-        let Some(cfg) = DocCfg::and(Some(cfg.clone()), cfg_of(inner.iter().copied())) else {
+        let Some(cfg) = DocCfg::and(Some(around.cfg.clone()), cfg_of(inner.iter().copied())) else {
             return;
         };
         let maker = items
             .as_ref()
             .and_then(|items| {
                 items
-                    .inner_attrs(scope, self.trusted)
+                    .inner_attrs(around.scope, self.trusted)
                     .makers()
                     .into_iter()
                     .next()
@@ -324,7 +356,7 @@ impl DocWalk<'_> {
                 self.unnamed.add(why.clone());
                 why
             });
-        let naming = naming.map(str::to_owned).or(maker);
+        let naming = around.naming.map(str::to_owned).or(maker);
         self.node(
             path,
             item.attrs.iter().chain(inner.iter().copied()),
@@ -333,25 +365,16 @@ impl DocWalk<'_> {
             place,
         );
         if let Some(items) = &items {
-            self.list(items, inside, &cfg, naming.as_deref(), scope);
+            self.list(items, around.with(&cfg, naming.as_deref()));
         }
     }
 
-    /// The doc tests of the items of `items`, a list at `path` (an inline module, an
-    /// `impl` or a `trait` by its name; none for the file), under `cfg`, named unless
-    /// `naming` says why not; their attributes read in `scope` (the list's own module,
-    /// or for a body, the module around it).
-    fn list(
-        &mut self,
-        items: &Items,
-        path: &[String],
-        cfg: &DocCfg,
-        naming: Option<&str>,
-        scope: &Scope,
-    ) {
+    /// The doc tests of the items of `items`, the list `around` says.
+    fn list(&mut self, items: &Items, around: Around<'_>) {
+        let path = around.path;
         for item in &items.items {
             // A `cfg` false for doc tests: rustdoc does not see it, nor what is in it.
-            let Some(cfg) = DocCfg::and(Some(cfg.clone()), cfg_of(&item.attrs)) else {
+            let Some(cfg) = DocCfg::and(Some(around.cfg.clone()), cfg_of(&item.attrs)) else {
                 continue;
             };
             // A test function is not compiled outside a test, nor its docs; one whose
@@ -370,7 +393,7 @@ impl DocWalk<'_> {
             // `cfg_attr`) writes no docs, and `attrs` leaves it out; any other
             // attribute not inert may.
             let maker = item
-                .attrs(scope, self.trusted)
+                .attrs(around.scope, self.trusted)
                 .makers()
                 .into_iter()
                 .next()
@@ -383,7 +406,7 @@ impl DocWalk<'_> {
                     self.unnamed.add(why.clone());
                     why
                 });
-            let naming = naming.map(str::to_owned).or(maker);
+            let naming = around.naming.map(str::to_owned).or(maker);
             let naming = naming.as_deref();
             match &item.kind {
                 Kind::Fn(name) => {
@@ -429,7 +452,13 @@ impl DocWalk<'_> {
                         naming.as_deref(),
                         &place(&at),
                     );
-                    self.list(&inside, &at, &cfg, naming.as_deref(), &own);
+                    let around = Around {
+                        path: &at,
+                        cfg: &cfg,
+                        naming: naming.as_deref(),
+                        scope: &own,
+                    };
+                    self.list(&inside, around);
                 }
                 Kind::Mod { name, body: None } => {
                     let at = under(path, &name.to_string());
@@ -439,7 +468,7 @@ impl DocWalk<'_> {
                 // for writes none but those in its tokens, which are read as data.
                 // Every kind is named so that one added to `Call` is decided here too.
                 Kind::Macro { path, name } => {
-                    match Call::of(path, items.after_attrs(item), scope, self.trusted) {
+                    match Call::of(path, items.after_attrs(item), around.scope, self.trusted) {
                         Call::Include | Call::Macro(_) => self.unnamed.add(format!(
                             "the macro call `{name}!` may write docs, and macros are not expanded"
                         )),
@@ -449,23 +478,19 @@ impl DocWalk<'_> {
                         }
                     }
                 }
-                Kind::Other => self.other(items, item, path, &cfg, naming, scope),
+                Kind::Other => self.other(items, item, around.with(&cfg, naming)),
             }
         }
     }
 
     /// The doc tests of an item that is no function with a body, no module and no
     /// macro call: by the keyword that starts it, the body of an `impl` or a `trait`
-    /// read in `scope`, that of the module it is in.
-    fn other(
-        &mut self,
-        items: &Items,
-        item: &Scanned,
-        path: &[String],
-        cfg: &DocCfg,
-        naming: Option<&str>,
-        scope: &Scope,
-    ) {
+    /// read as [`Around::body`] says. `around` is the list the item is in, with the
+    /// item's own `cfg` and naming.
+    fn other(&mut self, items: &Items, item: &Scanned, around: Around<'_>) {
+        let Around {
+            path, cfg, naming, ..
+        } = around;
         let t: Vec<TokenTree> = items.tokens_of(item).into_iter().collect();
         let (k, _) = item_keyword(&t, 2 * item.attrs.len());
         let rest = items.after_attrs(item);
@@ -494,7 +519,7 @@ impl DocWalk<'_> {
                     // Spelled as the source spells it (`r#type`), as a name is.
                     let at = under(path, &spelled(&t, k + 1, name));
                     let place = place(&at);
-                    self.bodied(item, body, Some(&at), &at, cfg, naming, &place, scope);
+                    self.bodied(item, body, Some(&at), &place, around.body(&at));
                 }
                 None => {
                     let why = naming
@@ -507,11 +532,11 @@ impl DocWalk<'_> {
                         item,
                         body,
                         None,
-                        &inside,
-                        cfg,
-                        Some(&why),
                         "an `impl`",
-                        scope,
+                        Around {
+                            naming: Some(&why),
+                            ..around.body(&inside)
+                        },
                     );
                 }
             }
@@ -546,16 +571,7 @@ impl DocWalk<'_> {
             let at = under(path, &spelled(&t, k + 1, name));
             if keyword == "trait" {
                 let place = place(&at);
-                self.bodied(
-                    item,
-                    last_brace(&t),
-                    Some(&at),
-                    &at,
-                    cfg,
-                    naming,
-                    &place,
-                    scope,
-                );
+                self.bodied(item, last_brace(&t), Some(&at), &place, around.body(&at));
             } else {
                 self.node(Some(&at), &item.attrs, cfg, naming, &place(&at));
                 self.unnamed_in(
