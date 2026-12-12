@@ -376,8 +376,8 @@
 //! carries is `unknown`, its presence naming the file in `unreadable`. When every
 //! side shows the one identity, the file is that document's, and invalid.
 //!
-//! `map` gives, for each book, `include`, `exclude` and `without_front_matter` as
-//! written, each null when not written.
+//! `map` gives the range of each book as written, as `whyshelf schema` says of its
+//! answer.
 //!
 //! ## Links to artifacts: things outside the documents
 //!
@@ -731,12 +731,8 @@
 //! `judge approve` under each judgement's `absent`, and its row has an
 //! `artifact_absent` notice. A name its adapter cannot tell about now is listed under
 //! `check`'s `unknown` (the check stays clean) with an `artifact_unknown` notice, each
-//! with `why`, a sentence, and `kind`: `told` (the adapter said why), `no_answer`,
-//! `not_asked` (not asked for the link's comparison), `not_a_name`, or
-//! `not_of_sources`, which alone has `read` (what the adapter read), `reason`
-//! (`differs` or `gone`, each with the `file` of the project, `no_trace`, or `unread`
-//! with `what`) and `hint` (what to do); an
-//! approval that would pin one is refused, and one already pinned changes nothing of
+//! with why, as `whyshelf schema` gives its fields; an approval that would pin one
+//! is refused, and one already pinned changes nothing of
 //! the approval while it lasts. `check` also writes such names on stderr, as it does
 //! a gap of `warn`, one line for each cause, not for each name: what is mended is
 //! the cause (the docs of a crate are built), and names of one space with an equal
@@ -756,7 +752,7 @@
 //! line of its own, `…, which has nothing behind it`. A gate cannot say an approval
 //! holds that stands on a name that cannot be told, so `stale` lists each name an
 //! approved document pins through a `depends` link that cannot be told now in its
-//! `unknown` (`doc`, `link`, `name`, `space`, `why`, `kind`, as `check`'s), and
+//! `unknown`, each as `check` lists one, and
 //! `stale --exit-code` exits 1 for one too, with the lines of that rule, worded as a
 //! pin, on stderr (`warning: <key> pins <name> in <space>, which cannot be told now,
 //! …`); its freshness is still unchanged. Afterwards:
@@ -1070,11 +1066,11 @@
 //! (`app::parser` to `parser`) and the whole name.
 //! When two gone names or more have candidates carrying one such move, `moves` holds
 //! it as `judge moved --prefix <old> <new>` would, against what is there now, and does
-//! not try whether the actor is admitted to declare it. A move that stands is in
-//! `prefixes`, with the names it moves and `not_asked`, the spaces whose adapter takes
-//! no prefix (as for `judge moved --prefix`); one that does not stand (a name under it
-//! is still where it was, say) is in `refused_prefixes`, with how many names it cannot
-//! move. At most 32 moves are tried, and `untried_prefixes` counts the rest: the ones
+//! not try whether the actor is admitted to declare it. A move that stands is listed
+//! with the names it moves and the spaces whose adapter takes no prefix (as for
+//! `judge moved --prefix`); one that does not stand (a name under it is still where it
+//! was, say) is listed apart, with how many names it cannot move. At most 32 moves are
+//! tried, and the answer counts the rest: the ones
 //! tried are first the moves a candidate found the best way carries (`same_content`
 //! before `same_end`), then those the most gone names have, then by the move. The moves
 //! that stand are alternatives, each held alone against what is there now, and not
@@ -1122,12 +1118,11 @@
 //! ([`domain::shelf::order::Foreseen`]).
 //!
 //! An approval the frame refuses is not given in `next`: it is told in the origin's
-//! `withheld`, one entry for each, with the document it would be of (`doc`), which
-//! approval it is (`approve`: `pending`, `as_another` or `until`) and why the frame
-//! refuses it (`detail`, the sentence `judge approve --stale` gives for a document it
-//! leaves out as refused). No command is written for it, and `withheld` does not
-//! depend on `--root`. Each is also a line on stderr, `warning: <key> is not offered an
-//! approval <as pending | by another name | with a new expiry>: <detail>`, after those
+//! `withheld`, one entry for each, with the document, which approval it is and why
+//! the frame refuses it, as `whyshelf schema` gives its fields. No command is written
+//! for it, and `withheld` does not depend on `--root`. Each is also a line on
+//! stderr, `warning: <key> is not offered an approval <as pending | by another name |
+//! with a new expiry>: <detail>`, after those
 //! of the names that cannot be told now. An origin the frame refuses nothing of has an
 //! empty `withheld`.
 //!
@@ -1226,15 +1221,16 @@
 //! on an approval that awaits, at any freshness, an expired one included, is stale
 //! through it as on a pending upstream (a cause `upstream_declared`, "unseconded"),
 //! and a run of `--stale` or `--pending` holds it back as `stands_on` with
-//! `upstream_is` `awaiting`; so a CI that runs `stale --exit-code` fails between the first approval and the last. An
-//! edit declared to keep the meaning joins two hashes only once as many different
-//! names declared that edit as one of its declarations needs (the `approvals` of the
-//! record's book, of `[decide]` for an artifact, over every name of the artifact's
-//! way through its moves), counted per edit, never per way; `check` lists one with
-//! fewer that a pin `stale` reads now meets under `same_meaning_short`, with a `note:`
-//! line, and leaves it clean. `[decide]` asks for at least the most a book asks for,
-//! and reads every record a book that asks for more than one name reads (no later
-//! `since`). A name that declared an edit already, along the moves of every pin that
+//! `upstream_is` `awaiting`; so a CI that runs `stale --exit-code` fails between the
+//! first approval and the last. An edit declared to keep the meaning joins two
+//! hashes only once as many different names declared that edit as one of its
+//! declarations needs (the `approvals` of the record's book, of `[decide]` for an
+//! artifact, over every name of the artifact's way through its moves), counted per
+//! edit, never per way; `check` lists one with fewer that a pin `stale` reads now
+//! meets under `same_meaning_short`, with a `note:` line, and leaves it clean.
+//! `[decide]` asks for at least the most a book asks for, and reads every record a
+//! book that asks for more than one name reads (no later `since`). A name that
+//! declared an edit already, along the moves of every pin that
 //! holds the hash, is refused a second declaration of it (`judge same`, exit 2: that
 //! name already declared the edit, and it awaits another name): one name counts once. The names
 //! are as declared as every name is: one person who writes two names is two names.
@@ -2135,8 +2131,8 @@
 //!   actor's whose own approval of it expired.
 //!   No record is written for one that repeats; it is listed under `left_out` with
 //!   the reason `repeats` (it is the repeat that is told, not a freshness), as
-//!   `--stale` lists one, and written on stderr as `warning: <key> was not approved again:
-//!   <detail>; pass --again to approve it anyway`. Leaving out is no refusal: the
+//!   `--stale` lists one, and written on stderr as `warning: <key> was not approved
+//!   again: <detail>; pass --again to approve it anyway`. Leaving out is no refusal: the
 //!   others of the run are judged and written as before, and a run that leaves out
 //!   every document writes nothing and exits 0. The actor (`--actor`), and who ran the
 //!   command (`--ran-by`) with it, as `judge approve --help` says their defaults, is
@@ -2388,8 +2384,8 @@
 //!
 //! The shape of each answer is what `whyshelf schema` gives, and this manual does not
 //! list the keys of any. Under `outputs`, an answer is keyed by the path of its
-//! command (`judge approve`), the answer a flag asks for by that path and the flag's
-//! long (`judge approve --pending`), and the answer of a failure by `error`; a verb
+//! command (`judge same`), the answer a flag asks for by that path and the flag's
+//! long (`judge moved --prefix`), and the answer of a failure by `error`; a verb
 //! that answers as its command does is under the key of its command. The description
 //! of each field says what the field holds: what it means, when it is null or empty,
 //! the order of a list, and which line on stderr its sentence is.
@@ -2487,9 +2483,6 @@
 //!
 //! A `--link` of `cover` that is no covering link to artifacts is a request error
 //! (exit 2).
-//!
-//! A book's `include`, `exclude` and `without_front_matter` in the answer of `map`
-//! are as written (see "A book in an existing directory").
 //!
 //! A name that is no vocabulary of the declaration is a request error of
 //! `vocabulary` (exit 2).

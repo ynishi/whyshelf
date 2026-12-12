@@ -82,8 +82,9 @@ pub struct OriginOut {
     /// approval the frame refuses is not here: it is in `withheld`. They are the
     /// commands of `steps`, in the same order.
     ///
-    /// Each is as it is typed and carries the `--root` the run had; none is given
-    /// when that root is no UTF-8 text. Each is for a person to run (whyshelf runs
+    /// Each is as it is typed and carries the `--root` the run had, written as one
+    /// word a POSIX shell reads as it is; none is given when that root is no UTF-8
+    /// text. Each is for a person to run (whyshelf runs
     /// none) and to complete: what a person writes (a reason, a time, a new name) is a
     /// word in `<...>`.
     pub next: Vec<String>,
