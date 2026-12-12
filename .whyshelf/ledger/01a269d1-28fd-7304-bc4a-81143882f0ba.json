@@ -1,0 +1,137 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:4a30abcd59a1cc5b54fd607b9c1e96119c81ddab128cde70be9d5a6257fce3ae",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::a_blank_reason_and_a_name_that_is_none_are_refused_by_the_parser",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:22aa57d47ca872a5823936e123753072ef749e2e030acdd75301ff14fb0135c3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::approve_asks_named_documents_or_a_run_the_rules_choose",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:802006190fc4e58fb87466283501c4b88a13d7fc03a1cfb50902688c4c1b572f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::every_verb_has_one_help_for_who_acts",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:28b6fa93b897463707e4a36d086ae07bdfa3abd8c1f389ca4e6fdb18a7e3c753",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::new_asks_a_file_of_lines_or_one_document",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e8d2874783415e5d33e93f3d00a0999eabbe8b5d33c61ccb8d866eead29ff0b4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::revoke_takes_a_reason_and_the_other_decisions_may_have_none",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:babac7fee7916f6fcd27bcab2fc957d747041c0dd6e6314e739bb15c5aca00e2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::the_ends_of_a_change_are_one_value_and_gate_names_its_documents_once",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7bd7e5e408d74b02189e93f3465b4c447c2eb3369e90f0ccb6cc714456a1feab",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::withdraw_asks_records_as_a_set_or_the_surplus",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2dd4098e677eab29d6d86032cf5fabd0bd7a63ee853ed17e81dd3c6e3e3149b6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/next.rs::tests::the_placeholders_the_parse_reads_are_written_as_they_are",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "1834d2f8de0810cb6ba384143821711d8c890696",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:2f727daac51b3b885282ff4d176a8ec945fcf2d9d6b175b36212b9e598448ea6",
+      "link": "tests",
+      "name": "crates/whyshelf/src/args/decided.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797071561366,
+  "expires": null,
+  "frame": [
+    {
+      "address": "5580f598cebc0d1656ed45d5d2a9939aa628d95e",
+      "hash": "sha256:3006218be7aa699aaa98c50dc3c3e8a445df14a388a122c7c4a1d396918e422f",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "158"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2644a-ae6d-77b4-946a-134842bdbd01"
+    }
+  ],
+  "id": "01a269d1-28fd-7304-bc4a-81143882f0ba",
+  "kind": "decision",
+  "reason": "Blind review of #354 (an agent other than the author, from the books and the branch, not given the design, twice): the helps are built from the wording beside the code that decides it, each mark is one constant the parser, the help and the value name read, a default is a variant read by its variant, each rule of a command is said in one place, no help states an exit or a key of its answer, and the docs outside the build point to the helps or hold a part the tests write; DEC-162 states what the code does sentence by sentence after the findings of the review were fixed (the table of the templates in the manual is generated, the order of a run is said once, the set of the commands that write is named in one place), the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "5dba26d83e51be2eac0774aa93a7ffd99681c73a",
+  "seen": "sha256:2827ce55aa1ba3d230b509db0cf24255ffaf5b2059199551f340655512d0e451",
+  "seen_address": "87e4e11827ff06ed9cccb2980d24590cadc8eede",
+  "subject": "01a2644a-ae6d-77b4-946a-13494037285e",
+  "v": 1,
+  "verb": "approve"
+}

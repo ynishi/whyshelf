@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797071561366,
+  "expires": null,
+  "frame": [],
+  "id": "01a269d1-3742-7255-8c87-fdf629f3510b",
+  "kind": "decision",
+  "reason": "Blind review of #354 (an agent other than the author, from the books and the branch, not given the design, twice): the helps are built from the wording beside the code that decides it, each mark is one constant the parser, the help and the value name read, a default is a variant read by its variant, each rule of a command is said in one place, no help states an exit or a key of its answer, and the docs outside the build point to the helps or hold a part the tests write; DEC-162 states what the code does sentence by sentence after the findings of the review were fixed (the table of the templates in the manual is generated, the order of a run is said once, the set of the commands that write is named in one place), the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "5dba26d83e51be2eac0774aa93a7ffd99681c73a",
+  "seen": "sha256:e0654d270079041a2e3f875c85c2f7d3dc363a52530e8f711971b60a8bbb79f5",
+  "seen_address": "3ee5bbb22af224f74433f375ad35cbab856c1ad4",
+  "subject": "01a269a6-29ba-7689-b38c-7b604a2a8fff",
+  "v": 1,
+  "verb": "approve"
+}

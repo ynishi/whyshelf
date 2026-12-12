@@ -1,0 +1,107 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:da6e17424c946f13e5b7451b8d2fe4bec4cfaba27ab69240cd4c9ffa9089ac92",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::an_error_of_reading_the_matches_is_formatted_by_the_command",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f7a651f4bba4c3168a4d4c91233f794ff8d3588072411d65665dde17a9992597",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::help_and_version_are_the_only_text_and_the_rest_errors_of_the_parser",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4a5be4e4abf5cee4c6218a759129a9de5211e66ae7f390fec13a27c3e1a78bf6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::the_commands_parse_as_before_through_the_groups",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7cc4d67feb7acf118846dc32a89ee2ec5ebdfe1b25dacfabeadccdfff8946972",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::the_groups_hold_every_command_once",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:379bcb5db96bae370bb06255e4d9bb0eaa91ad1465614d5af3778fa6f2011598",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::the_help_is_one_screen_of_short_lines_in_the_groups",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797071561366,
+  "expires": null,
+  "frame": [
+    {
+      "address": "fdf34019145c6f05813fe4578588f991602554ab",
+      "hash": "sha256:d3def1ac1e246b1dfee87e19f31afb92eaba33cffc1b6f3cb5efd1ccc45cd349",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "31"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-d99a-72ad-86a3-e75931d0b50a"
+    },
+    {
+      "address": "aa7b197457ebc26bab5f43c7961f61576ed85b09",
+      "hash": "sha256:6505e6b6dba1895db36df690bf03485e3d2eabf2e245811a464d5d8007649b93",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "122"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2323-7232-8a04-5c1d2e3f4a04"
+    }
+  ],
+  "id": "01a269d0-e8a9-73fa-ba3f-ed50be850493",
+  "kind": "decision",
+  "reason": "Blind review of #354 (an agent other than the author, from the books and the branch, not given the design, twice): the helps are built from the wording beside the code that decides it, each mark is one constant the parser, the help and the value name read, a default is a variant read by its variant, each rule of a command is said in one place, no help states an exit or a key of its answer, and the docs outside the build point to the helps or hold a part the tests write; DEC-162 states what the code does sentence by sentence after the findings of the review were fixed (the table of the templates in the manual is generated, the order of a run is said once, the set of the commands that write is named in one place), the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "5dba26d83e51be2eac0774aa93a7ffd99681c73a",
+  "seen": "sha256:a6285217a1173ff8225ae36d1dcb0d3cd8fa1ba9d2bcc889a438a725df148d13",
+  "seen_address": "395f64aee406f57f46f467a9b12b6a3ad227244e",
+  "subject": "01a24b20-2326-7232-8a07-5c1d2e3f4a07",
+  "v": 1,
+  "verb": "approve"
+}

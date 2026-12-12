@@ -98,8 +98,8 @@ pub use keys::Unread;
 use keys::{KeyWriters, LinkSites};
 pub(super) use keys::{KeyWritersRead, LinkWriter, LinkWriters, Writers};
 pub use new::{
-    ClaimKeyProblem, NEXT_KEY_TRIES, NewDoc, NewDocProblem, NewKey, NextKeyProblem, NoFreeKey,
-    OutOfRange,
+    ClaimKeyProblem, NEXT_KEY_SAID, NEXT_KEY_TRIES, NewDoc, NewDocProblem, NewKey, NextKeyProblem,
+    NoFreeKey, OutOfRange, doc_file_said,
 };
 pub use plan::{LinkItem, NewPlan, NewRequest, PlanAfterTaken, PlanProblem, PlannedValue, RunName};
 use rule::{BookRules, EntryRule, ID_RULE, Omission, RuleMembership, ShelfRules, omission};

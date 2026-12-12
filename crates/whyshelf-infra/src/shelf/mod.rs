@@ -143,8 +143,8 @@ use git::{Git, GitError};
 use ledger::JsonLedger;
 use sharing::GitSharing;
 use state::files::FileStates;
-use state::git::{GitEnds, GitStates};
-use state::{ChangeAsk, GitAfter, ProjectTree};
+use state::git::{DEFAULT_UNTIL, GitEnds, GitStates};
+use state::{ChangeAsk, FilesAfter, GitAfter, ProjectTree};
 use system::{ProjectActor, SystemClock, UuidV7Ids};
 use writers::GitWriters;
 
@@ -193,9 +193,27 @@ pub struct Project {
     way: ReadWay,
 }
 
+/// The words that say the root of the project, as one literal: [`PROJECT_ROOT_SAID`]
+/// is this text, and the way of a run on the root ([`FILES_WAY`]) is made of it with
+/// `concat!`, which takes a literal and not a constant.
+macro_rules! project_root_said {
+    () => {
+        "the project root"
+    };
+}
+
 /// The way of a run that reads the files of the root of the project as they are. The
 /// root is not written in it, so an answer that names the way names no local path.
-const FILES_WAY: TextLiteral = TextLiteral::new("files: the project root");
+const FILES_WAY: TextLiteral = TextLiteral::new(concat!("files: ", project_root_said!()));
+
+/// What is said of the directory after a change that was not named
+/// ([`FilesAfter::ProjectRoot`]): the root of the project, which
+/// [`Project::for_change`] reads in its place.
+///
+/// What holds it: a change with no directory after is read with the root as its side
+/// after, and its way names the root in these words
+/// (`a_project_for_a_change_is_assembled_as_one_of_the_root_and_reads_both_ends`).
+pub const PROJECT_ROOT_SAID: &str = project_root_said!();
 
 /// The way of a run that compares two ends, when what names it cannot be made (it
 /// never cannot: it starts with the kind of the way).
@@ -253,13 +271,18 @@ impl Project {
             ChangeAsk::Git { since, until } => {
                 let after = match &until {
                     GitAfter::Commit(rev) => rev.clone(),
+                    GitAfter::Default => DEFAULT_UNTIL.to_owned(),
                     GitAfter::Index => "the index".to_owned(),
                 };
                 let states = GitStates::open(root.clone(), &since, &until).await?;
                 (ProjectTree::git(states), format!("git: {since} -> {after}"))
             }
             ChangeAsk::Files { before, after } => {
-                for dir in std::iter::once(&before).chain(&after) {
+                let named = match &after {
+                    FilesAfter::ProjectRoot => None,
+                    FilesAfter::Dir(dir) => Some(dir),
+                };
+                for dir in std::iter::once(&before).chain(named) {
                     match tokio::fs::metadata(dir).await {
                         // arch-lint: allow(no-sync-io) reason="`meta` is Metadata fetched with `.await`: a pure accessor, no I/O"
                         Ok(meta) if meta.is_dir() => {}
@@ -280,12 +303,12 @@ impl Project {
                         }
                     }
                 }
-                let shown = after.as_ref().map_or_else(
-                    || "the project root".to_owned(),
-                    |dir| dir.display().to_string(),
-                );
+                // The one place the directory after that was not named is resolved.
+                let (shown, after) = match after {
+                    FilesAfter::ProjectRoot => (PROJECT_ROOT_SAID.to_owned(), root.clone()),
+                    FilesAfter::Dir(dir) => (dir.display().to_string(), dir),
+                };
                 let way = format!("files: {} -> {shown}", before.display());
-                let after = after.unwrap_or_else(|| root.clone());
                 (ProjectTree::files(FileStates::between(before, after)), way)
             }
         };

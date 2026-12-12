@@ -27,7 +27,7 @@ through them:
     {{gate}}
 
   Name the documents a change is meant for with a trailer
-  `Whyshelf-Within: <doc>, <doc>` in one of its commits.
+  `{{within-key}}: <doc>, <doc>` in one of its commits.
 
 - Approve a document only once it was read, with a reason that says why it
   holds:

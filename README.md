@@ -20,7 +20,7 @@ A project that already exists, with a spec, written rules or tests, starts here:
 In the root of a project:
 
 ```sh
-whyshelf init --template sample   # a declaration of four books, and one pending document of each
+whyshelf init --template sample   # the template sample (see the table of templates below)
 whyshelf check                    # nothing wrong: exit 0
 whyshelf map | jq -r .diagram     # the books and their links, drawn
 whyshelf trace V-1                # the chain, from the verification up to the finding
@@ -37,14 +37,18 @@ Edit `books/requirement/REQ-1.md` and run `whyshelf stale`. REQ-1 no longer hold
 
 How a verification names its tests, and how a shelf that names test files whole moves to test functions: `whyshelf guide tests | jq -r .text`.
 
-`init --template <name>` chooses one of four templates, listed by `init --help`:
+`init --template <name>` chooses one of the templates, listed by `init --help`:
 
+<!-- whyshelf:templates -->
 | template | what it writes |
 |---|---|
 | `minimal` | the default: one book of notes, with comments on how to add a field, a link and a link to files; no document |
-| `sample` | four books, `finding` → `requirement` → `decision` → `verification`, and one document of each in one chain |
-| `qa-first` | the same four books, with two rules loosened so checks can be written before the decisions they check; a finding, a requirement and a verification, no decision yet. The manual says how to tighten the rules at release |
-| `experiment` | the same four books, for checks that are measurements planned before they are run: a decision names its code, and a plan and its result are two verifications; one chain ending in a plan, with its table of what is expected |
+| `sample` | four books, finding -> requirement -> decision -> verification, and one pending document of each, in one chain |
+| `qa-first` | the four books of sample, with two rules loosened so checks can be written before the decisions they check; a finding, a requirement and a verification, no decision yet |
+| `experiment` | the four books of sample, for checks that are measurements planned before they are run: a decision names its code, and a plan and its result are two verifications; one chain ending in a plan, with its table of what is expected |
+<!-- /whyshelf:templates -->
+
+The manual says how to tighten the rules `qa-first` loosens at release, and `whyshelf init --help` lists the templates.
 
 `init` writes over nothing and approves nothing. It makes the directory of every book the declaration names: a book that gets no document gets an empty `.gitkeep` in its directory, because `check` fails for a book whose directory is not there and Git keeps no empty directory, so a directory without a file is missing in a clone. A mistyped `dir` fails `check` and names the book and the directory; a link to a key no document has, of any meaning, fails it too, unless the document that holds it is denied, deprecated or retired.
 
@@ -55,9 +59,9 @@ How a verification names its tests, and how a shelf that names test files whole 
   - A link may declare a *cover*: every pending or approved document of its target book is expected to be reached by it. `true` or `"error"` fails `check`; `"warn"` lists the gap and warns on stderr.
   - A book may declare which files of its directory are documents: `include`, `exclude` and `without_front_matter`.
 - **Approvals.** An approval is a record in `.whyshelf/ledger/`, with who, when and why, pinning the hashes of what it stood on.
-  - `judge approve --pending` approves pending documents: never approved, or with every decision withdrawn. Bare, it takes all of them; with references, it takes those and the pending documents they depend on.
+  - `judge approve --pending` approves pending documents: never approved, or with every decision withdrawn. `whyshelf judge approve --help` says which pending documents it takes.
   - `judge approve --stale` approves again what an edit made stale or what expired.
-  - Both run upstream first, in one run. An approval that would only repeat the one that stands is left out, unless `--again`.
+  - Both are one run, in the order `whyshelf judge approve --help` says. An approval that would only repeat the one that stands is left out, unless `--again`.
 - **Artifacts and spaces.** What a document stands on outside the books is an artifact named in a *space*:
   - `file`, a path of the project;
   - `rust-item`, a public Rust path, read from the docs `cargo doc` builds. Build them afresh before you check or approve: before they are built a name cannot be told, and docs left from an earlier build are read as they are;
@@ -135,8 +139,8 @@ Every command prints one JSON document on stdout (`--help` and `--version` aside
 
 `impact` reads the project before and after a change **one way**, the same at both ends, and answers for every registered document whether the change adds a cause that makes its approval not hold, by the rule `stale` uses: `yes` (where it starts), `no`, or `cannot_tell` (what cannot be told). A new edit of what already did not hold is a cause added too, so `yes` does not mean the approval held before (`before` says that). The flags choose the way, and the answer's `way` says which was used:
 
-- Git: `--since <rev>` before, and `--until <rev>` or `--index` after (default `HEAD`). It reads the tracked content as a checkout of the repository writes it (no filter driver is run), each commit converted by its own `.gitattributes`; the attributes of your own Git settings (`core.attributesFile` and its default file) and of the system are not read, so nothing outside the repository decides a conversion. `--index` can be read only while the index's `.gitattributes` are `HEAD`'s (otherwise exit 2: ask with the file way), and a path added with `git add -N` reads there as an empty file. It needs a Git that knows `--attr-source`; each converted file costs one process of Git. Nothing is built in a commit, so an approval that stands on a `rust-item` cannot be told this way.
-- Files: `--before <dir>` before, and `--after <dir>` after (default the project root). Prepare the directory before yourself (for example `git worktree add --detach <dir> <rev>`, and build the docs there to ask about `rust-item`); whyshelf makes nothing.
+- Git: `--since <rev>` before, and `--until <rev>` or `--index` after; `whyshelf impact --help` says what an end left out is. It reads the tracked content as a checkout of the repository writes it (no filter driver is run), each commit converted by its own `.gitattributes`; the attributes of your own Git settings (`core.attributesFile` and its default file) and of the system are not read, so nothing outside the repository decides a conversion. `--index` can be read only while the index's `.gitattributes` are `HEAD`'s (otherwise exit 2: ask with the file way), and a path added with `git add -N` reads there as an empty file. It needs a Git that knows `--attr-source`; each converted file costs one process of Git. Nothing is built in a commit, so an approval that stands on a `rust-item` cannot be told this way.
+- Files: `--before <dir>` before, and `--after <dir>` after (`whyshelf impact --help` says which directory one left out is). Prepare the directory before yourself (for example `git worktree add --detach <dir> <rev>`, and build the docs there to ask about `rust-item`); whyshelf makes nothing.
 
 `contrast` reads two revisions the way `impact` does (the same flags), each side by its own declaration and ledger, and answers what each side holds: every document on the side or sides it is on, with its file, standing and holding there and whether its content is the same at both (a document the same in every way at both is counted in `hidden` and listed with `--all`); each book with its documents by standing; and each covering link with its gaps at each side and those at one side only. A side with no declaration (a commit before `init`), or one that cannot be used, is that side's answer. It also says, in `ledger`, whether the ledger before is kept whole after: the ledger only grows (a decision is taken back by `judge withdraw` or `judge revoke`, which add a record and keep the one they withdraw), so every record of the side before is expected in the side after, whatever either declaration says, and one that is gone or rewritten is listed with the documents it is about (`kept` is `whole`, `lost`, or `cannot_tell` when a file of the ledger that cannot be read stands in the way). It also says, in `committed`, whether who committed what the change wrote may write it, by the `.whyshelf/commits.toml` of the side before (see "Who may decide"): `verdict` is `no_rule` (that side has no map), `admitted`, `refused` or `cannot_tell`, `base` says that side's map, and `units` lists each record the change adds, each file of the ledger it adds or changes that cannot be read, and the change of the map, each with the commits that wrote it and what the map says of each (`whyshelf schema` lists the words of what it says). The exit is 0 whenever it answers; with `--exit-code` it is 1 unless `ledger.kept` is `whole` and `committed.verdict` is `no_rule` or `admitted`, and the answer is the same with or without it. It compares the two ends as given: for what a branch changed since it left `main`, give `--since $(git merge-base main <branch>) --until <branch>`. The rules are on the pages of the library's `domain::shelf::kept` and `domain::shelf::committed`.
 
@@ -169,7 +173,7 @@ whyshelf gate --since "$(git merge-base origin/main HEAD)"
 
 The gate passes or fails as `check`, `fmt --check`, `stale --exit-code`, `contrast --exit-code` and, when the change names documents, `impact --within --exit-code` would, each run on its own. `contrast` compares the ledger with the one the change is based on, so that an approval deleted from the ledger does not pass as a document that was never approved. Where it runs on a push to the main branch, the base is the head before the push; the step fetches the history it needs.
 
-Name the documents a change is meant for with a trailer in one of its commits, `Whyshelf-Within: DEC-3, REQ-4` (`git commit --trailer "Whyshelf-Within: DEC-3"`), the references split at white space or commas. The gate reads the trailers of every commit from the base to the change, those of a merged branch too. `--within` (the input `within` of the step, written with white space, commas or one reference a line: `--within "DEC-3, REQ-4"` is `--within DEC-3 REQ-4`) is used in place of them. With neither, whether the change stays inside is not asked, and the answer says so.
+<!-- whyshelf:within -->Name the documents a change is meant for with a trailer in one of its commits, `Whyshelf-Within: DEC-3, REQ-4` (`git commit --trailer "Whyshelf-Within: DEC-3"`), the references split at white space (new lines too) and at `,`.<!-- /whyshelf:within --> The gate reads the trailers of every commit from the base to the change, those of a merged branch too. `--within` (the input `within` of the step; `whyshelf gate --help` says how its references are written) is used in place of them. With neither, whether the change stays inside is not asked, and the answer says so.
 
 This fails in any of these cases:
 
@@ -186,7 +190,7 @@ This fails in any of these cases:
 - `commits.toml` cannot be read, is no file, or `.whyshelf` goes through a link while it is there;
 - version control leaves out `commits.toml` (a rule of `.gitignore`), so a clone's gate would have no rule;
 - the change reaches a document outside the reach of the documents it names;
-- a `Whyshelf-Within` trailer writes a word that is no reference, or a reference that names no document;
+- a trailer of the change that names its documents (above) writes a word that is no reference, or a reference that names no document;
 - the base of the change cannot be fetched (a push that rewrote the branch can remove it).
 
 Run it on pull requests as well as on the main branch, on the result of merging the pull request into the main branch (what a GitHub workflow on `pull_request` checks out), so that a key two branches took in files of different names is reported before the merge rather than after it. Two runs of `new` that took one key write one file, and that merge conflicts: there is no result to check until the conflict is resolved. The result is made from the main branch of the time: once the main branch moves, run the check again, or require a branch to be up to date before it is merged, or merge through a merge queue (on GitHub, give the workflow the `merge_group` trigger), so that what lands was checked against what it lands on.

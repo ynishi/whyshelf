@@ -1,6 +1,8 @@
-//! The lists of spaces and presets the docs show, held to the one list of the adapters
-//! ([`Registry::of_tree`]): generated between markers, compared by a test, and
-//! rewritten only when the variable `whyshelf_test_support::bless::BLESS` names asks.
+//! The lists and the texts the docs show, held to the library: the spaces and presets to
+//! the one list of the adapters ([`Registry::of_tree`]), and the templates and the
+//! trailer to the constants of the library. They are generated between markers,
+//! compared by a test, and rewritten only when the variable
+//! `whyshelf_test_support::bless::BLESS` names asks.
 //!
 //! Four docs hold a list, each between a pair of markers:
 //!
@@ -16,6 +18,22 @@
 //!   read or kept, and an example name or what it is kept for, between
 //!   `//! <!-- whyshelf:parts -->` and `//! <!-- /whyshelf:parts -->`.
 //!
+//! Four texts that a person types or reads as they stand are generated in the same
+//! call, from the constants of the library, each between its markers:
+//!
+//! - `README.md`: the table of the templates of `init`, each with what it writes and
+//!   the default marked (`Template::ALL`), between `<!-- whyshelf:templates -->` and
+//!   `<!-- /whyshelf:templates -->`;
+//! - `crates/whyshelf/src/lib.rs`, the manual: the same table, between
+//!   `//! <!-- whyshelf:templates -->` and `//! <!-- /whyshelf:templates -->`;
+//! - `README.md`: the sentence that names the trailer of the documents a change is meant
+//!   for, with its key and how its references are split ([`WITHIN_KEY`],
+//!   [`reference_words_said`]), between `<!-- whyshelf:within -->` and
+//!   `<!-- /whyshelf:within -->`, on one line;
+//! - `CONTRIBUTING.md`: the same trailer as a contributor types it, between
+//!   `<!-- whyshelf:within-contributing -->` and `<!-- /whyshelf:within-contributing -->`,
+//!   on one line.
+//!
 //! No set is written here: the spaces and the presets come from the registry, and the
 //! formats from the table of them. The prose that is no list stays hand-written, and the
 //! second test holds the spaces it names to the registry's, but for the spaces of the
@@ -26,9 +44,11 @@ use std::path::PathBuf;
 
 use whyshelf::app::shelf::{ArtifactSource, Spaces};
 use whyshelf::domain::nonempty::NonBlank;
+use whyshelf::domain::shelf::change_gate::{WITHIN_KEY, reference_words_said};
 use whyshelf::domain::shelf::schema::PresetValues;
 use whyshelf::infra::shelf::artifact::part::PartFormat;
 use whyshelf::infra::shelf::artifact::{ArtifactSpaces, Registry};
+use whyshelf::infra::shelf::init::Template;
 use whyshelf::infra::shelf::state::ProjectTree;
 use whyshelf::infra::shelf::state::files::FileStates;
 use whyshelf_test_support::bless::{Place, Target, compare_or_bless};
@@ -145,10 +165,79 @@ fn render(spaces: &ArtifactSpaces) -> Blocks {
     }
 }
 
+/// The table of the templates of `init`: a row for each, with what it writes, and the
+/// default marked. `prefix` begins each line: none in the README, `//! ` in the manual.
+fn templates_table(prefix: &str) -> String {
+    let mut rows = vec![
+        format!("{prefix}| template | what it writes |"),
+        format!("{prefix}|---|---|"),
+    ];
+    for template in Template::ALL {
+        let default = if template == Template::default() {
+            "the default: "
+        } else {
+            ""
+        };
+        rows.push(format!(
+            "{prefix}| `{}` | {default}{} |",
+            template.name(),
+            template.about()
+        ));
+    }
+    format!("\n{}\n", rows.join("\n"))
+}
+
+/// The sentence of the README that names the trailer, as a person types it.
+fn within_sentence() -> String {
+    format!(
+        "Name the documents a change is meant for with a trailer in one of its commits, \
+         `{WITHIN_KEY}: DEC-3, REQ-4` (`git commit --trailer \"{WITHIN_KEY}: DEC-3\"`), the \
+         references {}.",
+        reference_words_said()
+    )
+}
+
+/// The trailer as the guide for contributors writes it.
+fn within_contributing() -> String {
+    format!("`{WITHIN_KEY}: <doc>, <doc>` (`git commit --trailer`)")
+}
+
 /// The lists of the docs, each as a target between its markers.
 fn lists(blocks: Blocks) -> Vec<Target> {
     let root = workspace();
     vec![
+        Target {
+            path: root.join("README.md"),
+            place: Place::Between {
+                open: "<!-- whyshelf:templates -->",
+                close: "<!-- /whyshelf:templates -->",
+            },
+            rendered: templates_table(""),
+        },
+        Target {
+            path: root.join("crates/whyshelf/src/lib.rs"),
+            place: Place::Between {
+                open: "//! <!-- whyshelf:templates -->",
+                close: "//! <!-- /whyshelf:templates -->",
+            },
+            rendered: templates_table("//! "),
+        },
+        Target {
+            path: root.join("README.md"),
+            place: Place::Between {
+                open: "<!-- whyshelf:within -->",
+                close: "<!-- /whyshelf:within -->",
+            },
+            rendered: within_sentence(),
+        },
+        Target {
+            path: root.join("CONTRIBUTING.md"),
+            place: Place::Between {
+                open: "<!-- whyshelf:within-contributing -->",
+                close: "<!-- /whyshelf:within-contributing -->",
+            },
+            rendered: within_contributing(),
+        },
         Target {
             path: root.join("README.md"),
             place: Place::Between {
@@ -185,7 +274,7 @@ fn lists(blocks: Blocks) -> Vec<Target> {
 }
 
 #[test]
-fn the_lists_of_spaces_and_presets_in_the_docs_are_generated_from_the_registry() {
+fn the_lists_and_the_texts_in_the_docs_are_generated_from_the_library() {
     let spaces = registry();
     compare_or_bless(&lists(render(&spaces)));
 }
@@ -260,4 +349,31 @@ fn the_spaces_the_prose_names_are_the_registered_ones() {
             "{doc}: the spaces its prose names are not the spaces the registry offers"
         );
     }
+}
+
+#[test]
+fn the_table_of_templates_and_the_trailer_are_made_from_the_library() {
+    // A row for each template, with what it writes, and the default marked once.
+    let table = templates_table("");
+    for template in Template::ALL {
+        assert!(
+            table.contains(&format!("| `{}` | ", template.name())),
+            "{table}"
+        );
+        assert!(table.contains(template.about()), "{table}");
+    }
+    assert_eq!(table.matches("the default: ").count(), 1, "{table}");
+    assert!(
+        table.contains(&format!(
+            "| `{}` | the default: {}",
+            Template::default().name(),
+            Template::default().about()
+        )),
+        "{table}"
+    );
+    // The trailer is written with its key, and the references as the gate splits them.
+    for text in [within_sentence(), within_contributing()] {
+        assert!(text.contains(WITHIN_KEY), "{text}");
+    }
+    assert!(within_sentence().contains(&reference_words_said()));
 }

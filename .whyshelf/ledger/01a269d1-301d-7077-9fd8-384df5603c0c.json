@@ -1,0 +1,107 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:691aabb8e72f569d691361718f48932e699161a655189c8ad0e0f023713689b8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/vouch_tests.rs::a_space_the_declaration_says_nothing_of_has_no_word",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c80f9d26868b4e00b7cba53eeddd60ada1bb831bee6e7ab5b01ebf4012ca573f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/vouch_tests.rs::a_word_the_adapter_refuses_is_a_problem_with_its_place_and_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:be938a112242f05a3134604ff6a26912a14d7b4d8edd3b49713ffe24010af999",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/vouch_tests.rs::the_words_a_space_reads_are_the_schemas_and_the_maps",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:12b37a594d40069bb6aa63d3b2d2a35e8f8d3e7c1b8c6e69723496289991f2c3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/vouch_tests.rs::words_for_a_space_that_reads_none_unknown_or_kept_for_later_are_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "034de3bef95c9c937ebfc66527f0c1e5536382a2",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:bd308713aa415099c2adf59312ea5173757a8c4e415171017aef7e769123fd98",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "79fa6d9d88fd97279769e3ae7e2e9312c7a144fe",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:37ddab028d6fac632f786a22c2bae456bea3b6708eb3eb6d162e5d0fece1d2bb",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/books.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797071561366,
+  "expires": null,
+  "frame": [
+    {
+      "address": "9f5471b86f007e7f306684d442df46c7de81c51d",
+      "hash": "sha256:ea6a7536c3002dac6242d9dc708aa2f7f5b9373aca1763ec97a3d5881f5005cb",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "161"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a268e6-5ba6-73a6-a0de-008ae71d2def"
+    }
+  ],
+  "id": "01a269d1-301d-7077-9fd8-384df5603c0c",
+  "kind": "decision",
+  "reason": "Blind review of #354 (an agent other than the author, from the books and the branch, not given the design, twice): the helps are built from the wording beside the code that decides it, each mark is one constant the parser, the help and the value name read, a default is a variant read by its variant, each rule of a command is said in one place, no help states an exit or a key of its answer, and the docs outside the build point to the helps or hold a part the tests write; DEC-162 states what the code does sentence by sentence after the findings of the review were fixed (the table of the templates in the manual is generated, the order of a run is said once, the set of the commands that write is named in one place), the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "5dba26d83e51be2eac0774aa93a7ffd99681c73a",
+  "seen": "sha256:fffd777ec3091b3b2bd22f11a16f780216e22ba64ca835c71e0ffe13e48740d1",
+  "seen_address": "b7965f247e99f87a9f7850d842d46ed12600ce63",
+  "subject": "01a268e6-98ad-714d-ac54-2b9722972cc2",
+  "v": 1,
+  "verb": "approve"
+}

@@ -38,6 +38,28 @@ use super::build::{DocState, KeyHit, MayHold, Shelf};
 use super::ledger::Ledger;
 use super::schema::{BookName, KeyProblem, NameProblem};
 
+/// The mark between the book and the key of a reference written `<book>:<key>`: the
+/// one mark the reader of a reference splits by, and the forms of a reference are
+/// worded with ([`reference_forms`]).
+pub const BOOK_KEY_MARK: char = ':';
+
+/// A key of a book, as an example of a reference ([`reference_forms`]).
+pub const EXAMPLE_KEY: &str = "REQ-1";
+
+/// The book of [`EXAMPLE_KEY`], as an example of a reference ([`reference_forms`]).
+pub const EXAMPLE_BOOK: &str = "requirement";
+
+/// The forms a reference is written in, in the words of the domain: a key alone, a key
+/// in a book, an identifier, the end of an identifier. The reader of a reference
+/// (`Reference::from_str`) reads each of them, and the examples are held to it by a
+/// test (`reference_forms_are_read_by_the_reader_of_a_reference`).
+pub fn reference_forms() -> String {
+    format!(
+        "a key (`{EXAMPLE_KEY}`, `{EXAMPLE_BOOK}{BOOK_KEY_MARK}{EXAMPLE_KEY}`), an identifier \
+         or a short identifier"
+    )
+}
+
 /// A key as a person wrote it, before a book's grammar is asked: not empty, no `:`
 /// and no white space. Which grammar it is read in is [`resolve`]'s work, since a
 /// bare key may be tried in every book.
@@ -91,7 +113,10 @@ pub enum ReferenceProblem {
         why: NameProblem,
     },
     /// The key is empty, or has a `:` or white space.
-    #[error("`{key}` is not a key: a key is not empty and has no `:` and no space")]
+    #[error(
+        "`{key}` is not a key: a key is not empty and has no `{}` and no space",
+        BOOK_KEY_MARK
+    )]
     BadKey {
         /// The key as written.
         key: String,
@@ -108,7 +133,7 @@ pub enum ReferenceProblem {
 }
 
 fn written_key(text: &str) -> Result<WrittenKey, ReferenceProblem> {
-    if text.is_empty() || text.contains(':') || text.chars().any(char::is_whitespace) {
+    if text.is_empty() || text.contains(BOOK_KEY_MARK) || text.chars().any(char::is_whitespace) {
         return Err(ReferenceProblem::BadKey {
             key: text.to_owned(),
         });
@@ -124,7 +149,7 @@ impl FromStr for Reference {
         if text.is_empty() {
             return Err(ReferenceProblem::Empty);
         }
-        if let Some((book, key)) = text.split_once(':') {
+        if let Some((book, key)) = text.split_once(BOOK_KEY_MARK) {
             let book = BookName::new(book).map_err(|why| ReferenceProblem::BadBook {
                 book: book.to_owned(),
                 why,
@@ -152,7 +177,7 @@ impl FromStr for Reference {
 impl fmt::Display for Reference {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::InBook { book, key } => write!(f, "{book}:{key}"),
+            Self::InBook { book, key } => write!(f, "{book}{BOOK_KEY_MARK}{key}"),
             Self::Id(id) => write!(f, "{id}"),
             Self::Short(short) => write!(f, "{}", short.as_str()),
             Self::Key(key) => write!(f, "{key}"),

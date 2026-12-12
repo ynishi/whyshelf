@@ -1,0 +1,148 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:aeeb77e4bb521a703bfc859f56e3bde91498dd066918b57755f7a97ddc298dc4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/stats_tests.rs::a_cjk_name_is_aligned_by_its_display_width_and_cut_by_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c85fb5b96141cea9b6ddd2a82c9fb5118adda127d45448a8591f20ee95e416e6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/stats_tests.rs::a_duration_is_hours_and_minutes_and_a_time_is_utc_to_the_second",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8c6dce9a7b52fde6a57632735b2ab300e23da8925dda152d280af7462ea6476f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/stats_tests.rs::a_list_drawn_short_says_how_many_it_shows_of_how_many",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:72543848544e1aaeb3b110fe3d0f15a8ba2ceb1b640334a639e7102ff66ee366",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/stats_tests.rs::a_small_answer_is_drawn_section_by_section_in_aligned_columns",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0a92ca72ea0504b50fe7a4a69ba6b15477b8dbaa356d401deeaf1e7ab4be003f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/stats_tests.rs::a_time_rfc_3339_cannot_write_is_its_milliseconds_and_said_so",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5314d7a984edab4d30dd64a3440b4fcecb9fd63358f0838d87d0f48f2ffb324f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/stats_tests.rs::an_artifact_outside_the_files_is_named_with_its_space",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0abf743726ea72d7e41df261de620c3acdf55255007d8b16c5ab9d1dcf2ee57a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/stats_tests.rs::an_empty_ledger_says_so_in_every_section",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2afd379264753e9cb64e6ceacd5a85e17bc171fbc0400cc524a439a10a684651",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/stats_tests.rs::every_line_stays_under_the_width_and_a_long_name_is_cut",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:95a346542e7b57276c341b199279f4f7198aa452f9bd0d1b0f728ac6c46f4ea9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/stats_tests.rs::the_same_answer_is_the_same_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "88e1b7d70e32337d9daf5efa7e87876fa49049c0",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5b092f7053f0b37926e2fe8acaae7e5c564f3ce800fc2cc9293bc23c0feb6d6f",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/system.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797071561366,
+  "expires": null,
+  "frame": [
+    {
+      "address": "5edf0e1f41547ab54bec4944b2ff1728d1275650",
+      "hash": "sha256:48f36e483bfff1b0fc2b3e5a2582c3090edeef4fe7d258003a9491d3ce855af1",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "57"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c8ad-9bab-71bd-a155-f52d9ae7d16d"
+    }
+  ],
+  "id": "01a269d0-514c-748c-9c14-5f92d0a517d8",
+  "kind": "decision",
+  "reason": "Blind review of #354 (an agent other than the author, from the books and the branch, not given the design, twice): the helps are built from the wording beside the code that decides it, each mark is one constant the parser, the help and the value name read, a default is a variant read by its variant, each rule of a command is said in one place, no help states an exit or a key of its answer, and the docs outside the build point to the helps or hold a part the tests write; DEC-162 states what the code does sentence by sentence after the findings of the review were fixed (the table of the templates in the manual is generated, the order of a run is said once, the set of the commands that write is named in one place), the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "5dba26d83e51be2eac0774aa93a7ffd99681c73a",
+  "seen": "sha256:18f6a11a1f7e98ad3ca6a7595bd30be410d525f8328ec6915beef0aa693a7a34",
+  "seen_address": "3c616f9ab6085968513dab7566ba44b9d123929f",
+  "subject": "01a1c8ad-9d35-7282-94a1-975d88e8c664",
+  "v": 1,
+  "verb": "approve"
+}

@@ -148,6 +148,14 @@ fn read_word(words: &NonEmptySet<FieldWord>, text: &NonBlank) -> Result<FieldWor
     }
 }
 
+/// The word of a truth value that is true: the one [`FieldValue::read_value`] reads as
+/// [`FieldValue::Bool`]`(true)`, and the help of the commands that write documents
+/// says.
+pub const TRUE_WORD: &str = "true";
+
+/// The word of a truth value that is false: see [`TRUE_WORD`].
+pub const FALSE_WORD: &str = "false";
+
 impl FieldValue {
     /// One text as the whole value of a field of the type `ty`, or why it is none: a
     /// whole number for `Integer`, `true` or `false` for `Bool`, a listed word for
@@ -175,8 +183,8 @@ impl FieldValue {
                 .map(Self::Integer)
                 .map_err(|_| ValueMiss::NotOfType),
             WholeType::Bool => match text.as_str() {
-                "true" => Ok(Self::Bool(true)),
-                "false" => Ok(Self::Bool(false)),
+                TRUE_WORD => Ok(Self::Bool(true)),
+                FALSE_WORD => Ok(Self::Bool(false)),
                 _ => Err(ValueMiss::NotOfType),
             },
             WholeType::Enum(words) => read_word(words, text)
@@ -1127,7 +1135,7 @@ mod tests {
 
     use crate::domain::nonempty::{NonBlank, NonEmptySet, OneLine};
 
-    use super::FieldValue;
+    use super::{FALSE_WORD, FieldValue, TRUE_WORD};
     use crate::domain::shelf::schema::{FieldType, FieldWord, Reading, ScalarType};
 
     fn word(text: &str) -> FieldWord {
@@ -1198,11 +1206,11 @@ mod tests {
     #[test]
     fn a_bool_is_true_or_false() {
         assert_eq!(
-            read(&FieldType::Scalar(ScalarType::Bool), "true"),
+            read(&FieldType::Scalar(ScalarType::Bool), TRUE_WORD),
             Some(FieldValue::Bool(true))
         );
         assert_eq!(
-            read(&FieldType::Scalar(ScalarType::Bool), "false"),
+            read(&FieldType::Scalar(ScalarType::Bool), FALSE_WORD),
             Some(FieldValue::Bool(false))
         );
         for text in ["yes", "True", "1"] {
