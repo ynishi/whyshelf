@@ -18,10 +18,11 @@ issue -> just worktree-new -> read the books the change touches -> design
       -> implement -> just rust-check -> write the books
       -> review locally (blind) -> judge approve -> just check -> commit
       -> git fetch origin -> just pre-push
-      -> write the PR body to a file -> hand over push / PR
+      -> write the PR body to a file -> push / PR / merge
 ```
 
-Each step is a section below.
+Each step is a section below. An agent pushes, opens and merges only through
+the procedure of [Pull requests](#pull-requests).
 
 ## Issues
 
@@ -195,24 +196,143 @@ Say in the PR body who or what reviewed it, that it was blind, and what it found
 
 ## Pull requests
 
-An agent's part ends with everything that does not write to anything remote,
-the gate included:
+A coding agent pushes the branch of its own change, opens its pull request and
+merges that pull request into `main` only through one fixed procedure
+(DEC-166). This section is the one statement of what the procedure confirms;
+how a setup runs it is the setup's. It replaced a rule by which an agent handed
+the push and the pull request to a person whatever the checks said: what
+decides is what holds, not who types the command.
 
-1. `git fetch origin`, then `just pre-push` (`branch-check`, `commit-msg-check`,
-   then the gates the branch's change needs, as CI decides them: `check`,
-   `site-check`, or both). Neither writes to anything remote, so being denied
-   `git push` is no reason to skip them. Report the result.
-2. Write the PR body to a file outside the tree and say where it is, so the
-   command handed over is `--body-file <path>` and the human reads the same
-   bytes that will be posted.
-3. Hand over the literal commands. These two are the only ones that write to
-   anything remote:
+On its own open pull request the agent writes three things: the body, the
+pushes and the merge. It writes nothing else there: no comment, no review, no
+reply in a thread, no resolving of a thread, no dismissal, no hiding of a
+comment. So everything else on the pull request is someone else's. Issues,
+labels, comments anywhere but that pull request, and deleting a merged branch
+are outside this rule.
 
-   ```bash
-   git push -u origin <branch>
-   gh pr create --base main --head <branch> \
-     --title "<subject>" --body-file <path>
-   ```
+Before each operation (a push, the opening, a change of the body, the merge),
+the procedure confirms every gate below that applies to the operation, for
+the commit the operation concerns.
+If one does not hold, it stops and writes nothing to the remote.
+
+1. **Checks.** `git fetch origin`, then `just pre-push` (`branch-check`,
+   `commit-msg-check`, then the gates the branch's change needs, as CI decides
+   them: `check`, `site-check`, or both) passed on that commit. A new commit (a
+   fix, a later commit, a merge of `main`) is checked again. Neither command
+   writes to anything remote, so being denied `git push` is no reason to skip
+   them. Report the result.
+2. **Review, tied to a commit.** The blind review of [Review](#review) was
+   made, by a person or by an agent other than the author, of a commit the body
+   names (the reviewed head). The commit going up is one of these:
+   - the reviewed head;
+   - the reviewed head followed only by merges of `main` with no conflict
+     (merging again gives the same tree);
+   - a commit whose range since the last reviewed head was itself reviewed
+     blind.
+
+   A merge resolved by hand, or a fix made after the review, needs a review of
+   what changed since. Each setup decides which agent counts as other than the
+   author; the least the repository asks is a run that did not write the change
+   and was given only the issue and the branch.
+3. **Findings settled.** Each finding was fixed and the fix reviewed under
+   gate 2, or the reviewer who made it, or a person, accepted the author's
+   answer. The author's own word settles nothing. An acceptance is in the
+   reviewer's own output, or where a person wrote it. The procedure reads the
+   reviewed heads (gate 2), the findings and each acceptance from there: the
+   reviewer's own output, or the person's words, which the setup keeps where
+   the author does not write. What the body says of them is for the reader.
+4. **Publication.** The
+   [agent publication check](PUBLIC_DEVELOPMENT.md#agent-publication-check)
+   found nothing that blocks and left no redistribution question open.
+5. **The body.** The PR body is a file outside the tree. It says what
+   [Review](#review) asks for, the reviewed heads (gate 2) and how each finding
+   was settled (gate 3). At the push and at the opening the procedure checks the
+   file, and the pull request is opened with `--body-file <path>`. At the merge
+   it checks the body as posted, which must equal the file.
+6. **Records written for a person.** Every record the change adds to
+   `.whyshelf/ledger/` that the agent wrote carries `ran_by`, naming the agent
+   (DEC-91). The change runs from the merge-base of `origin/main` and the
+   commit going up to that commit, the base `just pre-push` uses, so records
+   that came in from `main` are not counted; each file it adds under
+   `.whyshelf/ledger/` is read for `ran_by`.
+   - A record with no `ran_by` reads as one its actor ran themselves. The push
+     and the opening go on with it. The merge stops on it unless that person
+     said so on the pull request, in a review thread or a comment that names
+     the record ids and that the body points to. Under gate 7 that thread or
+     comment blocks the merge until someone other than the agent resolves or
+     hides it, and that act is the confirmation.
+   - The setup supplies the name, outside the tree; nothing committed sets it
+     (REQ-38). The agent runs `judge` only on the instruction, for that change,
+     of the person it names, and the setup enforces that.
+   - Records that carry `ran_by` are enough for the agent to merge; the person
+     named is not waited for.
+7. **Nothing on the pull request holds it back (the merge only).** Just before
+   the merge, the procedure reads the pull request through the host and stops
+   while it has any of these:
+
+   | What blocks | What lifts it | The state the host keeps |
+   | --- | --- | --- |
+   | A review requesting changes: its author's latest review is "changes requested", and it is not dismissed | That author's later review that does not request changes, or a dismissal by someone other than the agent | The review's state |
+   | A review submitted as "Comment" with a body, whenever posted, unless hidden | Hiding by someone other than the agent | The review's hidden (minimized) state |
+   | A review thread that is not resolved | Resolving by someone other than the agent | The thread's resolved state |
+   | A comment from an account the host does not mark as a bot or app, not hidden, whenever posted | Hiding (minimizing) by someone other than the agent | The comment's hidden (minimized) state |
+
+   A later comment never lifts an earlier one, and a push lifts nothing. A
+   state the procedure cannot read counts as blocking. The gate depends on no
+   setting of the ruleset.
+
+What the gates leave open:
+
+- A change of only the files the recipe `changes` lists to skip runs no
+  `check`, in `just pre-push` or in CI (below), so gate 1 does not say there
+  that the books are clean: an approval that names such a file can go stale
+  unseen.
+- Which run is the author and which the reviewer, and where the reviewer's
+  output is kept out of the author's reach (gates 2 and 3), are the setup's:
+  a setup that reads only the body takes the author's word, which is less
+  than gate 3 asks.
+- After a merge of `main` with no conflict there is no new review (gate 2); CI
+  on the merge result holds there.
+- `ran_by` says who ran the command, not that the person named read the change.
+  The confirmation of gate 6 is an act by someone other than the agent, not
+  necessarily by the person named.
+- "Someone other than the agent" (gates 6 and 7) holds only as far as the setup
+  keeps the agent's writes on the pull request to the body, the pushes and the
+  merge.
+- When the person and the agent act under one account, the host lets nobody
+  request changes on that account's own pull request. The person's objection
+  reaches the agent as a thread, a comment or a "Comment" review, never as
+  "request changes".
+- A reviewing agent that writes on the pull request is someone other than the
+  author agent: what it writes blocks, and what it resolves or hides is lifted,
+  like anyone's.
+- Comments from an account the host marks as a bot or app do not block. A
+  reviewing agent's findings are held by gate 3, not by gate 7, so posting them
+  from such an account is no way past.
+- Every other comment blocks until it is hidden, whenever it was posted, an
+  approving one included: someone other than the agent hides each before the
+  merge.
+- The host may offer no way to hide or dismiss a "Comment" review; it then
+  blocks for good, and a person merges that pull request by hand.
+- The states are read just before the merge call. A comment posted between the
+  read and the merge is not seen.
+
+What stays forbidden:
+
+- A push, a pull request or a merge made by an agent in any way other than the
+  procedure.
+- Any write of the agent's own on its own open pull request beyond the body,
+  the pushes and the merge.
+- Merging anything [Releases](#releases) forbids an agent, or a pull request
+  whose branch is named `release-plz-…`, whatever its labels. The procedure
+  does not apply to a release.
+- Changing the repository's settings, the ruleset included.
+
+A setup may require more before the procedure runs; it may never require less.
+The repository cannot tell a person from an agent that uses the person's
+credentials, so each setup enforces the procedure, with a hook or a permission
+rule of its own, and keeps the agent's writes on the pull request to the three
+above. The ruleset of `main` (below) holds whatever a setup does.
 
 The PR body records what changed, what was verified (or that it was not), and
 what it deliberately does not cover, under the same disclosure policy as
@@ -457,7 +577,9 @@ first (DEC-87).
   its reason names, or look at it again, then approve it with `judge approve`.
   An edit that keeps the meaning (a typo, a struct literal that
   gained a field) can be declared with `judge same` instead. The records in
-  `.whyshelf/ledger/` are committed with the change.
+  `.whyshelf/ledger/` are committed with the change. A `judge` an agent runs
+  for another person says who ran it (`--ran-by` or `WHYSHELF_RAN_BY`), as
+  gate 6 of [Pull requests](#pull-requests) asks.
 - `whyshelf check` is clean and `whyshelf stale` is empty before a PR goes up:
   `just check`, and so CI, fails otherwise (`just books`). An approval made with
   `--until` fails it once it expires. Pending documents pass it; approve them.

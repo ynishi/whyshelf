@@ -38,6 +38,8 @@
   say in the PR body who or what reviewed it.
   [CONTRIBUTING.md](CONTRIBUTING.md#review) says how (blind, starting from
   whyshelf) and lists the questions a review answers.
+- An agent pushes, opens and merges its pull request only through the procedure
+  of [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests).
 - Layers: `whyshelf-core` (domain, app) never depends on an I/O crate; adapters
   go in `whyshelf-infra`. See `# Crates` in
   [crates/whyshelf/src/lib.rs](crates/whyshelf/src/lib.rs).

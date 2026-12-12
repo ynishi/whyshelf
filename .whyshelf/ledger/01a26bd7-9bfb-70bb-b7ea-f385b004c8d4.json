@@ -1,0 +1,49 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "dde0d06b80371d496370cd51cba2b616cc6de1af",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:636ee7593ab54fa35893467191c14a6e0cf4b7e72dd11cc6e038d9b567a96276",
+      "link": "tests",
+      "name": "CONTRIBUTING.md",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797105601205,
+  "expires": null,
+  "frame": [
+    {
+      "address": "cb206f259ac615a2b6b01502e6d38ff69fc4ab4d",
+      "hash": "sha256:70d83e20571accb4f789dd51f7b7056dd33b5ffeaf5e4d150ce29edced03409a",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "166"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26bcd-9816-7498-818d-f3ba98daf555"
+    }
+  ],
+  "id": "01a26bd7-9bfb-70bb-b7ea-f385b004c8d4",
+  "kind": "decision",
+  "reason": "Blind review of #402 (an agent other than the author, from the issue and the branch, not given the design; two readings, the second of the corrections): the guide for contributors states once, in Pull requests, the procedure by which an agent pushes, opens its pull request and merges, by what must hold and not by who types the command, and the disclosure policy and the pointers for agents only point to it. F-132 says what the two texts said before and that no record of the ledger says an agent ran it; REQ-70, DEC-166 and V-229 are true of the text as it is: the review found the exception of the gate on records impossible before a pull request exists (it now holds the merge only), the gap of a change of only skipped files not listed as a limit (listed), and the evidence of the review written by the author (the procedure now reads the reviewer's own output), and all three were corrected and read again, with no finding left that must be fixed. V-221 is read again for the guide: the section rewritten and the sentence added on who ran a judge point to no help and no schema and state no value a constant or a help says, the two parts the tests write are unchanged, and the other files it names are untouched",
+  "revision": "1c8d9d3977e0a6f1f97b5e08150ec29a68f9bfe9",
+  "seen": "sha256:f1b0fd9ecfcf924c471b24ef22d19eb0d16f99b09b414c7357883af8eca67015",
+  "seen_address": "d4b5f4683610997de25464773c329cf68f2b1b40",
+  "subject": "01a26bcd-c516-7196-b5fa-5047972402fc",
+  "v": 1,
+  "verb": "approve"
+}
