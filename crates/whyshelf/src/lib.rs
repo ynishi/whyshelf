@@ -774,12 +774,9 @@
 //! A name added to or taken from the link since is `links_changed` (`stale`). An
 //! `informs` link to an artifact changes no freshness. The same name in two spaces is
 //! two artifacts. Every answer that names an artifact gives its `space` beside the
-//! name. The name is in `artifact` in a cause, a notice and the declarations of
-//! `judge same`; in `path` and, the same, `name` in `check`'s `absent`, `judge
-//! approve`'s `absent`, a link target of `get` and `trace`, an origin of `stale` and
-//! of `stats`, and an item of `get --approved` and `diff`; and in `name` alone in the `unknown` of
-//! `check` and `stale`. A `links_changed` cause of a link to artifacts gives `space` when every
-//! name added and removed is in one space (none when the link moved to another).
+//! name; `whyshelf schema` says in which field of each answer the name is. A
+//! `links_changed` cause of a link to artifacts gives `space` when every name added
+//! and removed is in one space (none when the link moved to another).
 //!
 //! What of an artifact counts is declared per link, with `compare`:
 //!
