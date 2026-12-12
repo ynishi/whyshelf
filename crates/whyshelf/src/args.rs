@@ -20,6 +20,7 @@
 
 use std::ffi::OsString;
 use std::path::PathBuf;
+use std::sync::LazyLock;
 
 use clap::{ArgMatches, Command, CommandFactory, FromArgMatches, Parser};
 
@@ -97,6 +98,33 @@ pub fn command() -> Command {
     definition.help_template(template)
 }
 
+/// The definition of the command line, built once: what [`found`] reads.
+static DEFINITION: LazyLock<Command> = LazyLock::new(Cli::command);
+
+/// The words of a command or of one of its arguments, from the command line's own
+/// definition, when it has what is asked: the names of the subcommands along `path`
+/// joined by a space (the program's name for no path), or, with `argument`, the long
+/// name of the argument with that id (the name of its field) of the command at `path`,
+/// as `--name`. The commands an answer gives and the keys of the answers that flags ask
+/// for are written with it.
+pub(crate) fn found(path: &[&str], argument: Option<&str>) -> Option<String> {
+    let mut command = &*DEFINITION;
+    let mut names = Vec::new();
+    for step in path {
+        command = command.find_subcommand(step)?;
+        names.push(command.get_name());
+    }
+    match argument {
+        None if path.is_empty() => Some(command.get_name().to_owned()),
+        None => Some(names.join(" ")),
+        Some(id) => command
+            .get_arguments()
+            .find(|argument| argument.get_id().as_str() == id)
+            .and_then(|argument| argument.get_long())
+            .map(|long| format!("--{long}")),
+    }
+}
+
 /// A group of the commands: its heading, and its commands in the order of the group.
 struct Group<'a> {
     /// The heading the help shows the group under.
@@ -111,13 +139,13 @@ struct Group<'a> {
 fn grouped(definition: &Command) -> Vec<Group<'_>> {
     GROUPS
         .iter()
-        .map(|(heading, add)| {
-            let names: Vec<String> = add(Command::new(""))
+        .map(|row| {
+            let names: Vec<String> = (row.add)(Command::new(""))
                 .get_subcommands()
                 .map(|command| command.get_name().to_owned())
                 .collect();
             Group {
-                heading,
+                heading: row.heading,
                 commands: names
                     .iter()
                     .filter_map(|name| definition.find_subcommand(name))
@@ -202,6 +230,8 @@ fn reached(command: &Command, matches: &ArgMatches) -> Command {
 mod tests {
     use std::collections::BTreeMap;
 
+    use whyshelf_test_support::help::{self, HelpGroup};
+
     use super::*;
 
     /// The names of the commands, each with how many times it is there.
@@ -219,9 +249,10 @@ mod tests {
         let groups = grouped(&definition);
         // Each group holds the commands its entry of `GROUPS` adds, in its order.
         assert_eq!(groups.len(), GROUPS.len());
-        for (group, (heading, add)) in groups.iter().zip(GROUPS) {
-            assert_eq!(group.heading, *heading);
-            let added: Vec<String> = add(Command::new(""))
+        for (group, row) in groups.iter().zip(GROUPS) {
+            let heading = row.heading;
+            assert_eq!(group.heading, heading);
+            let added: Vec<String> = (row.add)(Command::new(""))
                 .get_subcommands()
                 .map(|command| command.get_name().to_owned())
                 .collect();
@@ -268,6 +299,71 @@ mod tests {
                 }
             }
             assert!(help.contains("whyshelf guide | jq -r .text"), "{help}");
+        }
+    }
+
+    /// Each group as a heading and the names of its commands.
+    fn named(groups: &[HelpGroup]) -> Vec<(String, Vec<String>)> {
+        groups
+            .iter()
+            .map(|group| (group.heading.clone(), group.commands.clone()))
+            .collect()
+    }
+
+    #[test]
+    fn the_help_reads_back_as_the_groups_it_was_made_from() {
+        let definition = command();
+        let made: Vec<(String, Vec<String>)> = grouped(&definition)
+            .iter()
+            .map(|group| {
+                let names = group
+                    .commands
+                    .iter()
+                    .map(|command| command.get_name().to_owned())
+                    .collect();
+                (group.heading.to_owned(), names)
+            })
+            .collect();
+        for help in [command().render_help(), command().render_long_help()] {
+            let help = help.to_string();
+            assert_eq!(named(&help::groups(&help)), made, "{help}");
+        }
+    }
+
+    #[test]
+    fn the_help_of_judge_reads_back_as_its_verbs_and_clap_adds_only_what_the_reader_leaves_out() {
+        // The definition before clap builds it holds no command of clap's.
+        let definition = Cli::command();
+        let mut built = command();
+        built.build();
+        let with_verbs: Vec<&Command> = built
+            .get_subcommands()
+            .filter(|command| command.has_subcommands())
+            .collect();
+        assert!(!with_verbs.is_empty());
+        for command in with_verbs {
+            let name = command.get_name();
+            let declared: Vec<String> = definition
+                .find_subcommand(name)
+                .unwrap_or_else(|| panic!("{name} is not in the definition"))
+                .get_subcommands()
+                .map(|verb| verb.get_name().to_owned())
+                .collect();
+            for verb in command.get_subcommands().map(Command::get_name) {
+                if !declared.iter().any(|held| held.as_str() == verb) {
+                    assert!(
+                        help::added_by_clap(verb),
+                        "{name} {verb}: only the build has it, and it is not clap's"
+                    );
+                }
+            }
+            let help = command.clone().render_help().to_string();
+            let read: Vec<String> = help::groups(&help)
+                .into_iter()
+                .flat_map(|group| group.commands)
+                .filter(|verb| !help::added_by_clap(verb))
+                .collect();
+            assert_eq!(read, declared, "{help}");
         }
     }
 

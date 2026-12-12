@@ -1,0 +1,46 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:2a8b556ed935a077f23d878a0039781bd62e12e0c14cf058c8d3c4ad9c0b5707",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/stale_origins.rs::stale_names_where_the_degradations_start",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797088180999,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ecddabbf1d4b3399ac7297b69539aa62e0bac995",
+      "hash": "sha256:96e949814c9d44fb3c7feabbe674a2696bd866a2267a77a09786c57cb6047388",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "41"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c5ae-3719-7199-87eb-67281a108cef"
+    }
+  ],
+  "id": "01a26ace-43f4-72af-988b-f828dc0d3694",
+  "kind": "decision",
+  "reason": "Blind review of #338 (an agent other than the author, from the books and the branch, not given the design, twice): each command declares its answers where it is defined, schema lists what is declared with the same keys and types as before, the dispatch prints only through the marker of a command, and the end-to-end tests read the commands from the help and keep one row for each command not run bare; DEC-164 states what the code does sentence by sentence after the findings of the review were fixed (rekey is run with --dry-run, no run is refused its arguments, the form of schema takes no type, and what no type or test holds is said), REQ-5 and DEC-29 name the five commands that write as the manual does, the edits of the tests the other verifications name keep what those tests show (the helpers the end-to-end tests share read the commands from the help, and the answers of schema are unwrapped), and the tests pass in just rust-check",
+  "revision": "e8162b783548c47c5d55fee87c9cc0ec62903fad",
+  "seen": "sha256:f0d024aee4843f41683dc9aff36557fefe56a55ba61c442c56d473bfa528e548",
+  "seen_address": "90c2b4ac60bf39c98b9355cc6be26ebf530b5fad",
+  "subject": "01a1c765-24a9-7452-abc1-0e695ee0321d",
+  "v": 1,
+  "verb": "approve"
+}

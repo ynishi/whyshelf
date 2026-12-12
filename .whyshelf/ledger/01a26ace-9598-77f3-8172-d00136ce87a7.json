@@ -1,0 +1,57 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:e81a4ae8af3b9501f4efea58c36294819d6c53833d81f7229ef71c4b0d27936d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/approve.rs::another_actors_approval_of_the_same_content_is_written_and_then_repeats",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:855c03158f1c3ffc5181248cd5c3aaa4b2d7bb17b8f473682ab752dd688ecc6c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/approve.rs::approving_a_fresh_approval_again_leaves_it_out_and_again_writes_it",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797088180999,
+  "expires": null,
+  "frame": [
+    {
+      "address": "a5bef7aed0fa8bf93e1d8ee0961c8401ac191f8f",
+      "hash": "sha256:df36b438246071b7fcd0a977b9a0600eee915b2d2e3df4132369f0f12b145a81",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "58"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c8cf-dfdb-771f-bea4-6b65c56de737"
+    }
+  ],
+  "id": "01a26ace-9598-77f3-8172-d00136ce87a7",
+  "kind": "decision",
+  "reason": "Blind review of #338 (an agent other than the author, from the books and the branch, not given the design, twice): each command declares its answers where it is defined, schema lists what is declared with the same keys and types as before, the dispatch prints only through the marker of a command, and the end-to-end tests read the commands from the help and keep one row for each command not run bare; DEC-164 states what the code does sentence by sentence after the findings of the review were fixed (rekey is run with --dry-run, no run is refused its arguments, the form of schema takes no type, and what no type or test holds is said), REQ-5 and DEC-29 name the five commands that write as the manual does, the edits of the tests the other verifications name keep what those tests show (the helpers the end-to-end tests share read the commands from the help, and the answers of schema are unwrapped), and the tests pass in just rust-check",
+  "revision": "e8162b783548c47c5d55fee87c9cc0ec62903fad",
+  "seen": "sha256:a2696b61d64017c64a9f2f4b5c3d4d44518edeb0428484d5f0f078bb694a4b35",
+  "seen_address": "17025f84893db2161422bfe6777bfa1fde834abd",
+  "subject": "01a1c8cf-e77f-7466-8e8c-cf03a522db1d",
+  "v": 1,
+  "verb": "approve"
+}

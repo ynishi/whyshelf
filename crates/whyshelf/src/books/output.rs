@@ -5,7 +5,7 @@
 //! an agent can read without knowing Rust: a document is `{id, key}`, a state is a
 //! word, a cause has a `kind` word, the document it names, and a sentence.
 
-use schemars::{JsonSchema, Schema, schema_for};
+use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::Value;
 use whyshelf_core::app::shelf::{FrontMatterShapes, GateReport, Names};
@@ -14,7 +14,7 @@ use whyshelf_core::domain::shelf::ledger::record_shape;
 use whyshelf_infra::shelf::books::declaration_schema;
 use whyshelf_infra::shelf::{BOOKS_FILE, record_file_title};
 
-use super::new_lines::NewLineIn;
+use super::answers::FlagWithoutLong;
 
 /// The answer of `stats`. The measures and the order of every list are defined on
 /// the page of `whyshelf_core::domain::shelf::stats`.
@@ -167,49 +167,23 @@ pub struct FilesOut {
 }
 
 /// The JSON Schema of every answer, by command, and of the files whyshelf reads, with
-/// no schema of a front matter (`files.front_matter` is null).
-pub fn schemas() -> SchemasOut {
-    let mut outputs = serde_json::Map::new();
-    let mut put = |name: &str, schema: Schema| {
-        outputs.insert(name.to_owned(), versioned_schema(schema.to_value()));
-    };
-    put("check", schema_for!(BooksCheckOut));
-    put("map", schema_for!(MapOut));
-    put("cover", schema_for!(CoverOut));
-    put("status", schema_for!(StatusOut));
-    put("get", schema_for!(GetOut));
-    put("get --approved", schema_for!(ApprovedOut));
-    put("trace", schema_for!(TraceOut));
-    put("reach", schema_for!(ReachOut));
-    put("impact", schema_for!(ImpactOut));
-    put("contrast", schema_for!(ContrastOut));
-    put("unlinked", schema_for!(UnlinkedOut));
-    put("stale", schema_for!(StaleOut));
-    put("units", schema_for!(UnitsOut));
-    put("stats", schema_for!(StatsOut));
-    put("moves", schema_for!(MovesOut));
-    put("doctor", schema_for!(DoctorOut));
-    put("vocabulary", schema_for!(VocabularyOut));
-    put("diff", schema_for!(DiffOut));
-    put("judge", schema_for!(JudgedAllOut));
-    put("judge approve --stale", schema_for!(ChosenApprovedOut));
-    put("judge approve --pending", schema_for!(ChosenApprovedOut));
-    put("judge same", schema_for!(DeclaredAllOut));
-    put("judge moved", schema_for!(MovedAllOut));
-    put("judge moved --prefix", schema_for!(MovedPrefixOut));
-    put("judge withdraw", schema_for!(WithdrawnOut));
-    put("judge reinterpret", schema_for!(ReinterpretedAllOut));
-    put("new", schema_for!(CreatedOut));
-    put("new --from", schema_for!(NewManyOut));
-    put("init", schema_for!(InitOut));
-    put("fmt", schema_for!(FmtOut));
-    put("gate", schema_for!(gate::GateOut));
-    put("rekey", schema_for!(RekeyOut));
-    put("guide", schema_for!(GuideOut));
-    put("error", schema_for!(ErrorOut));
-    let mut inputs = serde_json::Map::new();
-    inputs.insert("new --from".to_owned(), schema_for!(NewLineIn).to_value());
-    SchemasOut {
+/// no schema of a front matter (`files.front_matter` is null). The answers and what a
+/// command reads are those the commands declare where they are defined
+/// (`books::args::declared`), each answer with the version every printed answer has;
+/// none when a declaration names a flag the command line holds with no long.
+pub fn schemas() -> Result<SchemasOut, FlagWithoutLong> {
+    let declared = super::args::declared()?;
+    let outputs = declared
+        .outputs
+        .into_iter()
+        .map(|answer| (answer.key, versioned_schema(answer.schema.to_value())))
+        .collect();
+    let inputs = declared
+        .inputs
+        .into_iter()
+        .map(|(key, schema)| (key, schema.to_value()))
+        .collect();
+    Ok(SchemasOut {
         version: FORMAT_VERSION,
         outputs,
         inputs,
@@ -218,15 +192,17 @@ pub fn schemas() -> SchemasOut {
             record: shape::file_schema(&record_shape(), &record_file_title()),
             front_matter: None,
         },
-    }
+    })
 }
 
 /// What [`schemas`] answers, and under `files.front_matter` the schema of the front
 /// matter of each book of `shapes` (`schema --front-matter`).
-pub fn schemas_with_front_matter(shapes: &FrontMatterShapes) -> SchemasOut {
-    let mut answer = schemas();
+pub fn schemas_with_front_matter(
+    shapes: &FrontMatterShapes,
+) -> Result<SchemasOut, FlagWithoutLong> {
+    let mut answer = schemas()?;
     answer.files.front_matter = Some(front_matter_schemas(shapes));
-    answer
+    Ok(answer)
 }
 
 /// The schema of the front matter of each book, by the name of the book: titled as
@@ -454,37 +430,11 @@ mod tests {
 
     #[test]
     fn the_schema_covers_every_answer_with_its_version() {
-        let schemas = schemas();
+        let schemas = schemas().unwrap();
         assert_eq!(schemas.version, FORMAT_VERSION);
         let outputs = schemas.outputs;
-        for command in [
-            "check",
-            "map",
-            "status",
-            "get",
-            "get --approved",
-            "trace",
-            "reach",
-            "impact",
-            "contrast",
-            "stale",
-            "stats",
-            "doctor",
-            "diff",
-            "judge",
-            "judge approve --stale",
-            "judge approve --pending",
-            "judge same",
-            "judge withdraw",
-            "new",
-            "init",
-            "fmt",
-            "gate",
-            "guide",
-            "error",
-        ] {
-            assert!(outputs.contains_key(command), "{command}");
-            let schema = serde_json::to_string(&outputs[command]).unwrap();
+        for (command, schema) in &outputs {
+            let schema = serde_json::to_string(schema).unwrap();
             assert!(schema.contains("\"version\""), "{command} has no version");
         }
         let new = serde_json::to_string(&outputs["new"]).unwrap();
@@ -601,7 +551,7 @@ mod tests {
 
     #[test]
     fn every_answer_has_its_version_required_whatever_its_shape() {
-        let outputs = schemas().outputs;
+        let outputs = schemas().unwrap().outputs;
         for (command, schema) in &outputs {
             let required = schema["required"].as_array();
             assert!(

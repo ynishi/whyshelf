@@ -189,7 +189,7 @@ fn records(shelf: &Shelf, now: &Shelf, targets: Vec<SameMeaningTarget>) -> Vec<R
 
 #[test]
 fn the_schema_of_judge_same_and_judge_withdraw_has_their_fields() {
-    let outputs = schemas().outputs;
+    let outputs = schemas().unwrap().outputs;
     let same = serde_json::to_string(&outputs["judge same"]).unwrap();
     for field in ["version", "declared", "doc", "artifact", "record"] {
         assert!(same.contains(&format!("\"{field}\"")), "{field}");

@@ -1,12 +1,14 @@
 //! What the tests of the workspace share: its root ([`workspace`]), where its packages
 //! are ([`package`], [`packages`]), reading a file a test needs ([`read`], which fails
-//! naming the path, a missing file included), writing a file ([`write()`]), and the
-//! comparison of a generated text with its file ([`bless`]).
+//! naming the path, a missing file included), writing a file ([`write()`]), the
+//! comparison of a generated text with its file ([`bless`]), and the commands a help
+//! of the command line lists ([`help`]).
 #![warn(missing_docs)]
 
 use std::path::{Path, PathBuf};
 
 pub mod bless;
+pub mod help;
 
 /// The root of the workspace: two directories above every crate's. Lexical: no file is
 /// read.

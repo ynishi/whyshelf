@@ -3,7 +3,8 @@
 //! `exempt` among who may decide, checks as if the record were not there; `doctor`
 //! counts the records of that kind that stand and not one a revocation withdrew; and
 //! `judge exempt`, `judge withdraw --surplus` and a `judge withdraw` with no record id
-//! are no commands: each exits 2 with the error JSON of a request and writes nothing.
+//! are no commands: the command line refuses each, with exit 2 and the error JSON of a
+//! request, and nothing is written.
 //!
 //! The records are written by hand in the form 0.5.0 wrote them, as the ledger keeps
 //! them. The projects are no Git repository and have no `.whyshelf/commits.toml`.
@@ -12,7 +13,7 @@ mod common;
 
 use std::fs;
 
-use common::{Project, json};
+use common::{Project, arguments_refused, json, stderr_lines};
 
 /// Two books: findings, which declare no link, and requirements, whose link
 /// `grounds` expects every finding at `warn`. Only `maintainers` (`ana`) may decide,
@@ -223,6 +224,12 @@ fn judge_exempt_and_withdraw_surplus_are_no_commands_and_write_nothing() {
         let answer = json(&output);
         assert_eq!(output.status.code(), Some(2), "{args:?}: {answer}");
         assert_eq!(answer["error"], "request", "{args:?}: {answer}");
+        // Refused by the command line itself, not by a command that ran.
+        assert!(
+            arguments_refused(&output),
+            "{args:?}: {:?}",
+            stderr_lines(&output)
+        );
         assert_eq!(project.files(), before, "{args:?}: nothing is written");
     }
 }

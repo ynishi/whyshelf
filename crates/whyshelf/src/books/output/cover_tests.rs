@@ -50,7 +50,7 @@ fn link(text: &str) -> EntryName {
 
 #[test]
 fn the_check_schema_has_the_uncovered_documents() {
-    let check = serde_json::to_string(&schemas().outputs["check"]).unwrap();
+    let check = serde_json::to_string(&schemas().unwrap().outputs["check"]).unwrap();
     for field in ["uncovered", "doc", "book", "link", "severity"] {
         assert!(check.contains(&format!("\"{field}\"")), "{field}");
     }

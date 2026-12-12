@@ -449,7 +449,7 @@ pub fn assess(shelf: &Shelf, ledger: &Ledger, listings: &Listings) -> CoverAsses
             // The listing as this cover reads it: by name, and by part when it takes
             // each part whole through a link (the one rule, `read_listing`).
             let assessed = match read_listing(&listed, space, cover, whole_space) {
-                ListingRead::NotWhole(_) => Assessed::NotWhole,
+                ListingRead::NotWhole => Assessed::NotWhole,
                 // A part in another space than the link of parts can be reached by no
                 // document: nothing of the link is assessed.
                 ListingRead::OtherSpace(other) => {

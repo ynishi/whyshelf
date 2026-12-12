@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797088180999,
+  "expires": null,
+  "frame": [],
+  "id": "01a26acd-b8d1-7791-87ea-970d06ae19f8",
+  "kind": "decision",
+  "reason": "Blind review of #338 (an agent other than the author, from the books and the branch, not given the design, twice): each command declares its answers where it is defined, schema lists what is declared with the same keys and types as before, the dispatch prints only through the marker of a command, and the end-to-end tests read the commands from the help and keep one row for each command not run bare; DEC-164 states what the code does sentence by sentence after the findings of the review were fixed (rekey is run with --dry-run, no run is refused its arguments, the form of schema takes no type, and what no type or test holds is said), REQ-5 and DEC-29 name the five commands that write as the manual does, the edits of the tests the other verifications name keep what those tests show (the helpers the end-to-end tests share read the commands from the help, and the answers of schema are unwrapped), and the tests pass in just rust-check",
+  "revision": "e8162b783548c47c5d55fee87c9cc0ec62903fad",
+  "seen": "sha256:a281b8ba8f50805d16148c43a5c5e02af64bccf7087b0aec384ff8c27062da02",
+  "seen_address": "e06c81425af7cada55e14c3e7a089f33fc28f815",
+  "subject": "01a1c332-3988-7cda-b185-14a038a1dfdf",
+  "v": 1,
+  "verb": "approve"
+}

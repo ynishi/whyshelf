@@ -2452,6 +2452,10 @@
 //! `2`; within a version the shape only grows: new fields, new words in a field of
 //! words); `schema` prints the JSON Schema of each, made from the same types.
 //!
+//! The answers each command gives are declared where the command is defined, so
+//! `schema` lists every one; the answer of `schema` itself, the schemas, has no key of
+//! its own.
+//!
 //! `schema` also prints, under `files`, the JSON Schema (draft 2020-12) of the three
 //! files a project writes: `declaration` (`.whyshelf/books.toml`, as JSON), `record`
 //! (`.whyshelf/ledger/<id>.json`, which only `judge` writes, so the schema is read
@@ -3129,7 +3133,7 @@
 //! | `whyshelf-core` | Core (SDK): [`domain`] (pure rules and types), [`app`] (use cases and their ports). No I/O crate. | — |
 //! | `whyshelf-infra` | Adapters of the ports: file system, Git, clock, TOML / YAML front matter / JSON, and the spaces. | `-core` |
 //! | `whyshelf-cli` | No code: its last release, 0.6.0, says that the command is in the crate `whyshelf`. | — |
-//! | `whyshelf-test-support` | Tests only, not published: the root of the repository, the directory of each package, reading and writing its files, and (`bless`) the one comparison of a generated file with its file, written when asked. | — |
+//! | `whyshelf-test-support` | Tests only, not published: the root of the repository, the directory of each package, reading and writing its files, (`bless`) the one comparison of a generated file with its file, written when asked, and (`help`) the commands a help lists. | — |
 //!
 //! The picture of the layers is in the documentation of the core crate. The layer
 //! rules inside the core are in `arch-lint.toml` and run with `cargo test`. The rule

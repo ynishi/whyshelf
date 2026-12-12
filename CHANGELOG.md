@@ -282,6 +282,20 @@ and this project adheres to
   `FALSE_WORD`, `reference_words_said`, and in whyshelf-infra `time_forms`,
   `DEFAULT_UNTIL` and `PROJECT_ROOT_SAID`). This changes the public API: the
   release is a minor.
+- Each command declares the types of its answers where it is defined (#338),
+  and `schema` lists exactly what is declared: a command can no longer be
+  written with no schema. The declarations change nothing in the answers of
+  `schema` and of `schema --front-matter`, byte for byte, beside what version 2
+  changes (see Breaking). The manual says that
+  the answers are declared where the commands are defined and that the answer
+  of `schema` has no key of its own.
+- The end-to-end tests read the commands from the help the binary prints
+  (#338) and keep by hand one row for each command that is not run bare. The
+  commands that write nothing are all run now, `cover`, `doctor`, `guide`,
+  `gate`, `rekey --dry-run` and `judge reinterpret --dry-run` among them, and
+  every verb of `judge`, `reinterpret` among them, is held to take `--ran-by`.
+- This repository's books name the five commands that write (`judge`, `new`,
+  `init`, `fmt` and `rekey`), as the manual does; they named three.
 
 ### Removed
 

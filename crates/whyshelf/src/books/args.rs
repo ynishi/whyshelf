@@ -1,4 +1,4 @@
-//! The commands, as clap types.
+//! The commands, as clap types, each with the answers it gives (`commands!`).
 
 use std::path::PathBuf;
 use std::str::FromStr;
@@ -6,6 +6,10 @@ use std::str::FromStr;
 use clap::builder::{PossibleValue, PossibleValuesParser, TypedValueParser};
 use clap::error::ErrorKind;
 use clap::{Args, Subcommand};
+// `schemars::Schema` is written by its whole path, so that it is not read as the marker
+// `Schema` that `commands!` makes for the command of that name.
+use schemars::{JsonSchema, schema_for};
+use serde::{Serialize, Serializer};
 use whyshelf_core::app::shelf::{
     ApproveChosenRequest, AttributionAsk, ChangeAsk, Choose, EntryInput, FilesAfter, GitAfter,
     JudgeRequest, Judgement, LIST_MARK, NewDocRequest, PendingScope, RUN_ORDER, WithdrawRequest,
@@ -29,8 +33,19 @@ use whyshelf_infra::shelf::init::Template;
 use whyshelf_infra::shelf::state::DEFAULT_UNTIL;
 use whyshelf_infra::shelf::system::{NO_OFFSET, TimeError, parse_time, time_forms};
 
-use super::new_lines::STDIN_PATH;
-use super::output::GuideTopic;
+use super::answers::{
+    CommandAnswers, DeclaredAnswer, DeclaredAnswers, ERROR_KEY, FlagAnswer, FlagWithoutLong, Own,
+    VerbAnswers, VerbOwn,
+};
+use super::new_lines::{NewLineIn, STDIN_PATH};
+use super::output::gate::GateOut;
+use super::output::{
+    ApprovedOut, BooksCheckOut, ChosenApprovedOut, ContrastOut, CoverOut, CreatedOut,
+    DeclaredAllOut, DiffOut, DoctorOut, ErrorOut, FmtOut, GetOut, GuideOut, GuideTopic, ImpactOut,
+    InitOut, JudgedAllOut, MapOut, MovedAllOut, MovedPrefixOut, MovesOut, NewManyOut, ReachOut,
+    ReinterpretedAllOut, RekeyOut, SchemasOut, StaleOut, StatsOut, StatusOut, TraceOut, UnitsOut,
+    UnlinkedOut, VocabularyOut, WithdrawnOut,
+};
 use crate::args::decided::{Decide, Decided, held_by_parser};
 use crate::args::relations::{WithRelations, relations};
 
@@ -410,11 +425,343 @@ impl TypedValueParser for TemplateName {
     }
 }
 
+/// The seal of `Answers`: a trait no module outside this one and its children can
+/// name, so only the markers `commands!` makes here implement `Answers`.
+mod seal {
+    /// Implemented by the markers `commands!` makes, and by nothing else.
+    pub trait Sealed {}
+}
+
+/// The types one command answers with: the answer it gives, and the answer a flag of
+/// it asks for instead. Sealed: only the markers `commands!` makes beside each
+/// variant implement it.
+pub(crate) trait Answers: seal::Sealed {
+    /// The answer the command gives.
+    type Own: Serialize;
+    /// The answer a flag of it asks for instead ([`NoFlag`] when no flag does).
+    type Flag: Serialize;
+}
+
+/// The answer the verbs of a command declared `parent` give, under the key of their
+/// command: the type `commands!` names after `parent`, on the enum of the verbs.
+pub(crate) trait Parented {
+    /// The answer.
+    type Parent: Serialize;
+}
+
+/// The flag answer of a command that has none: no value can be made.
+pub(crate) enum NoFlag {}
+
+impl Serialize for NoFlag {
+    fn serialize<S: Serializer>(&self, _: S) -> Result<S::Ok, S::Error> {
+        match *self {}
+    }
+}
+
+/// The JSON Schema of an answer, with no version: what a declaration holds.
+fn schema_of<T: JsonSchema>() -> schemars::Schema {
+    schema_for!(T)
+}
+
+/// A group of the commands: its heading, the function that adds its commands (clap's),
+/// and their answers, made in the repetition that makes its enum's variants.
+pub(crate) struct GroupRow {
+    /// The heading the help shows the group under.
+    pub(crate) heading: &'static str,
+    /// The function that adds the commands of the group to a command (clap's, derived
+    /// from the enum of the group).
+    pub(crate) add: fn(clap::Command) -> clap::Command,
+    /// The answers of the commands of the group, in the order the function adds them.
+    pub(crate) answers: &'static [CommandAnswers],
+}
+
+/// Every answer the commands declare, under its key, with the paths of the commands
+/// that give it, and the answer every command gives when it fails; and what a command
+/// that reads input reads, under the key of the answer of the flag that asks for it.
+///
+/// The rows of a group are made in the repetition that makes the variants of its enum,
+/// and clap adds a command for each variant in the order of the variants, so each row
+/// is read with the command at its place among those its group adds: the path of a
+/// command is the names clap gives, and none is written here.
+/// `every_row_is_paired_with_the_command_of_its_variant` holds the pairing.
+///
+/// The key of the answer a flag asks for is the flag's long as the definition holds it;
+/// a flag the definition holds with no long is the error, and no answer is listed.
+pub(crate) fn declared() -> Result<DeclaredAnswers, FlagWithoutLong> {
+    let mut declared = DeclaredAnswers {
+        outputs: Vec::new(),
+        inputs: Vec::new(),
+    };
+    for group in GROUPS {
+        declare_group(group.add, group.answers, &mut declared)?;
+    }
+    declared.outputs.push(DeclaredAnswer {
+        key: ERROR_KEY.to_owned(),
+        schema: schema_of::<ErrorOut>(),
+        given_by: Vec::new(),
+    });
+    Ok(declared)
+}
+
+/// The answers of the commands `add` adds (the commands of a group, each at the top
+/// level), each read with the row of `answers` at its place, put in `into`.
+fn declare_group(
+    add: fn(clap::Command) -> clap::Command,
+    answers: &[CommandAnswers],
+    into: &mut DeclaredAnswers,
+) -> Result<(), FlagWithoutLong> {
+    for (command, answer) in add(clap::Command::new("")).get_subcommands().zip(answers) {
+        let path = vec![command.get_name().to_owned()];
+        match answer.own {
+            Own::Keyed(schema) => into.outputs.push(DeclaredAnswer {
+                key: path.join(" "),
+                schema: schema(),
+                given_by: vec![path.clone()],
+            }),
+            Own::Verbs {
+                parent: schema,
+                add,
+                verbs,
+            } => {
+                let mut parent = DeclaredAnswer {
+                    key: path.join(" "),
+                    schema: schema(),
+                    given_by: vec![path.clone()],
+                };
+                declare_verbs(&path, add, verbs, &mut parent, into)?;
+                into.outputs.push(parent);
+            }
+            Own::Schemas => {}
+        }
+        if let Some(flag) = &answer.flag {
+            declare_flag(&path, flag, into)?;
+        }
+    }
+    Ok(())
+}
+
+/// The answers of the verbs `add` adds under the command at `path`, each read with the
+/// row of `verbs` at its place, put in `into`; a verb that answers as its command does
+/// is put among those that give `parent`, the answer of that command.
+fn declare_verbs(
+    path: &[String],
+    add: fn(clap::Command) -> clap::Command,
+    verbs: &[VerbAnswers],
+    parent: &mut DeclaredAnswer,
+    into: &mut DeclaredAnswers,
+) -> Result<(), FlagWithoutLong> {
+    for (verb, answer) in add(clap::Command::new("")).get_subcommands().zip(verbs) {
+        let mut here = path.to_vec();
+        here.push(verb.get_name().to_owned());
+        match answer.own {
+            VerbOwn::Keyed(schema) => into.outputs.push(DeclaredAnswer {
+                key: here.join(" "),
+                schema: schema(),
+                given_by: vec![here.clone()],
+            }),
+            VerbOwn::Parent => parent.given_by.push(here.clone()),
+        }
+        if let Some(flag) = &answer.flag {
+            declare_flag(&here, flag, into)?;
+        }
+    }
+    Ok(())
+}
+
+/// The answer `flag` asks for of the command at `path`, under the key of each of its
+/// flags, and what the command then reads, put in `into`.
+fn declare_flag(
+    path: &[String],
+    flag: &FlagAnswer,
+    into: &mut DeclaredAnswers,
+) -> Result<(), FlagWithoutLong> {
+    for &id in flag.ids {
+        let key = flag_key(path, id)?;
+        if let Some(input) = flag.input {
+            into.inputs.push((key.clone(), input()));
+        }
+        into.outputs.push(DeclaredAnswer {
+            key,
+            schema: (flag.schema)(),
+            given_by: vec![path.to_vec()],
+        });
+    }
+    Ok(())
+}
+
+/// The key of the answer the flag `id` of the command at `path` asks for: the path,
+/// then the flag's long as the definition holds it; the error when it holds none.
+fn flag_key(path: &[String], id: &'static str) -> Result<String, FlagWithoutLong> {
+    let words: Vec<&str> = path.iter().map(String::as_str).collect();
+    let command = words.join(" ");
+    match crate::args::found(&words, Some(id)) {
+        Some(long) => Ok(format!("{command} {long}")),
+        None => Err(FlagWithoutLong { command, id }),
+    }
+}
+
+/// Declares the enum of a group of commands (or of the verbs of a command) and the
+/// answers of each, from one list: each variant, with its attributes, its doc and its
+/// fields as written, then `=>` and its answer, one of
+///
+/// - `own(T)`: it answers `T`, under its own path;
+/// - `parent`: it answers as its command does, under its command's key (only in an
+///   enum declared `, parent T`, whose verbs answer `T` so);
+/// - `verbs(V)`: it has the verbs of the enum `V`, and answers as `V`'s `parent` (only
+///   in an enum declared with no `parent`, and `V` one declared with one);
+/// - `schemas`: it answers the schemas (`SchemasOut`, the type its marker declares),
+///   under no key; only in an enum declared with no `parent`, and on one command alone
+///   (`one_command_answers_the_schemas_and_gives_no_keyed_answer`), `schema`;
+///
+/// and, after `own(T)` or `parent`, `flag(a | b => U)`, the answer `U` the flags of
+/// those ids ask for instead, each under its own key, with `, input I` when the command
+/// then reads `I`. A variant with no answer, a flag after `verbs` or `schemas`, and a
+/// form in an enum that does not take it do not build: the rows of an enum declared
+/// `, parent T` are verbs' (`VerbOwn`), those of any other a group's commands' (`Own`).
+///
+/// From the one repetition of the variants it makes the clap enum (each variant as
+/// written), a module `in` names with a marker for each variant, named as the variant
+/// and the one implementor of [`Answers`] for it, the rows `ANSWERS` in the order of the
+/// variants, and, for the tests, the idents of the variants (`VARIANTS`). It writes no
+/// name of a command: clap names each from its variant.
+macro_rules! commands {
+    (@go $parent:tt
+        $(#[$meta:meta])*
+        pub enum $E:ident in $m:ident {
+            $(
+                $(#[$vm:meta])*
+                $V:ident $( { $($fields:tt)* } )? $( ( $($tuple:tt)* ) )?
+                    => $answer:ident $( ( $($arg:tt)* ) )?
+                       $( flag ( $($f:ident)|+ => $U:ty $(, input $I:ty)? ) )? ,
+            )+
+        }
+    ) => {
+        $(#[$meta])*
+        #[derive(Debug, Subcommand)]
+        pub enum $E {
+            $(
+                $(#[$vm])*
+                $V $( { $($fields)* } )? $( ( $($tuple)* ) )?,
+            )+
+        }
+
+        /// The markers of the commands of the enum: one for each variant, named as the
+        /// variant, each with the types of its answers.
+        // A marker is only named as a type, and a verb that answers as its command
+        // does is printed through its command's marker, so its own may be named by
+        // nothing.
+        #[allow(dead_code)]
+        pub(crate) mod $m {
+            use super::*;
+            $(
+                /// The command of the variant of this name.
+                pub(crate) struct $V;
+                impl super::seal::Sealed for $V {}
+                impl super::Answers for $V {
+                    type Own = commands!(@own_ty $parent $answer $( ( $($arg)* ) )?);
+                    type Flag = commands!(@flag_ty $( $U )?);
+                }
+            )+
+        }
+
+        impl $E {
+            /// The answers of the commands of the enum, one for each variant, in the
+            /// order of the variants.
+            pub(crate) const ANSWERS: &'static [CommandAnswers<commands!(@kind $parent)>] = &[
+                $(
+                    CommandAnswers {
+                        own: commands!(@own $parent $answer $( ( $($arg)* ) )?),
+                        flag: commands!(@flag $answer [ $( [ $($f)+ ] $U $(, $I)? )? ]),
+                    },
+                )+
+            ];
+
+            /// The idents of the variants, in their order: for the test of the pairing
+            /// of the rows with the commands only.
+            #[cfg(test)]
+            pub(crate) const VARIANTS: &'static [&'static str] = &[ $( stringify!($V), )+ ];
+        }
+
+        commands!(@parent $parent $E);
+    };
+
+    // The answer of a variant, as the type its marker declares.
+    (@own_ty $parent:tt own ($T:ty)) => { $T };
+    (@own_ty [$P:ty] parent) => { $P };
+    (@own_ty $parent:tt verbs ($V:ty)) => { <$V as super::Parented>::Parent };
+    (@own_ty [] schemas) => { super::SchemasOut };
+
+    // The answer of the flags of a variant, as the type its marker declares.
+    (@flag_ty) => { super::NoFlag };
+    (@flag_ty $U:ty) => { $U };
+
+    // What the rows of an enum hold as the answer of each variant: `Own` for the
+    // commands of a group, `VerbOwn` for verbs, the only ones that may answer as their
+    // command does.
+    (@kind []) => { Own };
+    (@kind [$P:ty]) => { VerbOwn };
+
+    // The answer of a variant, as its row holds it: `parent` only among verbs, and
+    // `verbs` and `schemas` only among the commands of a group.
+    (@own [] own ($T:ty)) => { Own::Keyed(schema_of::<$T>) };
+    (@own [$P:ty] own ($T:ty)) => { VerbOwn::Keyed(schema_of::<$T>) };
+    (@own [$P:ty] parent) => { VerbOwn::Parent };
+    (@own [] verbs ($V:ty)) => {
+        Own::Verbs {
+            parent: <$V>::PARENT,
+            add: <$V as Subcommand>::augment_subcommands,
+            verbs: <$V>::ANSWERS,
+        }
+    };
+    (@own [] schemas) => { Own::Schemas };
+
+    // The answer of the flags of a variant, as its row holds it: none, or, after
+    // `own` or `parent` only, the flags'.
+    (@flag $answer:ident []) => { None };
+    (@flag own [ $($flag:tt)+ ]) => { Some(commands!(@flag_answer $($flag)+)) };
+    (@flag parent [ $($flag:tt)+ ]) => { Some(commands!(@flag_answer $($flag)+)) };
+    (@flag_answer [ $($f:ident)+ ] $U:ty, $I:ty) => {
+        FlagAnswer {
+            ids: &[ $( stringify!($f) ),+ ],
+            schema: schema_of::<$U>,
+            input: Some(schema_of::<$I>),
+        }
+    };
+    (@flag_answer [ $($f:ident)+ ] $U:ty) => {
+        FlagAnswer {
+            ids: &[ $( stringify!($f) ),+ ],
+            schema: schema_of::<$U>,
+            input: None,
+        }
+    };
+
+    // The answer the verbs declared `parent` give, on an enum declared with one.
+    (@parent [] $E:ident) => {};
+    (@parent [$P:ty] $E:ident) => {
+        impl $E {
+            /// The answer the verbs declared `parent` give, under their command's key.
+            pub(crate) const PARENT: fn() -> schemars::Schema = schema_of::<$P>;
+        }
+
+        impl Parented for $E {
+            type Parent = $P;
+        }
+    };
+
+    (
+        $(#[$meta:meta])*
+        pub enum $E:ident in $m:ident $(, parent $P:ty)? { $($body:tt)* }
+    ) => {
+        commands! { @go [$($P)?] $(#[$meta])* pub enum $E in $m { $($body)* } }
+    };
+}
+
 /// Declares the enum of the commands, one variant for each group of them, and
 /// [`GROUPS`], the groups in the order the help shows them, from one list: each
 /// variant with the enum of its group's commands and its heading. A group is added by
 /// one line here, which makes the variant and its row of [`GROUPS`] together; the
-/// enum of a group that is not written does not build, and neither does a dispatch
+/// enum of a group that is not written does not build, and neither does one written
+/// without `commands!` (its row reads the answers that macro makes), nor a dispatch
 /// that does not handle the variant.
 ///
 /// It writes nothing else: the names of the commands and what each is are clap's,
@@ -441,10 +788,16 @@ macro_rules! command_groups {
         }
 
         /// The groups of the commands, in the order the help shows them: each with
-        /// its heading, and the function that adds its commands to a command (clap's,
-        /// derived from the enum of the group).
-        pub const GROUPS: &[(&str, fn(clap::Command) -> clap::Command)] = &[
-            $(($heading, <$group as Subcommand>::augment_subcommands),)+
+        /// its heading, the function that adds its commands to a command (clap's,
+        /// derived from the enum of the group), and their answers.
+        pub(crate) const GROUPS: &[GroupRow] = &[
+            $(
+                GroupRow {
+                    heading: $heading,
+                    add: <$group as Subcommand>::augment_subcommands,
+                    answers: <$group>::ANSWERS,
+                },
+            )+
         ];
     };
 }
@@ -468,9 +821,11 @@ command_groups! {
     }
 }
 
+// Each enum of commands below is written through `commands!`, its body indented as an
+// item's: rustfmt leaves the inside of a macro's braces as written.
+commands! {
 /// The commands that start a project, write documents into it and check them.
-#[derive(Debug, Subcommand)]
-pub enum StartCommand {
+pub enum StartCommand in start {
     /// Start a project: the declaration and the documents of a template.
     ///
     /// Write `.whyshelf/books.toml` and the documents of a template beside it, with
@@ -483,27 +838,27 @@ pub enum StartCommand {
         /// A shorthand for `--template sample`.
         #[arg(long, conflicts_with = "template")]
         sample: bool,
-    },
+    } => own(InitOut),
     /// Create one new document, or every document of a file of JSON lines.
     ///
     /// Create one new document, valid for its book, at the file of its key (see
     /// `--key`; never in place of a file that is there), or with `--from` every
     /// document of a file of JSON lines, all or none.
-    New(Decided<NewArgs>),
+    New(Decided<NewArgs>) => own(CreatedOut) flag(from => NewManyOut, input NewLineIn),
     /// Check the declaration, the documents and the ledger.
     ///
     /// Check the declaration, the documents and the ledger: whether Git leaves out the
     /// declaration or the ledger, the books whose directory is not there, the links that
     /// cannot be followed, what no covering link reaches, and the names with nothing
     /// there and those that cannot be told now, the last two told and not wrong.
-    Check,
+    Check => own(BooksCheckOut),
     /// What the declaration says: every book, every link and every vocabulary.
     ///
     /// What the declaration says: every book and every link, in the order the
     /// declaration writes them, with a drawing of them, and every vocabulary with its
     /// words (no count of use: that is `vocabulary`); it reads nothing
     /// else.
-    Map,
+    Map => own(MapOut),
     /// The JSON Schema of the answer of every command, and of the files whyshelf reads.
     ///
     /// The JSON Schema of the answer of every command, and of what the declaration, a
@@ -514,13 +869,14 @@ pub enum StartCommand {
         /// from the declaration of this project.
         #[arg(long)]
         front_matter: bool,
-    },
+    } => schemas,
+}
 }
 
+commands! {
 /// The commands that read the documents and what was decided about them, and the
 /// guide.
-#[derive(Debug, Subcommand)]
-pub enum ReadCommand {
+pub enum ReadCommand in read {
     /// The documents, what was decided about each and whether it holds.
     ///
     /// The documents, what was decided about each and whether it still holds; every
@@ -567,7 +923,7 @@ pub enum ReadCommand {
         /// the declaration of it is taken out.
         #[arg(long = "with", value_name = "FIELD")]
         withs: Vec<String>,
-    },
+    } => own(StatusOut),
     /// One document in full, with where its approval stops holding.
     Get {
         /// The document; its help, as `--help` shows it, is `document_help`.
@@ -578,13 +934,13 @@ pub enum ReadCommand {
         /// why that cannot be read back.
         #[arg(long)]
         approved: bool,
-    },
+    } => own(GetOut) flag(approved => ApprovedOut),
     /// What a document links to and what links to it, transitively.
     Trace {
         /// The document; its help, as `--help` shows it, is `document_help`.
         #[arg(help = document_help())]
         reference: Reference,
-    },
+    } => own(TraceOut),
     /// What depends on the documents named, and what they stand on.
     ///
     /// What depends on the documents named and what all of them stand on: every
@@ -596,7 +952,7 @@ pub enum ReadCommand {
         /// The documents; their help, as `--help` shows it, is `reach_help`.
         #[arg(required = true, value_name = "REFERENCE", help = reach_help())]
         references: Vec<Reference>,
-    },
+    } => own(ReachOut),
     /// What the covering links to artifacts expect, and how each stands.
     ///
     /// What the covering links to artifacts expect, and how each stands: for each
@@ -613,7 +969,7 @@ pub enum ReadCommand {
             help = cover_link_help()
         )]
         link: Option<BookLink>,
-    },
+    } => own(CoverOut),
     /// The documents linked neither way.
     ///
     /// The documents linked neither way (look there first), those no link reaches and
@@ -628,7 +984,7 @@ pub enum ReadCommand {
         /// Of the two one-way lists, only the documents that hold no link.
         #[arg(long)]
         no_outgoing: bool,
-    },
+    } => own(UnlinkedOut),
     /// How the work went, from the ledger and the documents.
     ///
     /// How the work went, from the ledger and the documents: approvals made again,
@@ -641,7 +997,7 @@ pub enum ReadCommand {
         /// `since_help`.
         #[arg(long, help = since_help())]
         since: Option<TimeArg>,
-    },
+    } => own(StatsOut),
     /// The signs of what the shelf costs to keep.
     ///
     /// The signs of what the shelf costs to keep, each a fact of the ledger, the
@@ -657,7 +1013,7 @@ pub enum ReadCommand {
         /// Show every finding of every kind, not only the costliest of each.
         #[arg(long)]
         all: bool,
-    },
+    } => own(DoctorOut),
     /// The words of each vocabulary and how many documents hold each.
     ///
     /// Each vocabulary of the declaration, in the order the declaration writes them (or
@@ -670,7 +1026,7 @@ pub enum ReadCommand {
         /// A name that is no vocabulary of the declaration is a request error.
         #[arg(value_name = "NAME")]
         names: Vec<String>,
-    },
+    } => own(VocabularyOut),
     /// The guide: how the commands are used, in the order of the work.
     ///
     /// One topic of the guide, as text, with the commands it gives, each made from this
@@ -680,12 +1036,13 @@ pub enum ReadCommand {
         /// The topic; its help, as `--help` shows it, is `topic_help`.
         #[arg(value_enum, help = topic_help())]
         topic: Option<GuideTopic>,
-    },
+    } => own(GuideOut),
+}
 }
 
+commands! {
 /// The commands for after a change: what it makes stale, and what can settle it.
-#[derive(Debug, Subcommand)]
-pub enum AfterChangeCommand {
+pub enum AfterChangeCommand in after_change {
     /// Whether a change makes approvals not hold.
     ///
     /// Whether a change makes approvals not hold: the project before and after it,
@@ -697,7 +1054,7 @@ pub enum AfterChangeCommand {
     /// error. With `--within`, it also answers for every document whether the change
     /// reaches it and, if so, whether it is inside the reach of the documents named as
     /// the project stood before the change. It writes nothing.
-    Impact(WithRelations<ImpactArgs>),
+    Impact(WithRelations<ImpactArgs>) => own(ImpactOut),
     /// Two revisions of the project side by side.
     ///
     /// Two revisions of the project side by side: each read by its own declaration and
@@ -726,7 +1083,7 @@ pub enum AfterChangeCommand {
         /// in the documents does not change the exit.
         #[arg(long)]
         exit_code: bool,
-    },
+    } => own(ContrastOut),
     /// The gate on a change: every part of it, in one answer.
     ///
     /// The gate on a change, in one answer: `check`, `fmt --check` and `stale` on the
@@ -736,7 +1093,7 @@ pub enum AfterChangeCommand {
     /// meant for, whether it stays inside them (`impact --within`). Each part answers
     /// as its own command does; an end that cannot be opened is answered as `contrast`
     /// answers it. It writes nothing.
-    Gate(Decided<WithRelations<GateArgs>>),
+    Gate(Decided<WithRelations<GateArgs>>) => own(GateOut),
     /// The approvals that no longer hold, with where each starts to fail.
     ///
     /// The approvals that no longer hold, strongest first, with where each starts to
@@ -748,7 +1105,7 @@ pub enum AfterChangeCommand {
         /// it; without it the exit is 0.
         #[arg(long)]
         exit_code: bool,
-    },
+    } => own(StaleOut),
     /// The approvals that no longer hold, in units of work that share nothing.
     ///
     /// The approvals that no longer hold, divided into units of work that share
@@ -761,7 +1118,7 @@ pub enum AfterChangeCommand {
         /// Divide the pending documents too.
         #[arg(long)]
         pending: bool,
-    },
+    } => own(UnitsOut),
     /// Each item of an approval, as approved and as it is now.
     ///
     /// Each item of the approval that stands about a document, as it was approved and
@@ -770,29 +1127,31 @@ pub enum AfterChangeCommand {
         /// The document; its help, as `--help` shows it, is `document_help`.
         #[arg(help = document_help())]
         reference: Reference,
-    },
+    } => own(DiffOut),
     /// The pinned names with nothing behind them now, and where they may be.
     ///
     /// The names approvals pinned something at that have nothing behind them now
     /// (read through the moves declared), each with the documents that pin it and
     /// where its space's adapter suggests it moved (for files: the same content, then
     /// Git's renames since the approval); it declares nothing and writes nothing.
-    Moves,
+    Moves => own(MovesOut),
+}
 }
 
+commands! {
 /// The command that records judgements and declarations.
-#[derive(Debug, Subcommand)]
-pub enum JudgeCommand {
+pub enum JudgeCommand in judge {
     /// Record a judgement or a declaration about a document.
     ///
     /// Record a judgement about a document.
     #[command(subcommand)]
-    Judge(Verb),
+    Judge(Verb) => verbs(Verb),
+}
 }
 
+commands! {
 /// The commands that put files back in the one form, or give a document a new key.
-#[derive(Debug, Subcommand)]
-pub enum RepairCommand {
+pub enum RepairCommand in repair {
     /// Write every document's file in the one form `new` writes.
     ///
     /// Write every document's file in the one form `new` writes, when that changes no
@@ -812,7 +1171,7 @@ pub enum RepairCommand {
         /// request error, and nothing is written. Repeat it for each name.
         #[arg(long = "drop", value_name = "NAME")]
         drops: Vec<String>,
-    },
+    } => own(FmtOut),
     /// Give one document a new key, and rewrite the links that mean it.
     ///
     /// Give one document a new key, and rewrite the links that mean it: for two
@@ -844,7 +1203,8 @@ pub enum RepairCommand {
         /// Plan and check as before a write, and write nothing.
         #[arg(long)]
         dry_run: bool,
-    },
+    } => own(RekeyOut),
+}
 }
 
 /// How the two ends of a change are read, for every command that reads two: through
@@ -1180,11 +1540,12 @@ pub enum GateAsk {
     },
 }
 
+commands! {
 /// The verbs of a judgement.
-#[derive(Debug, Subcommand)]
-pub enum Verb {
+pub enum Verb in verb, parent JudgedAllOut {
     /// The document is sound as it is now.
-    Approve(Decided<WithRelations<ApproveArgs>>),
+    Approve(Decided<WithRelations<ApproveArgs>>)
+        => parent flag(stale | pending => ChosenApprovedOut),
     /// The document is refused as it is now.
     Deny {
         /// The documents.
@@ -1196,7 +1557,7 @@ pub enum Verb {
         /// Who judges, and who ran the command.
         #[command(flatten)]
         by: AttributionArgs,
-    },
+    } => parent,
     /// The document is to be replaced.
     Deprecate {
         /// The documents.
@@ -1211,7 +1572,7 @@ pub enum Verb {
         /// Who judges, and who ran the command.
         #[command(flatten)]
         by: AttributionArgs,
-    },
+    } => parent,
     /// The document is no longer kept.
     Retire {
         /// The documents.
@@ -1223,7 +1584,7 @@ pub enum Verb {
         /// Who judges, and who ran the command.
         #[command(flatten)]
         by: AttributionArgs,
-    },
+    } => parent,
     /// Withdraw the decision that stands about the document.
     Revoke {
         /// The documents.
@@ -1235,12 +1596,12 @@ pub enum Verb {
         /// Who judges, and who ran the command.
         #[command(flatten)]
         by: AttributionArgs,
-    },
+    } => parent,
     /// Declare that an edit keeps the meaning of what it changed.
     ///
     /// Declare that an edit keeps the meaning: the approvals that pinned the hash
     /// before it stay fresh, with a notice.
-    Same(WithRelations<SameArgs>),
+    Same(WithRelations<SameArgs>) => own(DeclaredAllOut),
     /// Declare that an artifact moved from one name to another.
     ///
     /// Declare that an artifact moved from one name to another, one
@@ -1272,9 +1633,9 @@ pub enum Verb {
         /// Who declares it, and who ran the command.
         #[command(flatten)]
         by: AttributionArgs,
-    },
+    } => own(MovedAllOut) flag(prefix => MovedPrefixOut),
     /// Withdraw decisions or declarations by their record.
-    Withdraw(Decided<WithdrawArgs>),
+    Withdraw(Decided<WithdrawArgs>) => own(WithdrawnOut),
     /// Raise the pins that read the same under this whyshelf's interpretation.
     ///
     /// Raise the pins whose hash is the same under this whyshelf's interpretation and
@@ -1297,7 +1658,8 @@ pub enum Verb {
         /// stale with why. Who acts is asked as for a run that writes.
         #[arg(long = "dry-run")]
         dry_run: bool,
-    },
+    } => own(ReinterpretedAllOut),
+}
 }
 
 // The relations clap enforces and does not give back, each stated once, beside the

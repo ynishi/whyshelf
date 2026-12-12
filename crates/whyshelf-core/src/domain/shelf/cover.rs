@@ -28,7 +28,7 @@ use thiserror::Error;
 
 use crate::domain::id::DocId;
 
-use super::artifact::{ArtifactKey, ArtifactName, Completeness, ListedNames, ListingPart, Space};
+use super::artifact::{ArtifactKey, ArtifactName, ListedNames, ListingPart, Space};
 use super::build::Shelf;
 use super::doc::LinkState;
 use super::ledger::{DeclaredStatus, Ledger, NotStanding};
@@ -184,7 +184,7 @@ pub(crate) enum ListingRead<'a> {
         parts: &'a [ListingPart],
     },
     /// The listing is not the whole, and the cover does not take it whole.
-    NotWhole(Completeness),
+    NotWhole,
     /// Parts are in another space than the link of parts: no document can reach
     /// them, and nothing of the link is assessed.
     OtherSpace(Vec<&'a ListingPart>),
@@ -204,11 +204,11 @@ pub(crate) fn read_listing<'a>(
     let Some(whole_space) = whole_space else {
         return match listed.names(space, selection) {
             Ok(names) => ListingRead::Whole { names, parts: &[] },
-            Err(completeness) => ListingRead::NotWhole(completeness),
+            Err(_) => ListingRead::NotWhole,
         };
     };
     match listed.names_and_parts(space, selection) {
-        Err(completeness) => ListingRead::NotWhole(completeness),
+        Err(_) => ListingRead::NotWhole,
         Ok((names, parts)) => {
             let other: Vec<&ListingPart> = parts
                 .iter()

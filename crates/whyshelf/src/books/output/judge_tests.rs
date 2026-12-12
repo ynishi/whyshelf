@@ -41,7 +41,7 @@ fn set(fields: &[&str]) -> BTreeSet<String> {
 }
 
 fn reinterpret() -> Value {
-    super::schemas().outputs["judge reinterpret"].clone()
+    super::schemas().unwrap().outputs["judge reinterpret"].clone()
 }
 
 #[test]

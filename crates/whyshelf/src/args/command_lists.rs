@@ -22,6 +22,7 @@
 
 use clap::{Arg, Command};
 use whyshelf_test_support::bless::{Place, Target, compare_or_bless};
+use whyshelf_test_support::help::added_by_clap;
 use whyshelf_test_support::workspace;
 
 use super::doc_texts;
@@ -66,7 +67,7 @@ fn entries(command: &Command, prefix: &str) -> Vec<Entry> {
     };
     let verbs: Vec<&Command> = command
         .get_subcommands()
-        .filter(|verb| !verb.is_hide_set() && verb.get_name() != "help")
+        .filter(|verb| !verb.is_hide_set() && !added_by_clap(verb.get_name()))
         .collect();
     if !verbs.is_empty() {
         return verbs

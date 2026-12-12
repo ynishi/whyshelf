@@ -1,0 +1,123 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:d1c7ab5e08c99990113ed55f9beb3741eebba68e53244f0d1eb05a9a33d57c2c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/help.rs::tests::a_command_line_is_two_spaces_then_a_word",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:03fd78cf56a9ea2cdf145962bdda96a87f54fbcb14c05453ca8d4b09ac99d17c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::the_help_of_judge_reads_back_as_its_verbs_and_clap_adds_only_what_the_reader_leaves_out",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:618bc1ce19202df4323494a65bc41dc46528481030a2965f5978d6421cdad71b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::the_help_reads_back_as_the_groups_it_was_made_from",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9afa0341ef1a8445df42da586e8623bb152c3c5d822a6109aecb4aea578561af",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/declared_tests.rs::every_flag_of_an_answer_is_an_argument_with_a_long",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f57281d7f72032c38d4262b185d16bee689e9d575c783ebd1b8db4056bce8c77",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/declared_tests.rs::every_row_is_paired_with_the_command_of_its_variant",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ba0f394ff433911771b1a4b5a3181f85a580b601ddca35b1ae6177bf8a8af5ba",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/declared_tests.rs::one_command_answers_the_schemas_and_gives_no_keyed_answer",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f0f31272d81f46487c5033f6794603401a4642f3b31e30f5ba7181473aaa1b44",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/declared_tests.rs::the_keys_of_the_answers_are_one_each_and_each_names_a_command",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:617a34a8abf41adce14deb430f7554de6550b1ce4d225e1ff3d73a7f6e411c04",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/help_tests.rs::no_help_or_long_doc_states_an_exit_or_a_key_of_its_answer",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797088180999,
+  "expires": null,
+  "frame": [
+    {
+      "address": "d7a1e44574b94237c31bef483aedc446b11c1e54",
+      "hash": "sha256:ac19ff468d3a00003434a9db43bc3beeb33f83381dc8948179799631e01a1c63",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "164"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26aa4-209a-723a-b418-73b21e57169d"
+    }
+  ],
+  "id": "01a26ad1-68fd-716e-97b9-63a090201027",
+  "kind": "decision",
+  "reason": "Blind review of #338 (an agent other than the author, from the books and the branch, not given the design, twice): each command declares its answers where it is defined, schema lists what is declared with the same keys and types as before, the dispatch prints only through the marker of a command, and the end-to-end tests read the commands from the help and keep one row for each command not run bare; DEC-164 states what the code does sentence by sentence after the findings of the review were fixed (rekey is run with --dry-run, no run is refused its arguments, the form of schema takes no type, and what no type or test holds is said), REQ-5 and DEC-29 name the five commands that write as the manual does, the edits of the tests the other verifications name keep what those tests show (the helpers the end-to-end tests share read the commands from the help, and the answers of schema are unwrapped), and the tests pass in just rust-check",
+  "revision": "e8162b783548c47c5d55fee87c9cc0ec62903fad",
+  "seen": "sha256:e3aab13a6ba5d5ef301e043333d9b9e404e98631ae6051154f72221eb0ad27f8",
+  "seen_address": "30d475d6d769c101c0e568265fbfad96e246fc36",
+  "subject": "01a26aa4-5221-75ad-b95c-c83e5c3351eb",
+  "v": 1,
+  "verb": "approve"
+}

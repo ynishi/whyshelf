@@ -18,7 +18,7 @@
 //! and no command is written for it.
 //!
 //! The words are drawn from the definition of the command line itself
-//! ([`CommandFactory`]), by [`word`], so that a command or an argument renamed there
+//! ([`found`]), by [`word`], so that a command or an argument renamed there
 //! is renamed here, and a test parses every command written here with the same
 //! definition. Nothing else in this module writes the name of a command or of an
 //! argument.
@@ -29,9 +29,6 @@
 //! (`<doc>`, `<file>`). A builder is the same for both, so a command of the guide is
 //! the command `stale` gives, with the word left for a person.
 
-use std::sync::LazyLock;
-
-use clap::CommandFactory;
 use whyshelf_core::app::shelf::Names;
 use whyshelf_core::domain::id::DocId;
 use whyshelf_core::domain::shelf::doc::DocKey;
@@ -43,7 +40,7 @@ use super::step::{EffectOut, StepOut, next_of};
 use super::topic::{GuideCommand, GuideTopic};
 use super::words::{expiry_word, scope_word, writes_word};
 use super::{NextRoot, shell_word};
-use crate::args::Cli;
+use crate::args::found;
 
 /// What a person writes in place of the reason that an edit keeps the meaning.
 const WHY_SAME: &str = "<why the meaning is kept>";
@@ -82,29 +79,6 @@ fn word(path: &[&str], argument: Option<&str>) -> String {
         Some(id) => format!("--{}", id.replace('_', "-")),
         None => path.join(" "),
     })
-}
-
-/// The definition of the command line, built once: every word of every command of
-/// every origin is read from it.
-static DEFINITION: LazyLock<clap::Command> = LazyLock::new(Cli::command);
-
-/// [`word`], when the definition has what is asked.
-fn found(path: &[&str], argument: Option<&str>) -> Option<String> {
-    let mut command = &*DEFINITION;
-    let mut names = Vec::new();
-    for step in path {
-        command = command.find_subcommand(step)?;
-        names.push(command.get_name());
-    }
-    match argument {
-        None if path.is_empty() => Some(command.get_name().to_owned()),
-        None => Some(names.join(" ")),
-        Some(id) => command
-            .get_arguments()
-            .find(|argument| argument.get_id().as_str() == id)
-            .and_then(|argument| argument.get_long())
-            .map(|long| format!("--{long}")),
-    }
 }
 
 /// How a document is written in a command: its key in its book (`book:KEY`), which
@@ -583,6 +557,7 @@ mod tests {
     use super::super::gate::DirEnd;
     use super::super::gate::{GateUnwritable, gate_command};
     use super::*;
+    use crate::args::Cli;
     use crate::args::decided::Decided;
     use crate::books::BooksCommand;
     use crate::books::args::{
