@@ -2,7 +2,7 @@
 id: "01a269b6-518d-71bb-a749-5a318da27f52"
 key: "REQ-68"
 about: ["artifact", "cover", "declaration"]
-grounds: ["F-127"]
+grounds: ["F-128"]
 issues: ["#379"]
 title: "A part of a listing says what keeps it from being listed whole, the same for every space, and a project declares whether a part no document names fails or warns"
 ---
