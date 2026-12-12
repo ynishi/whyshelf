@@ -405,7 +405,9 @@ fn part_cover_of<'a>(
 /// no name was found in the part: an exemption says a part holds no name, so one in
 /// which names are found now no longer clears it, which is told with the names, and
 /// the part is a gap until a document names it under the link of parts. Otherwise it
-/// is needed, whatever else was read of the part (none found in it, or unread).
+/// is needed, at the strength its cover gives a part
+/// ([`ArtifactCover::part_severity`]), whatever else was read of the part (none found
+/// in it, or unread).
 fn read_part(
     reached: &Reached,
     listed: &ListedNames,
@@ -433,11 +435,11 @@ fn read_part(
                 .map(ListingPart::read)
             {
                 None => ArtifactRead::Cover(CoverMiss::NotListed),
-                Some(PartRead::Found(names)) => match NonEmptySet::from_set(names.clone()) {
+                Some(PartRead::Found { names, .. }) => match NonEmptySet::from_set(names.clone()) {
                     Ok(names) => ArtifactRead::NamesFound(names),
-                    Err(_) => ArtifactRead::Needed(cover.severity()),
+                    Err(_) => ArtifactRead::Needed(cover.part_severity().severity()),
                 },
-                Some(PartRead::Unread) => ArtifactRead::Needed(cover.severity()),
+                Some(PartRead::Unread) => ArtifactRead::Needed(cover.part_severity().severity()),
             }
         }
     }

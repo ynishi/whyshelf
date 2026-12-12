@@ -50,7 +50,11 @@
 //!                                  # "<link>" }` optional: each part the listing cannot
 //!                                  # list whole is expected to be reached whole through
 //!                                  # that link of the book (one that depends and reads
-//!                                  # the content)
+//!                                  # the content); `parts = { whole = "<link>",
+//!                                  # strength = "warn" }` lists a part no document
+//!                                  # reaches as a warning under an "error" cover
+//!                                  # (`strength` of `parts`: "warn", or "error" under
+//!                                  # an "error" cover; the cover's when not written)
 //!
 //! [[book.link]]
 //! name = "code"
@@ -845,9 +849,12 @@ struct CoverTableDto {
 }
 
 /// The selection of the names of a space that a document is expected to reach.
+///
+/// Under a `warn` cover, the `parts` take only the strength `warn`: a part is never
+/// held more strongly than its cover.
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-#[schemars(rename = "CoverSelection")]
+#[schemars(rename = "CoverSelection", transform = parts_under_a_warn_cover)]
 struct CoverFieldsDto {
     /// `error` (default) or `warn`.
     #[serde(default)]
@@ -863,14 +870,39 @@ struct CoverFieldsDto {
     parts: Option<PartsDto>,
 }
 
+/// A `warn` cover takes `parts` of the strength `warn` alone: when `strength` is
+/// `warn`, the word of `parts.strength` is `warn`.
+fn parts_under_a_warn_cover(schema: &mut Schema) {
+    let warn = CoverSeverity::Warn.word();
+    schema.insert(
+        "if".to_owned(),
+        serde_json::json!({
+            "properties": { "strength": { "const": warn } },
+            "required": ["strength"],
+        }),
+    );
+    schema.insert(
+        "then".to_owned(),
+        serde_json::json!({
+            "properties": { "parts": { "properties": { "strength": { "enum": [warn] } } } }
+        }),
+    );
+}
+
 /// `parts` of the `cover` of a link to artifacts: the link each part a listing could
-/// not list whole is taken whole through.
+/// not list whole is taken whole through, and the strength of a part no document
+/// reaches.
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(rename = "CoverParts")]
 struct PartsDto {
     /// The name of the link of the book that reads the whole content and depends.
     whole: String,
+    /// `warn`, or `error` under an `error` cover: the strength of a part no document
+    /// reaches. Not written, the strength of the cover.
+    #[serde(default)]
+    #[schemars(schema_with = "words::<CoverSeverity>")]
+    strength: Option<String>,
 }
 
 impl<'de> Deserialize<'de> for CoverTableDto {
@@ -967,7 +999,8 @@ impl BookDto {
                             strength,
                             include,
                             exclude,
-                            parts: parts.map(|PartsDto { whole }| PartsDecl { whole }),
+                            parts: parts
+                                .map(|PartsDto { whole, strength }| PartsDecl { whole, strength }),
                         },
                     }),
                 })
@@ -1407,10 +1440,32 @@ means = "informs"
                 include: vec!["a".to_owned()],
                 exclude: Vec::new(),
                 parts: Some(PartsDecl {
-                    whole: "tests".to_owned()
+                    whole: "tests".to_owned(),
+                    strength: None,
                 }),
             })
         );
+        // The strength of `parts` is read as written, for the domain to judge against
+        // the cover's.
+        for word in ["warn", "error", "sometimes"] {
+            let decls = parse(&tests_link(&format!(
+                "cover = {{ include = ['a'], parts = {{ whole = 'tests', strength = '{word}' }} }}\n"
+            )))
+            .unwrap();
+            assert_eq!(
+                decls.books[0].links[0].cover,
+                Some(CoverDecl::Table {
+                    strength: None,
+                    include: vec!["a".to_owned()],
+                    exclude: Vec::new(),
+                    parts: Some(PartsDecl {
+                        whole: "tests".to_owned(),
+                        strength: Some(word.to_owned()),
+                    }),
+                }),
+                "{word}"
+            );
+        }
         // A key the table does not have is refused, as in every table of the file,
         // and so is a `parts` with no `whole` or another key.
         assert!(parse(&tests_link("cover = { include = ['a'], sometimes = 1 }\n")).is_err());

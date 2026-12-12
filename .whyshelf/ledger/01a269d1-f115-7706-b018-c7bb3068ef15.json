@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "ffbeca27c9c6527ba0e8732af2df4ff7ad819ac6",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6c8c0b3cc5735b3384dcba0afa59c6ffda90c4dfc14d552665cabb723972af9c",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test_list_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "bb44a73590f7d9bbb1f123490164dd40fb499fec",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:eba6c757a112534068dc016f5e4ae85ecf68c52ab6fac0e105c1062fc455e778",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/test_listing_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797071605067,
+  "expires": null,
+  "frame": [
+    {
+      "address": "f2e9e27deb4fa538d9650b782786c8569992d1a1",
+      "hash": "sha256:d5853621dd3914319e74c768f89b8ab21ae825c32d82bd215a444c5d812ddf0e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "128"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e12-7a03-9c03-3b4c5d6e7f03"
+    }
+  ],
+  "id": "01a269d1-f115-7706-b018-c7bb3068ef15",
+  "kind": "decision",
+  "reason": "Blind review of #379 (an agent other than the author, from the books and the branch, not given the design): no part ends with no kind or with a kind against its reason, one place gives the strength of a part to the gap, the exemption and the line on stderr, parts cannot be held above their cover, the schema and the reader agree, a declaration with no strength of parts behaves as before, and DEC-162 states what the code does sentence by sentence after its findings were fixed (the strength an exempt part answers, a test of it, the test attribute under a cfg_attr); the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "c104375d916f29f29baf96ea10c80821beccf198",
+  "seen": "sha256:68e61c6337f7c5157772444d3fc02f60ba85bafd51b962da87d71537ea146932",
+  "seen_address": "b837170e94367495ce9b389995d4604237ddb77f",
+  "subject": "01a24c80-5e15-7a06-9c06-6e7f8a9b0c06",
+  "v": 1,
+  "verb": "approve"
+}

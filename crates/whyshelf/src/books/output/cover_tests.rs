@@ -6,13 +6,14 @@ use std::num::NonZeroU32;
 
 use serde_json::{Value, json};
 use whyshelf_core::app::shelf::{
-    ArtifactCoverLists, BooksCheck, DeclarationCheck, Health, Names, Uncovered,
+    ArtifactCoverLists, BooksCheck, CoverReport, DeclarationCheck, Health, Names, Uncovered,
+    UncoveredArtifact, UncoveredOf,
 };
 use whyshelf_core::domain::id::{DocId, EntityId};
-use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec};
+use whyshelf_core::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 use whyshelf_core::domain::shelf::artifact::{
     ArtifactKey, ArtifactName, ArtifactReadings, KnownSpaces, ListingPart, Listings, NameListing,
-    PartRead, Selection, SelectionCheck, SelectionChecks, Space,
+    PartRead, Selection, SelectionCheck, SelectionChecks, Space, Unseen,
 };
 use whyshelf_core::domain::shelf::build::{DirFound, DocReading, RangeReading, RawValue, Shelf};
 use whyshelf_core::domain::shelf::coverage::{CoverAssessment, assess as assess_cover};
@@ -22,7 +23,8 @@ use whyshelf_core::domain::shelf::freshness::{
 use whyshelf_core::domain::shelf::ledger::{Admit, JudgementId, Ledger, LedgerProblem};
 use whyshelf_core::domain::shelf::schema::{
     BookName, BookSchemaDecl, Cardinality, CoverDecl, CoverSeverity, EntryName, FaultSeverity,
-    KeyPatternDecl, LinkEntryDecl, LinkTargetDecl, PartsDecl, Propagation, Schema, ShelfDecl,
+    KeyPatternDecl, LinkEntryDecl, LinkTargetDecl, PartSeverity, PartsDecl, Propagation, Schema,
+    ShelfDecl,
 };
 use whyshelf_core::domain::shelf::sharing::{
     Asked, IgnoreRule, LeftOut, PathFound, PathReading, Reached, SharingCheck, SharingReading,
@@ -760,6 +762,7 @@ fn artifact_assessed(strength: &str, parts: bool, listing: NameListing) -> Cover
             exclude: Vec::new(),
             parts: parts.then(|| PartsDecl {
                 whole: "files".to_owned(),
+                strength: None,
             }),
         }),
     )];
@@ -908,5 +911,199 @@ fn a_link_that_is_not_whole_is_a_warning_line_at_strength_warn_and_none_at_error
     assert_eq!(
         lines[0],
         format!("warning: {}", out["faults"][0]["detail"].as_str().unwrap())
+    );
+}
+
+/// A part of the space `file` at `path`, not listed whole for "a macro", of which
+/// `read` was read.
+fn file_part(path: &str, read: PartRead) -> ListingPart {
+    ListingPart::new(
+        ArtifactKey::new(file_space(), artifact(path)),
+        NonBlank::new("a macro").unwrap(),
+        read,
+    )
+}
+
+/// A part read with no name found in it, beside the kinds `unseen`.
+fn read_beside(unseen: NonEmptySet<Unseen>) -> PartRead {
+    PartRead::Found {
+        names: BTreeSet::new(),
+        unseen,
+    }
+}
+
+/// An artifact of `spec.tests` nobody reaches, as `of` says it is of the listing.
+fn uncovered_of(of: UncoveredOf) -> UncoveredArtifact {
+    UncoveredArtifact {
+        book: book("spec"),
+        link: link("tests"),
+        of,
+        next: Vec::new(),
+    }
+}
+
+#[test]
+fn the_kinds_of_a_part_are_said_in_one_set_of_words_in_one_order_and_unread_alone() {
+    let kinds = |read: &PartRead| super::cover::part_kinds(read);
+    assert_eq!(
+        kinds(&read_beside(NonEmptySet::new(Unseen::Names, []))),
+        ["unseen_names"]
+    );
+    assert_eq!(
+        kinds(&read_beside(NonEmptySet::new(Unseen::Docs, []))),
+        ["unnamed_docs"]
+    );
+    // Each once, the names before the docs, in whatever order they were given.
+    assert_eq!(
+        kinds(&read_beside(NonEmptySet::new(
+            Unseen::Docs,
+            [Unseen::Names, Unseen::Docs]
+        ))),
+        ["unseen_names", "unnamed_docs"]
+    );
+    assert_eq!(kinds(&PartRead::Unread), ["unread"]);
+}
+
+#[test]
+fn a_part_tells_its_kinds_in_cover_and_check_and_a_name_leaves_them_null() {
+    // Every name of `tests/**` is in a part of `file`: `a.rs` read beside a macro,
+    // `b.rs` beside a macro and docs the scan cannot name, `c.rs` not read at all.
+    let listing = NameListing::Parted {
+        found: BTreeSet::new(),
+        parts: NonEmptyVec::new(
+            file_part(
+                "tests/a.rs",
+                read_beside(NonEmptySet::new(Unseen::Names, [])),
+            ),
+            vec![
+                file_part(
+                    "tests/b.rs",
+                    read_beside(NonEmptySet::new(Unseen::Docs, [Unseen::Names])),
+                ),
+                file_part("tests/c.rs", PartRead::Unread),
+            ],
+        ),
+    };
+    let assessed = artifact_assessed("error", true, listing);
+    let links = assessed.links().to_vec();
+    // A name nobody reaches, a part lowered to `warn` and a part at the cover's
+    // strength.
+    let lists = ArtifactCoverLists {
+        uncovered: vec![
+            uncovered_of(UncoveredOf::Name {
+                artifact: ArtifactKey::new(file_space(), artifact("tests/z.rs")),
+                severity: CoverSeverity::Error,
+            }),
+            uncovered_of(UncoveredOf::Part {
+                part: file_part(
+                    "tests/b.rs",
+                    read_beside(NonEmptySet::new(Unseen::Docs, [Unseen::Names])),
+                ),
+                whole: link("files"),
+                severity: PartSeverity::Lowered,
+            }),
+            uncovered_of(UncoveredOf::Part {
+                part: file_part("tests/c.rs", PartRead::Unread),
+                whole: link("files"),
+                severity: PartSeverity::AsCover(CoverSeverity::Error),
+            }),
+        ],
+        ..Default::default()
+    };
+    let out = serde_json::to_value(super::cover::cover(
+        &CoverReport::Covered {
+            links,
+            lists: lists.clone(),
+            names: Names::default(),
+            health: Health::default(),
+            notice: whyshelf_core::domain::shelf::store::StoreNotice::Quiet,
+        },
+        NextRoot::Current,
+    ))
+    .unwrap();
+    // `cover` tells the kinds of each part of the link, `unread` as `read` says it.
+    let parts: Vec<Value> = out["links"][0]["parts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|part| json!([part["name"], part["read"], part["kinds"]]))
+        .collect();
+    assert_eq!(
+        parts,
+        [
+            json!(["tests/a.rs", "found", ["unseen_names"]]),
+            json!(["tests/b.rs", "found", ["unseen_names", "unnamed_docs"]]),
+            json!(["tests/c.rs", "unread", ["unread"]]),
+        ]
+    );
+    // What nobody reaches has one flat shape: a name leaves `whole` and `part_kinds`
+    // null; a part has the strength its cover gives a part.
+    let shape = |u: &Value| json!([u["of"], u["whole"], u["part_kinds"], u["severity"]]);
+    let expected = [
+        json!(["name", null, null, "error"]),
+        json!(["part", "files", ["unseen_names", "unnamed_docs"], "warn"]),
+        json!(["part", "files", ["unread"], "error"]),
+    ];
+    let told: Vec<Value> = out["uncovered"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(shape)
+        .collect();
+    assert_eq!(told, expected);
+    // `check` tells the same of each.
+    let mut check = covered(assessed);
+    if let DeclarationCheck::Checked { artifacts, .. } = &mut check.declaration {
+        *artifacts = lists;
+    }
+    let out = answered(&check);
+    let told: Vec<Value> = out["artifact_uncovered"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(shape)
+        .collect();
+    assert_eq!(told, expected);
+}
+
+#[test]
+fn a_gap_at_warn_says_on_stderr_what_makes_it_a_warning() {
+    let part = file_part("tests/c.rs", PartRead::Unread);
+    let lists = ArtifactCoverLists {
+        uncovered: vec![
+            uncovered_of(UncoveredOf::Name {
+                artifact: ArtifactKey::new(file_space(), artifact("tests/z.rs")),
+                severity: CoverSeverity::Warn,
+            }),
+            uncovered_of(UncoveredOf::Part {
+                part: part.clone(),
+                whole: link("files"),
+                severity: PartSeverity::AsCover(CoverSeverity::Warn),
+            }),
+            uncovered_of(UncoveredOf::Part {
+                part: part.clone(),
+                whole: link("files"),
+                severity: PartSeverity::Lowered,
+            }),
+            // At `error` it fails the check instead, and has no line.
+            uncovered_of(UncoveredOf::Part {
+                part,
+                whole: link("files"),
+                severity: PartSeverity::AsCover(CoverSeverity::Error),
+            }),
+        ],
+        ..Default::default()
+    };
+    assert_eq!(
+        super::cover::warn_lines(&lists, &[]),
+        [
+            "warning: `tests/z.rs` in `file` is reached by no spec.tests (cover = \"warn\")",
+            "warning: `tests/c.rs` in `file` is reached by no spec.tests (cover = \"warn\"), a part taken whole through spec.files",
+            "warning: `tests/c.rs` in `file` is reached by no spec.tests (parts = { strength = \"warn\" }), a part taken whole through spec.files",
+        ]
+    );
+    assert_eq!(
+        super::cover::part_strength_said(PartSeverity::Lowered),
+        "(parts = { strength = \"warn\" })"
     );
 }

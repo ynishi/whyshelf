@@ -16,7 +16,7 @@ use crate::domain::id::DocId;
 use crate::domain::location::RelPath;
 use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec, TwoOrMore};
 use crate::domain::shape::FileShape;
-use crate::domain::shelf::artifact::{Artifact, ArtifactKey, Untold};
+use crate::domain::shelf::artifact::{Artifact, ArtifactKey, ListingPart, Untold};
 use crate::domain::shelf::build::{BookTally, DocPresence, InvalidDoc, NowNamed, SkippedFile};
 use crate::domain::shelf::commits::BaseUnusable;
 use crate::domain::shelf::committed::Committed;
@@ -43,8 +43,8 @@ use crate::domain::shelf::order::HeldBack;
 use crate::domain::shelf::placement::Placement;
 use crate::domain::shelf::reach::Unwalked;
 use crate::domain::shelf::schema::{
-    Approvals, BookDir, BookName, CoverSeverity, EntryName, FaultSeverity, Propagation,
-    SchemaProblem, Undeclared,
+    Approvals, BookDir, BookName, CoverSeverity, EntryName, FaultSeverity, PartSeverity,
+    Propagation, SchemaProblem, Undeclared,
 };
 use crate::domain::shelf::settle::{Settlement, Withheld};
 use crate::domain::shelf::sharing::{SharingCheck, Unshared};
@@ -327,28 +327,56 @@ pub struct UncoveredArtifact {
     pub book: BookName,
     /// The link.
     pub link: EntryName,
-    /// The space and the name.
-    pub artifact: ArtifactKey,
-    /// How strongly the link expects to reach it.
-    pub severity: CoverSeverity,
-    /// What it is of the link's listing: a name, or a part taken whole.
+    /// What it is of the link's listing, a name or a part taken whole, with its
+    /// artifact and its strength.
     pub of: UncoveredOf,
     /// What can settle it, in the order a person would try it
     /// ([`settle_notice`](crate::domain::shelf::settle::settle_notice)).
     pub next: Vec<Settlement>,
 }
 
+impl UncoveredArtifact {
+    /// The space and the name: of a part, the artifact the part is.
+    pub fn artifact(&self) -> &ArtifactKey {
+        match &self.of {
+            UncoveredOf::Name { artifact, .. } => artifact,
+            UncoveredOf::Part { part, .. } => part.key(),
+        }
+    }
+
+    /// How strongly the link expects to reach it: of a part, the strength its cover
+    /// gives a part ([`PartSeverity::severity`]).
+    pub fn severity(&self) -> CoverSeverity {
+        match &self.of {
+            UncoveredOf::Name { severity, .. } => *severity,
+            UncoveredOf::Part { severity, .. } => severity.severity(),
+        }
+    }
+}
+
 /// What an artifact a covering link expects and nobody reaches is of its listing, as
-/// the assessment of coverage told it.
+/// the assessment of coverage told it, with its strength copied from the link: a
+/// name's is the link's, a part's is what the link's cover gives a part
+/// ([`LinkCover::part_severity`]), so that what is said of a part can tell a part
+/// lowered to `warn` from a cover that only warns.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UncoveredOf {
     /// A name the listing holds, in the space of the link.
-    Name,
+    Name {
+        /// The space and the name.
+        artifact: ArtifactKey,
+        /// How strongly the link expects to reach it.
+        severity: CoverSeverity,
+    },
     /// A part the listing could not list whole, which the cover takes whole: reached
     /// only through the link `whole` of the book.
     Part {
+        /// The part, with why it is not listed whole and what was read of it.
+        part: ListingPart,
         /// The link the cover takes each part whole through.
         whole: EntryName,
+        /// The strength its cover gives a part.
+        severity: PartSeverity,
     },
 }
 
@@ -357,7 +385,9 @@ pub enum UncoveredOf {
 pub struct ExemptArtifact {
     /// The space and the name.
     pub artifact: ArtifactKey,
-    /// How strongly the link expects to reach the names of its selection.
+    /// How strongly the link expects to reach the artifact: for a name, the strength
+    /// of its cover; for a part, the strength its cover gives a part
+    /// ([`LinkCover::part_severity`]).
     pub severity: CoverSeverity,
     /// The exemption, with the book and the link, who, when and why.
     pub record: Exempt,
@@ -581,18 +611,20 @@ impl DeclarationCheck {
     /// |---|---|
     /// | of documents, or of names of artifacts | no document and no name is a gap of it |
     /// | of names of artifacts | the listing of the names its selection takes is assessed whole ([`LinkCover::is_whole`]): the whole ([`Completeness::All`](crate::domain::shelf::artifact::Completeness::All)), or in parts that the cover takes whole (`parts`); a listing that is partial, cannot be made or was not asked proves no absence of a gap, so it fails |
-    /// | of names of artifacts | no part of its listing is a gap of it: a part, whatever was read of it, that no document reaches through the link of `parts` and no exemption keeps out |
+    /// | of names of artifacts | no part of its listing is a gap of it at `error`: a part, whatever was read of it, that no document reaches through the link of `parts` and no exemption keeps out, unless its `parts` lower it to `warn` ([`LinkCover::part_severity`]) |
     /// | of names of artifacts | its selection takes at least one name or part: one that takes none expects nothing, which is a mistake of the declaration more than a fulfilled one |
     ///
-    /// A covering link to artifacts with a problem ([`Assessed::Unsound`](crate::domain::shelf::coverage::Assessed::Unsound): a part in
-    /// another space than the link of `parts`) fails it whatever its strength. A
-    /// document, a name or a part a link of strength [`Warn`](CoverSeverity::Warn)
-    /// fails to reach is listed in `uncovered` (`artifacts.uncovered` for a name or a
-    /// part) with its strength and leaves the check clean, as `absent` and `unknown`
-    /// do, and so do a `warn` cover that selects nothing or whose listing is not
-    /// assessed whole. A document, a name or a part exempt from a link is not a gap of
-    /// it, whatever the strength, and an exemption no longer needed leaves the check
-    /// clean too.
+    /// A covering link to artifacts with a problem
+    /// ([`Assessed::Unsound`](crate::domain::shelf::coverage::Assessed::Unsound): a
+    /// part in another space than the link of `parts`) fails it whatever its
+    /// strength. A document, a name or a part a link of strength
+    /// [`Warn`](CoverSeverity::Warn) fails to reach is listed in `uncovered`
+    /// (`artifacts.uncovered` for a name or a part) with its strength and leaves the
+    /// check clean, as `absent` and `unknown` do. So does a part an `error` cover
+    /// lowers to `warn` (`parts = { strength = "warn" }`), listed at `warn`, and so do
+    /// a `warn` cover that selects nothing or whose listing is not assessed whole. A
+    /// document, a name or a part exempt from a link is not a gap of it, whatever the
+    /// strength, and an exemption no longer needed leaves the check clean too.
     ///
     /// Beside the cover, the check is not clean when the directory of a book is not
     /// there (`health.dirs`, DEC-130), nor when a link of a document that counts cannot

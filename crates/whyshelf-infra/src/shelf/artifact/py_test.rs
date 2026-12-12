@@ -231,7 +231,7 @@
 //! |---|---|
 //! | every file taken lexes, and nothing may make a test | all the names |
 //! | a file does not lex, is not UTF-8, is too large, nests too deep, cannot be read, or is gone since it was listed | the file is a part that is unread, with why |
-//! | a file where something may make a test | the file is a part, with the names found in it and why |
+//! | a file where something may make a test | the file is a part, with the names found in it and why, of the kind [`Unseen::Names`] |
 //! | a test with a parameter | no effect: one name for each function |
 //! | past the bounds of one listing (files, bytes in all, names) | some of the names, with why |
 //! | a selection that is no pattern, or a state that cannot list | no listing |
@@ -490,7 +490,7 @@ use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptySet};
 use whyshelf_core::domain::shelf::artifact::{
     ArtifactName, ArtifactReading, Comparison, InterpretationVersion, NameListing, NotASelection,
-    PrefixMove, Selection, SpaceAsks, SpacePrefixes, SpaceReadings, SpaceRenamed, Vouched,
+    PrefixMove, Selection, SpaceAsks, SpacePrefixes, SpaceReadings, SpaceRenamed, Unseen, Vouched,
 };
 use whyshelf_core::domain::shelf::placement::Placement;
 use whyshelf_core::domain::shelf::schema::{BuiltinPresets, PresetName, PresetValues, Propagation};
@@ -503,8 +503,8 @@ use super::file::{self, FileSelection, Item, Lister};
 use super::part::Endings;
 use super::test_held::hold;
 use super::test_listing::{
-    FileTests, ListedTest, Reached, ReadFault, Settled, Sources, Step, TakenFile, TestsOfText,
-    Unsettle, WalkBounds, WalkBudget, list_tests, said, settle,
+    FileTests, ListedTest, PartWhy, Reached, ReadFault, Settled, Sources, Step, TakenFile,
+    TestsOfText, Unsettle, WalkBounds, WalkBudget, list_tests, said, settle,
 };
 
 mod fixture;
@@ -1491,7 +1491,9 @@ impl Unsettle for PyListPending {
 }
 
 /// The tests of the file at `path` indexed as `index`, given what the bases of its
-/// classes came to.
+/// classes came to. A file that may hold more is a part whose kind is always
+/// [`Unseen::Names`]: the one collection of reasons is what may make a test, and no
+/// docstring makes one.
 fn listed(path: &RelPath, index: &Index, lineages: &Lineages) -> Result<FileTests, NonBlank> {
     let listed = index.tests(lineages);
     let found = listed
@@ -1507,7 +1509,10 @@ fn listed(path: &RelPath, index: &Index, lineages: &Lineages) -> Result<FileTest
     } else {
         FileTests::MayHoldMore {
             found,
-            why: said(may_hold_more(&listed.makers)),
+            why: PartWhy {
+                unseen: NonEmptySet::new(Unseen::Names, []),
+                said: said(may_hold_more(&listed.makers)),
+            },
         }
     })
 }

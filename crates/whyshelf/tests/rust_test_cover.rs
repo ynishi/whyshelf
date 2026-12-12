@@ -142,7 +142,7 @@ fn an_error_cover_over_tests_fails_check_while_a_test_is_named_by_no_document_an
         answer["artifact_uncovered"],
         serde_json::json!([{
             "book": "note", "link": "cases", "name": "src/a.rs::tests::two", "space": "rust-test", "severity": "error",
-            "of": "name", "whole": null,
+            "of": "name", "whole": null, "part_kinds": null,
             "next": [exempt_two],
             "steps": [{
                 "command": exempt_two,
@@ -221,10 +221,10 @@ fn a_file_where_a_macro_may_make_a_test_is_a_part_a_gap_until_tests_names_it_who
         answer["artifact_uncovered"],
         serde_json::json!([
             {"book": "note", "link": "cases", "name": "src/arch.rs", "space": "file", "severity": "error",
-             "of": "part", "whole": "tests",
+             "of": "part", "whole": "tests", "part_kinds": ["unseen_names", "unnamed_docs"],
              "next": [exempt_part("src/arch.rs")], "steps": [step("src/arch.rs")]},
             {"book": "note", "link": "cases", "name": "src/derived.rs", "space": "file", "severity": "error",
-             "of": "part", "whole": "tests",
+             "of": "part", "whole": "tests", "part_kinds": ["unseen_names", "unnamed_docs"],
              "next": [exempt_part("src/derived.rs")], "steps": [step("src/derived.rs")]}
         ])
     );
@@ -257,6 +257,7 @@ fn a_file_where_a_macro_may_make_a_test_is_a_part_a_gap_until_tests_names_it_who
             "name": "src/arch.rs", "space": "file", "read": "found",
             "found": ["src/arch.rs::holds"],
             "why": "the macro call `check!` may make a test, and macros are not expanded",
+            "kinds": ["unseen_names", "unnamed_docs"],
             "stands": "gap", "exemption": null
         })
     );

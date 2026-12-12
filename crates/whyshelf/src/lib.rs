@@ -2830,12 +2830,17 @@
 //! Beside them `check` answers, for the covering links to artifacts, five more lists
 //! (the answer's version stays 1: fields are only added). `artifact_uncovered` lists
 //! each name or part nobody reaches as `{"book", "link", "name", "space", "severity",
-//! "of", "whole"}`, with `of` `name` (`whole` null) or `part` (`whole` the link of
-//! `parts = { whole = "<link>" }` the part is to be named under);
+//! "of", "whole", "part_kinds"}`, with `of` `name` (`whole` and `part_kinds` null) or
+//! `part` (`whole` the link of `parts = { whole = "<link>" }` the part is to be named
+//! under, `part_kinds` the words of `kinds` of the part in the answer of `cover`, and
+//! `severity` the strength its cover gives a part: `warn` when `parts` say
+//! `strength = "warn"`);
 //! `artifact_exempt`, `artifact_exemption_unneeded` and `artifact_exemption_repeated`
 //! list the exemptions of artifacts as `exempt`, `exemption_unneeded` and
 //! `exemption_repeated` list those of documents, with `name` and `space` in the place
-//! of `doc` (and, for `artifact_exemption_unneeded`, `why` one of `reached`,
+//! of `doc` (and, for `artifact_exempt`, `severity` the strength of the cover for a
+//! name and, for a part, the strength its cover gives a part, `warn` when `parts` say
+//! `strength = "warn"`; for `artifact_exemption_unneeded`, `why` one of `reached`,
 //! `not_declared`, `no_cover`, `other_space`, `not_listed` or `names_found`: an
 //! exemption of a part stands only while no name is found in it, so one in which
 //! names are found now leaves the part a gap until a document names it under the link
@@ -2858,13 +2863,15 @@
 //! `artifact_exemption_repeated` has `next` and `steps` as the entries of documents
 //! have them (the `judge exempt --artifact` of a name or a part, or a `judge
 //! withdraw`). `clean`
-//! is false for a gap of an `error` link, for such a link that is not
-//! `assessed_whole`, for such a link that `selects_nothing`, and for a link of either
-//! strength with `problems`. On stderr, for a `warn` link, `check`
-//! writes a line for each name nobody reaches (`warning: <name> in <space> is reached
-//! by no <book>.<link> (cover = "warn")`, the name and the space each in backticks,
-//! and for a part, `, a part taken whole through <book>.<link of parts>` after it),
-//! one for each such link that is not `assessed_whole` or that selects nothing, and
+//! is false for a gap of an `error` link (but a part its `parts` lower to `warn`), for
+//! such a link that is not `assessed_whole`, for such a link that `selects_nothing`,
+//! and for a link of either strength with `problems`. On stderr `check` writes a line
+//! for each name or part nobody reaches at `warn` (`warning: <name> in <space> is
+//! reached by no <book>.<link> (cover = "warn")`, the name and the space each in
+//! backticks; for a part an `error` cover lowers, `(parts = { strength = "warn" })` in
+//! the place of `(cover = "warn")`; and for a part, `, a part taken whole through
+//! <book>.<link of parts>` after it), for a `warn` link one for each such link that is
+//! not `assessed_whole` or that selects nothing, and
 //! one for each exemption of an artifact no longer needed (with its `judge
 //! withdraw`) or repeated, as it does for documents.
 //!
@@ -2874,7 +2881,12 @@
 //! name the link takes (when it is `assessed_whole`) as `{"name", "stands",
 //! "exemption"}` with `stands` `reached`, `exempt` (and the record id) or `gap`, and
 //! `parts`, each part of a listing the cover takes whole as `{"name", "space",
-//! "read", "found", "why", "stands", "exemption"}` with `read` `found` or `unread`
+//! "read", "found", "why", "kinds", "stands", "exemption"}` with `read` `found` or
+//! `unread`, `kinds` what keeps it from being listed whole in words the same for every
+//! space (`unseen_names`, names reading its text does not show, such as what a macro
+//! that is not expanded writes or names another text holds, and `unnamed_docs`, docs
+//! the listing cannot name or does not read, each once and in that order; `["unread"]`
+//! for a part that could not be read, as `read` says), `why` the adapter's sentence,
 //! and `stands` as for a name; the lists are those of `check`, of the link asked for
 //! with `--link` or of every one.
 //! A `--link` that is no covering link to artifacts is a request error (exit 2).

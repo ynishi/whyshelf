@@ -341,6 +341,16 @@ fn the_selections_asked_are_those_validate_reads_and_two_links_that_share_one_as
 /// takes each part whole through `whole`; `tests` compares lines, and beside it
 /// `informed` informs, and `present` compares presence, both to the files.
 fn parts_through(whole: &str) -> Vec<BookSchemaDecl> {
+    parts_through_at(whole, None, None)
+}
+
+/// [`parts_through`], with the cover's strength `strength` and the strength of its
+/// `parts` `parts_strength`, each as written.
+fn parts_through_at(
+    whole: &str,
+    strength: Option<&str>,
+    parts_strength: Option<&str>,
+) -> Vec<BookSchemaDecl> {
     let mut decls_ = decls();
     let tests = link_decl(&mut decls_, "spec", "tests");
     tests.propagation = Propagation::Depends;
@@ -352,11 +362,12 @@ fn parts_through(whole: &str) -> Vec<BookSchemaDecl> {
     let mut cases = tests.clone();
     cases.name = "cases".to_owned();
     cases.cover = Some(CoverDecl::Table {
-        strength: None,
+        strength: strength.map(str::to_owned),
         include: vec!["a".to_owned()],
         exclude: vec![],
         parts: Some(PartsDecl {
             whole: whole.to_owned(),
+            strength: parts_strength.map(str::to_owned),
         }),
     });
     let mut informed = tests.clone();
@@ -422,6 +433,69 @@ fn parts_are_taken_whole_only_through_a_link_of_the_same_book_that_depends_and_r
             "{text}"
         );
     }
+}
+
+#[test]
+fn the_strength_of_parts_is_the_covers_or_warn_under_an_error_cover_and_never_above_the_covers() {
+    let as_cover = |severity| Ok(PartSeverity::AsCover(severity));
+    for (strength, parts_strength, expected) in [
+        // Not written, or the cover's own: a part has the cover's strength.
+        (None, None, as_cover(CoverSeverity::Error)),
+        (Some("warn"), None, as_cover(CoverSeverity::Warn)),
+        (Some("error"), Some("error"), as_cover(CoverSeverity::Error)),
+        (Some("warn"), Some("warn"), as_cover(CoverSeverity::Warn)),
+        // `warn` under an `error` cover lowers it.
+        (None, Some("warn"), Ok(PartSeverity::Lowered)),
+        // Above the cover's, or no strength: refused, with the word as written.
+        (Some("warn"), Some("error"), Err("error")),
+        (None, Some("sometimes"), Err("sometimes")),
+    ] {
+        let read = declared_with(
+            parts_through_at("tests", strength, parts_strength),
+            &read_by_file(&["a"], &[]),
+        );
+        match (read, expected) {
+            (Ok(schema), Ok(severity)) => {
+                let links = schema.book("spec").unwrap().artifact_links();
+                let cover = links.get("cases").unwrap().cover.as_ref().expect("a cover");
+                assert_eq!(cover.part_severity(), severity, "{parts_strength:?}");
+                assert_eq!(cover.parts_whole().map(EntryName::as_str), Some("tests"));
+            }
+            (Err(problems), Err(value)) => {
+                assert!(
+                    matches!(
+                        &problems[..],
+                        [SchemaProblem::BadPartsStrength { book, link, value: v }]
+                            if book == "spec" && link.as_str() == "cases" && v == value
+                    ),
+                    "{parts_strength:?}: {problems:?}"
+                );
+                let text = problems[0].to_string();
+                assert!(
+                    text.contains("`cases`") && text.contains(&format!("\"{value}\"")),
+                    "{text}"
+                );
+            }
+            (read, _) => panic!(
+                "{strength:?} {parts_strength:?}: read {}, expected {expected:?}",
+                if read.is_ok() {
+                    "whole"
+                } else {
+                    "with problems"
+                }
+            ),
+        }
+    }
+    // A cover with no `parts` gives a part its own strength.
+    let mut plain = decls();
+    link_decl(&mut plain, "spec", "tests").cover = table(Some("warn"), &["a"], &[]);
+    let schema = declared_with(plain, &read_by_file(&["a"], &[])).unwrap();
+    let links = schema.book("spec").unwrap().artifact_links();
+    let cover = links.get("tests").unwrap().cover.as_ref().unwrap();
+    assert_eq!(
+        cover.part_severity(),
+        PartSeverity::AsCover(CoverSeverity::Warn)
+    );
 }
 
 #[test]

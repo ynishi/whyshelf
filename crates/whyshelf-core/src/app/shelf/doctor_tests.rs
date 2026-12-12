@@ -5,8 +5,8 @@
 
 use std::collections::BTreeSet;
 
-use crate::domain::nonempty::NonEmptyVec;
-use crate::domain::shelf::artifact::{ListingPart, NameListing, PartRead, Space};
+use crate::domain::nonempty::{NonEmptySet, NonEmptyVec};
+use crate::domain::shelf::artifact::{ListingPart, NameListing, PartRead, Space, Unseen};
 use crate::domain::shelf::build::DocReading;
 use crate::domain::shelf::doctor::{Finding, WholeListing};
 use crate::domain::shelf::lookup::Reference;
@@ -187,6 +187,7 @@ fn app_covered(specs: Vec<DocReading>, whole: bool) -> ShelfApp<FakeShelf> {
             exclude: Vec::new(),
             parts: whole.then(|| PartsDecl {
                 whole: "tests".to_owned(),
+                strength: None,
             }),
         });
     }
@@ -198,7 +199,10 @@ fn app_covered(specs: Vec<DocReading>, whole: bool) -> ShelfApp<FakeShelf> {
                 ListingPart::new(
                     artifact(&file_space(), "t.rs"),
                     reason("a macro"),
-                    PartRead::Found(BTreeSet::from([aname("t.rs::one")])),
+                    PartRead::Found {
+                        names: BTreeSet::from([aname("t.rs::one")]),
+                        unseen: NonEmptySet::new(Unseen::Names, []),
+                    },
                 ),
                 Vec::new(),
             ),

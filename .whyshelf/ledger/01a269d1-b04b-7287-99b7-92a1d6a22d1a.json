@@ -1,0 +1,138 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:cd2fb8ae1f18ffc8f51bde35440081a3b35fbcc544dffdf0c2c4e74f95c1d3c7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item/sited.rs::tests::a_page_is_under_a_place_in_the_form_given_or_the_form_resolved_and_never_under_a_relative_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:78042c99e6bdaa1e0e312223575eb00a315e2691bb870301a41f5ee93d6b50db",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item/sited.rs::tests::the_directory_above_a_path_is_none_at_the_top",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3e40b1a6160d215d205a193edf706d966b4181d3bcd2f32636093998f759a8d1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::each_unknown_name_of_stale_writes_its_kind_and_only_not_of_sources_its_parts",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "1dbf6fb37cbaa4c2b7d5805dc62c842d2d1ad4be",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d2e5deb407daa7eab2b61d795b23e5ae9157f44c989eecff6131377d9f39d874",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/artifact.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "6da2491343b409698140f1fdf109fe73c3bc423d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:71f37b65882537547b020b1f2f1e606ce51cc59582f090e4e43349c713125bb3",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "8b3cbd49f85d0aa609a657119916870c49da81c3",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:054e3351e42ff8e9afe9ca864b59c3a64f5ee46bf5806d3ed412a2ee204260b8",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item/held_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "8feb721f7b314adf2ee0308e5617b5bcea5df916",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:1cb9b561461d948e6767dc87ba503389e89fce6ddb732cba5a2dc9af86178e8f",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item/moves.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "32748959519a22c29a5a33d6955a0adadad9b66b",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:4c568291471dfe706cdf69400e473ba5f9feaf4f9fed2710c416b57a8c1e2573",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/state/git_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797071605067,
+  "expires": null,
+  "frame": [
+    {
+      "address": "c0a20b3cb8558cb5c4e8ffc4b3b3a6f05b90f6f6",
+      "hash": "sha256:7aa398c7e420bffb63c0e6ebdaa65324d5988b4a2851a9359cc9146230ce61d5",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "116"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a221c7-6b1b-7014-bd12-a2bc64a49b96"
+    }
+  ],
+  "id": "01a269d1-b04b-7287-99b7-92a1d6a22d1a",
+  "kind": "decision",
+  "reason": "Blind review of #379 (an agent other than the author, from the books and the branch, not given the design): no part ends with no kind or with a kind against its reason, one place gives the strength of a part to the gap, the exemption and the line on stderr, parts cannot be held above their cover, the schema and the reader agree, a declaration with no strength of parts behaves as before, and DEC-162 states what the code does sentence by sentence after its findings were fixed (the strength an exempt part answers, a test of it, the test attribute under a cfg_attr); the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "c104375d916f29f29baf96ea10c80821beccf198",
+  "seen": "sha256:2ff80bbe3ed9928aa7c47d9648b774d64fff2cb950d7d0591766b0dcc5a5d913",
+  "seen_address": "5df26a449d31e145aed195c19e729ac649cb3f34",
+  "subject": "01a221c7-6b1b-7014-bd12-a2bd27808c6c",
+  "v": 1,
+  "verb": "approve"
+}

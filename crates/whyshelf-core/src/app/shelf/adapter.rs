@@ -274,8 +274,11 @@ pub trait NameList: SpaceAdapter {
     /// [`PartRead`](crate::domain::shelf::artifact::PartRead) holds instead; each part
     /// is given once, with why, and its key is a name of its own space (another
     /// adapter's, it may be) that the adapter of that space answers as there at the
-    /// same side. What keeps the whole selection from being listed is
-    /// [`NameListing::Some`], never parts.
+    /// same side. A part that was read says beside its sentence every kind of what
+    /// keeps it from being listed whole
+    /// ([`Unseen`](crate::domain::shelf::artifact::Unseen)), by the collection the
+    /// adapter gathered each reason in. What keeps the whole selection from being
+    /// listed is [`NameListing::Some`], never parts.
     ///
     /// A listing that cannot be made because the store that lists the files is there
     /// and cannot be read is [`NameListing::CannotList`], with the store's words, and is

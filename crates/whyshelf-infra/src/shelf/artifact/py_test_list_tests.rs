@@ -17,6 +17,15 @@ fn names(texts: &[&str]) -> BTreeSet<ArtifactName> {
     texts.iter().map(|t| n(t)).collect()
 }
 
+/// A part read with the names `texts` found in it: of the kind of names it does not
+/// see, the one kind of a part of `py-test`.
+fn found_in(texts: &[&str]) -> PartRead {
+    PartRead::Found {
+        names: names(texts),
+        unseen: NonEmptySet::new(Unseen::Names, []),
+    }
+}
+
 fn select(include: &[&str]) -> Selection {
     Selection::new(include.iter().map(|s| (*s).to_owned()).collect(), vec![]).unwrap()
 }
@@ -247,7 +256,8 @@ async fn a_listing_is_not_all_where_something_may_make_a_test() {
         let listing = listing_of(&space, &[file]).await;
         let (read, said) = one_part(&listing, file);
         assert_eq!(said, why, "{file}");
-        assert_eq!(read, PartRead::Found(names(&found)), "{file}");
+        // Whatever the maker, the part is of the kind of names it does not see.
+        assert_eq!(read, found_in(&found), "{file}");
     }
     // A harmless call is no maker: the file is listed whole.
     assert_eq!(
@@ -540,10 +550,7 @@ async fn a_part_becomes_whole_when_its_only_maker_was_a_base_that_reaches_test_c
     // A base that cannot be read leaves the file the part it was, with why.
     let listing = listing_of(&space, &["tests/test_unread.py"]).await;
     let (read, why) = one_part(&listing, "tests/test_unread.py");
-    assert_eq!(
-        read,
-        PartRead::Found(names(&["tests/test_unread.py::DTest::test_a"]))
-    );
+    assert_eq!(read, found_in(&["tests/test_unread.py::DTest::test_a"]));
     assert!(
         why.contains("tests/bad.py is not UTF-8, so it is no Python source read here"),
         "{why}"
@@ -560,9 +567,10 @@ fn a_walk_that_does_not_settle_is_a_part_with_py_tests_why() {
         panic!("a walk given up is a part");
     };
     assert_eq!(
-        why.as_str(),
+        why.said.as_str(),
         "`class RunAppTest ( AppCase )` at 4:1 may make a test, as the reading of the bases did not settle, and the file is read, not run"
     );
+    assert_eq!(why.unseen, NonEmptySet::new(Unseen::Names, []));
     assert!(
         matches!(
             found.as_slice(),

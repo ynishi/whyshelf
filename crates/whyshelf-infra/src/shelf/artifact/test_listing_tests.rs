@@ -13,7 +13,8 @@ use super::*;
 
 /// An adapter whose text says what it holds, a line each: `test NAME` is a test of the
 /// name `<file>::NAME`, `unwritable` a test that has no name, `more` that the file may
-/// hold more, and `fail` that the text cannot be walked. It asks for no other file.
+/// hold more (names it does not see, and docs it cannot name too when a line is
+/// `docs`), and `fail` that the text cannot be walked. It asks for no other file.
 #[derive(Debug, Clone, Copy)]
 struct Fake;
 
@@ -35,9 +36,16 @@ fn fake_tests(path: &RelPath, text: &str) -> Result<FileTests, NonBlank> {
         })
         .collect();
     Ok(if text.lines().any(|line| line == "more") {
+        let docs = text
+            .lines()
+            .any(|line| line == "docs")
+            .then_some(Unseen::Docs);
         FileTests::MayHoldMore {
             found,
-            why: said(format!("fake: {path} may hold more")),
+            why: PartWhy {
+                unseen: NonEmptySet::new(Unseen::Names, docs),
+                said: said(format!("fake: {path} may hold more")),
+            },
         }
     } else {
         FileTests::Whole(found)
@@ -222,7 +230,7 @@ async fn a_listing_takes_the_files_that_end_in_any_of_its_endings() {
 #[tokio::test]
 async fn a_file_that_may_hold_more_is_a_part_with_the_adapters_why_and_the_names_it_found() {
     let Some(dir) = in_git(&[
-        ("a.t", b"test one\nmore\ntest two\n"),
+        ("a.t", b"test one\nmore\ndocs\ntest two\n"),
         ("b.t", b"test three\n"),
     ])
     .await
@@ -245,9 +253,13 @@ async fn a_file_that_may_hold_more_is_a_part_with_the_adapters_why_and_the_names
         )
     );
     assert_eq!(part.why().as_str(), "fake: a.t may hold more");
+    // The kinds are the adapter's, carried as it gave them.
     assert_eq!(
         part.read(),
-        &PartRead::Found(names(&["a.t::one", "a.t::two"]))
+        &PartRead::Found {
+            names: names(&["a.t::one", "a.t::two"]),
+            unseen: NonEmptySet::new(Unseen::Names, [Unseen::Docs]),
+        }
     );
 }
 

@@ -710,6 +710,7 @@ fn app_cases(listing: NameListing) -> ShelfApp<FakeShelf> {
         exclude: Vec::new(),
         parts: Some(PartsDecl {
             whole: "tests".to_owned(),
+            strength: None,
         }),
     });
     spec.links.push(cases);

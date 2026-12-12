@@ -6,9 +6,9 @@
 
 use std::collections::BTreeSet;
 
-use crate::domain::nonempty::NonEmptyVec;
+use crate::domain::nonempty::{NonEmptySet, NonEmptyVec};
 use crate::domain::shelf::artifact::{
-    ArtifactName, Completeness, ListingPart, NameListing, PartRead, Selection, Space,
+    ArtifactName, Completeness, ListingPart, NameListing, PartRead, Selection, Space, Unseen,
 };
 use crate::domain::shelf::coverage::{
     Assessed, CoverAssessment, CoverProblem, CoverTarget, LinkCover, LinkProblem, NameCover,
@@ -17,7 +17,7 @@ use crate::domain::shelf::coverage::{
 use crate::domain::shelf::exemption::{CoverMiss, ExemptRefusal, ExemptionReading, Unneeded};
 use crate::domain::shelf::schema::{
     BookName, BookSchemaDecl, Cardinality, CoverDecl, CoverSeverity, EntryName, LinkEntryDecl,
-    LinkTargetDecl, PartsDecl, Propagation, Schema, SchemaProblem, ShelfDecl,
+    LinkTargetDecl, PartSeverity, PartsDecl, Propagation, Schema, SchemaProblem, ShelfDecl,
 };
 
 use super::fake_tests::{
@@ -49,6 +49,17 @@ fn app_parts(
     links: &[(&str, &[&str])],
     listing: NameListing,
 ) -> ShelfApp<FakeShelf> {
+    app_parts_at(strength, None, whole, links, listing)
+}
+
+/// [`app_parts`], with `parts_strength` written as the strength of its `parts`.
+fn app_parts_at(
+    strength: Option<&str>,
+    parts_strength: Option<&str>,
+    whole: bool,
+    links: &[(&str, &[&str])],
+    listing: NameListing,
+) -> ShelfApp<FakeShelf> {
     let mut covering = decls();
     let tests = link_of(&mut covering, "tests").clone();
     let mut cases = tests.clone();
@@ -60,6 +71,7 @@ fn app_parts(
         exclude: Vec::new(),
         parts: whole.then(|| PartsDecl {
             whole: "tests".to_owned(),
+            strength: parts_strength.map(str::to_owned),
         }),
     });
     let mut seen = tests;
@@ -81,12 +93,18 @@ fn in_parts(space_of_parts: &Space) -> NameListing {
     NameListing::Parted {
         found: BTreeSet::from([aname("src/z.rs::t")]),
         parts: NonEmptyVec::new(
-            part("a.rs", PartRead::Found(BTreeSet::from([aname("a.rs::t")]))),
-            vec![
-                part("b.rs", PartRead::Unread),
-                part("c.rs", PartRead::Found(BTreeSet::new())),
-            ],
+            part("a.rs", found(&["a.rs::t"])),
+            vec![part("b.rs", PartRead::Unread), part("c.rs", found(&[]))],
         ),
+    }
+}
+
+/// A part read, with `names` found in it and something that may make names it does
+/// not see.
+fn found(names: &[&str]) -> PartRead {
+    PartRead::Found {
+        names: names.iter().map(|name| aname(name)).collect(),
+        unseen: NonEmptySet::new(Unseen::Names, []),
     }
 }
 
@@ -157,22 +175,47 @@ fn a_part_is_reached_only_through_the_link_of_parts_and_any_other_is_a_gap() {
             )
             .is_some()
     );
-    let part = UncoveredOf::Part {
-        whole: EntryName::new("tests").unwrap(),
-    };
-    let uncovered: Vec<(String, UncoveredOf)> = lists
+    // A name and each part, with the strength of the link.
+    let uncovered: Vec<(String, &str, Option<&str>, CoverSeverity)> = lists
         .uncovered
         .iter()
-        .map(|u| (format!("{}", u.artifact), u.of.clone()))
+        .map(|u| {
+            let (of, whole) = match &u.of {
+                UncoveredOf::Name { .. } => ("name", None),
+                UncoveredOf::Part { whole, .. } => ("part", Some(whole.as_str())),
+            };
+            (format!("{}", u.artifact()), of, whole, u.severity())
+        })
         .collect();
     assert_eq!(
         uncovered,
         [
-            ("`src/z.rs::t` in `other`".to_owned(), UncoveredOf::Name),
-            ("`b.rs` in `file`".to_owned(), part.clone()),
-            ("`c.rs` in `file`".to_owned(), part),
+            (
+                "`src/z.rs::t` in `other`".to_owned(),
+                "name",
+                None,
+                CoverSeverity::Error
+            ),
+            (
+                "`b.rs` in `file`".to_owned(),
+                "part",
+                Some("tests"),
+                CoverSeverity::Error
+            ),
+            (
+                "`c.rs` in `file`".to_owned(),
+                "part",
+                Some("tests"),
+                CoverSeverity::Error
+            ),
         ]
     );
+    // A part carries what was read of it, and the strength its cover gives a part.
+    assert!(lists.uncovered.iter().any(|u| matches!(
+        &u.of,
+        UncoveredOf::Part { part, severity: PartSeverity::AsCover(CoverSeverity::Error), .. }
+            if part.read() == &PartRead::Unread
+    )));
     assert!(!checked.is_clean());
 
     // `tests` names every part, and a document the name listed: each reached.
@@ -316,13 +359,10 @@ fn an_exemption_of_a_part_stands_only_while_no_name_is_found_in_it() {
         NameListing::Parted {
             found: BTreeSet::from([aname("src/z.rs::t")]),
             parts: NonEmptyVec::new(
-                part("a.rs", PartRead::Found(BTreeSet::from([aname("a.rs::t")]))),
+                part("a.rs", found(&["a.rs::t"])),
                 vec![
                     part("b.rs", PartRead::Unread),
-                    part(
-                        "c.rs",
-                        PartRead::Found(BTreeSet::from([aname("c.rs::new")])),
-                    ),
+                    part("c.rs", found(&["c.rs::new"])),
                 ],
             ),
         }
@@ -383,6 +423,108 @@ fn a_cover_with_no_parts_reads_a_listing_in_parts_as_not_the_whole() {
         ))
         .is_clean()
     );
+}
+
+#[test]
+fn a_part_lowered_to_warn_is_listed_at_warn_and_leaves_the_check_clean() {
+    // An `error` cover whose `parts` say `warn`: `tests` names `a.rs` and a document
+    // the name listed; nobody names `b.rs` (unread) nor `c.rs` (read, none found).
+    let app = app_parts_at(
+        None,
+        Some("warn"),
+        true,
+        &[("tests", &["a.rs"]), ("cases", &["src/z.rs::t"])],
+        in_parts(&file_space()),
+    );
+    let checked = check(&app);
+    let link = cases(&checked);
+    assert_eq!(link.severity(), CoverSeverity::Error);
+    assert_eq!(link.part_severity(), PartSeverity::Lowered);
+    // Each part nobody reaches is a gap at `warn`, and is told at the same strength.
+    let (lists, cover) = parts(&checked);
+    let (book, cases_link) = (
+        BookName::new("spec").unwrap(),
+        EntryName::new("cases").unwrap(),
+    );
+    for path in ["b.rs", "c.rs"] {
+        let target = CoverTarget::Part(artifact(&file_space(), path));
+        let gap = cover.gap_of(&target, &book, &cases_link).expect("a gap");
+        assert_eq!(gap.severity(), CoverSeverity::Warn, "{path}");
+    }
+    let told: Vec<(String, CoverSeverity)> = lists
+        .uncovered
+        .iter()
+        .map(|u| (u.artifact().name().to_string(), u.severity()))
+        .collect();
+    assert_eq!(
+        told,
+        [
+            ("b.rs".to_owned(), CoverSeverity::Warn),
+            ("c.rs".to_owned(), CoverSeverity::Warn)
+        ]
+    );
+    assert!(lists.uncovered.iter().all(|u| matches!(
+        u.of,
+        UncoveredOf::Part {
+            severity: PartSeverity::Lowered,
+            ..
+        }
+    )));
+    assert!(checked.is_clean(), "{checked:?}");
+
+    // A name nobody reaches keeps the strength of the link, and fails the check.
+    let checked = check(&app_parts_at(
+        None,
+        Some("warn"),
+        true,
+        &[("tests", &["a.rs"])],
+        in_parts(&file_space()),
+    ));
+    let (lists, _) = parts(&checked);
+    assert!(lists.uncovered.iter().any(|u| matches!(
+        u.of,
+        UncoveredOf::Name {
+            severity: CoverSeverity::Error,
+            ..
+        }
+    )));
+    assert!(!checked.is_clean());
+}
+
+#[test]
+fn an_exemption_of_a_part_lowered_to_warn_is_listed_at_warn() {
+    // Under an `error` cover, a part exempt is listed at the strength the cover gives
+    // a part: `error` as written, `warn` once its `parts` say so.
+    for (parts_strength, expected) in [
+        (None, CoverSeverity::Error),
+        (Some("warn"), CoverSeverity::Warn),
+    ] {
+        let mut app = app_parts_at(
+            None,
+            parts_strength,
+            true,
+            &[("tests", &["a.rs"]), ("cases", &["src/z.rs::t"])],
+            in_parts(&file_space()),
+        );
+        let request = |name: &str| ExemptRequest {
+            link: EntryName::new("cases").unwrap(),
+            ..exempt_request(name)
+        };
+        block_on(app.exempt(vec![request("b.rs"), request("c.rs")])).unwrap();
+        let checked = check(&app);
+        assert!(checked.is_clean(), "{parts_strength:?}: {checked:?}");
+        let (lists, _) = parts(&checked);
+        let told: Vec<(&str, CoverSeverity)> = lists
+            .exempt
+            .iter()
+            .map(|e| (e.artifact.name().as_str(), e.severity))
+            .collect();
+        assert_eq!(
+            told,
+            [("b.rs", expected), ("c.rs", expected)],
+            "{parts_strength:?}"
+        );
+    }
 }
 
 #[test]
@@ -463,8 +605,8 @@ fn a_name_the_listing_has_and_no_document_reaches_is_a_gap_and_an_error_one_fail
     let (lists, cover) = parts(&checked);
     assert!(!checked.is_clean());
     assert_eq!(lists.uncovered.len(), 1, "{lists:?}");
-    assert_eq!(lists.uncovered[0].artifact.name(), &aname("b.rs"));
-    assert_eq!(lists.uncovered[0].severity, CoverSeverity::Error);
+    assert_eq!(lists.uncovered[0].artifact().name(), &aname("b.rs"));
+    assert_eq!(lists.uncovered[0].severity(), CoverSeverity::Error);
     assert_eq!(cover.links().len(), 1);
     assert_eq!(cover.links()[0].completeness(), &Completeness::All);
     assert_eq!(
@@ -477,7 +619,10 @@ fn a_name_the_listing_has_and_no_document_reaches_is_a_gap_and_an_error_one_fail
 
     let warned = check(&app_listing(table(Some("warn")), all()));
     assert!(warned.is_clean(), "{warned:?}");
-    assert_eq!(parts(&warned).0.uncovered[0].severity, CoverSeverity::Warn);
+    assert_eq!(
+        parts(&warned).0.uncovered[0].severity(),
+        CoverSeverity::Warn
+    );
 }
 
 #[test]
@@ -737,7 +882,7 @@ fn an_exemption_whose_name_left_the_listing_is_not_listed_and_one_the_listing_ca
     ));
     assert!(lists.exempt.is_empty());
     // And `c.rs` is the new gap.
-    assert_eq!(lists.uncovered[0].artifact.name(), &aname("c.rs"));
+    assert_eq!(lists.uncovered[0].artifact().name(), &aname("c.rs"));
 
     // With the listing no longer the whole, the exemption is neither needed nor
     // unneeded: nothing is said of it.

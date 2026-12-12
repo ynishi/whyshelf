@@ -56,7 +56,9 @@ use whyshelf_core::domain::shelf::artifact::{
 };
 use whyshelf_core::domain::shelf::map::{MapTarget, ShelfMap};
 use whyshelf_core::domain::shelf::placement::Placement;
-use whyshelf_core::domain::shelf::schema::{ArtifactCover, BookName, CoverSeverity, EntryName};
+use whyshelf_core::domain::shelf::schema::{
+    ArtifactCover, BookName, CoverSeverity, EntryName, PartSeverity,
+};
 use whyshelf_infra::shelf::Project;
 use whyshelf_infra::shelf::artifact::file::FILE_SPACE;
 use whyshelf_infra::shelf::artifact::rust_test::{RUST_TEST_SPACE, TEST_PRESET};
@@ -315,6 +317,13 @@ fn test_link(map: &ShelfMap) -> Result<TestLink, Vec<String>> {
         if cover.parts_whole().map(EntryName::as_str) != Some(TESTS) {
             problems.push(format!(
                 "the cover of {name} does not take its parts whole through tests ({DEC})"
+            ));
+        }
+        // The kinds of a part are not read here: whatever keeps a file from being
+        // listed whole, this repository names it whole at error.
+        if cover.part_severity() == PartSeverity::Lowered {
+            problems.push(format!(
+                "the cover of {name} lowers its parts to warn: this repository holds every part to error ({DEC})"
             ));
         }
         if !cover.selection().exclude().is_empty() {
@@ -1224,6 +1233,16 @@ async fn the_declaration_holds_one_link_with_the_preset_test_of_rust_test_and_it
         &link_problems(Some(&declaration(Some(exclude)))).await,
         "writes an exclude",
     );
+    // The parts at the strength of the cover, said or not, pass; lowered to warn, not.
+    let as_cover =
+        "{ include = [\"crates/x/src/**\"], parts = { whole = \"tests\", strength = \"error\" } }";
+    assert!(link_of(Some(&declaration(Some(as_cover)))).await.is_ok());
+    let lowered =
+        "{ include = [\"crates/x/src/**\"], parts = { whole = \"tests\", strength = \"warn\" } }";
+    assert_has(
+        &link_problems(Some(&declaration(Some(lowered)))).await,
+        "lowers its parts to warn",
+    );
 }
 
 #[test]
@@ -1554,8 +1573,8 @@ async fn a_rust_file_of_the_crates_reached_through_a_link_is_refused_before_any_
 
 #[test]
 fn a_listing_says_no_test_a_part_tests_one_by_one_or_that_it_cannot_tell() {
-    use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec};
-    use whyshelf_core::domain::shelf::artifact::{NameListing, PartRead};
+    use whyshelf_core::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
+    use whyshelf_core::domain::shelf::artifact::{NameListing, PartRead, Unseen};
     let rust_test = space(RUST_TEST_SPACE);
     let selection = selection_of(vec!["*.rs".to_owned()]).unwrap();
     let path = |text: &str| -> RelPath { text.parse().unwrap() };
@@ -1603,7 +1622,10 @@ fn a_listing_says_no_test_a_part_tests_one_by_one_or_that_it_cannot_tell() {
         ListingPart::new(
             file_key(of),
             why("a macro may make a test"),
-            PartRead::Found(BTreeSet::new()),
+            PartRead::Found {
+                names: BTreeSet::new(),
+                unseen: NonEmptySet::new(Unseen::Names, []),
+            },
         )
     };
     let parted = read(NameListing::Parted {

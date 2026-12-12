@@ -583,6 +583,7 @@ fn cover_problem(book: &str, link: EntryName, refusal: CoverRefusal) -> SchemaPr
             whole,
             why,
         },
+        CoverRefusal::PartsStrength(value) => SchemaProblem::BadPartsStrength { book, link, value },
     }
 }
 

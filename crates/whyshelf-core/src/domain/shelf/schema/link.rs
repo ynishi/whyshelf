@@ -253,12 +253,52 @@ pub struct ArtifactLinkKind {
 /// reads any other. One that does takes the names listed by name, and each part as the
 /// one artifact the part is, reached only through that link: a link of the same book,
 /// to artifacts, that depends on what it names and compares its content, as
-/// [`Schema::validate`](super::Schema::validate) holds it to.
+/// [`Schema::validate`](super::Schema::validate) holds it to. Its `parts` may lower the
+/// gap of a part no document reaches to `warn` under an `error` cover
+/// ([`part_severity`](Self::part_severity)).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ArtifactCover {
     severity: CoverSeverity,
     selection: Selection,
-    parts_whole: Option<EntryName>,
+    parts: Option<(EntryName, PartsStrength)>,
+}
+
+/// The strength `parts` declares for a part, beside its cover: the same as the cover,
+/// or lowered below it. It does not copy the cover's strength: what a part comes to is
+/// [`ArtifactCover::part_severity`]'s to say.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PartsStrength {
+    /// Not written, or the cover's own strength.
+    AsCover,
+    /// `warn` under an `error` cover.
+    Lowered,
+}
+
+/// The strength of the gap of a part a listing could not list whole and no document
+/// reaches, once its cover's strength is known: the cover's, or lowered to
+/// [`Warn`](CoverSeverity::Warn) by the cover's `parts` (`parts = { whole = "<link>",
+/// strength = "warn" }` under an `error` cover).
+///
+/// Told by [`ArtifactCover::part_severity`] alone. It keeps the two apart so that what
+/// is said of a part can say which: a part lowered is a warning the project declared,
+/// not a cover that only warns.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PartSeverity {
+    /// The strength of the cover.
+    AsCover(CoverSeverity),
+    /// Lowered to `warn` by the cover's `parts`, under an `error` cover.
+    Lowered,
+}
+
+impl PartSeverity {
+    /// The strength the gap has: the cover's, or [`Warn`](CoverSeverity::Warn) when
+    /// lowered.
+    pub fn severity(self) -> CoverSeverity {
+        match self {
+            Self::AsCover(severity) => severity,
+            Self::Lowered => CoverSeverity::Warn,
+        }
+    }
 }
 
 impl ArtifactCover {
@@ -267,22 +307,51 @@ impl ArtifactCover {
         Self {
             severity,
             selection,
-            parts_whole: None,
+            parts: None,
         }
     }
 
-    /// The same cover, taking each part whole through the link `whole`.
-    pub fn with_parts_whole(self, whole: EntryName) -> Self {
-        Self {
-            parts_whole: Some(whole),
+    /// The same cover, taking each part whole through the link `whole`, at the
+    /// strength `declared` (`parts.strength`, when written). Read by [`read_cover`]
+    /// alone: refuses a strength above the cover's, so that no part is ever held more
+    /// strongly than its cover, and a lowered part is only ever under an `error` cover.
+    fn with_parts(
+        self,
+        whole: EntryName,
+        declared: Option<CoverSeverity>,
+    ) -> Result<Self, CoverRefusal> {
+        let strength = match (declared, self.severity) {
+            (None, _)
+            | (Some(CoverSeverity::Error), CoverSeverity::Error)
+            | (Some(CoverSeverity::Warn), CoverSeverity::Warn) => PartsStrength::AsCover,
+            (Some(CoverSeverity::Warn), CoverSeverity::Error) => PartsStrength::Lowered,
+            (Some(declared @ CoverSeverity::Error), CoverSeverity::Warn) => {
+                return Err(CoverRefusal::PartsStrength(declared.word().to_owned()));
+            }
+        };
+        Ok(Self {
+            parts: Some((whole, strength)),
             ..self
-        }
+        })
     }
 
     /// The link of the book through which each part a listing could not list whole is
     /// taken whole (`parts = { whole = "<link>" }`), when the cover declares one.
     pub fn parts_whole(&self) -> Option<&EntryName> {
-        self.parts_whole.as_ref()
+        self.parts.as_ref().map(|(whole, _)| whole)
+    }
+
+    /// The strength of the gap of a part no document reaches: lowered when the cover's
+    /// `parts` say so, otherwise the cover's (a cover without `parts` too).
+    ///
+    /// The one rule of a part's strength: the assessment of coverage, the reading of an
+    /// exemption and the list of what nobody reaches each ask it, and none decides it
+    /// again.
+    pub fn part_severity(&self) -> PartSeverity {
+        match &self.parts {
+            Some((_, PartsStrength::Lowered)) => PartSeverity::Lowered,
+            Some((_, PartsStrength::AsCover)) | None => PartSeverity::AsCover(self.severity),
+        }
     }
 
     /// How strongly the names are expected to be reached.
@@ -405,13 +474,18 @@ pub enum CoverDecl {
     },
 }
 
-/// `parts` of the `cover` of a link to artifacts, as declared: `{ whole = "<link>" }`,
-/// the link of the same book through which each part a listing could not list whole
-/// is taken whole.
+/// `parts` of the `cover` of a link to artifacts, as declared: `{ whole = "<link>",
+/// strength = "warn" }`, the link of the same book through which each part a listing
+/// could not list whole is taken whole, and the strength of the gap of a part no
+/// document reaches, when written.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PartsDecl {
     /// The name of the link, as written.
     pub whole: String,
+    /// The strength of a part, as a word, when written: `warn`, or `error` under an
+    /// `error` cover. Not written, a part has its cover's strength
+    /// ([`ArtifactCover::part_severity`]).
+    pub strength: Option<String>,
 }
 
 /// What a link points at, as the reader of its `cover` needs to know it.
@@ -453,6 +527,9 @@ pub(super) enum CoverRefusal {
         /// Why it cannot take a part.
         why: PartsProblem,
     },
+    /// A strength of `parts` that is no strength, or one above its cover's (`error`
+    /// under a `warn` cover), as written.
+    PartsStrength(String),
 }
 
 /// Why the link `parts = { whole = "<link>" }` names cannot take a part whole: a part
@@ -547,6 +624,9 @@ fn parts_whole(
 /// | artifacts | a table whose selection cannot be made | refused ([`CoverRefusal::Selection`]) |
 /// | artifacts | a table with `parts = { whole = "<link>" }`, `<link>` a link of the same book (as `link_of` says it declares it) to artifacts that means `depends` and compares `bytes` or `lines` | [`ReadCover::Artifacts`], taking each part whole through `<link>` |
 /// | artifacts | a table with `parts` naming any other link, or none of the book | refused ([`CoverRefusal::Parts`], [`PartsProblem`]) |
+/// | artifacts | `parts.strength` not written, or the cover's own strength | a part at the cover's strength ([`PartSeverity::AsCover`]) |
+/// | artifacts | `parts.strength = "warn"` under an `error` cover | a part lowered to `warn` ([`PartSeverity::Lowered`]) |
+/// | artifacts | `parts.strength = "error"` under a `warn` cover, or a word that is no strength | refused ([`CoverRefusal::PartsStrength`]) |
 ///
 /// The one place what `parts` may name is decided. Whether the parts a listing gives
 /// are of the space of that link is known only once the listing is made, and is the
@@ -592,12 +672,19 @@ pub(super) fn read_cover(
             let cover = ArtifactCover::new(severity, selection);
             Ok(ReadCover::Artifacts(match parts {
                 None => cover,
-                Some(PartsDecl { whole }) => {
+                Some(PartsDecl { whole, strength }) => {
                     let link = parts_whole(whole, link_of).map_err(|why| CoverRefusal::Parts {
                         whole: whole.clone(),
                         why,
                     })?;
-                    cover.with_parts_whole(link)
+                    let declared = match strength {
+                        None => None,
+                        Some(word) => Some(
+                            CoverSeverity::of_word(word)
+                                .ok_or_else(|| CoverRefusal::PartsStrength(word.clone()))?,
+                        ),
+                    };
+                    cover.with_parts(link, declared)?
                 }
             }))
         }

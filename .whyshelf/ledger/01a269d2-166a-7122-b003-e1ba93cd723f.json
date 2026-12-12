@@ -1,0 +1,90 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:0b1a0089d90762dd42225768fb97bc0209f1885a49ab49135018a3f6f5b0c53a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/artifact_cover.rs::an_error_cover_fails_check_while_a_file_is_reached_by_no_document_and_passes_once_one_links_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:972e573c996f9c4d9f968d06e754875f4e854c2243be1fe36c2e83c46393271b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret_rust.rs::a_doc_test_named_under_cases_is_listed_by_the_cover_and_made_stale_by_an_edit_of_its_code_alone",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7e0029e0f4ba26d113d9ea0e96b83e6c69d4645713c25fe46bbbc5fb28093584",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/surplus.rs::check_gives_the_commands_that_withdraw_what_is_not_needed_and_surplus_does_it_in_one_run",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:17609186c7e321b6c5186b8bc65d8bb094c22be0f72287baec7dddda2ab4b0a5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/surplus.rs::withdraw_takes_the_ids_or_surplus_and_never_both",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f8c6a949b874c2cbc9703f151969c76df720123d5ea6c84700696f30d26c050a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/warn_cover.rs::a_warn_cover_lists_the_document_it_does_not_reach_and_leaves_check_clean",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797071605067,
+  "expires": null,
+  "frame": [
+    {
+      "address": "fe84503c2e1a46b43abbc7ff92793cd7732506ab",
+      "hash": "sha256:cbe646420c78dd910e693a7b9dbbcb344ac69dc232039dad1fd41d9a5024ff7a",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "146"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25628-43e5-7990-8ae3-03b5a0d7677f"
+    }
+  ],
+  "id": "01a269d2-166a-7122-b003-e1ba93cd723f",
+  "kind": "decision",
+  "reason": "Blind review of #379 (an agent other than the author, from the books and the branch, not given the design): no part ends with no kind or with a kind against its reason, one place gives the strength of a part to the gap, the exemption and the line on stderr, parts cannot be held above their cover, the schema and the reader agree, a declaration with no strength of parts behaves as before, and DEC-162 states what the code does sentence by sentence after its findings were fixed (the strength an exempt part answers, a test of it, the test attribute under a cfg_attr); the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "c104375d916f29f29baf96ea10c80821beccf198",
+  "seen": "sha256:9a69dfb4efef9c4d4b5edc480facc2723fbba43e3f60bfa0eaa4a99b0e4a2d03",
+  "seen_address": "ce1585387c4eac7c4a7b04abe5ab86e1250e6fb8",
+  "subject": "01a25628-4860-7e1d-8d12-d8de9569b1c1",
+  "v": 1,
+  "verb": "approve"
+}

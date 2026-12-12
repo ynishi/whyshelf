@@ -41,11 +41,12 @@
 //!   through `<link>` (by a document that counts and writes the part's name under it,
 //!   the one way a name is reached, by the one rule `cover::part_reach`, which the
 //!   reading of an exemption of a part reads too). A part that is not reached is a
-//!   gap of the covering link, with its strength, whatever was read of it
-//!   ([`PartRead`]): one read with no name found in it is no exception, since what
-//!   keeps it from being listed whole may make a name, so whether it holds one cannot
-//!   be told; a person who holds it to hold none says so with an exemption from the
-//!   covering link, with a reason. A part in another space than `<link>`'s cannot be
+//!   gap of the covering link, with its strength, or `warn` when its `parts` lower
+//!   it ([`ArtifactCover::part_severity`]), whatever was read of it and whatever
+//!   kept it from being listed whole ([`PartRead`]): one read with no name found in
+//!   it is no exception, since what keeps it from being listed whole may make a name,
+//!   so whether it holds one cannot be told; a person who holds it to hold none says
+//!   so with an exemption from the covering link, with a reason. A part in another space than `<link>`'s cannot be
 //!   reached at all: it is a problem of the link
 //!   ([`CoverProblem::PartOfAnotherSpace`]), whatever its strength, and nothing of
 //!   the link is assessed ([`Assessed::Unsound`]). A cover that declares no `parts`
@@ -72,6 +73,7 @@
 //! [`LinkKind::cover`]: super::schema::LinkKind::cover
 //! [`ArtifactLinkKind::cover`]: super::schema::ArtifactLinkKind::cover
 //! [`ArtifactCover::parts_whole`]: super::schema::ArtifactCover::parts_whole
+//! [`ArtifactCover::part_severity`]: super::schema::ArtifactCover::part_severity
 //! [`NameListing::Parted`]: super::artifact::NameListing::Parted
 //! [`PartRead`]: super::artifact::PartRead
 
@@ -89,7 +91,7 @@ use super::cover::{
 };
 use super::exemption::{CoverMiss, ExemptionReading, Unneeded, by_subject, read_exemption};
 use super::ledger::{ExemptOf, JudgementId, Ledger};
-use super::schema::{BookName, CoverSeverity, EntryName};
+use super::schema::{ArtifactCover, BookName, CoverSeverity, EntryName, PartSeverity};
 
 /// What a covering link expects to be reached: a document, a name of an artifact, or
 /// a part its listing could not list whole.
@@ -105,7 +107,8 @@ pub enum CoverTarget {
 }
 
 /// A target that a covering link expects and nobody reaches, with the strength of the
-/// link.
+/// link (of a part, the strength its cover gives a part:
+/// [`ArtifactCover::part_severity`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CoverGap {
     target: CoverTarget,
@@ -130,7 +133,8 @@ impl CoverGap {
         &self.link
     }
 
-    /// How strongly the link expects the target to be reached.
+    /// How strongly the link expects the target to be reached: of a part, as its cover
+    /// holds a part.
     pub fn severity(&self) -> CoverSeverity {
         self.severity
     }
@@ -381,16 +385,17 @@ pub enum CoverProblem {
 
 /// A covering link to artifacts, with how complete the listing of the names its
 /// selection takes is.
+///
+/// It keeps the link's cover as declared ([`ArtifactCover`]) and answers its strength,
+/// its selection, its link of parts and the strength of a part from it, so that no
+/// copy of them drifts from the one rule ([`ArtifactCover::part_severity`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LinkCover {
     book: BookName,
     link: EntryName,
-    severity: CoverSeverity,
+    cover: ArtifactCover,
     space: Space,
-    selection: Selection,
     completeness: Completeness,
-    /// The link the cover takes parts whole through, when it declares one.
-    parts_whole: Option<EntryName>,
     assessed: Assessed,
 }
 
@@ -407,7 +412,13 @@ impl LinkCover {
 
     /// How strongly the link expects its names to be reached.
     pub fn severity(&self) -> CoverSeverity {
-        self.severity
+        self.cover.severity()
+    }
+
+    /// The strength of the gap of a part no document reaches
+    /// ([`ArtifactCover::part_severity`]).
+    pub fn part_severity(&self) -> PartSeverity {
+        self.cover.part_severity()
     }
 
     /// The space of the names.
@@ -417,7 +428,7 @@ impl LinkCover {
 
     /// The selection of the names the link expects, as it declares it.
     pub fn selection(&self) -> &Selection {
-        &self.selection
+        self.cover.selection()
     }
 
     /// How complete the listing of the names the selection takes is, as the adapter
@@ -429,7 +440,7 @@ impl LinkCover {
 
     /// The link the cover takes each part whole through, when it declares one.
     pub fn parts_whole(&self) -> Option<&EntryName> {
-        self.parts_whole.as_ref()
+        self.cover.parts_whole()
     }
 
     /// What the link is assessed as: each name and part with how it stands, nothing
@@ -651,6 +662,8 @@ pub fn assess(shelf: &Shelf, ledger: &Ledger, listings: &Listings) -> CoverAsses
             };
             let (space, selection) = (&kind.space, cover.selection());
             let parts_whole = cover.parts_whole();
+            // A part's gap has the strength the cover's one rule gives it, once a link.
+            let part_severity = cover.part_severity().severity();
             let whole_space = whole_space_of(shelf, book, cover);
             // The listing as this cover reads it: by name, and by part when it takes
             // each part whole through a link (the one rule, `read_listing`).
@@ -706,7 +719,7 @@ pub fn assess(shelf: &Shelf, ledger: &Ledger, listings: &Listings) -> CoverAsses
                                     target,
                                     book: book.clone(),
                                     link: link.clone(),
-                                    severity: cover.severity(),
+                                    severity: part_severity,
                                 },
                             );
                         }
@@ -746,11 +759,9 @@ pub fn assess(shelf: &Shelf, ledger: &Ledger, listings: &Listings) -> CoverAsses
             links.push(LinkCover {
                 book: book.clone(),
                 link: link.clone(),
-                severity: cover.severity(),
+                cover: cover.clone(),
                 space: space.clone(),
-                selection: selection.clone(),
                 completeness: listed.completeness(space, selection),
-                parts_whole: parts_whole.cloned(),
                 assessed,
             });
         }
