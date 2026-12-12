@@ -40,6 +40,25 @@ and this project adheres to
   recipes for the site's tools, and `just pre-push` runs the site's before
   `check` starts, so a missing Hugo is told before the long check. `just check`,
   `just deny` and the site recipes now need mise.
+- The macros a project vouches for (#376): a declaration may give a space a table
+  `[space.<space>]` with `vouch`, a list of words the space's adapter reads, and
+  `rust-test` reads three kinds: `call <path>` (a macro called where an item
+  stands, in a file or a module, as `arch_lint::check!();`), `attribute <path>`
+  and `derive <path>` (with
+  the helper attributes it registers, as `derive serde::Serialize(serde)`). A
+  word is matched with the path as the module resolves it, as the macros
+  `rust-test` knows are, and what it vouches for writes no test: a file whose only
+  makers were such macros is listed whole, and a test not found past them is
+  absent. A call whose tokens hold a test attribute or an `include!` stays a
+  maker, and the docs in the tokens of a call vouched for are read as data: a doc
+  test there, or docs the scan does not read, keep the file a part. A word that is
+  none of the grammar, words for a space whose adapter reads none, for a space no
+  adapter offers, for one kept for later and for a text that is no space, and a key
+  the table does not know are each refused with the declaration, with the place and
+  the text. The answer of `map` gains
+  `vouch`, the words of each space as written (empty when the declaration cannot
+  be read). A binary from before this release refuses a declaration that has a
+  table `[space.<space>]`.
 
 ### Changed
 
@@ -139,6 +158,22 @@ and this project adheres to
   `not_listed`, which `judge withdraw --surplus` leaves for you to look at: withdraw
   each by the record id its `exemption` gives, `whyshelf judge withdraw <RECORD_ID>...
   --reason <text>` (#373).
+- In a project whose declaration vouches for macros, the answer for a named name
+  whose file only those macros made a part may change from one that cannot be
+  told to absent, and its file is listed whole (#376). A project that declares no
+  word reads as before. After declaring words, run `whyshelf check`: the tests
+  and doc tests of a file now listed whole are names to reach, so name them under
+  the link of the cover, and withdraw an exemption told as no longer needed
+  (`artifact_exemption_unneeded`, why `not_listed`) by its record id with
+  `whyshelf judge withdraw <RECORD_ID>... --reason <text>`.
+- Library: `SpaceAdapter` has `type Vouch` (`VouchesNothing`, or `Answers` with
+  `SpaceVouch`); its `resolve` and `current`, `NameList::list` and
+  `SpaceEarlier::resolve_earlier` take `&Vouched`, and `ArtifactSource` and
+  `EarlierSource` take `&VouchedSpaces`; `Schema::declared` takes
+  `VouchChecks`, and `ShelfDecl` has `spaces`; the inherent `resolve` and
+  `current` of `RustTestSpace`, which would read with no word of the declaration,
+  are no longer public: a project reads through the port (#376). This changes the public
+  API: the release is a minor.
 
 ### Fixed
 
