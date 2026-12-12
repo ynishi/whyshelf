@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "ebaae2c2f36e29bee97230f1ed0728d6298565a5",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:9f9b5082159b62f07cbb420d4ad3b9569fe89efdc1cb2f68398e7e5845158551",
+      "link": "tests",
+      "name": "arch-lint.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "8b99a24c503e1028adfcb99d0148edb9f1867707",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:ae4b36374241b48902c3366678259c3dfa5d524c82f2fa62cd5fe31a9804eb03",
+      "link": "tests",
+      "name": "crates/whyshelf-core/tests/architecture.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797094333146,
+  "expires": null,
+  "frame": [
+    {
+      "address": "121869cb672d2d46a647164ad51bf3768caa0b09",
+      "hash": "sha256:7cdf3037dabfd56d725af2eaf0c4ebf655e04a4708ccca9e8f8a015fbd29c9e5",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "22"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c4ba-155d-70fa-a267-9044c79b42b7"
+    }
+  ],
+  "id": "01a26b2b-be96-7327-ac2d-ac338374f9b7",
+  "kind": "decision",
+  "reason": "Exemptions are removed (#377): no command writes one, a record of the kind exempt is read and kept whole and has no effect, doctor counts those that stand, and each entry of uncovered and of artifact_uncovered says in its detail what settles it; F-130, REQ-69, DEC-165, V-227 and V-228 say so, the documents that spoke of exemptions are brought in line, and main (#338) was merged in; just rust-check passes on the tree",
+  "revision": "0fe6ce34199ca39e49bb1b7e1b4a2f29c2afe0b4",
+  "seen": "sha256:e3de39ac2dc540f4da63078dfa3a57861de5e48834610e26af035950f33815b7",
+  "seen_address": "f3284e3edb747920e4fc1085b4cb45d959af678e",
+  "subject": "01a1c4ba-1c7a-7445-809d-046cf7ef0267",
+  "v": 1,
+  "verb": "approve"
+}

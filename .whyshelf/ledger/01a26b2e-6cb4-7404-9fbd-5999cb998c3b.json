@@ -1,0 +1,115 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:d539fcb36fa5edb08480a2d110e77bfcc37b3950236e7c66e391e1263f065eb6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args/command_lists.rs::a_command_with_verbs_is_listed_by_its_verbs",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b65ba828f3c5289dbaad66bacaa2e930dbac8885eed6f55a1d3c55528a59fe7a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args/command_lists.rs::the_lists_of_commands_in_the_docs_are_generated_from_the_definition",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:80f6ceb2733b1d03533d43116fa2b83ec6446dd95b9e1d747c935e4159db6887",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args/relations/tests.rs::a_relation_is_enforced_by_the_parser_wherever_its_type_is_mounted",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7908511d50a32025797d76551526a028f33f0c85bbc7242141636c959f6bf1a2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args/relations/tests.rs::the_definition_passes_clap_s_own_checks",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6a685958dee24794a7d5025ecb88d5f4b006835f61b8692a5be70f27df7d67c9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args/relations/tests.rs::the_exactly_one_of_two_groups_refuse_both_and_neither",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:88a9855117927fb071434e1f1d66e29a8b838d1bdd7e477155cc087b450e79ee",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args/relations/tests.rs::the_help_of_an_argument_ends_with_each_of_its_relations",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "8bbdf9640f33b5cfb17d27fcb45d4dbee02f0bfb",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:4d6e6a246b153185d9486847e785b28f62de84c139496bac36a182a2fa8461eb",
+      "link": "tests",
+      "name": "crates/whyshelf/src/args/relations.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797094333146,
+  "expires": null,
+  "frame": [
+    {
+      "address": "f5e90af90439a9b50618ee9d9f6d0237cfa53df2",
+      "hash": "sha256:6bccd3606744e08b9f8ad884bd5f50970c7658413218ac2b31565c550b1d60bd",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "157"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26393-7b5a-704d-9702-396d447abc14"
+    }
+  ],
+  "id": "01a26b2e-6cb4-7404-9fbd-5999cb998c3b",
+  "kind": "decision",
+  "reason": "Exemptions are removed (#377): no command writes one, a record of the kind exempt is read and kept whole and has no effect, doctor counts those that stand, and each entry of uncovered and of artifact_uncovered says in its detail what settles it; F-130, REQ-69, DEC-165, V-227 and V-228 say so, the documents that spoke of exemptions are brought in line, and main (#338) was merged in; just rust-check passes on the tree",
+  "revision": "0fe6ce34199ca39e49bb1b7e1b4a2f29c2afe0b4",
+  "seen": "sha256:5caad6f9afce8d9b8480c5e0b21eaaeafcd2f3ad7725771d5de93c1e371b0678",
+  "seen_address": "8295ad2a58618b511799e19bdf43a069d144fe8c",
+  "subject": "01a26393-7b5a-704d-9702-396ecbb170d5",
+  "v": 1,
+  "verb": "approve"
+}

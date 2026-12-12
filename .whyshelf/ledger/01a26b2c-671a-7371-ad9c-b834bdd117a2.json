@@ -1,0 +1,170 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:e906f5194ae848b317898efaa739c1b96215786381e842241bf234cbb972b60a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::each_cause_is_a_line_in_the_order_it_first_appears",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0ea19e7827272b799b7e51542e0b5ad69aa66872d8f88574d570273f4292ba77",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::four_documents_show_three_keys_and_say_how_many_more",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:74e5519d86aed8176b89b9f74c82b4ee207fe3876065e28183c94fa5906494d4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::four_names_show_three_and_say_how_many_more",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:804b6e0ed75f0e44e7eca767bbb5825805cbead3aba69fe17d0a25c888085b73",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::no_answer_reads_in_the_plural_form_too",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a43f6f78f41d74f8040383c34009a2c7415f84197c85389474ac2b78be0304c2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::one_document_writing_one_name_by_two_links_is_the_singular_line",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6cef509e2932f0042d0887a99646315ba63e0513f5dfd16c586cdd703f44e703",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::one_name_in_two_documents_is_one_name_and_two_documents",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:386cf3db1bb57a2941e071abb6e666a36e0f8c35f25e8e089d333868b463b5fb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::one_pair_is_the_line_it_always_was",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:152f92173cb55b80b16c06646d22e975af48915ff30730dc9d414bc12d3b89d8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::stale_writes_a_cause_once_with_its_own_words",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c987b20ff7cad662bb2fb8867e27ec92d2d2e02cfd33835b08f3472dda734b23",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::the_lines_of_causes_stand_between_the_gaps_and_the_names_with_nothing_behind_them",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:00f5581881f8779ce7ea0237c6f87d0d394ad2a234b4769e42eec8b4658209f0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::two_documents_are_named_by_their_keys",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:15d6af1cbf5db7e414d5f9f48ca63d6e51a62f51152599158c36d6e99291e1aa",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::two_names_of_one_document_are_one_line",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "5378974f0842e63034bcd91592df32e5fac61607",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:9793e5997369b263042565e5298647743dbf2a63ada0dfa23451d464d048a4c0",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/untold.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797094333146,
+  "expires": null,
+  "frame": [
+    {
+      "address": "363ee9588e686f4787b6d2a7ce9143d30d5ae599",
+      "hash": "sha256:88cb44bffb00b1517ba8f13e6daf2ce08cda2579989e5078d6595e4910c1588b",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "69"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1d9f7-a611-74b7-88a2-a58381f213dc"
+    }
+  ],
+  "id": "01a26b2c-671a-7371-ad9c-b834bdd117a2",
+  "kind": "decision",
+  "reason": "Exemptions are removed (#377): no command writes one, a record of the kind exempt is read and kept whole and has no effect, doctor counts those that stand, and each entry of uncovered and of artifact_uncovered says in its detail what settles it; F-130, REQ-69, DEC-165, V-227 and V-228 say so, the documents that spoke of exemptions are brought in line, and main (#338) was merged in; just rust-check passes on the tree",
+  "revision": "0fe6ce34199ca39e49bb1b7e1b4a2f29c2afe0b4",
+  "seen": "sha256:ebdc97821cc4014f565b4a55fb304e1e3533a14d84901ea119d99bcb0d0acc58",
+  "seen_address": "83a07ec25f1b205524db77f8b519e22434608eaf",
+  "subject": "01a1d9f7-b95d-734c-b32e-ff3280f1907c",
+  "v": 1,
+  "verb": "approve"
+}

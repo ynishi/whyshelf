@@ -26,7 +26,7 @@ use super::super::schema::{BookName, EntryName};
 use super::{JudgedAt, JudgementId};
 
 /// What an exemption is about: a document, or an artifact (a name in a space).
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ExemptSubject {
     /// A document, by its identity.
     Doc(DocId),
@@ -36,7 +36,7 @@ pub enum ExemptSubject {
 
 /// What an exemption is of: one subject (a document or an artifact), and the
 /// covering link, by its book and its name, that is not expected to reach it.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExemptOf {
     subject: ExemptSubject,
     book: BookName,

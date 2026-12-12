@@ -1,0 +1,157 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:e14948a69469833ad1b795456a5a093494ab8571cb114a332f1482d22414d9a5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_faults.rs::a_depends_link_to_no_document_fails_check_pending_and_approved",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b174b785a072cf1e2d2400658a5178e6f66a027b7317ef74831c47db27cc1956",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_faults.rs::a_directory_that_is_a_file_is_an_answer_not_a_failed_run",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:09d4d6f65a7860c1a54d4000ecfdf94f6ff4f6d2eb7999c2fe74e949a7d64cd0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_faults.rs::a_mistyped_dir_with_documents_approved_fails_check_once_and_stale_says_the_cause",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:11abe7b8160dd354617b13bbcc9c1392e160764ad557650031e035a4f9c097a5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_faults.rs::a_mistyped_dir_with_nothing_approved_fails_check_naming_book_and_dir",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:01cacca2ae10128bbd080989a9b2efcd85a97a52ae81b3b76f8311198d2d3d46",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_faults.rs::a_retired_document_s_unresolved_link_is_listed_aside_and_check_stays_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5efd271222c44b3605cd085f5b023665614822643c8eb13bf51e40ad97d1cd1e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_faults.rs::an_empty_book_dir_passes_locally_and_fails_in_a_clone_with_the_mend",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ca61c46f7b3864d17a022f933c3e0aae628cda12258ea25424392027dc927a5e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_faults.rs::an_informs_link_to_no_document_fails_check",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3f992b7b950dae77f6103f24839d5e8a71172cdd3eec7d9e87d9a8476c0726a8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_faults.rs::init_alone_and_qa_first_still_check_clean_with_the_keep_file",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797094333146,
+  "expires": null,
+  "frame": [
+    {
+      "address": "c3fd09ff6174bc76e995679d53c21857c4b044cc",
+      "hash": "sha256:008fd637045cf1406ffd69541fc83ee4ddc9043a50d50b83259a4915c6092e18",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "61"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c9b4-0443-7020-ab73-b9e48af448eb"
+    },
+    {
+      "address": "bfef374a6f1bb1a6742384d68a165ed0084294cf",
+      "hash": "sha256:223dd48e32c030dd3f4b4d0153d5afeef740e6c36e327dc4384c8923287be066",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "130"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25a10-0000-7000-8000-000000000130"
+    },
+    {
+      "address": "b5460448085eb8a3a324c32ad81dc5cfb03f1410",
+      "hash": "sha256:9d0ad77e2d30a0c430e866067196576dd2f7a3b075d6ad70ff4fa83cd77f8373",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "131"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25a10-0000-7000-8000-000000000131"
+    }
+  ],
+  "id": "01a26b2e-5739-77cc-bb3b-d44f8e5d1e28",
+  "kind": "decision",
+  "reason": "Exemptions are removed (#377): no command writes one, a record of the kind exempt is read and kept whole and has no effect, doctor counts those that stand, and each entry of uncovered and of artifact_uncovered says in its detail what settles it; F-130, REQ-69, DEC-165, V-227 and V-228 say so, the documents that spoke of exemptions are brought in line, and main (#338) was merged in; just rust-check passes on the tree",
+  "revision": "0fe6ce34199ca39e49bb1b7e1b4a2f29c2afe0b4",
+  "seen": "sha256:9ca1c541be51ffebc4b6e54fe15c397e85d2e28168c81ff9d40edf01a27b5d98",
+  "seen_address": "4a96a62f0640e68e6b938a6d2a4496028109e86f",
+  "subject": "01a25a10-0000-7000-8000-000000000176",
+  "v": 1,
+  "verb": "approve"
+}

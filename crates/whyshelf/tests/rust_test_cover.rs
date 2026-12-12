@@ -138,7 +138,7 @@ fn an_error_cover_over_tests_fails_check_while_a_test_is_named_by_no_document_an
         serde_json::json!([{
             "book": "note", "link": "cases", "name": "src/a.rs::tests::two", "space": "rust-test", "severity": "error",
             "of": "name", "whole": null, "part_kinds": null,
-            "detail": "no document reaches src/a.rs::tests::two through `note.cases`: name it under `cases` from a document, or leave it out of the selection of the cover",
+            "detail": "no document reaches src/a.rs::tests::two through `note.cases`: name it under `cases` from a document of `note` that counts, or leave it out of the selection of the cover",
         }])
     );
     // The tests of the file are listed whole, by function.
@@ -173,7 +173,7 @@ fn a_file_where_a_macro_may_make_a_test_is_a_part_a_gap_until_tests_names_it_who
     // it, and, as its cover is error, that lowering the parts leaves it listed.
     let detail = |name: &str| {
         format!(
-            "{name} may hold names whyshelf does not see, and {name} has docs the listing cannot name; name it whole under `tests` from a document, or leave it out of the selection. Lowering the parts of the cover to warn (`parts = {{ strength = \"warn\" }}`) lets check pass and leaves it listed as a gap"
+            "{name} may hold names whyshelf does not see, and {name} has docs the listing cannot name; name it whole under `tests` from a document of `note` that counts, or leave it out of the selection. Lowering the parts of the cover to warn (`parts = {{ strength = \"warn\" }}`) lets check pass and leaves it listed as a gap"
         )
     };
     assert_eq!(

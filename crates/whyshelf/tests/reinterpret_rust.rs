@@ -548,7 +548,7 @@ fn a_doc_test_named_under_cases_is_listed_by_the_cover_and_made_stale_by_an_edit
             "book": "verification", "link": "cases", "name": second, "space": RUST_TEST,
             "severity": "error", "of": "name", "whole": null, "part_kinds": null,
             "detail": format!(
-                "no document reaches {second} through `verification.cases`: name it under `cases` from a document, or leave it out of the selection of the cover"
+                "no document reaches {second} through `verification.cases`: name it under `cases` from a document of `verification` that counts, or leave it out of the selection of the cover"
             ),
         }]),
         "{answer}"

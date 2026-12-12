@@ -4,7 +4,7 @@ key: "DEC-93"
 about: ["cover", "artifact"]
 issues: ["#111"]
 rejected: ["A port of its own to list names beside the contract: every new ask would live outside the one contract of an adapter", "Match the selection in the domain: the names of a space are opaque to the domain, only its adapter knows where a name ends", "Evaluate artifact covers beside freshness: the gap would be decided in two places", "Count a listing cut at a bound as the whole set: a gate would pass on a set it did not see", "Exempt by a pattern: the shape of a set belongs in the declaration's exclude"]
-related: ["DEC-23", "DEC-50", "DEC-63", "DEC-84", "DEC-80", "DEC-163", "DEC-NEW"]
+related: ["DEC-23", "DEC-50", "DEC-63", "DEC-84", "DEC-80", "DEC-163", "DEC-165"]
 revisit: "When another space must list its names (rust-item, rust-test)"
 rustdoc: ["whyshelf_core::app::shelf::NameList", "whyshelf_core::app::shelf::CannotList", "whyshelf_core::domain::shelf::artifact::Selection", "whyshelf_core::domain::shelf::artifact::NameListing", "whyshelf_core::domain::shelf::artifact::ListingPart", "whyshelf_core::domain::shelf::artifact::ListedNames", "whyshelf_core::domain::location::PathGlob", "whyshelf_core::domain::shelf::coverage::assess", "whyshelf_core::domain::shelf::coverage::CoverProblem", "whyshelf_core::domain::shelf::schema::ArtifactCover", "whyshelf_core::app::shelf::ShelfApp::cover", "whyshelf"]
 serves: ["REQ-40"]

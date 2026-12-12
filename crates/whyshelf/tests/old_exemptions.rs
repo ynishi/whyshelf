@@ -191,6 +191,53 @@ fn doctor_counts_the_exemption_records_that_stand_and_not_one_withdrawn() {
     );
 }
 
+/// The identity of an exemption written by a name the rules do not admit.
+const NOT_ADMITTED: &str = "01a1c4f0-0000-7000-8000-0000000000e4";
+
+#[test]
+fn an_exemption_the_rules_do_not_admit_fails_check_until_an_admitted_name_withdraws_it_by_its_id() {
+    let project = project("old-exemptions-not-admitted");
+    // Written by `bo`, who is no member of `maintainers`, the only group the
+    // requirements let write an exemption.
+    let mut record = exemption(NOT_ADMITTED, 1_795_000_000_000);
+    record["actor"] = "bo".into();
+    write_record(&project, NOT_ADMITTED, &record);
+
+    let checked = project.run(&["check"]);
+    let answer = json(&checked);
+    assert_eq!(checked.status.code(), Some(1), "{answer}");
+    let problems = answer["health"]["ledger_problems"].to_string();
+    assert!(
+        problems.contains(NOT_ADMITTED) && problems.contains("`bo` may not exempt"),
+        "{answer}"
+    );
+    // Set aside by the rules, it does not stand, so doctor does not count it.
+    let doctor = json(&project.run(&["doctor"]));
+    assert_eq!(doctor["exemption_records"], 0, "{doctor}");
+
+    let withdrawn = project.run(&[
+        "judge",
+        "withdraw",
+        NOT_ADMITTED,
+        "--reason",
+        "written under a name the rule does not admit",
+        "--actor",
+        "ana",
+    ]);
+    assert_eq!(withdrawn.status.code(), Some(0), "{}", json(&withdrawn));
+
+    let checked = project.run(&["check"]);
+    let answer = json(&checked);
+    assert_eq!(checked.status.code(), Some(0), "{answer}");
+    assert_eq!(
+        answer["health"]["ledger_problems"],
+        serde_json::json!([]),
+        "{answer}"
+    );
+    let doctor = json(&project.run(&["doctor"]));
+    assert_eq!(doctor["exemption_records"], 0, "{doctor}");
+}
+
 #[test]
 fn judge_exempt_and_withdraw_surplus_are_no_commands_and_write_nothing() {
     let project = project("old-exemptions-gone");

@@ -1575,9 +1575,9 @@
 //!
 //!       What the covering links to artifacts expect, and how each stands: for each link
 //!       that declares a `cover`, the selection of names it takes, whether every name it
-//!       takes is listed, and which names are reached by a document, exempt or a gap. A
-//!       gap, a listing that is not the whole and a selection that takes nothing are told,
-//!       not failed (`check` fails them).
+//!       takes is listed, and which names are reached by a document or are a gap. A gap, a
+//!       listing that is not the whole and a selection that takes nothing are told, not
+//!       failed (`check` fails them).
 //!
 //!       --link <BOOK.LINK>
 //!           Only this link, as `<book>.<link>`: the book that declares it, and its name.
@@ -2019,49 +2019,12 @@
 //!           Who ran the command, when not the one who answers for it (default:
 //!           `WHYSHELF_RAN_BY`, else no one).
 //!
-//!   whyshelf judge exempt [OPTIONS] --from <BOOK.LINK> --reason <REASON>
-//!       <REFERENCES|--artifact <NAME>>
+//!   whyshelf judge withdraw [OPTIONS] --reason <REASON> <RECORD_ID>...
 //!
-//!       Declare that documents or artifacts need not be reached by one covering link.
+//!       Withdraw decisions or declarations by their record
 //!
-//!       Declare that each document, or each artifact with `--artifact`, is not expected to
-//!       be reached by one covering link: `check` does not list it as uncovered for that
-//!       link, and does not fail it under `cover = true`. The link is declared with a cover
-//!       and points into the document's book (or to artifacts, for an artifact), does not
-//!       reach the subject now, and a document is not decided against; an artifact is one
-//!       the link's selection takes now.
-//!
-//!       [REFERENCES]...
-//!           The documents, each a key (`REQ-1`, `requirement:REQ-1`), an identifier or a
-//!           short identifier.
-//!       --artifact <NAME>
-//!           An artifact, by its name as a link writes it (for the space `file`, its path
-//!           under the root), in the space of the link; may be repeated
-//!       --from <BOOK.LINK>
-//!           The covering link, as `<book>.<link>`: the book that declares it, and its
-//!           name.
-//!       --reason <REASON>
-//!           Why the document is meant to stay unreached
-//!       --actor <ACTOR>
-//!           Who answers for what the command records (default: `WHYSHELF_ACTOR`, else
-//!           Git's `user.name`).
-//!       --ran-by <NAME>
-//!           Who ran the command, when not the one who answers for it (default:
-//!           `WHYSHELF_RAN_BY`, else no one).
-//!
-//!   whyshelf judge withdraw [OPTIONS] --reason <REASON> <RECORD_ID|--surplus>
-//!
-//!       Withdraw decisions or declarations by their record, or the surplus exemptions
-//!
-//!       [RECORD_ID]...
+//!       <RECORD_ID>...
 //!           The ids of the records, as answers and notices show them
-//!       --surplus
-//!           Withdraw, in one run and with one revocation, the exemptions that need no
-//!           decision to withdraw: unneeded exemptions (the link reaches the document or
-//!           name now, is no covering link of it any more, or the document was decided
-//!           against), and all but one of each repeated; one that is unneeded because the
-//!           document is not valid now, the listing does not take the name now, or names
-//!           are found in the part is left for you to look at and to withdraw by its id
 //!       --reason <REASON>
 //!           Why
 //!       --actor <ACTOR>
@@ -2733,7 +2696,8 @@
 //! Git's words, and never passes.
 //!
 //! Beside them `check` answers, for the covering links to artifacts, two more lists
-//! (fields were only added). `artifact_uncovered` lists
+//! (added within version 1; version 2 removed the `next` and `steps` of each entry of
+//! `artifact_uncovered` and gave it `detail`). `artifact_uncovered` lists
 //! each name or part nobody reaches as `{"book", "link", "name", "space", "severity",
 //! "of", "whole", "part_kinds", "detail"}`, with `of` `name` (`whole` and `part_kinds`
 //! null) or `part` (`whole` the link of `parts = { whole = "<link>" }` the part is to be

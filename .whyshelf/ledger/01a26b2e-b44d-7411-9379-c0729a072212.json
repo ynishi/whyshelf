@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797094333146,
+  "expires": null,
+  "frame": [],
+  "id": "01a26b2e-b44d-7411-9379-c0729a072212",
+  "kind": "decision",
+  "reason": "Exemptions are removed (#377): no command writes one, a record of the kind exempt is read and kept whole and has no effect, doctor counts those that stand, and each entry of uncovered and of artifact_uncovered says in its detail what settles it; F-130, REQ-69, DEC-165, V-227 and V-228 say so, the documents that spoke of exemptions are brought in line, and main (#338) was merged in; just rust-check passes on the tree",
+  "revision": "0fe6ce34199ca39e49bb1b7e1b4a2f29c2afe0b4",
+  "seen": "sha256:c2fdae54691b6c958de4f666d48529f060dd852b208c101c34f93d059199c7e1",
+  "seen_address": "d0e7f5729020e15611ff8ccd91fb282aa0bc6dc3",
+  "subject": "01a26b05-3185-727c-9cb7-5096f3bb812f",
+  "v": 1,
+  "verb": "approve"
+}

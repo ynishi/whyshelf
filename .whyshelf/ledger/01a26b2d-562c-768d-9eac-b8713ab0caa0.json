@@ -1,0 +1,222 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:606ef51fc9a567eb02614d68e3add148f24bae332373012ca1ce7a7dd5fc1d6a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/side_tests.rs::a_load_reads_the_side_after_and_the_clock_once",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0dfaf95a52a4b612a8f1221aef25f9ae119139ce1bdf09203dfb7def17e787af",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/side_tests.rs::a_side_the_run_does_not_read_is_an_error_of_a_port_never_the_other_side",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6a71e556ef6b785f0ec8ed52ce035c1d3c9a62d2cc2087e8f293fca7f9bed510",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/side_tests.rs::each_side_is_read_from_its_own_state_at_the_one_time_given",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:30e1abc822d090ea7e9afabd81401abb798dc21810b7784141f9fa014a2c2d6d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/state.rs::tests::a_bound_of_none_is_read_as_one_and_the_whole_is_past_any_file",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:866528dbf891ff31863073d8d9ca3c8c927e6caad2363c92d27e96e9b829f0ba",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item/docs_path.rs::tests::a_place_is_parts_each_a_part_of_a_path_and_the_top_has_none",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "ebaae2c2f36e29bee97230f1ed0728d6298565a5",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:9f9b5082159b62f07cbb420d4ad3b9569fe89efdc1cb2f68398e7e5845158551",
+      "link": "tests",
+      "name": "arch-lint.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "8b99a24c503e1028adfcb99d0148edb9f1867707",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:ae4b36374241b48902c3366678259c3dfa5d524c82f2fa62cd5fe31a9804eb03",
+      "link": "tests",
+      "name": "crates/whyshelf-core/tests/architecture.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "8113dd608ff3c03a1fc73e5c7c66d3ac5f7ff64c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:46a14d54db3059cabc55041df218031fc0e0de009bb2636fa29ee937f24e4434",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/file/read_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "58591ac350d3502a8cc83c7ace3dbea21d9ba34a",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:10e4d3ec89510aaf93b7a716a2735345196a9fa6770af9a46a9f4d4c59c0d9ad",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/readers_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "f0e9f8134f4fb0e480442f6a5e781dee34773c03",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:de6616670c2d2a2b890987e72e3c426c3f0cca9c6750bfdb390e63e4a19ce84e",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/state/files_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "ac008920cf265392267debb0a15a29659f5a9ed0",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:ab5d18c8428abbc09793e804d75ad67fb448543d60c404986d6d5ed42d3847c2",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/state/paths_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "aea99f69b14b05ce7f02d5f9742e28186182a94d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:a87cca64c098f0d3d592b806caa6fcb561ce75b7c249f9b0c7b4eb86c93aa1c7",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/tree_fixtures_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797094333146,
+  "expires": null,
+  "frame": [
+    {
+      "address": "4dc3ab7dc44d42b38403e71421c8fad8cc2ee053",
+      "hash": "sha256:e530eb4e734d91cfb64cce5f2afcf05b8d40023c512f8df499c969bd60c85a7b",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "101"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a207dc-7f20-73bc-8120-bdeba2c06f55"
+    },
+    {
+      "address": "33bb9b6786dad9cef5ada7fc069a2e796acbd106",
+      "hash": "sha256:ab422f6fe2150780d4a49655d8003529bc2e02767506b0098def4826db793d9c",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "102"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a207dc-7f20-73bc-8120-bdecf13534a3"
+    },
+    {
+      "address": "de2e90aae2a04820ef77446eb6612cc41b33e374",
+      "hash": "sha256:6dbadedacf1eb5783257c5ff15936155db357650ecd2f744830402f25365763a",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "105"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a207dc-7f20-73bc-8120-bded052d50a0"
+    }
+  ],
+  "id": "01a26b2d-562c-768d-9eac-b8713ab0caa0",
+  "kind": "decision",
+  "reason": "Exemptions are removed (#377): no command writes one, a record of the kind exempt is read and kept whole and has no effect, doctor counts those that stand, and each entry of uncovered and of artifact_uncovered says in its detail what settles it; F-130, REQ-69, DEC-165, V-227 and V-228 say so, the documents that spoke of exemptions are brought in line, and main (#338) was merged in; just rust-check passes on the tree",
+  "revision": "0fe6ce34199ca39e49bb1b7e1b4a2f29c2afe0b4",
+  "seen": "sha256:71634b41d5be677f7b24e88ffd0d97d0426a69e9e3c53dba7b787b1edfd1983c",
+  "seen_address": "a15edde35318923bff688e1eb005e669e4ec9cf7",
+  "subject": "01a207dc-7f20-73bc-8120-bdeedc62c6e9",
+  "v": 1,
+  "verb": "approve"
+}

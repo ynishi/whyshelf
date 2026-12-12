@@ -1,0 +1,68 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:8d8cacd1f81ebba14e4a137ad616b4d483d1ef18c742dec7858f1cfffe7d7158",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/part_kinds.rs::a_part_tells_its_kinds_in_cover_and_check_at_the_strength_of_its_cover",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:09567d5fa3f25ab37ab1977c410241501cd39e2e03bb0f62fc157e9d613449e7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/part_kinds.rs::an_error_cover_whose_parts_are_lowered_to_warn_leaves_check_clean_and_says_so_on_stderr",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:36b9a7e08426a607589903d39025ca17b714a749224f199e99359f6f90812ade",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/part_kinds.rs::parts_held_above_a_warn_cover_or_at_no_strength_are_refused_with_the_declaration",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797094333146,
+  "expires": null,
+  "frame": [
+    {
+      "address": "897d751de9041a22b0a1512c42883cdd25b21090",
+      "hash": "sha256:5bc46cc7daab30ab8d8cf76cf5bcd3ca79668a9970dcc381be0f73f5adc6e59d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "163"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a269b6-7fe4-7629-a065-b1c5be152017"
+    }
+  ],
+  "id": "01a26b2e-a618-7037-9839-e8a666ff7e11",
+  "kind": "decision",
+  "reason": "Exemptions are removed (#377): no command writes one, a record of the kind exempt is read and kept whole and has no effect, doctor counts those that stand, and each entry of uncovered and of artifact_uncovered says in its detail what settles it; F-130, REQ-69, DEC-165, V-227 and V-228 say so, the documents that spoke of exemptions are brought in line, and main (#338) was merged in; just rust-check passes on the tree",
+  "revision": "0fe6ce34199ca39e49bb1b7e1b4a2f29c2afe0b4",
+  "seen": "sha256:932ab22f5de9d735a91ef8b77945fc5ea529587168bb83559242b0581dac2afc",
+  "seen_address": "06acdd5072769e4c906b9182fb86a929b6496db5",
+  "subject": "01a269b7-0718-7401-9de5-5384a2250866",
+  "v": 1,
+  "verb": "approve"
+}

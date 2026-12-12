@@ -234,7 +234,8 @@ fn front_matter_schemas(shapes: &FrontMatterShapes) -> std::collections::BTreeMa
 /// `steps` of each entry of `uncovered` and `artifact_uncovered` (which tell a `detail`
 /// instead); of `cover`, the count `exempt` of a link, the keys `exempt`,
 /// `exemption_unneeded` and `exemption_repeated`, the `exemption` of a name and of a
-/// part, and the word `exempt` of `stands`; of a notice of a document, the words
+/// part, the word `exempt` of `stands`, and the `next` and `steps` of each entry of
+/// `uncovered` (which tells a `detail` instead); of a notice of a document, the words
 /// `exempt`, `exemption_unneeded` and `exemption_repeated` and the field `why`; of the
 /// effect of a step, the scopes `named_records` and `every_surplus_exemption` and the
 /// writes `withdrawal` and `exemption`; of `schema`, the answers of `judge exempt` and

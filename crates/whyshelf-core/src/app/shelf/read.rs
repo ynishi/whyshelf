@@ -312,7 +312,7 @@ impl<P: ShelfSharing> ShelfApp<P> {
                             key: key.clone(),
                             link: link.clone(),
                             artifact: artifact.clone(),
-                            next: next.of_key(&NoticeKey::Absent {
+                            next: next.of_key(&NoticeKey {
                                 doc: *id,
                                 link: link.clone(),
                                 artifact: artifact.clone(),

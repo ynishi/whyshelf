@@ -459,8 +459,12 @@ issue -> finding -> requirement / decision / verification (pending)
   (`unknown`); it lists a part of a listing that is not reached with `of: part`
   and the link to name it under (`whole`, here `tests`); `whyshelf cover` tells
   each part's reason, what was read of it and how it stands. Name that file
-  whole under `tests`; when a macro the project knows writes no test keeps it a
-  part, vouch for the macro under `[space.rust-test]` (DEC-161) instead.
+  whole under `tests`, whatever was read of it, one that could not be read
+  included: the cover writes no `exclude` and does not lower its parts
+  (DEC-112). When a macro of this repository that writes no test keeps the file
+  a part, vouch for the macro under `[space.rust-test]` in
+  `.whyshelf/books.toml` instead (DEC-161); the file is then listed whole, and
+  its tests are names to name under `cases`.
 
 Everything else is RustDoc: crate and module docs (`//!`) and item docs (`///`),
 with diagrams as ASCII in code blocks tagged `text`; concepts, file formats,

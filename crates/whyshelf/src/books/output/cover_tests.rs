@@ -1121,7 +1121,7 @@ fn the_detail_of_a_gap_says_what_settles_it_for_each_kind_and_strength() {
             artifact: ArtifactKey::new(file_space(), artifact("tests/z.rs")),
             severity: CoverSeverity::Error,
         }),
-        "no document reaches tests/z.rs through `spec.tests`: name it under `tests` from a document, or leave it out of the selection of the cover"
+        "no document reaches tests/z.rs through `spec.tests`: name it under `tests` from a document of `spec` that counts, or leave it out of the selection of the cover"
     );
     // A part, by what keeps it from being listed whole, at a strength that only warns:
     // no word of lowering.
@@ -1133,7 +1133,7 @@ fn the_detail_of_a_gap_says_what_settles_it_for_each_kind_and_strength() {
         })
     };
     let warn = PartSeverity::AsCover(CoverSeverity::Warn);
-    let tail = "; name it whole under `files` from a document, or leave it out of the selection";
+    let tail = "; name it whole under `files` from a document of `spec` that counts, or leave it out of the selection";
     assert_eq!(
         part(read_beside(NonEmptySet::new(Unseen::Names, [])), warn),
         format!("tests/p.rs may hold names whyshelf does not see{tail}")

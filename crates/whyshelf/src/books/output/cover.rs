@@ -314,7 +314,7 @@ pub(super) fn uncovered_detail(gap: &Gap<'_>) -> String {
             let (book, link) = (&uncovered.book, &uncovered.link);
             match &uncovered.of {
                 UncoveredOf::Name { .. } => format!(
-                    "no document reaches {name} through `{book}.{link}`: name it under `{link}` from a document, or leave it out of the selection of the cover"
+                    "no document reaches {name} through `{book}.{link}`: name it under `{link}` from a document of `{book}` that counts, or leave it out of the selection of the cover"
                 ),
                 UncoveredOf::Part {
                     part,
@@ -341,7 +341,7 @@ pub(super) fn uncovered_detail(gap: &Gap<'_>) -> String {
                         PartSeverity::AsCover(CoverSeverity::Warn) | PartSeverity::Lowered => "",
                     };
                     format!(
-                        "{held}; name it whole under `{whole}` from a document, or leave it out of the selection{lowered}"
+                        "{held}; name it whole under `{whole}` from a document of `{book}` that counts, or leave it out of the selection{lowered}"
                     )
                 }
             }

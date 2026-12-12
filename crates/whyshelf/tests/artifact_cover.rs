@@ -110,7 +110,7 @@ fn an_error_cover_fails_check_while_a_file_is_reached_by_no_document_and_passes_
         serde_json::json!([{
             "book": "note", "link": "files", "name": "src/b.rs", "space": "file", "severity": "error",
             "of": "name", "whole": null, "part_kinds": null,
-            "detail": "no document reaches src/b.rs through `note.files`: name it under `files` from a document, or leave it out of the selection of the cover",
+            "detail": "no document reaches src/b.rs through `note.files`: name it under `files` from a document of `note` that counts, or leave it out of the selection of the cover",
         }])
     );
     // The file outside the selection is no gap, and the listing is the whole.

@@ -1,0 +1,79 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:a499ec3bd7d46570011eabf32d8a0970c1da92351dc3a9790b23039f33e7d49e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/old_exemptions.rs::an_exemption_the_rules_do_not_admit_fails_check_until_an_admitted_name_withdraws_it_by_its_id",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:735daf9414f520af9df713a1ff1c0fe22dc5be8585f87a6507fa6439951f7022",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/old_exemptions.rs::check_answers_a_ledger_and_a_declaration_of_an_earlier_release_as_if_their_exemptions_were_not_there",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:af7f16852a978921484ac1e929757ba9ed06b047c90f0217309c8368005ad1c4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/old_exemptions.rs::doctor_counts_the_exemption_records_that_stand_and_not_one_withdrawn",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a710935bf89739fc06596c105b102e46462530fff9fd74aca09e517bd30e36ea",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/old_exemptions.rs::judge_exempt_and_withdraw_surplus_are_no_commands_and_write_nothing",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797094333146,
+  "expires": null,
+  "frame": [
+    {
+      "address": "5cec2ac7cb8d0217738e9de7a9e1952185ad808e",
+      "hash": "sha256:453cdfc21caee2162c08c8dce6df745bd91f6f187be391857deb9b6bbcec6ef4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "165"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26b05-82ce-7463-823e-644f365d3b3a"
+    }
+  ],
+  "id": "01a26b2e-c9ad-75b4-874d-d4c8b6c8e283",
+  "kind": "decision",
+  "reason": "Exemptions are removed (#377): no command writes one, a record of the kind exempt is read and kept whole and has no effect, doctor counts those that stand, and each entry of uncovered and of artifact_uncovered says in its detail what settles it; F-130, REQ-69, DEC-165, V-227 and V-228 say so, the documents that spoke of exemptions are brought in line, and main (#338) was merged in; just rust-check passes on the tree",
+  "revision": "0fe6ce34199ca39e49bb1b7e1b4a2f29c2afe0b4",
+  "seen": "sha256:20f6bc3225a1708e52ec259724ed1510930e336fc54ebb1058d445287584c980",
+  "seen_address": "578a84d295ad84fa196874447387753f0047edd4",
+  "subject": "01a26b05-d45c-73a2-a23c-4f9dc1c13793",
+  "v": 1,
+  "verb": "approve"
+}

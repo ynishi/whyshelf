@@ -14,8 +14,9 @@
 //! | a name with nothing there, that an approval that stands pinned | [`NoticeSubject::AbsentGone`] |
 //! | a name with nothing there, that no approval pinned | [`NoticeSubject::AbsentNever`] |
 //!
-//! The kinds are variants, and no subject holds a flag or an option that tells them
-//! apart.
+//! A notice is found by its [`NoticeKey`]: the document, the link and the name. The
+//! two kinds of subject are variants of [`NoticeSubject`], and no subject holds a flag
+//! or an option that tells them apart.
 
 use crate::domain::id::DocId;
 
@@ -24,25 +25,23 @@ use super::freshness::{Assessment, Notice};
 use super::ledger::{AbsentName, GoneName, GoneNames};
 use super::schema::EntryName;
 
-/// Which notice a subject is of: what an answer finds its subject by.
+/// Which notice a subject is of, a name a link of a document writes with nothing
+/// there: what an answer finds its subject by.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub enum NoticeKey {
-    /// A name a link of a document writes, with nothing there.
-    Absent {
-        /// The document.
-        doc: DocId,
-        /// The link.
-        link: EntryName,
-        /// The space and the name as written.
-        artifact: ArtifactKey,
-    },
+pub struct NoticeKey {
+    /// The document.
+    pub doc: DocId,
+    /// The link.
+    pub link: EntryName,
+    /// The space and the name as written.
+    pub artifact: ArtifactKey,
 }
 
 /// What a notice is about, for what can settle it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NoticeSubject {
     /// A name with nothing there, that an approval that stands pinned.
-    AbsentGone(GoneName),
+    AbsentGone(Box<GoneName>),
     /// A name with nothing there, that no approval that stands pinned: nothing is to
     /// be found.
     AbsentNever,
@@ -62,11 +61,11 @@ pub fn subjects(assessment: &Assessment, gone: &GoneNames) -> Vec<(NoticeKey, No
                 continue;
             };
             let subject = match gone.absent(artifact) {
-                AbsentName::Gone(name) => NoticeSubject::AbsentGone(name),
+                AbsentName::Gone(name) => NoticeSubject::AbsentGone(Box::new(name)),
                 AbsentName::Never => NoticeSubject::AbsentNever,
             };
             subjects.push((
-                NoticeKey::Absent {
+                NoticeKey {
                     doc,
                     link: link.clone(),
                     artifact: artifact.clone(),

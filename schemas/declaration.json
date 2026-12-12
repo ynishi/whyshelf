@@ -529,7 +529,7 @@
           "type": "array"
         },
         "exempt": {
-          "description": "The groups that may exempt.",
+          "description": "The groups that could write an exemption, a record a release before 0.6.0\nwrote: read for the records of the ledger, which have no effect.",
           "items": {
             "type": "string"
           },

@@ -124,8 +124,7 @@ The manual says how to tighten the rules `qa-first` loosens at release, and `why
 | `judge revoke` | Withdraw the decision that stands about the document |
 | `judge same` | Declare that an edit keeps the meaning of what it changed |
 | `judge moved` | Declare that an artifact moved from one name to another |
-| `judge exempt` | Declare that documents or artifacts need not be reached by one covering link |
-| `judge withdraw` | Withdraw decisions or declarations by their record, or the surplus exemptions |
+| `judge withdraw` | Withdraw decisions or declarations by their record |
 | `judge reinterpret` | Raise the pins that read the same under this whyshelf's interpretation |
 
 | `Repair` | |
