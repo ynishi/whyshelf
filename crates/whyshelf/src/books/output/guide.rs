@@ -176,7 +176,9 @@ pub struct GuideOut {
     pub text: String,
     /// The commands the text gives, as they are typed, each once, in the order they
     /// first come: each made from this command line, with the `--root` the run had,
-    /// and a word in `<...>` for what a person names (`<doc>`, `<file>`).
+    /// and a word in `<...>` for what a person names (`<doc>`, `<file>`). When that
+    /// root is no UTF-8 text they carry no `--root` (they are not left out, as the
+    /// commands of other answers are), and a line on stderr says so.
     pub commands: Vec<String>,
 }
 

@@ -29,14 +29,14 @@ pub struct InitOut {
     /// writes go there, and each is to be committed.
     pub ledger: String,
     /// What the version control leaves out of a clone, as `check` answers it, asked
-    /// before anything was written; each entry is also written on stderr. It changes
-    /// no exit.
+    /// before anything was written; each entry is also written on stderr, after
+    /// `warning: `. It changes no exit.
     pub ignored: IgnoredOut,
-    /// The commands to run next, in order, as they are typed: `check`, `map`, the
-    /// approval of the documents it made (or a first document of its book), and
-    /// last `guide project`, the section a project puts in its own guide; each
-    /// with `--root=<dir>` when `init` ran with one; none when that root is no
-    /// UTF-8 text.
+    /// The commands to run next, in order: `check`, `map`, the approval of the
+    /// documents it made (or a first document of its book), and last `guide project`,
+    /// the section a project puts in its own guide; each as typed and carrying the
+    /// run's `--root`, as the `next` of an origin of `stale` says of its commands.
+    /// When that root is no UTF-8 text, a line on stderr says that none is given.
     pub next: Vec<String>,
 }
 

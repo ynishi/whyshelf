@@ -55,14 +55,15 @@ pub struct StaleOut {
     /// the most first.
     pub origins: Vec<OriginOut>,
     /// The names approved documents pin through a `depends` link that their
-    /// adapter cannot tell about now: their freshness is unchanged, whether their
-    /// approvals hold cannot be said, and `--exit-code` exits 1 for any.
+    /// adapter cannot tell about now: their freshness is unchanged, and whether their
+    /// approvals hold cannot be said. `--exit-code` counts them as `stale --help` says
+    /// of it.
     pub unknown: Vec<UnknownOut>,
     /// What is wrong around the documents.
     pub health: HealthOut,
     /// The command that opens the topic `after-change` of the guide, which says what
-    /// each command of `next` does and what it costs later, with the `--root` the
-    /// run had; empty when that root is no UTF-8 text.
+    /// each command of `next` does and what it costs later: as typed and carrying the
+    /// run's `--root`, as the `next` of an origin says of its commands.
     pub guide: Vec<String>,
 }
 
@@ -74,15 +75,17 @@ pub struct OriginOut {
     pub start: StartOut,
     /// The approvals it degrades, each also an entry of `stale`, by identity.
     pub degraded: Vec<DocRef>,
-    /// The commands that can settle it, as they are typed, in the order a person
-    /// would try them: read what changed, then declare, then approve. Each is for a
-    /// person to run (whyshelf runs none) and to complete: what a person writes
-    /// (a reason, a time, a new name) is a word in `<...>`. whyshelf does not guess
-    /// what an edit means, so none of them is said for you. Each carries the `--root`
-    /// the run had; empty for an origin nothing can be typed for, and when that root
-    /// is no UTF-8 text. What settles what is in the manual, under "What settles an
-    /// origin". An approval the frame refuses is not here: it is in `withheld`. They
-    /// are the commands of `steps`, in the same order.
+    /// The commands that can settle it, in the order a person would try them: read
+    /// what changed, then declare, then approve; empty for an origin nothing can be
+    /// typed for. whyshelf does not guess what an edit means, so none of them is said
+    /// for you. What settles what is in the manual, under "What settles an origin". An
+    /// approval the frame refuses is not here: it is in `withheld`. They are the
+    /// commands of `steps`, in the same order.
+    ///
+    /// Each is as it is typed and carries the `--root` the run had; none is given
+    /// when that root is no UTF-8 text. Each is for a person to run (whyshelf runs
+    /// none) and to complete: what a person writes (a reason, a time, a new name) is a
+    /// word in `<...>`.
     pub next: Vec<String>,
     /// The same commands, each with what carrying it out does (`effect`); empty
     /// whenever `next` is.

@@ -76,7 +76,7 @@ pub enum ChangeOut {
         since: String,
         /// The end after the change.
         until: UntilOut,
-        /// How the two ends were read.
+        /// How the two ends were read, written as the `way` of the answer of `impact`.
         way: String,
     },
     /// Through two directories.
@@ -85,7 +85,7 @@ pub enum ChangeOut {
         before: BeforeOut,
         /// The directory after the change.
         after: AfterOut,
-        /// How the two ends were read.
+        /// How the two ends were read, written as the `way` of the answer of `impact`.
         way: String,
     },
 }
@@ -94,7 +94,8 @@ pub enum ChangeOut {
 #[derive(Debug, Serialize, JsonSchema)]
 #[serde(tag = "is", rename_all = "snake_case")]
 pub enum UntilOut {
-    /// A revision: the one given, or the one taken when none was given.
+    /// A revision: the one given, or, when none was given, the one `gate --help` says
+    /// `--until` defaults to.
     Commit {
         /// The revision.
         rev: String,
@@ -183,14 +184,14 @@ pub enum NamedOut {
     },
     /// Named by the trailers of the commits of the change.
     Declared {
-        /// The key of the trailer.
+        /// The key of the trailer, the one `gate --help` names for `--within`.
         key: &'static str,
         /// Each reference, once, with the commits that write it.
         refs: Vec<DeclaredRefOut>,
     },
     /// A trailer writes a word that is no reference.
     Unreadable {
-        /// The key of the trailer.
+        /// The key of the trailer, the one `gate --help` names for `--within`.
         key: &'static str,
         /// The commit that writes it (its full object name).
         commit: String,
@@ -199,7 +200,7 @@ pub enum NamedOut {
     },
     /// The trailers could not be read (the error is the part `within`'s).
     Unread {
-        /// The key of the trailer.
+        /// The key of the trailer, the one `gate --help` names for `--within`.
         key: &'static str,
     },
 }
@@ -290,7 +291,7 @@ pub enum ChangeFaultOut {
 pub enum AgainOut {
     /// The command, as it is typed.
     Command {
-        /// The command.
+        /// The command, written from the flags the run was given.
         command: String,
     },
     /// No command can be written, and why.
@@ -365,7 +366,8 @@ macro_rules! parts_out {
     ($(($variant:ident, $word:ident)),* $(,)?) => {
         /// The answer of every part of the gate, one field each, named by the part's
         /// word ([`Part::word`]), holding what the part's own command answers, or why
-        /// the part has no answer.
+        /// the part has no answer. A part's own command is the one the manual names for
+        /// the part, run with the same `--root` and base.
         #[derive(Debug, Serialize, JsonSchema)]
         pub struct PartsOut {
             $(

@@ -35,7 +35,63 @@ pub struct StatsOut {
     /// What is wrong around the documents.
     pub health: HealthOut,
     /// The same measures as text for a person (`jq -r .drawing`), made from this
-    /// answer alone, so the same answer is the same text.
+    /// answer alone, so the same answer is the same text: it reads no clock and no
+    /// time zone.
+    ///
+    /// Five headed sections, one after another, a blank line between two: the
+    /// approvals per book, the documents approved again most often, the pending time
+    /// per book, the runs of `judge` with the largest of them, and the origins under
+    /// approvals made again.
+    ///
+    /// ```text
+    /// Approvals per book
+    ///   book      approvals  again  revoked  documents
+    ///   decision          4      1        0          3
+    ///
+    /// Approved again most often
+    ///   again  approvals  document
+    ///       1          2  decision:DEC-1
+    ///
+    /// Pending per book, from a document's identity to its first approval
+    ///   book      count  median    p90    max
+    ///   decision      3     13m  2h 5m  2h 5m
+    ///
+    /// Runs of judge
+    ///   count  median  p90  max
+    ///       2       1    2    2
+    ///   largest
+    ///     size  actor  at
+    ///        2  ann    2026-11-10T03:12:45Z
+    ///
+    /// Origins under approvals made again
+    ///   count  origin
+    ///       1  decision:DEC-2
+    /// ```
+    ///
+    /// Lists: the documents approved again are those of `approvals.docs` approved again at
+    /// least once, the most first. Of them, of the largest runs and of the origins,
+    /// only the first few are drawn. A list drawn short says so in its heading, with
+    /// `(<drawn> of <all>)` after it (for the largest runs, `<all>` is every run); a
+    /// heading writes no count otherwise.
+    ///
+    /// Values: a duration is hours and minutes, the seconds left out (`2h 13m`,
+    /// `13m`), and `< 1m` under a minute either way; a minute or more is after `-`
+    /// when the identity carries a later time than the approval. A time is RFC 3339 in
+    /// UTC, to the second; a time RFC 3339 cannot write (before the year 0, or past
+    /// the last instant that can be written, late in the year 9999) is
+    /// `unix ms <millis>`, never a text that looks like a time and is none. A value
+    /// the answer does not have is `-`. A document is its key, or its identity when it
+    /// is no valid document now; the documents of no book are under `(no book)`. An
+    /// artifact is its name, after `<space>:` when its space is not `file`. A section
+    /// with nothing to count says so in a line of its own.
+    ///
+    /// Columns: widths are display widths (Unicode's East Asian width: a CJK
+    /// character takes two columns), so a column of names in any script stays
+    /// aligned. Numbers are aligned to the right of their column, words to the left. A
+    /// column of words that is not the last is cut to a bound, and the last column is
+    /// cut to fit the line. A cut ends in `…` and falls between two characters, which
+    /// may split a character made of several (an emoji with a modifier, a letter with
+    /// a combining accent).
     pub drawing: String,
 }
 

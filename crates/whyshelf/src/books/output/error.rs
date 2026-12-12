@@ -10,8 +10,9 @@ use whyshelf_core::domain::shelf::ledger::PrefixRefusal;
 use super::rekey::rekey_problems;
 use super::words::schema_problem;
 
-/// The class of an error: `request`, `refused` or `failed` (the exit status is 2, 1
-/// or 3). The one place the core's [`ErrorClass`] is written as the words of an answer.
+/// The class of an error: `request`, `refused` or `failed`; the manual says the exit
+/// status of each. The one place the core's [`ErrorClass`] is written as the words of
+/// an answer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ClassOut {
@@ -36,7 +37,7 @@ impl From<ErrorClass> for ClassOut {
 /// The answer when a command gives none.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct ErrorOut {
-    /// `request`, `refused` or `failed` (the exit status is 2, 1 or 3).
+    /// `request`, `refused` or `failed`; the manual says the exit status of each.
     pub error: ClassOut,
     /// The error and its causes, outermost first.
     pub messages: Vec<String>,
@@ -51,7 +52,7 @@ pub struct ErrorOut {
     /// approval, each place that could not be read, or each difference of the files
     /// that would be written from the plan; for a ledger a newer whyshelf wrote to,
     /// each interpretation newer than this whyshelf knows, or each record of a newer
-    /// form.
+    /// form. Empty for an error with no list, whose `messages` say all.
     pub problems: Vec<String>,
     /// For `judge moved --prefix`, each name under the prefix that cannot be moved,
     /// with why (every one is listed, and none is moved); empty for any other error.

@@ -454,7 +454,8 @@ pub struct CoverOut {
     /// Each covering link to artifacts (the one asked for, with `--link`), in the
     /// order the declaration writes the books and their links.
     pub links: Vec<CoverLinkNamesOut>,
-    /// The names a covering link expects and nobody reaches, of either strength.
+    /// The names a covering link expects and nobody reaches, of either strength: of
+    /// the link asked for with `--link`, or of every covering link without it.
     pub uncovered: Vec<UncoveredArtifactOut>,
     /// What is wrong around the documents; null when the declaration cannot be used.
     pub health: Option<HealthOut>,

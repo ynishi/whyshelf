@@ -86,7 +86,7 @@ pub struct BooksCheckOut {
     pub commits_problems: Vec<CommitsProblemOut>,
     /// The books, in the order the declaration writes them.
     pub books: Vec<BookOut>,
-    /// What is wrong around the documents.
+    /// What is wrong around the documents. Null when the declaration cannot be used.
     pub health: Option<HealthOut>,
     /// Whether the version control leaves out of a clone the declaration, the ledger
     /// or the map of committers, which a clone needs to check as this tree does: an
@@ -97,11 +97,12 @@ pub struct BooksCheckOut {
     /// with where its row says it (`told_by`) and whether it counts (`counts`:
     /// `fails` at `severity`, or `aside` for a document decided against, as `aside`
     /// says): as the assessment made them, in its order. An entry that `fails` at
-    /// `error` makes `clean` false ([`BooksCheck::is_clean`]'s rule).
+    /// `error` makes `clean` false. Whether an entry keeps `clean` false is told by
+    /// `faults`, which lists it then.
     pub unresolved: Vec<LinkFaultOut>,
     /// The documents a covering link is expected to reach and does not, each with
-    /// the strength of the link; which strength makes `clean` false is
-    /// [`BooksCheck::is_clean`]'s rule.
+    /// the strength of the link. Whether an entry keeps `clean` false is told by
+    /// `faults`, which lists it then.
     pub uncovered: Vec<UncoveredOut>,
     /// The names of pending and approved documents with nothing there (for the
     /// space `file`, paths that name no file); they leave `clean` as it is, since a
@@ -129,8 +130,8 @@ pub struct BooksCheckOut {
     pub same_meaning_short: Vec<SameMeaningShortOut>,
     /// The names of artifacts a covering link to artifacts is expected to reach and
     /// nobody does, each with the strength of the link (the artifact counterpart of
-    /// `uncovered`); which strength makes `clean` false is [`BooksCheck::is_clean`]'s
-    /// rule.
+    /// `uncovered`). Whether an entry keeps `clean` false is told by `faults`, which
+    /// lists it then.
     pub artifact_uncovered: Vec<UncoveredArtifactOut>,
     /// Each covering link to artifacts: its selection, and whether the listing of the
     /// names it takes is the whole (`completeness`: `all`, `partial`, `cannot_list`).
@@ -219,7 +220,8 @@ pub enum CheckFaultOut {
         doc: DocRef,
         /// The link.
         link: String,
-        /// A sentence for a person.
+        /// A sentence for a person: the line `check` writes on stderr, after
+        /// `warning: `, for such a link that fails at `warn`.
         detail: String,
     },
     /// A document a covering link of strength `error` does not reach: an entry of
@@ -254,14 +256,16 @@ pub enum CheckFaultOut {
     CoverNotWhole {
         /// The covering link, as `<book>.<link>`.
         link: String,
-        /// A sentence for a person.
+        /// A sentence for a person: the line `check` writes on stderr, after
+        /// `warning: `, for such a link of strength `warn`.
         detail: String,
     },
     /// A covering link to artifacts of strength `error` whose selection takes no name.
     CoverSelectsNothing {
         /// The covering link, as `<book>.<link>`.
         link: String,
-        /// A sentence for a person.
+        /// A sentence for a person: the line `check` writes on stderr, after
+        /// `warning: `, for such a link of strength `warn`.
         detail: String,
     },
 }
@@ -463,7 +467,8 @@ pub enum CommitsProblemKindOut {
     Unusable,
     /// Something that is no file is at its path.
     NotAFile,
-    /// The map, or a directory above it, is a symbolic link.
+    /// The map, or a directory above it, is a symbolic link: said once, whatever else
+    /// goes through that link.
     ThroughLink,
     /// The ledger's directory, or one above it, is a symbolic link while the map is
     /// there.
@@ -600,7 +605,8 @@ pub enum PartOut {
 pub struct AskedOut {
     /// What it is: `declaration` (its file), `new_records` (the ledger's directory,
     /// as the place a record `judge` writes goes), `record` (a record there that is
-    /// not committed) or `commits` (the file of the map of committers).
+    /// not committed, or one that is a symbolic link, committed or not) or `commits`
+    /// (the file of the map of committers).
     pub kind: AskedKindOut,
     /// The path, relative to the project root.
     pub path: String,
@@ -619,7 +625,8 @@ pub enum AskedKindOut {
     Declaration,
     /// The ledger's directory, as the place the records `judge` writes go.
     NewRecords,
-    /// A record of the ledger that is not committed.
+    /// A record of the ledger that is not committed, or one that is a symbolic link,
+    /// committed or not.
     Record,
     /// The file of the map of committers.
     Commits,

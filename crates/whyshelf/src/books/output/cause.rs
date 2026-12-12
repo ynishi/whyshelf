@@ -112,7 +112,8 @@ impl From<&LinkFaultCount> for CountOut {
 pub enum RowTellerOut {
     /// By `row.notices`.
     Notice,
-    /// By the cause of the approval (`links_changed`, or the edge cause).
+    /// By the cause of the approval (`links_changed`, or the edge cause), and by no
+    /// notice: so is every `depends` link of an approved document.
     Cause,
 }
 
@@ -254,11 +255,12 @@ pub struct AbsentOut {
     pub space: String,
     /// A sentence for a person.
     pub detail: String,
-    /// The commands that can settle it, as they are typed: when an approval that
-    /// stands pinned something at the name, look for where it went (`moves`) and
-    /// declare it moved (`judge moved`); empty for a name only a document writes
-    /// (mend the document), and when the root is no UTF-8 text. They are the commands
-    /// of `steps`, in the same order.
+    /// The commands that can settle it, each as typed and carrying the run's
+    /// `--root`, as the `next` of an origin of `stale` says of its commands: when an
+    /// approval that stands pinned something at the name, look for where it went
+    /// (`moves`) and declare it moved (`judge moved`); empty for a name only a
+    /// document writes (mend the document). They are the commands of `steps`, in the
+    /// same order.
     pub next: Vec<String>,
     /// The same commands, each with what carrying it out does (`effect`); empty
     /// whenever `next` is.

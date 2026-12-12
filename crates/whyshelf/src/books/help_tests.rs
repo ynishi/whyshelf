@@ -332,3 +332,42 @@ fn the_marks_are_one_constant_each_that_the_parsers_and_the_helps_read() {
     assert_eq!(time.text(), "2026-12-31");
     assert!(TimeArg::from_str("never").is_err());
 }
+
+/// The manual and the README list no keys of an answer by hand: outside the sections
+/// written between the marks `<!-- whyshelf:… -->`, no text in backticks holds `{"`,
+/// the form a hand list of keys takes. The shape of every answer is what
+/// `whyshelf schema` gives.
+#[test]
+fn the_manual_and_the_readme_list_no_keys_of_an_answer() {
+    let workspace = whyshelf_test_support::workspace();
+    for file in ["crates/whyshelf/src/lib.rs", "README.md"] {
+        let text = whyshelf_test_support::read(&workspace.join(file));
+        // The text outside the written sections: each, from its open mark to the end
+        // of its close mark, is left out.
+        let mut outside = String::new();
+        let mut rest = text.as_str();
+        while let Some(open) = rest.find("<!-- whyshelf:") {
+            outside.push_str(&rest[..open]);
+            let section = &rest[open..];
+            let close = section
+                .find("<!-- /whyshelf:")
+                .unwrap_or_else(|| panic!("{file}: a written section is not closed"));
+            let end = section[close..]
+                .find("-->")
+                .unwrap_or_else(|| panic!("{file}: a close mark does not end"));
+            rest = &section[close + end + "-->".len()..];
+        }
+        outside.push_str(rest);
+        // A text in backticks is every other piece between two backticks.
+        let quoted: Vec<&str> = outside
+            .split('`')
+            .skip(1)
+            .step_by(2)
+            .filter(|piece| piece.contains("{\""))
+            .collect();
+        assert!(
+            quoted.is_empty(),
+            "{file} lists keys of an answer by hand: {quoted:?}"
+        );
+    }
+}
