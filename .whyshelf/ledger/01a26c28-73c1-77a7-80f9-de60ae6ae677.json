@@ -1,0 +1,50 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "c542d1d3ff2f61327933fc2f46650f39c376a46b",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:432a2d6949db2c85b8d055eaf325ed13a9f490eb73db5def1d3a429590b9ef5f",
+      "link": "tests",
+      "name": "CONTRIBUTING.md",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797110905775,
+  "expires": null,
+  "frame": [
+    {
+      "address": "cb206f259ac615a2b6b01502e6d38ff69fc4ab4d",
+      "hash": "sha256:70d83e20571accb4f789dd51f7b7056dd33b5ffeaf5e4d150ce29edced03409a",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "166"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26bcd-9816-7498-818d-f3ba98daf555"
+    }
+  ],
+  "id": "01a26c28-73c1-77a7-80f9-de60ae6ae677",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of #333 (an agent other than the author, from the issue and the branch, of commit 412bce0; nothing found that must be fixed): the one sentence changed in the guide for contributors, in Branches, gives the type of a branch by the label of its issue and says no check refuses another type, which is true of the recipes and the workflows. V-221 is read again for the guide: the sentence points to no help and no schema and states no value a constant or a help says, and the parts the tests write are unchanged. V-229 is read again for the guide: the section Pull requests, the loop and the sentence on approvals are untouched",
+  "revision": "412bce0205bd8e725b0489b56690b7bab55b1eb5",
+  "seen": "sha256:f1b0fd9ecfcf924c471b24ef22d19eb0d16f99b09b414c7357883af8eca67015",
+  "seen_address": "d4b5f4683610997de25464773c329cf68f2b1b40",
+  "subject": "01a26bcd-c516-7196-b5fa-5047972402fc",
+  "v": 1,
+  "verb": "approve"
+}
