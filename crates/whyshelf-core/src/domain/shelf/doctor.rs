@@ -541,7 +541,7 @@ fn read_listing(listing: &NameListing, file: &ArtifactKey) -> Read {
             }
             let mut names = found.clone();
             for part in parts.iter() {
-                if let PartRead::Found(more) = part.read() {
+                if let PartRead::Found { names: more, .. } = part.read() {
                     names.extend(more.iter().cloned());
                 }
             }

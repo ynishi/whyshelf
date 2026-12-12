@@ -51,7 +51,7 @@ fn listing(text: &str) -> (Vec<String>, Option<String>) {
     };
     match tests_of(&path, text, &Trusted::known()).unwrap() {
         FileTests::Whole(found) => (names(found), None),
-        FileTests::MayHoldMore { found, why } => (names(found), Some(why.as_str().to_owned())),
+        FileTests::MayHoldMore { found, why } => (names(found), Some(why.said.as_str().to_owned())),
     }
 }
 
@@ -719,6 +719,6 @@ async fn a_doc_test_is_there_only_in_a_file_a_library_compiles_whose_doc_tests_c
         FileTests::Whole(found) => assert!(
             matches!(found.as_slice(), [ListedTest::Named(name)] if name.as_str() == "src/bin_only.rs::f#1")
         ),
-        FileTests::MayHoldMore { why, .. } => panic!("{why}"),
+        FileTests::MayHoldMore { why, .. } => panic!("{}", why.said),
     }
 }

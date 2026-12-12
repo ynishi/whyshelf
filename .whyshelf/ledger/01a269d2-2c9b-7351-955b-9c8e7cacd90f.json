@@ -1,0 +1,49 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "5c1620c3614c3a843d093328d0c0c2ea46eaba81",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:67ec9eb6a34caae2befa5b5b23d03dec1224626f3d1c89a4e9b5d581a01c4ec4",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797071605067,
+  "expires": null,
+  "frame": [
+    {
+      "address": "fc5933ada5622c7c9e7592138bbc6d75f1515be2",
+      "hash": "sha256:f8c8d4c5e7d05c4f9d73d16c95264f50daf0cd42fd56809b08698c176ae77746",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "160"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26779-b9b6-765b-8030-75b4a8a3e2cf"
+    }
+  ],
+  "id": "01a269d2-2c9b-7351-955b-9c8e7cacd90f",
+  "kind": "decision",
+  "reason": "Blind review of #379 (an agent other than the author, from the books and the branch, not given the design): no part ends with no kind or with a kind against its reason, one place gives the strength of a part to the gap, the exemption and the line on stderr, parts cannot be held above their cover, the schema and the reader agree, a declaration with no strength of parts behaves as before, and DEC-162 states what the code does sentence by sentence after its findings were fixed (the strength an exempt part answers, a test of it, the test attribute under a cfg_attr); the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "c104375d916f29f29baf96ea10c80821beccf198",
+  "seen": "sha256:dcb508fe00bfe52ba0853b3a827cbfa2380dc977ef3cd272dd07b581ee49ff01",
+  "seen_address": "289462356d336749f83103443211448d13e7b029",
+  "subject": "01a26779-de9a-7294-8285-7327681ee24f",
+  "v": 1,
+  "verb": "approve"
+}

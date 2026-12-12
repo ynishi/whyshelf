@@ -463,6 +463,15 @@ fn declaration_shape_cases() -> Vec<(&'static str, String, bool)> {
             "[[book.link]]\nname = \"code\"\ntarget = \"artifact\"\nspace = \"file\"\nmeans = \"{means}\"\n"
         )
     };
+    // A link `tests` that takes parts whole, and a `warn` cover on `code` whose `parts`
+    // take them through it, with `more` after its `whole`.
+    let parted = |more: &str| {
+        format!(
+            "[[book.link]]\nname = \"tests\"\ntarget = \"artifact\"\nspace = \"file\"\nmeans = \"depends\"\ncompare = \"lines\"\n\n\
+             [[book.link]]\nname = \"code\"\ntarget = \"artifact\"\nspace = \"file\"\nmeans = \"depends\"\n\
+             cover = {{ strength = \"warn\", include = [\"src/**\"], parts = {{ whole = \"tests\"{more} }} }}\n"
+        )
+    };
     vec![
         ("two books", two_books(""), true),
         (
@@ -572,6 +581,29 @@ fn declaration_shape_cases() -> Vec<(&'static str, String, bool)> {
         (
             "a key a space's table does not know",
             two_books("") + "\n[space.rust-test]\nmacros = [\"call tags\"]\n",
+            false,
+        ),
+        // A `warn` cover takes `parts` of `warn` alone. (An `error` cover is not read
+        // whole here: the project is no Git repository, so its listing is not the
+        // whole and `check` fails whatever its `parts` say.)
+        (
+            "parts with no strength under a warn cover",
+            two_books(&parted("")),
+            true,
+        ),
+        (
+            "parts at warn under a warn cover",
+            two_books(&parted(", strength = \"warn\"")),
+            true,
+        ),
+        (
+            "parts at error under a warn cover",
+            two_books(&parted(", strength = \"error\"")),
+            false,
+        ),
+        (
+            "parts of a strength that is none",
+            two_books(&parted(", strength = \"sometimes\"")),
             false,
         ),
     ]

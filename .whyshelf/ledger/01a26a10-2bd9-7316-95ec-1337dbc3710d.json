@@ -1,0 +1,123 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:35bb08ce595c7d465f8443cff78a0d45428ea271a77d0bd85657068da19ada16",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/book_links_tests.rs::a_declared_book_with_no_document_is_empty_and_a_book_not_declared_is_an_error",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d674cda5c0ef92afc3b8f7ba40f608227e6ec386c7c362e0ccb8aee0f8945134",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/book_links_tests.rs::a_file_of_the_book_that_is_no_valid_document_is_named_apart_with_no_id_among_them",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:52f8c32530c6d0bb8a3580ac13aaa046deb1e5e212e54894141ca14a4c392a9c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/book_links_tests.rs::a_null_an_empty_list_and_a_blank_text_name_nothing_and_are_valid",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ec546ad6558613cdcd31af73d622490d950d80802db1fdceac48761a5a10e70f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/book_links_tests.rs::each_document_of_the_book_names_its_artifacts_in_the_order_written_and_no_document",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5528bbce326b460da5db4c91ca5f9b73e7ca341f2bbabfa12f1ee57731cce36f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::tally_by_book_counts_an_unreadable_file_as_invalid_in_its_book",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:17a2146120458e709353b5e586625fbd0b2b01870cc0fc7618786abffad7382d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::tally_by_book_counts_valid_docs_and_invalid_files_per_book",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:086796afd03d511cce261045e2721ea8bb5d19dbc9e1c69acf3c2c438ea19018",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::tally_by_book_lists_an_empty_declared_book_with_zeros",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:29c592d8116efc3c773cdaf68da43a1f18626a3d562134c80a7676b89898f35f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::the_files_that_are_no_valid_document_are_the_invalid_the_unreadable_and_the_anonymous_in_that_order",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797075717438,
+  "expires": null,
+  "frame": [
+    {
+      "address": "6f213faffbe67deb19d99524e4cbe11f55673822",
+      "hash": "sha256:b8b310885b0d9f8130bc068855ba764ecc098edb6275dcc7acd23039d4e70e6c",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "112"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2102b-3567-73b5-a69f-5a6bc7544b7c"
+    }
+  ],
+  "id": "01a26a10-2bd9-7316-95ec-1337dbc3710d",
+  "kind": "decision",
+  "reason": "After the approvals of #379 two things changed, neither what a document says: the books this branch added took new keys, since main had taken F-127, DEC-162, V-220 and V-221 for documents of its own (F-128, DEC-163, V-222, V-223 and V-224 now, with every link and mention), and main was merged in, which changed files some verifications name whole; just rust-check passes on the merged tree",
+  "revision": "da27205df52e517c1c7d4396523882078ee008d9",
+  "seen": "sha256:f9d5bb073e90d876c698929b41f26951d232abab6ddc424194a8679793b0816f",
+  "seen_address": "1dac71f07ede651d28c29194be758ea0f21ee3e4",
+  "subject": "01a2102b-3567-73b5-a69f-5a6cf95957a8",
+  "v": 1,
+  "verb": "approve"
+}

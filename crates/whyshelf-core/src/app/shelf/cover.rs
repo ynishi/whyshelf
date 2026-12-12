@@ -102,7 +102,7 @@ pub(super) fn artifact_lists(
         let Assessed::Whole { names, parts } = link.assessed() else {
             continue;
         };
-        let uncovered = |artifact: ArtifactKey, of: UncoveredOf, target: CoverTarget| {
+        let uncovered = |of: UncoveredOf, target: CoverTarget| {
             let key = NoticeKey::Uncovered {
                 target,
                 book: link.book().clone(),
@@ -111,8 +111,6 @@ pub(super) fn artifact_lists(
             UncoveredArtifact {
                 book: link.book().clone(),
                 link: link.link().clone(),
-                artifact,
-                severity: link.severity(),
                 of,
                 next: next.of_key(&key),
             }
@@ -120,20 +118,25 @@ pub(super) fn artifact_lists(
         for (name, state) in names {
             if *state == NameCover::Gap {
                 lists.uncovered.push(uncovered(
-                    ArtifactKey::new(link.space().clone(), name.clone()),
-                    UncoveredOf::Name,
+                    UncoveredOf::Name {
+                        artifact: ArtifactKey::new(link.space().clone(), name.clone()),
+                        severity: link.severity(),
+                    },
                     CoverTarget::Artifact(name.clone()),
                 ));
             }
         }
-        // A part is of a cover that takes parts whole, through its link of parts.
+        // A part is of a cover that takes parts whole, through its link of parts, at
+        // the strength the cover gives a part (its one rule, not decided here).
         if let Some(whole) = link.parts_whole() {
+            let severity = link.part_severity();
             for (part, state) in parts {
                 if *state == PartCover::Gap {
                     lists.uncovered.push(uncovered(
-                        part.key().clone(),
                         UncoveredOf::Part {
+                            part: part.clone(),
                             whole: whole.clone(),
+                            severity,
                         },
                         CoverTarget::Part(part.key().clone()),
                     ));

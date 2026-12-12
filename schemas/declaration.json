@@ -91,8 +91,16 @@
     },
     "CoverParts": {
       "additionalProperties": false,
-      "description": "`parts` of the `cover` of a link to artifacts: the link each part a listing could\nnot list whole is taken whole through.",
+      "description": "`parts` of the `cover` of a link to artifacts: the link each part a listing could\nnot list whole is taken whole through, and the strength of a part no document\nreaches.",
       "properties": {
+        "strength": {
+          "description": "`warn`, or `error` under an `error` cover: the strength of a part no document\nreaches. Not written, the strength of the cover.",
+          "enum": [
+            "warn",
+            "error"
+          ],
+          "type": "string"
+        },
         "whole": {
           "description": "The name of the link of the book that reads the whole content and depends.",
           "type": "string"
@@ -105,7 +113,17 @@
     },
     "CoverSelection": {
       "additionalProperties": false,
-      "description": "The selection of the names of a space that a document is expected to reach.",
+      "description": "The selection of the names of a space that a document is expected to reach.\n\nUnder a `warn` cover, the `parts` take only the strength `warn`: a part is never\nheld more strongly than its cover.",
+      "if": {
+        "properties": {
+          "strength": {
+            "const": "warn"
+          }
+        },
+        "required": [
+          "strength"
+        ]
+      },
       "properties": {
         "exclude": {
           "default": [],
@@ -134,6 +152,19 @@
             "error"
           ],
           "type": "string"
+        }
+      },
+      "then": {
+        "properties": {
+          "parts": {
+            "properties": {
+              "strength": {
+                "enum": [
+                  "warn"
+                ]
+              }
+            }
+          }
         }
       },
       "type": "object"

@@ -8,7 +8,7 @@ use crate::domain::actor::Attribution;
 use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 use crate::domain::shelf::artifact::{
     ArtifactHash, ArtifactKey, ArtifactReading, ArtifactReadings, ListingPart, NameListing,
-    PartRead, Selection, SelectionCheck, SelectionChecks, Space,
+    PartRead, Selection, SelectionCheck, SelectionChecks, Space, Unseen,
 };
 use crate::domain::shelf::build::DocReading;
 use crate::domain::shelf::fixtures_tests::{
@@ -34,6 +34,15 @@ fn why(text: &str) -> NonBlank {
     NonBlank::new(text).unwrap()
 }
 
+/// A part read with `names` found in it, beside something that may make names it
+/// does not see.
+fn found(names: &[&str]) -> PartRead {
+    PartRead::Found {
+        names: names.iter().map(|n| name(n)).collect(),
+        unseen: NonEmptySet::new(Unseen::Names, []),
+    }
+}
+
 /// The fixtures' books with a link `cases` of the spec to the space `other` that
 /// depends on what it names; with a cover of `src/**` taking each part whole through
 /// `tests` when `parts`.
@@ -50,6 +59,7 @@ fn decls_with_cases(parts: bool) -> Vec<BookSchemaDecl> {
             exclude: Vec::new(),
             parts: Some(PartsDecl {
                 whole: "tests".to_owned(),
+                strength: None,
             }),
         }),
         ..tests.clone()
@@ -274,7 +284,7 @@ fn a_listing_less_than_the_whole_that_found_no_name_is_unlisted_never_a_file_wit
         ),
     };
     assert_eq!(
-        told_of(part(PartRead::Found(BTreeSet::new()))),
+        told_of(part(found(&[]))),
         [unlisted(
             "the listing is in parts and found no name: a macro"
         )]
@@ -322,11 +332,7 @@ fn a_part_taken_whole_through_the_link_that_names_it_is_not_told() {
         FileListing::Listed(NameListing::Parted {
             found: BTreeSet::new(),
             parts: NonEmptyVec::new(
-                ListingPart::new(
-                    file_artifact("t.rs"),
-                    why("a macro"),
-                    PartRead::Found(BTreeSet::from([name("t.rs::one")])),
-                ),
+                ListingPart::new(file_artifact("t.rs"), why("a macro"), found(&["t.rs::one"])),
                 Vec::new(),
             ),
         })
@@ -436,7 +442,7 @@ fn a_part_no_name_can_be_told_of_is_unlisted_unless_a_cover_takes_it_whole() {
 
     // No cover reads t.rs: told. One does, whether or not the part could be read: the
     // cover reads it by the name of the file, and it is not told.
-    for read in [PartRead::Found(BTreeSet::new()), PartRead::Unread] {
+    for read in [found(&[]), PartRead::Unread] {
         assert_eq!(
             tell(part(read.clone()), &PartsTaken::new()).len(),
             1,
@@ -454,10 +460,7 @@ fn a_part_no_name_can_be_told_of_is_unlisted_unless_a_cover_takes_it_whole() {
         EntryName::new("tests").unwrap(),
         file_artifact("u.rs"),
     );
-    assert_eq!(
-        tell(part(PartRead::Found(BTreeSet::new())), &elsewhere).len(),
-        1
-    );
+    assert_eq!(tell(part(found(&[])), &elsewhere).len(), 1);
     let cut = FileListing::Listed(NameListing::Some {
         found: BTreeSet::new(),
         why: why("stopped"),

@@ -1482,7 +1482,7 @@ impl PrefixAnswers {
 mod listing;
 pub use listing::{
     Completeness, ListedNames, ListingPart, Listings, NameListing, NotASelection, PartRead,
-    Selection, SelectionCheck, SelectionChecks, SelectionList, SelectionProblem,
+    Selection, SelectionCheck, SelectionChecks, SelectionList, SelectionProblem, Unseen,
 };
 
 mod vouch;

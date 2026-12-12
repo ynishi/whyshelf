@@ -1,0 +1,68 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:2e5016f4b08f0b4b9618495f1b413cef3b11b1edd309c8e9f199bfc3cab2859b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/part_kinds.rs::a_part_tells_its_kinds_in_cover_and_check_at_the_strength_of_its_cover",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:219b3294be0dbbdec18f23e20a041765cc5ea99447b9ebf3d542a81c6742a11d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/part_kinds.rs::an_error_cover_whose_parts_are_lowered_to_warn_leaves_check_clean_and_says_so_on_stderr",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c193d0db6d2d440c0604d0768413fb022cd95d031f312f1c93b8419b013ad81d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/part_kinds.rs::parts_held_above_a_warn_cover_or_at_no_strength_are_refused_with_the_declaration",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797071605067,
+  "expires": null,
+  "frame": [
+    {
+      "address": "2bf148976729c9392128d90e242825f07a3512b0",
+      "hash": "sha256:f783a35343ff891f7f30bf8bdc8fbc4b30fae6404b7b598706f03f8e03fd12ac",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "162"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a269b6-7fe4-7629-a065-b1c5be152017"
+    }
+  ],
+  "id": "01a269d2-68fe-70c5-8881-3e948d0efce2",
+  "kind": "decision",
+  "reason": "Blind review of #379 (an agent other than the author, from the books and the branch, not given the design): no part ends with no kind or with a kind against its reason, one place gives the strength of a part to the gap, the exemption and the line on stderr, parts cannot be held above their cover, the schema and the reader agree, a declaration with no strength of parts behaves as before, and DEC-162 states what the code does sentence by sentence after its findings were fixed (the strength an exempt part answers, a test of it, the test attribute under a cfg_attr); the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "c104375d916f29f29baf96ea10c80821beccf198",
+  "seen": "sha256:932ab22f5de9d735a91ef8b77945fc5ea529587168bb83559242b0581dac2afc",
+  "seen_address": "a3eea7946614b20cd485cb92acbd0af3e637be48",
+  "subject": "01a269b7-0718-7401-9de5-5384a2250866",
+  "v": 1,
+  "verb": "approve"
+}

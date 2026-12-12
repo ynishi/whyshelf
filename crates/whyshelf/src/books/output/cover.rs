@@ -11,15 +11,16 @@
 use schemars::JsonSchema;
 use serde::Serialize;
 use whyshelf_core::app::shelf::{
-    ArtifactCoverLists, CoverReport, RepeatedArtifact, UncoveredOf, UnneededArtifact,
+    ArtifactCoverLists, CoverReport, RepeatedArtifact, UncoveredArtifact, UncoveredOf,
+    UnneededArtifact,
 };
 use whyshelf_core::domain::shelf::artifact::{
-    ArtifactKey, ArtifactName, Completeness, ListingPart, PartRead,
+    ArtifactKey, ArtifactName, Completeness, ListingPart, PartRead, Unseen,
 };
 use whyshelf_core::domain::shelf::coverage::{
     Assessed, LinkCover, LinkProblem, NameCover, PartCover,
 };
-use whyshelf_core::domain::shelf::schema::CoverSeverity;
+use whyshelf_core::domain::shelf::schema::{CoverSeverity, PartSeverity};
 
 use super::cause::{SeverityOut, unneeded_word};
 use super::map::SelectionOut;
@@ -29,6 +30,10 @@ use super::words::{plural, ran_by, schema_problem};
 use super::{HealthOut, Namer, NextRoot};
 
 /// A name of an artifact a covering link expects to reach and nobody does.
+///
+/// One flat shape for a name and a part, as the answers of version 1 have it: for a
+/// `name`, `whole` and `part_kinds` are null. Made by one function from what the
+/// artifact is of its listing, so that which keys a name leaves null is said once.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct UncoveredArtifactOut {
     /// The book that declares the link.
@@ -39,7 +44,9 @@ pub struct UncoveredArtifactOut {
     pub name: String,
     /// The space of the name.
     pub space: String,
-    /// How strongly the link expects to reach it: `warn` or `error`.
+    /// How strongly the link expects to reach it: `warn` or `error`. For a `part`,
+    /// the strength its cover gives a part: `warn` under an `error` cover whose
+    /// `parts` say `strength = "warn"`.
     pub severity: SeverityOut,
     /// What it is of the link's listing: `name` (a name the listing holds, reached by
     /// a document that names it under `link`) or `part` (a part the cover takes
@@ -48,6 +55,9 @@ pub struct UncoveredArtifactOut {
     /// For a `part`, the link of the book it is reached through (the link of
     /// `parts = { whole = "<link>" }`); null for a `name`.
     pub whole: Option<String>,
+    /// For a `part`, what keeps it from being listed whole, in the words of `kinds`
+    /// of the part in the answer of `cover`; null for a `name`.
+    pub part_kinds: Option<Vec<&'static str>>,
     /// The commands that can settle it, as they are typed: exempt the name or the part
     /// from the link, of either strength. Each is for a person to run (whyshelf runs
     /// none) and to complete: the reason is a word in `<...>`. Each carries the
@@ -70,8 +80,9 @@ pub struct ExemptArtifactOut {
     pub book: String,
     /// The link whose cover the artifact is exempt from.
     pub link: String,
-    /// How strongly the link expects to reach the names of its selection: `warn`
-    /// or `error`.
+    /// How strongly the link expects to reach the artifact, `warn` or `error`: for a
+    /// name, the strength of its cover; for a part, the strength its cover gives a
+    /// part (`warn` when its `parts` say `strength = "warn"`).
     pub severity: SeverityOut,
     /// The exemption's record id (`judge withdraw` takes it).
     pub exemption: String,
@@ -368,26 +379,7 @@ pub(super) fn artifact_lists(
         uncovered: lists
             .uncovered
             .iter()
-            .map(|u| {
-                let (next, steps) = next_and_steps(&u.next, namer.0, root);
-                UncoveredArtifactOut {
-                    book: u.book.to_string(),
-                    link: u.link.to_string(),
-                    name: u.artifact.name().to_string(),
-                    space: u.artifact.space().to_string(),
-                    severity: u.severity.into(),
-                    of: match u.of {
-                        UncoveredOf::Name => "name",
-                        UncoveredOf::Part { .. } => "part",
-                    },
-                    whole: match &u.of {
-                        UncoveredOf::Name => None,
-                        UncoveredOf::Part { whole } => Some(whole.to_string()),
-                    },
-                    next,
-                    steps,
-                }
-            })
+            .map(|u| uncovered_out(u, namer, root))
             .collect(),
         exempt: lists
             .exempt
@@ -448,6 +440,71 @@ pub(super) fn artifact_lists(
     }
 }
 
+/// An artifact a covering link expects and nobody reaches, as the answers tell it: the
+/// one place its flat shape is made from what it is of its listing (a name leaves
+/// `whole` and `part_kinds` null).
+pub(super) fn uncovered_out(
+    uncovered: &UncoveredArtifact,
+    namer: &Namer<'_>,
+    root: NextRoot<'_>,
+) -> UncoveredArtifactOut {
+    let (next, steps) = next_and_steps(&uncovered.next, namer.0, root);
+    let artifact = uncovered.artifact();
+    let (of, whole, part_kinds) = match &uncovered.of {
+        UncoveredOf::Name { .. } => ("name", None, None),
+        UncoveredOf::Part { part, whole, .. } => (
+            "part",
+            Some(whole.to_string()),
+            Some(part_kinds(part.read())),
+        ),
+    };
+    UncoveredArtifactOut {
+        book: uncovered.book.to_string(),
+        link: uncovered.link.to_string(),
+        name: artifact.name().to_string(),
+        space: artifact.space().to_string(),
+        severity: uncovered.severity().into(),
+        of,
+        whole,
+        part_kinds,
+        next,
+        steps,
+    }
+}
+
+/// The words of what keeps a part from being listed whole, as the answers tell them:
+/// `unseen_names` ([`Unseen::Names`]) and `unnamed_docs` ([`Unseen::Docs`]), each
+/// once, in that order; `unread` alone for a part that could not be read
+/// ([`PartRead::Unread`]). The one place these words are written.
+pub(super) fn part_kinds(read: &PartRead) -> Vec<&'static str> {
+    match read {
+        PartRead::Found { unseen, .. } => unseen
+            .iter()
+            .map(|kind| match kind {
+                Unseen::Names => "unseen_names",
+                Unseen::Docs => "unnamed_docs",
+            })
+            .collect(),
+        PartRead::Unread => vec!["unread"],
+    }
+}
+
+/// How the strength of a cover is said in a line on stderr: `(cover = "warn")`.
+fn cover_strength_said(severity: CoverSeverity) -> String {
+    format!("(cover = \"{}\")", severity.word())
+}
+
+/// How the strength of a part no document reaches is said in a line on stderr: as its
+/// cover's (`(cover = "warn")`), or `(parts = { strength = "warn" })` when the cover's
+/// `parts` lower it, so that the line names the word of the declaration that makes it
+/// a warning.
+pub(super) fn part_strength_said(severity: PartSeverity) -> String {
+    match severity {
+        PartSeverity::AsCover(severity) => cover_strength_said(severity),
+        PartSeverity::Lowered => "(parts = { strength = \"warn\" })".to_owned(),
+    }
+}
+
 /// How an artifact is named in a sentence: its name, and its space.
 fn artifact_label(artifact: &ArtifactKey) -> String {
     format!("`{}` in `{}`", artifact.name(), artifact.space())
@@ -504,6 +561,14 @@ pub struct PartStandOut {
     pub found: Vec<String>,
     /// Why it is not listed whole, as the adapter says it.
     pub why: String,
+    /// What keeps it from being listed whole, in words that are the same for every
+    /// space, each once and in this order: `unseen_names` (it may hold names that
+    /// reading its text does not show: text that would have to be executed, such as a
+    /// macro that is not expanded, or names another text holds; `why` says which)
+    /// and `unnamed_docs` (its docs may hold names the listing cannot name, or are
+    /// docs it does not read); or `["unread"]` for a part that could not be read, as
+    /// `read` says too.
+    pub kinds: Vec<&'static str>,
     /// How it stands: `reached` (a document that counts writes it under the link the
     /// cover takes parts whole through), `exempt`, or `gap` (nobody reaches it,
     /// whatever was read of it: one read with no name found in it may still hold one
@@ -609,7 +674,7 @@ fn link_names(link: &LinkCover) -> CoverLinkNamesOut {
             .iter()
             .map(|(part, state)| {
                 let (read, found) = match part.read() {
-                    PartRead::Found(names) => {
+                    PartRead::Found { names, .. } => {
                         ("found", names.iter().map(ToString::to_string).collect())
                     }
                     PartRead::Unread => ("unread", Vec::new()),
@@ -620,6 +685,7 @@ fn link_names(link: &LinkCover) -> CoverLinkNamesOut {
                     read,
                     found,
                     why: part.why().to_string(),
+                    kinds: part_kinds(part.read()),
                     stands: Stands::of_part(*state).word(),
                     exemption: match state {
                         PartCover::Exempt(id) => Some(id.to_string()),
@@ -632,26 +698,34 @@ fn link_names(link: &LinkCover) -> CoverLinkNamesOut {
 }
 
 /// The lines `check` writes on stderr about a covering link to artifacts of strength
-/// `warn`: one per name nobody reaches, then one for each whose listing is not the
-/// whole or whose selection takes nothing. A link of strength `error` has none: it
-/// fails the check, and the answer is shown.
+/// `warn`: one per name or part nobody reaches at `warn`, then one for each link whose
+/// listing is not the whole or whose selection takes nothing. The line of a gap says
+/// in parentheses what makes it a warning: `(cover = "warn")`, or
+/// `(parts = { strength = "warn" })` for a part an `error` cover lowers. A link of
+/// strength `error` has no line of its own, nor any gap it holds at `error`: it fails
+/// the check, and the answer is shown.
 pub(super) fn warn_lines(lists: &ArtifactCoverLists, links: &[LinkCover]) -> Vec<String> {
     let gaps = lists
         .uncovered
         .iter()
-        .filter(|u| u.severity == CoverSeverity::Warn)
+        .filter(|u| u.severity() == CoverSeverity::Warn)
         .map(|u| {
             // A part is reached only through the link the cover takes parts whole
             // through, which is named so that the line says where to write it.
-            let through = match &u.of {
-                UncoveredOf::Name => String::new(),
-                UncoveredOf::Part { whole } => {
-                    format!(", a part taken whole through {}.{whole}", u.book)
+            let (strength, through) = match &u.of {
+                UncoveredOf::Name { severity, .. } => {
+                    (cover_strength_said(*severity), String::new())
                 }
+                UncoveredOf::Part {
+                    whole, severity, ..
+                } => (
+                    part_strength_said(*severity),
+                    format!(", a part taken whole through {}.{whole}", u.book),
+                ),
             };
             format!(
-                "warning: {} is reached by no {}.{} (cover = \"warn\"){through}",
-                artifact_label(&u.artifact),
+                "warning: {} is reached by no {}.{} {strength}{through}",
+                artifact_label(u.artifact()),
                 u.book,
                 u.link
             )

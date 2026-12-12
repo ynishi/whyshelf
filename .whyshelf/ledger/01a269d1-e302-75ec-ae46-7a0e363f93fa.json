@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797071605067,
+  "expires": null,
+  "frame": [
+    {
+      "address": "a7ba4772a416583b162dc0439378718ada7c8e27",
+      "hash": "sha256:df81bd541a9ff4f37a23e86afc48b5303462ab99fa49a004a7e2f6afc48656d3",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "27"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1cad2-34df-74f6-b9c7-64f09ffc1dd4"
+    },
+    {
+      "address": "7eb3219e91ea9bf77d9dc08d652ec2dc394a4fec",
+      "hash": "sha256:64b9049c163613b73b1a8198c6b3787e9780e2c6ab4c196de3491b4acb49a1c3",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "40"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1fbcb-ad29-72b5-abcc-3f913aa58d51"
+    }
+  ],
+  "id": "01a269d1-e302-75ec-ae46-7a0e363f93fa",
+  "kind": "decision",
+  "reason": "Blind review of #379 (an agent other than the author, from the books and the branch, not given the design): no part ends with no kind or with a kind against its reason, one place gives the strength of a part to the gap, the exemption and the line on stderr, parts cannot be held above their cover, the schema and the reader agree, a declaration with no strength of parts behaves as before, and DEC-162 states what the code does sentence by sentence after its findings were fixed (the strength an exempt part answers, a test of it, the test attribute under a cfg_attr); the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "c104375d916f29f29baf96ea10c80821beccf198",
+  "seen": "sha256:d5853621dd3914319e74c768f89b8ab21ae825c32d82bd215a444c5d812ddf0e",
+  "seen_address": "f2e9e27deb4fa538d9650b782786c8569992d1a1",
+  "subject": "01a24c80-5e12-7a03-9c03-3b4c5d6e7f03",
+  "v": 1,
+  "verb": "approve"
+}

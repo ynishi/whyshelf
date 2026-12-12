@@ -750,6 +750,20 @@ pub enum SchemaProblem {
         /// Why it cannot take a part (said in the message, so it is no source as well).
         why: PartsProblem,
     },
+    /// `parts.strength` in the `cover` of a link to artifacts is no strength, or is
+    /// above the cover's: a part is never held more strongly than its cover
+    /// ([`ArtifactCover::part_severity`]).
+    #[error(
+        "book `{book}`: the `parts` of the `cover` of the link `{link}` have the strength \"{value}\", and take \"warn\", or \"error\" under an \"error\" cover"
+    )]
+    BadPartsStrength {
+        /// The book, as written.
+        book: String,
+        /// The link whose cover declares `parts`.
+        link: EntryName,
+        /// The word, as written.
+        value: String,
+    },
     /// The selection of a `cover` that the adapter of the space does not read: a text
     /// of it is none of the grammar of the space.
     #[error(
@@ -1546,7 +1560,8 @@ pub(super) use key::parse_tail;
 pub use key::{KeyForm, KeyName, KeyPattern, KeyPrefix, KeyProblem, KeyTail, KeyWord, Slug};
 pub use link::{
     ARTIFACT_TARGET, ArtifactCover, ArtifactLinkKind, ArtifactPropagation, Cardinality, CoverDecl,
-    CoverSeverity, DeclaredLink, FaultSeverity, LinkKind, PartsDecl, PartsProblem, Propagation,
+    CoverSeverity, DeclaredLink, FaultSeverity, LinkKind, PartSeverity, PartsDecl, PartsProblem,
+    Propagation,
 };
 pub use name::{
     BookDescription, BookDir, BookName, DescriptionProblem, EntryName, FieldWord, GroupName,

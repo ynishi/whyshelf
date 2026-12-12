@@ -54,9 +54,9 @@ use std::sync::Arc;
 use whyshelf_core::app::shelf::Side;
 use whyshelf_core::domain::error::ValueError;
 use whyshelf_core::domain::location::RelPath;
-use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec, TextLiteral};
+use whyshelf_core::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec, TextLiteral};
 use whyshelf_core::domain::shelf::artifact::{
-    ArtifactName, ListingPart, NameListing, PartRead, Selection,
+    ArtifactName, ListingPart, NameListing, PartRead, Selection, Unseen,
 };
 use whyshelf_core::domain::shelf::store::Noticed;
 
@@ -500,8 +500,19 @@ pub(super) enum FileTests {
     /// The tests found, and the adapter's whole why the file may hold more.
     MayHoldMore {
         found: Vec<ListedTest>,
-        why: NonBlank,
+        why: PartWhy,
     },
+}
+
+/// Why a file read may hold more tests than were found, as an adapter says it: the
+/// sentence of the part ([`ListingPart::why`]), and every kind of what keeps the
+/// others from being seen ([`Unseen`]). Each adapter makes it in one function, which
+/// tells the kinds by the collection each reason was gathered in.
+pub(super) struct PartWhy {
+    /// Every kind of what keeps the file from being listed whole.
+    pub(super) unseen: NonEmptySet<Unseen>,
+    /// The sentence.
+    pub(super) said: NonBlank,
 }
 
 /// One test found, as the listing counts it.
@@ -705,7 +716,14 @@ where
             here.insert(name);
         }
         match may_hold_more {
-            Some(why) => unlisted.add(path, why, PartRead::Found(here)),
+            Some(PartWhy { unseen, said }) => unlisted.add(
+                path,
+                said,
+                PartRead::Found {
+                    names: here,
+                    unseen,
+                },
+            ),
             None => found.extend(here),
         }
         if past {

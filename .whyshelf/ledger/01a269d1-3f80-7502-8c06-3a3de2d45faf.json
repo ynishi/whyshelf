@@ -1,0 +1,165 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:696ee0e44714fd9cacd549f22baed96129458d04037bf35189127a4ed16a51f2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/admit_tests.rs::a_kind_the_rule_neither_names_nor_defaults_is_open",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3d6a0d0c021489660352537888b95bca9a24eaa719da2ae5e6bffd1f382a4d8a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/admit_tests.rs::a_member_is_in_the_group_only_for_the_records_made_in_its_time",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4b58e1af17b611a2c4d2897b8517e19bb62fae1b8f549bad49b807c24fa04c0d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/admit_tests.rs::a_project_that_declares_no_rule_admits_every_name",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a9c0a9ef9af5a5922aee82ac222ff8d11323b91b8fef09120d3323de4b04edbb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/admit_tests.rs::a_record_is_accepted_for_writing_only_when_the_rule_admits_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3a8c6010f6b0d6fdf57ba63b691cdc25b0ca1c719831f977b9550d9938c5db72",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/admit_tests.rs::a_record_is_read_with_the_book_it_names_else_the_one_its_document_is_in_else_decide",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:799e854f0fdad3373957219bc638504d64fe33c852a456eb645265572546cc42",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/admit_tests.rs::a_record_made_before_since_is_unruled",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8ddc6a58cb00bf851e0140e9d378bea1b5ccac9c7334480246e1d80b751d6c69",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/admit_tests.rs::a_record_not_admitted_is_withdrawn_by_a_name_admitted_to_revoke_and_by_no_other",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:941950f234ecf4272150fc5df9244f4162100cefe3a0ace9d636888abe1bb4fb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/admit_tests.rs::a_record_that_names_no_book_keeps_its_form_and_one_that_names_one_reads_back",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d807215e9bb133645497be81b19e868c29042cb99ca9ca44e93b4c4281edcdc3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/admit_tests.rs::a_record_the_rule_does_not_admit_is_not_used_and_is_a_problem_of_the_ledger",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "7e9813e9b4aadf6054a61e34128044d186744350",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:3b2b27a354faff806b16a3a1c0b0e7628f7466ff3a4c0a650db04c5fef813103",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/books.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797071605067,
+  "expires": null,
+  "frame": [
+    {
+      "address": "5aad7b2cb954099445b8b8ef5d51b64e3f47fb90",
+      "hash": "sha256:658c24b16bfe245c90b4573885ac3fa29d673f882bba043b8013161447ad69c6",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "13"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c4ba-127a-726b-bdcc-3cb3ce7e5157"
+    },
+    {
+      "address": "9af73d35aa3a9728be9e92ae57cba88b13460b29",
+      "hash": "sha256:831689103a12fdd32d781792430fcfe166b8c6daa17558d7ddc9b4e6373dd6e4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "88"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f6a0-2c41-7b18-8d07-3f9a5e2b6c40"
+    }
+  ],
+  "id": "01a269d1-3f80-7502-8c06-3a3de2d45faf",
+  "kind": "decision",
+  "reason": "Blind review of #379 (an agent other than the author, from the books and the branch, not given the design): no part ends with no kind or with a kind against its reason, one place gives the strength of a part to the gap, the exemption and the line on stderr, parts cannot be held above their cover, the schema and the reader agree, a declaration with no strength of parts behaves as before, and DEC-162 states what the code does sentence by sentence after its findings were fixed (the strength an exempt part answers, a test of it, the test attribute under a cfg_attr); the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "c104375d916f29f29baf96ea10c80821beccf198",
+  "seen": "sha256:be029a812eddc8b619055a8ac21f0257d987839bc61cec11abe650dbb5650612",
+  "seen_address": "22b9bac11db475eb466dd40bffa0aca59ceecb6d",
+  "subject": "01a1f6a0-2c41-7d05-b6a1-9e4c2d7f3a63",
+  "v": 1,
+  "verb": "approve"
+}

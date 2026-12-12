@@ -606,6 +606,24 @@
 //! that declares it is not whole. A doc test the scan does not name, and docs it does
 //! not read ("Doc tests", above), make the file not whole too, with why.
 //!
+//! A part that was read says, beside its why, every kind of what keeps it from being
+//! listed whole ([`Unseen`]), told by the collection each reason was gathered in and
+//! never by the thing that gave it: anything that may make a test the scan does not
+//! see (above, a `#[path]` module that is never taken among them) is
+//! [`Unseen::Names`]; a doc test the scan does not name, docs it does not read, an
+//! attribute that is not inert on an item whose docs rustdoc reads, and an item macro
+//! call no word vouches for (which may write docs) are [`Unseen::Docs`]. A file with
+//! both has both, and its why names the first thing that may make a test. So an
+//! attribute that is not inert, or such a call, is of both kinds where the scan of
+//! docs reads the item it is on, and of [`Unseen::Names`] alone where it does not: on
+//! a test function (one whose test attribute stands under a `cfg_attr` is read, as it
+//! may be no test), or under a `cfg` false for doc tests. A test attribute of a crate
+//! that may write more than one test (`#[tokio::test]`, `#[test_log::test]`) is of
+//! [`Unseen::Names`] alone wherever it stands: on a test function the scan of docs
+//! does not read the item, and when it stands under a `cfg_attr`
+//! (`#[cfg_attr(unix, test_log::test)]`), the scan reads the function but leaves the
+//! test attribute out, as one left on a function that is no test writes no docs.
+//!
 //! # Where it reads
 //!
 //! The files under the root of the project, by the rules of the space `file`
@@ -763,7 +781,7 @@ use whyshelf_core::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 use whyshelf_core::domain::shelf::artifact::{
     ArtifactName, ArtifactReading, Comparison, InterpretationVersion, NameListing, NotASelection,
     NotAVouch, PrefixMove, Selection, SpaceAsks, SpacePrefixes, SpaceReadings, SpaceRenamed,
-    Vouched,
+    Unseen, Vouched,
 };
 use whyshelf_core::domain::shelf::placement::Placement;
 use whyshelf_core::domain::shelf::schema::{BuiltinPresets, PresetName, PresetValues, Propagation};
@@ -776,7 +794,8 @@ use super::Spelled;
 use super::file::{self, Bounded, FileSelection, Item, Lister};
 use super::part::Endings;
 use super::test_listing::{
-    FileTests, ListedTest, Never, ReadFault, Step, TestsOfText, WalkBounds, list_tests, said,
+    FileTests, ListedTest, Never, PartWhy, ReadFault, Step, TestsOfText, WalkBounds, list_tests,
+    said,
 };
 
 mod doc;
@@ -2109,18 +2128,31 @@ fn tests_of(path: &RelPath, text: &str, trusted: &Trusted) -> Result<FileTests, 
             Err(_) => ListedTest::Unwritable,
         })
         .collect();
-    Ok(match (makers.first(), docs.unnamed.first()) {
-        (Some(maker), _) => FileTests::MayHoldMore {
-            found,
-            why: said(format!(
-                "{maker} may make a test, and macros are not expanded"
-            )),
-        },
-        (None, Some(unnamed)) => FileTests::MayHoldMore {
-            found,
-            why: said(unnamed.to_owned()),
-        },
-        (None, None) => FileTests::Whole(found),
+    Ok(match part_why_of(&makers, &docs.unnamed) {
+        Some(why) => FileTests::MayHoldMore { found, why },
+        None => FileTests::Whole(found),
+    })
+}
+
+/// Why a file may hold more tests than were found, of what may make a test
+/// (`makers`) and of the docs the scan cannot name or read (`unnamed`), or none when
+/// both are empty: the one place the kind of a part is told, by the collection a
+/// reason was gathered in, never by the thing that gave it. A maker is
+/// [`Unseen::Names`], a doc not named is [`Unseen::Docs`], and a file with both has
+/// both. The sentence names the first maker, or else the first doc not named.
+fn part_why_of(makers: &Makers, unnamed: &Makers) -> Option<PartWhy> {
+    let (first, sentence) = match (makers.first(), unnamed.first()) {
+        (Some(maker), _) => (
+            Unseen::Names,
+            format!("{maker} may make a test, and macros are not expanded"),
+        ),
+        (None, Some(doc)) => (Unseen::Docs, doc.to_owned()),
+        (None, None) => return None,
+    };
+    let docs = (!unnamed.is_empty()).then_some(Unseen::Docs);
+    Some(PartWhy {
+        unseen: NonEmptySet::new(first, docs),
+        said: said(sentence),
     })
 }
 
@@ -6381,8 +6413,14 @@ mod tests {
         // A file read, with what may make a test, is a part with the tests found in
         // it (none, it may be); one that does not lex or nests too deep (past
         // `MAX_DEPTH`) is a part that could not be read, told apart from one read
-        // with no test in it.
-        let found = |names_found: &[&str]| PartRead::Found(names(names_found));
+        // with no test in it. What may make a test is of the kind of names it does
+        // not see; each of these makers is also on an item whose docs rustdoc reads
+        // (or is the call itself, or an inner attribute of the file), where it may
+        // change or write docs, so each part is of both kinds.
+        let found = |names_found: &[&str]| PartRead::Found {
+            names: names(names_found),
+            unseen: NonEmptySet::new(Unseen::Names, [Unseen::Docs]),
+        };
         for (file, read, maker) in [
             (
                 "call.rs",
@@ -6728,18 +6766,25 @@ mod tests {
             let listing = listing_of(&space, &[file]).await;
             let (read, why) = one_part(&listing, file);
             assert!(
-                matches!(&read, PartRead::Found(found) if found.len() == 1),
+                matches!(&read, PartRead::Found { names, .. } if names.len() == 1),
                 "{file}: the test is still found: {read:?}"
             );
             assert!(why.contains(maker), "{file}: {why}");
         }
         // A derive of a crate rust-test does not know in a file with no test: a part
-        // read, with no test found.
+        // read, with no test found; the derive may also change the docs of its item,
+        // so the part is of both kinds.
         let (read, why) = one_part(
             &listing_of(&space, &["derive_only.rs"]).await,
             "derive_only.rs",
         );
-        assert_eq!(read, PartRead::Found(BTreeSet::new()));
+        assert_eq!(
+            read,
+            PartRead::Found {
+                names: BTreeSet::new(),
+                unseen: NonEmptySet::new(Unseen::Names, [Unseen::Docs]),
+            }
+        );
         assert!(why.contains("`#[derive(my::Derive)]` on an item"), "{why}");
         // The derives of the standard library and the built-in attributes keep it
         // whole.
@@ -6949,7 +6994,10 @@ mod tests {
             let (read, why) = one_part(&listing, file);
             assert_eq!(
                 read,
-                PartRead::Found(names(&found)),
+                PartRead::Found {
+                    names: names(&found),
+                    unseen: NonEmptySet::new(Unseen::Names, []),
+                },
                 "{file}: each is a test of its name"
             );
             assert!(why.contains(maker), "{file}: {why}");
@@ -6959,6 +7007,39 @@ mod tests {
             listing_of(&space, &["plain.rs"]).await,
             NameListing::All(names(&["plain.rs::a", "plain.rs::b"]))
         );
+    }
+
+    #[test]
+    fn a_part_is_of_the_kinds_of_the_collections_its_reasons_were_gathered_in() {
+        let path: RelPath = "src/lib.rs".parse().unwrap();
+        let part = |text: &str| match tests_of(&path, text, &Trusted::known()).unwrap() {
+            FileTests::MayHoldMore { why, .. } => (why.unseen, why.said.as_str().to_owned()),
+            FileTests::Whole(_) => panic!("{text}: the listing is whole"),
+        };
+        // A module read from a file no listing takes may hold tests, and writes no docs
+        // here: only what may make a test.
+        let maker = "#[path = \"x.inc\"]\nmod tests;\n#[test]\nfn a() {}\n";
+        let docs = "#[doc = concat!(\"a\", \"b\")]\npub fn f() {}\n";
+        let said_of_maker = |said: &str| {
+            said.starts_with("the module `tests` at the top of the file, read by `#[path]`")
+                && said.ends_with("may make a test, and macros are not expanded")
+        };
+        // What may make a test: names the scan does not see, said by the maker.
+        let (unseen, said) = part(maker);
+        assert_eq!(unseen, NonEmptySet::new(Unseen::Names, []));
+        assert!(said_of_maker(&said), "{said}");
+        // Docs the scan does not read: docs it cannot name, said by the docs.
+        let (unseen, said) = part(docs);
+        assert_eq!(unseen, NonEmptySet::new(Unseen::Docs, []));
+        assert!(said.contains("has docs the scan does not read"), "{said}");
+        // Both: both kinds, and the sentence names the maker.
+        let (unseen, said) = part(&format!("{maker}{docs}"));
+        assert_eq!(unseen, NonEmptySet::new(Unseen::Names, [Unseen::Docs]));
+        assert!(said_of_maker(&said), "{said}");
+        // An attribute not inert on an item is in both collections: it may make a
+        // test, and it may change the docs of the item.
+        let (unseen, _) = part("#[derive(my::Derive)]\nstruct S;\n");
+        assert_eq!(unseen, NonEmptySet::new(Unseen::Names, [Unseen::Docs]));
     }
 
     #[tokio::test]
@@ -6976,15 +7057,22 @@ mod tests {
             return;
         };
         let space = RustTestSpace::new(dir.path().to_path_buf());
-        for (file, maker) in [
-            ("made.rs", "`#[gen_variants]` on the test `a`"),
-            ("cfg.rs", "`#[serial]` on the test `a`"),
+        // A test function has no docs rustdoc reads, so the attribute beside its test
+        // attribute is of names alone; one whose test attribute stands under a
+        // `cfg_attr` may be no test, and its docs read, so the attribute may change
+        // them too.
+        for (file, maker, docs) in [
+            ("made.rs", "`#[gen_variants]` on the test `a`", None),
+            ("cfg.rs", "`#[serial]` on the test `a`", Some(Unseen::Docs)),
         ] {
             let listing = listing_of(&space, &[file]).await;
             let (read, why) = one_part(&listing, file);
             assert_eq!(
                 read,
-                PartRead::Found(names(&[format!("{file}::a").as_str()])),
+                PartRead::Found {
+                    names: names(&[format!("{file}::a").as_str()]),
+                    unseen: NonEmptySet::new(Unseen::Names, docs),
+                },
                 "{file}"
             );
             assert!(why.contains(maker), "{file}: {why}");

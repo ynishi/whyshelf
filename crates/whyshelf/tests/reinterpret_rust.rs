@@ -550,7 +550,7 @@ fn a_doc_test_named_under_cases_is_listed_by_the_cover_and_made_stale_by_an_edit
         answer["artifact_uncovered"],
         value!([{
             "book": "verification", "link": "cases", "name": second, "space": RUST_TEST,
-            "severity": "error", "of": "name", "whole": null,
+            "severity": "error", "of": "name", "whole": null, "part_kinds": null,
             "next": [exempt_second],
             "steps": [{
                 "command": exempt_second,

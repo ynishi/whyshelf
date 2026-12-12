@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797071605067,
+  "expires": null,
+  "frame": [],
+  "id": "01a269d1-54aa-7555-91d9-63526e4a17d8",
+  "kind": "decision",
+  "reason": "Blind review of #379 (an agent other than the author, from the books and the branch, not given the design): no part ends with no kind or with a kind against its reason, one place gives the strength of a part to the gap, the exemption and the line on stderr, parts cannot be held above their cover, the schema and the reader agree, a declaration with no strength of parts behaves as before, and DEC-162 states what the code does sentence by sentence after its findings were fixed (the strength an exempt part answers, a test of it, the test attribute under a cfg_attr); the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "c104375d916f29f29baf96ea10c80821beccf198",
+  "seen": "sha256:64b9049c163613b73b1a8198c6b3787e9780e2c6ab4c196de3491b4acb49a1c3",
+  "seen_address": "7eb3219e91ea9bf77d9dc08d652ec2dc394a4fec",
+  "subject": "01a1fbcb-ad29-72b5-abcc-3f913aa58d51",
+  "v": 1,
+  "verb": "approve"
+}

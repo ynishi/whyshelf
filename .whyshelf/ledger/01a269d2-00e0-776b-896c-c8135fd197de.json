@@ -1,0 +1,121 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:fe6ffcf41d2aa5508dc8c8f66166263138f48f28cbff06cd929f802e7d5f576e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test/doc.rs::tests::a_cfg_is_folded_over_three_values",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fdfa7c68171b97c31d6764aac2ffdbdb262165cab0b576b0903ce30561710b35",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test/doc.rs::tests::a_doc_under_a_cfg_attr_or_written_over_lines_is_not_read",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5f5ee714346721367c7ae74bd7ee0aefd24e496e7ea8aa490045cd1884e13190",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test/doc.rs::tests::a_literal_is_read_back_with_its_escapes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1c6c2a5a2a78e6b4005e84a961889a928b8dfac10ceeb1e50895e60165b5a102",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test/doc.rs::tests::an_info_string_makes_a_block_rust_as_rustdoc_reads_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:44db9377af73cf6aa0595dca531ec11fb3c61891d58c74d0aa2f259051b60cc3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test/doc.rs::tests::fragments_of_both_kinds_are_unindented_as_rustdoc_does",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "d4c859cdcf2e75eae1959c856d21bb8f44c77bae",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:534db615bdbca4ef6d2325b77a0319597fea5f3103b77b5bfb3194a7c68704d2",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test/doc_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797071605067,
+  "expires": null,
+  "frame": [
+    {
+      "address": "74e55768e92819426f856d5f9c842620e54646b5",
+      "hash": "sha256:1dbf7c2b6d0e1df14c02f09fb70401cd99a4593f198c4d091af6a206476f7e7b",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "111"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a20e06-b79e-7071-b438-62a7fe44a70c"
+    },
+    {
+      "address": "ecd5eb6cceffda54c4b4cf8c1b6f63412409e99b",
+      "hash": "sha256:a78c1d16a4a279ce410cf015ee737b0fcb0d65ee82e9daa526119d18fd309bb4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "142"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24df6-c662-7d35-a062-5b8e3e1c4d23"
+    }
+  ],
+  "id": "01a269d2-00e0-776b-896c-c8135fd197de",
+  "kind": "decision",
+  "reason": "Blind review of #379 (an agent other than the author, from the books and the branch, not given the design): no part ends with no kind or with a kind against its reason, one place gives the strength of a part to the gap, the exemption and the line on stderr, parts cannot be held above their cover, the schema and the reader agree, a declaration with no strength of parts behaves as before, and DEC-162 states what the code does sentence by sentence after its findings were fixed (the strength an exempt part answers, a test of it, the test attribute under a cfg_attr); the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "c104375d916f29f29baf96ea10c80821beccf198",
+  "seen": "sha256:863d78d65add02f0acbdf88ff70ee268e76ec082685781190ae6ba02d45302fc",
+  "seen_address": "e0025ef748be443f52d082ff0f2e42aad2f0fd3f",
+  "subject": "01a24df6-c663-7e46-b173-6c9f4f2d5e34",
+  "v": 1,
+  "verb": "approve"
+}

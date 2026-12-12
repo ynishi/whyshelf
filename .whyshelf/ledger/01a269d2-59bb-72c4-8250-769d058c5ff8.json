@@ -1,0 +1,101 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:efb74e7d26977592618ea4343c44b4083c67cbc0648b839c67075e8d90690e16",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/artifact_cover_tests.rs::a_part_lowered_to_warn_is_listed_at_warn_and_leaves_the_check_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b5d5a8a7f20c910cb23011c7416c185f830e6af5effbac09e399932e421f6934",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/artifact_cover_tests.rs::an_exemption_of_a_part_lowered_to_warn_is_listed_at_warn",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7c760096aafe6b1b3b4ea947a70128d63489787b9eca33b2cbab06ae78fc954e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::the_strength_of_parts_is_the_covers_or_warn_under_an_error_cover_and_never_above_the_covers",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b3d115d9f05fc6448da49ed087eac839216829992e44f90b5ce3a60c00124235",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::a_gap_at_warn_says_on_stderr_what_makes_it_a_warning",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:18e10e361a8ae3cdb411fe5a05f233b9e1134763f5e0f96479735eac1a9f92d9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::a_part_tells_its_kinds_in_cover_and_check_and_a_name_leaves_them_null",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:eb969af5646f25210cdb91dea75e7c4f9c10ad4a7bd585a49c3f4161e9765203",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::the_kinds_of_a_part_are_said_in_one_set_of_words_in_one_order_and_unread_alone",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797071605067,
+  "expires": null,
+  "frame": [
+    {
+      "address": "2bf148976729c9392128d90e242825f07a3512b0",
+      "hash": "sha256:f783a35343ff891f7f30bf8bdc8fbc4b30fae6404b7b598706f03f8e03fd12ac",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "162"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a269b6-7fe4-7629-a065-b1c5be152017"
+    }
+  ],
+  "id": "01a269d2-59bb-72c4-8250-769d058c5ff8",
+  "kind": "decision",
+  "reason": "Blind review of #379 (an agent other than the author, from the books and the branch, not given the design): no part ends with no kind or with a kind against its reason, one place gives the strength of a part to the gap, the exemption and the line on stderr, parts cannot be held above their cover, the schema and the reader agree, a declaration with no strength of parts behaves as before, and DEC-162 states what the code does sentence by sentence after its findings were fixed (the strength an exempt part answers, a test of it, the test attribute under a cfg_attr); the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "c104375d916f29f29baf96ea10c80821beccf198",
+  "seen": "sha256:c0a24ad750304a4e47ea84cf596e7062fff54524d5842c96c05cf41096bb7d13",
+  "seen_address": "ac641959755cd63efee29ea4c991125cdabeee5d",
+  "subject": "01a269b6-acb4-7155-9ffc-74b33755f621",
+  "v": 1,
+  "verb": "approve"
+}

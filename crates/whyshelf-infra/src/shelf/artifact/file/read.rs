@@ -559,7 +559,7 @@ pub(in super::super) fn listing(
         });
     }
     for part in parts {
-        if let PartRead::Found(names) = part.read() {
+        if let PartRead::Found { names, .. } = part.read() {
             found.extend(names.iter().cloned());
         }
     }

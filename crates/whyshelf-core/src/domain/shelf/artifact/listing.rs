@@ -15,7 +15,7 @@
 //! |---|---|---|
 //! | [`Selection`] | the texts to include (at least one) and to exclude, as a link declares them | a declaration of a link ([`ArtifactCover`](super::super::schema::ArtifactCover)) |
 //! | [`SelectionCheck`] | whether the space reads the selection: yes, not a selection of it (why), or the space lists nothing (why) | the adapter, without I/O |
-//! | [`NameListing`] | the names the selection takes that are there now: all of them, some of them (why), all but the parts it could not list whole (each a [`ListingPart`]: its key, why, and the names found in it or that it could not be read, [`PartRead`]), or none can be listed (why) | the adapter |
+//! | [`NameListing`] | the names the selection takes that are there now: all of them, some of them (why), all but the parts it could not list whole (each a [`ListingPart`]: its key, why, and the names found in it with what keeps others unseen ([`Unseen`]) or that it could not be read, [`PartRead`]), or none can be listed (why) | the adapter |
 //! | [`Listings`] | what was asked, by (space, selection): nothing, or each answer | the application, for the commands that read an artifact cover |
 //! | [`Completeness`] | whether a listing is the whole: all, partial (why), cannot list (why), or not asked | [`ListedNames::of`] |
 //! | [`ListedNames`] | for each (space, selection), its completeness and, when all, its names; when in parts, its names and its parts, for a cover that takes each part whole | [`ListedNames::of`], the only reader of the variants of [`NameListing`] |
@@ -35,7 +35,7 @@ use std::fmt;
 
 use thiserror::Error;
 
-use crate::domain::nonempty::{NonBlank, NonEmptyVec, TextLiteral};
+use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec, TextLiteral};
 
 use super::{ArtifactKey, ArtifactName, Space};
 
@@ -220,12 +220,34 @@ impl ListingPart {
     }
 }
 
+/// What keeps a part that was read from being listed whole, beside the sentence of
+/// its [`ListingPart::why`]: the same words for every space that lists parts. The
+/// domain tells them and decides nothing by them; an adapter says which by the
+/// collection a reason was gathered in, never by the thing that gave it.
+///
+/// A part that could not be read at all is [`PartRead::Unread`], not a kind of this.
+/// The answers tell each kind in a word of their own, beside the sentence.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Unseen {
+    /// The file may hold names that reading its text does not show the listing:
+    /// text that would have to be executed (a macro that is not expanded), or names
+    /// another text holds. The sentence says which.
+    Names,
+    /// Its docs may hold names the listing cannot name, or are docs it does not read.
+    Docs,
+}
+
 /// What an adapter read of a part it could not list whole.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PartRead {
-    /// It was read, and these names were found in it (none, it may be), beside what
-    /// may make others the adapter does not see.
-    Found(BTreeSet<ArtifactName>),
+    /// It was read: the names found in it (none, it may be), and what keeps the
+    /// others from being seen, each kind once.
+    Found {
+        /// The names found.
+        names: BTreeSet<ArtifactName>,
+        /// What may hold names the adapter does not see.
+        unseen: NonEmptySet<Unseen>,
+    },
     /// It could not be read at all.
     Unread,
 }
@@ -532,7 +554,10 @@ mod tests {
                         part(
                             "b.rs",
                             "a derive",
-                            PartRead::Found(BTreeSet::from([name("b.rs::u")])),
+                            PartRead::Found {
+                                names: BTreeSet::from([name("b.rs::u")]),
+                                unseen: NonEmptySet::new(Unseen::Names, []),
+                            },
                         ),
                         vec![
                             part("c.rs", "no file", PartRead::Unread),

@@ -294,7 +294,13 @@ fn a_listing_with_parts_alone_is_in_parts_and_one_with_a_cause_of_the_whole_is_s
         ListingPart::new(
             key("b.rs"),
             why("a derive"),
-            PartRead::Found([name("b.rs::u")].into()),
+            PartRead::Found {
+                names: [name("b.rs::u")].into(),
+                unseen: whyshelf_core::domain::nonempty::NonEmptySet::new(
+                    whyshelf_core::domain::shelf::artifact::Unseen::Names,
+                    [],
+                ),
+            },
         ),
         ListingPart::new(key("c.rs"), why("no file"), PartRead::Unread),
     ];

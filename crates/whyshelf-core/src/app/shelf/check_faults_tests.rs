@@ -104,6 +104,7 @@ fn unsound(strength: Option<&str>) -> BooksCheck {
         exclude: Vec::new(),
         parts: Some(PartsDecl {
             whole: "tests".to_owned(),
+            strength: None,
         }),
     });
     spec.links.push(cases);
