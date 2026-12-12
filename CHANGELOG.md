@@ -30,8 +30,9 @@ and this project adheres to
   `artifact_exemption_repeated`, and the `next` and `steps` of each entry of
   `uncovered` and `artifact_uncovered` (a gap has a `detail` instead); of
   `cover`, the count `exempt` of each link, `exempt`, `exemption_unneeded`,
-  `exemption_repeated`, the `exemption` of each name and part, and the word
-  `exempt` of `stands`; the words `exempt`, `exemption_unneeded` and
+  `exemption_repeated`, the `exemption` of each name and part, the word
+  `exempt` of `stands`, and the `next` and `steps` of each entry of `uncovered`
+  (which has a `detail` instead); the words `exempt`, `exemption_unneeded` and
   `exemption_repeated` of a notice, and its field `why`; the words
   `named_records` and `every_surplus_exemption` of the scope of a step, and
   `withdrawal` and `exemption` of what it writes; the answers of `judge exempt`
@@ -44,10 +45,16 @@ and this project adheres to
     it is no longer wanted, or lower the strength of the link's cover to `warn`;
   - a name (a test or a file the selection takes): name it from a document, or
     leave it out with the `exclude` of the cover's selection;
-  - a part: name its file whole under the link of parts, vouch for the macro
-    that makes it a part under `[space.<space>]` with `vouch` (#376), lower its
-    parts with `parts = { whole = "…", strength = "warn" }` (#379), or leave it
-    out with `exclude`.
+  - a part: name its file whole under the link of parts, leave it out with
+    `exclude`, or lower the strength of the cover to `warn`.
+  Only after the upgrade, in the same change, since 0.5.0 refuses both: vouch
+  for the macro that makes a file a part under `[space.<space>]` with `vouch`
+  (#376), or lower only the parts with
+  `parts = { whole = "…", strength = "warn" }` (#379). After the upgrade a file
+  that was a part may be listed whole (`rust-test` knows macros that write no
+  test (#373), and the project may vouch for others), so its tests and doc tests
+  become names to reach one by one, and naming the file whole reaches none of
+  them.
   The records need not be withdrawn after the upgrade, since they have no
   effect. Do not delete them: a record taken out of the ledger makes `gate` and
   `contrast --exit-code` say the ledger is not kept whole.
@@ -312,7 +319,9 @@ and this project adheres to
   `PartCover::Exempt`. The notices `Notice::Exempt`,
   `Notice::ExemptionUnneeded` and `Notice::ExemptionRepeated`; the subjects
   `NoticeSubject::UnneededSurplus`, `UnneededHeld`, `Repeated` and `Uncovered`,
-  and `NoticeKey::Uncovered`, `Unneeded` and `Repeated`; the settlements
+  and `NoticeKey::Uncovered`, `Unneeded` and `Repeated` (`NoticeKey` is now a
+  struct of `doc`, `link` and `artifact`, what `NoticeKey::Absent` held); the
+  settlements
   `Settlement::Withdraw`, `WithdrawSurplus` and `Exempt`, `WithdrawTargets`,
   `ExemptTarget`, `EffectScope::NamedRecords` and `EverySurplusExemption`, and
   `EffectWrites::Withdrawal` and `Exemption`. `Ledger::exemptions` and
