@@ -56,6 +56,11 @@ pub struct ErrorOut {
     /// For `judge moved --prefix`, each name under the prefix that cannot be moved,
     /// with why (every one is listed, and none is moved); empty for any other error.
     pub refused: Vec<RefusedNameOut>,
+    /// The class of the error, which `error` writes as a word; not printed. The
+    /// status of a command that answers this error is made from it; the status of
+    /// `gate` comes from its report, not from the errors of its parts.
+    #[serde(skip)]
+    pub(in crate::books) class: ErrorClass,
 }
 
 /// A name under the prefix of `judge moved --prefix` that cannot be moved.
@@ -83,18 +88,37 @@ pub fn messages_of(error: &dyn std::error::Error) -> Vec<String> {
     chain
 }
 
+/// An error answered with the class `class`: the word of `error` and the class
+/// carried are made from it, so the two cannot differ.
+fn answered(
+    class: ErrorClass,
+    messages: Vec<String>,
+    candidates: Vec<String>,
+    problems: Vec<String>,
+    refused: Vec<RefusedNameOut>,
+) -> ErrorOut {
+    ErrorOut {
+        error: class.into(),
+        messages,
+        candidates,
+        problems,
+        refused,
+        class,
+    }
+}
+
 /// The answer of a command that gave none.
 pub fn error(error: &ShelfError, messages: Vec<String>) -> ErrorOut {
-    ErrorOut {
-        error: error.class().into(),
+    answered(
+        error.class(),
         messages,
-        candidates: match error {
+        match error {
             ShelfError::Ambiguous { candidates, .. } => {
                 candidates.iter().map(ToString::to_string).collect()
             }
             _ => Vec::new(),
         },
-        problems: match error {
+        match error {
             ShelfError::Schema(problems) => problems.iter().map(schema_problem).collect(),
             ShelfError::Filter(problems) => problems.iter().map(ToString::to_string).collect(),
             ShelfError::Drop(problems) => problems.iter().map(ToString::to_string).collect(),
@@ -148,7 +172,7 @@ pub fn error(error: &ShelfError, messages: Vec<String>) -> ErrorOut {
                 .collect(),
             _ => Vec::new(),
         },
-        refused: match error {
+        match error {
             ShelfError::MovedPrefixRefused(PrefixRefusal::Names(names)) => names
                 .iter()
                 .map(|named| RefusedNameOut {
@@ -159,40 +183,40 @@ pub fn error(error: &ShelfError, messages: Vec<String>) -> ErrorOut {
                 .collect(),
             _ => Vec::new(),
         },
-    }
+    )
 }
 
 /// The answer when the file of `new --from` gives no run: what is wrong, and each
 /// line that cannot be read, with its number.
 pub fn lines_refused(messages: Vec<String>, problems: Vec<String>) -> ErrorOut {
-    ErrorOut {
-        error: ClassOut::Request,
+    answered(
+        ErrorClass::Request,
         messages,
-        candidates: Vec::new(),
+        Vec::new(),
         problems,
-        refused: Vec::new(),
-    }
+        Vec::new(),
+    )
 }
 
 /// The answer to arguments that are no request.
 pub fn usage(message: String) -> ErrorOut {
-    ErrorOut {
-        error: ClassOut::Request,
-        messages: vec![message],
-        candidates: Vec::new(),
-        problems: Vec::new(),
-        refused: Vec::new(),
-    }
+    answered(
+        ErrorClass::Request,
+        vec![message],
+        Vec::new(),
+        Vec::new(),
+        Vec::new(),
+    )
 }
 
 /// The answer when the program cannot make its own request (a template it ships is
 /// not one): a run that failed.
 pub fn failure(messages: Vec<String>) -> ErrorOut {
-    ErrorOut {
-        error: ClassOut::Failed,
+    answered(
+        ErrorClass::Failed,
         messages,
-        candidates: Vec::new(),
-        problems: Vec::new(),
-        refused: Vec::new(),
-    }
+        Vec::new(),
+        Vec::new(),
+        Vec::new(),
+    )
 }

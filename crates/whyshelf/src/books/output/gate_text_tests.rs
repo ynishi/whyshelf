@@ -827,13 +827,10 @@ fn a_part_that_could_not_answer_lists_the_messages() {
         out.named = NamedOut::Unread { key: WITHIN_KEY };
         out.parts.within = PartOut::Unanswered {
             class: ClassOut::Failed,
-            error: super::ErrorOut {
-                error: ClassOut::Failed,
-                messages: strings(&["the change declarations port failed", "git died"]),
-                candidates: Vec::new(),
-                problems: Vec::new(),
-                refused: Vec::new(),
-            },
+            error: super::failure(strings(&[
+                "the change declarations port failed",
+                "git died",
+            ])),
         };
     });
     let text = text(&out);

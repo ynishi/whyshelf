@@ -111,6 +111,12 @@ enum Exit {
     Failed = 3,
 }
 
+impl From<Exit> for ExitCode {
+    fn from(exit: Exit) -> Self {
+        Self::from(exit as u8)
+    }
+}
+
 /// The answer to arguments that are no command: `--help` and `--version` as the
 /// text they are, with exit 0; any other as the error JSON of a request on stdout,
 /// its text on stderr, and exit 2, as every wrong request is answered.
@@ -145,8 +151,7 @@ pub fn refuse_arguments(error: &clap::Error) -> ExitCode {
             } else {
                 message
             };
-            respond::error(&output::usage(message));
-            ExitCode::from(Exit::Request as u8)
+            respond::error(&output::usage(message)).into()
         }
     }
 }
@@ -273,8 +278,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
             }),
             Err(message) => {
                 eprintln!("error: {message}");
-                respond::error(&output::usage(message));
-                return ExitCode::from(Exit::Request as u8);
+                return respond::error(&output::usage(message)).into();
             }
         },
         BooksCommand::Read(ReadCommand::Get {
@@ -321,8 +325,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                 }),
                 Err(message) => {
                     eprintln!("error: {message}");
-                    respond::error(&output::usage(message));
-                    return ExitCode::from(Exit::Request as u8);
+                    return respond::error(&output::usage(message)).into();
                 }
             }
         }
@@ -365,8 +368,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
             }),
             Err(message) => {
                 eprintln!("error: {message}");
-                respond::error(&output::usage(message));
-                return ExitCode::from(Exit::Request as u8);
+                return respond::error(&output::usage(message)).into();
             }
         },
         BooksCommand::AfterChange(AfterChangeCommand::Stale { exit_code }) => {
@@ -451,8 +453,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                 Ok(ask) => ask,
                 Err(message) => {
                     eprintln!("error: {message}");
-                    respond::error(&output::usage(message));
-                    return ExitCode::from(Exit::Request as u8);
+                    return respond::error(&output::usage(message)).into();
                 }
             };
             let mut app = ShelfApp::new(project);
@@ -495,8 +496,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                 Ok(requests) if requests.is_empty() => {
                     let message = format!("--from {path}: no line to write");
                     eprintln!("error: {message}");
-                    respond::error(&output::usage(message));
-                    return ExitCode::from(Exit::Request as u8);
+                    return respond::error(&output::usage(message)).into();
                 }
                 Ok(requests) => ShelfApp::new(project)
                     .new_docs(requests)
@@ -508,8 +508,11 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                     for problem in &refused.problems {
                         eprintln!("  {problem}");
                     }
-                    respond::error(&output::lines_refused(refused.messages, refused.problems));
-                    return ExitCode::from(Exit::Request as u8);
+                    return respond::error(&output::lines_refused(
+                        refused.messages,
+                        refused.problems,
+                    ))
+                    .into();
                 }
             }
         }
@@ -561,8 +564,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                 .map(|r| respond::own::<verb::Reinterpret>(&output::reinterpreted(&r))),
             Err(message) => {
                 eprintln!("error: {message}");
-                respond::error(&output::usage(message));
-                return ExitCode::from(Exit::Request as u8);
+                return respond::error(&output::usage(message)).into();
             }
         },
     };
@@ -941,8 +943,7 @@ fn cover_exit(report: &CoverReport) -> Exit {
 fn failed_run(error: &dyn std::error::Error) -> ExitCode {
     let chain = output::messages_of(error);
     eprintln!("error: {}", chain.join(": "));
-    respond::error(&output::failure(chain));
-    ExitCode::from(Exit::Failed as u8)
+    respond::error(&output::failure(chain)).into()
 }
 
 /// `gate` on `project`: with a base, its two ends opened as they ask ([`open_change`])
@@ -1010,8 +1011,7 @@ async fn open_change(root: &RootAsk, ask: ChangeAsk) -> Result<Project, ExitCode
         Err(error) => {
             let message = error.to_string();
             eprintln!("error: {message}");
-            respond::error(&output::usage(message));
-            Err(ExitCode::from(Exit::Request as u8))
+            Err(respond::error(&output::usage(message)).into())
         }
     }
 }
@@ -1081,8 +1081,7 @@ async fn impact(
 fn report(error: &ShelfError) -> Exit {
     let chain = output::messages_of(error);
     eprintln!("error: {}", chain.join(": "));
-    respond::error(&output::error(error, chain));
-    exit_of(error.class())
+    respond::error(&output::error(error, chain))
 }
 
 /// The exit status of each class of error: the one place it is given.

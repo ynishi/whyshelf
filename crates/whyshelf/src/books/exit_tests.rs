@@ -62,8 +62,8 @@ fn json_of(error: &ShelfError, messages: &[&str]) -> Value {
     .expect("an error is JSON")
 }
 
-// The mapping of a class to an exit is `exit_of`, which `report` uses after printing
-// the error; the test asks it directly, so nothing is printed with the test run.
+// The mapping of a class to an exit is `exit_of`, which `respond::error` uses after
+// printing the error; the test asks it directly, so nothing is printed with the test run.
 #[test]
 fn each_class_of_error_has_its_exit_status() {
     for (error, class, exit) in [
