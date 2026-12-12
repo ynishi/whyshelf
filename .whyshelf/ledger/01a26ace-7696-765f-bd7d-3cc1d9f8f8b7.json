@@ -1,0 +1,79 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:78a30ffde6ecdf4549ace4d709501abf9dbf6094c50bbdcccc92ea78530a87ef",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/rust_items.rs::a_crate_whose_docs_are_not_built_is_unknown_and_no_approval_stands_on_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:21a26b3b1695c43dea22b756635bf6cb789341d47b220af572bcdcb50ce54cd4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/rust_items.rs::a_link_of_the_preset_rustdoc_stands_on_the_items_being_there",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:921585df4a1213eeb316ddabda60f06faa92b23ec0b6771b4fc3ce14fe78b054",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/rust_items.rs::a_text_that_is_no_rust_path_makes_the_document_invalid",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:787796b7e9e7809136b098456ab9351f32f97c3fcb87cff9c805e693fcc7019b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/rust_items.rs::the_gate_fails_while_an_approval_stands_on_a_name_that_cannot_be_told",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797088180999,
+  "expires": null,
+  "frame": [
+    {
+      "address": "0358c83d5a83862ee5a3733773d0fed41cd9e993",
+      "hash": "sha256:69278d29a5987a30f40cae857b5532499e18ed470f26d878a1b2b53084da6da5",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "54"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c811-cfe5-739d-9535-559effdfed85"
+    }
+  ],
+  "id": "01a26ace-7696-765f-bd7d-3cc1d9f8f8b7",
+  "kind": "decision",
+  "reason": "Blind review of #338 (an agent other than the author, from the books and the branch, not given the design, twice): each command declares its answers where it is defined, schema lists what is declared with the same keys and types as before, the dispatch prints only through the marker of a command, and the end-to-end tests read the commands from the help and keep one row for each command not run bare; DEC-164 states what the code does sentence by sentence after the findings of the review were fixed (rekey is run with --dry-run, no run is refused its arguments, the form of schema takes no type, and what no type or test holds is said), REQ-5 and DEC-29 name the five commands that write as the manual does, the edits of the tests the other verifications name keep what those tests show (the helpers the end-to-end tests share read the commands from the help, and the answers of schema are unwrapped), and the tests pass in just rust-check",
+  "revision": "e8162b783548c47c5d55fee87c9cc0ec62903fad",
+  "seen": "sha256:539e1fdd15fa96db2070406f94d826b8df4363ef7fb2dc6bfb6d4efebc99b227",
+  "seen_address": "a7a602f39e1d596d167324155985ef422f829fac",
+  "subject": "01a1c811-de0a-70c2-aff0-e988ee3e70e0",
+  "v": 1,
+  "verb": "approve"
+}

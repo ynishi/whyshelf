@@ -38,7 +38,8 @@ pub(crate) enum Own {
         /// The answers of its verbs, in the order the function adds them.
         verbs: &'static [VerbAnswers],
     },
-    /// `schema`: its answer is the schemas themselves, with no key of its own.
+    /// `schema`: its answer is the schemas themselves, with no key of its own (the one
+    /// command the declarations say so of).
     Schemas,
 }
 

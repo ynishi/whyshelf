@@ -623,8 +623,9 @@ fn flag_key(path: &[String], id: &'static str) -> Result<String, FlagWithoutLong
 ///   enum declared `, parent T`, whose verbs answer `T` so);
 /// - `verbs(V)`: it has the verbs of the enum `V`, and answers as `V`'s `parent` (only
 ///   in an enum declared with no `parent`, and `V` one declared with one);
-/// - `schemas(T)`: it answers `T`, the schemas, under no key (`schema` alone; only in an
-///   enum declared with no `parent`);
+/// - `schemas`: it answers the schemas (`SchemasOut`, the type its marker declares),
+///   under no key; only in an enum declared with no `parent`, and on one command alone
+///   (`one_command_answers_the_schemas_and_gives_no_keyed_answer`), `schema`;
 ///
 /// and, after `own(T)` or `parent`, `flag(a | b => U)`, the answer `U` the flags of
 /// those ids ask for instead, each under its own key, with `, input I` when the command
@@ -702,7 +703,7 @@ macro_rules! commands {
     (@own_ty $parent:tt own ($T:ty)) => { $T };
     (@own_ty [$P:ty] parent) => { $P };
     (@own_ty $parent:tt verbs ($V:ty)) => { <$V as super::Parented>::Parent };
-    (@own_ty $parent:tt schemas ($T:ty)) => { $T };
+    (@own_ty [] schemas) => { super::SchemasOut };
 
     // The answer of the flags of a variant, as the type its marker declares.
     (@flag_ty) => { super::NoFlag };
@@ -726,7 +727,7 @@ macro_rules! commands {
             verbs: <$V>::ANSWERS,
         }
     };
-    (@own [] schemas ($T:ty)) => { Own::Schemas };
+    (@own [] schemas) => { Own::Schemas };
 
     // The answer of the flags of a variant, as its row holds it: none, or, after
     // `own` or `parent` only, the flags'.
@@ -882,7 +883,7 @@ pub enum StartCommand in start {
         /// from the declaration of this project.
         #[arg(long)]
         front_matter: bool,
-    } => schemas(SchemasOut),
+    } => schemas,
 }
 }
 

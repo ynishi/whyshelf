@@ -5,7 +5,7 @@
 
 mod common;
 
-use common::{Project, RUNS, help_groups, reads, runs_of};
+use common::{Project, RUNS, arguments_refused, help_groups, reads, runs_of, stderr_lines};
 
 #[test]
 fn reading_commands_create_and_change_no_file() {
@@ -15,7 +15,12 @@ fn reading_commands_create_and_change_no_file() {
     let before = project.files();
     for run in &runs {
         let args: Vec<&str> = run.iter().map(String::as_str).collect();
-        project.run(&args);
+        let output = project.run(&args);
+        assert!(
+            !arguments_refused(&output),
+            "{args:?}: {:?}",
+            stderr_lines(&output)
+        );
     }
     assert_eq!(project.files(), before, "before an approval");
     assert!(!project.0.join(".whyshelf/ledger").exists());
@@ -27,7 +32,12 @@ fn reading_commands_create_and_change_no_file() {
     let before = project.files();
     for run in &runs {
         let args: Vec<&str> = run.iter().map(String::as_str).collect();
-        project.run(&args);
+        let output = project.run(&args);
+        assert!(
+            !arguments_refused(&output),
+            "{args:?}: {:?}",
+            stderr_lines(&output)
+        );
     }
     assert_eq!(project.files(), before, "after an approval");
 }

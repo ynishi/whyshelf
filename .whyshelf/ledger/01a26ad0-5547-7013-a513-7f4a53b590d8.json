@@ -1,0 +1,46 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:7893052674c71cf78d44075203f5c560e45fd1c19083b39324f53ec5a7bd939a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/init_sample_cases.rs::init_sample_names_a_test_by_function_and_an_edit_of_another_test_leaves_it_fresh",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797088180999,
+  "expires": null,
+  "frame": [
+    {
+      "address": "f203c9821c8193e03deb0447ca3f30b447056cfe",
+      "hash": "sha256:ac39e20a9bf0c75d5db70e50ffca22ebd3a4840f4457bf530e5fcad866ced2ee",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "120"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24a10-2301-7230-9119-4b2e6f8a2302"
+    }
+  ],
+  "id": "01a26ad0-5547-7013-a513-7f4a53b590d8",
+  "kind": "decision",
+  "reason": "Blind review of #338 (an agent other than the author, from the books and the branch, not given the design, twice): each command declares its answers where it is defined, schema lists what is declared with the same keys and types as before, the dispatch prints only through the marker of a command, and the end-to-end tests read the commands from the help and keep one row for each command not run bare; DEC-164 states what the code does sentence by sentence after the findings of the review were fixed (rekey is run with --dry-run, no run is refused its arguments, the form of schema takes no type, and what no type or test holds is said), REQ-5 and DEC-29 name the five commands that write as the manual does, the edits of the tests the other verifications name keep what those tests show (the helpers the end-to-end tests share read the commands from the help, and the answers of schema are unwrapped), and the tests pass in just rust-check",
+  "revision": "e8162b783548c47c5d55fee87c9cc0ec62903fad",
+  "seen": "sha256:cd2d5e83d6e7b9d3a6733aa6a5cdf3af789ddbbdebd83cd9dc182ce3a91759f4",
+  "seen_address": "7293f7cba430045d53c0b2781df7147b23ff1df7",
+  "subject": "01a24a10-2303-7230-b152-2f4d8a1c2304",
+  "v": 1,
+  "verb": "approve"
+}

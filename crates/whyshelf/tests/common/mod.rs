@@ -217,6 +217,19 @@ pub(crate) fn stderr_lines(output: &Output) -> Vec<String> {
         .collect()
 }
 
+/// Whether the command line refused the arguments of the run, as its parser or the
+/// reading of what it matched refuses them: exit 2, the error JSON of a request, and on
+/// stderr what clap writes with such a refusal, the usage or, for a value it refuses,
+/// which has no usage, the hint to the help. A command that refuses what it was asked
+/// writes its error with neither, so its refusal is not this.
+pub(crate) fn arguments_refused(output: &Output) -> bool {
+    output.status.code() == Some(2)
+        && json(output)["error"] == "request"
+        && stderr_lines(output)
+            .iter()
+            .any(|line| line.starts_with("Usage: ") || line.contains("try '--help'"))
+}
+
 pub(crate) fn origins_of(project: &Project) -> serde_json::Value {
     json(&project.run(&["stale"]))["origins"].clone()
 }
@@ -256,7 +269,8 @@ pub(crate) fn help_groups(project: &Project, args: &[&str]) -> Vec<HelpGroup> {
 /// How a command of the help is run on the small project, where it is not run bare.
 #[derive(Debug)]
 pub(crate) enum Run {
-    /// It writes the project's files, whatever it is asked: never run as a read.
+    /// It writes the project's files whenever it does what it is asked, and no argument
+    /// makes it only read: never run as a read.
     Writes { why: &'static str },
     /// It writes the project's files, but not in these runs, which it is run with.
     WritesUnless {
@@ -297,9 +311,10 @@ pub(crate) const RUNS: &[Row] = &[
     },
     Row {
         command: "rekey",
-        run: Run::Writes {
+        run: Run::WritesUnless {
+            runs: &[&["N-1", "--dry-run"]],
             why: "writes the file of the document it gives a new key, and the files that link \
-                  to it",
+                  to it, unless --dry-run, which plans and checks the same and writes nothing",
         },
     },
     Row {

@@ -166,3 +166,27 @@ fn the_keys_of_the_answers_are_one_each_and_each_names_a_command() {
         assert!(keys.contains(key.as_str()), "{key} is read, but no answer");
     }
 }
+
+// The command declared `schemas` answers what its marker declares, `SchemasOut`, which
+// only the schemas are; the dispatch of `schema` prints a `SchemasOut` through its
+// marker, so it builds only while that command is the one declared so.
+#[test]
+fn one_command_answers_the_schemas_and_gives_no_keyed_answer() {
+    let mut schemas = Vec::new();
+    for row in GROUPS {
+        for (name, answer) in names(row.add).into_iter().zip(row.answers) {
+            if matches!(answer.own, Own::Schemas) {
+                schemas.push(name);
+            }
+        }
+    }
+    assert_eq!(schemas.len(), 1, "commands declared `schemas`: {schemas:?}");
+    let declared = declared().unwrap_or_else(|error| panic!("{error}"));
+    for answer in &declared.outputs {
+        assert!(
+            !answer.given_by.contains(&schemas),
+            "{} is an answer of {schemas:?}, which answers the schemas",
+            answer.key
+        );
+    }
+}
