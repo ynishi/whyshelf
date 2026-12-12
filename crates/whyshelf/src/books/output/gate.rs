@@ -156,7 +156,7 @@ impl AfterOut {
 /// The name of a directory of a change as UTF-8 text, when it is: the one place whether
 /// it is is asked, for the answer ([`dir_end`]) and for the command that runs `gate`
 /// again ([`gate_command`]).
-pub(super) fn dir_text(dir: &Path) -> Option<&str> {
+fn dir_text(dir: &Path) -> Option<&str> {
     dir.to_str()
 }
 

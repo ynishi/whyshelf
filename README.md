@@ -37,7 +37,7 @@ Edit `books/requirement/REQ-1.md` and run `whyshelf stale`. REQ-1 no longer hold
 
 How a verification names its tests, and how a shelf that names test files whole moves to test functions: `whyshelf guide tests | jq -r .text`.
 
-`init --template <name>` chooses one of four templates, listed by `init --help`:
+`init --template <name>` chooses one of the templates, listed by `init --help`:
 
 <!-- whyshelf:templates -->
 | template | what it writes |

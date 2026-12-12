@@ -60,17 +60,16 @@
 //!
 //! `init --template <name>` chooses the template (`--sample` is `--template
 //! sample`), and `init --help` lists them, each with a line on what it is. In
-//! short:
+//! short (the table is generated from the templates, and a test holds it to them):
 //!
-//! ```text
-//!   minimal     the default: one book of notes, with comments that show how to add
-//!               a field, a link and a link to files; no document
-//!   sample      the four books above, and one pending document of each
-//!   qa-first    the four books, with two rules loosened for checks written before
-//!               decisions; a finding, a requirement and a verification
-//!   experiment  the four books, for measurements planned before they are run, and
-//!               one chain ending in a plan, with the table it expects
-//! ```
+//! <!-- whyshelf:templates -->
+//! | template | what it writes |
+//! |---|---|
+//! | `minimal` | the default: one book of notes, with comments on how to add a field, a link and a link to files; no document |
+//! | `sample` | four books, finding -> requirement -> decision -> verification, and one pending document of each, in one chain |
+//! | `qa-first` | the four books of sample, with two rules loosened so checks can be written before the decisions they check; a finding, a requirement and a verification, no decision yet |
+//! | `experiment` | the four books of sample, for checks that are measurements planned before they are run: a decision names its code, and a plan and its result are two verifications; one chain ending in a plan, with its table of what is expected |
+//! <!-- /whyshelf:templates -->
 //!
 //! Each is a template of `whyshelf_infra::shelf::init`, a whole set of files;
 //! whyshelf itself knows no kind of document.
@@ -357,21 +356,24 @@
 //! A file that another tool reads (a spec, say) is not made a book: a link to
 //! artifacts names it where it is, and `guide adopt` says how.
 //!
-//! By default every `.md` file under a book's `dir` is a document of it, and a file
-//! with no front matter is an invalid one. A project that brings a book into a
-//! directory that already holds other files says which are the book's:
+//! By default every file of the extension
+//! [`DOC_EXTENSION`](domain::shelf::schema::DOC_EXTENSION) under a book's `dir` is a
+//! document of it, and a file with no front matter is an invalid one. A project that
+//! brings a book into a directory that already holds other files says which are the
+//! book's:
 //!
 //! ```text
 //!   [[book]]
 //!   name = "spec"
 //!   dir = "docs"
 //!   key = { prefix = "S" }
-//!   include = ["**/*.md"]                    # globs relative to dir; default: every .md below it
+//!   include = ["**/*.md"]                    # globs relative to dir; default: every document below it
 //!   exclude = ["archive/**", "**/README.md"] # default: none
 //!   without_front_matter = "skip"            # "invalid" (the default) or "skip"
 //! ```
 //!
-//! A file is a document of the book when it is a `.md` file under `dir` whose path
+//! A file is a document of the book when its extension is the one above and it is
+//! under `dir`, and its path
 //! below `dir` (with `/` between its segments) matches some `include` and no
 //! `exclude`. A pattern is matched against that path segment by segment, and has
 //! three wildcards and nothing else:
@@ -393,8 +395,8 @@
 //! has an empty or `.` segment; that begins with `!` (write what to leave out in
 //! `exclude`); that holds a `\` (`/` is the one separator), or a `[`, `]`, `{` or
 //! `}` (there is no class and no alternative); that writes `**` inside a segment
-//! (`sub**`); or whose last segment has no `*` or `?` and does not end in `.md`, so
-//! that it takes no file (an `exclude = ["archive"]` is told to write
+//! (`sub**`); or whose last segment has no `*` or `?` and does not end in the extension
+//! above, so that it takes no file (an `exclude = ["archive"]` is told to write
 //! `archive/**`). So are an `include = []`, which would take no file, and a
 //! `without_front_matter` that is neither word. Two books whose directories are the
 //! same or nest are refused as before, whatever their ranges.
@@ -1467,9 +1469,8 @@
 //!   from the answer alone and decides nothing: the answer and the exit are what a
 //!   program reads.
 //! - `again` is that command, with the `--root` the run had, `--until` only when it was
-//!   given, `--after` only when it is not the project root, and `--within` only
-//!   when it was given. It cannot be written when the root is no UTF-8 text (`why`
-//!   `root`), or a directory of the change is none (`why` `directory`, with `end`
+//!   given, `--after` only when it was given, and `--within` only when it was given.
+//!   It cannot be written when the root is no UTF-8 text (`why` `root`), or a directory of the change is none (`why` `directory`, with `end`
 //!   `before` or `after`); a line on stderr says so.
 //!
 //! ## Commands
@@ -1582,9 +1583,9 @@
 //!       The documents, what was decided about each and whether it holds.
 //!
 //!       The documents, what was decided about each and whether it still holds; every
-//!       document unless filtered. A document must pass every kind of filter given, and any
-//!       one of the values of a kind repeated. The health is of the whole project, not of
-//!       the documents listed.
+//!       document unless filtered. A document must pass every kind of filter given; what
+//!       repeating a filter means is said by the help of each. The health is of the whole
+//!       project, not of the documents listed.
 //!
 //!       --book <NAME>
 //!           Only the documents of this book; repeat it for any of several books. A book
@@ -1937,21 +1938,19 @@
 //!           short identifier. Without --stale and --pending, they are judged in the order
 //!           written, each decided on the ledger as the ones before it left it, on one
 //!           reading of the project, and all written together or none when one is refused;
-//!           write an upstream before what stands on it. With --pending (alone or with
-//!           --stale), the run takes them upstream first by the links. Not needed with
-//!           --stale or --pending.
+//!           write an upstream before what stands on it. A run of --stale or --pending
+//!           takes its documents upstream first by the links. Not needed with --stale or
+//!           --pending.
 //!       --stale
-//!           Approve again, in one run and upstream first by the links, every approval that
-//!           is expired or stale and would hold once approved; the rest are left out, each
-//!           with a warning on stderr. It takes no document without --pending. Needs
-//!           --reason. Not with --again.
+//!           Approve again, in one run, every approval that is expired or stale and would
+//!           hold once approved; the rest are left out, each with a warning on stderr. It
+//!           takes no document without --pending. Needs --reason. Not with --again.
 //!       --pending
-//!           Approve, in one run and upstream first by the links, every pending document
-//!           (never approved, or every approval withdrawn) that would hold once approved,
-//!           or only the documents named, each pending, and the pending documents they
-//!           stand on through `depends` links; the rest are left out, each with a warning
-//!           on stderr (may be given with --stale, as one run). Needs --reason. Not with
-//!           --again.
+//!           Approve, in one run, every pending document (never approved, or every approval
+//!           withdrawn) that would hold once approved, or only the documents named, each
+//!           pending, and the pending documents they stand on through `depends` links; the
+//!           rest are left out, each with a warning on stderr (may be given with --stale,
+//!           as one run). Needs --reason. Not with --again.
 //!       --again
 //!           Approve even a document whose approval would only repeat the actor's own (same
 //!           pins, same expiry, by one who approved that content), for a person who read it
@@ -2192,9 +2191,8 @@
 //!
 //!       Write every document's file in the one form `new` writes, when that changes no
 //!       reading of it; a file it cannot write so is left as it is, and listed with why.
-//!       With `--drop NAME` it also takes out of each file the entry of that name, when the
-//!       book of the file declares no field, link or link to artifacts of that name, and
-//!       says which names it took out of which file.
+//!       With `--drop` it also takes entries out of the files, and says which names it took
+//!       out of which file: the help of `--drop` says which entries.
 //!
 //!       --check
 //!           Write nothing: list the files not in the form, those it would write and those

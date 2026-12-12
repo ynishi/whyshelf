@@ -309,6 +309,10 @@ pub const WORD_MARK: char = ',';
 
 /// How a value that names documents is split into words, in the words of the domain:
 /// at white space (new lines too) and at [`WORD_MARK`], as [`reference_words`] does.
+///
+/// What holds it: a value is split at white space, new lines and the mark
+/// (`a_value_is_split_at_white_space_new_lines_and_commas`), and the said words name
+/// that mark (`the_words_of_a_value_are_said_by_the_mark_the_value_is_split_by`).
 pub fn reference_words_said() -> String {
     format!("split at white space (new lines too) and at `{WORD_MARK}`")
 }

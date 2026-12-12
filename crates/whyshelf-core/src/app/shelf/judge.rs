@@ -190,8 +190,10 @@ pub(super) enum Decided {
 /// is refused. The help of the verbs that take documents says it.
 ///
 /// What holds each phrase: a refusal later in the run writes nothing
-/// (`a_refusal_later_in_the_run_still_writes_nothing`), and an approval is decided on
-/// the ledger the ones before it left (`pending_and_stale_together_are_one_run_upstream_first`).
+/// (`a_refusal_later_in_the_run_still_writes_nothing`), and a judgement is decided on
+/// the ledger the ones before it left (`a_document_named_twice_in_a_run_is_approved_once`).
+/// That the project is read once for the run, and the documents taken in the order
+/// given, no test holds: it is read in [`judge_all`](ShelfApp::judge_all).
 pub const RUN_ORDER: &str = "each decided on the ledger as the ones before it left it, on one \
                              reading of the project, and all written together or none when one \
                              is refused";

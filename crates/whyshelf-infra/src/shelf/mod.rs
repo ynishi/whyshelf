@@ -209,6 +209,10 @@ const FILES_WAY: TextLiteral = TextLiteral::new(concat!("files: ", project_root_
 /// What is said of the directory after a change that was not named
 /// ([`FilesAfter::ProjectRoot`]): the root of the project, which
 /// [`Project::for_change`] reads in its place.
+///
+/// What holds it: a change with no directory after is read with the root as its side
+/// after, and its way names the root in these words
+/// (`a_project_for_a_change_is_assembled_as_one_of_the_root_and_reads_both_ends`).
 pub const PROJECT_ROOT_SAID: &str = project_root_said!();
 
 /// The way of a run that compares two ends, when what names it cannot be made (it

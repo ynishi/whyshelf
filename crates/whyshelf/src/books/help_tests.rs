@@ -78,9 +78,9 @@ fn each_value_a_help_says_is_the_wording_beside_its_decider() {
     for verb in ["approve", "deny", "deprecate", "retire", "revoke"] {
         says(&["judge", verb], "references", &[forms, RUN_ORDER]);
     }
-    // An approval may be a run of a rule, which takes its documents in its own order.
-    let run =
-        format!("With --pending (alone or with --stale), the run takes them {UPSTREAM_FIRST}");
+    // An approval may be a run of a rule, which takes its documents in its own order:
+    // said once, in the help of the documents, and in no help of the two rules.
+    let run = format!("A run of --stale or --pending takes its documents {UPSTREAM_FIRST}");
     says(&["judge", "approve"], "references", &[&run]);
     // The file of a key and the next key.
     let file = doc_file_said();
@@ -94,9 +94,19 @@ fn each_value_a_help_says_is_the_wording_beside_its_decider() {
     let times = time_forms();
     says(&["stats"], "since", &[&times, NO_OFFSET]);
     says(&["judge", "approve"], "until", &[&times, NO_OFFSET]);
-    // The order of a run that approves.
-    says(&["judge", "approve"], "stale", &[UPSTREAM_FIRST]);
-    says(&["judge", "approve"], "pending", &[UPSTREAM_FIRST]);
+    for rule in ["stale", "pending"] {
+        let root = command();
+        let help = find(&root, &["judge", "approve"])
+            .get_arguments()
+            .find(|argument| argument.get_id().as_str() == rule)
+            .and_then(|argument| argument.get_help())
+            .map(ToString::to_string)
+            .unwrap_or_else(|| panic!("no help of --{rule}"));
+        assert!(
+            !help.contains(UPSTREAM_FIRST),
+            "--{rule} says the order:\n{help}"
+        );
+    }
     // The marks of an entry, the truth values, the standard input.
     let entry = name_value_shape("entry", "value");
     let item = item_shape("entry", "item");
@@ -222,10 +232,11 @@ fn named_between_backticks(text: &str) -> BTreeSet<String> {
             continue;
         }
         named.insert(span.to_owned());
-        if let Some(word) = span.strip_prefix('.') {
-            if !word.is_empty() && word.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
-                named.insert(word.to_owned());
-            }
+        if let Some(word) = span.strip_prefix('.')
+            && !word.is_empty()
+            && word.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        {
+            named.insert(word.to_owned());
         }
     }
     named

@@ -50,6 +50,9 @@ pub struct Cli {
 const CURRENT_DIRECTORY: &str = ".";
 
 /// What is said of [`CURRENT_DIRECTORY`], in the help of `--root`.
+///
+/// What holds it: with no `--root`, the root asked is the current directory, whose
+/// path is [`CURRENT_DIRECTORY`] (`the_root_is_the_current_directory_unless_given`).
 const CURRENT_DIRECTORY_SAID: &str = "the current directory";
 
 /// The help of `--root`, as `--help` shows it: what the root is, and what a run opens

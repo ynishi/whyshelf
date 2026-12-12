@@ -1,6 +1,8 @@
-//! The lists of spaces and presets the docs show, held to the one list of the adapters
-//! ([`Registry::of_tree`]): generated between markers, compared by a test, and
-//! rewritten only when the variable `whyshelf_test_support::bless::BLESS` names asks.
+//! The lists and the texts the docs show, held to the library: the spaces and presets to
+//! the one list of the adapters ([`Registry::of_tree`]), and the templates and the
+//! trailer to the constants of the library. They are generated between markers,
+//! compared by a test, and rewritten only when the variable
+//! `whyshelf_test_support::bless::BLESS` names asks.
 //!
 //! Four docs hold a list, each between a pair of markers:
 //!
@@ -16,12 +18,14 @@
 //!   read or kept, and an example name or what it is kept for, between
 //!   `//! <!-- whyshelf:parts -->` and `//! <!-- /whyshelf:parts -->`.
 //!
-//! Three texts that a person types or reads as they stand are generated in the same
+//! Four texts that a person types or reads as they stand are generated in the same
 //! call, from the constants of the library, each between its markers:
 //!
 //! - `README.md`: the table of the templates of `init`, each with what it writes and
 //!   the default marked (`Template::ALL`), between `<!-- whyshelf:templates -->` and
 //!   `<!-- /whyshelf:templates -->`;
+//! - `crates/whyshelf/src/lib.rs`, the manual: the same table, between
+//!   `//! <!-- whyshelf:templates -->` and `//! <!-- /whyshelf:templates -->`;
 //! - `README.md`: the sentence that names the trailer of the documents a change is meant
 //!   for, with its key and how its references are split ([`WITHIN_KEY`],
 //!   [`reference_words_said`]), between `<!-- whyshelf:within -->` and
@@ -161,12 +165,12 @@ fn render(spaces: &ArtifactSpaces) -> Blocks {
     }
 }
 
-/// The table of the templates of `init` in the README: a row for each, with what it
-/// writes, and the default marked.
-fn templates_table() -> String {
+/// The table of the templates of `init`: a row for each, with what it writes, and the
+/// default marked. `prefix` begins each line: none in the README, `//! ` in the manual.
+fn templates_table(prefix: &str) -> String {
     let mut rows = vec![
-        "| template | what it writes |".to_owned(),
-        "|---|---|".to_owned(),
+        format!("{prefix}| template | what it writes |"),
+        format!("{prefix}|---|---|"),
     ];
     for template in Template::ALL {
         let default = if template == Template::default() {
@@ -175,7 +179,7 @@ fn templates_table() -> String {
             ""
         };
         rows.push(format!(
-            "| `{}` | {default}{} |",
+            "{prefix}| `{}` | {default}{} |",
             template.name(),
             template.about()
         ));
@@ -208,7 +212,15 @@ fn lists(blocks: Blocks) -> Vec<Target> {
                 open: "<!-- whyshelf:templates -->",
                 close: "<!-- /whyshelf:templates -->",
             },
-            rendered: templates_table(),
+            rendered: templates_table(""),
+        },
+        Target {
+            path: root.join("crates/whyshelf/src/lib.rs"),
+            place: Place::Between {
+                open: "//! <!-- whyshelf:templates -->",
+                close: "//! <!-- /whyshelf:templates -->",
+            },
+            rendered: templates_table("//! "),
         },
         Target {
             path: root.join("README.md"),
@@ -262,7 +274,7 @@ fn lists(blocks: Blocks) -> Vec<Target> {
 }
 
 #[test]
-fn the_lists_of_spaces_and_presets_in_the_docs_are_generated_from_the_registry() {
+fn the_lists_and_the_texts_in_the_docs_are_generated_from_the_library() {
     let spaces = registry();
     compare_or_bless(&lists(render(&spaces)));
 }
@@ -342,7 +354,7 @@ fn the_spaces_the_prose_names_are_the_registered_ones() {
 #[test]
 fn the_table_of_templates_and_the_trailer_are_made_from_the_library() {
     // A row for each template, with what it writes, and the default marked once.
-    let table = templates_table();
+    let table = templates_table("");
     for template in Template::ALL {
         assert!(
             table.contains(&format!("| `{}` | ", template.name())),

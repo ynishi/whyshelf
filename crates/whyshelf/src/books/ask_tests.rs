@@ -449,6 +449,9 @@ fn a_time_argument_is_read_when_the_arguments_are_read_and_keeps_its_text() {
     let error = read(&["stats", "--since", "never"]).unwrap_err();
     assert_eq!(error.kind(), ErrorKind::ValueValidation);
     assert!(error.to_string().contains("never"), "{error}");
+    let error = approve(&["N-1", "--until", "never"]).unwrap_err();
+    assert_eq!(error.kind(), ErrorKind::ValueValidation);
+    assert!(error.to_string().contains("never"), "{error}");
 }
 
 #[test]

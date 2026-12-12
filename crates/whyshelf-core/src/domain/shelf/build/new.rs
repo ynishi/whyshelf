@@ -155,6 +155,10 @@ pub const NEXT_KEY_SAID: &str = "the book's next number";
 
 /// Where the file of a key is, in the words of a person: `<book dir>/<key>.md`, with
 /// the extension [`DOC_EXTENSION`] the book reads. `file_of` makes the path.
+///
+/// What holds it: the path said, with the directory of a book and a key written in it,
+/// is the path the file of that key is made as
+/// (`the_file_of_a_key_is_where_the_help_says_and_ends_in_the_extension_of_a_document`).
 pub fn doc_file_said() -> String {
     format!("<book dir>/<key>.{DOC_EXTENSION}")
 }

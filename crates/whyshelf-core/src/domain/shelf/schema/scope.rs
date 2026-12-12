@@ -326,7 +326,7 @@ impl fmt::Display for BookScope {
         let quoted = |patterns: &[Pattern]| listed(patterns, Mark::Backtick, Join::Comma);
         match &self.include {
             Some(patterns) => write!(f, "include {}", quoted(patterns))?,
-            None => f.write_str("include every `.md` file (not written)")?,
+            None => write!(f, "include every `.{DOC_EXTENSION}` file (not written)")?,
         }
         if !self.excluded().is_empty() {
             write!(f, "; exclude {}", quoted(self.excluded()))?;

@@ -207,14 +207,13 @@ fn documents_help() -> String {
 }
 
 /// The help of the documents `judge approve` takes, as `--help` shows it: named alone,
-/// they are judged as for the other verbs; `--stale` alone takes none, and in a run
-/// `--pending` makes (alone or with `--stale`) they are taken in the order of that run
-/// ([`UPSTREAM_FIRST`]).
+/// they are judged as for the other verbs, and a run of `--stale` or `--pending` takes
+/// its documents in one order ([`UPSTREAM_FIRST`]): the one place that order is said.
 fn approve_documents_help() -> String {
     format!(
         "{} Without --stale and --pending, they are judged in the order written, \
-         {RUN_ORDER}; write an upstream before what stands on it. With --pending (alone \
-         or with --stale), the run takes them {UPSTREAM_FIRST}.",
+         {RUN_ORDER}; write an upstream before what stands on it. A run of --stale or \
+         --pending takes its documents {UPSTREAM_FIRST}.",
         documents_each()
     )
 }
@@ -539,9 +538,9 @@ pub enum ReadCommand {
     /// The documents, what was decided about each and whether it holds.
     ///
     /// The documents, what was decided about each and whether it still holds; every
-    /// document unless filtered. A document must pass every kind of filter given, and
-    /// any one of the values of a kind repeated. The health is of the whole project,
-    /// not of the documents listed.
+    /// document unless filtered. A document must pass every kind of filter given; what
+    /// repeating a filter means is said by the help of each. The health is of the
+    /// whole project, not of the documents listed.
     Status {
         /// Only the documents of this book; repeat it for any of several books. A book
         /// that is not declared is a request error.
@@ -812,9 +811,8 @@ pub enum RepairCommand {
     ///
     /// Write every document's file in the one form `new` writes, when that changes no
     /// reading of it; a file it cannot write so is left as it is, and listed with why.
-    /// With `--drop NAME` it also takes out of each file the entry of that name, when
-    /// the book of the file declares no field, link or link to artifacts of that name,
-    /// and says which names it took out of which file.
+    /// With `--drop` it also takes entries out of the files, and says which names it
+    /// took out of which file: the help of `--drop` says which entries.
     Fmt {
         /// Write nothing: list the files not in the form, those it would write and
         /// those it would leave alone apart, and exit 1 when there is any of either;
@@ -1096,26 +1094,24 @@ pub struct ApproveArgs {
 /// and its refusal read it.
 const STALE_ALONE: &str = "takes no document without --pending";
 
-/// The help of `--stale`, as `--help` shows it: the order is the domain's
-/// ([`UPSTREAM_FIRST`]).
+/// The help of `--stale`, as `--help` shows it: the order of the run is said once, in
+/// the help of the documents ([`approve_documents_help`]).
 fn stale_help() -> String {
     format!(
-        "Approve again, in one run and {UPSTREAM_FIRST}, every approval that is expired or \
-         stale and would hold once approved; the rest are left out, each with a warning on \
-         stderr. It {STALE_ALONE}."
+        "Approve again, in one run, every approval that is expired or stale and would hold \
+         once approved; the rest are left out, each with a warning on stderr. It \
+         {STALE_ALONE}."
     )
 }
 
-/// The help of `--pending`, as `--help` shows it: the order is the domain's
-/// ([`UPSTREAM_FIRST`]).
+/// The help of `--pending`, as `--help` shows it: the order of the run is said once, in
+/// the help of the documents ([`approve_documents_help`]).
 fn pending_help() -> String {
-    format!(
-        "Approve, in one run and {UPSTREAM_FIRST}, every pending document (never approved, \
-         or every approval withdrawn) that would hold once approved, or only the documents \
-         named, each pending, and the pending documents they stand on through `depends` \
-         links; the rest are left out, each with a warning on stderr (may be given with \
-         --stale, as one run)."
-    )
+    "Approve, in one run, every pending document (never approved, or every approval \
+     withdrawn) that would hold once approved, or only the documents named, each pending, \
+     and the pending documents they stand on through `depends` links; the rest are left \
+     out, each with a warning on stderr (may be given with --stale, as one run)."
+        .to_owned()
 }
 
 /// The arguments of `judge withdraw`.

@@ -67,6 +67,10 @@ pub fn parse_time(text: &str) -> Result<JudgedAt, TimeError> {
 /// What a time may be typed as, in words: each form with its examples, in the order
 /// [`parse_time`] tries them, the way a person is told when a time is refused and when
 /// a command asks for one.
+///
+/// What holds it: each form is said with examples the reader of a time reads, and a
+/// time that is neither is refused as neither form
+/// (`the_examples_of_a_form_are_read_by_the_reader_of_a_time`).
 pub fn time_forms() -> String {
     TimeForm::ALL
         .iter()
