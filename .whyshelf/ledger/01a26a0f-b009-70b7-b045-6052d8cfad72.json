@@ -1,0 +1,66 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "9fba5d7a31dde07ebff8da73669c8d9878ee25d4",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:37db68bb566623a8baa8f35458494db88d547ea7a27014a9da49bc35001ba8f2",
+      "link": "tests",
+      "name": "crates/whyshelf/tests/verification_spread.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797075717438,
+  "expires": null,
+  "frame": [
+    {
+      "address": "89aaf63bce85216f18e1868e59ec20644e4ba3dd",
+      "hash": "sha256:7fe9ae4de291774bb097ab086c802265e78045754ab69c9f87ff1d7473854553",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "56"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c877-8fbd-7353-9e60-cfe043fb39a9"
+    },
+    {
+      "address": "6f213faffbe67deb19d99524e4cbe11f55673822",
+      "hash": "sha256:b8b310885b0d9f8130bc068855ba764ecc098edb6275dcc7acd23039d4e70e6c",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "112"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2102b-3567-73b5-a69f-5a6bc7544b7c"
+    }
+  ],
+  "id": "01a26a0f-b009-70b7-b045-6052d8cfad72",
+  "kind": "decision",
+  "reason": "After the approvals of #379 two things changed, neither what a document says: the books this branch added took new keys, since main had taken F-127, DEC-162, V-220 and V-221 for documents of its own (F-128, DEC-163, V-222, V-223 and V-224 now, with every link and mention), and main was merged in, which changed files some verifications name whole; just rust-check passes on the merged tree",
+  "revision": "da27205df52e517c1c7d4396523882078ee008d9",
+  "seen": "sha256:56106e1f816e7b545b6998c633b40b68d34076ff1e47722d47fc0f047a6148b7",
+  "seen_address": "7530cf963fb5f753c328da90d4523a7f22003685",
+  "subject": "01a1c877-9138-726f-9e0d-817c5f8f866f",
+  "v": 1,
+  "verb": "approve"
+}
