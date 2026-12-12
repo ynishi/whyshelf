@@ -14,7 +14,8 @@ own setup goes where the tree does not track it — for Claude Code, a
 ## The loop
 
 ```text
-issue -> just worktree-new -> books (pending) -> implement -> just rust-check
+issue -> just worktree-new -> read the books the change touches -> design
+      -> implement -> just rust-check -> write the books
       -> review locally (blind) -> judge approve -> just check -> commit
       -> git fetch origin -> just pre-push
       -> write the PR body to a file -> hand over push / PR
@@ -399,14 +400,26 @@ PUBLIC_DEVELOPMENT.md) and check them with `whyshelf check`.
 `.whyshelf/books.toml` declares them; its `diagram` draws the books and the
 links.
 
-A change goes through the books before the code:
+A change starts from the books and ends in them. Before the design, read the
+documents the change touches: the requirements, and the decisions with their
+rejected forms and their revisit. The design says which documents change or are
+added, and how. The text of each is written once the code is settled, so that it
+is read against the code that is there, as the review reads it (DEC-25).
 
 ```text
-issue -> finding -> requirement / decision / verification (pending)
-      -> code and tests -> just rust-check -> blind review -> judge approve
+issue -> read the books it touches -> design (which documents change, and how)
+      -> code and tests -> just rust-check
+      -> finding -> requirement / decision / verification (pending),
+         and the edits of the documents it touches
+      -> blind review -> judge approve
       -> just check -> commit (the ledger records too) -> just pre-push
       -> PR (Closes #<issue>)
 ```
+
+The design does not hold the final text of a document: that text is written
+against the code. One text comes before the design: where a new kind of fact
+contradicts a requirement or a decision of its place, that document is changed
+first (DEC-87).
 
 - Conventions of these books that the declaration does not state: a finding
   gives the issue it came from in `source`; a requirement and a decision name
