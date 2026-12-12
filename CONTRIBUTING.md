@@ -60,7 +60,10 @@ decision that says why. Rewrite the site's files by running
 ## Branches
 
 Never work on `main`. One branch per issue, cut from `origin/main` after a fetch
-and named `<type>/<slug>`, where `<type>` is `ci`, `fix`, `feat` or `docs`.
+and named `<type>/<slug>`. The type follows the label of the issue: `fix` for
+`bug`, `feat` for `enhancement`, `refactor` for `refactor`, and for `chore`
+either `chore` or, when the change is of the CI alone or of the documents
+alone, the narrower `ci` or `docs`. No check refuses another type.
 
 ```bash
 just worktree-new <type> <slug>
