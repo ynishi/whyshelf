@@ -22,7 +22,7 @@ use whyshelf_infra::shelf::system::{NO_OFFSET, time_forms};
 
 use super::args::{
     BOOK_LINK_MARK, BookLink, ITEM_MARK, NAME_VALUE_MARK, TITLE_ENTRY, TimeArg,
-    book_link_placeholder, book_link_shape, item_shape, name_value_shape, new_request,
+    book_link_placeholder, book_link_shape, declared, item_shape, name_value_shape, new_request,
     split_name_value,
 };
 use super::new_lines::STDIN_PATH;
@@ -191,26 +191,22 @@ fn keys_of(schema: &Value, found: &mut BTreeSet<String>) {
     }
 }
 
-/// The keys and the words of the answers of the command at `path`: of every answer
-/// the schemas name for it (`impact`, or `judge approve --stale` for `judge approve`),
-/// and, for a verb of `judge`, the answer of `judge` as well (the one a named approval,
-/// a denial and the like answer).
+/// The keys and the words of the answers of the command at `path`: of every answer its
+/// declaration says a command at or under it gives (its own and those its flags ask
+/// for, the answers of its verbs, and, for a verb that answers as its command does,
+/// the answer of its command), as the schemas show them.
 ///
 /// A word that is the name of a command of the definition is no key told apart from
 /// the command (a text names `check` as the command it is), and the two entries `id`
 /// and `key`, which `fmt --drop` refuses, are named by the help of `--drop` as the
 /// entries they are: neither is looked for.
 fn keys_of_answers(path: &[String], commands: &BTreeSet<String>) -> BTreeSet<String> {
-    let answers = schemas().outputs;
-    let named = path.join(" ");
+    let schemas = schemas().unwrap().outputs;
     let mut found = BTreeSet::new();
-    for (name, schema) in &answers {
-        if *name == named || name.starts_with(&format!("{named} ")) {
-            keys_of(schema, &mut found);
+    for answer in declared().unwrap().outputs {
+        if answer.given_by.iter().any(|by| by.starts_with(path)) {
+            keys_of(&schemas[answer.key.as_str()], &mut found);
         }
-    }
-    if path.first().is_some_and(|first| first == "judge") {
-        keys_of(&answers["judge"], &mut found);
     }
     found.retain(|key| !commands.contains(key));
     if path == ["fmt"] {

@@ -13,7 +13,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
-use common::{Project, json};
+use common::{Project, help_groups, json};
 
 /// The binary run on the project as `actor` (`WHYSHELF_ACTOR`) and with `ran_by`
 /// (`WHYSHELF_RAN_BY`), each only when given.
@@ -193,18 +193,13 @@ fn a_blank_variable_names_no_one_and_a_blank_flag_is_a_wrong_request() {
 #[test]
 fn every_judge_verb_takes_a_ran_by() {
     let project = Project::new("ran-by-help");
-    for verb in [
-        "approve",
-        "deny",
-        "deprecate",
-        "retire",
-        "revoke",
-        "same",
-        "moved",
-        "exempt",
-        "withdraw",
-    ] {
-        let output = as_tester(&project, &["judge", verb, "--help"]);
+    let verbs: Vec<String> = help_groups(&project, &["judge", "--help"])
+        .into_iter()
+        .flat_map(|group| group.commands)
+        .collect();
+    assert!(!verbs.is_empty(), "the help of judge lists no verb");
+    for verb in &verbs {
+        let output = as_tester(&project, &["judge", verb.as_str(), "--help"]);
         let help = String::from_utf8_lossy(&output.stdout);
         assert!(help.contains("--ran-by <NAME>"), "judge {verb}: {help}");
     }

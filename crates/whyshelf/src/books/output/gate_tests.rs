@@ -93,7 +93,7 @@ fn the_words_of_where_a_row_says_a_fault_and_why_it_cannot_be_followed() {
 
 #[test]
 fn the_schema_of_check_has_the_new_fields_and_the_two_variants_of_counts() {
-    let schemas = super::schemas();
+    let schemas = super::schemas().unwrap();
     let check = serde_json::to_string(&schemas.outputs["check"]).unwrap();
     for field in [
         "unresolved",
@@ -112,7 +112,7 @@ fn the_schema_of_check_has_the_new_fields_and_the_two_variants_of_counts() {
 
 #[test]
 fn the_schema_of_check_and_init_has_ignored() {
-    let schemas = super::schemas();
+    let schemas = super::schemas().unwrap();
     for command in ["check", "init"] {
         let schema = &schemas.outputs[command];
         assert!(
@@ -143,7 +143,7 @@ fn the_schema_of_check_and_init_has_ignored() {
 
 #[test]
 fn a_fault_entry_is_one_of_two_shapes_by_why() {
-    let schemas = super::schemas();
+    let schemas = super::schemas().unwrap();
     let fault = &schemas.outputs["check"]["$defs"]["IgnoredFaultOut"];
     let shapes = fault["oneOf"]
         .as_array()

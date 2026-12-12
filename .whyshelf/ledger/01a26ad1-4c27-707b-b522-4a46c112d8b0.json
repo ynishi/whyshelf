@@ -1,0 +1,68 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:8d8cacd1f81ebba14e4a137ad616b4d483d1ef18c742dec7858f1cfffe7d7158",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/part_kinds.rs::a_part_tells_its_kinds_in_cover_and_check_at_the_strength_of_its_cover",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:09567d5fa3f25ab37ab1977c410241501cd39e2e03bb0f62fc157e9d613449e7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/part_kinds.rs::an_error_cover_whose_parts_are_lowered_to_warn_leaves_check_clean_and_says_so_on_stderr",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:36b9a7e08426a607589903d39025ca17b714a749224f199e99359f6f90812ade",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/part_kinds.rs::parts_held_above_a_warn_cover_or_at_no_strength_are_refused_with_the_declaration",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797088180999,
+  "expires": null,
+  "frame": [
+    {
+      "address": "d614a1e56aa3fee6682df76fc4797e721caa5d8f",
+      "hash": "sha256:f783a35343ff891f7f30bf8bdc8fbc4b30fae6404b7b598706f03f8e03fd12ac",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "163"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a269b6-7fe4-7629-a065-b1c5be152017"
+    }
+  ],
+  "id": "01a26ad1-4c27-707b-b522-4a46c112d8b0",
+  "kind": "decision",
+  "reason": "Blind review of #338 (an agent other than the author, from the books and the branch, not given the design, twice): each command declares its answers where it is defined, schema lists what is declared with the same keys and types as before, the dispatch prints only through the marker of a command, and the end-to-end tests read the commands from the help and keep one row for each command not run bare; DEC-164 states what the code does sentence by sentence after the findings of the review were fixed (rekey is run with --dry-run, no run is refused its arguments, the form of schema takes no type, and what no type or test holds is said), REQ-5 and DEC-29 name the five commands that write as the manual does, the edits of the tests the other verifications name keep what those tests show (the helpers the end-to-end tests share read the commands from the help, and the answers of schema are unwrapped), and the tests pass in just rust-check",
+  "revision": "e8162b783548c47c5d55fee87c9cc0ec62903fad",
+  "seen": "sha256:932ab22f5de9d735a91ef8b77945fc5ea529587168bb83559242b0581dac2afc",
+  "seen_address": "06acdd5072769e4c906b9182fb86a929b6496db5",
+  "subject": "01a269b7-0718-7401-9de5-5384a2250866",
+  "v": 1,
+  "verb": "approve"
+}

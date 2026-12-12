@@ -1,0 +1,101 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:74681777ad83db3964701b325162f62062e10ec17f81df8cecd537f1d6371e5b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/fmt_drop.rs::a_blank_name_is_an_argument_error_exit_2_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fbcd8fafb2da386e4d02682f2e1f4cf2eb639f243111d0d1b8663b2ab6c29b83",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/fmt_drop.rs::a_field_is_retired_by_finding_it_taking_its_declaration_out_and_dropping_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:72202ab111d155c6bf75da53cb9ba349b62f064eb1accd39ab77ad3f94aae3fe",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/fmt_drop.rs::a_file_with_a_comment_keeps_its_entry_and_check_still_tells_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cc32a9f3ba3e1a20346775ee47bba4f6dd4d49059becbe498ae445ac9a801eab",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/fmt_drop.rs::names_that_do_not_fit_the_declaration_are_exit_2_and_write_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9ecc5011a016b59f0896d1c8f1198b37eac01fbdd10a538d57f91de7a291babb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/status_with.rs::a_with_no_document_could_pass_or_that_is_no_field_is_exit_2_and_changes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:87570465e3e2aa8319f1a24f8c5f0375b83f44f5e2cd996d704d75220d7e2591",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/status_with.rs::with_answers_the_documents_that_hold_a_value_and_the_filters_say_it",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797088180999,
+  "expires": null,
+  "frame": [
+    {
+      "address": "b517b4a5ec031e3c39bf2c06003c878301b07fe4",
+      "hash": "sha256:458741e2fbd4374ca618c97629357dcb56915dc7304615e2ef3fe410703ce58f",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "82"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f1fb-7f05-73a9-ae21-ace8fdbcb80e"
+    }
+  ],
+  "id": "01a26acf-7c4c-76d9-a93d-2dda6580a17b",
+  "kind": "decision",
+  "reason": "Blind review of #338 (an agent other than the author, from the books and the branch, not given the design, twice): each command declares its answers where it is defined, schema lists what is declared with the same keys and types as before, the dispatch prints only through the marker of a command, and the end-to-end tests read the commands from the help and keep one row for each command not run bare; DEC-164 states what the code does sentence by sentence after the findings of the review were fixed (rekey is run with --dry-run, no run is refused its arguments, the form of schema takes no type, and what no type or test holds is said), REQ-5 and DEC-29 name the five commands that write as the manual does, the edits of the tests the other verifications name keep what those tests show (the helpers the end-to-end tests share read the commands from the help, and the answers of schema are unwrapped), and the tests pass in just rust-check",
+  "revision": "e8162b783548c47c5d55fee87c9cc0ec62903fad",
+  "seen": "sha256:5fee8e5c77dc01f1b376a1ad6b611a42026057f64675a5641b18abd1d889d44f",
+  "seen_address": "3071a08fed2f676822aecb95f37f0164b70fcb2d",
+  "subject": "01a1f1fb-7f05-73a9-ae21-aceaed03021c",
+  "v": 1,
+  "verb": "approve"
+}

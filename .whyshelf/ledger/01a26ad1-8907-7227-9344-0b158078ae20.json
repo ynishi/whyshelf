@@ -1,0 +1,101 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:4dee83bb45bb35228a80146b6f8700603e7e294c7b145a71db3f2f6563089506",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_ignored.rs::a_project_whose_gitignore_holds_whyshelf_fails_check_naming_path_and_rule_and_passes_once_the_rule_is_gone",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a689302c2f533e5e9b8e5d630f22280391e96171a1af5f4cd6bc90e3e1e54b55",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_ignored.rs::a_whyshelf_dir_linked_out_of_the_project_fails_check_with_beyond_link_and_one_linked_inside_passes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:866367d2e06e9c2397d7e8b807fc99efb16cd6fa21031111878d9cbea6a43971",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_ignored.rs::in_a_repository_git_cannot_read_judge_check_and_init_fail_the_run_and_write_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1c8c8321cbfef3182855b236d1f49a38f975a828d05aa843abe77bf6b9b0d80c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_ignored.rs::init_in_a_repository_that_ignores_whyshelf_warns_and_answers_what_to_commit",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1945df4a50fe5459de449fa0bd50b4171917e0ee0f96fcd56f434b985c77441d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_ignored.rs::only_the_ledger_ignored_fails_check_with_the_ledger_alone",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7e0544e5901276a197059ee33b4f961623c97484984b5b0fd6a636036ca6114c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_ignored.rs::outside_git_check_passes_and_says_not_a_repository",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797088180999,
+  "expires": null,
+  "frame": [
+    {
+      "address": "87ad76d91a1aa63294967b7204a6d5a6486381a7",
+      "hash": "sha256:66d5b371be9eac10e1abc3c8ad87738dd6946a3060ebc73e6934601ef34c1c29",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "132"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2f248-0000-7000-8000-000000000132"
+    }
+  ],
+  "id": "01a26ad1-8907-7227-9344-0b158078ae20",
+  "kind": "decision",
+  "reason": "Blind review of #338 (an agent other than the author, from the books and the branch, not given the design, twice): each command declares its answers where it is defined, schema lists what is declared with the same keys and types as before, the dispatch prints only through the marker of a command, and the end-to-end tests read the commands from the help and keep one row for each command not run bare; DEC-164 states what the code does sentence by sentence after the findings of the review were fixed (rekey is run with --dry-run, no run is refused its arguments, the form of schema takes no type, and what no type or test holds is said), REQ-5 and DEC-29 name the five commands that write as the manual does, the edits of the tests the other verifications name keep what those tests show (the helpers the end-to-end tests share read the commands from the help, and the answers of schema are unwrapped), and the tests pass in just rust-check",
+  "revision": "e8162b783548c47c5d55fee87c9cc0ec62903fad",
+  "seen": "sha256:4ec750d56f1a8410f6b233b24d7d70b7aa75cac36bc3cd72887bc4ee7cc80676",
+  "seen_address": "912e47f964c110f09b360847b0e461f2872994d0",
+  "subject": "01a2f248-0000-7000-8000-000000000178",
+  "v": 1,
+  "verb": "approve"
+}

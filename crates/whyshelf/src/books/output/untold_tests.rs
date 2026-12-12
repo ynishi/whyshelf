@@ -423,7 +423,7 @@ fn check_warns_of_the_pins_to_raise_in_two_numbers_and_of_each_raise_not_whole()
     // Nothing to raise and nothing short: no line.
     assert!(check_warnings(&check_of(Vec::new())).is_empty());
     // The answer of `check` is as it was: neither is a field of it.
-    let schema = serde_json::to_string(&super::schemas().outputs["check"]).unwrap();
+    let schema = serde_json::to_string(&super::schemas().unwrap().outputs["check"]).unwrap();
     for field in ["reinterpretable", "reinterpretation_warnings", "candidates"] {
         assert!(!schema.contains(&format!("\"{field}\"")), "{field}");
     }

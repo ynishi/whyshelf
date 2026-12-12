@@ -7,7 +7,7 @@ mod common;
 use std::fs;
 use std::process::Command;
 
-use common::{Project, READS, json};
+use common::{Project, arguments_refused, json, reads, stderr_lines};
 
 #[test]
 fn every_answer_is_json_with_its_version() {
@@ -16,8 +16,14 @@ fn every_answer_is_json_with_its_version() {
         project.run(&["judge", "approve", "N-1"]).status.code(),
         Some(0)
     );
-    for args in READS {
-        let output = project.run(args);
+    for run in reads(&project) {
+        let args: Vec<&str> = run.iter().map(String::as_str).collect();
+        let output = project.run(&args);
+        assert!(
+            !arguments_refused(&output),
+            "{args:?}: {:?}",
+            stderr_lines(&output)
+        );
         assert_eq!(json(&output)["version"], 1, "{args:?}");
     }
 }

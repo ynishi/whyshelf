@@ -1,0 +1,228 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:29feffbbd0fd10eab709b2b7170b9201313f494214c9bff362e7338711ce2b22",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/change_gate.rs::a_directory_of_the_change_that_is_no_utf8_text_is_read_and_cannot_be_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3bbda3ab406e0da598cbf298919a20fc2d6197a223cffdf115e8e194d93693c3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/change_gate.rs::a_file_no_approval_stands_on_passes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:83f97776d6b14daaccb00b271c44de14c5321ae75fa84131023f3a114785886a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/change_gate.rs::a_flag_that_names_nothing_could_not_be_answered_as_impact_answers_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8831af1352b3d5d5f5b2f868af50f104b6edbd684e3e43eed1c01e1f58029516",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/change_gate.rs::a_ledger_deleted_fails_the_ledger_with_its_records_in_words",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5eac48f496ef5e1b14bf89eef9c0a05db8b76484cba7169a23152507fcfe53c7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/change_gate.rs::a_root_that_is_no_utf8_text_gives_no_command_to_run_it_again",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b29061087e2c904c3688b38beb009104cc410dadacbc73365220b5a94fd6b717",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/change_gate.rs::a_trailer_names_the_documents_and_an_edit_outside_their_reach_fails",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:91d24767ffd01adce4defc639ec132f1abf47a0fe2bc7c6ab3564ac195532198",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/change_gate.rs::a_trailer_reference_that_names_nothing_is_a_fault_of_the_change_with_its_commit",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3deba03cafb87285e30915018e5fe1d6e743c701b2d8b04614310beba364e144",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/change_gate.rs::a_trailer_word_that_is_no_reference_is_a_fault_of_the_change",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e382433a8c2e9d01208ee7c95bc6acd64e88079055d5a3e176bf254e0017ae34",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/change_gate.rs::check_answers_a_cover_that_selects_nothing_as_its_fault_and_warns_of_it_at_warn",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c6a9d1b17a6925d8a356bcebb9641463168fec2f576c41d22d43ecedc13709d5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/change_gate.rs::each_part_answers_as_its_own_command_does",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0a39a547110d5a3383aa722a193a31f82d94d3ecc146c216abcd7037710fc3db",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/change_gate.rs::editing_a_file_an_approval_stands_on_fails_the_approvals_with_the_commands_in_words",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cbed89ca87d38684acae03d5a3f8b218f89c5f18ac8e0cfab9798cc7088e60d3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/change_gate.rs::the_flag_is_split_at_white_space_and_commas_and_holds_a_reference",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0619d2053da6abc0330acae766c01b4af5f6416247fefa63f67fe7fc934a9c08",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/change_gate.rs::the_flag_wins_over_the_trailers",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:310607032fc09072164cfaf977ca2c7a614a875e8e176c3b8a0e80dc5cbb618b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/change_gate.rs::the_same_answer_is_the_same_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b5d0f6ef4cb49f241e6c24205073a6fbaaa615dda21bfb81943ef39bba0d0a82",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/change_gate.rs::the_schema_has_gate_with_each_part_of_its_own_type_and_the_ends_and_again",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:01b12ae0a153d46efc500a7a88e98a6bf89dd5833ace450ab2290eb7cea09af4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/change_gate.rs::with_no_base_the_ledger_and_the_documents_named_are_not_asked",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797088180999,
+  "expires": null,
+  "frame": [
+    {
+      "address": "af1e0f3c2ff452b5ce326d862bee014544468007",
+      "hash": "sha256:0df0aea6a00041da90c500e1e09aef8b5b0efd6da1ceea08764304ef1a1d5c55",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "135"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24bae-cf54-778b-9c3b-6d69fb9c0c0b"
+    },
+    {
+      "address": "9fadef9a1b30295e7968177f751e5dd1c79ba6d5",
+      "hash": "sha256:698a6a89e72930688c7fab4089369d6feefe82610e00274ca62aacd65dc0b80c",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "136"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24bae-cf54-778b-9c3b-6d6ad0e42e2c"
+    }
+  ],
+  "id": "01a26ad0-897a-7649-aa3c-f99c97e8b4de",
+  "kind": "decision",
+  "reason": "Blind review of #338 (an agent other than the author, from the books and the branch, not given the design, twice): each command declares its answers where it is defined, schema lists what is declared with the same keys and types as before, the dispatch prints only through the marker of a command, and the end-to-end tests read the commands from the help and keep one row for each command not run bare; DEC-164 states what the code does sentence by sentence after the findings of the review were fixed (rekey is run with --dry-run, no run is refused its arguments, the form of schema takes no type, and what no type or test holds is said), REQ-5 and DEC-29 name the five commands that write as the manual does, the edits of the tests the other verifications name keep what those tests show (the helpers the end-to-end tests share read the commands from the help, and the answers of schema are unwrapped), and the tests pass in just rust-check",
+  "revision": "e8162b783548c47c5d55fee87c9cc0ec62903fad",
+  "seen": "sha256:2e718836fbb75a9e89c983b21ca770163bec9d8d4db3da1a945a40d8e722419a",
+  "seen_address": "e3c245c66dc2219556afc2b87d851c2e4612f81c",
+  "subject": "01a24bae-cf54-778b-9c3b-6d6ced1880e8",
+  "v": 1,
+  "verb": "approve"
+}

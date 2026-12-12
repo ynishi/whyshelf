@@ -1,0 +1,129 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:0cad2b39ad0c6df169af8fd0a3cea6b50036c837af40abf8304c7c6765b5f31b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/md_sections.rs::a_cover_lists_the_sections_no_document_names_and_a_parent_does_not_reach_its_children",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:317b87ca72482904e1fe0d8758904a56dce8d4b3d7117a18a5df13ac5708b100",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/md_sections.rs::a_declaration_that_names_a_space_kept_for_later_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b7e4bc25bf6527863bc63f73b79e8ac106aaa2bf002b9ef4a841e9f7b7ec31e6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/md_sections.rs::a_name_in_a_file_of_a_format_kept_for_later_makes_the_document_invalid_and_says_so",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ba77095082817328599e5f023a349d0a1b5dbdc357f0df2657892f0703ce66dd",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/md_sections.rs::a_section_renamed_or_removed_breaks_the_approval_on_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c8ba28bc71dac26c8068e509bc12816e3784e456201873b55909e27e35af4d27",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/md_sections.rs::a_verification_stands_on_its_own_section_and_the_other_stays_fresh",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9f299e4383d2bfa4ec4860819f514e92da28f5cb8da5f9b12c8bfab2f2ac7301",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/md_sections.rs::doctor_says_a_document_that_names_a_markdown_file_whole_could_name_a_section",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:78b6c7a8359d55561bc5052be78b37093df1b05eba32251205494ffc431d97d5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/md_sections.rs::impact_says_the_edit_made_the_approval_on_its_section_not_hold",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797088180999,
+  "expires": null,
+  "frame": [
+    {
+      "address": "4ba39dd6a31c4aedff4ac9893f5d8ddd3334741f",
+      "hash": "sha256:1dc593035374a09dbe5676ddb541250d97a94f6d3118e5266f2fd8bfa35dd886",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "150"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25c6d-81ac-7343-b857-93f7f702d56b"
+    },
+    {
+      "address": "c6c1e99aad426d06d14c241b8d173148401378d1",
+      "hash": "sha256:6d8707d6bc0cea1455ba37ebfae76888f5b97b7798a6211dcf4ab8a7dfa03c15",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "151"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25c6d-81ac-7343-b857-93f8b82b4698"
+    }
+  ],
+  "id": "01a26ad0-f523-7679-a006-210199bf7024",
+  "kind": "decision",
+  "reason": "Blind review of #338 (an agent other than the author, from the books and the branch, not given the design, twice): each command declares its answers where it is defined, schema lists what is declared with the same keys and types as before, the dispatch prints only through the marker of a command, and the end-to-end tests read the commands from the help and keep one row for each command not run bare; DEC-164 states what the code does sentence by sentence after the findings of the review were fixed (rekey is run with --dry-run, no run is refused its arguments, the form of schema takes no type, and what no type or test holds is said), REQ-5 and DEC-29 name the five commands that write as the manual does, the edits of the tests the other verifications name keep what those tests show (the helpers the end-to-end tests share read the commands from the help, and the answers of schema are unwrapped), and the tests pass in just rust-check",
+  "revision": "e8162b783548c47c5d55fee87c9cc0ec62903fad",
+  "seen": "sha256:db5f104ae9f8a77301b4c0a5750919048bc249e2b9f3ecf421fd8b468fc37ff5",
+  "seen_address": "eebae3ed191c23d11f6aa0dd62e4d7a38eb3eefc",
+  "subject": "01a25c6d-81ac-7343-b857-93fb7f599150",
+  "v": 1,
+  "verb": "approve"
+}

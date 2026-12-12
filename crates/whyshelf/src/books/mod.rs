@@ -39,13 +39,17 @@
 // returned once, at the end of a command, so their size costs nothing.
 #![allow(clippy::result_large_err)]
 
+mod answers;
 pub mod args;
 pub mod new_lines;
 pub mod output;
+mod respond;
 pub mod textdiff;
 
 #[cfg(test)]
 mod ask_tests;
+#[cfg(test)]
+mod declared_tests;
 #[cfg(test)]
 mod exit_tests;
 #[cfg(test)]
@@ -59,7 +63,6 @@ mod stale_tests;
 #[cfg(test)]
 mod status_ask_tests;
 
-use std::io::Write;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -89,7 +92,7 @@ pub use args::BooksCommand;
 use args::{
     ACTOR_VAR, AfterChangeCommand, ApproveAsk, GateAsk, ImpactArgs, JudgeCommand, NewAsk,
     RAN_BY_VAR, ReadCommand, RepairCommand, SameArgs, StartCommand, TimeArg, Verb, WithdrawAsk,
-    name_value_shape, split_name_value,
+    after_change, judge, name_value_shape, read, repair, split_name_value, start, verb,
 };
 
 use crate::args::RootAsk;
@@ -143,7 +146,7 @@ pub fn refuse_arguments(error: &clap::Error) -> ExitCode {
             } else {
                 message
             };
-            print(&output::usage(message));
+            respond::error(&output::usage(message));
             ExitCode::from(Exit::Request as u8)
         }
     }
@@ -177,7 +180,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
             let book = template.first_book();
             let next = next_root(&root);
             ShelfApp::new(project).init(request).await.map(|done| {
-                let exit = print(&output::initialized(&done, book, next));
+                let exit = respond::own::<start::Init>(&output::initialized(&done, book, next));
                 for warning in output::init_warnings(&done) {
                     eprintln!("{warning}");
                 }
@@ -185,20 +188,29 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                 exit
             })
         }
+        // Answers that cannot be listed are a whyshelf built wrong: a failed run.
         BooksCommand::Start(StartCommand::Schema {
             front_matter: false,
-        }) => Ok(print(&output::schemas())),
-        BooksCommand::Start(StartCommand::Schema { front_matter: true }) => ShelfApp::new(project)
-            .front_matter_shapes()
-            .await
-            .map(|shapes| print(&output::schemas_with_front_matter(&shapes))),
+        }) => match output::schemas() {
+            Ok(schemas) => Ok(respond::own::<start::Schema>(&schemas)),
+            Err(error) => return failed_run(&error),
+        },
+        BooksCommand::Start(StartCommand::Schema { front_matter: true }) => {
+            match ShelfApp::new(project).front_matter_shapes().await {
+                Ok(shapes) => match output::schemas_with_front_matter(&shapes) {
+                    Ok(schemas) => Ok(respond::own::<start::Schema>(&schemas)),
+                    Err(error) => return failed_run(&error),
+                },
+                Err(error) => Err(error),
+            }
+        }
         // The guide reads nothing of the project; a text of it that cannot be made is
         // a text this whyshelf ships, as a template of `init` is.
         BooksCommand::Read(ReadCommand::Guide { topic }) => {
             let next = next_root(&root);
             return match output::guide(topic.unwrap_or_default(), next) {
                 Ok(answer) => {
-                    let exit = print(&answer);
+                    let exit = respond::own::<read::Guide>(&answer);
                     warn_guide_without_root(next, &root);
                     ExitCode::from(exit as u8)
                 }
@@ -208,7 +220,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
         BooksCommand::Start(StartCommand::Check) => {
             let next = next_root(&root);
             ShelfApp::new(project).books_check().await.map(|check| {
-                print(&output::books_check(&check, next));
+                respond::own::<start::Check>(&output::books_check(&check, next));
                 warn_no_next(next, &root);
                 for warning in output::check_warnings(&check) {
                     eprintln!("{warning}");
@@ -223,20 +235,17 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                 }
             })
         }
-        BooksCommand::Start(StartCommand::Map) => {
-            ShelfApp::new(project)
-                .map()
-                .await
-                .map(|r| match print(&output::map(&r)) {
-                    Exit::Ok => map_exit(&r),
-                    failed => failed,
-                })
-        }
+        BooksCommand::Start(StartCommand::Map) => ShelfApp::new(project).map().await.map(|r| {
+            match respond::own::<start::Map>(&output::map(&r)) {
+                Exit::Ok => map_exit(&r),
+                failed => failed,
+            }
+        }),
         BooksCommand::Read(ReadCommand::Cover { link }) => {
             let ask = link.map(|args::BookLink { book, link }| CoverLinkAsk { book, link });
             let next = next_root(&root);
             ShelfApp::new(project).cover(ask).await.map(|r| {
-                let exit = print(&output::cover(&r, next));
+                let exit = respond::own::<read::Cover>(&output::cover(&r, next));
                 warn_no_next(next, &root);
                 // A declaration that cannot be used reads nothing, so tells nothing.
                 if let CoverReport::Covered { notice, .. } = &r {
@@ -259,7 +268,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
             withs,
         }) => match status_ask(&books, &standings, &readers, &wheres, &withouts, &withs) {
             Ok(ask) => ShelfApp::new(project).status_filtered(&ask).await.map(|r| {
-                let exit = print(&output::status(&r));
+                let exit = respond::own::<read::Status>(&output::status(&r));
                 for warning in output::store_warnings(&r.notice) {
                     eprintln!("{warning}");
                 }
@@ -267,7 +276,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
             }),
             Err(message) => {
                 eprintln!("error: {message}");
-                print(&output::usage(message));
+                respond::error(&output::usage(message));
                 return ExitCode::from(Exit::Request as u8);
             }
         },
@@ -275,7 +284,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
             reference,
             approved: false,
         }) => ShelfApp::new(project).get(&reference).await.map(|r| {
-            let exit = print(&output::get(&r));
+            let exit = respond::own::<read::Get>(&output::get(&r));
             for warning in output::store_warnings(&r.notice) {
                 eprintln!("{warning}");
             }
@@ -288,7 +297,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
             .show_approved(&reference)
             .await
             .map(|r| {
-                let exit = print(&output::approved(&r));
+                let exit = respond::flagged::<read::Get>(&output::approved(&r));
                 for warning in output::store_warnings(&r.notice) {
                     eprintln!("{warning}");
                 }
@@ -296,7 +305,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
             }),
         BooksCommand::Read(ReadCommand::Trace { reference }) => {
             ShelfApp::new(project).trace(&reference).await.map(|r| {
-                let exit = print(&output::trace(&r));
+                let exit = respond::own::<read::Trace>(&output::trace(&r));
                 for warning in output::store_warnings(&r.notice) {
                     eprintln!("{warning}");
                 }
@@ -307,7 +316,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
         BooksCommand::Read(ReadCommand::Reach { references }) => {
             match NonEmptyVec::from_vec(references).map_err(|e| e.to_string()) {
                 Ok(references) => ShelfApp::new(project).reach(&references).await.map(|r| {
-                    let exit = print(&output::reach(&r));
+                    let exit = respond::own::<read::Reach>(&output::reach(&r));
                     for warning in output::reach_warnings(&r) {
                         eprintln!("{warning}");
                     }
@@ -315,7 +324,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                 }),
                 Err(message) => {
                     eprintln!("error: {message}");
-                    print(&output::usage(message));
+                    respond::error(&output::usage(message));
                     return ExitCode::from(Exit::Request as u8);
                 }
             }
@@ -345,7 +354,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
             no_outgoing,
         }) => match unlinked_filter(book.as_deref(), no_incoming, no_outgoing) {
             Ok(filter) => ShelfApp::new(project).unlinked(&filter).await.map(|r| {
-                let exit = print(&output::unlinked(&r));
+                let exit = respond::own::<read::Unlinked>(&output::unlinked(&r));
                 // A declaration that cannot be used reads nothing, so tells nothing.
                 if let UnlinkedReport::Answered { notice, .. } = &r {
                     for warning in output::store_warnings(notice) {
@@ -359,14 +368,14 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
             }),
             Err(message) => {
                 eprintln!("error: {message}");
-                print(&output::usage(message));
+                respond::error(&output::usage(message));
                 return ExitCode::from(Exit::Request as u8);
             }
         },
         BooksCommand::AfterChange(AfterChangeCommand::Stale { exit_code }) => {
             ShelfApp::new(project).stale().await.map(|r| {
                 let next = next_root(&root);
-                let exit = print(&output::stale(&r, next));
+                let exit = respond::own::<after_change::Stale>(&output::stale(&r, next));
                 warn_no_next(next, &root);
                 for warning in output::stale_warnings(&r) {
                     eprintln!("{warning}");
@@ -383,7 +392,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                 false => UnitsOf::Degraded,
             };
             ShelfApp::new(project).units(of).await.map(|r| {
-                let exit = print(&output::units(&r));
+                let exit = respond::own::<after_change::Units>(&output::units(&r));
                 for warning in output::units_warnings(&r) {
                     eprintln!("{warning}");
                 }
@@ -394,7 +403,8 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
             .stats(since.as_ref().map(TimeArg::at))
             .await
             .map(|r| {
-                let exit = print(&output::stats(&r, since.as_ref().map(TimeArg::text)));
+                let stats = output::stats(&r, since.as_ref().map(TimeArg::text));
+                let exit = respond::own::<read::Stats>(&stats);
                 for warning in output::store_warnings(&r.notice) {
                     eprintln!("{warning}");
                 }
@@ -403,7 +413,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
         BooksCommand::Read(ReadCommand::Doctor { all }) => {
             ShelfApp::new(project).doctor().await.map(|r| {
                 let next = next_root(&root);
-                let exit = print(&output::doctor(&r, next, all));
+                let exit = respond::own::<read::Doctor>(&output::doctor(&r, next, all));
                 warn_no_next(next, &root);
                 for warning in output::store_warnings(&r.notice) {
                     eprintln!("{warning}");
@@ -415,7 +425,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
             .vocabulary(&VocabularyAsk { names })
             .await
             .map(|r| {
-                let exit = print(&output::vocabulary(&r));
+                let exit = respond::own::<read::Vocabulary>(&output::vocabulary(&r));
                 for warning in output::store_warnings(&r.notice) {
                     eprintln!("{warning}");
                 }
@@ -423,7 +433,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
             }),
         BooksCommand::AfterChange(AfterChangeCommand::Moves) => {
             ShelfApp::new(project).moves().await.map(|r| {
-                let exit = print(&output::moves(&r));
+                let exit = respond::own::<after_change::Moves>(&output::moves(&r));
                 for warning in output::store_warnings(&r.notice) {
                     eprintln!("{warning}");
                 }
@@ -432,7 +442,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
         }
         BooksCommand::AfterChange(AfterChangeCommand::Diff { reference }) => {
             ShelfApp::new(project).diff(&reference).await.map(|r| {
-                let exit = print(&output::diff(&r));
+                let exit = respond::own::<after_change::Diff>(&output::diff(&r));
                 for warning in output::store_warnings(&r.notice) {
                     eprintln!("{warning}");
                 }
@@ -444,7 +454,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                 Ok(ask) => ask,
                 Err(message) => {
                     eprintln!("error: {message}");
-                    print(&output::usage(message));
+                    respond::error(&output::usage(message));
                     return ExitCode::from(Exit::Request as u8);
                 }
             };
@@ -455,7 +465,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                 app.fmt(&ask).await
             };
             report.map(|r| {
-                let exit = print(&output::fmt(&r, check));
+                let exit = respond::own::<repair::Fmt>(&output::fmt(&r, check));
                 for warning in output::fmt_warnings(&r) {
                     eprintln!("{warning}");
                 }
@@ -482,26 +492,26 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                 dry_run,
             })
             .await
-            .map(|r| print(&output::rekey(&r))),
+            .map(|r| respond::own::<repair::Rekey>(&output::rekey(&r))),
         BooksCommand::Start(StartCommand::New(Decided(NewAsk::Lines { path }))) => {
             match new_lines::requests_from(&path).await {
                 Ok(requests) if requests.is_empty() => {
                     let message = format!("--from {path}: no line to write");
                     eprintln!("error: {message}");
-                    print(&output::usage(message));
+                    respond::error(&output::usage(message));
                     return ExitCode::from(Exit::Request as u8);
                 }
                 Ok(requests) => ShelfApp::new(project)
                     .new_docs(requests)
                     .await
-                    .map(|many| print(&output::new_many(&many))),
+                    .map(|many| respond::flagged::<start::New>(&output::new_many(&many))),
                 Err(new_lines::FromRefused::Unreadable(error)) => return failed_run(&error),
                 Err(new_lines::FromRefused::Lines(refused)) => {
                     eprintln!("error: {}", refused.messages.join("; "));
                     for problem in &refused.problems {
                         eprintln!("  {problem}");
                     }
-                    print(&output::lines_refused(refused.messages, refused.problems));
+                    respond::error(&output::lines_refused(refused.messages, refused.problems));
                     return ExitCode::from(Exit::Request as u8);
                 }
             }
@@ -510,12 +520,12 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
             ShelfApp::new(project)
                 .new_doc(request)
                 .await
-                .map(|created| print(&output::created(&created)))
+                .map(|created| respond::own::<start::New>(&output::created(&created)))
         }
         BooksCommand::Judge(JudgeCommand::Judge(verb)) => match judge_run(verb) {
             Ok(JudgeRun::Decide(requests) | JudgeRun::Approve(ApproveAsk::Named(requests))) => {
                 ShelfApp::new(project).judge_all(requests).await.map(|r| {
-                    let exit = print(&output::judged(&r));
+                    let exit = respond::own::<judge::Judge>(&output::judged(&r));
                     for warning in output::judged_warnings(&r) {
                         eprintln!("{warning}");
                     }
@@ -526,7 +536,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                 .approve_chosen(request)
                 .await
                 .map(|r| {
-                    let exit = print(&output::chosen_approved(&r));
+                    let exit = respond::flagged::<verb::Approve>(&output::chosen_approved(&r));
                     for warning in output::chosen_approved_warnings(&r) {
                         eprintln!("{warning}");
                     }
@@ -535,28 +545,28 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
             Ok(JudgeRun::Same(requests)) => ShelfApp::new(project)
                 .same_meaning(requests)
                 .await
-                .map(|r| print(&output::same_meaning(&r))),
+                .map(|r| respond::own::<verb::Same>(&output::same_meaning(&r))),
             Ok(JudgeRun::Moved(requests)) => ShelfApp::new(project)
                 .moved(requests)
                 .await
-                .map(|r| print(&output::moved(&r))),
+                .map(|r| respond::own::<verb::Moved>(&output::moved(&r))),
             Ok(JudgeRun::MovedPrefix(request)) => ShelfApp::new(project)
                 .moved_prefix(request)
                 .await
-                .map(|r| print(&output::moved_prefix(&r))),
+                .map(|r| respond::flagged::<verb::Moved>(&output::moved_prefix(&r))),
             Ok(JudgeRun::Exempt(requests)) => ShelfApp::new(project)
                 .exempt(requests)
                 .await
-                .map(|r| print(&output::exempted(&r))),
+                .map(|r| respond::own::<verb::Exempt>(&output::exempted(&r))),
             Ok(JudgeRun::Withdraw(WithdrawAsk::Records(request))) => ShelfApp::new(project)
                 .withdraw(request)
                 .await
-                .map(|r| print(&output::withdrawn(&r))),
+                .map(|r| respond::own::<verb::Withdraw>(&output::withdrawn(&r))),
             Ok(JudgeRun::Withdraw(WithdrawAsk::Surplus(request))) => ShelfApp::new(project)
                 .withdraw_surplus(request)
                 .await
                 .map(|r| {
-                    let exit = print(&output::surplus_withdrawn(&r));
+                    let exit = respond::flagged::<verb::Withdraw>(&output::surplus_withdrawn(&r));
                     for line in output::surplus_withdrawn_lines(&r) {
                         eprintln!("{line}");
                     }
@@ -565,10 +575,10 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
             Ok(JudgeRun::Reinterpret(request)) => ShelfApp::new(project)
                 .reinterpret(request)
                 .await
-                .map(|r| print(&output::reinterpreted(&r))),
+                .map(|r| respond::own::<verb::Reinterpret>(&output::reinterpreted(&r))),
             Err(message) => {
                 eprintln!("error: {message}");
-                print(&output::usage(message));
+                respond::error(&output::usage(message));
                 return ExitCode::from(Exit::Request as u8);
             }
         },
@@ -967,23 +977,6 @@ fn cover_exit(report: &CoverReport) -> Exit {
     }
 }
 
-/// Print an answer as one JSON document on stdout.
-fn print<T: serde::Serialize>(value: &T) -> Exit {
-    let mut out = std::io::stdout().lock();
-    let written = serde_json::to_value(value)
-        .map(output::versioned)
-        .and_then(|answer| serde_json::to_writer_pretty(&mut out, &answer))
-        .map_err(std::io::Error::from)
-        .and_then(|()| writeln!(out));
-    match written {
-        Ok(()) => Exit::Ok,
-        Err(error) => {
-            eprintln!("error: cannot write the answer: {error}");
-            Exit::Failed
-        }
-    }
-}
-
 /// The end of a command when what it runs on cannot be had: adapters of the spaces
 /// that cannot be dispatched to (one that names no space, two of one space, two
 /// built-in presets of one name, or a built-in preset for another space than its
@@ -993,7 +986,7 @@ fn print<T: serde::Serialize>(value: &T) -> Exit {
 fn failed_run(error: &dyn std::error::Error) -> ExitCode {
     let chain = output::messages_of(error);
     eprintln!("error: {}", chain.join(": "));
-    print(&output::failure(chain));
+    respond::error(&output::failure(chain));
     ExitCode::from(Exit::Failed as u8)
 }
 
@@ -1017,7 +1010,7 @@ async fn gate(project: Project, root: &RootAsk, ask: GateAsk) -> ExitCode {
         }
     };
     let answer = output::gate(&report, next);
-    let exit = print(&answer);
+    let exit = respond::own::<after_change::Gate>(&answer);
     warn_no_next(next, root);
     for warning in output::gate::gate_warnings(&report, &answer) {
         eprintln!("{warning}");
@@ -1062,7 +1055,7 @@ async fn open_change(root: &RootAsk, ask: ChangeAsk) -> Result<Project, ExitCode
         Err(error) => {
             let message = error.to_string();
             eprintln!("error: {message}");
-            print(&output::usage(message));
+            respond::error(&output::usage(message));
             Err(ExitCode::from(Exit::Request as u8))
         }
     }
@@ -1079,7 +1072,7 @@ async fn contrast(root: &RootAsk, ask: ChangeAsk, all: bool, exit_code: bool) ->
     };
     let exit = match ShelfApp::new(project).contrast().await {
         Ok(answer) => {
-            let exit = print(&output::contrast(&answer, all));
+            let exit = respond::own::<after_change::Contrast>(&output::contrast(&answer, all));
             for warning in output::store_warnings(&answer.notice) {
                 eprintln!("{warning}");
             }
@@ -1115,7 +1108,7 @@ async fn impact(
     };
     let exit = match answered {
         Ok(answer) => {
-            let exit = print(&output::impact(&answer));
+            let exit = respond::own::<after_change::Impact>(&output::impact(&answer));
             for warning in output::store_warnings(&answer.notice) {
                 eprintln!("{warning}");
             }
@@ -1133,7 +1126,7 @@ async fn impact(
 fn report(error: &ShelfError) -> Exit {
     let chain = output::messages_of(error);
     eprintln!("error: {}", chain.join(": "));
-    print(&output::error(error, chain));
+    respond::error(&output::error(error, chain));
     exit_of(error.class())
 }
 
