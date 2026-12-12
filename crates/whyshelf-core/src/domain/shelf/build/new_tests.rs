@@ -315,5 +315,18 @@ fn the_identity_and_the_key_cannot_be_given_as_entries() {
     );
 }
 
+#[test]
+fn the_file_of_a_key_is_where_the_help_says_and_ends_in_the_extension_of_a_document() {
+    let s = shelf(vec![]);
+    let key = s.next_key(&book("finding")).unwrap();
+    let file = s.file_for(key.key()).unwrap();
+    // What is said, with the directory of the book (`findings`) and the key written in
+    // it, is the path the file is made as.
+    let said = doc_file_said()
+        .replace("<book dir>", "findings")
+        .replace("<key>", &key.key().form.to_string());
+    assert_eq!(said, file.as_str());
+}
+
 // What comes of a key whose file was there at the write is tested through
 // `Shelf::replan_after_taken` (the module `plan_tests`), its one entry.

@@ -49,6 +49,8 @@ mod ask_tests;
 #[cfg(test)]
 mod exit_tests;
 #[cfg(test)]
+mod help_tests;
+#[cfg(test)]
 mod new_tests;
 #[cfg(test)]
 mod same_meaning_tests;
@@ -58,7 +60,7 @@ mod stale_tests;
 mod status_ask_tests;
 
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 use whyshelf_core::app::shelf::{
@@ -81,15 +83,16 @@ use whyshelf_core::domain::shelf::units::UnitsOf;
 use whyshelf_core::domain::shelf::vocabulary_use::VocabularyAsk;
 use whyshelf_infra::shelf::init;
 use whyshelf_infra::shelf::state::ChangeAsk;
-use whyshelf_infra::shelf::system::parse_time;
 use whyshelf_infra::shelf::{OpenError, Project};
 
 pub use args::BooksCommand;
 use args::{
     ACTOR_VAR, AfterChangeCommand, ApproveAsk, GateAsk, ImpactArgs, JudgeCommand, NewAsk,
-    RAN_BY_VAR, ReadCommand, RepairCommand, SameArgs, StartCommand, Verb, WithdrawAsk,
+    RAN_BY_VAR, ReadCommand, RepairCommand, SameArgs, StartCommand, TimeArg, Verb, WithdrawAsk,
+    name_value_shape, split_name_value,
 };
 
+use crate::args::RootAsk;
 use crate::args::decided::Decided;
 use crate::args::relations::WithRelations;
 
@@ -148,12 +151,11 @@ pub fn refuse_arguments(error: &clap::Error) -> ExitCode {
 
 /// Run a command on the project at `root`.
 ///
-/// `root` is the `--root` given, if one was (the current directory otherwise): the
+/// `root` is what `--root` asked (the current directory when none was given): the
 /// `next` commands of `init` and of `stale` carry it as it was typed.
-pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
-    let typed_root = root.clone();
+pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
     let project = match Project::new(
-        root.unwrap_or_else(|| PathBuf::from(".")),
+        root.path(),
         std::env::var(ACTOR_VAR).ok(),
         std::env::var(RAN_BY_VAR).ok(),
         std::env::var_os(CARGO_TARGET_DIR_VAR).map(PathBuf::from),
@@ -173,13 +175,13 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
                 Err(error) => return failed_run(&error),
             };
             let book = template.first_book();
-            let root = next_root(typed_root.as_deref());
+            let next = next_root(&root);
             ShelfApp::new(project).init(request).await.map(|done| {
-                let exit = print(&output::initialized(&done, book, root));
+                let exit = print(&output::initialized(&done, book, next));
                 for warning in output::init_warnings(&done) {
                     eprintln!("{warning}");
                 }
-                warn_no_next(root, typed_root.as_deref());
+                warn_no_next(next, &root);
                 exit
             })
         }
@@ -193,21 +195,21 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
         // The guide reads nothing of the project; a text of it that cannot be made is
         // a text this whyshelf ships, as a template of `init` is.
         BooksCommand::Read(ReadCommand::Guide { topic }) => {
-            let root = next_root(typed_root.as_deref());
-            return match output::guide(topic.unwrap_or_default(), root) {
+            let next = next_root(&root);
+            return match output::guide(topic.unwrap_or_default(), next) {
                 Ok(answer) => {
                     let exit = print(&answer);
-                    warn_guide_without_root(root, typed_root.as_deref());
+                    warn_guide_without_root(next, &root);
                     ExitCode::from(exit as u8)
                 }
                 Err(error) => failed_run(&error),
             };
         }
         BooksCommand::Start(StartCommand::Check) => {
-            let root = next_root(typed_root.as_deref());
+            let next = next_root(&root);
             ShelfApp::new(project).books_check().await.map(|check| {
-                print(&output::books_check(&check, root));
-                warn_no_next(root, typed_root.as_deref());
+                print(&output::books_check(&check, next));
+                warn_no_next(next, &root);
                 for warning in output::check_warnings(&check) {
                     eprintln!("{warning}");
                 }
@@ -232,10 +234,10 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
         }
         BooksCommand::Read(ReadCommand::Cover { link }) => {
             let ask = link.map(|args::BookLink { book, link }| CoverLinkAsk { book, link });
-            let root = next_root(typed_root.as_deref());
+            let next = next_root(&root);
             ShelfApp::new(project).cover(ask).await.map(|r| {
-                let exit = print(&output::cover(&r, root));
-                warn_no_next(root, typed_root.as_deref());
+                let exit = print(&output::cover(&r, next));
+                warn_no_next(next, &root);
                 // A declaration that cannot be used reads nothing, so tells nothing.
                 if let CoverReport::Covered { notice, .. } = &r {
                     for warning in output::store_warnings(notice) {
@@ -325,17 +327,17 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
             within,
             exit_code,
         }))) => {
-            return impact(typed_root, ask, within, exit_code).await;
+            return impact(&root, ask, within, exit_code).await;
         }
         BooksCommand::AfterChange(AfterChangeCommand::Contrast {
             way: Decided(ask),
             all,
             exit_code,
         }) => {
-            return contrast(typed_root, ask, all, exit_code).await;
+            return contrast(&root, ask, all, exit_code).await;
         }
         BooksCommand::AfterChange(AfterChangeCommand::Gate(Decided(ask))) => {
-            return gate(project, typed_root, ask).await;
+            return gate(project, &root, ask).await;
         }
         BooksCommand::Read(ReadCommand::Unlinked {
             book,
@@ -363,9 +365,9 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
         },
         BooksCommand::AfterChange(AfterChangeCommand::Stale { exit_code }) => {
             ShelfApp::new(project).stale().await.map(|r| {
-                let root = next_root(typed_root.as_deref());
-                let exit = print(&output::stale(&r, root));
-                warn_no_next(root, typed_root.as_deref());
+                let next = next_root(&root);
+                let exit = print(&output::stale(&r, next));
+                warn_no_next(next, &root);
                 for warning in output::stale_warnings(&r) {
                     eprintln!("{warning}");
                 }
@@ -388,31 +390,21 @@ pub async fn run(root: Option<PathBuf>, command: BooksCommand) -> ExitCode {
                 exit
             })
         }
-        BooksCommand::Read(ReadCommand::Stats { since }) => {
-            match since
-                .as_deref()
-                .map(|t| parse_time(t).map_err(|e| format!("--since `{t}`: {e}")))
-                .transpose()
-            {
-                Ok(at) => ShelfApp::new(project).stats(at).await.map(|r| {
-                    let exit = print(&output::stats(&r, since.as_deref()));
-                    for warning in output::store_warnings(&r.notice) {
-                        eprintln!("{warning}");
-                    }
-                    exit
-                }),
-                Err(message) => {
-                    eprintln!("error: {message}");
-                    print(&output::usage(message));
-                    return ExitCode::from(Exit::Request as u8);
+        BooksCommand::Read(ReadCommand::Stats { since }) => ShelfApp::new(project)
+            .stats(since.as_ref().map(TimeArg::at))
+            .await
+            .map(|r| {
+                let exit = print(&output::stats(&r, since.as_ref().map(TimeArg::text)));
+                for warning in output::store_warnings(&r.notice) {
+                    eprintln!("{warning}");
                 }
-            }
-        }
+                exit
+            }),
         BooksCommand::Read(ReadCommand::Doctor { all }) => {
             ShelfApp::new(project).doctor().await.map(|r| {
-                let root = next_root(typed_root.as_deref());
-                let exit = print(&output::doctor(&r, root, all));
-                warn_no_next(root, typed_root.as_deref());
+                let next = next_root(&root);
+                let exit = print(&output::doctor(&r, next, all));
+                warn_no_next(next, &root);
                 for warning in output::store_warnings(&r.notice) {
                     eprintln!("{warning}");
                 }
@@ -807,9 +799,12 @@ fn status_ask(
     let mut fields = wheres
         .iter()
         .map(|given| {
-            let (field, value) = given
-                .split_once('=')
-                .ok_or_else(|| format!("--where `{given}`: expected `<field>=<value>`"))?;
+            let (field, value) = split_name_value(given).ok_or_else(|| {
+                format!(
+                    "--where `{given}`: expected `{}`",
+                    name_value_shape("field", "value")
+                )
+            })?;
             let field = EntryName::new(field)
                 .map_err(|e| format!("--where `{given}`: the field `{field}`: {e}"))?;
             Ok(FieldAsk {
@@ -882,21 +877,21 @@ fn unlinked_exit(report: &UnlinkedReport) -> Exit {
 }
 
 /// The `--root` a run had, as the commands of a `next` carry it: none when none was
-/// typed, the text as typed, or, for one that is no UTF-8 text, a root no command can
+/// given, the text as typed, or, for one that is no UTF-8 text, a root no command can
 /// be written with. The one place this is decided, for `init` and `stale`.
-fn next_root(typed: Option<&Path>) -> output::NextRoot<'_> {
-    match typed {
-        None => output::NextRoot::Current,
-        Some(root) => root
+fn next_root(root: &RootAsk) -> output::NextRoot<'_> {
+    match root {
+        RootAsk::CurrentDirectory => output::NextRoot::Current,
+        RootAsk::Given(dir) => dir
             .to_str()
             .map_or(output::NextRoot::NotText, output::NextRoot::Given),
     }
 }
 
-/// Say on stderr that no `next` command is given, when `root` is one none can be
-/// written with ([`next_root`]); nothing otherwise. `typed` is the root as typed.
-fn warn_no_next(root: output::NextRoot<'_>, typed: Option<&Path>) {
-    if let (output::NextRoot::NotText, Some(typed)) = (root, typed) {
+/// Say on stderr that no `next` command is given, when `next` is a root none can be
+/// written with ([`next_root`]); nothing otherwise. `root` is the root asked.
+fn warn_no_next(next: output::NextRoot<'_>, root: &RootAsk) {
+    if let (output::NextRoot::NotText, RootAsk::Given(typed)) = (next, root) {
         eprintln!(
             "warning: no next command is given: the root {} is no UTF-8 text, so a command cannot be written with it",
             typed.display()
@@ -904,12 +899,12 @@ fn warn_no_next(root: output::NextRoot<'_>, typed: Option<&Path>) {
     }
 }
 
-/// Say on stderr that the commands of the guide carry no `--root`, when `root` is one
-/// none can be written with ([`next_root`]); nothing otherwise. The guide is the same
-/// for every project, so it still gives its commands, as [`warn_no_next`] says for
-/// the commands an answer about the project leaves out. `typed` is the root as typed.
-fn warn_guide_without_root(root: output::NextRoot<'_>, typed: Option<&Path>) {
-    if let (output::NextRoot::NotText, Some(typed)) = (root, typed) {
+/// Say on stderr that the commands of the guide carry no `--root`, when `next` is a
+/// root none can be written with ([`next_root`]); nothing otherwise. The guide is the
+/// same for every project, so it still gives its commands, as [`warn_no_next`] says for
+/// the commands an answer about the project leaves out. `root` is the root asked.
+fn warn_guide_without_root(next: output::NextRoot<'_>, root: &RootAsk) {
+    if let (output::NextRoot::NotText, RootAsk::Given(typed)) = (next, root) {
         eprintln!(
             "warning: the commands of the guide carry no --root: the root {} is no UTF-8 text, so a command cannot be written with it",
             typed.display()
@@ -1008,22 +1003,22 @@ fn failed_run(error: &dyn std::error::Error) -> ExitCode {
 /// value that holds no reference, or a word that is none, is refused then, as a request
 /// error, before any end is opened). Once the answer is printed, with the warnings of
 /// each part that answered on stderr, the exit is [`gate_exit`]'s.
-async fn gate(project: Project, typed_root: Option<PathBuf>, ask: GateAsk) -> ExitCode {
-    let root = next_root(typed_root.as_deref());
+async fn gate(project: Project, root: &RootAsk, ask: GateAsk) -> ExitCode {
+    let next = next_root(root);
     let app = ShelfApp::new(project);
     let report = match ask {
         GateAsk::Tree => app.gate_tree().await,
         GateAsk::Change { ends, named } => {
-            let change = match open_change(typed_root.clone(), ends.clone()).await {
+            let change = match open_change(root, ends.clone()).await {
                 Ok(change) => change,
                 Err(refused) => return refused,
             };
             app.gate_change(&ShelfApp::new(change), ends, named).await
         }
     };
-    let answer = output::gate(&report, root);
+    let answer = output::gate(&report, next);
     let exit = print(&answer);
-    warn_no_next(root, typed_root.as_deref());
+    warn_no_next(next, root);
     for warning in output::gate::gate_warnings(&report, &answer) {
         eprintln!("{warning}");
     }
@@ -1048,9 +1043,9 @@ fn gate_exit(exit: GateExit) -> Exit {
 /// The project at `root` with its two ends opened as `ask` asks: an end that cannot be
 /// opened so is an error of the request (exit 2), and adapters of the spaces that
 /// cannot be dispatched to and a Git that could not be asked a failed run (exit 3).
-async fn open_change(root: Option<PathBuf>, ask: ChangeAsk) -> Result<Project, ExitCode> {
+async fn open_change(root: &RootAsk, ask: ChangeAsk) -> Result<Project, ExitCode> {
     match Project::for_change(
-        root.unwrap_or_else(|| PathBuf::from(".")),
+        root.path(),
         ask,
         std::env::var(ACTOR_VAR).ok(),
         std::env::var(RAN_BY_VAR).ok(),
@@ -1077,7 +1072,7 @@ async fn open_change(root: Option<PathBuf>, ask: ChangeAsk) -> Result<Project, E
 /// ([`open_change`]): every document listed with `all`, else those that differ. An
 /// error met while reading is a port's. Once the answer is printed, the exit is
 /// [`contrast_exit`]'s.
-async fn contrast(root: Option<PathBuf>, ask: ChangeAsk, all: bool, exit_code: bool) -> ExitCode {
+async fn contrast(root: &RootAsk, ask: ChangeAsk, all: bool, exit_code: bool) -> ExitCode {
     let project = match open_change(root, ask).await {
         Ok(project) => project,
         Err(refused) => return refused,
@@ -1103,7 +1098,7 @@ async fn contrast(root: Option<PathBuf>, ask: ChangeAsk, all: bool, exit_code: b
 /// any; an error met while reading is a port's. Once the answer is printed, the exit
 /// is [`impact_exit`]'s.
 async fn impact(
-    root: Option<PathBuf>,
+    root: &RootAsk,
     ask: ChangeAsk,
     within: Vec<Reference>,
     exit_code: bool,

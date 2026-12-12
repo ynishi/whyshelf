@@ -570,9 +570,13 @@ fn typed(kind: EntryKind, text: &str) -> PlannedValue {
     }
 }
 
+/// The mark between the items of a list written as one text: the one mark `list`
+/// splits by, and the help of `new` words the entries with.
+pub const LIST_MARK: char = ',';
+
 /// `a, b,` as `[a, b]`.
-fn list(text: &str) -> Vec<String> {
-    text.split(',')
+pub(super) fn list(text: &str) -> Vec<String> {
+    text.split(LIST_MARK)
         .map(str::trim)
         .filter(|item| !item.is_empty())
         .map(str::to_owned)

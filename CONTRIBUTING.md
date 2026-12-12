@@ -235,8 +235,8 @@ an older `main` can break it together, as two documents given one key would.
   action's step `base` alone (the first parent of the merge GitHub checks out),
   which the job `changes` runs too (`run: false`).
 - A commit may name the documents the change is meant for with a trailer
-  `Whyshelf-Within: <doc>, <doc>` (`git commit --trailer`). It need not: with
-  none, whether the change stays inside them is not asked.
+  <!-- whyshelf:within-contributing -->`Whyshelf-Within: <doc>, <doc>` (`git commit --trailer`)<!-- /whyshelf:within-contributing -->.
+  It need not: with none, whether the change stays inside them is not asked.
 - The job `site` runs the site's gate (`just site-check`). It is skipped, and
   counts as passed, when a change touches nothing the site depends on, so it
   can be a required check as well as `changes` and `check`.
@@ -421,10 +421,10 @@ issue -> finding -> requirement / decision / verification (pending)
   verifications, one of each, each checking the decisions its own tests reach.
 - A key a task took that main took first is renumbered on the task's branch,
   as the manual's section "Working from several branches" says.
-- Write a document with `whyshelf new <book> --title <text> <entry>=<value>`;
-  give a list item that holds a comma with `<entry>+=<item>`. A document edited
-  by hand is put back in the one form with `whyshelf fmt`, which changes
-  nothing it reads as; `just check` fails while a file is not in the form.
+- Write a document with <!-- whyshelf:new-example -->`whyshelf new <book> --title <text> <entry>=<value>`; give a list item that holds `,` with `<entry>+=<item>`.<!-- /whyshelf:new-example -->
+  A document edited by hand is put back in the one form with `whyshelf fmt`,
+  which changes nothing it reads as; `just check` fails while a file is not in
+  the form.
 - A bug against a promise the books already make needs no new requirement or
   decision: add the finding, ground it on the requirement whose promise it
   found broken, correct the decision it breaks, and extend the verification's
@@ -436,9 +436,10 @@ issue -> finding -> requirement / decision / verification (pending)
   clean. `whyshelf unlinked` lists the documents nothing links, whatever is
   covered.
 - After the review, the author approves the new documents in one `judge
-  approve`, upstream first, and then what the change made stale with
+  approve`, in the order `judge approve --help` says to write them, and then
+  what the change made stale with
   `judge approve --stale`, each with a reason that names the review and says why
-  it holds. `--stale` takes the order from the links, and leaves out, each with
+  it holds. `--stale` takes the order `judge approve --help` says, and leaves out, each with
   a warning, what is broken or would not hold once approved again: mend what
   its reason names, or look at it again, then approve it with `judge approve`.
   An edit that keeps the meaning (a typo, a struct literal that
@@ -460,7 +461,7 @@ issue -> finding -> requirement / decision / verification (pending)
   each part's reason, what was read of it and how it stands. Name that file
   whole under `tests`, or, when no test is found in it or it could not be read,
   exempt it with a reason
-  (`whyshelf judge exempt --artifact <path> --from verification.cases --reason …`),
+  (<!-- whyshelf:exempt-example -->`whyshelf judge exempt --artifact <path> --from verification.cases --reason …`<!-- /whyshelf:exempt-example -->),
   which stands only while no test is found in it (DEC-112).
 
 Everything else is RustDoc: crate and module docs (`//!`) and item docs (`///`),

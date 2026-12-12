@@ -60,6 +60,20 @@ use super::{GitAfter, StateError, SystemRead};
 /// answers elsewhere (the renames, the files of the work tree).
 pub const LIST_BOUND: usize = 16 * 1024 * 1024;
 
+/// The end after a change that was not named ([`GitAfter::Default`]): the revision
+/// [`GitStates::open`] reads in its place.
+///
+/// What holds it: an end not named opens the ends the revision of this constant opens
+/// (`an_end_after_that_was_not_named_is_opened_as_the_default_end_is`), and a project
+/// for such a change names that revision in its way
+/// (`a_project_for_a_change_is_assembled_as_one_of_the_root_and_reads_both_ends`).
+pub const DEFAULT_UNTIL: &str = "HEAD";
+
+/// The commit the index is based on, whose attributes convert the blobs of the index.
+/// It is a different piece of knowledge from [`DEFAULT_UNTIL`], whatever the two are
+/// written as: a change of the default end does not change what the index is based on.
+pub(crate) const INDEX_BASE: &str = "HEAD";
+
 /// The most bytes of the text of a link read.
 const LINK_BYTES: u64 = 4096;
 
@@ -169,10 +183,12 @@ fn said(text: TextLiteral) -> Untold {
 
 impl GitStates {
     /// The project at `root` between the commit `since` names and `until`: the commit
-    /// it names, or the index. Opening asks Git that the root is in a repository, that
+    /// it names, the commit [`DEFAULT_UNTIL`] names when no end was named, or the
+    /// index. Opening asks Git that the root is in a repository, that
     /// each revision names a commit, that this Git knows every form the tree is read
     /// with (each tried once, [`TreeCall`]), and, for the index, that its
-    /// `.gitattributes` are `HEAD`'s; otherwise it cannot be opened, and says why.
+    /// `.gitattributes` are those of the commit the index is based on (`INDEX_BASE`);
+    /// otherwise it cannot be opened, and says why.
     pub async fn open(root: PathBuf, since: &str, until: &GitAfter) -> Result<Self, OpenError> {
         Self::open_on(Git::new(root.clone()), root, since, until).await
     }
@@ -224,12 +240,20 @@ impl GitStates {
                 },
                 TreeCall::OF_COMMITS.to_vec(),
             ),
+            // The one place the end after that was not named is resolved.
+            GitAfter::Default => (
+                At::Commit {
+                    oid: commit(DEFAULT_UNTIL).await?,
+                    written: DEFAULT_UNTIL.to_owned(),
+                },
+                TreeCall::OF_COMMITS.to_vec(),
+            ),
             GitAfter::Index => {
                 let mut calls = TreeCall::OF_COMMITS.to_vec();
                 calls.push(TreeCall::IndexListing);
                 (
                     At::Index {
-                        head: commit("HEAD").await?,
+                        head: commit(INDEX_BASE).await?,
                     },
                     calls,
                 )

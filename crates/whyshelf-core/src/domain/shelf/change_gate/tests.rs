@@ -108,6 +108,14 @@ fn within_is_asked_about_the_documents_named_and_not_when_none_is() {
 }
 
 #[test]
+fn the_words_of_a_value_are_said_by_the_mark_the_value_is_split_by() {
+    let said = reference_words_said();
+    assert!(said.contains(&format!("`{WORD_MARK}`")), "{said}");
+    let value = format!("DEC-3{WORD_MARK}REQ-4");
+    assert_eq!(reference_words(&value), ["DEC-3", "REQ-4"]);
+}
+
+#[test]
 fn a_value_is_split_at_white_space_new_lines_and_commas() {
     assert_eq!(reference_words("DEC-3 REQ-4"), ["DEC-3", "REQ-4"]);
     assert_eq!(reference_words("DEC-3, REQ-4"), ["DEC-3", "REQ-4"]);

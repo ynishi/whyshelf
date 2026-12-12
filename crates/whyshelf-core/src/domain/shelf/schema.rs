@@ -1535,7 +1535,8 @@ mod word;
 
 use scope::read_scope;
 pub use scope::{
-    BookRange, BookScope, Pattern, PatternProblem, ScopeDecl, ScopeList, WithoutFrontMatter,
+    BookRange, BookScope, DOC_EXTENSION, Pattern, PatternProblem, ScopeDecl, ScopeList,
+    WithoutFrontMatter,
 };
 
 use decide::read_authority;

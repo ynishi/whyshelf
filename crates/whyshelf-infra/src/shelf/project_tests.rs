@@ -164,8 +164,8 @@ async fn git(dir: &std::path::Path, args: &[&str]) {
 /// not hold).
 #[tokio::test]
 async fn a_project_for_a_change_is_assembled_as_one_of_the_root_and_reads_both_ends() {
-    use super::OpenError;
-    use super::state::{ChangeAsk, GitAfter};
+    use super::state::{ChangeAsk, DEFAULT_UNTIL, FilesAfter, GitAfter};
+    use super::{OpenError, PROJECT_ROOT_SAID};
 
     use whyshelf_core::app::shelf::{JudgeRequest, Judgement};
     use whyshelf_core::domain::shelf::freshness::{Holding, HoldsAs};
@@ -206,7 +206,7 @@ async fn a_project_for_a_change_is_assembled_as_one_of_the_root_and_reads_both_e
     };
     let ask = ChangeAsk::Files {
         before: before.clone(),
-        after: None,
+        after: FilesAfter::ProjectRoot,
     };
     let project = Project::for_change(&after, ask, Some("t".to_owned()), None, None)
         .await
@@ -218,7 +218,7 @@ async fn a_project_for_a_change_is_assembled_as_one_of_the_root_and_reads_both_e
     let report = ShelfApp::new(project).impact().await.unwrap();
     assert_eq!(
         report.way.as_str(),
-        format!("files: {} -> the project root", before.display())
+        format!("files: {} -> {PROJECT_ROOT_SAID}", before.display())
     );
     let (was, made) = made_of_finding(&report);
     assert_eq!(was, Holding::Holds(HoldsAs::Fresh));
@@ -243,12 +243,28 @@ async fn a_project_for_a_change_is_assembled_as_one_of_the_root_and_reads_both_e
         let (was, made) = made_of_finding(&report);
         assert_eq!(was, Holding::Holds(HoldsAs::Fresh));
         assert!(matches!(made, Made::Yes(_)), "{made:?}");
+        // No end named is opened as the default end is, and is named as it is.
+        let ask = ChangeAsk::Git {
+            since: "HEAD~1".to_owned(),
+            until: GitAfter::Default,
+        };
+        let project = Project::for_change(&before, ask, Some("t".to_owned()), None, None)
+            .await
+            .unwrap();
+        let by_default = ShelfApp::new(project).impact().await.unwrap();
+        assert_eq!(
+            by_default.way.as_str(),
+            format!("git: HEAD~1 -> {DEFAULT_UNTIL}")
+        );
+        let (was, made) = made_of_finding(&by_default);
+        assert_eq!(was, Holding::Holds(HoldsAs::Fresh));
+        assert!(matches!(made, Made::Yes(_)), "{made:?}");
     }
 
     // A directory that is not there, and Git outside a repository, are not opened.
     let ask = ChangeAsk::Files {
         before: dir.path().join("nowhere"),
-        after: None,
+        after: FilesAfter::ProjectRoot,
     };
     let opened = Project::for_change(&after, ask, None, None, None).await;
     assert!(
@@ -274,14 +290,14 @@ async fn a_project_for_a_change_is_assembled_as_one_of_the_root_and_reads_both_e
 #[tokio::test]
 async fn a_directory_of_a_side_is_no_directory_only_when_nothing_or_a_file_is_there() {
     use super::OpenError;
-    use super::state::ChangeAsk;
+    use super::state::{ChangeAsk, FilesAfter};
 
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("a-file");
     tokio::fs::write(&file, "x").await.unwrap();
     let ask = |before: std::path::PathBuf| ChangeAsk::Files {
         before,
-        after: None,
+        after: FilesAfter::ProjectRoot,
     };
     for before in [dir.path().join("nowhere"), file.clone(), file.join("below")] {
         let opened = Project::for_change(dir.path(), ask(before.clone()), None, None, None).await;
@@ -322,7 +338,7 @@ async fn a_directory_of_a_side_is_no_directory_only_when_nothing_or_a_file_is_th
 /// the two commits the ends resolved to, whatever revision named them.
 #[tokio::test]
 async fn the_declarations_of_a_change_are_read_only_through_git_and_by_the_resolved_commits() {
-    use super::state::{ChangeAsk, GitAfter};
+    use super::state::{ChangeAsk, FilesAfter, GitAfter};
 
     use whyshelf_core::app::shelf::ChangeDeclarations;
     use whyshelf_core::domain::shelf::change_gate::{Declarations, WITHIN_KEY};
@@ -341,7 +357,7 @@ async fn the_declarations_of_a_change_are_read_only_through_git_and_by_the_resol
     assert_eq!(declarations(work).await, Declarations::NoHistory);
     let ask = ChangeAsk::Files {
         before: root.clone(),
-        after: None,
+        after: FilesAfter::ProjectRoot,
     };
     let files = Project::for_change(&root, ask, None, None, None)
         .await

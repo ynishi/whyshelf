@@ -454,7 +454,7 @@ impl GroupDto {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(
     untagged,
-    expecting = "a member is a name, or a table { name, from, until } whose times are RFC 3339 with an offset or `Z`, or a date `YYYY-MM-DD`"
+    expecting = "a member is a name, or a table { name, from, until } whose times are written in the forms the schema of the files says (`whyshelf schema`)"
 )]
 #[schemars(rename = "Member")]
 enum MemberDto {

@@ -11,7 +11,7 @@ A *book* is one kind of document that a project declares, such as a requirement.
 
 - Install the `whyshelf` command: see [Install](../install).
 - Run every command in the root of a project.
-- Set your name in `WHYSHELF_ACTOR`, or in `git config user.name`. whyshelf records this name on each approval and refuses to approve without one.
+- Set the name whyshelf records on each approval, as `whyshelf judge approve --help` says under `--actor`. whyshelf refuses to approve without one.
 
 ## Walk through a sample project
 
@@ -73,6 +73,6 @@ whyshelf stale
 
 Use the built-in help to explore the commands. Run `whyshelf --help` to list them in the order of the work. Every command answers in JSON, so if you have `jq` installed, run `whyshelf guide | jq -r .text` to read each step with the commands to type.
 
-To start from another template, use `whyshelf init --template <name>`. The `minimal` template is the default. The `qa-first` and `experiment` templates suit checks written before the decisions they check.
+To start from another template, use `whyshelf init --template <name>`. Run `whyshelf init --help` to see the templates, what each one writes and which is the default.
 
 The manual on [docs.rs]({{< reference-url >}}) describes the model, the file formats and the command line in full.

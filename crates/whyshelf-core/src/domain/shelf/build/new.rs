@@ -52,7 +52,8 @@ use crate::domain::nonempty::NonEmptyVec;
 use crate::domain::shelf::artifact::{ArtifactAsks, ArtifactReadings};
 use crate::domain::shelf::doc::{Doc, DocKey, UnresolvedAt};
 use crate::domain::shelf::schema::{
-    BookName, BookSchema, BookScope, ID_ENTRY, KEY_ENTRY, KeyForm, KeyPattern, KeyProblem, KeyTail,
+    BookName, BookSchema, BookScope, DOC_EXTENSION, ID_ENTRY, KEY_ENTRY, KeyForm, KeyPattern,
+    KeyProblem, KeyTail,
 };
 
 use super::plan::{NewRequest, PlannedValue};
@@ -145,11 +146,29 @@ pub struct OutOfRange {
     pub scope: BookScope,
 }
 
-/// The file a document of `key` would be, `<book dir>/<key>.md`: the one place it is
-/// made, for the key steps and for [`Shelf::check_new`]. An error when that is no
-/// path under the root (a slug with a `.` or `..` segment).
+/// What `new` says of the next key of a book: the book's next number. The help of
+/// `--key` words it, and [`Shelf::next_key`] decides it.
+///
+/// What holds it: a key is the highest number any file of the book writes, plus one
+/// (`the_next_key_counts_invalid_files_and_ignores_name_tails`).
+pub const NEXT_KEY_SAID: &str = "the book's next number";
+
+/// Where the file of a key is, in the words of a person: `<book dir>/<key>.md`, with
+/// the extension [`DOC_EXTENSION`] the book reads. `file_of` makes the path.
+///
+/// What holds it: the path said, with the directory of a book and a key written in it,
+/// is the path the file of that key is made as
+/// (`the_file_of_a_key_is_where_the_help_says_and_ends_in_the_extension_of_a_document`).
+pub fn doc_file_said() -> String {
+    format!("<book dir>/<key>.{DOC_EXTENSION}")
+}
+
+/// The file a document of `key` would be, `<book dir>/<key>.md` (with the extension
+/// [`DOC_EXTENSION`]): the one place it is made, for the key steps and for
+/// [`Shelf::check_new`]. An error when that is no path under the root (a slug with a
+/// `.` or `..` segment).
 fn file_of(book: &BookSchema, key: &DocKey) -> Result<RelPath, ValueError> {
-    format!("{}/{}.md", book.dir(), key.form).parse()
+    format!("{}/{}.{DOC_EXTENSION}", book.dir(), key.form).parse()
 }
 
 /// The key, refused when its file is a path the book's range does not take. A key

@@ -88,12 +88,12 @@ pub enum ChangeAsk {
         /// The side after.
         until: GitAfter,
     },
-    /// Through two directories: `before`, and `after` (none: the project root).
+    /// Through two directories: `before`, and `after`.
     Files {
         /// The directory of the side before, as written.
         before: PathBuf,
-        /// The directory of the side after, as written.
-        after: Option<PathBuf>,
+        /// The side after.
+        after: FilesAfter,
     },
 }
 
@@ -102,8 +102,21 @@ pub enum ChangeAsk {
 pub enum GitAfter {
     /// The commit this revision names, as written.
     Commit(String),
+    /// No end was named: the adapter that opens the ends reads the one it takes by
+    /// default, and the core does not say which it is.
+    Default,
     /// The index: what is staged.
     Index,
+}
+
+/// The side after of a change read through two directories.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FilesAfter {
+    /// No directory was named: the adapter that opens the ends reads the root of the
+    /// project.
+    ProjectRoot,
+    /// The directory, as written.
+    Dir(PathBuf),
 }
 
 /// The most bytes a reader reads of one name: the reader's own bound, given so that

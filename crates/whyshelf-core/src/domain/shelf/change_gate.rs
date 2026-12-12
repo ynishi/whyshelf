@@ -303,12 +303,26 @@ pub enum NamedAnswer {
     Unread,
 }
 
+/// The mark between two words of a value that names documents, beside white space:
+/// the one mark [`reference_words`] splits by, and [`reference_words_said`] words.
+pub const WORD_MARK: char = ',';
+
+/// How a value that names documents is split into words, in the words of the domain:
+/// at white space (new lines too) and at [`WORD_MARK`], as [`reference_words`] does.
+///
+/// What holds it: a value is split at white space, new lines and the mark
+/// (`a_value_is_split_at_white_space_new_lines_and_commas`), and the said words name
+/// that mark (`the_words_of_a_value_are_said_by_the_mark_the_value_is_split_by`).
+pub fn reference_words_said() -> String {
+    format!("split at white space (new lines too) and at `{WORD_MARK}`")
+}
+
 /// The words of a value that names documents: split at white space (new lines too)
-/// and commas, the empty ones left out. The one place a value is split, for the
-/// caller's values and the trailers' alike.
+/// and at [`WORD_MARK`], the empty ones left out. The one place a value is split, for
+/// the caller's values and the trailers' alike.
 pub fn reference_words(value: &str) -> Vec<&str> {
     value
-        .split(|c: char| c.is_whitespace() || c == ',')
+        .split(|c: char| c.is_whitespace() || c == WORD_MARK)
         .filter(|word| !word.is_empty())
         .collect()
 }

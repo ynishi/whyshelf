@@ -133,6 +133,27 @@ const ALIKE: [&str; 8] = [
 ];
 
 #[tokio::test]
+async fn an_end_after_that_was_not_named_is_opened_as_the_default_end_is() {
+    if !git_installed().await {
+        return;
+    }
+    let r = repo().await;
+    git(&r.repo, &["commit", "-q", "--allow-empty", "-m", "two"]).await;
+    let by_default = open(&r.repo, "HEAD~1", GitAfter::Default).await;
+    let named = open(
+        &r.repo,
+        "HEAD~1",
+        GitAfter::Commit(DEFAULT_UNTIL.to_owned()),
+    )
+    .await;
+    assert!(matches!(by_default.ends(), GitEnds::Commits { .. }));
+    assert_eq!(
+        format!("{:?}", by_default.ends()),
+        format!("{:?}", named.ends())
+    );
+}
+
+#[tokio::test]
 async fn a_commit_and_its_checkout_answer_alike() {
     if !git_installed().await || cfg!(not(unix)) {
         return;

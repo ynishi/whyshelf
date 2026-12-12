@@ -319,15 +319,17 @@ impl Template {
     /// What it is, in one line, for a list of the templates.
     pub const fn about(self) -> &'static str {
         match self {
-            Self::Minimal => "one book of notes, commented to show how to extend it; no document",
+            Self::Minimal => {
+                "one book of notes, with comments on how to add a field, a link and a link to files; no document"
+            }
             Self::Sample => {
                 "four books, finding -> requirement -> decision -> verification, and one pending document of each, in one chain"
             }
             Self::QaFirst => {
-                "the four books of sample, loosened for checks written before decisions, and a finding, a requirement and a verification"
+                "the four books of sample, with two rules loosened so checks can be written before the decisions they check; a finding, a requirement and a verification, no decision yet"
             }
             Self::Experiment => {
-                "the four books of sample, for measurements planned before they are run, and one chain ending in a plan with its table"
+                "the four books of sample, for checks that are measurements planned before they are run: a decision names its code, and a plan and its result are two verifications; one chain ending in a plan, with its table of what is expected"
             }
         }
     }

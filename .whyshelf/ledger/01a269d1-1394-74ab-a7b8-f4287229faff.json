@@ -1,0 +1,63 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "5370137692b8afda9b9e781192f71ced22ed67a6",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:3c770fdac4abde3cf8d6825de827567df8e18cb435cde8d5022f28169ed1169f",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "396e7dd2c108c28ac078aeb228c7eaac2c4f933c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7a8b9d047ec620ffbb7f6fa784f1d7be3c684afc18265d437e2286851ac04be3",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init/tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797071561366,
+  "expires": null,
+  "frame": [
+    {
+      "address": "4566a056c915080d0aac22b9d411047c9faa922f",
+      "hash": "sha256:7e7c186acd58d06daf1df2ce12c135334d460b40cee3faa824374a310652af76",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "152"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25cab-02aa-7133-ab47-4a0821413834"
+    }
+  ],
+  "id": "01a269d1-1394-74ab-a7b8-f4287229faff",
+  "kind": "decision",
+  "reason": "Blind review of #354 (an agent other than the author, from the books and the branch, not given the design, twice): the helps are built from the wording beside the code that decides it, each mark is one constant the parser, the help and the value name read, a default is a variant read by its variant, each rule of a command is said in one place, no help states an exit or a key of its answer, and the docs outside the build point to the helps or hold a part the tests write; DEC-162 states what the code does sentence by sentence after the findings of the review were fixed (the table of the templates in the manual is generated, the order of a run is said once, the set of the commands that write is named in one place), the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "5dba26d83e51be2eac0774aa93a7ffd99681c73a",
+  "seen": "sha256:a9670647a9d449279c01a6707ac909085a7471786cef1f52a79920815a1b87f2",
+  "seen_address": "c8bd0e27a2b3fc6d4bc01180ab929da67e236352",
+  "subject": "01a25cab-02aa-7133-ab47-4a0902f5091f",
+  "v": 1,
+  "verb": "approve"
+}

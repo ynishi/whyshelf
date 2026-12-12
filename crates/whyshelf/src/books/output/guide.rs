@@ -11,9 +11,11 @@
 //! person names. A mark that is no command fails the answer, and a test renders
 //! every topic. Two kinds of mark are no command, and are put in as they are:
 //!
-//! - a text of a file ([`TEXTS`]): the links of a verification to tests as the
-//!   templates of `init` declare them ([`VERIFICATION_TESTS`]), and the examples of
-//!   the topic `adopt` (the declaration and the lines), which a test also reads;
+//! - a text ([`TEXTS`]): the links of a verification to tests as the templates of
+//!   `init` declare them ([`VERIFICATION_TESTS`]), the key of the trailer the gate
+//!   reads the documents a change is meant for from ([`WITHIN_KEY`], as
+//!   `{{within-key}}`), and the examples of the topic `adopt` (the declaration and the
+//!   lines), which a test also reads;
 //! - `{{topics}}`, the list of the topics, each with the command that opens it and
 //!   what it is, made from [`GuideTopic`] in its order.
 //!
@@ -23,6 +25,7 @@
 use clap::ValueEnum;
 use schemars::JsonSchema;
 use serde::Serialize;
+use whyshelf_core::domain::shelf::change_gate::WITHIN_KEY;
 use whyshelf_infra::shelf::init::VERIFICATION_TESTS;
 
 use super::NextRoot;
@@ -91,8 +94,9 @@ enum Mark {
 
 /// The marks that are a text put in as it is, each with its name: the one table of
 /// them, which [`Mark::read`] reads.
-const TEXTS: [(&str, &str); 3] = [
+const TEXTS: [(&str, &str); 4] = [
     ("verification-tests", VERIFICATION_TESTS),
+    ("within-key", WITHIN_KEY),
     ("adopt-books", include_str!("../guide/adopt-books.toml")),
     ("adopt-lines", include_str!("../guide/adopt-lines.jsonl")),
 ];
@@ -324,6 +328,19 @@ mod tests {
         assert!(!commands.contains(&TOPICS_MARK.to_owned()));
         assert!(!names.contains(TOPICS_MARK));
         assert!(Mark::read("no-such-command").is_none());
+    }
+
+    #[test]
+    fn the_guide_for_contributors_writes_the_key_of_the_trailer_the_gate_reads() {
+        let answer = guide(GuideTopic::Project, NextRoot::Current).unwrap();
+        assert!(
+            answer
+                .text
+                .contains(&format!("`{WITHIN_KEY}: <doc>, <doc>`")),
+            "{}",
+            answer.text
+        );
+        assert!(matches!(Mark::read("within-key"), Some(Mark::Text(put)) if put == WITHIN_KEY));
     }
 
     #[test]

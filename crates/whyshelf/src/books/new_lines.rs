@@ -174,8 +174,12 @@ pub enum FromRefused {
     Lines(LinesRefused),
 }
 
-/// The requests of the file `path` (`-` is the standard input), one per line that is
-/// not blank, or why the file gives none.
+/// The path that stands for the standard input, in `--from`: the one place the mark is
+/// written, for the reader of the file here and the help of `--from`.
+pub(crate) const STDIN_PATH: &str = "-";
+
+/// The requests of the file `path` ([`STDIN_PATH`] is the standard input), one per line
+/// that is not blank, or why the file gives none.
 pub async fn requests_from(path: &str) -> Result<Vec<NewDocRequest>, FromRefused> {
     let unreadable = |source: std::io::Error| {
         FromRefused::Unreadable(Unreadable {
@@ -183,7 +187,7 @@ pub async fn requests_from(path: &str) -> Result<Vec<NewDocRequest>, FromRefused
             source,
         })
     };
-    let text = if path == "-" {
+    let text = if path == STDIN_PATH {
         let mut text = String::new();
         tokio::io::stdin()
             .read_to_string(&mut text)
