@@ -2098,8 +2098,7 @@
 //! time, the marks of an entry and the defaults are said there, and the bullets below
 //! do not say them again. The commands are verbs at the top level all the same.
 //!
-//! - The parts of `gate` (`check`, `form`, `approvals`, `ledger`, `within`, in that
-//!   order) are the words of the library's one list of them,
+//! - The parts of `gate` are the words of the library's one list of them, in its order,
 //!   [`for_each_part!`](crate::for_each_part!): the keys of its `parts`, and the rows of
 //!   its `text`.
 //! - A `<ref>` is one of the forms `get --help` says. It is read once, into one type,
