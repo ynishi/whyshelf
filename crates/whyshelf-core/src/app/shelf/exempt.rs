@@ -168,7 +168,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
         if asks.is_empty() {
             return Ok(ListedNames::of(&Listings::NotAsked));
         }
-        let listings = listings_of(self.ports.artifacts(), Side::After, asks)
+        let listings = listings_of(self.ports.artifacts(), Side::After, asks, schema.vouched())
             .await?
             .answer;
         Ok(ListedNames::of(&listings))

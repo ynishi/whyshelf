@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::domain::shelf::artifact::{ArtifactKey, NamePrefix, PrefixMove};
+use crate::domain::shelf::artifact::{ArtifactKey, NamePrefix, PrefixMove, VouchedSpaces};
 use crate::domain::shelf::ledger::{
     FoundBy, MoveCandidate, NameSuggestions, PinnedNames, PrefixRefusal, SpaceSuggestions,
 };
@@ -100,7 +100,8 @@ fn each_move_is_tried_in_order_and_every_name_of_every_plan_is_read_once() {
     );
     let (first, second) = (moving("src/m", "src/n"), moving("lib", "lib2"));
 
-    let tried = block_on(app.frame_prefixes(&pinned, &[first.clone(), second.clone()]))
+    let none = VouchedSpaces::none();
+    let tried = block_on(app.frame_prefixes(&pinned, &[first.clone(), second.clone()], &none))
         .unwrap()
         .answer;
 
@@ -168,7 +169,8 @@ fn a_move_with_nothing_under_it_is_refused_and_when_every_move_is_so_no_name_is_
     let pinned = pinned(&app);
     let reads = app.ports().artifact_read_count();
 
-    let tried = block_on(app.frame_prefixes(&pinned, &[moving("docs", "doc")]))
+    let none = VouchedSpaces::none();
+    let tried = block_on(app.frame_prefixes(&pinned, &[moving("docs", "doc")], &none))
         .unwrap()
         .answer;
 
@@ -181,7 +183,7 @@ fn a_move_with_nothing_under_it_is_refused_and_when_every_move_is_so_no_name_is_
 
     // No move, nothing asked.
     assert!(
-        block_on(app.frame_prefixes(&pinned, &[]))
+        block_on(app.frame_prefixes(&pinned, &[], &none))
             .unwrap()
             .answer
             .is_empty()
@@ -195,7 +197,8 @@ fn the_spaces_whose_adapter_takes_no_prefix_are_told_with_each_move_that_was_pla
     move_file(&app, "src/m/a.rs", "src/n/a.rs");
     let pinned = pinned(&app);
 
-    let tried = block_on(app.frame_prefixes(&pinned, &[moving("src/m", "src/n")]))
+    let none = VouchedSpaces::none();
+    let tried = block_on(app.frame_prefixes(&pinned, &[moving("src/m", "src/n")], &none))
         .unwrap()
         .answer;
 

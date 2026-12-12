@@ -8,13 +8,14 @@
 //!
 //! ```text
 //!   BookSchemaSource -> declared_schema --Schema::selection_asks--> ArtifactSource::select
+//!                          |            --the words of [space.*]---> ArtifactSource::vouch
 //!                          |  (the answers, then Schema::declared: expand, then validate,
 //!                          |   with ArtifactSource::presets, ::spaces)
 //!                          |  dirs of the books
 //!   DocSource <------------+
 //!        |
 //!        v  readings --Shelf::artifact_asks--> ArtifactSource::resolve (per space: present,
-//!        |                                     absent, cannot tell, or not a name)
+//!        |             (with Schema::vouched)  absent, cannot tell, or not a name)
 //!        |                                            |
 //!        v                                            v  ArtifactReadings
 //!   Shelf::build <------------------------------------+
@@ -49,7 +50,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::domain::id::DocId;
 use crate::domain::nonempty::NonEmptyVec;
 use crate::domain::shelf::artifact::{
-    ArtifactReadings, Listings, Selection, SelectionChecks, Space,
+    ArtifactReadings, Listings, Selection, SelectionChecks, Space, VouchChecks, VouchedSpaces,
 };
 use crate::domain::shelf::build::Shelf;
 use crate::domain::shelf::committed::RecordFiles;
@@ -187,6 +188,11 @@ impl Undeclared {
 /// not read. The asks and the check read the same declaration the same way (the
 /// domain's, once), so no selection is left without an answer; one that was would be
 /// read as a space that cannot list, and refused.
+///
+/// The words each space of `[space.<space>]` vouches for are put to the adapter of the
+/// space the same way ([`ArtifactSource::vouch`], no I/O), and what it answered is
+/// handed to [`Schema::declared`] too, which says whether the space may take words at
+/// all. A text that is no space is not asked about (`declared` tells it).
 // The problems are the answer, read once per run; it is not a hot path.
 #[allow(clippy::result_large_err)]
 pub(super) fn declared_schema<A: ArtifactSource>(
@@ -203,12 +209,30 @@ pub(super) fn declared_schema<A: ArtifactSource>(
             .map_err(port(ShelfPort::Artifacts))?;
         checks.insert((space, selection), check);
     }
-    Ok(Schema::declared(decl, &presets, &spaces, &checks))
+    let mut vouch_checks = VouchChecks::new();
+    // A space written with an empty list is not among them: no adapter is asked of it.
+    for (text, vouched) in decl.vouched_said() {
+        let Ok(space) = Space::new(text) else {
+            continue;
+        };
+        let check = artifacts
+            .vouch(&space, vouched)
+            .map_err(port(ShelfPort::Artifacts))?;
+        vouch_checks.insert(space, check);
+    }
+    Ok(Schema::declared(
+        decl,
+        &presets,
+        &spaces,
+        &checks,
+        &vouch_checks,
+    ))
 }
 
 /// What the adapters list of each (space, selection) in `asks` at `side`, once for
-/// each: the listings a command that reads an artifact cover reads it with. `check`
-/// asks every selection the `cover` of a link to artifacts declares
+/// each, with the words the project vouches for (`vouched`, the schema's
+/// [`Schema::vouched`]): the listings a command that reads an artifact cover reads it
+/// with. `check` asks every selection the `cover` of a link to artifacts declares
 /// ([`Schema::cover_selections`]); a command about some links asks theirs only. A
 /// command that reads none passes [`Listings::NotAsked`] and asks no adapter. Beside
 /// them, the notices of the listings, merged in the order they were asked.
@@ -216,12 +240,13 @@ pub(super) async fn listings_of<A: ArtifactSource>(
     artifacts: &A,
     side: Side,
     asks: BTreeSet<(Space, Selection)>,
+    vouched: &VouchedSpaces,
 ) -> Result<Noticed<Listings>, ShelfError> {
     let mut asked = BTreeMap::new();
     let mut notice = StoreNotice::Quiet;
     for (space, selection) in asks {
         let listing = artifacts
-            .list(side, &space, &selection)
+            .list(side, &space, &selection, vouched)
             .await
             .map_err(port(ShelfPort::Artifacts))?;
         notice = notice.merge(listing.notice);
@@ -264,7 +289,13 @@ pub(super) async fn cover_reading<P: ShelfRead>(
     let Noticed {
         answer: listings,
         notice: listed,
-    } = listings_of(ports.artifacts(), Side::After, schema.cover_selections()).await?;
+    } = listings_of(
+        ports.artifacts(),
+        Side::After,
+        schema.cover_selections(),
+        schema.vouched(),
+    )
+    .await?;
     let assessment = loaded.assess(&listings);
     Ok(Ok(CoverRead {
         schema,
@@ -297,7 +328,7 @@ pub(super) async fn load_with<P: ShelfRead>(
     } else {
         ports
             .artifacts()
-            .resolve(side, &asks)
+            .resolve(side, &asks, schema.vouched())
             .await
             .map_err(port(ShelfPort::Artifacts))?
     };

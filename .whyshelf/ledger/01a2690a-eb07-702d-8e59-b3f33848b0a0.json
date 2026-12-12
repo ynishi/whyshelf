@@ -1,0 +1,312 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:1edc90f7e1786c9f4495dc2aacb89d3c63c21fd68173b3e246d44614dd8700f5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::a_mistyped_word_of_a_declaration_fails_at_the_word",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9b362a093facd960632feffd2714167123b54867a740e1dd44b90efba73376eb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::a_record_changed_so_that_the_reader_refuses_it_is_refused_by_the_schema",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1c1bd9ee2d9a9a3dcbe457362d3da8080246a729f91d4aec5434dd73ea799a3a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::every_record_of_the_repository_s_ledger_is_taken_by_the_schema_of_a_record",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9e02040a74cae42eebc05aa3ebe376a0364b3d748fa2147fed527c577e0e4139",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::front_matter_of_a_declaration_that_is_not_sound_is_an_error_of_the_request",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c3870971beee4fca1f47bc77e1ba34570eb5af582699c13023259a65d46b25c8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::front_matter_of_a_project_with_no_declaration_is_an_error",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:524564fcc5626ba8cc14fe5c68d0dc84881173f59f180a63dc7055efd6ad27c2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::schema_gives_the_shape_of_the_files_a_project_writes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ef2f3782746304adb0218167733e7e5215dc6a4937f7f946d805b0ce5b6d5bb6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::the_declaration_of_the_tests_is_taken",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fe3c92b8da284de72f07441277be9d4dea00123a3491db09af4fef69f99114a5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::the_declaration_schema_takes_what_the_reader_takes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:069fe1989830d24366414e6a58a9178126566b02cf38f03e7e9b7946837305ab",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::the_example_record_is_a_record_of_this_repository_s_ledger",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9803c9a427212b508d891df09eeb1a7527d46d6c78ae60ed4c1c53e5f54740a7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::the_examples_are_taken_by_the_reader_and_by_the_schemas",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4059c404ca8f1f8c9aa8f8ed21a93c1440e507af395ef38d28d5ae579bc29558",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::the_files_of_the_schemas_directory_are_what_the_binary_gives",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:dc642ceb4af814b5bc58fa06c060465f9e63e29d6f9b37d031d271598b773770",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::the_front_matter_schema_takes_what_the_reader_takes_and_no_more_than_it_says",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9f9ef69dcedb63a6a5d0e8421465c076dfe172c20bc6212ab5a4704c68cdedcb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::the_sample_project_fits_the_shapes_schema_answers",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f07661d43d26a6dd655703c7e613df5c0232aae68b545e4685b845bf02b314c2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::this_repository_s_declaration_and_documents_fit_the_shapes_schema_answers",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:39c4f6201a4de38c416a8c558834fd40940e5647c5a2ab8ccfc3ce4c8e118965",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::what_a_shape_cannot_say_is_left_to_the_reader",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:396f19d3b942a032ddfda4e6f954ec1a59606ed61571120c01dd5986ef85c653",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::with_front_matter_each_book_has_the_shape_of_its_documents",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "7e719289bc3c61d4e2a2eec542bdaff536ccda02",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7af3fc07a797a46e2d9ffab14916765d120595d24429b66e8984646a5b862ad6",
+      "link": "tests",
+      "name": "schemas/declaration.json",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "bc470de180530faf2cfb8a2764bb51272060b9d3",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6af76dffa28672e202179c9f695e03a5a162c2e4a1f4962c7be8740eb86f2751",
+      "link": "tests",
+      "name": "schemas/examples/REQ-1.md",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "c6c6594e0df0199ef29999144a349362ccf299c4",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5faa49dfc6bc861e83d0c829416888ca7b20b4498bb258d549b09c325ba0eaba",
+      "link": "tests",
+      "name": "schemas/examples/books.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "27b138419ed1d2cc71140b99a36ec07509944a5b",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:93cf939aabe86ddb10b36a929556cc5f5480ad9f4f6f9da86e1477a15f96c87f",
+      "link": "tests",
+      "name": "schemas/examples/record.json",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "60b9ec7401273f9873b2daae79972c8b74b666d6",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5d78063e7697937e254252485956becc86ed4586f9bdedbafad2ae01e68e03ee",
+      "link": "tests",
+      "name": "schemas/record.json",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "116e4838c622c9bbc98bc2594c96eacccd47068c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5e3c00e3ea35620510601ecedba5fc55bc1408753e2ae486ce90585745201210",
+      "link": "tests",
+      "name": "schemas/sample/front-matter.json",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797058430123,
+  "expires": null,
+  "frame": [
+    {
+      "address": "3f05b3c9da7263e066951699a426d95167624315",
+      "hash": "sha256:a1418ce59fba0988b3c7a411aee1b26cb6b10d5737739869491f6a9eecc1cc72",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "148"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25a5e-3d8b-75e8-ab2e-5d7702386c78"
+    },
+    {
+      "address": "7f010978bc915f6f243fd34380fc5fa86d88be10",
+      "hash": "sha256:988a13bb2c6e40e1b3ed256e2c446c1f601995cbc07e237e3fdd88f3f1c735f9",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "149"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25a5e-3d8b-75e8-ab2e-5d78bbad5f8c"
+    }
+  ],
+  "id": "01a2690a-eb07-702d-8e59-b3f33848b0a0",
+  "kind": "decision",
+  "reason": "Blind review of #376 (an agent other than the author, from the books and the branch, not given the design): no input makes a listing and a reading of one name disagree, the layers hold, DEC-161 states what the code does sentence by sentence after its findings were fixed (a call vouched for whose tokens hold an include! stays a maker, a word that could never match is refused), the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "f293b8ed2412960decdc4a60be8a6587b6be7fb8",
+  "seen": "sha256:63beed87c3c49dcf877641e8adb2dbf278bd6b65c09fd0cb804afc578cd0e887",
+  "seen_address": "6956f0c26295fd4233ddaa9706103234c051151f",
+  "subject": "01a25a5e-3d8b-75e8-ab2e-5d7a5fa63bb8",
+  "v": 1,
+  "verb": "approve"
+}

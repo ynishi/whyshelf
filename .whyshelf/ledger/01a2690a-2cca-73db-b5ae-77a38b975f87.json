@@ -1,0 +1,79 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:c66811bcdee155571edc052e0061cd3736f3e278e3261a1eaf02bf8275b56c66",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/rust_test_cover.rs::a_document_that_spells_a_test_otherwise_than_the_source_does_not_reach_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b7fcb7465d542d8a7e830225c8088dcacbf11cf7605b09b92b4ec4661c47984c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/rust_test_cover.rs::a_file_where_a_macro_may_make_a_test_is_a_part_a_gap_until_tests_names_it_whole",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b6803d86b0fea0d570063eeb0ca5991ff070549299fe1f11875b8567c1e40d3f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/rust_test_cover.rs::a_test_exempt_from_the_cover_passes_check",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c8c258a23617ba4c65c3116df20e3a71556517a28b4d103dc994a5ece56f781c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/rust_test_cover.rs::an_error_cover_over_tests_fails_check_while_a_test_is_named_by_no_document_and_passes_once_one_names_it",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797058430123,
+  "expires": null,
+  "frame": [
+    {
+      "address": "74e55768e92819426f856d5f9c842620e54646b5",
+      "hash": "sha256:1dbf7c2b6d0e1df14c02f09fb70401cd99a4593f198c4d091af6a206476f7e7b",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "111"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a20e06-b79e-7071-b438-62a7fe44a70c"
+    }
+  ],
+  "id": "01a2690a-2cca-73db-b5ae-77a38b975f87",
+  "kind": "decision",
+  "reason": "Blind review of #376 (an agent other than the author, from the books and the branch, not given the design): no input makes a listing and a reading of one name disagree, the layers hold, DEC-161 states what the code does sentence by sentence after its findings were fixed (a call vouched for whose tokens hold an include! stays a maker, a word that could never match is refused), the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "f293b8ed2412960decdc4a60be8a6587b6be7fb8",
+  "seen": "sha256:ec0262a96674d21134bad60ad2b4386439fa66af0987b39302d02283d48fee91",
+  "seen_address": "1b54ff82c8e4f033a213fd8c0708e300f0e9879f",
+  "subject": "01a20e06-b79e-7071-b438-62a983fe2477",
+  "v": 1,
+  "verb": "approve"
+}

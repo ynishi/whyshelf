@@ -1,0 +1,242 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:76ea8a5fb83d1ce803a4f14dca122cf46c1761029d214b4d202e06397039042b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_write_that_fails_part_way_says_what_was_written_and_what_was_not",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:15e345ada654dc5226d9833e1aa03014c6cf5c22f204e4007e70a7a492e8228b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::another_file_that_appears_before_its_write_stops_the_run_before_the_documents",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:745bb5b18b05e06a8463bb87f9a3dabd76c197cae7f44ae50d9391f8e3d5e7a0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::a_file_replanned_to_another_key_is_put_on_disk_and_the_file_that_was_taken_is_not",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9db6a0c3318ec767486686d1214f434c297b6e8f82d691a0f5c0721aba3fa42f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::a_run_that_stops_part_way_and_cannot_put_what_it_wrote_on_disk_says_both",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3c0ac29249acf9ffb4975da020ff3ebd1d34d3c718d9029d05e293ce86735b39",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::a_run_that_writes_nothing_puts_nothing_on_disk",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1b99e63e090215997fe0eeea9180dedb7ff0557696e6438edf78676bbf95d97a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::files_all_written_and_not_put_on_disk_are_not_durable_and_are_kept_and_named",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a5c5581412334e02d70cc17f6946756b4a6838067b7f3e5742b821e74710f4a4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::init_puts_the_declaration_the_file_and_the_documents_on_disk_once",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3b101875b92b43ef905a3884004191c0cad1ab05646ec860bf8ac91fa03582b5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::init_that_cannot_put_what_it_wrote_on_disk_is_not_durable_and_keeps_everything",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fe606806e86f28cddbe2f0e4a2a22e309abc4f22a5287ef970dc4ec4facc473f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::init_that_is_refused_before_it_writes_puts_nothing_on_disk",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5e7909431ba45689773fafd65648aaedae04007f4df5ca0e4290ee18d3ac85d4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::init_that_stops_at_a_file_in_the_way_puts_the_declaration_on_disk",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d751ab2dcaa3073b2c8f34172f999b2bd50658071266ea3987802aaa66dcf173",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::init_that_stops_part_way_and_cannot_put_what_it_wrote_on_disk_says_both",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:60c7e6c26067e9cf6a7d52dee13d44baad2845dad40a67fed9d54e9b0ab99bb5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::new_doc_puts_its_one_file_on_disk",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b7df1f68d1b72e25e0bec9e3eb8f7010eb25bd3c5a82ae5eb0e233f128960196",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::new_docs_puts_every_file_on_disk_once_after_the_last_write",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:08edbe55ecbce32dbdb0ae13a03cb25e342c2228fb795f7ec5c11e33650a7f00",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::no_module_but_run_writes_calls_a_create_port",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0d91eed50666f710e08f19847b1e73d5c8d40c0c9c1df80a7a8a502203119850",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_writes_tests.rs::the_futures_of_the_use_cases_that_write_are_send",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "a7af8dbe2151505cc6ee3ccf74c03c4ccd415a21",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:116abf6c1aa5267edcebbb31a70b761f83a7cdd2a55d10248ce4c29f0919f570",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/app/shelf/fake_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "4d92db33e38617bd5254f7448a6369595c18612a",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d2635da08b0134817369f20e89c4a9abea941e1be1b8e19ed47e61ce346271a7",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/create.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "c49df1b3ed5f993596dd34c9e980553b755c6400",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:e5d359d4a2965bf66423588a55d7ecc5719a9657157ee3f7b666d66c1e9200ff",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/project_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797058430123,
+  "expires": null,
+  "frame": [
+    {
+      "address": "edc405d9db38c247935e5ca165656b4cb5426a94",
+      "hash": "sha256:304a2324604289d9c740631d3b9301e54a69bef62608745e4ce12f284f39a4ae",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "79"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1efb4-5387-738e-92c2-897542094cc7"
+    }
+  ],
+  "id": "01a26909-4eec-7172-ab1d-d5ffa680902d",
+  "kind": "decision",
+  "reason": "Blind review of #376 (an agent other than the author, from the books and the branch, not given the design): no input makes a listing and a reading of one name disagree, the layers hold, DEC-161 states what the code does sentence by sentence after its findings were fixed (a call vouched for whose tokens hold an include! stays a maker, a word that could never match is refused), the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "f293b8ed2412960decdc4a60be8a6587b6be7fb8",
+  "seen": "sha256:5544baa07a9f7f2953520593cd33e8b1632c3424209f0064c6baebb94a6a91e3",
+  "seen_address": "fef3be3f8aeb3b8119c6b8f17bae85828c0549bf",
+  "subject": "01a1efb4-acca-7266-a1c9-eaf0a9ce7b94",
+  "v": 1,
+  "verb": "approve"
+}

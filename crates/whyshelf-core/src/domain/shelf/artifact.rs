@@ -27,6 +27,7 @@
 //! | [`ContentAddress`] | where the content can be read back later; opaque, only compared | an adapter, after its own check ([`ContentAddress::from_validated`], A7) |
 //! | [`Revision`] | one point of the project's history, kept as a hint; opaque | the same ([`Revision::from_validated`]) |
 //! | [`Selection`], [`SelectionCheck`], [`NameListing`], [`Listings`], [`Completeness`], [`ListedNames`] | which names of a space a link expects to be reached, as a link declares them (opaque), what the adapter says of it, the names it lists, and how complete the listing is; read only through [`ListedNames::of`] (page of the module `listing`) | the declaration of a link; the adapter ([`NameList`](crate::app::shelf::NameList)) |
+//! | [`Vouched`], [`VouchedSpaces`], [`NotAVouch`], [`VouchCheck`] | the macros a project vouches for in a space, as the declaration writes them (opaque), and what the adapter says of them; given to every ask that reads a name (page of the module `vouch`) | the declaration (`[space.<space>]`); the adapter ([`SpaceVouch`](crate::app::shelf::SpaceVouch)) |
 //!
 //! ```text
 //!   Shelf::artifact_asks ──► ArtifactAsks (space -> name -> comparisons)
@@ -1483,6 +1484,9 @@ pub use listing::{
     Completeness, ListedNames, ListingPart, Listings, NameListing, NotASelection, PartRead,
     Selection, SelectionCheck, SelectionChecks, SelectionList, SelectionProblem,
 };
+
+mod vouch;
+pub use vouch::{NotAVouch, VouchCheck, VouchChecks, Vouched, VouchedSpaces};
 
 #[cfg(test)]
 mod comparison_tests;

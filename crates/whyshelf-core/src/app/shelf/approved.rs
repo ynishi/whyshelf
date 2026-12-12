@@ -102,6 +102,7 @@ impl<P: ShelfRead> ShelfApp<P> {
                 ask.comparison.clone(),
             );
         }
+        let vouched = loaded.shelf.schema().vouched();
         let Noticed {
             answer: artifacts_now,
             notice: read_now,
@@ -110,7 +111,7 @@ impl<P: ShelfRead> ShelfApp<P> {
         } else {
             self.ports
                 .artifacts()
-                .resolve(Side::After, &asks)
+                .resolve(Side::After, &asks, vouched)
                 .await
                 .map_err(port(ShelfPort::Artifacts))?
         };
@@ -130,7 +131,7 @@ impl<P: ShelfRead> ShelfApp<P> {
                 (None, Some(read_as)) => self
                     .ports
                     .artifacts()
-                    .current(Side::After, read_as)
+                    .current(Side::After, read_as, vouched)
                     .await
                     .map_err(port(ShelfPort::Artifacts))?,
                 (None, None) => None,

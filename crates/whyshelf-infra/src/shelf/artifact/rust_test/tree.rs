@@ -1283,7 +1283,7 @@ fn residue_item(
     };
     let (kind, via) =
         match &item.kind {
-            Kind::Macro(_) => (ResidueKind::Everywhere, Via::Names(BTreeSet::new())),
+            Kind::Macro { .. } => (ResidueKind::Everywhere, Via::Names(BTreeSet::new())),
             Kind::Fn(name) => (
                 ResidueKind::ByName,
                 Via::Names(BTreeSet::from([Segment::of(&name.to_string()).0])),
@@ -3054,7 +3054,7 @@ mod tests {
     };
     use whyshelf_core::domain::shelf::placement::Placement;
 
-    use super::super::RustTestSpace;
+    use super::super::{RustTestSpace, Trusted};
     use super::*;
 
     /// The manifest of a package `demo` with a library at `src/lib.rs`.
@@ -3062,6 +3062,11 @@ mod tests {
 
     fn n(text: &str) -> ArtifactName {
         ArtifactName::new(text).unwrap()
+    }
+
+    /// The macros of a reading with no word of the project.
+    fn known() -> std::sync::Arc<Trusted> {
+        std::sync::Arc::new(Trusted::known())
     }
 
     async fn write(dir: &Path, at: &str, text: &str) {
@@ -4845,7 +4850,7 @@ mod tests {
     ) -> Option<(Result<Held, Untellable>, Result<Held, Untellable>)> {
         let test = super::super::TestName::parse(name).ok()?;
         let found = space
-            .find_in(Side::After, &test.file, vec![test.wanted()])
+            .find_in(Side::After, &test.file, vec![test.wanted()], &known())
             .await;
         let Some(super::super::Found::Text(text)) = found.into_iter().next() else {
             return None;
@@ -4914,7 +4919,12 @@ mod tests {
     async fn alike_over(space: &RustTestSpace, alike: &mut Alike) {
         use whyshelf_core::domain::shelf::artifact::{NameListing, Selection};
         let every = Selection::new(vec!["**/*.rs".to_owned()], vec![]).unwrap();
-        let names = match space.list_at(Side::After, &every).await.unwrap().answer {
+        let names = match space
+            .list_at(Side::After, &every, &known())
+            .await
+            .unwrap()
+            .answer
+        {
             NameListing::All(found)
             | NameListing::Some { found, .. }
             | NameListing::Parted { found, .. } => found,
@@ -5202,7 +5212,7 @@ mod tests {
     /// it; none when it is not there or cannot be told.
     async fn text_in_space<R: Reading>(space: &RustTestSpace, name: &str) -> Option<String> {
         space
-            .current_at::<R>(Side::After, &n(name))
+            .current_at::<R>(Side::After, &n(name), &known())
             .await
             .unwrap()
             .map(|bytes| String::from_utf8(bytes).unwrap())
@@ -5468,7 +5478,12 @@ mod tests {
             let dir = project(&files).await;
             super::super::super::conformance::isolated_git(dir.path(), &["init", "-q"]).await;
             let space = RustTestSpace::new(dir.path().to_path_buf());
-            let names = match space.list_at(Side::After, &every).await.unwrap().answer {
+            let names = match space
+                .list_at(Side::After, &every, &known())
+                .await
+                .unwrap()
+                .answer
+            {
                 NameListing::All(found)
                 | NameListing::Some { found, .. }
                 | NameListing::Parted { found, .. } => found,

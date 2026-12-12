@@ -18,7 +18,7 @@ use whyshelf_core::app::shelf::{
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::shelf::artifact::{
     ArtifactName, ArtifactReadings, ArtifactState, Comparison, ContentAddress, NameListing,
-    Revision, Selection, SpaceAsks,
+    Revision, Selection, SpaceAsks, Vouched,
 };
 use whyshelf_core::domain::shelf::ledger::{Admit, GoneName, Ledger, MoveNote, PinnedNames};
 use whyshelf_core::domain::shelf::sharing::SharedPart;
@@ -433,7 +433,7 @@ async fn the_file_space_tells_a_refusal_from_reading_listing_suggesting_and_read
     let asks: SpaceAsks = [(b.clone(), BTreeSet::from([Comparison::Bytes]))]
         .into_iter()
         .collect();
-    let read = SpaceAdapter::resolve(&space, Side::After, &asks)
+    let read = SpaceAdapter::resolve(&space, Side::After, &asks, &Vouched::none())
         .await
         .unwrap();
     assert_eq!(read.notice, StoreNotice::Refused(refusal.clone()));
@@ -445,7 +445,7 @@ async fn the_file_space_tells_a_refusal_from_reading_listing_suggesting_and_read
 
     // Listing: none, with Git's words.
     let selection = Selection::new(vec!["**".to_owned()], vec![]).unwrap();
-    let listed = NameList::list(&space, Side::After, &selection)
+    let listed = NameList::list(&space, Side::After, &selection, &Vouched::none())
         .await
         .unwrap();
     assert_eq!(listed.notice, StoreNotice::Refused(refusal.clone()));

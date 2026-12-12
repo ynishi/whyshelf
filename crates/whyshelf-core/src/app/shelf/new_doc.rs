@@ -316,7 +316,7 @@ pub(super) async fn plan_of<P: ShelfWrite>(
     } else {
         ports
             .artifacts()
-            .resolve(Side::After, &asks)
+            .resolve(Side::After, &asks, shelf.schema().vouched())
             .await
             .map_err(port(ShelfPort::Artifacts))?
             .answer

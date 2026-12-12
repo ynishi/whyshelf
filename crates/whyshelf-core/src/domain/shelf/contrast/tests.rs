@@ -338,6 +338,7 @@ fn artifacts_covered(before: NameListing, after: NameListing) -> Contrast {
         &Default::default(),
         &spaces(),
         &checks,
+        &Default::default(),
     )
     .unwrap();
     let docs: Vec<DocReading> = vec![fr(1, &[])];

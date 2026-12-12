@@ -216,7 +216,8 @@ mod within_tests;
 pub use adapter::{
     Answers, AsyncVisit, CannotList, CannotPlace, CannotSuggest, EarlierWay, ListWay, NameList,
     NamePlaces, NamePrefixes, NoEarlier, NoPrefixes, NoReadBack, PlacesWay, PrefixesWay,
-    ReadBackWay, SpaceAdapter, SpaceEarlier, SpaceReadBack, SpaceSuggest, SuggestWay, Visit,
+    ReadBackWay, SpaceAdapter, SpaceEarlier, SpaceReadBack, SpaceSuggest, SpaceVouch, SuggestWay,
+    Visit, VouchWay, VouchesNothing,
 };
 pub use approve_chosen::{
     ApproveChosenRequest, ApproveStaleRequest, ApprovedCounts, Choose, ChosenApproved,

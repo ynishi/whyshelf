@@ -52,6 +52,7 @@ use whyshelf_core::app::shelf::{ArtifactSource, MapReport, ShelfApp, ShelfRead};
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::shelf::artifact::{
     ArtifactKey, ArtifactName, Completeness, ListedNames, ListingPart, Listings, Selection, Space,
+    VouchedSpaces,
 };
 use whyshelf_core::domain::shelf::map::{MapTarget, ShelfMap};
 use whyshelf_core::domain::shelf::placement::Placement;
@@ -205,12 +206,19 @@ fn selection_of(include: Vec<String>) -> Result<Selection, String> {
     Selection::new(include, Vec::new()).map_err(|e| format!("no selection: {e}"))
 }
 
-/// The listing of `selection` in `space`, as `ListedNames` reads the answer.
-async fn listing(app: &App, space: &Space, selection: &Selection) -> Result<ListedNames, String> {
+/// The listing of `selection` in `space`, as `ListedNames` reads the answer, asked
+/// with the macros the declaration vouches for (`vouched`, the map's), as `check` asks
+/// it.
+async fn listing(
+    app: &App,
+    space: &Space,
+    selection: &Selection,
+    vouched: &VouchedSpaces,
+) -> Result<ListedNames, String> {
     let listing = app
         .ports()
         .artifacts()
-        .list(Side::After, space, selection)
+        .list(Side::After, space, selection, vouched)
         .await
         .map_err(|e| format!("the space {space} cannot be asked to list: {e}"))?
         // What the store told beside the listing is not what this test reads.
@@ -228,8 +236,9 @@ async fn listed(
     app: &App,
     space: &Space,
     selection: &Selection,
+    vouched: &VouchedSpaces,
 ) -> Result<Result<BTreeSet<ArtifactName>, Completeness>, String> {
-    Ok(listing(app, space, selection)
+    Ok(listing(app, space, selection, vouched)
         .await?
         .names(space, selection)
         .cloned())
@@ -445,7 +454,8 @@ async fn files_taken(
     cannot: impl Fn(&Completeness) -> String,
 ) -> Result<BTreeMap<RelPath, ArtifactKey>, Vec<String>> {
     let file = space(FILE_SPACE);
-    let names = listed(app, &file, selection)
+    // The space file reads no word of the declaration: it is asked with none.
+    let names = listed(app, &file, selection, &VouchedSpaces::none())
         .await
         .map_err(|e| vec![e])?
         .map_err(|c| vec![cannot(&c)])?;
@@ -477,16 +487,18 @@ struct Region {
 }
 
 /// The region of `include`: the space file lists it and places its names, and
-/// rust-test lists it once, read with its parts, its names placed at once.
+/// rust-test lists it once with the macros the declaration vouches for (`vouched`), read
+/// with its parts, its names placed at once.
 async fn region(
     app: &App,
     include: Vec<String>,
+    vouched: &VouchedSpaces,
     cannot: impl Fn(&Completeness) -> String,
 ) -> Result<Region, Vec<String>> {
     let selection = selection_of(include).map_err(|e| vec![e])?;
     let files = files_taken(app, &selection, cannot).await?;
     let rust_test = space(RUST_TEST_SPACE);
-    let read = listing(app, &rust_test, &selection)
+    let read = listing(app, &rust_test, &selection, vouched)
         .await
         .map_err(|e| vec![e])?;
     let tests = match read.names_and_parts(&rust_test, &selection) {
@@ -508,22 +520,38 @@ async fn region(
     Ok(Region { files, tests })
 }
 
-/// The region of the include of the cover of `link`: none without a cover.
-async fn include_region(app: &App, link: &TestLink) -> Result<Option<Region>, Vec<String>> {
+/// The region of the include of the cover of `link`, read with the words `vouched`:
+/// none without a cover.
+async fn include_region(
+    app: &App,
+    link: &TestLink,
+    vouched: &VouchedSpaces,
+) -> Result<Option<Region>, Vec<String>> {
     let Some(cover) = &link.cover else {
         return Ok(None);
     };
     let name = &link.name;
-    region(app, cover.selection().include().to_vec(), |c| {
+    region(app, cover.selection().include().to_vec(), vouched, |c| {
         format!("the files the include of {name} takes cannot all be listed: {c}")
     })
     .await
     .map(Some)
 }
 
-/// The text of `file` at the side after, through the port.
-async fn text_of(app: &App, key: &ArtifactKey, file: &RelPath) -> Result<String, String> {
-    match app.ports().artifacts().current(Side::After, key).await {
+/// The text of `file` at the side after, through the port, read with the macros the
+/// declaration vouches for (`vouched`, the map's), as `check` reads it.
+async fn text_of(
+    app: &App,
+    key: &ArtifactKey,
+    file: &RelPath,
+    vouched: &VouchedSpaces,
+) -> Result<String, String> {
+    match app
+        .ports()
+        .artifacts()
+        .current(Side::After, key, vouched)
+        .await
+    {
         Ok(Some(bytes)) => String::from_utf8(bytes).map_err(|_| format!("{file} is not UTF-8")),
         Ok(None) => Err(format!(
             "{file} cannot be read through the state (nothing there, past the bound of a file, or a link out of the root)"
@@ -678,13 +706,18 @@ impl Keeps {
     /// needed. A helper that region does not take fails the run: as every helper is a
     /// file of the crates under it, that is met only when the tree changed while it was
     /// read (the spaces answer otherwise of the same files within one run).
-    async fn helper(&mut self, app: &App, file: &RelPath) -> Result<Keep, Vec<String>> {
+    async fn helper(
+        &mut self,
+        app: &App,
+        file: &RelPath,
+        vouched: &VouchedSpaces,
+    ) -> Result<Keep, Vec<String>> {
         if let Some(keep) = self.included(file) {
             return Ok(keep);
         }
         let e2e_rust = e2e_rust();
         if self.e2e.is_none() {
-            let e2e = region(app, vec![e2e_rust.clone()], |c| {
+            let e2e = region(app, vec![e2e_rust.clone()], vouched, |c| {
                 format!("the files of the end-to-end tests cannot all be listed: {c}")
             })
             .await?;
@@ -726,11 +759,14 @@ async fn run(root: &Path) -> Result<Vec<String>, Vec<String>> {
         .map_err(|e| vec![format!("the project cannot be read: {e}")])?;
     let app = ShelfApp::new(project);
     let map = mapped(&app).await.map_err(|e| vec![e])?;
+    // The words the declaration vouches for, read once: every listing and text below is
+    // asked with them, as `check` asks.
+    let vouched = &map.vouched;
     let link = test_link(&map)?;
     let docs = links_of(&app, &link.name).await?;
     let files = rust_files(&app).await?;
     let mut keeps = Keeps {
-        include: include_region(&app, &link).await?,
+        include: include_region(&app, &link, vouched).await?,
         e2e: None,
     };
     let keys: BTreeSet<ArtifactKey> = docs
@@ -792,7 +828,7 @@ async fn run(root: &Path) -> Result<Vec<String>, Vec<String>> {
     let helpers = cli_helpers(&files);
     let mut declared: BTreeSet<String> = BTreeSet::new();
     for (file, key) in cli_tests(&files) {
-        let tokens = match text_of(&app, key, file)
+        let tokens = match text_of(&app, key, file, vouched)
             .await
             .and_then(|text| tokens_of(file, &text))
         {
@@ -809,13 +845,13 @@ async fn run(root: &Path) -> Result<Vec<String>, Vec<String>> {
     for (dir, of) in &helpers {
         for file in of {
             let key = &files[file];
-            if let Err(why) = text_of(&app, key, file)
+            if let Err(why) = text_of(&app, key, file, vouched)
                 .await
                 .and_then(|text| tokens_of(file, &text))
             {
                 problems.push(why);
             }
-            match keeps.helper(&app, file).await? {
+            match keeps.helper(&app, file, vouched).await? {
                 Keep::NoTests => {}
                 Keep::CannotTell(c) => problems.push(format!(
                     "{file} is under the helpers {e2e_dir}{dir}/, and rust-test cannot tell whether it holds a test ({c}) (DEC-56)"
@@ -885,7 +921,7 @@ async fn candidates() {
         .await
         .unwrap_or_else(|p| panic!("{}", p.join("\n")));
     let keeps = Keeps {
-        include: include_region(&app, &link)
+        include: include_region(&app, &link, &map.vouched)
             .await
             .unwrap_or_else(|p| panic!("{}", p.join("\n"))),
         e2e: None,
@@ -1055,7 +1091,8 @@ async fn the_guard_reads_its_own_file_as_any_other_and_finds_no_helper_used() {
     let app = ShelfApp::new(Project::new(workspace(), None, None, None).unwrap());
     let path: RelPath = e2e_at("verification_spread.rs").parse().unwrap();
     let key = ArtifactKey::new(space(FILE_SPACE), ArtifactName::new(path.as_str()).unwrap());
-    let text = text_of(&app, &key, &path).await.unwrap();
+    let vouched = mapped(&app).await.unwrap().vouched;
+    let text = text_of(&app, &key, &path, &vouched).await.unwrap();
     let tokens = tokens_of(&path, &text).unwrap();
     assert_eq!(mods(&tokens), []);
 }
@@ -1729,10 +1766,10 @@ async fn a_helper_the_include_takes_is_read_from_the_include_and_no_other_region
         let map = mapped(&app).await.unwrap();
         let link = test_link(&map).unwrap();
         let mut keeps = Keeps {
-            include: include_region(&app, &link).await.unwrap(),
+            include: include_region(&app, &link, &map.vouched).await.unwrap(),
             e2e: None,
         };
-        let keep = keeps.helper(&app, &helper).await.unwrap();
+        let keep = keeps.helper(&app, &helper, &map.vouched).await.unwrap();
         assert_eq!(matches!(keep, Keep::Split(_)), refused, "{keep:?}");
         assert!(keeps.e2e.is_none());
     }

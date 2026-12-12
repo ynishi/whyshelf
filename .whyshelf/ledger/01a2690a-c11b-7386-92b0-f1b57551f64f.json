@@ -1,0 +1,130 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:eaee0154da9502d5f04640dbcc9e6a0cec3f9da9c815843ac385213c44ef8658",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret_rust.rs::a_doc_test_named_under_cases_is_listed_by_the_cover_and_made_stale_by_an_edit_of_its_code_alone",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8791880591cb6929f29effa87365a40cd7afd10f23432673d7f80d0ce5e7917b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret_rust.rs::a_shelf_of_rust_test_approved_under_version_1_is_raised_after_a_dry_run_that_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:83e6f82ec4e8ee319e4d44b0a9b960323dd41b4b31cdc0ffd047a61a87b6ded1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret_rust.rs::a_test_whose_first_twin_changed_since_the_approval_stays_stale",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1b1c1a391f9653c54781573419afbffee3b66ab927dbbe2bd0176cfcfedc247f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/rust_test_cover.rs::an_exemption_of_a_part_stands_no_more_once_a_doc_test_is_found_in_it",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797058430123,
+  "expires": null,
+  "frame": [
+    {
+      "address": "1b3edf68cda5b791ea4117d1ce44132bd6e92573",
+      "hash": "sha256:f53e82a265ae3f1724420f04e14c85f2606446537b08bba1ee03d104aa3232e6",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "112"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2102b-3567-73b5-a69f-5a6bc7544b7c"
+    },
+    {
+      "address": "beae6e8019d7cc0335507d563ac5504b69ced213",
+      "hash": "sha256:974d4b6d2634265b47bfc19ddbed41d3598a62f42c3e1d16d28582d5f660d057",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "117"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a221c7-6b1b-7014-bd12-a2c1a4f7093b"
+    },
+    {
+      "address": "46f801e5a3c08f31ee8b83d3a6848db14672c75a",
+      "hash": "sha256:97847de7a2ede5aebdd3fcd560385c2dc055f2016573727386e1d0b60a53b15e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "124"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24df6-c661-7c24-9e51-4a7f2d0b3c12"
+    },
+    {
+      "address": "ecd5eb6cceffda54c4b4cf8c1b6f63412409e99b",
+      "hash": "sha256:a78c1d16a4a279ce410cf015ee737b0fcb0d65ee82e9daa526119d18fd309bb4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "142"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24df6-c662-7d35-a062-5b8e3e1c4d23"
+    }
+  ],
+  "id": "01a2690a-c11b-7386-92b0-f1b57551f64f",
+  "kind": "decision",
+  "reason": "Blind review of #376 (an agent other than the author, from the books and the branch, not given the design): no input makes a listing and a reading of one name disagree, the layers hold, DEC-161 states what the code does sentence by sentence after its findings were fixed (a call vouched for whose tokens hold an include! stays a maker, a word that could never match is refused), the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "f293b8ed2412960decdc4a60be8a6587b6be7fb8",
+  "seen": "sha256:e157ce246aa09feccf3aa2e9c7dc0e8cce76ddfbd73fab8ac41ed26f2e10f05b",
+  "seen_address": "dba189b357f2f39265b37ae46411ee353b81d094",
+  "subject": "01a24df6-c664-7f57-8284-7da05e3e6f45",
+  "v": 1,
+  "verb": "approve"
+}

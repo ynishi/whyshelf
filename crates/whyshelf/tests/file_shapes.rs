@@ -564,6 +564,16 @@ fn declaration_shape_cases() -> Vec<(&'static str, String, bool)> {
             two_books("") + RULES + "bogus = [\"m\"]\n",
             false,
         ),
+        (
+            "the macros a space is vouched",
+            two_books("") + "\n[space.rust-test]\nvouch = [\"call tags\"]\n",
+            true,
+        ),
+        (
+            "a key a space's table does not know",
+            two_books("") + "\n[space.rust-test]\nmacros = [\"call tags\"]\n",
+            false,
+        ),
     ]
 }
 

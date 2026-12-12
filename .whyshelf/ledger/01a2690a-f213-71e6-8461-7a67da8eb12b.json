@@ -1,0 +1,107 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:9f10e1dc5af96c190e41c4cf4a1c8562544cc48f9beac20cea7ba8ac2275dcff",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/front_matter.rs::tests::a_line_is_a_delimiter_or_a_marker_whatever_ends_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4ae721d6106686c9c394bdd3aa410a9a3e671ea8f4b677bff21d55c0c23e05c6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/front_matter.rs::tests::a_text_as_written_and_after_the_normalization_rule_have_the_same_answer",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0770f6e03fdeb0232dcc38d5a96855a17f70850f2f5c61bd87ecb40edfc5d927",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/front_matter.rs::tests::the_yaml_and_the_body_of_a_closed_front_matter_are_cut_at_the_lines_of_the_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:113308ce88f3d13b8722c07b534c1958dad50edfa5425a7da48c0029ad25e4b2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/front_matter.rs::tests::what_is_no_front_matter_is_stated_once_and_its_edges_are_exact",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "ede23606989f74edff6631dd2a6a21467beadd6d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6d710fc2d89ea993df992be40c85d293580a198584f4b6a74b89d544e624bd6b",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/md_section.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "965be37c15eb2aea1be4b3347f048071b8eea4b6",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7bbf5594191ee15780aad44b6d1886f224e62dd96e710f602c6e6af79adb9a7b",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/md_section_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797058430123,
+  "expires": null,
+  "frame": [
+    {
+      "address": "4ba39dd6a31c4aedff4ac9893f5d8ddd3334741f",
+      "hash": "sha256:1dc593035374a09dbe5676ddb541250d97a94f6d3118e5266f2fd8bfa35dd886",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "150"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25c6d-81ac-7343-b857-93f7f702d56b"
+    }
+  ],
+  "id": "01a2690a-f213-71e6-8461-7a67da8eb12b",
+  "kind": "decision",
+  "reason": "Blind review of #376 (an agent other than the author, from the books and the branch, not given the design): no input makes a listing and a reading of one name disagree, the layers hold, DEC-161 states what the code does sentence by sentence after its findings were fixed (a call vouched for whose tokens hold an include! stays a maker, a word that could never match is refused), the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "f293b8ed2412960decdc4a60be8a6587b6be7fb8",
+  "seen": "sha256:86c5c23faf16ec5fff204705a858cb965ff1df0d5edbe73d325b41d5d8a89c52",
+  "seen_address": "fed4f562bbedd490a868f165792b3f56ee6bfd3f",
+  "subject": "01a25c6d-81ac-7343-b857-93f9fa1a9b12",
+  "v": 1,
+  "verb": "approve"
+}

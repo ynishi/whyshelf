@@ -617,11 +617,12 @@
 //!
 //! What cannot be told leaves an approval as it is, with a notice: a file that cannot
 //! be read, is too large or does not lex; a test not found where a macro on the way may
-//! make it (an item macro call, an attribute that is not inert: one that is no built-in
-//! attribute, no derive of the standard library and none of the macros of crates the
-//! page of rust-test holds to write no test, `KNOWN_INERT`, such as a derive of
-//! `serde` with its helper attributes or `#[tokio::main]`, each read through the `use`
-//! and `extern crate` items of its module), or under a module
+//! make it (an item macro call the project does not vouch for, an attribute that is
+//! not inert: one that is no built-in attribute, no derive of the standard library,
+//! none of the macros of crates the page of rust-test holds to write no test,
+//! `KNOWN_INERT`, such as a derive of `serde` with its helper attributes or
+//! `#[tokio::main]`, and none the project vouches for, each read through the `use` and
+//! `extern crate` items of its module), or under a module
 //! declared out of line (`mod x;`), which is not followed to find a test (name such a
 //! test by the file of its module); a test whose held module or included file is not
 //! there or cannot be read, that includes by a path that is no literal, or whose
@@ -647,6 +648,27 @@
 //!           "crates/cache/src/lib.rs::tests::a_fresh_entry_is_kept",
 //!           "crates/cache/src/lib.rs::Cache::get#1"]
 //! ```
+//!
+//! A project may vouch for macros of its own, or of crates rust-test does not know,
+//! that write no test, once for the space, in the declaration:
+//!
+//! ```text
+//!   [space.rust-test]
+//!   vouch = ["call tags", "derive my_crate::Make(make)", "attribute my_crate::wrap"]
+//! ```
+//!
+//! A word's path is matched as the module resolves the name the macro is written by:
+//! `call tags` matches `tags!` that no `use` of its module brings in (a `macro_rules!`
+//! of the file, say), and a call written from `crate`, `self` or `super`, or by a name
+//! a `use` brings in from such a path, cannot be vouched for, since no word starts so.
+//! A call vouched for (`tags! { … }` in the place of an item) is no maker unless its
+//! tokens hold a test attribute or an `include!`, and a derive or an attribute vouched
+//! for is inert, its helpers with it; the listing and the reading of every name are given
+//! the same words. A word is the project's: a macro vouched for that writes a test makes
+//! its file whole all the same. `check` refuses a word that is none of the grammar, words
+//! for a space whose adapter reads none (it names `VouchesNothing`), and words for a space
+//! no adapter offers, for one kept for later and for a text that is no space. The grammar
+//! of the words is on the page of rust-test.
 //!
 //! The space `js-test` holds the tests of the project's JavaScript and TypeScript
 //! source, each by its file (one ending in `.ts`, `.tsx`, `.js` or another ending
@@ -2860,7 +2882,7 @@
 //! the place of `doc`, null for the one that is not.
 //!
 //! `map` answers `{"schema_problems": [...], "books": [...], "links": [...],
-//! "vocabularies": [...], "diagram": ...}`: each book with its `name`, `dir`, `key`
+//! "vocabularies": [...], "vouch": {...}, "diagram": ...}`: each book with its `name`, `dir`, `key`
 //! (`{"kind": "prefix", "prefix"}` or `{"kind": "slug"}`), `include`, `exclude` and
 //! `without_front_matter` as written, or null (see "A book in an existing
 //! directory"),
@@ -2878,13 +2900,15 @@
 //! `preset_by_default` (whether that preset is the default), as the declaration
 //! writes them, its presets expanded, and in its order, with one exception: the
 //! `words` of an enum and the prefixes of `ignore` are sets, so they are answered
-//! sorted. `diagram` is the same as text, one block per book: a line of its name,
+//! sorted. `vouch` holds, by space, the macros the project vouches for
+//! (`[space.<space>] vouch`), each space's words as written and in their order; a
+//! space with none is not named. `diagram` is the same as text, one block per book: a line of its name,
 //! key and description, then a line per link with its meaning, `cover` (`cover`, or
 //! `cover(warn)` for `warn`), count (`1`, `0..1`, `0..`, `1..`), preset
 //! (`preset=<name>`, or `preset=<name>(default)`) and target (for a covering link to
 //! artifacts, ending in `include="..."` and `exclude="..."`), every column aligned
 //! across the drawing. It
-//! is null, and `books`, `links` and `vocabularies` are empty, when `schema_problems` lists why
+//! is null, and `books`, `links`, `vocabularies` and `vouch` are empty, when `schema_problems` lists why
 //! the declaration cannot be used, as `check` lists it.
 //!
 //! `vocabulary` answers `{"vocabularies": [...], "health": ...}`: each vocabulary asked for (every
@@ -3113,6 +3137,14 @@
 //! the kind `commits` of `ignored`, and `contrast`'s `committed` are new keys and words
 //! of the answers; their version stays 1.
 //!
+//! The table `[space.<space>]` of the declaration (`vouch`, the macros a project vouches
+//! for) is a key a whyshelf before it does not know: it refuses the declaration, so a
+//! project that writes one runs a whyshelf that reads it, in its CI too. Words written
+//! or changed over the same content can turn a test not found from cannot tell
+//! (`unknown`) to absent: that is a change of the declaration, not of an
+//! interpretation, so no version goes up and `judge reinterpret` takes nothing of it.
+//! `map`'s `vouch` is a new key of the answer; its version stays 1.
+//!
 //! ## For implementers of the ports
 //!
 //! `ShelfRead` has a port more, `type Moves: MoveSource` with `fn moves()`, which
@@ -3169,6 +3201,19 @@
 //! the enum `BooksCheck` is `DeclarationCheck`, with the same variants and fields. A type
 //! of your own that implements these traits, or code that matches `BooksCheck`, does not
 //! build until it is changed: a breaking change of the library, before 1.0.
+//!
+//! The macros a project vouches for (`[space.<space>] vouch`) need a type more and an
+//! argument more. `SpaceAdapter` has `type Vouch`: `VouchesNothing` for an adapter that
+//! reads no word, or `Answers` with `SpaceVouch` (whether each word is one it reads). Its
+//! `resolve` and `current`, `NameList::list` and `SpaceEarlier::resolve_earlier` take the
+//! words of the adapter's space (`&Vouched`); `ArtifactSource` and `EarlierSource` take
+//! the words of every space (`&VouchedSpaces`, which `Schema::vouched` and
+//! `ShelfMap::vouched` give). `Schema::declared` takes the checks of the words
+//! (`VouchChecks`), and `ShelfDecl` has `spaces`. The inherent `resolve` and `current` of
+//! `RustTestSpace`, which would read with no word of the declaration, are no longer
+//! public: read through the port, given the words. A type of your own that implements
+//! these traits, or code that calls them, does not build until it is changed: a breaking
+//! change of the library, before 1.0.
 //!
 //! ## Not yet in books
 //!

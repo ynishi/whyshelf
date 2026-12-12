@@ -18,9 +18,13 @@
 //!   there and cannot be read;
 //! - that the current bytes of a name there are the bytes hashed, and that no other
 //!   name has any;
+//! - the words of the macros the hook vouches for in the space ([`Tree::vouched`],
+//!   none for most hooks): the adapter reads them, with no I/O (the same answer over
+//!   nothing at all), and every reading, text and listing below is asked with them
+//!   (where a name lives is asked with none);
 //! - reproducibility over one machine: the same answers (kind, hashes, reason) asked
-//!   again, each name alone and in two halves, and the same kinds and hashes over the
-//!   tree written in another place;
+//!   again with the same words, each name alone and in two halves, and the same kinds
+//!   and hashes over the tree written in another place;
 //! - that each address given reads back, but for those the hook says its store does
 //!   not hold, which read back none;
 //! - one answer for a name of two things, the same hashes for two names of one thing,
@@ -36,8 +40,9 @@
 //!   it: an adapter that lists nothing says so for every selection (with no I/O for
 //!   whether it reads one, and the same fixed answer for its listing), and one that
 //!   lists reads a selection, refuses one that is none, lists names that `resolve`
-//!   answers as there, lists the same names asked again and over the tree written in
-//!   another place, and, past a bound of names, says some of them and never all;
+//!   answers as there, asked with the same words, lists the same names asked again and
+//!   over the tree written in another place, and, past a bound of names, says some of
+//!   them and never all;
 //! - where its names live, as the type of the adapter declares it: an adapter that
 //!   places nothing gives the fixed answer for every name, and one that places says
 //!   where each name of the tree lives as the hook declares, answers every name asked
@@ -73,7 +78,7 @@ use whyshelf_core::app::shelf::CannotPlace;
 use whyshelf_core::domain::shelf::artifact::{
     ArtifactKey, ArtifactName, ArtifactReading, ArtifactState, Comparison, ContentAddress,
     NameListing, PrefixMove, Renamed, Selection, SelectionCheck, Space, SpacePrefixes,
-    SpaceReadings, SpaceRenamed, Untold,
+    SpaceReadings, SpaceRenamed, Untold, VouchCheck, Vouched,
 };
 use whyshelf_core::domain::shelf::placement::Placement;
 use whyshelf_core::domain::shelf::schema::BuiltinPresets;
@@ -186,6 +191,11 @@ pub(super) struct Tree {
     /// text (a test, what runs with it): a name whose walk goes past the bound of the
     /// walk of one name, and names there beside it; none for another adapter.
     pub(super) held: Option<HeldCase>,
+    /// The words of the macros the project vouches for in the space, as a declaration
+    /// would write them: every reading, text and listing of this tree (and of the other
+    /// trees of the hook) is asked with them, where a name lives with none. None for an
+    /// adapter that reads no word.
+    pub(super) vouched: Vouched,
 }
 
 /// What an adapter whose text of a name holds what the name reaches is asked about the
@@ -244,6 +254,7 @@ impl Tree {
             placed: Vec::new(),
             linked: None,
             held: None,
+            vouched: Vouched::none(),
         }
     }
 
@@ -417,7 +428,9 @@ fn every() -> BTreeSet<Comparison> {
 mod ask {
     // arch-lint: allow(ports-by-the-dispatch) reason="the test asks the dispatch through the port it answers, and implements none"
     use whyshelf_core::app::shelf::{ArtifactSource, Side, Spaces};
-    use whyshelf_core::domain::shelf::artifact::{ArtifactAsks, ArtifactKey, PrefixAsks};
+    use whyshelf_core::domain::shelf::artifact::{
+        ArtifactAsks, ArtifactKey, PrefixAsks, VouchedSpaces,
+    };
 
     use super::super::Registry;
     use super::*;
@@ -435,13 +448,31 @@ mod ask {
         }
     }
 
+    /// `words` as the words of `space`, as the schema hands them to the asks.
+    fn of_space(space: &Space, words: &Vouched) -> VouchedSpaces {
+        VouchedSpaces::new(BTreeMap::from([(space.clone(), words.clone())]))
+    }
+
     /// The space the adapter names, and the presets it offers.
     pub(super) fn named(adapter: &Adapter) -> (String, BuiltinPresets) {
         let (spaces, space) = dispatch(adapter);
         (space.as_str().to_owned(), spaces.presets())
     }
 
-    pub(super) async fn resolve(adapter: &Adapter, names: &[ArtifactName]) -> SpaceReadings {
+    /// Whether the adapter reads `words`.
+    pub(super) fn vouch(adapter: &Adapter, words: &Vouched) -> VouchCheck {
+        let (spaces, space) = dispatch(adapter);
+        match spaces.vouch(&space, words) {
+            Ok(check) => check,
+            Err(e) => panic!("whether {words:?} are read is an error: {e:?}"),
+        }
+    }
+
+    pub(super) async fn resolve(
+        adapter: &Adapter,
+        names: &[ArtifactName],
+        words: &Vouched,
+    ) -> SpaceReadings {
         let (spaces, space) = dispatch(adapter);
         let mut asks = ArtifactAsks::new();
         for name in names {
@@ -450,7 +481,10 @@ mod ask {
             }
         }
         // What the store told beside the readings is not what this suite checks.
-        match spaces.resolve(Side::After, &asks).await {
+        match spaces
+            .resolve(Side::After, &asks, &of_space(&space, words))
+            .await
+        {
             Ok(readings) => readings
                 .answer
                 .iter()
@@ -460,10 +494,15 @@ mod ask {
         }
     }
 
-    pub(super) async fn current(adapter: &Adapter, name: &ArtifactName) -> Option<Vec<u8>> {
+    pub(super) async fn current(
+        adapter: &Adapter,
+        name: &ArtifactName,
+        words: &Vouched,
+    ) -> Option<Vec<u8>> {
         let (spaces, space) = dispatch(adapter);
+        let words = of_space(&space, words);
         match spaces
-            .current(Side::After, &ArtifactKey::new(space, name.clone()))
+            .current(Side::After, &ArtifactKey::new(space, name.clone()), &words)
             .await
         {
             Ok(bytes) => bytes,
@@ -513,9 +552,14 @@ mod ask {
         }
     }
 
-    pub(super) async fn list(adapter: &Adapter, selection: &Selection) -> NameListing {
+    pub(super) async fn list(
+        adapter: &Adapter,
+        selection: &Selection,
+        words: &Vouched,
+    ) -> NameListing {
         let (spaces, space) = dispatch(adapter);
-        match spaces.list(Side::After, &space, selection).await {
+        let words = of_space(&space, words);
+        match spaces.list(Side::After, &space, selection, &words).await {
             Ok(listing) => listing.answer,
             Err(e) => panic!("the listing of {selection:?} is an error: {e:?}"),
         }
@@ -673,13 +717,13 @@ fn unread_as(reading: &ArtifactReading, how: &Unread) -> bool {
 /// it, and with all of them, whether it comes before it in the order of names or after.
 /// So the answer of a name does not depend on the names asked with it, nor on which of
 /// them read a file first.
-async fn check_held(space: &Space, adapter: &Adapter, case: &HeldCase) {
+async fn check_held(space: &Space, adapter: &Adapter, case: &HeldCase, words: &Vouched) {
     let HeldCase { past, beside } = case;
     assert!(
         beside.iter().any(|name| name < past) && beside.iter().any(|name| name > past),
         "{space}: the hook gives a name beside {past} before it and one after it: {beside:?}"
     );
-    let alone = ask::resolve(adapter, std::slice::from_ref(past)).await;
+    let alone = ask::resolve(adapter, std::slice::from_ref(past), words).await;
     assert!(
         cannot_tell(&alone[past]),
         "{space}: {past}, past the bound of the walk of one name, cannot be told: {:?}",
@@ -687,14 +731,14 @@ async fn check_held(space: &Space, adapter: &Adapter, case: &HeldCase) {
     );
     let mut all = beside.clone();
     all.push(past.clone());
-    let together = ask::resolve(adapter, &all).await;
+    let together = ask::resolve(adapter, &all, words).await;
     assert_eq!(
         told(&together[past]),
         told(&alone[past]),
         "{space}: {past} asked with the names beside it"
     );
     for name in beside {
-        let one = ask::resolve(adapter, std::slice::from_ref(name)).await;
+        let one = ask::resolve(adapter, std::slice::from_ref(name), words).await;
         for state in told(&one[name]) {
             assert!(
                 matches!(state, ArtifactState::Present(_)),
@@ -706,7 +750,7 @@ async fn check_held(space: &Space, adapter: &Adapter, case: &HeldCase) {
             told(&one[name]),
             "{space}: {name} asked with {past} and the others"
         );
-        let pair = ask::resolve(adapter, &[name.clone(), past.clone()]).await;
+        let pair = ask::resolve(adapter, &[name.clone(), past.clone()], words).await;
         assert_eq!(
             told(&pair[name]),
             told(&one[name]),
@@ -729,6 +773,7 @@ async fn check_listing(
     case: &ListCase,
     twin: &Adapter,
     other: &ListCase,
+    words: &Vouched,
 ) {
     assert_eq!(
         ask::select(adapter, &case.selection),
@@ -744,14 +789,15 @@ async fn check_listing(
     );
     assert!(
         matches!(
-            ask::list(adapter, &case.bad).await,
+            ask::list(adapter, &case.bad, words).await,
             NameListing::CannotList(_)
         ),
         "{space}: no listing of a selection that is none"
     );
 
-    // The names a selection takes: all of them, and each is there under `resolve`.
-    let NameListing::All(listed) = ask::list(adapter, &case.selection).await else {
+    // The names a selection takes: all of them, and each is there under `resolve`,
+    // asked with the same words.
+    let NameListing::All(listed) = ask::list(adapter, &case.selection, words).await else {
         panic!("{space}: the selection of the hook is listed whole");
     };
     assert!(
@@ -759,7 +805,7 @@ async fn check_listing(
         "{space}: the selection of the hook takes two names or more, not {listed:?}"
     );
     let names: Vec<ArtifactName> = listed.iter().cloned().collect();
-    let found = ask::resolve(adapter, &names).await;
+    let found = ask::resolve(adapter, &names, words).await;
     for name in &names {
         for state in told(&found[name]) {
             assert!(
@@ -771,19 +817,19 @@ async fn check_listing(
 
     // The same content gives the same names, again and in another place.
     assert_eq!(
-        ask::list(adapter, &case.selection).await,
+        ask::list(adapter, &case.selection, words).await,
         NameListing::All(listed.clone()),
         "{space}: the listing again"
     );
     assert_eq!(
-        ask::list(twin, &other.selection).await,
+        ask::list(twin, &other.selection, words).await,
         NameListing::All(listed.clone()),
         "{space}: the listing in another root"
     );
 
     // Past a bound of names, some of them are said, never all: every name is one
     // the whole listing has.
-    match ask::list(&case.bounded, &case.selection).await {
+    match ask::list(&case.bounded, &case.selection, words).await {
         NameListing::Some { found, .. } => {
             assert!(
                 !found.is_empty() && found.len() < listed.len(),
@@ -801,7 +847,7 @@ async fn check_listing(
     // that space answers as there, at the side the listing was made at, and the
     // listing is the same again.
     if let Some(parts) = &case.parts {
-        let listing = ask::list(adapter, &parts.selection).await;
+        let listing = ask::list(adapter, &parts.selection, words).await;
         let NameListing::Parted { parts: listed, .. } = &listing else {
             panic!("{space}: the selection of the hook is listed in parts, not {listing:?}");
         };
@@ -821,8 +867,10 @@ async fn check_listing(
                 "{space}: the part {} is named in the space of the hook",
                 part.key()
             );
+            // The part is of another space, whose words are none here.
             let name = part.key().name().clone();
-            let found = ask::resolve(&parts.of, std::slice::from_ref(&name)).await;
+            let found =
+                ask::resolve(&parts.of, std::slice::from_ref(&name), &Vouched::none()).await;
             for state in told(&found[&name]) {
                 assert!(
                     matches!(state, ArtifactState::Present(_)),
@@ -832,7 +880,7 @@ async fn check_listing(
             }
         }
         assert_eq!(
-            ask::list(adapter, &parts.selection).await,
+            ask::list(adapter, &parts.selection, words).await,
             listing,
             "{space}: the listing in parts again"
         );
@@ -868,9 +916,24 @@ pub(super) async fn check(hook: &impl Hook) {
     }
     assert_eq!(presets, ask::named(adapter).1, "{space}: presets");
 
+    // The words the hook vouches for are read, with no I/O: the same answer over
+    // nothing at all. Every reading below is asked with them.
+    let words = &tree.vouched;
+    let bare = hook.adapter_at(empty.path());
+    assert_eq!(
+        ask::vouch(adapter, words),
+        VouchCheck::Ok,
+        "{space}: the adapter reads the words the hook vouches for: {words:?}"
+    );
+    assert_eq!(
+        ask::vouch(&bare, words),
+        VouchCheck::Ok,
+        "{space}: the words are read whatever is there"
+    );
+
     // Every name is answered, a name that cannot be read beside the others, with no
     // error of the whole reading.
-    let whole = ask::resolve(adapter, &names).await;
+    let whole = ask::resolve(adapter, &names, words).await;
     assert_eq!(
         whole.keys().cloned().collect::<Vec<_>>(),
         names,
@@ -913,8 +976,7 @@ pub(super) async fn check(hook: &impl Hook) {
     }
 
     // A text is no name by the grammar alone: the same answer over nothing at all.
-    let bare = hook.adapter_at(empty.path());
-    let over_nothing = ask::resolve(&bare, &tree.not_names).await;
+    let over_nothing = ask::resolve(&bare, &tree.not_names, words).await;
     for name in &tree.not_names {
         assert_eq!(
             told(&over_nothing[name]),
@@ -926,7 +988,7 @@ pub(super) async fn check(hook: &impl Hook) {
     // The current bytes are the bytes the reading hashed, and none for a name with
     // no content.
     for name in tree.there() {
-        let bytes = ask::current(adapter, &name).await;
+        let bytes = ask::current(adapter, &name, words).await;
         let Some(bytes) = bytes else {
             panic!("{space}: {name} is there and has no current bytes");
         };
@@ -944,21 +1006,22 @@ pub(super) async fn check(hook: &impl Hook) {
         .chain(tree.untold());
     for name in no_content {
         assert_eq!(
-            ask::current(adapter, &name).await,
+            ask::current(adapter, &name, words).await,
             None,
             "{space}: {name} has no current bytes"
         );
     }
 
-    // Reproducible: again, each name alone, and in two halves, the same answers.
-    let again = ask::resolve(adapter, &names).await;
+    // Reproducible: again with the same words, each name alone, and in two halves, the
+    // same answers.
+    let again = ask::resolve(adapter, &names, words).await;
     for name in &names {
         assert_eq!(
             told(&again[name]),
             told(&whole[name]),
             "{space}: {name} again"
         );
-        let alone = ask::resolve(adapter, std::slice::from_ref(name)).await;
+        let alone = ask::resolve(adapter, std::slice::from_ref(name), words).await;
         assert_eq!(
             told(&alone[name]),
             told(&whole[name]),
@@ -972,7 +1035,7 @@ pub(super) async fn check(hook: &impl Hook) {
         .partition(|(i, _)| i % 2 == 1);
     for half in [odd, even] {
         let half: Vec<ArtifactName> = half.into_iter().map(|(_, name)| name).collect();
-        let found = ask::resolve(adapter, &half).await;
+        let found = ask::resolve(adapter, &half, words).await;
         for name in &half {
             assert_eq!(
                 told(&found[name]),
@@ -985,7 +1048,7 @@ pub(super) async fn check(hook: &impl Hook) {
     // The same tree in another place: the same kinds, and the same hashes.
     let twin = hook.tree(two.path()).await;
     assert_eq!(twin.names(), names, "{space}: the hook writes one tree");
-    let elsewhere = ask::resolve(&twin.adapter, &names).await;
+    let elsewhere = ask::resolve(&twin.adapter, &names, words).await;
     for name in &names {
         assert_eq!(
             kind(&elsewhere[name]),
@@ -1051,7 +1114,7 @@ pub(super) async fn check(hook: &impl Hook) {
                 ask::renamed(&bare, name, of),
                 "{space}: over nothing"
             );
-            let built = ask::resolve(adapter, std::slice::from_ref(moved)).await;
+            let built = ask::resolve(adapter, std::slice::from_ref(moved), words).await;
             assert!(
                 built[moved].not_a_name_why().is_none(),
                 "{space}: {moved} is a name of the space"
@@ -1080,7 +1143,7 @@ pub(super) async fn check(hook: &impl Hook) {
                 !names.is_empty(),
                 "{space}: a root past a bound asks no name"
             );
-            let found = ask::resolve(adapter, names).await;
+            let found = ask::resolve(adapter, names, words).await;
             for name in names {
                 assert!(
                     cannot_tell(&found[name]),
@@ -1101,7 +1164,7 @@ pub(super) async fn check(hook: &impl Hook) {
                 !names.is_empty(),
                 "{space}: a tree of a derived thing not of its sources asks no name"
             );
-            let found = ask::resolve(&adapter, &names).await;
+            let found = ask::resolve(&adapter, &names, words).await;
             for name in &names {
                 assert!(
                     every().iter().all(|c| matches!(
@@ -1132,7 +1195,7 @@ pub(super) async fn check(hook: &impl Hook) {
     // The walk of what one name holds is held to a bound of its own: the answer of a
     // name does not depend on the names asked with it.
     match &tree.held {
-        Some(case) => check_held(&space, adapter, case).await,
+        Some(case) => check_held(&space, adapter, case, words).await,
         None => unchecked.push("a name past the bound of the walk of one name (none given)"),
     }
 
@@ -1144,7 +1207,7 @@ pub(super) async fn check(hook: &impl Hook) {
     if hook.lists() {
         match (&tree.listing, &twin.listing) {
             (Some(case), Some(other)) => {
-                check_listing(&space, adapter, case, &twin.adapter, other).await;
+                check_listing(&space, adapter, case, &twin.adapter, other, words).await;
             }
             _ => unchecked.push("a listing (the adapter cannot list here)"),
         }
@@ -1159,7 +1222,7 @@ pub(super) async fn check(hook: &impl Hook) {
             );
             assert!(
                 matches!(
-                    ask::list(over, &everything).await,
+                    ask::list(over, &everything, words).await,
                     NameListing::CannotList(_)
                 ),
                 "{space}: an adapter that lists nothing says so for a listing"

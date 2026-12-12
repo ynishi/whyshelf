@@ -15,6 +15,12 @@ words = [
   "release", "architecture", "change", "key", "template", "writing",
 ]
 
+# The macros this repository vouches for to write no test: the item macro calls of
+# `tags!` and `name_type!`, each a macro_rules! of the file it is called in that
+# writes a type and its impls.
+[space.rust-test]
+vouch = ["call tags", "call name_type"]
+
 [[book]]
 name = "finding"
 dir = "books/finding"

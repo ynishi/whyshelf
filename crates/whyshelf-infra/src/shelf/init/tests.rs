@@ -26,6 +26,7 @@ fn declared(text: &str) -> Schema {
         &artifacts.presets(),
         &artifacts.spaces(),
         &Default::default(),
+        &Default::default(),
     )
     .unwrap_or_else(|problems| panic!("{problems:?}"))
 }

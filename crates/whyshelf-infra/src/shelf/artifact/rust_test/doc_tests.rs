@@ -49,7 +49,7 @@ fn listing(text: &str) -> (Vec<String>, Option<String>) {
             })
             .collect()
     };
-    match tests_of(&path, text).unwrap() {
+    match tests_of(&path, text, &Trusted::known()).unwrap() {
         FileTests::Whole(found) => (names(found), None),
         FileTests::MayHoldMore { found, why } => (names(found), Some(why.as_str().to_owned())),
     }
@@ -59,7 +59,7 @@ fn listing(text: &str) -> (Vec<String>, Option<String>) {
 /// `src/lib.rs`, read alone.
 fn found_in(text: &str, name: &str) -> Found {
     let test = TestName::parse(&format!("src/lib.rs::{name}")).unwrap();
-    look_up(&test.file, text, &[test.wanted()]).remove(0)
+    look_up(&test.file, text, &[test.wanted()], &Trusted::known()).remove(0)
 }
 
 /// The text of the doc test `name` in the source `text`; it is found.
@@ -715,7 +715,7 @@ async fn a_doc_test_is_there_only_in_a_file_a_library_compiles_whose_doc_tests_c
     assert!(why.contains("could not be read"), "{why}");
     // The listing names each of them, whatever compiles the file.
     let path: RelPath = "src/bin_only.rs".parse().unwrap();
-    match tests_of(&path, &doc).unwrap() {
+    match tests_of(&path, &doc, &Trusted::known()).unwrap() {
         FileTests::Whole(found) => assert!(
             matches!(found.as_slice(), [ListedTest::Named(name)] if name.as_str() == "src/bin_only.rs::f#1")
         ),

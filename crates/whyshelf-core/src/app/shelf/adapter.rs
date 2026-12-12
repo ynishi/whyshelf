@@ -16,10 +16,13 @@
 //!     type Places    = Answers | CannotPlace    NamePlaces      where a name lives in the files
 //!     type Earlier   = Answers | NoEarlier      SpaceEarlier    a reading under an earlier
 //!                                                               version of its interpretation
+//!     type Vouch     = Answers | VouchesNothing SpaceVouch      the words of the macros the
+//!                                                               project vouches for
 //!
 //!   the dispatch ──Visit──────► one adapter (its space and presets, a move of a prefix,
-//!                                            whether it reads a selection, the earlier
-//!                                            versions it keeps)
+//!                                            whether it reads a selection, whether it reads
+//!                                            the words vouched for, the earlier versions it
+//!                                            keeps)
 //!                ──AsyncVisit─► one adapter (resolve, current, suggest, read back,
 //!                                            the names a selection takes, where names live,
 //!                                            a reading under an earlier version)
@@ -42,6 +45,15 @@
 //! contract, which the adapters' own conformance test checks, not something the core
 //! checks when the shelf is read.
 //!
+//! The words of the macros the project vouches for in a space ([`Vouched`]) are an
+//! input of every ask that reads a name: [`resolve`](SpaceAdapter::resolve),
+//! [`current`](SpaceAdapter::current), [`list`](NameList::list) and
+//! [`resolve_earlier`](SpaceEarlier::resolve_earlier) each take them, passed by the
+//! core from the declaration, so that a listing and the reading of a name are asked
+//! with the same words and cannot answer one name two ways. Where names live
+//! ([`places`](NamePlaces::places)) takes none: a word changes whether a name can be
+//! told, never where it lives.
+//!
 //! [`ArtifactReading`]: crate::domain::shelf::artifact::ArtifactReading
 //! [`ArtifactReading::of_bytes`]: crate::domain::shelf::artifact::ArtifactReading::of_bytes
 
@@ -52,7 +64,8 @@ use std::future::Future;
 use crate::domain::nonempty::{NonBlank, NonEmptySet, TextLiteral};
 use crate::domain::shelf::artifact::{
     ArtifactName, ContentAddress, EarlierAnswer, InterpretationVersion, NameListing, NotASelection,
-    PrefixMove, Selection, SelectionCheck, SpaceAsks, SpacePrefixes, SpaceReadings, SpaceRenamed,
+    NotAVouch, PrefixMove, Selection, SelectionCheck, SpaceAsks, SpacePrefixes, SpaceReadings,
+    SpaceRenamed, VouchCheck, Vouched,
 };
 use crate::domain::shelf::ledger::{GoneName, NameSuggestions, SpaceSuggestions};
 use crate::domain::shelf::placement::Placement;
@@ -62,7 +75,7 @@ use crate::domain::shelf::store::{Noticed, StoreAnswer};
 use super::state::Side;
 
 /// The adapter of one space: the three asks every adapter answers, and how it answers
-/// the six it may.
+/// the seven it may.
 ///
 /// The promises, whatever the names of the space are:
 ///
@@ -70,7 +83,8 @@ use super::state::Side;
 ///   adapter reads, or to an answer that it does not (absent, cannot tell, not a
 ///   name). A name that can match two things gets one answer by a fixed rule (the
 ///   first, or the two joined in a fixed order), or cannot be told.
-/// - **Reproducible.** The same name over the same content gives the same answer (its
+/// - **Reproducible.** The same name over the same content, and with the same words of
+///   the project ([`Vouched`]), gives the same answer (its
 ///   kind, the hash of its content, its reason), however often, in whatever order and
 ///   with whatever else it is asked; the content does not depend on where the tree
 ///   sits, the time or the locale. The address an answer carries, and the suggestions
@@ -114,6 +128,9 @@ pub trait SpaceAdapter: Send + Sync {
     /// How it answers a reading under an earlier version of its interpretation:
     /// [`Answers`] (and [`SpaceEarlier`]) or [`NoEarlier`].
     type Earlier: EarlierWay<Self>;
+    /// How it answers whether it reads the words of the macros the project vouches
+    /// for: [`Answers`] (and [`SpaceVouch`]) or [`VouchesNothing`].
+    type Vouch: VouchWay<Self>;
 
     /// The name of the space it reads names of: the one place a space's name comes
     /// from, the same each time. The dispatch keys the adapter by it, and a text that
@@ -152,6 +169,10 @@ pub trait SpaceAdapter: Send + Sync {
     /// the tree it reads ([`StateRead`](super::state::StateRead)); a side the run does
     /// not read is an error.
     ///
+    /// `vouched` is what the project vouches for in the space, as the declaration
+    /// writes it: words the space's [`SpaceVouch`] reads, or none. An adapter that
+    /// reads no word ([`VouchesNothing`]) is only ever given none.
+    ///
     /// Beside the readings, what the ask tells of the store of content by address
     /// ([`Noticed`]): a store that is there and cannot be read, or an address held
     /// back, leaves the address out of the readings and is told once here, never as an
@@ -161,15 +182,17 @@ pub trait SpaceAdapter: Send + Sync {
         &self,
         side: Side,
         asks: &SpaceAsks,
+        vouched: &Vouched,
     ) -> impl Future<Output = Result<Noticed<SpaceReadings>, Self::Error>> + Send;
 
     /// The bytes of `name` as they are at `side`: the bytes [`resolve`](Self::resolve)
-    /// hashes under the comparison of bytes, or none when the name is no name, has
-    /// nothing there, or cannot be told.
+    /// hashes under the comparison of bytes, with the same words `vouched`, or none
+    /// when the name is no name, has nothing there, or cannot be told.
     fn current(
         &self,
         side: Side,
         name: &ArtifactName,
+        vouched: &Vouched,
     ) -> impl Future<Output = Result<Option<Vec<u8>>, Self::Error>> + Send;
 }
 
@@ -236,9 +259,10 @@ pub trait NameList: SpaceAdapter {
     /// nothing (no I/O): the same answer whatever is there.
     fn select(&self, selection: &Selection) -> Result<(), NotASelection>;
 
-    /// The names there are at `side` that `selection` takes. Every one of them is a
-    /// name that [`resolve`](SpaceAdapter::resolve) answers as there at the same side,
-    /// and the same content gives the same answer. A listing past a bound of what the adapter lists is
+    /// The names there are at `side` that `selection` takes, read with the words
+    /// `vouched`. Every one of them is a name that [`resolve`](SpaceAdapter::resolve)
+    /// answers as there at the same side, asked with the same words, and the same
+    /// content gives the same answer. A listing past a bound of what the adapter lists is
     /// [`NameListing::Some`], never [`NameListing::All`]; one that cannot be made (the
     /// project is not where the adapter can list from) is [`NameListing::CannotList`],
     /// not an error. An error is for what stops the whole ask. A selection that
@@ -261,6 +285,7 @@ pub trait NameList: SpaceAdapter {
         &self,
         side: Side,
         selection: &Selection,
+        vouched: &Vouched,
     ) -> impl Future<Output = Result<Noticed<NameListing>, Self::Error>> + Send;
 }
 
@@ -301,13 +326,28 @@ pub trait SpaceEarlier: SpaceAdapter {
     fn earlier(&self) -> NonEmptySet<InterpretationVersion>;
 
     /// For each name asked, the answer `resolve` would give under `version`, one of
-    /// those `earlier` names (the dispatch asks no other), with the same promises.
+    /// those `earlier` names (the dispatch asks no other), with the same words
+    /// `vouched` and the same promises.
     fn resolve_earlier(
         &self,
         version: InterpretationVersion,
         side: Side,
         asks: &SpaceAsks,
+        vouched: &Vouched,
     ) -> impl Future<Output = Result<Noticed<SpaceReadings>, Self::Error>> + Send;
+}
+
+/// The words of the macros a project vouches for in a space, as its adapter reads
+/// them: the domain keeps the texts and never reads them ([`Vouched`]), so only the
+/// grammar of the space says whether a text is a word of it, and what it vouches for.
+///
+/// A word is the project's, not a fact: an adapter takes what is vouched for as told,
+/// and cannot tell a macro vouched for wrongly.
+pub trait SpaceVouch: SpaceAdapter {
+    /// Whether every word of `vouched` is one of the space, or a [`NotAVouch`] that
+    /// says which is not and why. It reads nothing (no I/O): the same answer whatever
+    /// is there. Words it accepts here are words it reads when it is asked with them.
+    fn vouch(&self, vouched: &Vouched) -> Result<(), NotAVouch>;
 }
 
 /// The adapter answers this ask itself, through the small trait of the ask. A type,
@@ -401,6 +441,24 @@ impl NoEarlier {
     }
 }
 
+/// The adapter reads no word of the macros a project vouches for: any word written for
+/// its space is refused. A type, never a value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VouchesNothing {}
+
+impl VouchesNothing {
+    /// The answer of a space that reads no word: none written is [`VouchCheck::Ok`]
+    /// (the same as a space the declaration says nothing of), any written is
+    /// [`VouchCheck::VouchesNothing`].
+    pub fn answer(vouched: &Vouched) -> VouchCheck {
+        if vouched.is_empty() {
+            VouchCheck::Ok
+        } else {
+            VouchCheck::VouchesNothing
+        }
+    }
+}
+
 /// The ways of answering are the core's: an adapter names one, and makes none.
 mod sealed {
     pub trait Sealed {}
@@ -411,6 +469,7 @@ mod sealed {
     impl Sealed for super::CannotList {}
     impl Sealed for super::CannotPlace {}
     impl Sealed for super::NoEarlier {}
+    impl Sealed for super::VouchesNothing {}
 }
 
 /// How the adapter `A` answers a move of a prefix: [`Answers`] calls its
@@ -503,11 +562,13 @@ pub trait ListWay<A: SpaceAdapter + ?Sized>: sealed::Sealed {
     /// Whether `adapter` reads `selection`, with no I/O.
     fn select(adapter: &A, selection: &Selection) -> SelectionCheck;
 
-    /// The names of `adapter`'s space that `selection` takes at `side`.
+    /// The names of `adapter`'s space that `selection` takes at `side`, read with the
+    /// words `vouched`.
     fn list(
         adapter: &A,
         side: Side,
         selection: &Selection,
+        vouched: &Vouched,
     ) -> impl Future<Output = Result<Noticed<NameListing>, A::Error>> + Send;
 }
 
@@ -523,8 +584,9 @@ impl<A: NameList + ?Sized> ListWay<A> for Answers {
         adapter: &A,
         side: Side,
         selection: &Selection,
+        vouched: &Vouched,
     ) -> Result<Noticed<NameListing>, A::Error> {
-        adapter.list(side, selection).await
+        adapter.list(side, selection, vouched).await
     }
 }
 
@@ -533,7 +595,12 @@ impl<A: SpaceAdapter + ?Sized> ListWay<A> for CannotList {
         Self::selection()
     }
 
-    async fn list(_: &A, _: Side, _: &Selection) -> Result<Noticed<NameListing>, A::Error> {
+    async fn list(
+        _: &A,
+        _: Side,
+        _: &Selection,
+        _: &Vouched,
+    ) -> Result<Noticed<NameListing>, A::Error> {
         Ok(Noticed::quiet(Self::listing()))
     }
 }
@@ -577,12 +644,14 @@ pub trait EarlierWay<A: SpaceAdapter + ?Sized>: sealed::Sealed {
     /// The earlier versions `adapter` keeps; none for [`NoEarlier`].
     fn kept(adapter: &A) -> BTreeSet<InterpretationVersion>;
 
-    /// The answer of `adapter` for these names of its space at `side`, under `version`.
+    /// The answer of `adapter` for these names of its space at `side`, under `version`,
+    /// read with the words `vouched`.
     fn resolve_earlier(
         adapter: &A,
         version: InterpretationVersion,
         side: Side,
         asks: &SpaceAsks,
+        vouched: &Vouched,
     ) -> impl Future<Output = Result<Noticed<EarlierAnswer>, A::Error>> + Send;
 }
 
@@ -596,12 +665,13 @@ impl<A: SpaceEarlier + ?Sized> EarlierWay<A> for Answers {
         version: InterpretationVersion,
         side: Side,
         asks: &SpaceAsks,
+        vouched: &Vouched,
     ) -> Result<Noticed<EarlierAnswer>, A::Error> {
         if !adapter.earlier().contains(&version) {
             return Ok(Noticed::quiet(EarlierAnswer::NotKept));
         }
         Ok(adapter
-            .resolve_earlier(version, side, asks)
+            .resolve_earlier(version, side, asks, vouched)
             .await?
             .map(EarlierAnswer::Read))
     }
@@ -617,13 +687,35 @@ impl<A: SpaceAdapter + ?Sized> EarlierWay<A> for NoEarlier {
         _: InterpretationVersion,
         _: Side,
         _: &SpaceAsks,
+        _: &Vouched,
     ) -> Result<Noticed<EarlierAnswer>, A::Error> {
         Ok(Noticed::quiet(Self::answer()))
     }
 }
 
+/// How the adapter `A` answers whether it reads the words a project vouches for:
+/// [`Answers`] calls its [`SpaceVouch`], [`VouchesNothing`] gives its fixed answer and
+/// calls nothing.
+pub trait VouchWay<A: SpaceAdapter + ?Sized>: sealed::Sealed {
+    /// Whether `adapter` reads `vouched`, with no I/O.
+    fn vouch(adapter: &A, vouched: &Vouched) -> VouchCheck;
+}
+
+impl<A: SpaceVouch + ?Sized> VouchWay<A> for Answers {
+    fn vouch(adapter: &A, vouched: &Vouched) -> VouchCheck {
+        adapter.vouch(vouched).into()
+    }
+}
+
+impl<A: SpaceAdapter + ?Sized> VouchWay<A> for VouchesNothing {
+    fn vouch(_: &A, vouched: &Vouched) -> VouchCheck {
+        Self::answer(vouched)
+    }
+}
+
 /// One ask put to one adapter, with no I/O: its space and presets, a move of a
-/// prefix, or whether it reads a selection. A registry hands it to the adapter at a
+/// prefix, whether it reads a selection, or whether it reads the words a project
+/// vouches for. A registry hands it to the adapter at a
 /// number, whatever its type; `E` is the registry's error, which every adapter's
 /// error goes into.
 pub trait Visit<E> {

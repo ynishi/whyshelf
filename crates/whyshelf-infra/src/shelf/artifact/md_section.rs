@@ -135,14 +135,14 @@ use std::fmt;
 
 use whyshelf_core::app::shelf::{
     Answers, CannotSuggest, NameList, NamePlaces, NamePrefixes, NoEarlier, NoReadBack, Side,
-    SpaceAdapter,
+    SpaceAdapter, VouchesNothing,
 };
 use whyshelf_core::domain::error::ValueError;
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec};
 use whyshelf_core::domain::shelf::artifact::{
     ArtifactName, ArtifactReading, Comparison, InterpretationVersion, NameListing, NotASelection,
-    PrefixMove, Selection, SpaceAsks, SpacePrefixes, SpaceReadings, SpaceRenamed,
+    PrefixMove, Selection, SpaceAsks, SpacePrefixes, SpaceReadings, SpaceRenamed, Vouched,
 };
 use whyshelf_core::domain::shelf::placement::Placement;
 use whyshelf_core::domain::shelf::schema::{BuiltinPresets, PresetName, PresetValues, Propagation};
@@ -216,6 +216,7 @@ impl SpaceAdapter for MdSectionSpace {
     type List = Answers;
     type Places = Answers;
     type Earlier = NoEarlier;
+    type Vouch = VouchesNothing;
 
     fn space(&self) -> &str {
         MARKDOWN.space()
@@ -234,6 +235,7 @@ impl SpaceAdapter for MdSectionSpace {
         &self,
         side: Side,
         asks: &SpaceAsks,
+        _: &Vouched,
     ) -> Result<Noticed<SpaceReadings>, MdSectionError> {
         self.resolve_at(side, asks).await.map(Noticed::quiet)
     }
@@ -242,6 +244,7 @@ impl SpaceAdapter for MdSectionSpace {
         &self,
         side: Side,
         name: &ArtifactName,
+        _: &Vouched,
     ) -> Result<Option<Vec<u8>>, MdSectionError> {
         self.current_at(side, name).await
     }
@@ -270,6 +273,7 @@ impl NameList for MdSectionSpace {
         &self,
         side: Side,
         selection: &Selection,
+        _: &Vouched,
     ) -> Result<Noticed<NameListing>, MdSectionError> {
         self.state.reads(side)?;
         list_tests(

@@ -8,7 +8,13 @@ use crate::domain::shelf::tags_fixtures_tests::{tagged_decls, tagged_schema, top
 /// The declaration of a project checked against the spaces of the fixtures.
 #[allow(clippy::result_large_err)]
 fn declared(decl: ShelfDecl) -> Result<Schema, NonEmptyVec<SchemaProblem>> {
-    Schema::declared(decl, &BuiltinPresets::new(), &spaces(), &Default::default())
+    Schema::declared(
+        decl,
+        &BuiltinPresets::new(),
+        &spaces(),
+        &Default::default(),
+        &Default::default(),
+    )
 }
 
 fn problems_of(decl: ShelfDecl) -> Vec<SchemaProblem> {

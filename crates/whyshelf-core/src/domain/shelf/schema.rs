@@ -31,7 +31,7 @@ use crate::domain::words::{Join, Mark, listed};
 
 use super::artifact::{
     ComparisonProblem, KnownSpaces, Selection, SelectionChecks, SelectionProblem, Space,
-    SpaceProblem,
+    SpaceProblem, SpaceStanding, VouchCheck, VouchChecks, Vouched, VouchedSpaces,
 };
 use super::build::NamedRange;
 
@@ -855,6 +855,49 @@ pub enum SchemaProblem {
         /// What the space is kept for.
         held_for: NonBlank,
     },
+    /// A word of `vouch` in `[space.<space>]` that the adapter of the space does not
+    /// read: it is none of the grammar of the space.
+    #[error(
+        "`[space.{space}]`: the word \"{word}\" at {at} of `vouch` is not one the space reads: {why}"
+    )]
+    NotAVouch {
+        /// The space.
+        space: Space,
+        /// The place of the word in `vouch`, counted from 0.
+        at: usize,
+        /// The word, as written.
+        word: String,
+        /// Why, as the adapter says it.
+        why: NonBlank,
+    },
+    /// Words of `vouch` in `[space.<space>]` for a space whose adapter reads none.
+    #[error("`[space.{space}]`: the space reads no word of `vouch`, so it vouches for no macro")]
+    SpaceVouchesNothing {
+        /// The space.
+        space: Space,
+    },
+    /// Words of `vouch` in `[space.<space>]` for a text no adapter offers as a space
+    /// (or that is no space at all).
+    #[error(
+        "`[space.{space}]` vouches for macros of a space no adapter offers (it offers: {offered})"
+    )]
+    VouchUnknownSpace {
+        /// The space, as written.
+        space: String,
+        /// The spaces offered, as one text.
+        offered: String,
+    },
+    /// Words of `vouch` in `[space.<space>]` for a space kept for later: no adapter
+    /// reads it, so none reads its words.
+    #[error(
+        "`[space.{space}]` vouches for macros of the space `{space}`, kept for {held_for}, which this whyshelf does not read yet"
+    )]
+    VouchReservedSpace {
+        /// The space.
+        space: Space,
+        /// What the space is kept for.
+        held_for: NonBlank,
+    },
     /// A preset whose `compare` and `ignore`, as it writes them over those it comes
     /// from, are no comparison.
     #[error("the `compare` of the preset `{preset}` is not one")]
@@ -1099,6 +1142,9 @@ pub struct Schema {
     authority: Authority,
     /// The vocabularies the declaration has, in its order: what a field of tags names.
     vocabularies: Declared<VocabularyName, Vocabulary>,
+    /// The words of the macros the project vouches for, by space, each read by the
+    /// adapter of its space.
+    vouched: VouchedSpaces,
 }
 
 /// Why a side of the project has no [`Schema`]: its declaration has problems, or it
@@ -1207,6 +1253,14 @@ impl Schema {
     /// are told with the books' (a field that names one left out for a problem of its
     /// own is left out with no problem of its own).
     ///
+    /// The words of the macros the project vouches for (`[space.<space>]`) are read
+    /// after the books, against `spaces` ([`KnownSpaces::standing`]) and
+    /// `vouch_checks`, what the adapter of each space offered answered for its words:
+    /// words for a space no adapter offers, for one kept for later, words the adapter
+    /// does not read, and words of a space whose adapter reads none (or that has no
+    /// answer) are problems. A space written with no word is the same as one not
+    /// written. The words kept are [`vouched`](Self::vouched).
+    ///
     /// Who may decide ([`DecideDecl`]) is read with it, against the books the
     /// declaration writes, and its problems come last ([`Authority`]).
     #[allow(clippy::result_large_err)]
@@ -1215,13 +1269,19 @@ impl Schema {
         builtins: &BuiltinPresets,
         spaces: &KnownSpaces,
         selection_checks: &SelectionChecks,
+        vouch_checks: &VouchChecks,
     ) -> Result<Self, NonEmptyVec<SchemaProblem>> {
         let decide = std::mem::take(&mut decl.decide);
         let vocabularies = std::mem::take(&mut decl.vocabularies);
+        let words: BTreeMap<String, Vouched> = decl
+            .vouched_said()
+            .map(|(space, vouched)| (space.clone(), vouched.clone()))
+            .collect();
         let written: BTreeSet<String> = decl.books.iter().map(|b| b.name.clone()).collect();
         let (expanded, problems) = expand_all(decl, builtins, spaces);
         let checked = Self::validate_expanded(expanded, vocabularies, spaces, selection_checks);
         let mut ruled = Vec::new();
+        let vouched = read_vouched(words, spaces, vouch_checks, &mut ruled);
         let authority = read_authority(decide, &written, &mut ruled);
         let checked = match (NonEmptyVec::from_vec(problems), checked) {
             (Err(_), checked) => checked,
@@ -1231,6 +1291,7 @@ impl Schema {
         match (checked, NonEmptyVec::from_vec(ruled)) {
             (Ok(schema), Err(_)) => Ok(Self {
                 authority,
+                vouched,
                 ..schema
             }),
             (Ok(_), Ok(ruled)) => Err(ruled),
@@ -1323,6 +1384,7 @@ impl Schema {
             books,
             authority: Authority::default(),
             vocabularies: vocabularies.kept,
+            vouched: VouchedSpaces::none(),
         })
     }
 
@@ -1378,6 +1440,70 @@ impl Schema {
     pub fn vocabularies(&self) -> &Declared<VocabularyName, Vocabulary> {
         &self.vocabularies
     }
+
+    /// The words of the macros the project vouches for, by space, as the adapter of
+    /// each read them: the one place every ask that reads a name takes them from, so
+    /// that a listing and the reading of a name are asked with the same words. None
+    /// for a schema of [`validate`](Self::validate), which reads no word.
+    pub fn vouched(&self) -> &VouchedSpaces {
+        &self.vouched
+    }
+}
+
+/// The words of `[space.<space>]` that stand, each space's checked once, from the
+/// spaces [`ShelfDecl::vouched_said`] gives (none written with an empty list): a space whose
+/// text is no space or that no adapter offers, one kept for later, words its adapter
+/// does not read and words of a space whose adapter reads none are each a problem, in
+/// the order of the spaces written. Where a space stands is [`KnownSpaces::standing`]'s
+/// answer alone; whether a word is one is the adapter's ([`VouchChecks`]).
+fn read_vouched(
+    written: BTreeMap<String, Vouched>,
+    spaces: &KnownSpaces,
+    checks: &VouchChecks,
+    problems: &mut Vec<SchemaProblem>,
+) -> VouchedSpaces {
+    let mut kept = BTreeMap::new();
+    for (text, vouched) in written {
+        let Ok(space) = Space::new(&text) else {
+            problems.push(SchemaProblem::VouchUnknownSpace {
+                space: text,
+                offered: offered(spaces),
+            });
+            continue;
+        };
+        match spaces.standing(&space) {
+            SpaceStanding::Offered => {}
+            SpaceStanding::Reserved { held_for } => {
+                problems.push(SchemaProblem::VouchReservedSpace {
+                    held_for: held_for.clone(),
+                    space,
+                });
+                continue;
+            }
+            SpaceStanding::Unknown => {
+                problems.push(SchemaProblem::VouchUnknownSpace {
+                    space: text,
+                    offered: offered(spaces),
+                });
+                continue;
+            }
+        }
+        match checks.get(&space).unwrap_or(&VouchCheck::VouchesNothing) {
+            VouchCheck::Ok => {
+                kept.insert(space, vouched);
+            }
+            VouchCheck::NotAVouch(not) => problems.push(SchemaProblem::NotAVouch {
+                word: vouched.words().get(not.at()).cloned().unwrap_or_default(),
+                at: not.at(),
+                why: not.why().clone(),
+                space,
+            }),
+            VouchCheck::VouchesNothing => {
+                problems.push(SchemaProblem::SpaceVouchesNothing { space });
+            }
+        }
+    }
+    VouchedSpaces::new(kept)
 }
 
 mod decide;
@@ -1458,6 +1584,8 @@ mod preset_tests;
 mod scope_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod vouch_tests;
 #[cfg(test)]
 mod word_set_tests;
 #[cfg(test)]

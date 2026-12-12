@@ -1,0 +1,68 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:fe3c92b8da284de72f07441277be9d4dea00123a3491db09af4fef69f99114a5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::the_declaration_schema_takes_what_the_reader_takes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c0d772b49ff925c2416ac10d81a5812a86895e186f152e864258e5d8a6d6d3f2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/vouched_macros.rs::a_call_the_declaration_vouches_for_makes_its_file_whole_and_map_says_the_words",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a48b41ea0a20b27947360d268849c92c613b87dfd179391bd0b30bfbb6d5e130",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/vouched_macros.rs::a_key_the_table_of_a_space_does_not_know_is_refused_with_the_declaration",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797058430123,
+  "expires": null,
+  "frame": [
+    {
+      "address": "9f5471b86f007e7f306684d442df46c7de81c51d",
+      "hash": "sha256:ea6a7536c3002dac6242d9dc708aa2f7f5b9373aca1763ec97a3d5881f5005cb",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "161"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a268e6-5ba6-73a6-a0de-008ae71d2def"
+    }
+  ],
+  "id": "01a2690b-4520-7303-9807-2b3e820470e5",
+  "kind": "decision",
+  "reason": "Blind review of #376 (an agent other than the author, from the books and the branch, not given the design): no input makes a listing and a reading of one name disagree, the layers hold, DEC-161 states what the code does sentence by sentence after its findings were fixed (a call vouched for whose tokens hold an include! stays a maker, a word that could never match is refused), the verifications name the tests that show it, and those tests pass in just rust-check",
+  "revision": "f293b8ed2412960decdc4a60be8a6587b6be7fb8",
+  "seen": "sha256:d496155fde4f8883eaf0c390aed49a8ab454925524536fb87c8069df1dfa846d",
+  "seen_address": "450d197316081e493b843463002ac229a28ab7ed",
+  "subject": "01a268e6-c5dc-73a8-9f4c-aa7cabf8fb9a",
+  "v": 1,
+  "verb": "approve"
+}

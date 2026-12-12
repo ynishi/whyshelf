@@ -141,8 +141,9 @@ impl<P: ShelfWrite> ShelfApp<P> {
         // A write: what the load and the trial told is not carried.
         let mut loaded = load(&self.ports).await?.answer;
         let pinned = PinnedNames::of(&loaded.ledger);
+        let vouched = loaded.shelf.schema().vouched();
         let mut tried = self
-            .frame_prefixes(&pinned, std::slice::from_ref(&request.of))
+            .frame_prefixes(&pinned, std::slice::from_ref(&request.of), vouched)
             .await?
             .answer;
         // One result for the one move; no result is no name under the prefix.
@@ -189,7 +190,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
         let readings = self
             .ports
             .artifacts()
-            .resolve(Side::After, &asks)
+            .resolve(Side::After, &asks, loaded.shelf.schema().vouched())
             .await
             .map_err(port(ShelfPort::Artifacts))?
             .answer;

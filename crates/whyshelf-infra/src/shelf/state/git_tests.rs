@@ -11,7 +11,7 @@ use std::process::Stdio;
 use tokio::process::Command;
 use whyshelf_core::app::shelf::{SpaceAdapter, StateList, StateRead};
 use whyshelf_core::domain::shelf::artifact::{
-    ArtifactName, ArtifactReading, ArtifactState, Comparison, NotOfSourcesWhy, SpaceAsks,
+    ArtifactName, ArtifactReading, ArtifactState, Comparison, NotOfSourcesWhy, SpaceAsks, Vouched,
 };
 
 use super::super::super::OpenError;
@@ -601,6 +601,7 @@ async fn the_docs_a_commit_holds_are_held_against_the_sources_of_that_commit() {
             &space,
             Side::After,
             &asks(&["demo::Shelf"], Comparison::Presence),
+            &Vouched::none(),
         )
         .await
         .unwrap()
@@ -762,10 +763,15 @@ async fn the_spaces_read_a_run_through_git() {
     let tree = ProjectTree::git(open(&r.repo, "HEAD", head()).await);
 
     let file = FileSpace::on(tree.clone(), r.repo.clone());
-    let found = SpaceAdapter::resolve(&file, Side::Before, &asks(&["a.txt"], Comparison::Bytes))
-        .await
-        .unwrap()
-        .answer;
+    let found = SpaceAdapter::resolve(
+        &file,
+        Side::Before,
+        &asks(&["a.txt"], Comparison::Bytes),
+        &Vouched::none(),
+    )
+    .await
+    .unwrap()
+    .answer;
     assert_eq!(
         found[&ArtifactName::new("a.txt").unwrap()].state(&Comparison::Bytes),
         ArtifactState::Present(Comparison::Bytes.fingerprint(b"one\n"))
@@ -775,6 +781,7 @@ async fn the_spaces_read_a_run_through_git() {
         &rust,
         Side::After,
         &asks(&["src/t.rs::top"], Comparison::Bytes),
+        &Vouched::none(),
     )
     .await
     .unwrap()
@@ -785,6 +792,7 @@ async fn the_spaces_read_a_run_through_git() {
         &js,
         Side::After,
         &asks(&["web/a.test.ts::one"], Comparison::Bytes),
+        &Vouched::none(),
     )
     .await
     .unwrap()
@@ -795,6 +803,7 @@ async fn the_spaces_read_a_run_through_git() {
         &py,
         Side::After,
         &asks(&["py/test_a.py::test_one"], Comparison::Bytes),
+        &Vouched::none(),
     )
     .await
     .unwrap()
@@ -809,6 +818,7 @@ async fn the_spaces_read_a_run_through_git() {
         &inside,
         Side::After,
         &asks(&["demo::Shelf"], Comparison::Presence),
+        &Vouched::none(),
     )
     .await
     .unwrap()
@@ -820,6 +830,7 @@ async fn the_spaces_read_a_run_through_git() {
         &outside,
         Side::Before,
         &asks(&["demo::Shelf"], Comparison::Presence),
+        &Vouched::none(),
     )
     .await
     .unwrap()

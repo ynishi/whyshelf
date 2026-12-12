@@ -57,12 +57,13 @@ impl<P: ShelfRead> ShelfApp<P> {
         } = load(&self.ports).await?;
         let pinned = PinnedNames::of(&loaded.ledger);
         let asks = pinned.asks();
+        let vouched = loaded.shelf.schema().vouched();
         let readings = if asks.is_empty() {
             Noticed::quiet(ArtifactReadings::new())
         } else {
             self.ports
                 .artifacts()
-                .resolve(Side::After, &asks)
+                .resolve(Side::After, &asks, vouched)
                 .await
                 .map_err(port(ShelfPort::Artifacts))?
         };
@@ -80,7 +81,7 @@ impl<P: ShelfRead> ShelfApp<P> {
                 let listing = match check {
                     SelectionCheck::Ok => {
                         let listing = artifacts
-                            .list(Side::After, space, selection)
+                            .list(Side::After, space, selection, vouched)
                             .await
                             .map_err(port(ShelfPort::Artifacts))?;
                         notice = notice.merge(listing.notice);
@@ -104,6 +105,7 @@ impl<P: ShelfRead> ShelfApp<P> {
             artifacts,
             Side::After,
             loaded.shelf.schema().parts_cover_selections(),
+            vouched,
         )
         .await?;
         notice = notice.merge(covers.notice);

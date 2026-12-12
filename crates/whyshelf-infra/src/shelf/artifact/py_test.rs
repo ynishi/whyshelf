@@ -467,10 +467,13 @@
 //!   lexes here.
 //! - The file is read whether or not pytest collects it.
 //! - Moves are not suggested: the adapter names [`CannotSuggest`].
+//! - No word of the macros a project vouches for is read: the adapter names
+//!   [`VouchesNothing`].
 //!
 //! [`ArtifactReading::of_bytes`]: whyshelf_core::domain::shelf::artifact::ArtifactReading::of_bytes
 //! [`NamePrefixes`]: whyshelf_core::app::shelf::NamePrefixes
 //! [`CannotSuggest`]: whyshelf_core::app::shelf::CannotSuggest
+//! [`VouchesNothing`]: whyshelf_core::app::shelf::VouchesNothing
 //! [`Placement::Only`]: whyshelf_core::domain::shelf::placement::Placement::Only
 //! [`Placement::Unplaced`]: whyshelf_core::domain::shelf::placement::Placement::Unplaced
 
@@ -480,13 +483,14 @@ use std::sync::Arc;
 
 use whyshelf_core::app::shelf::{
     Answers, CannotSuggest, NameList, NamePlaces, NamePrefixes, NoReadBack, Side, SpaceAdapter,
+    VouchesNothing,
 };
 use whyshelf_core::domain::error::ValueError;
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptySet};
 use whyshelf_core::domain::shelf::artifact::{
     ArtifactName, ArtifactReading, Comparison, InterpretationVersion, NameListing, NotASelection,
-    PrefixMove, Selection, SpaceAsks, SpacePrefixes, SpaceReadings, SpaceRenamed,
+    PrefixMove, Selection, SpaceAsks, SpacePrefixes, SpaceReadings, SpaceRenamed, Vouched,
 };
 use whyshelf_core::domain::shelf::placement::Placement;
 use whyshelf_core::domain::shelf::schema::{BuiltinPresets, PresetName, PresetValues, Propagation};
@@ -650,6 +654,7 @@ impl SpaceAdapter for PyTestSpace {
     type List = Answers;
     type Places = Answers;
     type Earlier = whyshelf_core::app::shelf::NoEarlier;
+    type Vouch = VouchesNothing;
 
     fn space(&self) -> &str {
         PY_TEST_SPACE
@@ -668,6 +673,7 @@ impl SpaceAdapter for PyTestSpace {
         &self,
         side: Side,
         asks: &SpaceAsks,
+        _: &Vouched,
     ) -> Result<Noticed<SpaceReadings>, PyTestError> {
         self.resolve_at(side, asks).await.map(Noticed::quiet)
     }
@@ -676,6 +682,7 @@ impl SpaceAdapter for PyTestSpace {
         &self,
         side: Side,
         name: &ArtifactName,
+        _: &Vouched,
     ) -> Result<Option<Vec<u8>>, PyTestError> {
         self.current_at(side, name).await
     }
@@ -704,6 +711,7 @@ impl NameList for PyTestSpace {
         &self,
         side: Side,
         selection: &Selection,
+        _: &Vouched,
     ) -> Result<Noticed<NameListing>, PyTestError> {
         self.state.reads(side)?;
         let texts = PyTexts { bases: self.bases };

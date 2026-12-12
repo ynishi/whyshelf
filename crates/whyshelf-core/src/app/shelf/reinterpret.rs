@@ -130,7 +130,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
         } else {
             self.ports
                 .earlier()
-                .resolve_earlier(Side::After, &asks)
+                .resolve_earlier(Side::After, &asks, loaded.shelf.schema().vouched())
                 .await
                 .map_err(port(ShelfPort::Earlier))?
                 .answer

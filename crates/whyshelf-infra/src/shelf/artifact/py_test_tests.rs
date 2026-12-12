@@ -854,7 +854,7 @@ async fn an_answer_changes_only_where_what_a_test_holds_changes_it() {
     if conformance::git_runs().await {
         conformance::isolated_git(r, &["init", "-q"]).await;
         let listing = space
-            .list(Side::After, &select(&["held.py"]))
+            .list(Side::After, &select(&["held.py"]), &Vouched::none())
             .await
             .unwrap()
             .answer;
@@ -1751,7 +1751,7 @@ async fn no_row_of_the_table_changes_an_answer_that_can_be_pinned() {
             // The listing: whole as the table says, never whole to a part.
             if lists {
                 let listing = space
-                    .list(Side::After, &select(&[file.as_str()]))
+                    .list(Side::After, &select(&[file.as_str()]), &Vouched::none())
                     .await
                     .unwrap()
                     .answer;
@@ -2054,7 +2054,7 @@ async fn an_ask_and_a_listing_answer_the_same_for_a_class_whatever_else_is_selec
         // Listed together: the file whose class is past the bound is a part, the other
         // whole.
         let listing = space
-            .list(Side::After, &select(&["tests/test_*.py"]))
+            .list(Side::After, &select(&["tests/test_*.py"]), &Vouched::none())
             .await
             .unwrap()
             .answer;
@@ -2092,7 +2092,7 @@ async fn an_ask_and_a_listing_answer_the_same_for_a_class_whatever_else_is_selec
         let name = "tests/test_2.py::RunSecond::test_missing";
         let state = state_of(&space, name).await;
         let listing = space
-            .list(Side::After, &select(&["tests/test_2.py"]))
+            .list(Side::After, &select(&["tests/test_2.py"]), &Vouched::none())
             .await
             .unwrap()
             .answer;

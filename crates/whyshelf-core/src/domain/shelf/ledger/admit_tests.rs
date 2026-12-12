@@ -61,8 +61,14 @@ fn rule(kinds: &[DecideKind], since: Option<i64>) -> DecideDecl {
 fn ruled(decide: DecideDecl) -> Shelf {
     let mut decl = ShelfDecl::of_books(decls());
     decl.decide = decide;
-    let schema =
-        Schema::declared(decl, &BuiltinPresets::new(), &spaces(), &Default::default()).unwrap();
+    let schema = Schema::declared(
+        decl,
+        &BuiltinPresets::new(),
+        &spaces(),
+        &Default::default(),
+        &Default::default(),
+    )
+    .unwrap();
     Shelf::build_listed(
         &schema,
         vec![fr(1, &[]), fr(2, &[])],
@@ -333,8 +339,14 @@ fn a_record_naming_no_book_is_read_with_decide_when_only_a_file_without_an_ident
 
     let mut decl = ShelfDecl::of_books(decls());
     decl.decide = rule(&[DecideKind::Approve], None);
-    let schema =
-        Schema::declared(decl, &BuiltinPresets::new(), &spaces(), &Default::default()).unwrap();
+    let schema = Schema::declared(
+        decl,
+        &BuiltinPresets::new(),
+        &spaces(),
+        &Default::default(),
+        &Default::default(),
+    )
+    .unwrap();
     let unreadable = Shelf::build_listed(
         &schema,
         vec![DocReading::Unparsed {
@@ -357,8 +369,14 @@ fn a_record_naming_no_book_is_read_with_the_book_of_the_file_whose_side_shows_it
     let unnamed = with_book(&approve_by(&shelf, 1, 1001, "ana", 10), None);
     let mut decl = ShelfDecl::of_books(decls());
     decl.decide = rule(&[DecideKind::Approve], None);
-    let schema =
-        Schema::declared(decl, &BuiltinPresets::new(), &spaces(), &Default::default()).unwrap();
+    let schema = Schema::declared(
+        decl,
+        &BuiltinPresets::new(),
+        &spaces(),
+        &Default::default(),
+        &Default::default(),
+    )
+    .unwrap();
     let conflicted = Shelf::build_listed(
         &schema,
         vec![DocReading::Unparsed {

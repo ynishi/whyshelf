@@ -67,6 +67,7 @@ fn schema_with_cases(parts: bool) -> Schema {
         &BuiltinPresets::new(),
         &spaces(),
         &checks,
+        &Default::default(),
     )
     .unwrap()
 }

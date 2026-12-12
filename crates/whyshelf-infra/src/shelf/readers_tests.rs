@@ -33,7 +33,7 @@ use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptySet};
 use whyshelf_core::domain::shelf::artifact::{
     ArtifactName, ArtifactReading, ArtifactState, Comparison, NameListing, Selection, SpaceAsks,
-    SpaceReadings, Untold,
+    SpaceReadings, Untold, Vouched,
 };
 use whyshelf_core::domain::shelf::build::{DirFound, DocReading, NamedRange};
 use whyshelf_core::domain::shelf::ledger::{
@@ -1179,10 +1179,15 @@ async fn t21_the_built_docs_are_where_the_variable_the_settings_or_the_cargo_tom
 /// The crates of `space` that resolve as there at `side`, among `crates`.
 async fn built_at(space: &RustItemSpace, side: Side, crates: &[&'static str]) -> Vec<&'static str> {
     use whyshelf_core::app::shelf::SpaceAdapter;
-    let found = SpaceAdapter::resolve(space, side, &asks(crates, Comparison::Presence))
-        .await
-        .unwrap()
-        .answer;
+    let found = SpaceAdapter::resolve(
+        space,
+        side,
+        &asks(crates, Comparison::Presence),
+        &Vouched::none(),
+    )
+    .await
+    .unwrap()
+    .answer;
     crates
         .iter()
         .copied()
@@ -1238,10 +1243,15 @@ async fn t33_built_docs_outside_the_side_before_are_untold_there_and_read_at_the
     );
     assert_eq!(built_at(&space, Side::After, &["demo"]).await, ["demo"]);
     use whyshelf_core::app::shelf::SpaceAdapter;
-    let found = SpaceAdapter::resolve(&space, Side::Before, &asks(&["demo"], Comparison::Presence))
-        .await
-        .unwrap()
-        .answer;
+    let found = SpaceAdapter::resolve(
+        &space,
+        Side::Before,
+        &asks(&["demo"], Comparison::Presence),
+        &Vouched::none(),
+    )
+    .await
+    .unwrap()
+    .answer;
     let why = untold_why(&found[&n("demo")], &Comparison::Presence).unwrap();
     assert_eq!(why, leaves_text());
 }
@@ -1343,6 +1353,7 @@ async fn t42_two_sides_tell_a_file_through_a_link_out_of_the_root_as_untold() {
         &space,
         Side::After,
         &asks(&["data/a.txt"], Comparison::Bytes),
+        &Vouched::none(),
     )
     .await
     .unwrap()

@@ -177,8 +177,9 @@
 //! not found, the answer is "cannot tell" rather than "absent" if, in the file or a
 //! module searched (or on the way to it):
 //!
-//! - an item macro is called (`include!` among them, whose file's items are not
-//!   scanned for a test);
+//! - an item macro is called that the project does not vouch for, or whose tokens
+//!   hold a test attribute or an `include!` (`include!` among them, whatever is vouched for, whose
+//!   file's items are not scanned for a test);
 //! - a module carries an attribute other than the inert ones below (an attribute
 //!   macro may rewrite the module);
 //! - a function of the name carries such an attribute (`#[rstest]` may make it a
@@ -188,16 +189,61 @@
 //! (`rustfmt::…`, `clippy::…`, `rust_analyzer::…`, `diagnostic::…`), a
 //! `cfg_attr` whose attributes are all inert, an `unsafe(…)` of an inert one
 //! (`#[unsafe(no_mangle)]`), a `derive` of [`INERT_DERIVES`] (those of the standard
-//! library), and the macros of crates of [`KNOWN_INERT`] with the helper attributes its
-//! derives register on the item they are on; any other derive or attribute macro of a
-//! crate may write items. A name is read as the module it is written in resolves it
-//! (listing the names of a selection, below), alike on the way to a test, in a listing
-//! and in the docs. The reason names the first few that may make it, each once, and how
-//! many more there are.
+//! library), the macros of crates of [`KNOWN_INERT`] and the derives and attribute
+//! macros the project vouches for (below), with the helper attributes their derives
+//! register on the item they are on; any other derive or attribute macro of a crate may
+//! write items. A name is read as the module it is written in resolves it (listing the
+//! names of a selection, below), alike on the way to a test, in a listing and in the
+//! docs. The reason names the first few that may make it, each once, and how many more
+//! there are.
 //!
 //! So where a module on the way holds an item macro or an attribute that is not
 //! inert, a test removed (or renamed) reads as "cannot tell", not as gone: an
 //! approval of it stays fresh, with a notice that it cannot be told.
+//!
+//! # The macros a project vouches for
+//!
+//! The declaration may name, for the space, macros the project vouches for: they write
+//! no test (`[space.rust-test] vouch = ["call tags", "derive my::Make(make)"]`). Every
+//! ask that reads a name (a reading, a text, a listing, a reading under an earlier
+//! version) is given the same words, so a listing and a reading of one name agree;
+//! where a name lives is read with none, since what may make a test moves no file. A
+//! word is one of:
+//!
+//! | word | what it vouches for |
+//! |---|---|
+//! | `call <path>` | a macro called in the place of an item (`tags! { … }`) |
+//! | `attribute <path>` | an attribute macro |
+//! | `derive <path>` | a derive |
+//! | `derive <path>(<helper>, …)` | a derive, and the helper attributes it registers on the item it is on |
+//!
+//! A path is identifiers joined by `::`, by the name of the crate that defines the
+//! macro, or a name alone; no leading `::`, and no `crate`, `self` or `super`. It is
+//! matched as a row of [`KNOWN_INERT`] is: as the module resolves the name it is
+//! written by, through the `use` and `extern crate` items of the module; a name a glob
+//! `use` may bring in, two `use`s bring in, or one of a module of the module, matches
+//! no word. So a word of a name alone (`call tags`) matches a call written by that name
+//! that no `use` of its module brings in (a `macro_rules!` of the file, say); a call
+//! written by a path from `crate`, `self` or `super` (`crate::tags!`), or by a name a
+//! `use` brings in from one (`use crate::text::tags;`), resolves to a path no word can
+//! be, and cannot be vouched for. A word that is none of these is refused
+//! by the check of the declaration, with its place in the list, and so are a `call`
+//! whose last segment is `include` (`include`, `std::include`, `my::include`), since
+//! such a call is read as `include!`, which reads another file, `call
+//! macro_rules`, which calls no macro, an attribute or a helper whose last segment is
+//! `test`, which is a test attribute, `attribute derive`, `attribute cfg_attr` and
+//! `attribute unsafe`, which are read through what they hold, and an attribute whose
+//! first segment is `derive` (`attribute derive::X`), which is read as a derive.
+//!
+//! A call vouched for is still a maker when a bracket group in its tokens, at any
+//! depth, is a test attribute (the reason says its tokens hold one): it hands that
+//! attribute on to what it writes. So it is when its tokens hold, at any depth, a call
+//! of `include!` (an identifier `include` then `!`; the reason says its tokens hold
+//! one), since the items of the file it reads are not scanned. The docs in its tokens are read as data: a doc test
+//! among them, or docs the scan does not read, keep the file not whole, as in the body
+//! of a function. A word is the project's word, not what rust-test saw: a macro vouched
+//! for that writes a test makes its file whole all the same, and the test not found
+//! absent.
 //!
 //! # What is compared
 //!
@@ -512,7 +558,8 @@
 //!
 //! What may make a test the scan does not see, for a listing, is wider than on the
 //! way to one named test (what may make a test, above), since a listing answers for
-//! every item of the file: an item macro call; an inner attribute that is not inert;
+//! every item of the file: an item macro call the project does not vouch for, or one
+//! whose tokens hold a test attribute; an inner attribute that is not inert;
 //! an attribute that is not inert on any item at all (a module, a function that is no
 //! test, an `impl`, a `struct`, an `enum`, a `trait`, a `const`, a `static`, a module
 //! out of line, a macro call), an attribute macro there being free to write test
@@ -534,12 +581,14 @@
 //! told. A derive is inert when each derive it names is one of [`INERT_DERIVES`] under
 //! `std` or `core` (written so, or brought in from there), or by its bare name when
 //! nothing of the module brings that name in (the prelude's), or a derive of
-//! [`KNOWN_INERT`]; for a bare derive, a path under `std` or `core` that is no derive
-//! there (`use std::error::Error;` beside `use thiserror::Error;`) is a trait of the
-//! name, not counted. An attribute of a crate is inert when it is an attribute of
-//! [`KNOWN_INERT`], or when it is one segment that nothing of the module names (no
-//! `use`, `extern crate` or module of the name; a glob `use` may be there) and a derive
-//! of [`KNOWN_INERT`] on the same item, told inert, registers as its helper. A path that
+//! [`KNOWN_INERT`] or one the project vouches for; for a bare derive, a path under
+//! `std` or `core` that is no derive there (`use std::error::Error;` beside
+//! `use thiserror::Error;`) is a trait of the name, not counted. An attribute of a
+//! crate is inert when it is an attribute of [`KNOWN_INERT`] or one the project vouches
+//! for, or when it is one segment that nothing of the module names (no `use`, `extern
+//! crate` or module of the name; a glob `use` may be there) and a derive of
+//! [`KNOWN_INERT`], or one vouched for, on the same item, told inert, registers as its
+//! helper. A path that
 //! cannot be told matches nothing, however it is spelled, and the reason says why (a
 //! glob, two `use`s, a module of the name). A built-in attribute, one of a tool and a
 //! derive written under `std` or `core` are not resolved: the language does not let
@@ -655,6 +704,16 @@
 //!   it writes may change them: its file is not whole.
 //! - [`KNOWN_INERT`] is what rust-test knows of the macros of crates, not what it saw
 //!   them write: a later version of one of them that writes a test is not seen.
+//! - A macro the project vouches for is taken at its word: one that writes a test
+//!   makes its file whole and the test not found absent. A call vouched for by its
+//!   name alone (`call tags`) is every call of that name in a module that brings in no
+//!   other, and a call in a module with a glob `use` matches no word. In the tokens of
+//!   a call vouched for, only test attributes and docs are looked at: an attribute
+//!   macro handed on through them is vouched for with the call, and docs a macro makes
+//!   (`#[doc = concat!(..)]` in its body) are not read.
+//! - Words changed over the same content can change an answer (a test not found,
+//!   absent or cannot tell): that is a change of the declaration, not of the
+//!   interpretation, and `judge reinterpret` does not take it in.
 //! - A path is resolved through the `use` and `extern crate` items of its own module
 //!   only, one step. A crate renamed where the file does not show it (in a manifest,
 //!   `serde = { package = "x" }`, or by an `extern crate x as serde;` at the root of
@@ -696,14 +755,15 @@ use std::sync::Arc;
 use proc_macro2::{Delimiter, Group, Ident, Punct, Spacing, TokenStream, TokenTree};
 use whyshelf_core::app::shelf::{
     Answers, CannotSuggest, NameList, NamePlaces, NamePrefixes, NoReadBack, Side, SpaceAdapter,
-    SpaceEarlier,
+    SpaceEarlier, SpaceVouch,
 };
 use whyshelf_core::domain::error::ValueError;
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 use whyshelf_core::domain::shelf::artifact::{
     ArtifactName, ArtifactReading, Comparison, InterpretationVersion, NameListing, NotASelection,
-    PrefixMove, Selection, SpaceAsks, SpacePrefixes, SpaceReadings, SpaceRenamed,
+    NotAVouch, PrefixMove, Selection, SpaceAsks, SpacePrefixes, SpaceReadings, SpaceRenamed,
+    Vouched,
 };
 use whyshelf_core::domain::shelf::placement::Placement;
 use whyshelf_core::domain::shelf::schema::{BuiltinPresets, PresetName, PresetValues, Propagation};
@@ -940,7 +1000,9 @@ pub enum Known {
 /// items that bring it in, a module of the name, a name brought in from elsewhere at
 /// the start of the path) matches no row, whatever it is spelled. A row is trusted,
 /// not checked: a later version of a crate whose macro writes a test is not seen, nor
-/// a crate renamed in a manifest to the name of a row.
+/// a crate renamed in a manifest to the name of a row. The macros a project vouches for
+/// in its declaration are matched the same way, beside these rows (the module page,
+/// "The macros a project vouches for").
 pub const KNOWN_INERT: &[Known] = &[
     Known::Derive {
         path: &["thiserror", "Error"],
@@ -978,6 +1040,215 @@ pub const KNOWN_INERT: &[Known] = &[
         path: &["tokio", "main"],
     },
 ];
+
+/// A macro that writes no test, as [`Trusted`] holds it: a row of [`KNOWN_INERT`] or a
+/// word the project vouches for, each path a segment each.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Word {
+    /// A derive, and the helper attributes it registers (`derive serde::Serialize(serde)`).
+    Derive {
+        path: Vec<String>,
+        helpers: Vec<String>,
+    },
+    /// An attribute macro (`attribute tokio::main`).
+    Attribute { path: Vec<String> },
+    /// A macro called in the place of an item (`call tags`).
+    Call { path: Vec<String> },
+}
+
+/// Where a path is written, so which kind of [`Word`] it is matched with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Site {
+    Derive,
+    Attribute,
+    Call,
+}
+
+impl Word {
+    /// The word `text`, by the grammar on the page of the module ("The macros a
+    /// project vouches for"), or why it is none.
+    fn read(text: &str) -> Result<Self, String> {
+        let Some((kind, rest)) = text.split_once(' ') else {
+            return Err(format!(
+                "`{text}` is no word: a word is `call <path>`, `attribute <path>` or `derive <path>`, with its helpers in parentheses"
+            ));
+        };
+        let rest = rest.trim();
+        match kind {
+            "call" => {
+                let path = word_path(rest)?;
+                // A call is told `include!` by its last segment before any word is
+                // looked at, so a word that ends so would never be one.
+                if is_include_path(&path) {
+                    return Err(format!(
+                        "`{text}` is refused: a call whose last segment is `include` is read as `include!`, which reads another file and is not vouched for"
+                    ));
+                }
+                if matches!(path.as_slice(), [name] if is_macro_rules(name)) {
+                    return Err(format!(
+                        "`{text}` is refused: `macro_rules!` defines a macro and calls none"
+                    ));
+                }
+                Ok(Self::Call { path })
+            }
+            "attribute" => {
+                let path = word_path(rest)?;
+                if is_test_path(&path) {
+                    return Err(format!(
+                        "`{text}` is refused: an attribute whose last segment is `test` is a test attribute"
+                    ));
+                }
+                if let [one] = path.as_slice()
+                    && matches!(one.as_str(), "derive" | "cfg_attr")
+                {
+                    return Err(format!(
+                        "`{text}` is refused: `{one}` is read through what it holds, not vouched for"
+                    ));
+                }
+                // An attribute whose path starts at `derive` is read as a derive, so a word
+                // of it would never be matched.
+                if path.len() > 1 && path.first().is_some_and(|first| first == DERIVE) {
+                    return Err(format!(
+                        "`{text}` is refused: an attribute whose first segment is `derive` is read as a derive"
+                    ));
+                }
+                Ok(Self::Attribute { path })
+            }
+            "derive" => {
+                let (path, helpers) = match rest.split_once('(') {
+                    Some((path, list)) => {
+                        let Some(list) = list.trim_end().strip_suffix(')') else {
+                            return Err(format!(
+                                "`{text}` is no word: the helpers of a derive end with `)`"
+                            ));
+                        };
+                        let mut helpers = Vec::new();
+                        for helper in list.split(',') {
+                            match word_path(helper.trim())?.as_slice() {
+                                [one] if one == "test" => {
+                                    return Err(format!(
+                                        "`{text}` is refused: a helper `test` is a test attribute"
+                                    ));
+                                }
+                                [one] => helpers.push(one.clone()),
+                                _ => {
+                                    return Err(format!(
+                                        "`{text}` is no word: a helper is one identifier"
+                                    ));
+                                }
+                            }
+                        }
+                        (word_path(path.trim())?, helpers)
+                    }
+                    None => (word_path(rest)?, Vec::new()),
+                };
+                Ok(Self::Derive { path, helpers })
+            }
+            _ => Err(format!(
+                "`{text}` is no word: it starts with `{kind}`, not `call`, `attribute` or `derive`"
+            )),
+        }
+    }
+
+    /// The helpers this word gives a path written at `site` that names `to` (none
+    /// for an attribute and a call); none when it is not this word.
+    fn names(&self, site: Site, to: &[String]) -> Option<&[String]> {
+        const NO_HELPER: &[String] = &[];
+        match (self, site) {
+            (Self::Derive { path, helpers }, Site::Derive) if path.as_slice() == to => {
+                Some(helpers.as_slice())
+            }
+            (Self::Attribute { path }, Site::Attribute) | (Self::Call { path }, Site::Call)
+                if path.as_slice() == to =>
+            {
+                Some(NO_HELPER)
+            }
+            _ => None,
+        }
+    }
+}
+
+/// The path of a word: identifiers joined by `::`, each read as a segment of a name
+/// is ([`Segment::new`], unraw); no leading `::`, and no `crate`, `self` or `super`,
+/// which are keywords: a word names a macro by the path from its crate.
+fn word_path(text: &str) -> Result<Vec<String>, String> {
+    if text.is_empty() {
+        return Err("a word names no path".to_owned());
+    }
+    text.split("::")
+        .map(|segment| match Segment::new(segment) {
+            Ok(segment) => Ok(segment.0),
+            Err(why) => Err(format!("`{text}` is no path of a macro: {why}")),
+        })
+        .collect()
+}
+
+/// The macros that write no test, for one reading: the rows of [`KNOWN_INERT`] and
+/// the words the project vouches for in the space. The one place a path is matched
+/// with them ([`vouches`](Self::vouches)), for an attribute ([`inert`]) and for a call
+/// ([`Call::of`]) alike, so that a listing and a reading of a name agree.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Trusted {
+    words: Vec<Word>,
+}
+
+impl Trusted {
+    /// The rows of [`KNOWN_INERT`] alone: the reading of a project that vouches for
+    /// nothing. The one place [`KNOWN_INERT`] is read.
+    fn known() -> Self {
+        let owned = |path: &[&str]| -> Vec<String> {
+            path.iter().map(|segment| (*segment).to_owned()).collect()
+        };
+        let words = KNOWN_INERT
+            .iter()
+            .map(|known| match known {
+                Known::Derive { path, helpers } => Word::Derive {
+                    path: owned(path),
+                    helpers: owned(helpers),
+                },
+                Known::Attribute { path } => Word::Attribute { path: owned(path) },
+            })
+            .collect();
+        Self { words }
+    }
+
+    /// The rows of [`KNOWN_INERT`] and the words of `vouched`, each read by the grammar
+    /// on the page of the module ("The macros a project vouches for"); the first that
+    /// is none, with its place and why. The one place the words are read.
+    fn of(vouched: &Vouched) -> Result<Self, NotAVouch> {
+        let mut trusted = Self::known();
+        for (at, text) in vouched.words().iter().enumerate() {
+            match Word::read(text) {
+                Ok(word) => trusted.words.push(word),
+                Err(why) => return Err(NotAVouch::new(at, said(why))),
+            }
+        }
+        Ok(trusted)
+    }
+
+    /// [`of`](Self::of), for an ask: a word that is none is an error of the ask (the
+    /// check of the declaration refuses it before any ask), never no word.
+    fn read(vouched: &Vouched) -> Result<Arc<Self>, RustTestError> {
+        Self::of(vouched)
+            .map(Arc::new)
+            .map_err(RustTestError::Vouch)
+    }
+
+    /// Whether a path written at `site`, written as `written` (a segment each, the
+    /// mark of a derive left out) and resolved in its module as `resolved`, is vouched
+    /// for: the helpers of the derive it names (none for an attribute and a call), or
+    /// none. It is matched as the module resolves it: written as it is when nothing of
+    /// the module names its first segment, else the path it is brought in from; a path
+    /// the module cannot tell matches nothing, however it is spelled.
+    fn vouches(&self, site: Site, written: &[String], resolved: &Resolved) -> Option<&[String]> {
+        let to = match resolved {
+            Resolved::AsWritten => written,
+            Resolved::Brought(to) => to.as_slice(),
+            Resolved::Unknown(_) => return None,
+        };
+        self.words.iter().find_map(|word| word.names(site, to))
+    }
+}
 
 /// The mark of a path of a derive among the paths of an attribute.
 const DERIVE: &str = "derive";
@@ -1032,11 +1303,16 @@ pub enum RustTestError {
     /// The state of the project could not be read at the side asked.
     #[error(transparent)]
     State(#[from] StateError),
+    /// A word the project vouches for in the space is none of its grammar: an ask that
+    /// came past the check of the declaration (which refuses it) with it.
+    #[error("the macros vouched for in the space {RUST_TEST_SPACE} cannot be read: {0}")]
+    Vouch(NotAVouch),
 }
 
 /// The space [`RUST_TEST_SPACE`]: it answers a move of a prefix, cannot suggest where
 /// a test moved, keeps nothing by address, lists the tests of the files a selection
-/// takes, says where a test lives, and keeps version 1 of its interpretation.
+/// takes, says where a test lives, keeps version 1 of its interpretation, and reads
+/// the macros a project vouches for.
 impl SpaceAdapter for RustTestSpace {
     type Error = RustTestError;
     type Prefixes = Answers;
@@ -1045,6 +1321,7 @@ impl SpaceAdapter for RustTestSpace {
     type List = Answers;
     type Places = Answers;
     type Earlier = Answers;
+    type Vouch = Answers;
 
     fn space(&self) -> &str {
         RUST_TEST_SPACE
@@ -1063,8 +1340,10 @@ impl SpaceAdapter for RustTestSpace {
         &self,
         side: Side,
         asks: &SpaceAsks,
+        vouched: &Vouched,
     ) -> Result<Noticed<SpaceReadings>, RustTestError> {
-        self.resolve_at::<Version2>(side, asks)
+        let trusted = Trusted::read(vouched)?;
+        self.resolve_at::<Version2>(side, asks, &trusted)
             .await
             .map(Noticed::quiet)
     }
@@ -1073,8 +1352,18 @@ impl SpaceAdapter for RustTestSpace {
         &self,
         side: Side,
         name: &ArtifactName,
+        vouched: &Vouched,
     ) -> Result<Option<Vec<u8>>, RustTestError> {
-        self.current_at::<Version2>(side, name).await
+        let trusted = Trusted::read(vouched)?;
+        self.current_at::<Version2>(side, name, &trusted).await
+    }
+}
+
+/// The words are read by the grammar on the page of the module ("The macros a project
+/// vouches for"), with no I/O.
+impl SpaceVouch for RustTestSpace {
+    fn vouch(&self, vouched: &Vouched) -> Result<(), NotAVouch> {
+        Trusted::of(vouched).map(drop)
     }
 }
 
@@ -1092,7 +1381,9 @@ impl SpaceEarlier for RustTestSpace {
         version: InterpretationVersion,
         side: Side,
         asks: &SpaceAsks,
+        vouched: &Vouched,
     ) -> Result<Noticed<SpaceReadings>, RustTestError> {
+        let trusted = Trusted::read(vouched)?;
         if version != EARLIER {
             self.state.reads(side)?;
             let why = reason(format!(
@@ -1106,7 +1397,7 @@ impl SpaceEarlier for RustTestSpace {
             }
             return Ok(Noticed::quiet(readings));
         }
-        self.resolve_at::<Version1>(side, asks)
+        self.resolve_at::<Version1>(side, asks, &trusted)
             .await
             .map(Noticed::quiet)
     }
@@ -1135,20 +1426,24 @@ impl NameList for RustTestSpace {
         &self,
         side: Side,
         selection: &Selection,
+        vouched: &Vouched,
     ) -> Result<Noticed<NameListing>, RustTestError> {
-        self.list_at(side, selection).await
+        let trusted = Trusted::read(vouched)?;
+        self.list_at(side, selection, &trusted).await
     }
 }
 
 impl NamePlaces for RustTestSpace {
     /// A test lives in the files of the file its name writes before `::` and of what
-    /// it holds, whole: the module page, "Where a name lives".
+    /// it holds, whole: the module page, "Where a name lives". It is read with no word
+    /// of the project: what may make a test changes no place.
     async fn places(
         &self,
         side: Side,
         names: &BTreeSet<ArtifactName>,
     ) -> Result<BTreeMap<ArtifactName, Placement>, RustTestError> {
         self.state.reads(side)?;
+        let trusted = Arc::new(Trusted::known());
         let mut placed = BTreeMap::new();
         let mut by_file: BTreeMap<RelPath, Vec<(&ArtifactName, TestName)>> = BTreeMap::new();
         for name in names {
@@ -1164,7 +1459,7 @@ impl NamePlaces for RustTestSpace {
         }
         for (path, tests) in by_file {
             let wanted: Vec<Wanted> = tests.iter().map(|(_, t)| t.wanted()).collect();
-            let found = self.find_in(side, &path, wanted).await;
+            let found = self.find_in(side, &path, wanted, &trusted).await;
             let found = self.holding::<Version2>(side, &path, found).await;
             for ((name, _), found) in tests.into_iter().zip(found) {
                 let placement = match &found {
@@ -1378,22 +1673,40 @@ impl RustTestSpace {
     /// For each name, as the project is ([`Side::After`]): not a name, the hash of the
     /// test's text under each comparison asked, absent, or cannot tell (with why).
     /// Every name asked about has an answer; each file is read and lexed once.
-    pub async fn resolve(&self, asks: &SpaceAsks) -> Result<SpaceReadings, RustTestError> {
-        self.resolve_at::<Version2>(Side::After, asks).await
+    ///
+    /// For the tests of the adapter alone: it reads with no word of a declaration
+    /// (only [`KNOWN_INERT`]), so a project reads through the port, which is given the
+    /// words it vouches for.
+    #[cfg(test)]
+    pub(crate) async fn resolve(&self, asks: &SpaceAsks) -> Result<SpaceReadings, RustTestError> {
+        let trusted = Arc::new(Trusted::known());
+        self.resolve_at::<Version2>(Side::After, asks, &trusted)
+            .await
     }
 
     /// The text of a test as the project is ([`Side::After`], what is compared), or
     /// none when the name is none, or the test is not there or cannot be told.
-    pub async fn current(&self, name: &ArtifactName) -> Result<Option<Vec<u8>>, RustTestError> {
-        self.current_at::<Version2>(Side::After, name).await
+    ///
+    /// For the tests of the adapter alone, with no word of a declaration, as
+    /// [`resolve`](Self::resolve).
+    #[cfg(test)]
+    pub(crate) async fn current(
+        &self,
+        name: &ArtifactName,
+    ) -> Result<Option<Vec<u8>>, RustTestError> {
+        let trusted = Arc::new(Trusted::known());
+        self.current_at::<Version2>(Side::After, name, &trusted)
+            .await
     }
 
-    /// [`resolve`](Self::resolve), at `side`, read as the version `R` reads it: under a
-    /// version that names no doc test, the name of one is no name.
+    /// [`resolve`](SpaceAdapter::resolve), at `side`, read as the version `R` reads it, with the
+    /// macros `trusted`: under a version that names no doc test, the name of one is no
+    /// name.
     async fn resolve_at<R: Reading>(
         &self,
         side: Side,
         asks: &SpaceAsks,
+        trusted: &Arc<Trusted>,
     ) -> Result<SpaceReadings, RustTestError> {
         self.state.reads(side)?;
         let mut readings = SpaceReadings::new();
@@ -1425,7 +1738,7 @@ impl RustTestSpace {
         }
         for (path, tests) in by_file {
             let wanted: Vec<Wanted> = tests.iter().map(|(_, _, t)| t.wanted()).collect();
-            let found = self.find_in(side, &path, wanted).await;
+            let found = self.find_in(side, &path, wanted, trusted).await;
             let found = self.holding::<R>(side, &path, found).await;
             let found = self.doc_told(side, &path, found).await;
             // The texts may be as large as the file: large ones are hashed on a
@@ -1477,11 +1790,13 @@ impl RustTestSpace {
         Ok(readings)
     }
 
-    /// [`current`](Self::current), at `side`, read as the version `R` reads it.
+    /// [`current`](SpaceAdapter::current), at `side`, read as the version `R` reads it, with the
+    /// macros `trusted`.
     async fn current_at<R: Reading>(
         &self,
         side: Side,
         name: &ArtifactName,
+        trusted: &Arc<Trusted>,
     ) -> Result<Option<Vec<u8>>, RustTestError> {
         self.state.reads(side)?;
         let Ok(test) = TestName::parse(name.as_str()) else {
@@ -1490,7 +1805,9 @@ impl RustTestSpace {
         if test.is_doc() && !R::NAMES_DOC_TESTS {
             return Ok(None);
         }
-        let found = self.find_in(side, &test.file, vec![test.wanted()]).await;
+        let found = self
+            .find_in(side, &test.file, vec![test.wanted()], trusted)
+            .await;
         let found = self.holding::<R>(side, &test.file, found).await;
         let found = self.doc_told(side, &test.file, found).await;
         Ok(match found.into_iter().next() {
@@ -1597,22 +1914,27 @@ impl RustTestSpace {
     /// of the module, "Listing the names of a selection"): the one listing of the
     /// spaces of tests ([`list_tests`]) takes the files as the space `file` takes
     /// them, reads each within the bounds, and says the listing is all of them only
-    /// when nothing kept it from being so; what a text holds is [`RustTexts`]'s. A
-    /// selection that is none, and a state that cannot list, give no listing, and no
-    /// error; where Git cannot read the repository, its refusal is told beside it.
+    /// when nothing kept it from being so; what a text holds is [`RustTexts`]'s, with
+    /// the macros `trusted`. A selection that is none, and a state that cannot list,
+    /// give no listing, and no error; where Git cannot read the repository, its refusal
+    /// is told beside it.
     async fn list_at(
         &self,
         side: Side,
         selection: &Selection,
+        trusted: &Arc<Trusted>,
     ) -> Result<Noticed<NameListing>, RustTestError> {
         self.state.reads(side)?;
+        let texts = RustTexts {
+            trusted: Arc::clone(trusted),
+        };
         list_tests(
             &self.lister,
             &self.state,
             side,
             selection,
             Endings::one(".rs"),
-            &RustTexts,
+            &texts,
         )
         .await
     }
@@ -1640,8 +1962,15 @@ impl RustTestSpace {
         }
     }
 
-    /// What each of `wanted` comes to in the file at `path`, in their order.
-    async fn find_in(&self, side: Side, path: &RelPath, wanted: Vec<Wanted>) -> Vec<Found> {
+    /// What each of `wanted` comes to in the file at `path`, in their order, with the
+    /// macros `trusted`.
+    async fn find_in(
+        &self,
+        side: Side,
+        path: &RelPath,
+        wanted: Vec<Wanted>,
+        trusted: &Arc<Trusted>,
+    ) -> Vec<Found> {
         let every = |found: Found| vec![found; wanted.len()];
         let bytes = match self.source_at(side, path, self.lister.max_file()).await {
             Source::Bytes(bytes) => bytes,
@@ -1650,10 +1979,11 @@ impl RustTestSpace {
         };
         let count = wanted.len();
         let at = path.clone();
+        let trusted = Arc::clone(trusted);
         // The file may be as large as the bound: it is decoded and lexed on a
         // blocking thread.
         let look = move || match String::from_utf8(bytes) {
-            Ok(text) => look_up(&at, &text, &wanted),
+            Ok(text) => look_up(&at, &text, &wanted, &trusted),
             Err(_) => vec![Found::CannotTell(Untellable::NotUtf8(at.clone())); wanted.len()],
         };
         match tokio::task::spawn_blocking(look).await {
@@ -1683,16 +2013,19 @@ enum Source {
 }
 
 /// What the one listing of the spaces of tests ([`list_tests`]) asks of this adapter:
-/// the tests of a text, and its words for a file that could not be read. Pure.
-#[derive(Debug, Clone, Copy)]
-struct RustTexts;
+/// the tests of a text, read with the macros `trusted`, and its words for a file that
+/// could not be read. Pure.
+#[derive(Debug, Clone)]
+struct RustTexts {
+    trusted: Arc<Trusted>,
+}
 
 impl TestsOfText for RustTexts {
     /// It needs no other file: it answers at once.
     type Pending = Never;
 
     fn tests_of(&self, path: &RelPath, text: &str) -> Step<Never> {
-        Step::Done(tests_of(path, text))
+        Step::Done(tests_of(path, text, &self.trusted))
     }
 
     fn resume(&self, pending: Never, _: super::test_listing::Reached) -> Step<Never> {
@@ -1736,14 +2069,15 @@ impl TestsOfText for RustTexts {
 /// source spells it ([`TestName::of`]). Twins (under their own `#[cfg]`, or spelled
 /// raw and plain) are one test, the first in the order of the file. What may make a
 /// test is gathered over every item, by the rule on the page of the module ("Listing
-/// the names of a selection"): an item macro call, an inner attribute that is not
-/// inert, an attribute that is not inert on any item, and on a test, one beside its
-/// test attribute; the file then may hold more than it lists. The doc tests of the
-/// file follow its tests, in the order of the file, each named by its item and its
-/// place ([`TestName::of_doc`]); a doc test the scan does not name and docs it does
-/// not read make the file one that may hold more too ("Doc tests" on the page of the
-/// module). A file that does not lex, or nests too deep, cannot be walked.
-fn tests_of(path: &RelPath, text: &str) -> Result<FileTests, NonBlank> {
+/// the names of a selection"): an item macro call `trusted` does not vouch for (or
+/// whose tokens hold a test attribute), an inner attribute that is not inert, an
+/// attribute that is not inert on any item, and on a test, one beside its test
+/// attribute; the file then may hold more than it lists. The doc tests of the file
+/// follow its tests, in the order of the file, each named by its item and its place
+/// ([`TestName::of_doc`]); a doc test the scan does not name and docs it does not read
+/// make the file one that may hold more too ("Doc tests" on the page of the module). A
+/// file that does not lex, or nests too deep, cannot be walked.
+fn tests_of(path: &RelPath, text: &str, trusted: &Trusted) -> Result<FileTests, NonBlank> {
     let mut written: Vec<(Vec<String>, String)> = Vec::new();
     let mut makers = Makers::default();
     let docs = {
@@ -1754,10 +2088,11 @@ fn tests_of(path: &RelPath, text: &str) -> Result<FileTests, NonBlank> {
             makers: &mut makers,
             twins: &mut twins,
             written: &mut written,
+            trusted,
         };
         walk_tests(&top, &mut Vec::new(), &mut walk);
         // The docs are read while the spans of the file are kept.
-        doc::scan(&top)
+        doc::scan(&top, trusted)
     };
     // Read back once the spans of the file are dropped: reading a name lexes it.
     let tests = written
@@ -1789,11 +2124,12 @@ fn tests_of(path: &RelPath, text: &str) -> Result<FileTests, NonBlank> {
     })
 }
 
-/// What a walk of the tests of one file gathers.
+/// What a walk of the tests of one file gathers, and the macros it reads them with.
 struct Walk<'a> {
     makers: &'a mut Makers,
     twins: &'a mut BTreeSet<Vec<String>>,
     written: &'a mut Vec<(Vec<String>, String)>,
+    trusted: &'a Trusted,
 }
 
 /// The tests of `items` (inside the inline `modules`, as written, outermost first),
@@ -1804,7 +2140,8 @@ struct Walk<'a> {
 /// of a module in it nor of one around it.
 fn walk_tests(items: &Items, modules: &mut Vec<String>, walk: &mut Walk<'_>) {
     let scope = Scope::of(items);
-    items.makers(&scope, walk.makers);
+    let trusted = walk.trusted;
+    items.makers(&scope, trusted, walk.makers);
     let path_of = |modules: &[String], last: &Ident| {
         modules
             .iter()
@@ -1824,7 +2161,7 @@ fn walk_tests(items: &Items, modules: &mut Vec<String>, walk: &mut Walk<'_>) {
                     ));
                 }
                 // An attribute macro beside the test attribute may make more tests.
-                for maker in item.attrs(&scope).every_maker() {
+                for maker in item.attrs(&scope, trusted).every_maker() {
                     walk.makers.add(format!(
                         "{} on the test `{test}`{}",
                         maker.attribute(),
@@ -1838,7 +2175,7 @@ fn walk_tests(items: &Items, modules: &mut Vec<String>, walk: &mut Walk<'_>) {
                 }
             }
             Kind::Fn(name) => {
-                for maker in item.attrs(&scope).makers() {
+                for maker in item.attrs(&scope, trusted).makers() {
                     walk.makers.add(format!(
                         "{} on the function `{}`{}",
                         maker.attribute(),
@@ -1851,7 +2188,7 @@ fn walk_tests(items: &Items, modules: &mut Vec<String>, walk: &mut Walk<'_>) {
                 name,
                 body: Some(body),
             } => {
-                for maker in item.attrs(&scope).makers() {
+                for maker in item.attrs(&scope, trusted).makers() {
                     walk.makers.add(format!(
                         "{} on the module `{}`{}",
                         maker.attribute(),
@@ -1866,7 +2203,7 @@ fn walk_tests(items: &Items, modules: &mut Vec<String>, walk: &mut Walk<'_>) {
             // Any other item (an impl, a struct, a trait, a const, a module out of
             // line, a macro call): an attribute macro or a derive on it may make
             // tests too.
-            Kind::Mod { body: None, .. } | Kind::Macro(_) | Kind::Other => {
+            Kind::Mod { body: None, .. } | Kind::Macro { .. } | Kind::Other => {
                 let at = if modules.is_empty() {
                     "at the top of the file".to_owned()
                 } else {
@@ -1879,7 +2216,7 @@ fn walk_tests(items: &Items, modules: &mut Vec<String>, walk: &mut Walk<'_>) {
                             .join("::")
                     )
                 };
-                for maker in item.attrs(&scope).makers() {
+                for maker in item.attrs(&scope, trusted).makers() {
                     walk.makers.add(format!(
                         "{} on an item {at}{}",
                         maker.attribute(),
@@ -2480,9 +2817,9 @@ impl Text {
 }
 
 /// What each of `wanted` comes to in the source `text` of the file at `path`: the
-/// file is lexed once, and its items scanned for each; its docs are read once, when a
-/// doc test is wanted.
-fn look_up(path: &RelPath, text: &str, wanted: &[Wanted]) -> Vec<Found> {
+/// file is lexed once, and its items scanned for each, with the macros `trusted`; its
+/// docs are read once, when a doc test is wanted.
+fn look_up(path: &RelPath, text: &str, wanted: &[Wanted], trusted: &Trusted) -> Vec<Found> {
     let _spans = Spans;
     let tokens = match lexed(path, text) {
         Ok(tokens) => tokens,
@@ -2495,16 +2832,18 @@ fn look_up(path: &RelPath, text: &str, wanted: &[Wanted]) -> Vec<Found> {
     wanted
         .iter()
         .map(|w| match w {
-            Wanted::Function { modules, function } => match find(path, &top, modules, function) {
-                Ok(test) => {
-                    let mut text = test.text(&top, &mut parts);
-                    text.reached.module = modules.iter().map(ToString::to_string).collect();
-                    Found::Text(text)
+            Wanted::Function { modules, function } => {
+                match find(path, &top, modules, function, trusted) {
+                    Ok(test) => {
+                        let mut text = test.text(&top, &mut parts);
+                        text.reached.module = modules.iter().map(ToString::to_string).collect();
+                        Found::Text(text)
+                    }
+                    Err(found) => found,
                 }
-                Err(found) => found,
-            },
+            }
             Wanted::Doc { item, index } => {
-                let docs = docs.get_or_insert_with(|| doc::scan(&top));
+                let docs = docs.get_or_insert_with(|| doc::scan(&top, trusted));
                 found_doc(path, docs, item, *index)
             }
         })
@@ -2568,8 +2907,9 @@ impl Scanned {
     /// ([`ItemAttrs::of`]). On a function, the paths of test attributes are left out
     /// first: on a test they make it the test it is read as (and [`test_macros`] says
     /// which may write more), and on a function that is no test there is none. The one
-    /// place a test attribute is left out of what may make an item.
-    fn attrs(&self, scope: &Scope) -> ItemAttrs {
+    /// place a test attribute is left out of what may make an item. The macros
+    /// `trusted` are inert.
+    fn attrs<'t>(&self, scope: &Scope, trusted: &'t Trusted) -> ItemAttrs<'t> {
         let function = matches!(self.kind, Kind::Fn(_));
         let paths = self
             .attrs
@@ -2581,7 +2921,7 @@ impl Scanned {
                     .collect()
             })
             .collect();
-        ItemAttrs::of(paths, AttrSide::Outer, scope)
+        ItemAttrs::of(paths, AttrSide::Outer, scope, trusted)
     }
 
     /// Its test attributes that are a path of more than one segment (`tokio::test`):
@@ -2606,29 +2946,102 @@ enum Kind {
         name: Ident,
         body: Option<Group>,
     },
-    /// An item macro call, by the last segment of its path.
-    Macro(Ident),
+    /// An item macro call: its path, a segment each (unraw, no leading `::`), and the
+    /// last segment as the source spells it, which a reason names.
+    Macro {
+        path: Vec<String>,
+        name: Ident,
+    },
     Other,
 }
 
 /// What an item macro call is, as what may make a test: `include!`, which reads
-/// another file, or any other call. Either may write items, and macros are not
-/// expanded, so each is a maker.
+/// another file; a call the project vouches for, which writes no test; or any other
+/// call, which may write items, macros not being expanded. `include!` and any other
+/// call are makers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Call {
     Include,
-    Macro,
+    Vouched,
+    Macro(CallWhy),
+}
+
+/// Why an item macro call other than `include!` may make a test.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CallWhy {
+    /// The project does not vouch for it.
+    NotVouched,
+    /// The project vouches for it, and its tokens hold a test attribute
+    /// ([`is_test`]), which it hands on to what it writes.
+    HoldsTest,
+    /// The project vouches for it, and its tokens hold a call of `include!` (an
+    /// identifier `include` then `!`), whose file's items are not scanned.
+    HoldsInclude,
+}
+
+impl CallWhy {
+    /// The call of the macro spelled `name`, as a reason names it among the makers.
+    fn maker(self, name: &Ident) -> String {
+        match self {
+            Self::NotVouched => format!("the macro call `{name}!`"),
+            Self::HoldsTest => {
+                format!("the macro call `{name}!`, whose tokens hold a test attribute,")
+            }
+            Self::HoldsInclude => {
+                format!("the macro call `{name}!`, whose tokens hold an `include!`,")
+            }
+        }
+    }
 }
 
 impl Call {
-    /// The call of the macro whose path ends in `name`: the one place a call is told.
-    fn of(name: &Ident) -> Self {
-        if name == "include" {
-            Self::Include
-        } else {
-            Self::Macro
+    /// The call of the macro at `path` (a segment each), whose tokens after its outer
+    /// attributes are `tokens`, in the module whose items make `scope`, with the macros
+    /// `trusted`: the one place a call is told. `include!` is told first, whatever is
+    /// vouched for; then a call is vouched for when [`Trusted::vouches`] answers for its
+    /// path, and its tokens hold, at any depth, neither a test attribute nor a call of
+    /// `include!` ([`held_maker`]).
+    fn of(path: &[String], tokens: &[TokenTree], scope: &Scope, trusted: &Trusted) -> Self {
+        if is_include_path(path) {
+            return Self::Include;
+        }
+        if trusted
+            .vouches(Site::Call, path, &scope.resolve(path))
+            .is_none()
+        {
+            return Self::Macro(CallWhy::NotVouched);
+        }
+        match held_maker(tokens) {
+            Some(why) => Self::Macro(why),
+            None => Self::Vouched,
         }
     }
+}
+
+/// What among `tokens`, at any depth, keeps a call vouched for a maker, the one place it
+/// is decided: a bracket group that is a test attribute ([`is_test`]), which the call
+/// hands on to what it writes, or a call of `include!` (an identifier `include` then
+/// `!`, whatever path it ends), whose file's items are not scanned. The depth is
+/// bounded: the file was lexed within [`MAX_DEPTH`].
+fn held_maker(tokens: &[TokenTree]) -> Option<CallWhy> {
+    let mut lists: Vec<Vec<TokenTree>> = vec![tokens.to_vec()];
+    while let Some(list) = lists.pop() {
+        for (i, token) in list.iter().enumerate() {
+            match token {
+                TokenTree::Group(group) => {
+                    if group.delimiter() == Delimiter::Bracket && is_test(group) {
+                        return Some(CallWhy::HoldsTest);
+                    }
+                    lists.push(group.stream().into_iter().collect());
+                }
+                TokenTree::Ident(ident) if ident == "include" && punct(&list, i + 1, '!') => {
+                    return Some(CallWhy::HoldsInclude);
+                }
+                _ => {}
+            }
+        }
+    }
+    None
 }
 
 impl Items {
@@ -2671,9 +3084,9 @@ impl Items {
                     j += 1;
                 }
             }
-            let (kind, end) = if let Some((name, after)) = macro_call(&t, j) {
+            let (kind, end) = if let Some((path, name, after)) = macro_call(&t, j) {
                 let mut k = after;
-                let defines = name == "macro_rules";
+                let defines = is_macro_rules(&name.to_string());
                 if defines && matches!(t.get(k), Some(TokenTree::Ident(_))) {
                     k += 1;
                 }
@@ -2686,7 +3099,7 @@ impl Items {
                 let kind = if defines {
                     Kind::Other
                 } else {
-                    Kind::Macro(name)
+                    Kind::Macro { path, name }
                 };
                 (kind, k)
             } else {
@@ -2752,29 +3165,38 @@ impl Items {
 
     /// Its inner attributes, each told in the module whose items make `scope` (this
     /// list's own module; for the body of an `impl` or a `trait`, the module around
-    /// it): [`ItemAttrs::of`], none left out.
-    fn inner_attrs(&self, scope: &Scope) -> ItemAttrs {
+    /// it), with the macros `trusted`: [`ItemAttrs::of`], none left out.
+    fn inner_attrs<'t>(&self, scope: &Scope, trusted: &'t Trusted) -> ItemAttrs<'t> {
         let paths = self
             .inner
             .iter()
             .map(|(_, attr)| attribute_paths(attr))
             .collect();
-        ItemAttrs::of(paths, AttrSide::Inner, scope)
+        ItemAttrs::of(paths, AttrSide::Inner, scope, trusted)
+    }
+
+    /// The tokens of an item after its outer attributes (two tokens each).
+    fn after_attrs(&self, item: &Scanned) -> &[TokenTree] {
+        let end = item.end.min(self.tokens.len());
+        let start = item.start.saturating_add(2 * item.attrs.len()).min(end);
+        &self.tokens[start..end]
     }
 
     /// What in this list may make items: its inner attributes that are not inert, in
-    /// the module whose items make `scope` (this list's own), and its item macro calls.
-    fn makers(&self, scope: &Scope, makers: &mut Makers) {
-        for maker in self.inner_attrs(scope).makers() {
+    /// the module whose items make `scope` (this list's own), and its item macro calls
+    /// ([`Call::of`], with the macros `trusted`) but those vouched for.
+    fn makers(&self, scope: &Scope, trusted: &Trusted, makers: &mut Makers) {
+        for maker in self.inner_attrs(scope, trusted).makers() {
             makers.add(format!("{}{}", maker.attribute(), maker.note()));
         }
         for item in &self.items {
-            if let Kind::Macro(name) = &item.kind {
-                match Call::of(name) {
+            if let Kind::Macro { path, name } = &item.kind {
+                match Call::of(path, self.after_attrs(item), scope, trusted) {
                     Call::Include => {
                         makers.add("`include!`, which reads another file,".to_owned());
                     }
-                    Call::Macro => makers.add(format!("the macro call `{name}!`")),
+                    Call::Vouched => {}
+                    Call::Macro(why) => makers.add(why.maker(name)),
                 }
             }
         }
@@ -2915,15 +3337,16 @@ impl At {
 
 /// The test `function` under the inline `modules` of the items `top` of the file at
 /// `path` (the rules on the page of the module), or what the name comes to when it
-/// is not found.
+/// is not found, with the macros `trusted`.
 fn find(
     path: &RelPath,
     top: &Items,
     modules: &[Segment],
     function: &Segment,
+    trusted: &Trusted,
 ) -> Result<Test, Found> {
     let mut makers = Makers::default();
-    top.makers(&Scope::of(top), &mut makers);
+    top.makers(&Scope::of(top), trusted, &mut makers);
     // The first module of the name on the way that is declared out of line.
     let mut out_of_line: Option<String> = None;
     // The items of the modules the walk is in, once it is below the file, and
@@ -2949,7 +3372,7 @@ fn find(
                     out_of_line.get_or_insert_with(|| named.join("::"));
                     continue;
                 };
-                for maker in item.attrs(&scope).makers() {
+                for maker in item.attrs(&scope, trusted).makers() {
                     makers.add(format!(
                         "{} on the module `{}`{}",
                         maker.attribute(),
@@ -2958,7 +3381,7 @@ fn find(
                     ));
                 }
                 let items = Items::scan(body.stream());
-                items.makers(&Scope::of(&items), &mut makers);
+                items.makers(&Scope::of(&items), trusted, &mut makers);
                 let under_test = item
                     .attrs
                     .iter()
@@ -2994,7 +3417,7 @@ fn find(
                 let (part, inline) = at.part();
                 parts.insert(part, inline);
             } else {
-                for maker in item.attrs(&scope).makers() {
+                for maker in item.attrs(&scope, trusted).makers() {
                     makers.add(format!(
                         "{} on the function `{function}`{}",
                         maker.attribute(),
@@ -3201,9 +3624,10 @@ fn word(t: &[TokenTree], i: usize) -> Option<&str> {
     }
 }
 
-/// An item macro call at `t[j]` (a path, then `!`): the last segment of its path,
-/// and where the tokens after the `!` start.
-fn macro_call(t: &[TokenTree], j: usize) -> Option<(Ident, usize)> {
+/// An item macro call at `t[j]` (a path, then `!`): its path, a segment each (unraw,
+/// a leading `::` left out, as [`path_at`] reads the path of an attribute), the last
+/// segment as spelled, and where the tokens after the `!` start.
+fn macro_call(t: &[TokenTree], j: usize) -> Option<(Vec<String>, Ident, usize)> {
     let mut k = j;
     if punct(t, k, ':') && punct(t, k + 1, ':') {
         k += 2;
@@ -3215,15 +3639,17 @@ fn macro_call(t: &[TokenTree], j: usize) -> Option<(Ident, usize)> {
     if k == j && ITEM_KEYWORDS.iter().any(|w| last == w) {
         return None;
     }
+    let mut path = vec![Segment::of(&last.to_string()).0];
     k += 1;
     while punct(t, k, ':')
         && punct(t, k + 1, ':')
         && let Some(TokenTree::Ident(next)) = t.get(k + 2)
     {
         last = next.clone();
+        path.push(Segment::of(&last.to_string()).0);
         k += 3;
     }
-    punct(t, k, '!').then_some((last, k + 1))
+    punct(t, k, '!').then_some((path, last, k + 1))
 }
 
 /// Where the body of a function starts after its name, at `from`: the first brace
@@ -3351,6 +3777,18 @@ fn is_test(attr: &Group) -> bool {
     attribute_paths(attr).iter().any(|path| is_test_path(path))
 }
 
+/// Whether a call of the macro at `path` is read as `include!`: its last segment is
+/// `include`. The one place this is told, for a call read and for a word refused.
+fn is_include_path(path: &[String]) -> bool {
+    path.last().is_some_and(|last| last == "include")
+}
+
+/// Whether `name` is `macro_rules`, which defines a macro and calls none. The one
+/// place this is told, for a call read and for a word refused.
+fn is_macro_rules(name: &str) -> bool {
+    name == "macro_rules"
+}
+
 /// Whether the path of an attribute is a test attribute: its last segment is `test`
 /// (a derive is none).
 fn is_test_path(path: &[String]) -> bool {
@@ -3360,10 +3798,11 @@ fn is_test_path(path: &[String]) -> bool {
 /// What one path of an attribute (as [`attribute_paths`] gives it, a derive marked)
 /// comes to: inert, with the helper attributes it registers, or a maker, with why.
 #[derive(Debug, Clone, PartialEq, Eq)]
-enum Told {
+enum Told<'t> {
     /// It writes no test. `helpers` are the names of the helper attributes a derive of
-    /// [`KNOWN_INERT`] registers; none for any other.
-    Inert { helpers: &'static [&'static str] },
+    /// [`KNOWN_INERT`], or one the project vouches for, registers ([`Trusted`]); none
+    /// for any other.
+    Inert { helpers: &'t [String] },
     /// It may make a test.
     Maker(MakerWhy),
 }
@@ -3381,7 +3820,8 @@ enum MakerWhy {
 }
 
 /// Whether the path of an attribute is inert ([`Told`]), in the module whose items
-/// make `scope`, on an item whose inert derives register `helpers`:
+/// make `scope`, on an item whose inert derives register `helpers`, with the macros
+/// `trusted`:
 ///
 /// - inert, and not resolved, since the language does not let them be named over:
 ///   no path, a `derive` with nothing in it, one of [`INERT_ATTRIBUTES`], one of a
@@ -3389,41 +3829,29 @@ enum MakerWhy {
 ///   (one of another name there is a maker);
 /// - any other derive, resolved ([`Scope::resolve`]): inert when it is one of
 ///   [`INERT_DERIVES`] under `std` or `core` where it was brought in from, or a bare
-///   name of them that the module does not bring in (the prelude's), and when it is a
-///   derive of [`KNOWN_INERT`] (with that row's helpers); a bare name of
+///   name of them that the module does not bring in (the prelude's), and when
+///   `trusted` vouches for it as a derive (with its helpers); a bare name of
 ///   [`INERT_DERIVES`] brought in from elsewhere is `Shadowed`;
-/// - any other attribute, resolved: inert when it is an attribute of [`KNOWN_INERT`],
-///   and when it is one segment of a name of `helpers`, not brought in by a `use` of
-///   the module (a glob may be there: an attribute macro of a helper's name beside the
-///   derive does not compile);
-/// - a path the module does not resolve is matched with no row, whatever it is
+/// - any other attribute, resolved: inert when `trusted` vouches for it as an
+///   attribute, and when it is one segment of a name of `helpers`, not brought in by a
+///   `use` of the module (a glob may be there: an attribute macro of a helper's name
+///   beside the derive does not compile);
+/// - a path the module does not resolve is vouched for by nothing, whatever it is
 ///   spelled, and is `Unresolved`, a helper apart.
 ///
-/// The one place a path is told inert; [`KNOWN_INERT`] is read here only.
-fn inert(path: &[String], scope: &Scope, helpers: &[&'static str]) -> Told {
-    const INERT: Told = Told::Inert { helpers: &[] };
-    let same = |row: &[&str], to: &[String]| {
-        row.len() == to.len() && row.iter().zip(to).all(|(a, b)| *a == b.as_str())
-    };
-    let derive_row = |to: &[String]| {
-        KNOWN_INERT.iter().find_map(|known| match known {
-            Known::Derive { path, helpers } if same(path, to) => Some(*helpers),
-            Known::Derive { .. } | Known::Attribute { .. } => None,
-        })
-    };
-    let attribute_row = |to: &[String]| {
-        KNOWN_INERT
-            .iter()
-            .any(|known| matches!(known, Known::Attribute { path } if same(path, to)))
-    };
+/// The one place a path is told inert; it asks [`Trusted::vouches`] what is vouched
+/// for.
+fn inert<'t>(path: &[String], scope: &Scope, helpers: &[&str], trusted: &'t Trusted) -> Told<'t> {
+    let none: &'t [String] = &[];
+    let inert = Told::Inert { helpers: none };
     match path {
-        [] => INERT,
+        [] => inert,
         [derive, rest @ ..] if derive == DERIVE => {
             if rest.is_empty() {
-                return INERT;
+                return inert;
             }
             match StdDerive::of(rest) {
-                StdDerive::Derive => INERT,
+                StdDerive::Derive => inert,
                 StdDerive::NotDerive => Told::Maker(MakerWhy::NotKnown),
                 StdDerive::NotStd => {
                     // A bare name read as the prelude reads it.
@@ -3438,31 +3866,34 @@ fn inert(path: &[String], scope: &Scope, helpers: &[&'static str]) -> Told {
                         }
                         _ => false,
                     };
-                    match scope.resolve(path) {
-                        Resolved::AsWritten if prelude => INERT,
-                        Resolved::AsWritten => match derive_row(rest) {
-                            Some(helpers) => Told::Inert { helpers },
-                            None => Told::Maker(MakerWhy::NotKnown),
-                        },
-                        Resolved::Brought(to) if StdDerive::of(&to) == StdDerive::Derive => INERT,
-                        Resolved::Brought(to) => match derive_row(to.as_slice()) {
-                            Some(helpers) => Told::Inert { helpers },
-                            None if prelude => Told::Maker(MakerWhy::Shadowed),
-                            None => Told::Maker(MakerWhy::NotKnown),
-                        },
-                        Resolved::Unknown(why) => Told::Maker(MakerWhy::Unresolved(why)),
+                    let resolved = scope.resolve(path);
+                    match &resolved {
+                        Resolved::AsWritten if prelude => inert,
+                        Resolved::Brought(to) if StdDerive::of(to) == StdDerive::Derive => inert,
+                        Resolved::AsWritten | Resolved::Brought(_) => {
+                            match trusted.vouches(Site::Derive, rest, &resolved) {
+                                Some(helpers) => Told::Inert { helpers },
+                                // Brought in from elsewhere: a bare name of the
+                                // prelude's that is read as itself is inert above.
+                                None if prelude => Told::Maker(MakerWhy::Shadowed),
+                                None => Told::Maker(MakerWhy::NotKnown),
+                            }
+                        }
+                        Resolved::Unknown(why) => Told::Maker(MakerWhy::Unresolved(why.clone())),
                     }
                 }
             }
         }
-        [one] if INERT_ATTRIBUTES.contains(&one.as_str()) => INERT,
-        [tool, _, ..] if TOOLS.contains(&tool.as_str()) => INERT,
+        [one] if INERT_ATTRIBUTES.contains(&one.as_str()) => inert,
+        [tool, _, ..] if TOOLS.contains(&tool.as_str()) => inert,
         _ => {
             let helper = matches!(path, [one] if helpers.contains(&one.as_str()));
-            match scope.resolve(path) {
-                Resolved::AsWritten if attribute_row(path) => INERT,
-                Resolved::Brought(to) if attribute_row(to.as_slice()) => INERT,
-                Resolved::AsWritten | Resolved::Unknown(UnknownWhy::Glob) if helper => INERT,
+            let resolved = scope.resolve(path);
+            if trusted.vouches(Site::Attribute, path, &resolved).is_some() {
+                return inert;
+            }
+            match resolved {
+                Resolved::AsWritten | Resolved::Unknown(UnknownWhy::Glob) if helper => inert,
                 Resolved::AsWritten | Resolved::Brought(_) => Told::Maker(MakerWhy::NotKnown),
                 Resolved::Unknown(why) => Told::Maker(MakerWhy::Unresolved(why)),
             }
@@ -3481,40 +3912,46 @@ enum AttrSide {
 /// The attributes of an item (or the inner attributes of a list), each told once:
 /// for each attribute in the order written, each of its paths with what it comes to.
 #[derive(Debug)]
-struct ItemAttrs {
+struct ItemAttrs<'t> {
     side: AttrSide,
-    attrs: Vec<Vec<(Vec<String>, Told)>>,
+    attrs: Vec<Vec<(Vec<String>, Told<'t>)>>,
 }
 
-impl ItemAttrs {
+impl<'t> ItemAttrs<'t> {
     /// The attributes whose paths are `paths` (for each attribute, its paths as
     /// [`attribute_paths`] gives them), of `side`, in the module whose items make
-    /// `scope`: the derives are told first, then every other path with the helpers
-    /// the inert derives among them register ([`inert`]), each path once.
-    fn of(paths: Vec<Vec<Vec<String>>>, side: AttrSide, scope: &Scope) -> Self {
-        let derived: Vec<Vec<Option<Told>>> = paths
+    /// `scope`, with the macros `trusted`: the derives are told first, then every other
+    /// path with the helpers the inert derives among them register ([`inert`]), each
+    /// path once.
+    fn of(
+        paths: Vec<Vec<Vec<String>>>,
+        side: AttrSide,
+        scope: &Scope,
+        trusted: &'t Trusted,
+    ) -> Self {
+        let derived: Vec<Vec<Option<Told<'t>>>> = paths
             .iter()
             .map(|attr| {
                 attr.iter()
                     .map(|path| {
                         path.first()
                             .is_some_and(|first| first == DERIVE)
-                            .then(|| inert(path, scope, &[]))
+                            .then(|| inert(path, scope, &[], trusted))
                     })
                     .collect()
             })
             .collect();
-        let helpers: Vec<&'static str> = derived
+        let helpers: Vec<&'t str> = derived
             .iter()
             .flatten()
             .flatten()
-            .flat_map(|told| -> &'static [&'static str] {
+            .flat_map(|told| -> &'t [String] {
                 match told {
                     Told::Inert { helpers } => helpers,
                     Told::Maker(_) => &[],
                 }
             })
-            .copied()
+            .map(String::as_str)
             .collect();
         let attrs = paths
             .into_iter()
@@ -3523,7 +3960,7 @@ impl ItemAttrs {
                 attr.into_iter()
                     .zip(derived)
                     .map(|(path, told)| {
-                        let told = told.unwrap_or_else(|| inert(&path, scope, &helpers));
+                        let told = told.unwrap_or_else(|| inert(&path, scope, &helpers, trusted));
                         (path, told)
                     })
                     .collect()
@@ -3746,7 +4183,7 @@ impl Scope {
                         });
                     }
                 }
-                Kind::Fn(_) | Kind::Macro(_) => {}
+                Kind::Fn(_) | Kind::Macro { .. } => {}
             }
         }
         scope
@@ -3996,9 +4433,9 @@ mod tests {
     /// of its own, so that each text holds the items beside it.
     const TESTS: &str = "fn h() -> u8 { 1 }\n\n#[test]\nfn one() {\n    assert_eq!(h(), 1);\n}\n\n#[cfg(unix)]\n#[test]\nfn twin() {}\n\n#[cfg(not(unix))]\n#[test]\nfn twin() {}\n\n#[cfg(test)]\nmod tests {\n    fn g() {}\n    #[test]\n    fn inner() { g() }\n}\n";
 
-    /// The hook of the conformance test: the tests above, a file that cannot be read,
-    /// one past the bound, one that nests one past the depth, and a link out of the
-    /// root.
+    /// The hook of the conformance test: the tests above, a file whole only by the word
+    /// it vouches for (`call tags`), a file that cannot be read, one past the bound, one
+    /// that nests one past the depth, and a link out of the root.
     struct Tests;
 
     impl conformance::Hook for Tests {
@@ -4064,10 +4501,27 @@ mod tests {
                 "#[derive(my::Derive)]\nenum E {}\n#[test]\nfn t() {}\n",
             )
             .await;
+            // An item macro call the hook vouches for: with the word, the file is whole,
+            // listed with its test, and a test not there is absent.
+            write(
+                &root,
+                "src/vouched.rs",
+                "macro_rules! tags {\n    () => {};\n}\n\ntags!();\n\n#[test]\nfn t() {}\n",
+            )
+            .await;
 
             let mut tree = conformance::Tree::of(self.adapter_at(&root));
-            tree.present = vec![n("src/a.rs::one"), n("src/a.rs::tests::inner")];
-            tree.absent = vec![n("src/a.rs::missing"), n("src/none.rs::t")];
+            tree.vouched = Vouched::new(vec!["call tags".to_owned()]);
+            tree.present = vec![
+                n("src/a.rs::one"),
+                n("src/a.rs::tests::inner"),
+                n("src/vouched.rs::t"),
+            ];
+            tree.absent = vec![
+                n("src/a.rs::missing"),
+                n("src/none.rs::t"),
+                n("src/vouched.rs::gone"),
+            ];
             // `#0`: no place of a doc test (they count from 1), and no identifier.
             tree.not_names = vec![
                 n("src/a.rs"),
@@ -4105,8 +4559,8 @@ mod tests {
                 conformance::isolated_git(&root, &["init", "-q"]).await;
                 tree.listing = Some(conformance::ListCase {
                     // The three tests of the file: one, the twins as one, and the one in
-                    // its module of tests.
-                    selection: select(&["src/a.rs"]),
+                    // its module of tests; and the test of the file whole by the word.
+                    selection: select(&["src/a.rs", "src/vouched.rs"]),
                     bad: select(&["/a.rs"]),
                     bounded: super::super::Adapter::RustTest(
                         RustTestSpace::new(root.clone())
@@ -4215,7 +4669,7 @@ mod tests {
             function: Segment::new(function).unwrap(),
         }];
         let path: RelPath = "t.rs".parse().unwrap();
-        look_up(&path, text, &wanted).remove(0)
+        look_up(&path, text, &wanted, &Trusted::known()).remove(0)
     }
 
     /// The text `function` under `modules` reads as in the source `text`; it is found.
@@ -4746,7 +5200,7 @@ mod tests {
                 now.push((format!("{tree} {name}"), text));
                 if of_version_1 {
                     let text = space
-                        .current_at::<Version1>(Side::After, &n(name))
+                        .current_at::<Version1>(Side::After, &n(name), &known())
                         .await
                         .unwrap();
                     earlier.push((format!("{tree} {name}"), text));
@@ -4756,10 +5210,16 @@ mod tests {
             // checked against the rows.
             let asked = asks(&names);
             let read = space.resolve(&asked).await.unwrap();
-            let read_earlier = SpaceEarlier::resolve_earlier(&space, EARLIER, Side::After, &asked)
-                .await
-                .unwrap()
-                .answer;
+            let read_earlier = SpaceEarlier::resolve_earlier(
+                &space,
+                EARLIER,
+                Side::After,
+                &asked,
+                &Vouched::none(),
+            )
+            .await
+            .unwrap()
+            .answer;
             for name in &names {
                 let fixture = format!("{tree} {name}");
                 if let Some((_, Some(text))) = now.iter().find(|(f, _)| *f == fixture) {
@@ -4882,7 +5342,7 @@ pub struct r#type;
         let asked = asks(&[name]);
         let bytes = BTreeSet::from([Comparison::Bytes]);
         let then = space
-            .current_at::<Version1>(Side::After, &n(name))
+            .current_at::<Version1>(Side::After, &n(name), &known())
             .await
             .unwrap()
             .unwrap();
@@ -4894,6 +5354,7 @@ pub struct r#type;
             InterpretationVersion::FIRST,
             Side::After,
             &asked,
+            &Vouched::none(),
         )
         .await
         .unwrap()
@@ -4909,10 +5370,11 @@ pub struct r#type;
         );
         // A version it does not keep: each name cannot be told.
         let other = InterpretationVersion::new(3).unwrap();
-        let other = SpaceEarlier::resolve_earlier(&space, other, Side::After, &asked)
-            .await
-            .unwrap()
-            .answer;
+        let other =
+            SpaceEarlier::resolve_earlier(&space, other, Side::After, &asked, &Vouched::none())
+                .await
+                .unwrap()
+                .answer;
         match other[&n(name)].state(&Comparison::Bytes) {
             ArtifactState::Unknown(Untold::Said(why)) => {
                 assert!(why.as_str().contains("keeps version 1"), "{why}");
@@ -4938,6 +5400,7 @@ pub struct r#type;
             InterpretationVersion::FIRST,
             Side::After,
             &asked,
+            &Vouched::none(),
         )
         .await
         .unwrap()
@@ -4950,7 +5413,7 @@ pub struct r#type;
             );
             assert_eq!(
                 space
-                    .current_at::<Version1>(Side::After, &n(one))
+                    .current_at::<Version1>(Side::After, &n(one), &known())
                     .await
                     .unwrap(),
                 None,
@@ -5269,7 +5732,7 @@ mod tests {
                 .map(|t| TestName::parse(t).unwrap().wanted())
                 .collect();
             let path: RelPath = "src/lib.rs".parse().unwrap();
-            let reversed = look_up(&path, PART, &wanted);
+            let reversed = look_up(&path, PART, &wanted, &known());
             let at = names.iter().rev().position(|t| *t == name).unwrap();
             let Found::Text(found) = &reversed[at] else {
                 panic!("{name}")
@@ -5282,7 +5745,7 @@ mod tests {
             .map(|t| TestName::parse(t).unwrap().wanted())
             .collect();
         let path: RelPath = "src/lib.rs".parse().unwrap();
-        match look_up(&path, PART, &wanted).as_slice() {
+        match look_up(&path, PART, &wanted, &known()).as_slice() {
             [Found::Text(one), Found::Text(other)] => {
                 assert!(Arc::ptr_eq(&one.beside[0], &other.beside[0]));
             }
@@ -5748,7 +6211,7 @@ mod tests {
 
     async fn listing_of(space: &RustTestSpace, include: &[&str]) -> NameListing {
         space
-            .list(Side::After, &select(include))
+            .list(Side::After, &select(include), &Vouched::none())
             .await
             .unwrap()
             .answer
@@ -6116,14 +6579,15 @@ mod tests {
         // A text that is no pattern: no selection, and no listing, with the same why.
         let bad = select(&["/a.rs"]);
         let why = space.select(&bad).unwrap_err().why().clone();
+        let none = Vouched::none();
         assert_eq!(
-            space.list(Side::After, &bad).await.unwrap().answer,
+            space.list(Side::After, &bad, &none).await.unwrap().answer,
             NameListing::CannotList(why)
         );
         assert!(space.select(&select(&["src/**/*.rs"])).is_ok());
         // A run of one side reads no side before: the whole ask fails.
         assert!(matches!(
-            space.list(Side::Before, &select(&["*.rs"])).await,
+            space.list(Side::Before, &select(&["*.rs"]), &none).await,
             Err(RustTestError::State(_))
         ));
     }
@@ -6155,12 +6619,21 @@ mod tests {
         };
         let space = RustTestSpace::on(ProjectTree::git(states));
         let selection = select(&["src/**/*.rs"]);
+        let none = Vouched::none();
         assert_eq!(
-            space.list(Side::Before, &selection).await.unwrap().answer,
+            space
+                .list(Side::Before, &selection, &none)
+                .await
+                .unwrap()
+                .answer,
             NameListing::All(names(&["src/a.rs::first"]))
         );
         assert_eq!(
-            space.list(Side::After, &selection).await.unwrap().answer,
+            space
+                .list(Side::After, &selection, &none)
+                .await
+                .unwrap()
+                .answer,
             NameListing::All(names(&["src/a.rs::second"]))
         );
     }
@@ -6345,7 +6818,7 @@ mod tests {
     /// writes it.
     fn makers_of(top: &Items, index: usize) -> Vec<String> {
         top.items[index]
-            .attrs(&Scope::of(top))
+            .attrs(&Scope::of(top), &Trusted::known())
             .makers()
             .iter()
             .map(|maker| written(&maker.path))
@@ -6583,6 +7056,12 @@ mod tests {
         path.split("::").map(str::to_owned).collect()
     }
 
+    /// The macros of a reading with no word of the project: the rows of
+    /// [`KNOWN_INERT`] alone.
+    fn known() -> Arc<Trusted> {
+        Arc::new(Trusted::known())
+    }
+
     /// The scope of the items of `source`, read as a file.
     fn scope_of(source: &str) -> Scope {
         Scope::of(&Items::scan(source.parse().unwrap()))
@@ -6595,10 +7074,12 @@ mod tests {
         let mut makers = Makers::default();
         let mut twins = BTreeSet::new();
         let mut written = Vec::new();
+        let trusted = Trusted::known();
         let mut walk = Walk {
             makers: &mut makers,
             twins: &mut twins,
             written: &mut written,
+            trusted: &trusted,
         };
         walk_tests(&top, &mut Vec::new(), &mut walk);
         makers.to_string()
@@ -6609,9 +7090,10 @@ mod tests {
     fn makers_said(source: &str) -> Vec<String> {
         let top = Items::scan(source.parse().unwrap());
         let scope = Scope::of(&top);
+        let trusted = Trusted::known();
         top.items
             .iter()
-            .flat_map(|item| item.attrs(&scope).makers())
+            .flat_map(|item| item.attrs(&scope, &trusted).makers())
             .map(|maker| format!("{}{}", maker.attribute(), maker.note()))
             .collect()
     }
@@ -6619,7 +7101,7 @@ mod tests {
     /// What the doc test `name` of `src/lib.rs` comes to in the source `text`.
     fn doc_found(text: &str, name: &str) -> Found {
         let test = TestName::parse(&format!("src/lib.rs::{name}")).unwrap();
-        look_up(&test.file, text, &[test.wanted()]).remove(0)
+        look_up(&test.file, text, &[test.wanted()], &Trusted::known()).remove(0)
     }
 
     /// Why the doc test `name` of `src/lib.rs` cannot be told in the source `text`,
@@ -6936,7 +7418,7 @@ mod tests {
         // An inner attribute is told the same, of its side.
         let top = Items::scan("use x::*;\n#![my_inner]\n".parse().unwrap());
         let said: Vec<String> = top
-            .inner_attrs(&Scope::of(&top))
+            .inner_attrs(&Scope::of(&top), &Trusted::known())
             .makers()
             .iter()
             .map(|maker| format!("{}{}", maker.attribute(), maker.note()))
@@ -6956,7 +7438,8 @@ mod tests {
                 .parse()
                 .unwrap(),
         );
-        let attrs = top.items[0].attrs(&Scope::of(&top));
+        let trusted = Trusted::known();
+        let attrs = top.items[0].attrs(&Scope::of(&top), &trusted);
         let paths =
             |makers: Vec<Maker>| makers.iter().map(|m| written(&m.path)).collect::<Vec<_>>();
         assert_eq!(paths(attrs.makers()), ["my_a", "my_c"]);
@@ -7071,17 +7554,21 @@ mod tests {
     #[test]
     fn an_item_macro_call_is_told_in_one_place_and_said_as_before() {
         let top = Items::scan("include!(\"x.rs\");\nmy::m!();\n".parse().unwrap());
+        let scope = Scope::of(&top);
+        let trusted = Trusted::known();
         let calls: Vec<Call> = top
             .items
             .iter()
             .filter_map(|item| match &item.kind {
-                Kind::Macro(name) => Some(Call::of(name)),
+                Kind::Macro { path, .. } => {
+                    Some(Call::of(path, top.after_attrs(item), &scope, &trusted))
+                }
                 Kind::Fn(_) | Kind::Mod { .. } | Kind::Other => None,
             })
             .collect();
-        assert_eq!(calls, [Call::Include, Call::Macro]);
+        assert_eq!(calls, [Call::Include, Call::Macro(CallWhy::NotVouched)]);
         let mut makers = Makers::default();
-        top.makers(&Scope::of(&top), &mut makers);
+        top.makers(&scope, &trusted, &mut makers);
         let said = makers.to_string();
         let include = said.find("`include!`, which reads another file");
         let call = said.find("the macro call `m!`");
@@ -7100,5 +7587,370 @@ mod tests {
             why.contains("the macro call `m!` may write docs, and macros are not expanded"),
             "{why}"
         );
+    }
+
+    /// The words `words`, as a declaration writes them.
+    fn vouching(words: &[&str]) -> Vouched {
+        Vouched::new(words.iter().map(|word| (*word).to_owned()).collect())
+    }
+
+    async fn listing_with(
+        space: &RustTestSpace,
+        include: &[&str],
+        vouched: &Vouched,
+    ) -> NameListing {
+        space
+            .list(Side::After, &select(include), vouched)
+            .await
+            .unwrap()
+            .answer
+    }
+
+    async fn read_with(space: &RustTestSpace, names: &[&str], vouched: &Vouched) -> SpaceReadings {
+        SpaceAdapter::resolve(space, Side::After, &asks(names), vouched)
+            .await
+            .unwrap()
+            .answer
+    }
+
+    #[tokio::test]
+    async fn a_call_the_project_vouches_for_makes_the_file_whole_and_a_name_absent() {
+        let source = "macro_rules! check {\n    () => {};\n}\ncheck!();\n#[test]\nfn a() {}\n";
+        let Some(dir) = in_git(&[("a.rs", source)]).await else {
+            return;
+        };
+        let space = RustTestSpace::new(dir.path().to_path_buf());
+        let none = Vouched::none();
+        let words = vouching(&["call check"]);
+        // With no word, the call may make a test: a part, and a test not found cannot
+        // be told.
+        let (_, why) = one_part(&listing_with(&space, &["a.rs"], &none).await, "a.rs");
+        assert!(
+            why.contains("the macro call `check!` may make a test"),
+            "{why}"
+        );
+        let read = read_with(&space, &["a.rs::gone", "a.rs::a"], &none).await;
+        assert!(matches!(
+            read[&n("a.rs::gone")].state(&Comparison::Bytes),
+            ArtifactState::Unknown(Untold::Said(_))
+        ));
+        // Vouched for: the file is whole, the test not found is absent, and the test
+        // found reads as it did, in the listing and the reading alike.
+        assert_eq!(
+            listing_with(&space, &["a.rs"], &words).await,
+            NameListing::All(names(&["a.rs::a"]))
+        );
+        let vouched = read_with(&space, &["a.rs::gone", "a.rs::a"], &words).await;
+        assert_eq!(vouched[&n("a.rs::gone")], ArtifactReading::absent());
+        assert_eq!(vouched[&n("a.rs::a")], read[&n("a.rs::a")]);
+        assert_eq!(
+            SpaceAdapter::current(&space, Side::After, &n("a.rs::a"), &words)
+                .await
+                .unwrap(),
+            space.current(&n("a.rs::a")).await.unwrap()
+        );
+    }
+
+    #[tokio::test]
+    async fn a_call_vouched_for_whose_tokens_hold_a_test_attribute_stays_a_maker() {
+        let source = "check! {\n    #[tokio::test]\n    async fn b() {}\n}\n#[test]\nfn a() {}\n";
+        let Some(dir) = in_git(&[("a.rs", source)]).await else {
+            return;
+        };
+        let space = RustTestSpace::new(dir.path().to_path_buf());
+        let words = vouching(&["call check"]);
+        let (_, why) = one_part(&listing_with(&space, &["a.rs"], &words).await, "a.rs");
+        assert!(
+            why.contains(
+                "the macro call `check!`, whose tokens hold a test attribute, may make a test"
+            ),
+            "{why}"
+        );
+        let read = read_with(&space, &["a.rs::gone"], &words).await;
+        assert!(matches!(
+            read[&n("a.rs::gone")].state(&Comparison::Bytes),
+            ArtifactState::Unknown(Untold::Said(_))
+        ));
+    }
+
+    #[tokio::test]
+    async fn a_call_vouched_for_whose_tokens_hold_a_doc_test_leaves_the_file_a_part() {
+        let source = "check! {\n    /// ```\n    /// x();\n    /// ```\n    pub struct S;\n}\n#[test]\nfn a() {}\n";
+        let Some(dir) = in_git(&[("a.rs", source)]).await else {
+            return;
+        };
+        let space = RustTestSpace::new(dir.path().to_path_buf());
+        let words = vouching(&["call check"]);
+        let (_, why) = one_part(&listing_with(&space, &["a.rs"], &words).await, "a.rs");
+        assert!(
+            why.contains("the macro call `check!` holds a doc test the scan does not name"),
+            "{why}"
+        );
+        // Docs in its tokens with no doc test are data, and keep the file whole.
+        let plain = "check! {\n    /// A type.\n    pub struct S;\n}\n#[test]\nfn a() {}\n";
+        let Some(dir) = in_git(&[("b.rs", plain)]).await else {
+            return;
+        };
+        let space = RustTestSpace::new(dir.path().to_path_buf());
+        assert_eq!(
+            listing_with(&space, &["b.rs"], &words).await,
+            NameListing::All(names(&["b.rs::a"]))
+        );
+    }
+
+    #[tokio::test]
+    async fn a_call_vouched_for_whose_tokens_hold_a_test_attribute_deep_down_stays_a_maker() {
+        // The test attribute two groups down: in the braces of a module in the braces
+        // of the call.
+        let source = "check! {\n    mod m {\n        #[test]\n        fn b() {}\n    }\n}\n#[test]\nfn a() {}\n";
+        let Some(dir) = in_git(&[("a.rs", source)]).await else {
+            return;
+        };
+        let space = RustTestSpace::new(dir.path().to_path_buf());
+        let words = vouching(&["call check"]);
+        let (_, why) = one_part(&listing_with(&space, &["a.rs"], &words).await, "a.rs");
+        assert!(
+            why.contains(
+                "the macro call `check!`, whose tokens hold a test attribute, may make a test"
+            ),
+            "{why}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_call_vouched_for_whose_tokens_hold_an_include_stays_a_maker() {
+        // An `include!` at any depth, whatever path it ends, keeps the call a maker: the
+        // items of the file it reads are not scanned.
+        for source in [
+            "check! {\n    include!(\"more.rs\");\n}\n#[test]\nfn a() {}\n",
+            "check! {\n    mod m {\n        std::include!(\"more.rs\");\n    }\n}\n#[test]\nfn a() {}\n",
+        ] {
+            let Some(dir) = in_git(&[("a.rs", source)]).await else {
+                return;
+            };
+            let space = RustTestSpace::new(dir.path().to_path_buf());
+            let words = vouching(&["call check"]);
+            let (_, why) = one_part(&listing_with(&space, &["a.rs"], &words).await, "a.rs");
+            assert!(
+                why.contains(
+                    "the macro call `check!`, whose tokens hold an `include!`, may make a test"
+                ),
+                "{source}: {why}"
+            );
+            let read = read_with(&space, &["a.rs::gone"], &words).await;
+            assert!(
+                matches!(
+                    read[&n("a.rs::gone")].state(&Comparison::Bytes),
+                    ArtifactState::Unknown(Untold::Said(_))
+                ),
+                "{source}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn the_docs_of_an_outer_attribute_or_made_by_a_macro_in_a_call_vouched_for_keep_the_file_a_part()
+     {
+        // A doc test in an outer attribute of the call.
+        let outer = "/// ```\n/// x();\n/// ```\ncheck!();\n#[test]\nfn a() {}\n";
+        // Docs made by `concat!` in its tokens, which the scan does not read.
+        let made = "check! {\n    #[doc = concat!(\"a\", \"b\")]\n    pub struct S;\n}\n#[test]\nfn a() {}\n";
+        for (source, said) in [
+            (
+                outer,
+                "the macro call `check!` holds a doc test the scan does not name",
+            ),
+            (
+                made,
+                "the macro call `check!` has docs the scan does not read",
+            ),
+        ] {
+            let Some(dir) = in_git(&[("a.rs", source)]).await else {
+                return;
+            };
+            let space = RustTestSpace::new(dir.path().to_path_buf());
+            let words = vouching(&["call check"]);
+            let (_, why) = one_part(&listing_with(&space, &["a.rs"], &words).await, "a.rs");
+            assert!(why.contains(said), "{source}: {why}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_call_by_a_name_brought_in_from_crate_matches_no_word() {
+        // `tags` is brought in from a path at `crate`, which no word can be: the word
+        // `call tags` does not match it, and the file stays a part.
+        let source = "use crate::text::tags;\n\ntags!();\n\n#[test]\nfn a() {}\n";
+        let Some(dir) = in_git(&[("a.rs", source)]).await else {
+            return;
+        };
+        let space = RustTestSpace::new(dir.path().to_path_buf());
+        let words = vouching(&["call tags"]);
+        let (_, why) = one_part(&listing_with(&space, &["a.rs"], &words).await, "a.rs");
+        assert!(
+            why.contains("the macro call `tags!` may make a test"),
+            "{why}"
+        );
+    }
+
+    #[tokio::test]
+    async fn the_reading_under_an_earlier_version_is_asked_with_the_words() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "Cargo.toml", PACKAGE).await;
+        write(
+            r,
+            "src/lib.rs",
+            "macro_rules! tags {\n    () => {};\n}\ntags!();\n#[test]\nfn a() {}\n",
+        )
+        .await;
+        let space = RustTestSpace::new(r.to_path_buf());
+        let asked = asks(&["src/lib.rs::gone"]);
+        // With no word the call may make the test: it cannot be told; with the word, it
+        // is absent.
+        let bare = SpaceEarlier::resolve_earlier(
+            &space,
+            InterpretationVersion::FIRST,
+            Side::After,
+            &asked,
+            &Vouched::none(),
+        )
+        .await
+        .unwrap()
+        .answer;
+        assert!(matches!(
+            bare[&n("src/lib.rs::gone")].state(&Comparison::Bytes),
+            ArtifactState::Unknown(Untold::Said(_))
+        ));
+        let vouched = SpaceEarlier::resolve_earlier(
+            &space,
+            InterpretationVersion::FIRST,
+            Side::After,
+            &asked,
+            &vouching(&["call tags"]),
+        )
+        .await
+        .unwrap()
+        .answer;
+        assert_eq!(vouched[&n("src/lib.rs::gone")], ArtifactReading::absent());
+    }
+
+    #[tokio::test]
+    async fn a_word_that_is_none_of_the_grammar_is_refused_with_its_place() {
+        let space = RustTestSpace::new(PathBuf::from("."));
+        let good = [
+            "call tags",
+            "call my::tags",
+            "attribute my::wrap",
+            "derive my::Make",
+            "derive my::Make(make, other)",
+        ];
+        assert_eq!(SpaceVouch::vouch(&space, &vouching(&good)), Ok(()));
+        assert_eq!(SpaceVouch::vouch(&space, &Vouched::none()), Ok(()));
+        for (bad, why) in [
+            ("", "no word"),
+            ("tags", "no word"),
+            ("make tags", "starts with `make`"),
+            ("call ::tags", "no path of a macro"),
+            ("call crate::tags", "no path of a macro"),
+            ("call self::tags", "no path of a macro"),
+            ("call super::tags", "no path of a macro"),
+            ("call my tags", "no path of a macro"),
+            ("call include", "is read as `include!`"),
+            ("call std::include", "is read as `include!`"),
+            ("call core::include", "is read as `include!`"),
+            ("call my::include", "is read as `include!`"),
+            ("call macro_rules", "`macro_rules!` defines a macro"),
+            ("attribute tokio::test", "a test attribute"),
+            ("attribute test", "a test attribute"),
+            ("attribute derive", "`derive` is read through what it holds"),
+            (
+                "attribute cfg_attr",
+                "`cfg_attr` is read through what it holds",
+            ),
+            (
+                "derive my::Make(test)",
+                "a helper `test` is a test attribute",
+            ),
+            ("derive my::Make(a::b)", "a helper is one identifier"),
+            ("derive my::Make(make", "end with `)`"),
+            // A keyword is no segment of a path, so `unsafe` is refused as one.
+            ("attribute unsafe", "no path of a macro"),
+            ("attribute derive::X", "is read as a derive"),
+        ] {
+            let refused = SpaceVouch::vouch(&space, &vouching(&["call tags", bad])).expect_err(bad);
+            assert_eq!(refused.at(), 1, "{bad}");
+            assert!(
+                refused.why().as_str().contains(why),
+                "{bad}: {}",
+                refused.why()
+            );
+        }
+        // An ask given a word that is none fails as a whole: it is no ask with no word.
+        let Some(dir) = in_git(&[("a.rs", "#[test]\nfn a() {}\n")]).await else {
+            return;
+        };
+        let space = RustTestSpace::new(dir.path().to_path_buf());
+        let bad = vouching(&["call include"]);
+        assert!(matches!(
+            SpaceAdapter::resolve(&space, Side::After, &asks(&["a.rs::a"]), &bad).await,
+            Err(RustTestError::Vouch(_))
+        ));
+        assert!(matches!(
+            space.list(Side::After, &select(&["a.rs"]), &bad).await,
+            Err(RustTestError::Vouch(_))
+        ));
+    }
+
+    #[tokio::test]
+    async fn a_word_is_matched_as_the_module_resolves_the_path() {
+        let Some(dir) = in_git(&[
+            ("brought.rs", "use my::check;\ncheck!();\n#[test]\nfn a() {}\n"),
+            ("written.rs", "my::check!();\n#[test]\nfn a() {}\n"),
+            ("glob.rs", "use my::*;\ncheck!();\n#[test]\nfn a() {}\n"),
+            ("other.rs", "use other::check;\ncheck!();\n#[test]\nfn a() {}\n"),
+            (
+                "derive.rs",
+                "use my::Make;\n#[derive(Debug, Make)]\n#[make(x)]\nstruct S;\n#[my::wrap]\nfn f() {}\n#[test]\nfn a() {}\n",
+            ),
+        ])
+        .await
+        else {
+            return;
+        };
+        let space = RustTestSpace::new(dir.path().to_path_buf());
+        let words = vouching(&[
+            "call my::check",
+            "derive my::Make(make)",
+            "attribute my::wrap",
+        ]);
+        // Brought in from the path vouched for, or written so: whole.
+        for file in ["brought.rs", "written.rs", "derive.rs"] {
+            assert_eq!(
+                listing_with(&space, &[file], &words).await,
+                NameListing::All(names(&[&format!("{file}::a")])),
+                "{file}"
+            );
+        }
+        // A glob may bring in another `check`, and another path is another macro.
+        let glob = vouching(&["call check"]);
+        let (_, why) = one_part(&listing_with(&space, &["glob.rs"], &glob).await, "glob.rs");
+        assert!(
+            why.contains("the macro call `check!` may make a test"),
+            "{why}"
+        );
+        let (_, why) = one_part(
+            &listing_with(&space, &["other.rs"], &words).await,
+            "other.rs",
+        );
+        assert!(
+            why.contains("the macro call `check!` may make a test"),
+            "{why}"
+        );
+        // A helper only comes with the derive vouched for.
+        let (_, why) = one_part(
+            &listing_with(&space, &["derive.rs"], &vouching(&["derive my::Make"])).await,
+            "derive.rs",
+        );
+        assert!(why.contains("`#[make]`"), "{why}");
     }
 }
