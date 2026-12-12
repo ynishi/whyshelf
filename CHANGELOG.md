@@ -59,19 +59,6 @@ and this project adheres to
   `vouch`, the words of each space as written (empty when the declaration cannot
   be read). A binary from before this release refuses a declaration that has a
   table `[space.<space>]`.
-- How a part of a listing is told and treated (#379): each part a listing could
-  not list whole says what keeps it from being listed whole, `unseen_names` and
-  `unnamed_docs`, or `unread`, the same words for every space. `cover` answers
-  them as `kinds` of each part, and `check` and `cover` as `part_kinds` of each
-  part nobody reaches (null for a name). A cover that takes its parts whole may
-  write `parts = { whole = "<link>", strength = "warn" }`: under an `error` cover
-  a part no document names is then listed at `warn` and leaves `check` clean, and
-  its line on stderr says `(parts = { strength = "warn" })`, and an exemption of
-  such a part is listed in `artifact_exempt` and `exempt` at `warn`; `strength = "error"`
-  is taken only under an `error` cover, and any other word is refused with the
-  declaration. A declaration without `parts.strength` is read and answered as
-  before, but for the new keys (the answers' version stays 1). A binary from
-  before this release refuses a declaration whose `parts` has `strength`.
 
 ### Changed
 
@@ -187,16 +174,6 @@ and this project adheres to
   `current` of `RustTestSpace`, which would read with no word of the declaration,
   are no longer public: a project reads through the port (#376). This changes the public
   API: the release is a minor.
-- Library: `PartRead::Found` holds the names found and the kinds of what keeps the
-  part from being listed whole (`Unseen`, a set that is not empty);
-  `UncoveredArtifact` tells its artifact and its strength through `artifact()`,
-  `severity()` and `UncoveredOf`, whose `Name` is now a variant with fields (the
-  artifact and its strength) and whose `Part` carries the strength of the part
-  (`PartSeverity`); `ArtifactCover` answers `part_severity`, and `with_parts_whole`
-  is removed (the cover takes its parts in a function of its own, which is not
-  public); `PartsDecl` has the public field `strength`, so a struct
-  literal of it writes one; and `SchemaProblem` has the variant `BadPartsStrength`
-  (#379). This changes the public API: the release is a minor.
 
 ### Fixed
 
