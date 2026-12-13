@@ -1,0 +1,47 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:efb397331cddb9ccc8ffec8ce23a420449125f33738550c907c3a5a5e9b5d215",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/init_sample_cases.rs::init_sample_names_a_test_by_function_and_an_edit_of_another_test_leaves_it_fresh",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797140093635,
+  "expires": null,
+  "frame": [
+    {
+      "address": "f203c9821c8193e03deb0447ca3f30b447056cfe",
+      "hash": "sha256:ac39e20a9bf0c75d5db70e50ffca22ebd3a4840f4457bf530e5fcad866ced2ee",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "120"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24a10-2301-7230-9119-4b2e6f8a2302"
+    }
+  ],
+  "id": "01a26de7-b49d-7651-898c-259e89edb34f",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved again after #349, which changes only the end-to-end tests under crates/whyshelf/tests and no code of the product. The shared module common/mod.rs gained the steps to write a file of the project, to make the project a repository and to give the command of the binary on it, and one function for the text of a document, on which the note is now made, byte for byte as before; its runners build on that command with the arguments and the environment they had. A test holds every test-only module it reaches (DEC-90), so every test of a file that uses the module reads as changed; stats.rs and stale_exit_code.rs now use it too, which makes V-48 and V-22 stale with the others. What each test asserts is unchanged: the only assertions the diff adds or removes are six checks that a Git command succeeded, in helpers that were removed, and one such check in the shared step that replaces them; no test function was added or removed; and the files the tests write hold the same bytes. Two things changed in the setup and in no claim: the home that keeps Git apart now sits beside the project, where seven files put it inside, and the binary of stats.rs and stale_exit_code.rs now runs with Git kept apart; no assertion reads either. The texts of the verifications were searched for the helpers that are gone and for where that home sits, and none says either. F-138 states what the tests did before. The change was read before its first build, helper by helper against the code before, by an agent other than the one that wrote it, and the checks of the workspace passed on it. ",
+  "revision": "ff344bf4c44286a22170b73b0f4856a7cf78e661",
+  "seen": "sha256:cd2d5e83d6e7b9d3a6733aa6a5cdf3af789ddbbdebd83cd9dc182ce3a91759f4",
+  "seen_address": "7293f7cba430045d53c0b2781df7147b23ff1df7",
+  "subject": "01a24a10-2303-7230-b152-2f4d8a1c2304",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,313 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:7d6151eab0b155c641137b64f5634b5d3de19b4e1a0e894ba057b697b274e411",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::a_mistyped_word_of_a_declaration_fails_at_the_word",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:32d979eb9c2acc13f4b311861b3372025625d62a7b5e2037e42753d5255ee953",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::a_record_changed_so_that_the_reader_refuses_it_is_refused_by_the_schema",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:88d5665eb4876dd88bf5c0913b7c730eec02cecd10f380d97d241220b7a1b1a2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::every_record_of_the_repository_s_ledger_is_taken_by_the_schema_of_a_record",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:826db4a9ce743d56bf31f4c4d525a7b7c6fa20b6b11437dd0319dc4cff97f03b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::front_matter_of_a_declaration_that_is_not_sound_is_an_error_of_the_request",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d81a7df7e1fef3c37e507092cc245222c0131646e93fe7e57d37f2b7fc4cd8f8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::front_matter_of_a_project_with_no_declaration_is_an_error",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4eb3d64dbe36e6de62fefeb6a81874a054567070a154bd66a4a18d8ee22c74fa",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::schema_gives_the_shape_of_the_files_a_project_writes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1373f4534008c2f1da743bd81637fdd6697391d26e8fbed60f0dc02ab5e520d6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::the_declaration_of_the_tests_is_taken",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0e0e94a75a21a36928febd311e74c7a442ff9658bdc8b1cbc3cbc7111f24a902",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::the_declaration_schema_takes_what_the_reader_takes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6d483904e0ad0e9ca562f38785def35c6e21078cdbd80cae09b612810b24aa4e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::the_example_record_is_a_record_of_this_repository_s_ledger",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9c2a41ea5159f2f1b7300b57a424606f222fda910f7977c3f239a8e6c2b51a11",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::the_examples_are_taken_by_the_reader_and_by_the_schemas",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6f35d993a644f9083e45faaa1fda5ef51358c3d4d7cec0e92f6177bc38766510",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::the_files_of_the_schemas_directory_are_what_the_binary_gives",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e167dfdfaaa92861ffe01f257a94755efacde1c349454810098263c1ce3db51b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::the_front_matter_schema_takes_what_the_reader_takes_and_no_more_than_it_says",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b246ae19a4dece2ad4dc22776c7b6159feb298fd09056ec081b0eb45bc67fd34",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::the_sample_project_fits_the_shapes_schema_answers",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:594b62d73c4a6867270daf42dbac2e3251902f5314235df3af4860b36378f9c5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::this_repository_s_declaration_and_documents_fit_the_shapes_schema_answers",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:00a893fca67e448deefbfa8c5db4d5e3e7a4aba55b280cbccbf0fcf8b174c922",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::what_a_shape_cannot_say_is_left_to_the_reader",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ed2e39f855fab51e92ffe385445a727789b513d7257be77ebb12e49d2fcda103",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/file_shapes.rs::with_front_matter_each_book_has_the_shape_of_its_documents",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "dcf2d45c3a074fad4d5f43d57daf5aae0438bf41",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:ce0cf771dba2b9ea13ae5d09fa0c8598c4193a3c0d86febb629010e802b096a9",
+      "link": "tests",
+      "name": "schemas/declaration.json",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "bc470de180530faf2cfb8a2764bb51272060b9d3",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6af76dffa28672e202179c9f695e03a5a162c2e4a1f4962c7be8740eb86f2751",
+      "link": "tests",
+      "name": "schemas/examples/REQ-1.md",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "c6c6594e0df0199ef29999144a349362ccf299c4",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5faa49dfc6bc861e83d0c829416888ca7b20b4498bb258d549b09c325ba0eaba",
+      "link": "tests",
+      "name": "schemas/examples/books.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "27b138419ed1d2cc71140b99a36ec07509944a5b",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:93cf939aabe86ddb10b36a929556cc5f5480ad9f4f6f9da86e1477a15f96c87f",
+      "link": "tests",
+      "name": "schemas/examples/record.json",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "a37c88796b4fbe2ea40e64a431e1070bfad600ed",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:a3cc92356186b0c663d1123ab20d1fff390f92defd900cfc6c7daf2ea2c963aa",
+      "link": "tests",
+      "name": "schemas/record.json",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "116e4838c622c9bbc98bc2594c96eacccd47068c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5e3c00e3ea35620510601ecedba5fc55bc1408753e2ae486ce90585745201210",
+      "link": "tests",
+      "name": "schemas/sample/front-matter.json",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797140093635,
+  "expires": null,
+  "frame": [
+    {
+      "address": "3f05b3c9da7263e066951699a426d95167624315",
+      "hash": "sha256:a1418ce59fba0988b3c7a411aee1b26cb6b10d5737739869491f6a9eecc1cc72",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "148"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25a5e-3d8b-75e8-ab2e-5d7702386c78"
+    },
+    {
+      "address": "7f010978bc915f6f243fd34380fc5fa86d88be10",
+      "hash": "sha256:988a13bb2c6e40e1b3ed256e2c446c1f601995cbc07e237e3fdd88f3f1c735f9",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "149"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25a5e-3d8b-75e8-ab2e-5d78bbad5f8c"
+    }
+  ],
+  "id": "01a26de8-0da4-74d9-80dc-458add593986",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved again after #349, which changes only the end-to-end tests under crates/whyshelf/tests and no code of the product. The shared module common/mod.rs gained the steps to write a file of the project, to make the project a repository and to give the command of the binary on it, and one function for the text of a document, on which the note is now made, byte for byte as before; its runners build on that command with the arguments and the environment they had. A test holds every test-only module it reaches (DEC-90), so every test of a file that uses the module reads as changed; stats.rs and stale_exit_code.rs now use it too, which makes V-48 and V-22 stale with the others. What each test asserts is unchanged: the only assertions the diff adds or removes are six checks that a Git command succeeded, in helpers that were removed, and one such check in the shared step that replaces them; no test function was added or removed; and the files the tests write hold the same bytes. Two things changed in the setup and in no claim: the home that keeps Git apart now sits beside the project, where seven files put it inside, and the binary of stats.rs and stale_exit_code.rs now runs with Git kept apart; no assertion reads either. The texts of the verifications were searched for the helpers that are gone and for where that home sits, and none says either. F-138 states what the tests did before. The change was read before its first build, helper by helper against the code before, by an agent other than the one that wrote it, and the checks of the workspace passed on it. ",
+  "revision": "ff344bf4c44286a22170b73b0f4856a7cf78e661",
+  "seen": "sha256:63beed87c3c49dcf877641e8adb2dbf278bd6b65c09fd0cb804afc578cd0e887",
+  "seen_address": "6956f0c26295fd4233ddaa9706103234c051151f",
+  "subject": "01a25a5e-3d8b-75e8-ab2e-5d7a5fa63bb8",
+  "v": 1,
+  "verb": "approve"
+}

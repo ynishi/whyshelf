@@ -1,0 +1,97 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:2acee44be291569dfc20abf4b8e4cd5a624d851cee5364a607b7f869356653f9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_scenarios.rs::the_entries_are_sound",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:935122e40749f1611d13ce8f85f1f024ab41e851baed52484ef36e703684d2dd",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_scenarios.rs::the_gate_gives_every_entry_its_answer_on_the_binary",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:621f02c3d4488dcea0dcb7e77d746bfc3e8c173dabe3e567f24feeffd1133ba6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_scenarios.rs::the_site_files_are_made_from_the_entries",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "a22677c57aca703a8bb50f8d1f59c0b932144b33",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7b01022b27be3af7e4ab7784119350b05083ee13a32b8e1947c4d3b5023f6af9",
+      "link": "tests",
+      "name": "site/data/gate/scenarios.json",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "523414b1394415a993d3560166678dd7586eb46b",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:95e1a77607864094236e66194ea93159b1f97f6935fa9602f6d242df01d04a4d",
+      "link": "tests",
+      "name": "site/words/gate-scenarios.md",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797140093635,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ffc612c1621abebde7f79d1f4e4ef8b52bd4218c",
+      "hash": "sha256:20121938f2f74c57c96a5464060c258e324bf1a4f4f815ed6d1d85c5f1d03f17",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "140"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24bbd-ac42-775d-b09c-6366b0570511"
+    }
+  ],
+  "id": "01a26de7-d53c-723d-a838-72e111710ec6",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved again after #349, which changes only the end-to-end tests under crates/whyshelf/tests and no code of the product. The shared module common/mod.rs gained the steps to write a file of the project, to make the project a repository and to give the command of the binary on it, and one function for the text of a document, on which the note is now made, byte for byte as before; its runners build on that command with the arguments and the environment they had. A test holds every test-only module it reaches (DEC-90), so every test of a file that uses the module reads as changed; stats.rs and stale_exit_code.rs now use it too, which makes V-48 and V-22 stale with the others. What each test asserts is unchanged: the only assertions the diff adds or removes are six checks that a Git command succeeded, in helpers that were removed, and one such check in the shared step that replaces them; no test function was added or removed; and the files the tests write hold the same bytes. Two things changed in the setup and in no claim: the home that keeps Git apart now sits beside the project, where seven files put it inside, and the binary of stats.rs and stale_exit_code.rs now runs with Git kept apart; no assertion reads either. The texts of the verifications were searched for the helpers that are gone and for where that home sits, and none says either. F-138 states what the tests did before. The change was read before its first build, helper by helper against the code before, by an agent other than the one that wrote it, and the checks of the workspace passed on it. ",
+  "revision": "ff344bf4c44286a22170b73b0f4856a7cf78e661",
+  "seen": "sha256:f6255fa57f7d267da18dfb7c91d83163c8b33c3b4a1b272c671823a3fb0b8a98",
+  "seen_address": "7f0e7bb161a8d6a126baa1a73ca458192aa0a12a",
+  "subject": "01a24bbd-ac42-775d-b09c-63670cbf66e4",
+  "v": 1,
+  "verb": "approve"
+}
