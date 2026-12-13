@@ -1,0 +1,124 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:4bfe74daf13544264aa9ec4576846c4157dad67b1de8ba2d4ea5cfeda9527803",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/artifact_cover.rs::a_cover_of_a_strength_alone_on_a_link_to_artifacts_is_a_problem_of_the_declaration",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:33d34596eb519c1247e7f9e28cf61e1c0a75aace91e42952c68889d2e59eb03a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/artifact_cover.rs::a_cover_whose_names_cannot_be_listed_fails_instead_of_passing_unseen",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a559d35820cb4d99ce988c82e1121c57d7af2f3c049700b05b039f2d02b79d0a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/artifact_cover.rs::a_selection_a_space_does_not_read_is_a_problem_of_the_declaration",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ca5e0fb15cb8e9c15f9197479422ad1497d1c160c285d0bfd0db75ba20062453",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/artifact_cover.rs::a_selection_that_takes_no_file_fails_an_error_cover",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:63c612c2dd29a189a5054e50616eb984db95aab7acea0397751fdfe329178bf6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/artifact_cover.rs::a_warn_cover_lists_the_same_gap_and_check_exits_0",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5aea329625381efa3b5b53d8367db4f5b94d56ce7166c8441d1836b841867e23",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/artifact_cover.rs::an_error_cover_fails_check_while_a_file_is_reached_by_no_document_and_passes_once_one_links_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:602d481f4288ef076118ad91b57919dcd75e32a764c5855113265eb37dc00966",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/artifact_cover.rs::cover_tells_each_name_per_link_and_fails_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f5657a4f2cc39c78b5f370f8b1e556966bda6dab1aa4f1f9652a4fe462b97637",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/artifact_cover.rs::map_and_the_schema_show_the_selection_of_a_covering_link",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797140093635,
+  "expires": null,
+  "frame": [
+    {
+      "address": "b4598d4bb6708b04bfae8f37c4d36627f9aff8c9",
+      "hash": "sha256:a4e60aaef50c4ddd564d3b27b03dabf17f2b81c1d7dc9b28fedafd7d24f83100",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "93"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1fbcb-f119-7232-9db9-1d7c146688c7"
+    }
+  ],
+  "id": "01a26de7-32b3-73f6-8237-4b0155355aeb",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved again after #349, which changes only the end-to-end tests under crates/whyshelf/tests and no code of the product. The shared module common/mod.rs gained the steps to write a file of the project, to make the project a repository and to give the command of the binary on it, and one function for the text of a document, on which the note is now made, byte for byte as before; its runners build on that command with the arguments and the environment they had. A test holds every test-only module it reaches (DEC-90), so every test of a file that uses the module reads as changed; stats.rs and stale_exit_code.rs now use it too, which makes V-48 and V-22 stale with the others. What each test asserts is unchanged: the only assertions the diff adds or removes are six checks that a Git command succeeded, in helpers that were removed, and one such check in the shared step that replaces them; no test function was added or removed; and the files the tests write hold the same bytes. Two things changed in the setup and in no claim: the home that keeps Git apart now sits beside the project, where seven files put it inside, and the binary of stats.rs and stale_exit_code.rs now runs with Git kept apart; no assertion reads either. The texts of the verifications were searched for the helpers that are gone and for where that home sits, and none says either. F-138 states what the tests did before. The change was read before its first build, helper by helper against the code before, by an agent other than the one that wrote it, and the checks of the workspace passed on it. ",
+  "revision": "ff344bf4c44286a22170b73b0f4856a7cf78e661",
+  "seen": "sha256:e16dd0c71071ea986163036d5f5e4fee0033ccff1702e92fa60a2e20e0e5ca4d",
+  "seen_address": "026a0248960e8ef27003e9aef5097a7f2822066a",
+  "subject": "01a1fbcc-6c50-7638-b3dd-fdc86e5ff03c",
+  "v": 1,
+  "verb": "approve"
+}

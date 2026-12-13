@@ -16,7 +16,7 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
-use common::{Project, json};
+use common::{Project, doc, json};
 use serde_json::Value;
 
 const BOOKS: &str = r#"[defaults]
@@ -37,11 +37,16 @@ preset = "file"
 "#;
 
 /// The note `N-<n>`, standing on the file `data`.
-fn note(project: &Path, n: u8, data: &str) {
-    let text = format!(
-        "---\nid: \"01a1c4f0-0000-7000-8000-0000000000{n:02}\"\nkey: \"N-{n}\"\ntitle: \"note {n}\"\ndata: [\"{data}\"]\n---\nThe body.\n"
+fn note(project: &Project, n: u8, data: &str) {
+    let text = doc(
+        "N",
+        0,
+        n.into(),
+        &format!("note {n}"),
+        &format!("data: [\"{data}\"]\n"),
+        "The body.",
     );
-    fs::write(project.join(format!("notes/N-{n}.md")), text).unwrap();
+    project.write(&format!("notes/N-{n}.md"), text);
 }
 
 /// The project: `N-1` on `a.txt`, `N-2` on `b.txt`, both approved.
@@ -50,8 +55,8 @@ fn project(name: &str) -> Project {
     fs::remove_file(project.0.join("notes/N-1.md")).unwrap();
     fs::write(project.0.join("a.txt"), "one\n").unwrap();
     fs::write(project.0.join("b.txt"), "two\n").unwrap();
-    note(&project.0, 1, "a.txt");
-    note(&project.0, 2, "b.txt");
+    note(&project, 1, "a.txt");
+    note(&project, 2, "b.txt");
     let approved = project.run(&["judge", "approve", "N-1", "N-2"]);
     assert_eq!(approved.status.code(), Some(0), "{approved:?}");
     project

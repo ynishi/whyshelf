@@ -1,0 +1,135 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:fb61347ca71a9518cacad9ab104ed40079568e8cf96b921bc807078c161aa6c3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/init.rs::a_directory_at_a_document_path_is_in_the_way",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:923269f247327418a2a47d3b2e7b8514250dc85b4ec00f274659b685a7e6e7a4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/init.rs::a_document_file_in_the_way_refuses_and_writes_no_declaration",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:54197dea51e6f518cd9a23c710d5cb3b13daf82150956c11b6755c1c9ae99dd8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/init.rs::a_file_where_a_book_directory_goes_is_in_the_way",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6ca42475789fff9a7aeaf1050edfb465d42869a56101839ac8236ee443bbb35e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/init.rs::a_link_to_nothing_at_a_document_path_is_in_the_way",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d13d2dda9a82523bb646611c3dd80ebc17e6b6ce0c0ed7b8d61109f3b6fe8b8f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/init.rs::a_link_to_nothing_where_a_book_directory_goes_is_in_the_way",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:25e1d53cc165edc2d145c6db97c2cd6c993edf8fd6632ee7bfc49908816b53cf",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/init.rs::a_second_init_exits_2_names_what_is_in_the_way_and_changes_no_file",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:855efaad43ecd6743ebe5c480705aacfa01f43c26bfb1058cace855d85f9b596",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/init.rs::init_alone_writes_a_declaration_that_checks_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:98b9f8c4b290e8592d3c4f24fa4a9a06774f8fc8a4abf6c52cbf443558bb115a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/init.rs::init_sample_makes_a_project_that_checks_clean_maps_four_books_and_traces_one_chain",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:251e29452fdeaf9d3eb223d6d3352247cee62db24969705fbd98244199e49792",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/init.rs::the_next_commands_carry_a_root_that_starts_with_a_dash",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797140093635,
+  "expires": null,
+  "frame": [
+    {
+      "address": "c3fd09ff6174bc76e995679d53c21857c4b044cc",
+      "hash": "sha256:008fd637045cf1406ffd69541fc83ee4ddc9043a50d50b83259a4915c6092e18",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "61"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c9b4-0443-7020-ab73-b9e48af448eb"
+    }
+  ],
+  "id": "01a26de6-66fa-7065-b1f7-c1f4265789b1",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved again after #349, which changes only the end-to-end tests under crates/whyshelf/tests and no code of the product. The shared module common/mod.rs gained the steps to write a file of the project, to make the project a repository and to give the command of the binary on it, and one function for the text of a document, on which the note is now made, byte for byte as before; its runners build on that command with the arguments and the environment they had. A test holds every test-only module it reaches (DEC-90), so every test of a file that uses the module reads as changed; stats.rs and stale_exit_code.rs now use it too, which makes V-48 and V-22 stale with the others. What each test asserts is unchanged: the only assertions the diff adds or removes are six checks that a Git command succeeded, in helpers that were removed, and one such check in the shared step that replaces them; no test function was added or removed; and the files the tests write hold the same bytes. Two things changed in the setup and in no claim: the home that keeps Git apart now sits beside the project, where seven files put it inside, and the binary of stats.rs and stale_exit_code.rs now runs with Git kept apart; no assertion reads either. The texts of the verifications were searched for the helpers that are gone and for where that home sits, and none says either. F-138 states what the tests did before. The change was read before its first build, helper by helper against the code before, by an agent other than the one that wrote it, and the checks of the workspace passed on it. ",
+  "revision": "ff344bf4c44286a22170b73b0f4856a7cf78e661",
+  "seen": "sha256:4d402a6f19dd0a09c56f9eac3bbd6f0be5a84064d067e68c28d9154d4c8251d8",
+  "seen_address": "dc64ae971d32e8c6b2c9f03cdd9cc99c5fa85f06",
+  "subject": "01a1c9b4-0803-7654-8d98-a935c8e024a8",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,80 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:01ef48417bdbbdeeb1e4a16b25025fb03ff157d284b8893cd86065a0806b7046",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::a_pin_of_a_newer_interpretation_is_refused_by_check_stale_and_judge_with_exit_2",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1b9f35e36efd020d665bd8deb32eca72f2c74636b87e69cd2a9809848e6316c0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::a_record_of_a_newer_form_stops_judge_with_exit_2_and_stale_still_answers",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e1226b3818742750847971502246de220007ebb768d354d6ca846ea736e9f4cd",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::an_approval_of_the_first_interpretation_writes_no_interpretation_key",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f6a6d28a2798fa7f998ce4c4de1b772e45158c2b8b4fc8f37a0eb8c4af074098",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::judge_reinterpret_with_nothing_to_raise_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797140093635,
+  "expires": null,
+  "frame": [
+    {
+      "address": "beae6e8019d7cc0335507d563ac5504b69ced213",
+      "hash": "sha256:974d4b6d2634265b47bfc19ddbed41d3598a62f42c3e1d16d28582d5f660d057",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "117"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a221c7-6b1b-7014-bd12-a2c1a4f7093b"
+    }
+  ],
+  "id": "01a26de7-a436-76a4-ac68-951e92c42fd6",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved again after #349, which changes only the end-to-end tests under crates/whyshelf/tests and no code of the product. The shared module common/mod.rs gained the steps to write a file of the project, to make the project a repository and to give the command of the binary on it, and one function for the text of a document, on which the note is now made, byte for byte as before; its runners build on that command with the arguments and the environment they had. A test holds every test-only module it reaches (DEC-90), so every test of a file that uses the module reads as changed; stats.rs and stale_exit_code.rs now use it too, which makes V-48 and V-22 stale with the others. What each test asserts is unchanged: the only assertions the diff adds or removes are six checks that a Git command succeeded, in helpers that were removed, and one such check in the shared step that replaces them; no test function was added or removed; and the files the tests write hold the same bytes. Two things changed in the setup and in no claim: the home that keeps Git apart now sits beside the project, where seven files put it inside, and the binary of stats.rs and stale_exit_code.rs now runs with Git kept apart; no assertion reads either. The texts of the verifications were searched for the helpers that are gone and for where that home sits, and none says either. F-138 states what the tests did before. The change was read before its first build, helper by helper against the code before, by an agent other than the one that wrote it, and the checks of the workspace passed on it. ",
+  "revision": "ff344bf4c44286a22170b73b0f4856a7cf78e661",
+  "seen": "sha256:e49d48f2acf58c859c2e3e9b6c799588ec7b65db33baaecb34218f713438d751",
+  "seen_address": "b821ca841de582d0c5eff4db58442e5cc90eca4b",
+  "subject": "01a221c7-6b1b-7014-bd12-a2c25d8e1f06",
+  "v": 1,
+  "verb": "approve"
+}

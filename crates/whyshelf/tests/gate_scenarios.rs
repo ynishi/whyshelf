@@ -696,10 +696,8 @@ fn copy(from: &Path, to: &Path) {
 /// The binary run on the project, its Git kept apart ([`apart_from_git`]), with the
 /// build directory of the project's own docs: the caller's is not read.
 fn run(project: &Project, args: &[&str]) -> Output {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_whyshelf"));
-    apart_from_git(&mut command, &project.0)
-        .arg("--root")
-        .arg(&project.0)
+    project
+        .command()
         .args(args)
         .env("WHYSHELF_ACTOR", "tester")
         .env("CARGO_TARGET_DIR", project.0.join("build"))

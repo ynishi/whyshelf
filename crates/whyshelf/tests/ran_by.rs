@@ -10,7 +10,6 @@
 mod common;
 
 use std::fs;
-use std::path::PathBuf;
 use std::process::{Command, Output};
 
 use common::{Project, help_groups, json};
@@ -117,52 +116,20 @@ fn a_ran_by_that_is_the_actor_is_one_name_whoever_gave_either() {
     }
 }
 
-/// A Git repository in the project, whose own `user.name` is `name`, with the
-/// person's own settings shut out: no system file, an empty global file, a home inside
-/// the project and no `GIT_*` variable of the caller.
-fn repository(project: &Project, name: &str) -> Command {
-    let home: PathBuf = project.0.join("home");
-    fs::create_dir_all(&home).unwrap();
-    fs::write(home.join("gitconfig"), "").unwrap();
-    let isolated = |program: &str| {
-        let mut command = Command::new(program);
-        for (name, _) in std::env::vars_os() {
-            if name.to_string_lossy().starts_with("GIT_") {
-                command.env_remove(&name);
-            }
-        }
-        command
-            .env("HOME", &home)
-            .env("XDG_CONFIG_HOME", home.join(".config"))
-            .env("GIT_CONFIG_GLOBAL", home.join("gitconfig"))
-            .env("GIT_CONFIG_NOSYSTEM", "1");
-        command
-    };
-    for args in [&["init", "-q"][..], &["config", "user.name", name][..]] {
-        let status = isolated("git")
-            .arg("-C")
-            .arg(&project.0)
-            .args(args)
-            .status()
-            .expect("git runs");
-        assert!(status.success(), "git {args:?}");
-    }
-    isolated(env!("CARGO_BIN_EXE_whyshelf"))
-}
-
 #[test]
 fn gits_user_name_and_the_projects_files_are_not_who_ran_the_command() {
     let project = Project::new("ran-by-git");
-    let mut command = repository(&project, "gina");
+    // A Git repository whose own `user.name` is `gina`, the person's own settings shut
+    // out (a home beside the project, as for every run of `common`).
+    project.repository(Some("gina"));
     // Files a committed project could hold, each naming someone as who ran it.
     fs::write(project.0.join(".env"), "WHYSHELF_RAN_BY=mallory\n").unwrap();
     fs::write(project.0.join(".whyshelf/ran_by"), "mallory\n").unwrap();
     // The actor is Git's, and the record names no one else.
-    let output = command
+    let output = project
+        .command()
         .env_remove("WHYSHELF_ACTOR")
         .env_remove("WHYSHELF_RAN_BY")
-        .arg("--root")
-        .arg(&project.0)
         .args(["judge", "approve", "N-1"])
         .output()
         .expect("the binary runs");

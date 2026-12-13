@@ -1,0 +1,102 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:c2c7f88afd2cad8a69da4ecb0292b53d4b07bb7d3b06c8ea9b3b102223246952",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_ignored.rs::a_project_whose_gitignore_holds_whyshelf_fails_check_naming_path_and_rule_and_passes_once_the_rule_is_gone",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a3aba99f7c35b1f1f3c9f4f8af222986698d88630f8637c2644bdbdfd9c02d86",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_ignored.rs::a_whyshelf_dir_linked_out_of_the_project_fails_check_with_beyond_link_and_one_linked_inside_passes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:16754e75e4df5211563af583ad0df21dd7b9967306b3927f68a97baf0d7cfb0b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_ignored.rs::in_a_repository_git_cannot_read_judge_check_and_init_fail_the_run_and_write_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:93112914c9036ad0dc2aa99e121bd67e156915b92659cce503d28da612611ace",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_ignored.rs::init_in_a_repository_that_ignores_whyshelf_warns_and_answers_what_to_commit",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f1dfbe7e5bfaafd11c26b65981d8bd9f76b443c43c30605d7b2a5bf5987e0bb8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_ignored.rs::only_the_ledger_ignored_fails_check_with_the_ledger_alone",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:17e57db88eb643443af1d809ea4e16a209af9d0d63b731a2d5f3b562513adfb6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_ignored.rs::outside_git_check_passes_and_says_not_a_repository",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797140093635,
+  "expires": null,
+  "frame": [
+    {
+      "address": "87ad76d91a1aa63294967b7204a6d5a6486381a7",
+      "hash": "sha256:66d5b371be9eac10e1abc3c8ad87738dd6946a3060ebc73e6934601ef34c1c29",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "132"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2f248-0000-7000-8000-000000000132"
+    }
+  ],
+  "id": "01a26de8-55da-72b1-ad36-00de827b2c75",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved again after #349, which changes only the end-to-end tests under crates/whyshelf/tests and no code of the product. The shared module common/mod.rs gained the steps to write a file of the project, to make the project a repository and to give the command of the binary on it, and one function for the text of a document, on which the note is now made, byte for byte as before; its runners build on that command with the arguments and the environment they had. A test holds every test-only module it reaches (DEC-90), so every test of a file that uses the module reads as changed; stats.rs and stale_exit_code.rs now use it too, which makes V-48 and V-22 stale with the others. What each test asserts is unchanged: the only assertions the diff adds or removes are six checks that a Git command succeeded, in helpers that were removed, and one such check in the shared step that replaces them; no test function was added or removed; and the files the tests write hold the same bytes. Two things changed in the setup and in no claim: the home that keeps Git apart now sits beside the project, where seven files put it inside, and the binary of stats.rs and stale_exit_code.rs now runs with Git kept apart; no assertion reads either. The texts of the verifications were searched for the helpers that are gone and for where that home sits, and none says either. F-138 states what the tests did before. The change was read before its first build, helper by helper against the code before, by an agent other than the one that wrote it, and the checks of the workspace passed on it. ",
+  "revision": "ff344bf4c44286a22170b73b0f4856a7cf78e661",
+  "seen": "sha256:4ec750d56f1a8410f6b233b24d7d70b7aa75cac36bc3cd72887bc4ee7cc80676",
+  "seen_address": "912e47f964c110f09b360847b0e461f2872994d0",
+  "subject": "01a2f248-0000-7000-8000-000000000178",
+  "v": 1,
+  "verb": "approve"
+}

@@ -67,21 +67,20 @@ const REVOCATION: &str = "01a1c4f0-0000-7000-8000-0000000000e3";
 /// A project of these books and F-1, its ledger empty.
 fn project(name: &str) -> Project {
     let project = Project::empty(name);
-    for dir in [".whyshelf/ledger", "findings", "reqs"] {
+    for dir in [".whyshelf/ledger", "reqs"] {
         fs::create_dir_all(project.0.join(dir)).unwrap();
     }
-    fs::write(project.0.join(".whyshelf/books.toml"), BOOKS).unwrap();
-    fs::write(project.0.join("findings/F-1.md"), FINDING).unwrap();
+    project.write(".whyshelf/books.toml", BOOKS);
+    project.write("findings/F-1.md", FINDING);
     project
 }
 
 /// A record written into the ledger by hand, as its file.
 fn write_record(project: &Project, id: &str, record: &serde_json::Value) {
-    fs::write(
-        project.0.join(format!(".whyshelf/ledger/{id}.json")),
+    project.write(
+        &format!(".whyshelf/ledger/{id}.json"),
         serde_json::to_string_pretty(record).unwrap() + "\n",
-    )
-    .unwrap();
+    );
 }
 
 /// An exemption of F-1 from `requirement.grounds` by `ana`, as 0.5.0 wrote one: its

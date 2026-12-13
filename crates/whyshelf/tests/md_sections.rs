@@ -72,7 +72,7 @@ fn write_verification(project: &Project, n: u8, sections: &[&str], files: &[&str
         doc.push_str(&format!("files: {}\n", list(files)));
     }
     doc.push_str("---\nThe body.\n");
-    fs::write(project.0.join(format!("verifications/V-{n}.md")), doc).unwrap();
+    project.write(&format!("verifications/V-{n}.md"), doc);
 }
 
 /// A project with the declaration `books`, no note, the file `docs/spec.md`, and no
@@ -81,8 +81,7 @@ fn bare(name: &str, books: &str) -> Project {
     let project = Project::with(name, books, "");
     fs::remove_dir_all(project.0.join("notes")).unwrap();
     fs::create_dir_all(project.0.join("verifications")).unwrap();
-    fs::create_dir_all(project.0.join("docs")).unwrap();
-    fs::write(project.0.join("docs/spec.md"), SPEC).unwrap();
+    project.write("docs/spec.md", SPEC);
     project
 }
 

@@ -88,17 +88,11 @@ fn rev(project: &Project, name: &str) -> String {
     String::from_utf8(out.stdout).unwrap().trim().to_owned()
 }
 
-fn write(project: &Project, path: &str, text: &str) {
-    let path = project.0.join(path);
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, text).unwrap();
-}
-
 /// A repository of the project of one note whose first commit, by ana, holds the map.
 fn mapped(name: &str) -> Project {
     let project = Project::new(name);
     git_as(&project.0, ANA, &["init", "-q"]);
-    write(&project, MAP_FILE, MAP);
+    project.write(MAP_FILE, MAP);
     commit_as(&project, ANA, "the books and the map");
     project
 }
@@ -229,7 +223,7 @@ fn a_base_with_no_map_asks_nothing_even_of_the_change_that_adds_the_map() {
     let project = Project::new("committed-no-map");
     git_as(&project.0, ANA, &["init", "-q"]);
     commit_as(&project, ANA, "the books");
-    write(&project, MAP_FILE, MAP);
+    project.write(MAP_FILE, MAP);
     approved_by(&project, AGENT, "ana", &[]);
     let (code, answer) = contrast(&project, &["--since", "HEAD~1", "--exit-code"]);
     assert_eq!(code, Some(0), "{answer}");
@@ -246,10 +240,9 @@ fn only_a_keeper_may_change_the_map() {
         return;
     }
     let project = mapped("committed-keeper");
-    write(
-        &project,
+    project.write(
         MAP_FILE,
-        &MAP.replace(r#"names = ["coder"]"#, r#"names = ["coder", "ana"]"#),
+        MAP.replace(r#"names = ["coder"]"#, r#"names = ["coder", "ana"]"#),
     );
     commit_as(&project, AGENT, "the agent writes as ana");
     let (code, answer) = contrast(&project, &["--since", "HEAD~1", "--exit-code"]);
@@ -260,7 +253,7 @@ fn only_a_keeper_may_change_the_map() {
     assert_eq!(unit["writes"], "commits", "{answer}");
     assert_eq!(said(&answer), "not_a_keeper", "{answer}");
     // The keeper puts it back.
-    write(&project, MAP_FILE, MAP);
+    project.write(MAP_FILE, MAP);
     commit_as(&project, ANA, "as it was");
     let (code, answer) = contrast(&project, &["--since", "HEAD~1", "--exit-code"]);
     assert_eq!(code, Some(0), "{answer}");
@@ -274,17 +267,12 @@ fn the_merge_of_a_pull_request_is_judged_by_the_commits_of_each_side() {
     }
     let project = mapped("committed-merge");
     git_as(&project.0, ANA, &["checkout", "-q", "-b", "pr"]);
-    write(
-        &project,
-        MAP_FILE,
-        &format!("{MAP}# changed by the pull request\n"),
-    );
+    project.write(MAP_FILE, format!("{MAP}# changed by the pull request\n"));
     commit_as(&project, ANA, "the map, on the pull request");
     git_as(&project.0, ANA, &["checkout", "-q", "main"]);
-    write(
-        &project,
+    project.write(
         ".whyshelf/books.toml",
-        &format!("{BOOKS}# changed on main\n"),
+        format!("{BOOKS}# changed on main\n"),
     );
     commit_as(&project, BO, "the books, on main");
     let main = rev(&project, "HEAD");
@@ -310,14 +298,10 @@ fn a_map_both_sides_changed_was_written_by_no_commit_until_the_pull_request_is_r
     }
     let project = mapped("committed-both");
     git_as(&project.0, ANA, &["checkout", "-q", "-b", "pr"]);
-    write(
-        &project,
-        MAP_FILE,
-        &format!("{MAP}# changed by the pull request\n"),
-    );
+    project.write(MAP_FILE, format!("{MAP}# changed by the pull request\n"));
     commit_as(&project, ANA, "the map, on the pull request");
     git_as(&project.0, ANA, &["checkout", "-q", "main"]);
-    write(&project, MAP_FILE, &format!("# changed on main\n{MAP}"));
+    project.write(MAP_FILE, format!("# changed on main\n{MAP}"));
     commit_as(&project, ANA, "the map, on main");
     let main = rev(&project, "HEAD");
     // The merge is made on a detached head, so that the main branch stays at its commit.
@@ -352,10 +336,9 @@ fn an_agent_may_write_for_a_person_only_the_kinds_the_map_lets_it() {
     }
     let project = mapped("committed-ran-for");
     approved_by(&project, ANA, "ana", &[]);
-    write(
-        &project,
+    project.write(
         "notes/N-1.md",
-        &NOTE.replace("The body.", "The body, again."),
+        NOTE.replace("The body.", "The body, again."),
     );
     judge(
         &project,
@@ -410,11 +393,7 @@ fn a_mailmap_does_not_change_who_committed() {
         return;
     }
     let project = mapped("committed-mailmap");
-    write(
-        &project,
-        ".mailmap",
-        "Ana <ana@example.org> <agent@example.org>\n",
-    );
+    project.write(".mailmap", "Ana <ana@example.org> <agent@example.org>\n");
     commit_as(&project, ANA, "a mailmap");
     approved_by(&project, AGENT, "ana", &[]);
     let (code, answer) = contrast(&project, &["--since", "HEAD~1", "--exit-code"]);
@@ -433,7 +412,7 @@ fn a_file_of_the_ledger_that_cannot_be_read_cannot_be_told() {
         return;
     }
     let project = mapped("committed-unreadable");
-    write(&project, ".whyshelf/ledger/x.json", "not a record\n");
+    project.write(".whyshelf/ledger/x.json", "not a record\n");
     commit_as(&project, ANA, "a file that is no record");
     let (code, answer) = contrast(&project, &["--since", "HEAD~1", "--exit-code"]);
     assert_eq!(code, Some(1), "{answer}");
@@ -456,14 +435,10 @@ fn a_base_whose_map_cannot_be_read_says_so_and_holds_a_change_of_the_map() {
         return;
     }
     let project = mapped("committed-unusable");
-    write(&project, MAP_FILE, "this is no map [\n");
+    project.write(MAP_FILE, "this is no map [\n");
     commit_as(&project, ANA, "a map that cannot be read");
     // A change that writes nothing the rule asks about passes, and says the base.
-    write(
-        &project,
-        "README",
-        "a change of nothing the rule asks about\n",
-    );
+    project.write("README", "a change of nothing the rule asks about\n");
     commit_as(&project, ANA, "a readme");
     let (code, answer) = contrast(&project, &["--since", "HEAD~1", "--exit-code"]);
     assert_eq!(code, Some(0), "{answer}");
@@ -495,11 +470,11 @@ fn a_declaration_that_cannot_be_used_leaves_the_rule_of_the_map_as_it_is() {
         return;
     }
     let project = mapped("committed-books-broken");
-    write(&project, ".whyshelf/books.toml", UNSOUND_BOOKS);
+    project.write(".whyshelf/books.toml", UNSOUND_BOOKS);
     commit_as(&project, ANA, "a declaration that cannot be used");
-    write(&project, ".whyshelf/books.toml", BOOKS);
+    project.write(".whyshelf/books.toml", BOOKS);
     judge(&project, &["approve", "N-1", "--actor", "ana"]);
-    write(&project, ".whyshelf/books.toml", UNSOUND_BOOKS);
+    project.write(".whyshelf/books.toml", UNSOUND_BOOKS);
     commit_as(&project, ANA, "a record");
     let (code, answer) = contrast(&project, &["--since", "HEAD~1", "--exit-code"]);
     assert_eq!(answer["declared_after"]["declared"], "unsound", "{answer}");
@@ -604,7 +579,7 @@ fn check_says_once_that_the_map_is_read_through_a_link() {
     fs::create_dir_all(elsewhere.0.join("shelf")).unwrap();
     fs::write(elsewhere.0.join("shelf/books.toml"), BOOKS).unwrap();
     std::os::unix::fs::symlink(elsewhere.0.join("shelf"), project.0.join(".whyshelf")).unwrap();
-    write(&project, "notes/N-1.md", NOTE);
+    project.write("notes/N-1.md", NOTE);
     // With no map, as before.
     let output = project.run(&["check"]);
     assert_eq!(output.status.code(), Some(0), "{}", json(&output));
@@ -623,10 +598,9 @@ fn check_says_once_that_the_map_is_read_through_a_link() {
 #[test]
 fn check_names_each_problem_of_a_map_that_is_not_sound() {
     let project = Project::new("committed-check-unsound");
-    write(
-        &project,
+    project.write(
         MAP_FILE,
-        &MAP.replace(r#"keepers = ["ana"]"#, r#"keepers = ["nobody"]"#),
+        MAP.replace(r#"keepers = ["ana"]"#, r#"keepers = ["nobody"]"#),
     );
     let output = project.run(&["check"]);
     let answer = json(&output);
@@ -648,8 +622,8 @@ fn check_names_each_problem_of_a_map_that_is_not_sound() {
 #[test]
 fn check_says_both_a_declaration_and_a_map_that_cannot_be_used() {
     let project = Project::new("committed-check-both");
-    write(&project, ".whyshelf/books.toml", UNSOUND_BOOKS);
-    write(&project, MAP_FILE, &format!("{MAP}unknown = 1\n"));
+    project.write(".whyshelf/books.toml", UNSOUND_BOOKS);
+    project.write(MAP_FILE, format!("{MAP}unknown = 1\n"));
     let output = project.run(&["check"]);
     let answer = json(&output);
     assert_eq!(output.status.code(), Some(1), "{answer}");
@@ -676,7 +650,7 @@ fn a_new_person_is_admitted_once_a_keeper_landed_their_identity_first() {
     assert_eq!(said(&answer), "unknown_author", "{answer}");
     // A keeper lands bo's identity on main; bo's change runs again on top of it.
     git_as(&project.0, ANA, &["checkout", "-q", "main"]);
-    write(&project, MAP_FILE, &format!("{MAP}{BO_IDENTITY}"));
+    project.write(MAP_FILE, format!("{MAP}{BO_IDENTITY}"));
     commit_as(&project, ANA, "bo");
     let landed = rev(&project, "HEAD");
     git_as(&project.0, BO, &["checkout", "-q", "bo"]);
@@ -692,7 +666,7 @@ fn a_new_identity_and_its_first_record_in_one_change_do_not_pass() {
         return;
     }
     let project = mapped("committed-new-person-at-once");
-    write(&project, MAP_FILE, &format!("{MAP}{BO_IDENTITY}"));
+    project.write(MAP_FILE, format!("{MAP}{BO_IDENTITY}"));
     approved_by(&project, BO, "bo", &[]);
     let (code, answer) = contrast(&project, &["--since", "HEAD~1", "--exit-code"]);
     assert_eq!(code, Some(1), "{answer}");
@@ -717,7 +691,7 @@ fn check_fails_while_version_control_leaves_the_map_out() {
     }
     let project = mapped("committed-ignored");
     git_as(&project.0, ANA, &["rm", "-q", "--cached", MAP_FILE]);
-    write(&project, ".gitignore", "*.toml\n");
+    project.write(".gitignore", "*.toml\n");
     let output = project.run(&["check"]);
     let answer = json(&output);
     assert_eq!(output.status.code(), Some(1), "{answer}");
@@ -741,7 +715,7 @@ fn a_change_of_the_gitattributes_changes_no_map() {
         return;
     }
     let project = mapped("committed-attributes");
-    write(&project, ".gitattributes", "* text eol=crlf\n");
+    project.write(".gitattributes", "* text eol=crlf\n");
     commit_as(&project, AGENT, "line ends");
     let (code, answer) = contrast(&project, &["--since", "HEAD~1", "--exit-code"]);
     assert_eq!(code, Some(0), "{answer}");

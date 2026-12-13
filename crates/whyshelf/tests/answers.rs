@@ -209,10 +209,8 @@ fn judge_reinterpret_with_nothing_to_raise_writes_nothing() {
 #[test]
 fn check_exits_3_when_its_answer_cannot_be_written() {
     let run = |project: &Project, stdout: std::process::Stdio| {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_whyshelf"));
-        common::apart_from_git(&mut command, &project.0)
-            .arg("--root")
-            .arg(&project.0)
+        project
+            .command()
             .arg("check")
             .env("WHYSHELF_ACTOR", "tester")
             .env_remove("WHYSHELF_RAN_BY")

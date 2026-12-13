@@ -10,28 +10,8 @@
 mod common;
 
 use std::fs;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use common::{Project, json};
-
-/// How many directories this file's tests have made, to keep two apart.
-static MADE: AtomicUsize = AtomicUsize::new(0);
-
-/// An empty directory, removed when the test ends.
-fn empty(name: &str) -> Project {
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .expect("a clock after 1970")
-        .as_nanos();
-    let count = MADE.fetch_add(1, Ordering::SeqCst);
-    let dir = std::env::temp_dir().join(format!(
-        "whyshelf-init-{name}-{}-{count}-{nanos}",
-        std::process::id()
-    ));
-    fs::create_dir_all(&dir).unwrap();
-    Project(dir)
-}
 
 fn stderr(output: &std::process::Output) -> String {
     String::from_utf8_lossy(&output.stderr).into_owned()
@@ -39,7 +19,7 @@ fn stderr(output: &std::process::Output) -> String {
 
 #[test]
 fn init_sample_makes_a_project_that_checks_clean_maps_four_books_and_traces_one_chain() {
-    let project = empty("sample");
+    let project = Project::empty("init-sample");
     let output = project.run(&["init", "--sample"]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     let answer = json(&output);
@@ -131,7 +111,7 @@ fn init_sample_makes_a_project_that_checks_clean_maps_four_books_and_traces_one_
 
 #[test]
 fn a_second_init_exits_2_names_what_is_in_the_way_and_changes_no_file() {
-    let project = empty("again");
+    let project = Project::empty("init-again");
     assert_eq!(project.run(&["init", "--sample"]).status.code(), Some(0));
     let before = project.files();
     for args in [&["init", "--sample"][..], &["init"][..]] {
@@ -155,7 +135,7 @@ fn a_second_init_exits_2_names_what_is_in_the_way_and_changes_no_file() {
 
 #[test]
 fn a_document_file_in_the_way_refuses_and_writes_no_declaration() {
-    let project = empty("doc-in-the-way");
+    let project = Project::empty("init-doc-in-the-way");
     fs::create_dir_all(project.0.join("books/decision")).unwrap();
     fs::write(project.0.join("books/decision/DEC-1.md"), "mine\n").unwrap();
     let before = project.files();
@@ -194,7 +174,7 @@ fn refused_for(project: &Project) {
 
 #[test]
 fn a_directory_at_a_document_path_is_in_the_way() {
-    let project = empty("dir-in-the-way");
+    let project = Project::empty("init-dir-in-the-way");
     fs::create_dir_all(project.0.join("books/decision/DEC-1.md")).unwrap();
     refused_for(&project);
 }
@@ -202,7 +182,7 @@ fn a_directory_at_a_document_path_is_in_the_way() {
 #[cfg(unix)]
 #[test]
 fn a_link_to_nothing_at_a_document_path_is_in_the_way() {
-    let project = empty("link-in-the-way");
+    let project = Project::empty("init-link-in-the-way");
     fs::create_dir_all(project.0.join("books/decision")).unwrap();
     std::os::unix::fs::symlink(
         project.0.join("nowhere"),
@@ -232,7 +212,7 @@ fn refused_for_the_finding_directory(project: &Project) {
 
 #[test]
 fn a_file_where_a_book_directory_goes_is_in_the_way() {
-    let project = empty("file-as-dir");
+    let project = Project::empty("init-file-as-dir");
     fs::create_dir_all(project.0.join("books")).unwrap();
     fs::write(project.0.join("books/finding"), "mine\n").unwrap();
     refused_for_the_finding_directory(&project);
@@ -241,7 +221,7 @@ fn a_file_where_a_book_directory_goes_is_in_the_way() {
 #[cfg(unix)]
 #[test]
 fn a_link_to_nothing_where_a_book_directory_goes_is_in_the_way() {
-    let project = empty("link-as-dir");
+    let project = Project::empty("init-link-as-dir");
     fs::create_dir_all(project.0.join("books")).unwrap();
     std::os::unix::fs::symlink("/nowhere/at/all", project.0.join("books/finding")).unwrap();
     refused_for_the_finding_directory(&project);
@@ -251,7 +231,7 @@ fn a_link_to_nothing_where_a_book_directory_goes_is_in_the_way() {
 fn a_file_where_a_book_directory_goes_that_gets_no_document_is_in_the_way() {
     // qa-first declares `decision` and writes no decision; minimal writes no note.
     for (template, dir) in [("qa-first", "books/decision"), ("minimal", "books/note")] {
-        let project = empty("file-as-empty-book");
+        let project = Project::empty("init-file-as-empty-book");
         fs::create_dir_all(project.0.join("books")).unwrap();
         fs::write(project.0.join(dir), "mine\n").unwrap();
         let before = project.files();
@@ -275,7 +255,7 @@ fn a_file_where_a_book_directory_goes_that_gets_no_document_is_in_the_way() {
 
 #[test]
 fn the_next_commands_carry_a_root_that_starts_with_a_dash() {
-    let parent = empty("dash-root");
+    let parent = Project::empty("init-dash-root");
     fs::create_dir_all(parent.0.join("-proj")).unwrap();
     let run = |args: &[&str]| {
         std::process::Command::new(env!("CARGO_BIN_EXE_whyshelf"))
@@ -297,7 +277,7 @@ fn the_next_commands_carry_a_root_that_starts_with_a_dash() {
 
 #[test]
 fn init_alone_writes_a_declaration_that_checks_clean() {
-    let project = empty("minimal");
+    let project = Project::empty("init-minimal");
     let output = project.run(&["init"]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     let answer = json(&output);
@@ -346,8 +326,8 @@ fn a_template_named_writes_what_its_shorthand_writes() {
         ),
         (&["init", "--template", "minimal"][..], &["init"][..]),
     ] {
-        let by_name = empty("by-name");
-        let by_shorthand = empty("by-shorthand");
+        let by_name = Project::empty("init-by-name");
+        let by_shorthand = Project::empty("init-by-shorthand");
         let one = by_name.run(named);
         let other = by_shorthand.run(shorthand);
         assert_eq!(one.status.code(), Some(0), "{}", stderr(&one));
@@ -362,7 +342,7 @@ fn a_template_named_writes_what_its_shorthand_writes() {
 
 #[test]
 fn init_qa_first_checks_clean_with_requirements_listed_and_takes_a_verification_of_no_decision() {
-    let project = empty("qa-first");
+    let project = Project::empty("init-qa-first");
     let output = project.run(&["init", "--template", "qa-first"]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     let answer = json(&output);
@@ -424,7 +404,7 @@ fn init_qa_first_checks_clean_with_requirements_listed_and_takes_a_verification_
 
 #[test]
 fn an_unknown_template_or_one_with_sample_is_refused_with_exit_2_and_nothing_written() {
-    let project = empty("unknown-template");
+    let project = Project::empty("init-unknown-template");
     let before = project.files();
     let output = project.run(&["init", "--template", "qa_first"]);
     assert_eq!(output.status.code(), Some(2));

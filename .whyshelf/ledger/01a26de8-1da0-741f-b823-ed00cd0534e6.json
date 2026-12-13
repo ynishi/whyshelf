@@ -1,0 +1,181 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:ff278a11ab78be1a0329eb7b90de96c705dfa9d54180ac5a54bc5b637cc6ece3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/tags.rs::a_book_requiring_tags_fails_check_for_a_document_with_none",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a9cdbc6ab0295908961a3df2f1e45924d60a3f4f684c0baf9a8c00237fff5729",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/tags.rs::a_project_with_no_tags_field_answers_at_least_what_it_answered_before",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fc528c3ba0d6dc1d70fae18ca82846dd9be43df7566643f945d8fda6092fb709",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/tags.rs::a_word_outside_the_vocabulary_fails_check",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1f5d584f3bbf81e730838706970d7ff4c451994cb05defa043e36ca0a179f1b8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/tags.rs::status_where_selects_the_documents_with_a_tag",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f4f90790f7756fff094e91fac67f7f28bf1bb2ae619313d6f6c88d5676d27938",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/tags.rs::vocabulary_lists_each_word_with_its_count",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a41c0d610761dae15259614042350c6e2f18ad3fd36e8b1e8faf5d05e7d5ca1a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/tags.rs::vocabulary_tells_an_invalid_document_in_its_health_and_does_not_count_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "c7ae112693bcf145fbfa9e95d666caccc90244e7",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:3418b870b3dc7ef550a49c3160ca85b848c8932ca47ab88c4c407bcadbb9ef31",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/output/vocabulary.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "28edabf24a506cacfc7092487b04d4edc24adb3c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:9c10bf1c064e58efcd210fe79810d97d3e076d13b594773a5552b98fa96aa64c",
+      "link": "tests",
+      "name": "crates/whyshelf/tests/tags/no_tags.json",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797140093635,
+  "expires": null,
+  "frame": [
+    {
+      "address": "6fe80c98d85d655aab622a0e6d6f428042bb10ad",
+      "hash": "sha256:61e8ac9d0978e491239275d9ccd1b8a573f8134836004267171362ad62662450",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "47"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c64b-b4b9-723c-b0d7-3a6afd9617d3"
+    },
+    {
+      "address": "58399d7ab8ad4575000d66ec81d23b85bb71e1e5",
+      "hash": "sha256:d1e2ea0662b5e92fea2b959c3c27dfc16d562c8d58d05a9767cf26ff958f0b54",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "70"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1da61-c4da-7651-9e22-b50a80e5726b"
+    },
+    {
+      "address": "be27ae8d043ab552994dd3723bb02f658a8e2156",
+      "hash": "sha256:7c81c66eb9a541c7e8ac31c7b49eb8898f8614e01f1fa60f2c0b1733b9e9e89f",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "153"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26010-7e21-7a31-9b04-5c1d8e2f3a05"
+    },
+    {
+      "address": "76daf803a26b5746a91b53219e3af0168939faf5",
+      "hash": "sha256:810baf5e9a345276e2b3d6300a82205cc39406300e0e01419b41f5da15337b6e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "154"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26010-7e21-7a31-9b04-5c1d8e2f3a06"
+    }
+  ],
+  "id": "01a26de8-1da0-741f-b823-ed00cd0534e6",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved again after #349, which changes only the end-to-end tests under crates/whyshelf/tests and no code of the product. The shared module common/mod.rs gained the steps to write a file of the project, to make the project a repository and to give the command of the binary on it, and one function for the text of a document, on which the note is now made, byte for byte as before; its runners build on that command with the arguments and the environment they had. A test holds every test-only module it reaches (DEC-90), so every test of a file that uses the module reads as changed; stats.rs and stale_exit_code.rs now use it too, which makes V-48 and V-22 stale with the others. What each test asserts is unchanged: the only assertions the diff adds or removes are six checks that a Git command succeeded, in helpers that were removed, and one such check in the shared step that replaces them; no test function was added or removed; and the files the tests write hold the same bytes. Two things changed in the setup and in no claim: the home that keeps Git apart now sits beside the project, where seven files put it inside, and the binary of stats.rs and stale_exit_code.rs now runs with Git kept apart; no assertion reads either. The texts of the verifications were searched for the helpers that are gone and for where that home sits, and none says either. F-138 states what the tests did before. The change was read before its first build, helper by helper against the code before, by an agent other than the one that wrote it, and the checks of the workspace passed on it. ",
+  "revision": "ff344bf4c44286a22170b73b0f4856a7cf78e661",
+  "seen": "sha256:bdfff19811c5f7f882ff2ee2ecc0c3ecbe90d9fd6b1240d37070733bdc0efb5e",
+  "seen_address": "8c21dd5747ef542f490597794257481a2658952e",
+  "subject": "01a26010-7e21-7a31-9b04-5c1d8e2f3a08",
+  "v": 1,
+  "verb": "approve"
+}

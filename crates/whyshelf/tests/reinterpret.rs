@@ -110,9 +110,7 @@ fn project(name: &str, docs: &[(u32, String)], files: &[(&str, String)]) -> Proj
         .unwrap();
     }
     for (path, text) in files {
-        let full = project.0.join(path);
-        fs::create_dir_all(full.parent().unwrap()).unwrap();
-        fs::write(full, text).unwrap();
+        project.write(path, text);
     }
     project
 }

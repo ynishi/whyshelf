@@ -3,7 +3,13 @@
 //! with how each is run so that it writes nothing ([`RUNS`]).
 //!
 //! Each project is made under the system's temporary directory with the standard
-//! library only, and removed when the test ends.
+//! library only, and removed when the test ends. [`Project`] is the one way the tests
+//! make a project, write a file into it, make it a Git repository and run the binary
+//! on it; a test keeps only what it does differently on purpose (the text it writes,
+//! the arguments or the environment it gives). [`doc`] is the one place the text of a
+//! document whose identity is made from its book and number and whose key is
+//! `<prefix>-<n>` is written; a document whose identity or key is made another way
+//! (those of `reach.rs`, `units.rs` and `contrast.rs`) keeps its own text.
 //!
 //! The binary runs with the person's Git settings shut out ([`apart_from_git`]): no
 //! system file, a global file of the test's whose excludes file is empty, a home
@@ -66,20 +72,54 @@ impl Project {
     /// A project with this declaration of books and this text as `notes/N-1.md`.
     pub(crate) fn with(name: &str, books: &str, note: &str) -> Self {
         let project = Self::empty(name);
-        let dir = &project.0;
-        fs::create_dir_all(dir.join(".whyshelf")).unwrap();
-        fs::create_dir_all(dir.join("notes")).unwrap();
-        fs::write(dir.join(".whyshelf/books.toml"), books).unwrap();
-        fs::write(dir.join("notes/N-1.md"), note).unwrap();
+        project.write(".whyshelf/books.toml", books);
+        project.write("notes/N-1.md", note);
         project
+    }
+
+    /// The file `path` of the project (relative, `/`-separated) holding `bytes`, its
+    /// parent directories made; its path.
+    pub(crate) fn write(&self, path: &str, bytes: impl AsRef<[u8]>) -> PathBuf {
+        let file = self.0.join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(&file, bytes).unwrap();
+        file
+    }
+
+    /// The project made a Git repository (`git init -q`), Git kept apart
+    /// ([`apart_from_git`]), with this `user.name` of its own when given.
+    pub(crate) fn repository(&self, user_name: Option<&str>) {
+        let git = |args: &[&str]| {
+            let status = apart_from_git(&mut Command::new("git"), &self.0)
+                .arg("-C")
+                .arg(&self.0)
+                .args(args)
+                .status()
+                .expect("git runs");
+            assert!(status.success(), "git {args:?}");
+        };
+        git(&["init", "-q"]);
+        if let Some(user_name) = user_name {
+            git(&["config", "user.name", user_name]);
+        }
+    }
+
+    /// The binary on the project, Git kept apart ([`apart_from_git`]) and `--root`
+    /// given; it sets no actor (the caller's `WHYSHELF_*` variables pass through): what
+    /// [`Project::run`], [`Project::run_with_stdin`] and [`Project::spawn`] build on,
+    /// and what a test that sets the actor, its standard output or more of its
+    /// environment starts from.
+    pub(crate) fn command(&self) -> Command {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_whyshelf"));
+        apart_from_git(&mut command, &self.0)
+            .arg("--root")
+            .arg(&self.0);
+        command
     }
 
     /// The binary run on the project, its Git kept apart ([`apart_from_git`]).
     pub(crate) fn run(&self, args: &[&str]) -> Output {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_whyshelf"));
-        apart_from_git(&mut command, &self.0)
-            .arg("--root")
-            .arg(&self.0)
+        self.command()
             .args(args)
             .env("WHYSHELF_ACTOR", "tester")
             .output()
@@ -90,10 +130,8 @@ impl Project {
     pub(crate) fn run_with_stdin(&self, args: &[&str], input: &str) -> Output {
         use std::io::Write;
 
-        let mut command = Command::new(env!("CARGO_BIN_EXE_whyshelf"));
-        let mut child = apart_from_git(&mut command, &self.0)
-            .arg("--root")
-            .arg(&self.0)
+        let mut child = self
+            .command()
             .args(args)
             .env("WHYSHELF_ACTOR", "tester")
             .stdin(Stdio::piped())
@@ -113,10 +151,7 @@ impl Project {
     /// Start the binary as [`Project::run`] runs it, without waiting: the process
     /// runs beside the ones started after it until `wait_with_output` is called.
     pub(crate) fn spawn(&self, args: &[&str]) -> Child {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_whyshelf"));
-        apart_from_git(&mut command, &self.0)
-            .arg("--root")
-            .arg(&self.0)
+        self.command()
             .args(args)
             .env("WHYSHELF_ACTOR", "tester")
             .stdout(Stdio::piped())
@@ -242,10 +277,24 @@ pub(crate) fn linked_books() -> String {
     )
 }
 
-pub(crate) fn note(n: u32, entries: &str) -> String {
+/// The document `<prefix>-<n>` in the one form of the end-to-end tests: its identity
+/// told apart by `book` and `n`, this title, these lines of entries and this body.
+pub(crate) fn doc(
+    prefix: &str,
+    book: u32,
+    n: u32,
+    title: &str,
+    entries: &str,
+    body: &str,
+) -> String {
     format!(
-        "---\nid: \"01a1c4f0-0000-7000-8000-00000000000{n}\"\nkey: \"N-{n}\"\ntitle: \"Note {n}\"\n{entries}---\nThe body.\n"
+        "---\nid: \"01a1c4f0-0000-7000-8000-0000000{book:03}{n:02}\"\nkey: \"{prefix}-{n}\"\ntitle: \"{title}\"\n{entries}---\n{body}\n"
     )
+}
+
+/// The note `N-<n>` with these entries: [`doc`] of the book 0, titled `Note <n>`.
+pub(crate) fn note(n: u32, entries: &str) -> String {
+    doc("N", 0, n, &format!("Note {n}"), entries, "The body.")
 }
 
 /// The groups of the help the binary prints for `args` (`--help`, `judge --help`),

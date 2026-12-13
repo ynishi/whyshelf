@@ -1,0 +1,80 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:6f96ebe1a214204abbe2154f1e8505d4fd36e7c8c3a53b942c63b586ee46704d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast.rs::a_change_not_named_as_one_way_is_a_request_error",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8886fc95b0204eb76a5bf2c3900e82afb0f22c44a647452d98621ce1b53d7cd4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast.rs::a_root_with_no_declaration_still_stops_a_command_of_one_side",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:37f9df8dd6228c07745da8d253ffa0a8bb9f839300bb880e676179704825834e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast.rs::two_branches_read_through_git_are_told_side_by_side",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:64d32f820399a1242309f5bea4be9c0fb84b293ce506bef0a8b5ca090e666ec6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast.rs::two_directories_are_told_side_by_side",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797140093635,
+  "expires": null,
+  "frame": [
+    {
+      "address": "d0567894a40c4c197fa9b0fd081641c1e7d14f42",
+      "hash": "sha256:e6669e976c0e5f94dc59f5b8d6f258273282e0f092414c107651113890a0db9b",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "118"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a23b00-5c12-7115-9b18-4e1d3fa07b22"
+    }
+  ],
+  "id": "01a26de7-ac61-7482-a51c-8b9d16c18696",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved again after #349, which changes only the end-to-end tests under crates/whyshelf/tests and no code of the product. The shared module common/mod.rs gained the steps to write a file of the project, to make the project a repository and to give the command of the binary on it, and one function for the text of a document, on which the note is now made, byte for byte as before; its runners build on that command with the arguments and the environment they had. A test holds every test-only module it reaches (DEC-90), so every test of a file that uses the module reads as changed; stats.rs and stale_exit_code.rs now use it too, which makes V-48 and V-22 stale with the others. What each test asserts is unchanged: the only assertions the diff adds or removes are six checks that a Git command succeeded, in helpers that were removed, and one such check in the shared step that replaces them; no test function was added or removed; and the files the tests write hold the same bytes. Two things changed in the setup and in no claim: the home that keeps Git apart now sits beside the project, where seven files put it inside, and the binary of stats.rs and stale_exit_code.rs now runs with Git kept apart; no assertion reads either. The texts of the verifications were searched for the helpers that are gone and for where that home sits, and none says either. F-138 states what the tests did before. The change was read before its first build, helper by helper against the code before, by an agent other than the one that wrote it, and the checks of the workspace passed on it. ",
+  "revision": "ff344bf4c44286a22170b73b0f4856a7cf78e661",
+  "seen": "sha256:a1089039f5434c08f8cc7dc5ecccf1b92e02202aa0c431e59b2341f0ded76f78",
+  "seen_address": "690e82d18437cc2dab12aa3713cac9f621953ede",
+  "subject": "01a23b00-5c14-7115-b150-603f51c29d44",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,125 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:51cd2254b49626abbe8ecaa9da2d1f1f27238fa55eb07821a2ec225a97c0b2e4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/impact_within.rs::a_book_taken_out_of_the_declaration_is_outside_unless_in_the_reach",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:765dce8f6ec123b87dc6f74f0d5e7da61424ec859bff013a34545b585ebd9b07",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/impact_within.rs::a_decision_added_under_the_named_requirement_is_unproven_unless_named",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:88606828b60950ca2e28d7c863c44f79e1e6230a94d8e13594b2c379d9f54d5d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/impact_within.rs::an_edit_of_what_another_requirement_stands_on_is_outside_the_reach_named",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:52351ce7d145dbd7d9d94d3ebfe3f1acd47d327383980c1875490760423bbcd6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/impact_within.rs::an_edit_outside_the_reach_of_a_pending_text_or_of_a_link_to_the_named_exits_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:dd9480fe55a9256dd0383bbd4a0bae912e5f6766cd80d13b3519809766ef80e7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/impact_within.rs::the_gate_answers_alone_and_refuses_what_it_cannot_ask",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797140093635,
+  "expires": null,
+  "frame": [
+    {
+      "address": "8e217e9cb0aeb217e9249b36f12c0b178e9a0b41",
+      "hash": "sha256:ab8ab5b7586c4841f9be2d20ca1a326fd4c368fa821a6b0ba5c72544648b2a54",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "110"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a20c5d-7de1-71a3-a910-8338570a7a72"
+    },
+    {
+      "address": "c2764e2977ab14738b30564fdc89691dce47aa6f",
+      "hash": "sha256:adc006aade17b799bdecf9c49d0c1d2b7a214862e89bb78797100b133a7cf63e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "108"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a20c5d-7de1-71a3-a910-8339cc620342"
+    },
+    {
+      "address": "01d2564a17dbab9973e51740333947eb19695db9",
+      "hash": "sha256:eb21c87a6cf09fafdb39580566dc5a0b6ce448716ef62cb29aa80e9416515963",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "109"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a20c5d-7de1-71a3-a910-833a5306917a"
+    }
+  ],
+  "id": "01a26de7-7364-76b5-b7c8-1d775a885323",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved again after #349, which changes only the end-to-end tests under crates/whyshelf/tests and no code of the product. The shared module common/mod.rs gained the steps to write a file of the project, to make the project a repository and to give the command of the binary on it, and one function for the text of a document, on which the note is now made, byte for byte as before; its runners build on that command with the arguments and the environment they had. A test holds every test-only module it reaches (DEC-90), so every test of a file that uses the module reads as changed; stats.rs and stale_exit_code.rs now use it too, which makes V-48 and V-22 stale with the others. What each test asserts is unchanged: the only assertions the diff adds or removes are six checks that a Git command succeeded, in helpers that were removed, and one such check in the shared step that replaces them; no test function was added or removed; and the files the tests write hold the same bytes. Two things changed in the setup and in no claim: the home that keeps Git apart now sits beside the project, where seven files put it inside, and the binary of stats.rs and stale_exit_code.rs now runs with Git kept apart; no assertion reads either. The texts of the verifications were searched for the helpers that are gone and for where that home sits, and none says either. F-138 states what the tests did before. The change was read before its first build, helper by helper against the code before, by an agent other than the one that wrote it, and the checks of the workspace passed on it. ",
+  "revision": "ff344bf4c44286a22170b73b0f4856a7cf78e661",
+  "seen": "sha256:c2e03e00d675c3b6a4b36c66c526adbc53cad304d5edd319c6a0ed948140c920",
+  "seen_address": "21b295c5cd3652bd2e8ab1aff693f1815e236833",
+  "subject": "01a20c5d-7de1-71a3-a910-833cf7148a9d",
+  "v": 1,
+  "verb": "approve"
+}

@@ -44,7 +44,7 @@ cover = true
 
 /// The document `<prefix>-<n>` of `dir`, with identity `id`, this title, and these
 /// requirements in `checks`.
-fn doc(project: &Path, dir: &str, prefix: &str, n: u8, id: u8, title: &str, checks: &[&str]) {
+fn doc(project: &Project, dir: &str, prefix: &str, n: u8, id: u8, title: &str, checks: &[&str]) {
     let checks = if checks.is_empty() {
         String::new()
     } else {
@@ -54,16 +54,15 @@ fn doc(project: &Path, dir: &str, prefix: &str, n: u8, id: u8, title: &str, chec
     let text = format!(
         "---\nid: \"01a1c4f0-0000-7000-8000-0000000000{id:02}\"\nkey: \"{prefix}-{n}\"\ntitle: \"{title}\"\n{checks}---\nThe body.\n"
     );
-    fs::create_dir_all(project.join(dir)).unwrap();
-    fs::write(project.join(format!("{dir}/{prefix}-{n}.md")), text).unwrap();
+    project.write(&format!("{dir}/{prefix}-{n}.md"), text);
 }
 
 /// The requirements R-1 and R-2, both approved.
 fn approved_requirements(project: &Project) {
     fs::create_dir_all(project.0.join(".whyshelf")).unwrap();
     fs::write(project.0.join(".whyshelf/books.toml"), BOOKS).unwrap();
-    doc(&project.0, "reqs", "R", 1, 1, "one", &[]);
-    doc(&project.0, "reqs", "R", 2, 2, "two", &[]);
+    doc(project, "reqs", "R", 1, 1, "one", &[]);
+    doc(project, "reqs", "R", 2, 2, "two", &[]);
     let approved = project.run(&["judge", "approve", "R-1", "R-2"]);
     assert_eq!(approved.status.code(), Some(0), "{approved:?}");
 }
@@ -155,8 +154,8 @@ fn two_branches_read_through_git_are_told_side_by_side() {
     git(&project.0, &["add", "-A"]);
     git(&project.0, &["commit", "-q", "-m", "two requirements"]);
     git(&project.0, &["checkout", "-q", "-b", "feature"]);
-    doc(&project.0, "vers", "V", 1, 11, "checks one", &["R-1"]);
-    doc(&project.0, "reqs", "R", 2, 2, "two, edited", &[]);
+    doc(&project, "vers", "V", 1, 11, "checks one", &["R-1"]);
+    doc(&project, "reqs", "R", 2, 2, "two, edited", &[]);
     let approved = project.run(&["judge", "approve", "V-1"]);
     assert_eq!(approved.status.code(), Some(0), "{approved:?}");
     git(&project.0, &["add", "-A"]);
@@ -283,7 +282,7 @@ fn two_directories_are_told_side_by_side() {
         project.0.file_name().unwrap().to_string_lossy()
     ));
     copy(&project.0, &before);
-    doc(&project.0, "reqs", "R", 1, 1, "one, edited", &[]);
+    doc(&project, "reqs", "R", 1, 1, "one, edited", &[]);
     let files = project.files();
     let output = project.run(&["contrast", "--before", before.to_str().unwrap()]);
     let answer = json(&output);

@@ -1,0 +1,158 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:8765fbdb0cfb4c38ccf49139c3779a7264ac1e97565bcb734cbf81ec675af8e0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_faults.rs::a_depends_link_to_no_document_fails_check_pending_and_approved",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:64ff8bb4c2a6554e666a17b92790f8ee41727d5c057fd629c3da58a9dbee76cc",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_faults.rs::a_directory_that_is_a_file_is_an_answer_not_a_failed_run",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:838106bb926a6ad48ecdc8205f345096f8f0bdc88a04c34b474a49d6ad6ab463",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_faults.rs::a_mistyped_dir_with_documents_approved_fails_check_once_and_stale_says_the_cause",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0b09555921a1ed9f0317f667186a8c78c5ad859b1d7d73adb2e1b282b7682e3d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_faults.rs::a_mistyped_dir_with_nothing_approved_fails_check_naming_book_and_dir",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5ed4c5a943ee5a9958af943b7a4afb248b780cb4458e15be83010678645b3ca4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_faults.rs::a_retired_document_s_unresolved_link_is_listed_aside_and_check_stays_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ab9655c3b29f6d6dc88d1735b2aa50aa4ce68aea2271033613498cd78b854989",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_faults.rs::an_empty_book_dir_passes_locally_and_fails_in_a_clone_with_the_mend",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b73e56f5d0ab42709780bfeb7abdea0b74c8fd76726cbbb3b05e9694e9466c9c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_faults.rs::an_informs_link_to_no_document_fails_check",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ed8d906a96470d68e13c74e472e82f5172a868e52758b7ed1e7acbabdb711e48",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_faults.rs::init_alone_and_qa_first_still_check_clean_with_the_keep_file",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797140093635,
+  "expires": null,
+  "frame": [
+    {
+      "address": "c3fd09ff6174bc76e995679d53c21857c4b044cc",
+      "hash": "sha256:008fd637045cf1406ffd69541fc83ee4ddc9043a50d50b83259a4915c6092e18",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "61"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c9b4-0443-7020-ab73-b9e48af448eb"
+    },
+    {
+      "address": "bfef374a6f1bb1a6742384d68a165ed0084294cf",
+      "hash": "sha256:223dd48e32c030dd3f4b4d0153d5afeef740e6c36e327dc4384c8923287be066",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "130"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25a10-0000-7000-8000-000000000130"
+    },
+    {
+      "address": "b5460448085eb8a3a324c32ad81dc5cfb03f1410",
+      "hash": "sha256:9d0ad77e2d30a0c430e866067196576dd2f7a3b075d6ad70ff4fa83cd77f8373",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "131"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25a10-0000-7000-8000-000000000131"
+    }
+  ],
+  "id": "01a26de8-05a6-759d-9642-7bdfc7a50c26",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved again after #349, which changes only the end-to-end tests under crates/whyshelf/tests and no code of the product. The shared module common/mod.rs gained the steps to write a file of the project, to make the project a repository and to give the command of the binary on it, and one function for the text of a document, on which the note is now made, byte for byte as before; its runners build on that command with the arguments and the environment they had. A test holds every test-only module it reaches (DEC-90), so every test of a file that uses the module reads as changed; stats.rs and stale_exit_code.rs now use it too, which makes V-48 and V-22 stale with the others. What each test asserts is unchanged: the only assertions the diff adds or removes are six checks that a Git command succeeded, in helpers that were removed, and one such check in the shared step that replaces them; no test function was added or removed; and the files the tests write hold the same bytes. Two things changed in the setup and in no claim: the home that keeps Git apart now sits beside the project, where seven files put it inside, and the binary of stats.rs and stale_exit_code.rs now runs with Git kept apart; no assertion reads either. The texts of the verifications were searched for the helpers that are gone and for where that home sits, and none says either. F-138 states what the tests did before. The change was read before its first build, helper by helper against the code before, by an agent other than the one that wrote it, and the checks of the workspace passed on it. ",
+  "revision": "ff344bf4c44286a22170b73b0f4856a7cf78e661",
+  "seen": "sha256:9ca1c541be51ffebc4b6e54fe15c397e85d2e28168c81ff9d40edf01a27b5d98",
+  "seen_address": "4a96a62f0640e68e6b938a6d2a4496028109e86f",
+  "subject": "01a25a10-0000-7000-8000-000000000176",
+  "v": 1,
+  "verb": "approve"
+}

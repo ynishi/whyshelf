@@ -29,13 +29,6 @@ fn lines(rows: &[Value]) -> String {
     rows.iter().map(|row| format!("{row}\n")).collect()
 }
 
-/// Write `text` as the file `lines.jsonl` of the project, and give its path.
-fn put(project: &Project, text: &str) -> String {
-    let at = project.0.join("lines.jsonl");
-    fs::write(&at, text).unwrap();
-    at.to_string_lossy().into_owned()
-}
-
 fn note(title: &str) -> Value {
     json!({"book": "note", "entries": {"title": title}})
 }
@@ -43,13 +36,14 @@ fn note(title: &str) -> Value {
 #[test]
 fn the_documents_of_a_file_are_written_and_told_in_one_answer() {
     let project = project("many-file");
-    let path = put(
-        &project,
-        &lines(&[
+    let path = project.write(
+        "lines.jsonl",
+        lines(&[
             json!({"book": "note", "entries": {"title": "First", "tags": ["a, b", "c"]}, "body": "One.\n"}),
             json!({"book": "note", "key": "N-9", "entries": {"title": "Ninth"}}),
         ]),
     );
+    let path = path.to_string_lossy();
     let output = project.run(&["new", "--from", &path]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     let answer = json(&output);
@@ -91,7 +85,8 @@ fn the_standard_input_is_a_file_named_dash() {
 fn twenty_five_lines_are_twenty_five_documents() {
     let project = project("many-25");
     let rows: Vec<Value> = (1..=25).map(|n| note(&format!("Note {n}"))).collect();
-    let path = put(&project, &lines(&rows));
+    let path = project.write("lines.jsonl", lines(&rows));
+    let path = path.to_string_lossy();
     let output = project.run(&["new", "--from", &path]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     let answer = json(&output);
@@ -111,14 +106,15 @@ fn a_name_stands_for_the_key_of_its_line_and_the_file_has_the_key() {
     let project = project("many-names");
     // The first line links to the second by its name (forward) and to a document of
     // the project; the third links to the first (backward).
-    let path = put(
-        &project,
-        &lines(&[
+    let path = project.write(
+        "lines.jsonl",
+        lines(&[
             json!({"book": "note", "as": "a", "entries": {"title": "A", "base": [{"as": "b"}, "N-1"]}}),
             json!({"book": "note", "as": "b", "entries": {"title": "B"}}),
             json!({"book": "note", "entries": {"title": "C", "base": [{"as": "a"}]}}),
         ]),
     );
+    let path = path.to_string_lossy();
     let output = project.run(&["new", "--from", &path]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     let answer = json(&output);
@@ -151,13 +147,14 @@ fn a_name_stands_for_the_key_of_its_line_and_the_file_has_the_key() {
 #[test]
 fn names_that_link_in_a_ring_are_written_in_the_order_of_the_file() {
     let project = project("many-ring");
-    let path = put(
-        &project,
-        &lines(&[
+    let path = project.write(
+        "lines.jsonl",
+        lines(&[
             json!({"book": "note", "as": "a", "entries": {"title": "A", "base": [{"as": "b"}]}}),
             json!({"book": "note", "as": "b", "entries": {"title": "B", "base": [{"as": "a"}]}}),
         ]),
     );
+    let path = path.to_string_lossy();
     let output = project.run(&["new", "--from", &path]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     let answer = json(&output);
@@ -184,7 +181,8 @@ fn a_line_refused_writes_nothing_and_every_refused_line_is_told_with_its_number(
         json!({"book": "note", "key": "N-1", "entries": {"title": "Taken"}}),
         note("Also fine"),
     );
-    let path = put(&project, &text);
+    let path = project.write("lines.jsonl", text);
+    let path = path.to_string_lossy();
     let before = project.files();
     let output = project.run(&["new", "--from", &path]);
     assert_eq!(output.status.code(), Some(2), "{}", stderr(&output));
@@ -206,13 +204,14 @@ fn a_line_refused_writes_nothing_and_every_refused_line_is_told_with_its_number(
 #[test]
 fn a_name_no_line_has_refuses_the_run() {
     let project = project("many-unknown-name");
-    let path = put(
-        &project,
-        &lines(&[
+    let path = project.write(
+        "lines.jsonl",
+        lines(&[
             note("Fine"),
             json!({"book": "note", "entries": {"title": "Links", "base": [{"as": "nobody"}]}}),
         ]),
     );
+    let path = path.to_string_lossy();
     let before = project.files();
     let output = project.run(&["new", "--from", &path]);
     assert_eq!(output.status.code(), Some(2), "{}", stderr(&output));
@@ -226,13 +225,14 @@ fn a_name_no_line_has_refuses_the_run() {
 #[test]
 fn a_name_given_where_no_document_is_linked_is_refused_with_its_line() {
     let project = project("many-outside-link");
-    let path = put(
-        &project,
-        &lines(&[
+    let path = project.write(
+        "lines.jsonl",
+        lines(&[
             json!({"book": "note", "as": "a", "entries": {"title": "A"}}),
             json!({"book": "note", "entries": {"title": "B", "tags": [{"as": "a"}]}}),
         ]),
     );
+    let path = path.to_string_lossy();
     let before = project.files();
     let output = project.run(&["new", "--from", &path]);
     assert_eq!(output.status.code(), Some(2), "{}", stderr(&output));
@@ -252,7 +252,8 @@ fn a_line_that_is_no_json_object_of_the_shape_is_told_with_its_line_and_nothing_
         json!({"book": "note", "entries": {"title": "T"}, "colour": "red"}),
         json!({"book": "note", "entries": {"title": 3.5}}),
     );
-    let path = put(&project, &text);
+    let path = project.write("lines.jsonl", text);
+    let path = path.to_string_lossy();
     let before = project.files();
     let output = project.run(&["new", "--from", &path]);
     assert_eq!(output.status.code(), Some(2), "{}", stderr(&output));
@@ -283,7 +284,8 @@ fn an_entry_given_twice_in_a_line_is_refused_with_the_line() {
         note("Fine"),
         r#"{"book": "note", "entries": {"title": "a", "title": "b"}}"#
     );
-    let path = put(&project, &text);
+    let path = project.write("lines.jsonl", text);
+    let path = path.to_string_lossy();
     let before = project.files();
     let output = project.run(&["new", "--from", &path]);
     assert_eq!(output.status.code(), Some(2), "{}", stderr(&output));
@@ -307,7 +309,8 @@ fn every_row_with_a_fault_of_the_request_is_told_and_nothing_is_written() {
         json!({"book": "note", "as": "  ", "entries": {"title": "Nameless"}}),
         json!({"book": "note", "entries": {"title": "T", "tags": [{"as": "a"}]}}),
     );
-    let path = put(&project, &text);
+    let path = project.write("lines.jsonl", text);
+    let path = path.to_string_lossy();
     let before = project.files();
     let output = project.run(&["new", "--from", &path]);
     assert_eq!(output.status.code(), Some(2), "{}", stderr(&output));
@@ -333,7 +336,8 @@ fn a_line_with_no_entries_is_read_and_judged_by_its_book() {
     let project = project("many-no-entries");
     // `entries` is not required, so the line is read; the book wants a title, which is
     // the line's fault and not a line that is no object of the shape.
-    let path = put(&project, "{\"book\": \"note\", \"key\": \"N-7\"}\n");
+    let path = project.write("lines.jsonl", "{\"book\": \"note\", \"key\": \"N-7\"}\n");
+    let path = path.to_string_lossy();
     let before = project.files();
     let output = project.run(&["new", "--from", &path]);
     assert_eq!(output.status.code(), Some(2), "{}", stderr(&output));
@@ -374,7 +378,8 @@ fn a_file_that_cannot_be_read_is_a_failed_run_and_one_with_no_line_a_request_err
     fs::remove_file(&bytes).unwrap();
     assert_eq!(project.files(), before);
     // A file with no line to write is a request that is wrong.
-    let path = put(&project, "\n  \n");
+    let path = project.write("lines.jsonl", "\n  \n");
+    let path = path.to_string_lossy();
     let before_blank = project.files();
     let output = project.run(&["new", "--from", &path]);
     assert_eq!(output.status.code(), Some(2), "{}", stderr(&output));
@@ -386,7 +391,8 @@ fn a_file_that_cannot_be_read_is_a_failed_run_and_one_with_no_line_a_request_err
 #[test]
 fn from_is_not_given_with_a_book_or_a_book_with_nothing() {
     let project = project("many-conflicts");
-    let path = put(&project, &lines(&[note("T")]));
+    let path = project.write("lines.jsonl", lines(&[note("T")]));
+    let path = path.to_string_lossy();
     let before = project.files();
     for args in [
         vec!["new", "note", "--from", &path],

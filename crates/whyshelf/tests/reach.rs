@@ -69,7 +69,7 @@ fn doc(project: &Project, book: &str, n: u8, key: &str, extra: &str) {
     let text = format!(
         "---\nid: \"01a1c4f0-0000-7000-8000-0000000000{n:02}\"\nkey: \"{key}\"\ntitle: \"{key}\"\n{extra}---\nThe body.\n"
     );
-    fs::write(project.0.join(format!("books/{book}/{key}.md")), text).unwrap();
+    project.write(&format!("books/{book}/{key}.md"), text);
 }
 
 /// The project: `REQ-1`, served by `DEC-1` (code `src/lib.rs`), checked by `V-1`

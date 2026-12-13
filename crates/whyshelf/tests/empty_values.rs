@@ -18,7 +18,7 @@ mod common;
 
 use std::fs;
 
-use common::{Project, json};
+use common::{Project, doc, json};
 
 /// A note with an optional text, an optional list and an optional integer.
 const DECLARATION: &str = r#"[[book]]
@@ -42,9 +42,7 @@ type = "integer"
 
 /// A note numbered `n` with this title and these extra lines of front matter.
 fn note_titled(n: u32, title: &str, extra: &str) -> String {
-    format!(
-        "---\nid: \"01a1c4f0-0000-7000-8000-0000000001{n:02}\"\nkey: \"N-{n}\"\ntitle: \"{title}\"\n{extra}---\nThe body.\n"
-    )
+    doc("N", 1, n, title, extra, "The body.")
 }
 
 /// A project of these notes, `(number, extra front matter)`, each titled `Note <n>`.

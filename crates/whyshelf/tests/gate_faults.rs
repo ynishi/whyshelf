@@ -8,7 +8,7 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
 
-use common::{BOOKS, NOTE, Project, apart_from_git, json, succeeded};
+use common::{BOOKS, NOTE, Project, apart_from_git, json, note, succeeded};
 
 /// The declaration of the one book `note` with its three links into itself: `base`
 /// (depends), `see` (informs) and `after` (replaces).
@@ -18,13 +18,6 @@ fn linked() -> String {
 [[book.link]]\nname = \"base\"\ntarget = \"note\"\nmeans = \"depends\"\n\
 [[book.link]]\nname = \"see\"\ntarget = \"note\"\nmeans = \"informs\"\n\
 [[book.link]]\nname = \"after\"\ntarget = \"note\"\nmeans = \"replaces\"\n"
-    )
-}
-
-/// A note `N-<n>` (identity from `n`) with this extra front matter.
-fn note(n: u32, extra: &str) -> String {
-    format!(
-        "---\nid: \"01a1c4f0-0000-7000-8000-00000000000{n}\"\nkey: \"N-{n}\"\ntitle: \"Note {n}\"\n{extra}---\nThe body.\n"
     )
 }
 

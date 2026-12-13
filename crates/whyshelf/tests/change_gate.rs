@@ -18,15 +18,11 @@ mod common;
 use std::ffi::OsStr;
 use std::fs;
 use std::path::Path;
-#[cfg(unix)]
-use std::path::PathBuf;
 use std::process::Command;
 #[cfg(unix)]
 use std::process::Output;
 
-#[cfg(unix)]
-use common::git_home;
-use common::{BOOKS, NOTE, Project, apart_from_git, json, stderr_lines};
+use common::{BOOKS, NOTE, Project, apart_from_git, doc, json, stderr_lines};
 use serde_json::Value;
 
 const DECLARATION: &str = r#"[defaults]
@@ -68,13 +64,12 @@ type = "line"
 required = true
 "#;
 
-/// The document `<prefix>-<n>` of the book in `dir`, its identity told apart by
-/// `book`, with these lines of entries and this body.
-fn write_doc(project: &Path, dir: &str, prefix: &str, book: u8, n: u8, extra: &str, body: &str) {
-    let text = format!(
-        "---\nid: \"01a1c4f0-0000-7000-8000-0000000{book:03}{n:02}\"\nkey: \"{prefix}-{n}\"\ntitle: \"{prefix} {n}\"\n{extra}---\n{body}\n"
-    );
-    fs::write(project.join(format!("{dir}/{prefix}-{n}.md")), text).unwrap();
+/// The document `<prefix>-<n>` of the book in `dir`, titled `<prefix> <n>`, its
+/// identity told apart by `book`, with these lines of entries and this body.
+fn write_doc(project: &Project, dir: &str, prefix: &str, book: u8, n: u8, extra: &str, body: &str) {
+    let title = format!("{prefix} {n}");
+    let text = doc(prefix, book.into(), n.into(), &title, extra, body);
+    project.write(&format!("{dir}/{prefix}-{n}.md"), text);
 }
 
 fn git_installed() -> bool {
@@ -123,10 +118,10 @@ fn project(name: &str, in_git: bool) -> Project {
     fs::write(dir.join(".whyshelf/books.toml"), DECLARATION).unwrap();
     fs::write(dir.join("a.txt"), "one\n").unwrap();
     fs::write(dir.join("b.txt"), "two\n").unwrap();
-    write_doc(dir, "requirements", "R", 1, 1, "", "The need.");
-    write_doc(dir, "requirements", "R", 1, 2, "", "The other need.");
+    write_doc(&project, "requirements", "R", 1, 1, "", "The need.");
+    write_doc(&project, "requirements", "R", 1, 2, "", "The other need.");
     write_doc(
-        dir,
+        &project,
         "decisions",
         "D",
         2,
@@ -135,7 +130,7 @@ fn project(name: &str, in_git: bool) -> Project {
         "The rule.",
     );
     write_doc(
-        dir,
+        &project,
         "decisions",
         "D",
         2,
@@ -143,8 +138,8 @@ fn project(name: &str, in_git: bool) -> Project {
         "serves: [\"R-2\"]\ndata: [\"b.txt\"]\n",
         "The other rule.",
     );
-    write_doc(dir, "notes", "N", 3, 1, "", "A note.");
-    write_doc(dir, "notes", "N", 3, 2, "", "A pending note.");
+    write_doc(&project, "notes", "N", 3, 1, "", "A note.");
+    write_doc(&project, "notes", "N", 3, 2, "", "A pending note.");
     let formed = project.run(&["fmt"]);
     assert_eq!(formed.status.code(), Some(0), "{formed:?}");
     let approved = project.run(&["judge", "approve", "R-1", "R-2", "D-1", "D-2", "N-1"]);
@@ -557,18 +552,6 @@ fn the_schema_has_gate_with_each_part_of_its_own_type_and_the_ends_and_again() {
     assert_eq!(refused.status.code(), Some(2));
 }
 
-/// A directory removed with the Git home beside it when dropped.
-#[cfg(unix)]
-struct Dir(PathBuf);
-
-#[cfg(unix)]
-impl Drop for Dir {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-        let _ = fs::remove_dir_all(git_home(&self.0));
-    }
-}
-
 /// Every file and directory under `from`, copied under `to`.
 #[cfg(unix)]
 fn copy(from: &Path, to: &Path) {
@@ -588,24 +571,22 @@ fn copy(from: &Path, to: &Path) {
 /// after it; none when the file system refuses the name (as one that is no UTF-8
 /// text can be).
 #[cfg(unix)]
-fn beside(project: &Project, suffix: &[u8]) -> Option<Dir> {
+fn beside(project: &Project, suffix: &[u8]) -> Option<Project> {
     use std::os::unix::ffi::OsStrExt;
     let mut name = project.0.file_name().unwrap().as_encoded_bytes().to_vec();
     name.extend_from_slice(suffix);
     let dir = project.0.with_file_name(OsStr::from_bytes(&name));
     fs::create_dir(&dir).ok()?;
-    let dir = Dir(dir);
+    let dir = Project(dir);
     copy(&project.0, &dir.0);
     Some(dir)
 }
 
-/// The binary run with `root` as its `--root` and these arguments, Git kept apart.
+/// The binary run on `project` (its `--root`) with these arguments, Git kept apart.
 #[cfg(unix)]
-fn run(root: &Path, args: &[&OsStr]) -> Output {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_whyshelf"));
-    apart_from_git(&mut command, root)
-        .arg("--root")
-        .arg(root)
+fn run(project: &Project, args: &[&OsStr]) -> Output {
+    project
+        .command()
         .args(args)
         .env("WHYSHELF_ACTOR", "tester")
         .output()
@@ -639,11 +620,14 @@ fn a_directory_of_the_change_that_is_no_utf8_text_is_read_and_cannot_be_written(
         ],
         vec![os("impact"), os("--before"), not_text.0.as_os_str()],
     ] {
-        let output = run(root, &args);
+        let output = run(&project, &args);
         assert_eq!(output.status.code(), Some(0), "{args:?}: {output:?}");
     }
 
-    let output = run(root, &[os("gate"), os("--before"), not_text.0.as_os_str()]);
+    let output = run(
+        &project,
+        &[os("gate"), os("--before"), not_text.0.as_os_str()],
+    );
     let answer = json(&output);
     assert_eq!(answer["change"]["by"], "files", "{answer}");
     assert_eq!(
@@ -672,7 +656,7 @@ fn a_directory_of_the_change_that_is_no_utf8_text_is_read_and_cannot_be_written(
     );
 
     let output = run(
-        root,
+        &project,
         &[
             os("gate"),
             os("--before"),
@@ -695,7 +679,7 @@ fn a_directory_of_the_change_that_is_no_utf8_text_is_read_and_cannot_be_written(
         serde_json::json!({"is": "cannot_write", "why": "directory", "end": "after"})
     );
 
-    let output = run(root, &[os("gate"), os("--before"), text.0.as_os_str()]);
+    let output = run(&project, &[os("gate"), os("--before"), text.0.as_os_str()]);
     let answer = json(&output);
     assert_eq!(
         answer["change"]["after"],
@@ -713,7 +697,7 @@ fn a_root_that_is_no_utf8_text_gives_no_command_to_run_it_again() {
     let Some(root) = beside(&project, b"-root-\xff") else {
         return;
     };
-    let output = run(&root.0, &[os("gate")]);
+    let output = run(&root, &[os("gate")]);
     let answer = json(&output);
     assert_eq!(
         answer["again"],

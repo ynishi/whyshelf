@@ -9,7 +9,7 @@ mod common;
 
 use std::fs;
 
-use common::{Project, json};
+use common::{Project, doc, json};
 use serde_json::{Value, json as value};
 
 /// Two books: a decision has a level (an enum) and a size (an integer) beside its
@@ -41,8 +41,13 @@ required = true
 
 /// A decision file: its number and the extra lines of its front matter.
 fn decision(n: u32, extra: &str) -> String {
-    format!(
-        "---\nid: \"01a1c4f0-0000-7000-8000-0000000001{n:02}\"\nkey: \"DEC-{n}\"\ntitle: \"Decision {n}\"\n{extra}---\nBody {n}.\n"
+    doc(
+        "DEC",
+        1,
+        n,
+        &format!("Decision {n}"),
+        extra,
+        &format!("Body {n}."),
     )
 }
 

@@ -9,28 +9,13 @@
 mod common;
 
 use std::fs;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use common::{Project, json};
-
-/// How many directories this file's tests have made, to keep two apart.
-static MADE: AtomicUsize = AtomicUsize::new(0);
 
 /// The project `init --sample` makes in an empty directory, removed when the test
 /// ends.
 fn sample(name: &str) -> Project {
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .expect("a clock after 1970")
-        .as_nanos();
-    let count = MADE.fetch_add(1, Ordering::SeqCst);
-    let dir = std::env::temp_dir().join(format!(
-        "whyshelf-pending-{name}-{}-{count}-{nanos}",
-        std::process::id()
-    ));
-    fs::create_dir_all(&dir).unwrap();
-    let project = Project(dir);
+    let project = Project::empty(&format!("pending-{name}"));
     assert_eq!(project.run(&["init", "--sample"]).status.code(), Some(0));
     project
 }
