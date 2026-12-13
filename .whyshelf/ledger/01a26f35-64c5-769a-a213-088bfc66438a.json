@@ -1,0 +1,201 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::ContrastReport",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::ShelfApp::contrast",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::UnreadableRecord::unread_file",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::kept",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::kept::Kept",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::kept::Kept::passes",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::kept::LedgerSide",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::kept::LostHow",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::kept::LostRecord",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::kept::UnreadFile",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::kept::kept",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::ledger::changes::RecordChange",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::ledger::changes::RecordChanges",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::ledger::changes::RecordChanges::between",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::ledger::changes::RecordChanges::docs_reached",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797162057757,
+  "expires": null,
+  "frame": [
+    {
+      "address": "6e21479c7d3585e73d6caeca22c43b24ff8354a8",
+      "hash": "sha256:996b5ffe452846062b6af9d6acc8355d82ba113603661961502e31657efcbc21",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "54"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a2f261-0000-7000-8000-000000000054"
+    }
+  ],
+  "id": "01a26f35-64c5-769a-a213-088bfc66438a",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after #347 was reviewed: the commit 48aa5d4 (State the exit statuses in one generated table of the manual), read whole against the books it touches. F-142 holds: the manual, the README, the five docs of the library and the older table of the command line's module stated statuses by number, and the commit's diff removes each. DEC-169 holds: the subsection Exit status and its table between whyshelf:exit-statuses markers are in lib.rs, written by books/exit_list.rs from exit_of, Verdict::exit, answered and Unwritten::EXIT through matches on every variant, as the fifth target of targets() in command_lists.rs; the rules beside it state no number; respond.rs gives the status of an unwritten answer only in Unwritten::EXIT and that of a written answer that cannot fail only in answered, and error puts aside whether it was written in a named binding. V-233 holds: the two cases it names are the test that compares that table and the new test in help_tests.rs, whose skipped sections, counts and runs of words are those it says, and exit_list.rs holds no test. V-234 holds: the rules it reads for are those of the subsection, true of respond.rs, refuse_arguments, the docs of the fields that say the status is made from them and the list of the command line's own errors, and the forms it names are those the test of the numbers does not match. DEC-33 holds: its list of the cases that end with the status of not passing now says an answer that does not pass, which the field of each says, or a refusal of the model, and points to the table. DEC-134 holds: its clause names ContrastGate::passes, which the mapper copies into passes, in place of contrast_exit, which is gone. DEC-162 holds: the exit table joins the generated sections of the manual and the helps of --exit-code and fmt --check are the one other place a status may be stated. V-221 holds: it no longer leaves the statuses to #347 and points to V-234. The rest were read against the new code and no sentence of theirs went false: V-16 and V-36 through DEC-33 (their tests and the statuses they assert did not change); V-181 and V-182 through DEC-134 (the gate and the exits on the binary did not change); V-104 and V-220 through DEC-162, and V-211 and V-220 through the test of the lists of the docs, which now writes one more target, which their text does not count; V-95, V-98 and V-117 through tests that include the source of judge.rs, fmt.rs and run_writes.rs, of which only doc comments changed, and no call of a port that writes or appends. The change was read before its first build by an agent other than the one that wrote it, the tests passed on it, and the binary before and the binary after answered the same and ended with the same status in every run compared, with the answer written and with it not written (the same bytes, but for the new identities and times of the runs that write a record, which differ from one run to the next of one binary too). ",
+  "revision": "48aa5d462fdf16f061a0d2c285186a02a51832c7",
+  "seen": "sha256:c5ef2c2a9bee5f43a54fe57d8f61ca52f207bb45d274f7d98427e510d42f27d1",
+  "seen_address": "397e1f690f9894c9be1f0fc9e26273947ec35731",
+  "subject": "01a2f261-0000-7000-8000-000000000134",
+  "v": 1,
+  "verb": "approve"
+}
