@@ -1,0 +1,69 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::ErrorClass",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::ShelfError::class",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797125193132,
+  "expires": null,
+  "frame": [
+    {
+      "address": "73ea58a396f585d7e1edc1c6a6c177e8b926f9d6",
+      "hash": "sha256:23d8faf8289b871bbabbc81b45d2d523869fcbd6be264d3a500316cd623b195f",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "4"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1c332-38d9-72fc-8ee9-4bc78bdcca4c"
+    }
+  ],
+  "id": "01a26d02-74f8-7781-9122-cf7769fba5a5",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Issue #346, read against the change on the branch fix/346 before it was committed: F-134 states what check did (it ended with 0 or 1 without looking at whether its answer was written); DEC-33 gains one clause, that a command's answer in JSON that is no error and cannot be written to standard output ends with 3, check included, which the arm of check now does by keeping what the write returned, as the arm of map does, and its three sentences on the class of an error answer are as they were; V-36 names the new case check_exits_3_when_its_answer_cannot_be_written, which first ends with 0 and 1 on a standard output that can be written and then with 3 on a pipe whose reader is gone, and which passed in the one run of the checks of the workspace; V-16 is approved again with its text as it was, since the cases it names do not change and DEC-33 still says what they show. The code was reviewed before the build by an agent other than the one that wrote it. ",
+  "revision": "943125185d0b58f07e4d30241b3be8365bcd92b5",
+  "seen": "sha256:dba16eefb3686a679a08f635aa1d9292a6b2be86563bc6df5ecfe99c6c4c8ab4",
+  "seen_address": "e04c6fbc62630e1c7c5a06a2df4d0324a723b419",
+  "subject": "01a1c55d-dfd2-7125-a8b3-7f3af22d2fce",
+  "v": 1,
+  "verb": "approve"
+}
