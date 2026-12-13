@@ -284,8 +284,8 @@ impl<'p, P: ShelfWrite> RunWrites<'p, P> {
     /// failed) is undone, in reverse, and answered with its cause as it is when every
     /// file is back as it was and on disk, else with [`ShelfError::PartWay`] naming the
     /// files that are not back (or every one touched, when only putting the undo on
-    /// disk failed) and why that could not be done, a failure (exit 3) whatever the
-    /// cause was. A file to remove that is already gone is no stop. A removal that was
+    /// disk failed) and why that could not be done, a failure whatever the cause was.
+    /// A file to remove that is already gone is no stop. A removal that was
     /// made and could not be put on disk is [`ShelfError::NotDurable`], and what was
     /// written is left; it names the file removed too.
     // The error is read once and ends the use case; it is not a hot path.

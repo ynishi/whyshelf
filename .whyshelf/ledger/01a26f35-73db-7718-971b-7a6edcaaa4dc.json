@@ -1,0 +1,102 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:e0569e1803a37768ab09620bc27cbdf6dc4f8bc792153f94f1eea8db4c983c94",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_kept.rs::a_side_before_init_has_no_ledger_and_loses_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fbd907b1eb18a1a4987fefc4e2add6f0c77e78a13ed3ffaf4e4d7ef7f78b863a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_kept.rs::deleting_every_record_of_the_ledger_fails_the_gate_and_names_the_documents",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c78f4bfcff08c01c6372c7767715dba91cdf550977ca8f80a6114bb7731b4b6f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_kept.rs::deleting_the_whole_whyshelf_directory_fails_the_gate",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f78a4dfc01d742427edafd9d08f7ae0fe70ad2b23a72c5bbf6c020904d43bf6b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_kept.rs::rewriting_a_record_fails_the_gate_as_rewritten",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c77b07047c1a0d0c063e77320bb947b75e359057872c6fad0d56d4ecefcb4165",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_kept.rs::withdrawing_an_approval_adds_a_record_and_passes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e9020334ed694e0383952c0caac9f99eca2750feaaadeed4a8b924352baea9f5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_kept.rs::without_the_flag_the_answer_is_the_same_and_the_exit_is_0",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797162057757,
+  "expires": null,
+  "frame": [
+    {
+      "address": "397e1f690f9894c9be1f0fc9e26273947ec35731",
+      "hash": "sha256:c5ef2c2a9bee5f43a54fe57d8f61ca52f207bb45d274f7d98427e510d42f27d1",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "134"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2f261-0000-7000-8000-000000000134"
+    }
+  ],
+  "id": "01a26f35-73db-7718-971b-7a6edcaaa4dc",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after #347 was reviewed: the commit 48aa5d4 (State the exit statuses in one generated table of the manual), read whole against the books it touches. F-142 holds: the manual, the README, the five docs of the library and the older table of the command line's module stated statuses by number, and the commit's diff removes each. DEC-169 holds: the subsection Exit status and its table between whyshelf:exit-statuses markers are in lib.rs, written by books/exit_list.rs from exit_of, Verdict::exit, answered and Unwritten::EXIT through matches on every variant, as the fifth target of targets() in command_lists.rs; the rules beside it state no number; respond.rs gives the status of an unwritten answer only in Unwritten::EXIT and that of a written answer that cannot fail only in answered, and error puts aside whether it was written in a named binding. V-233 holds: the two cases it names are the test that compares that table and the new test in help_tests.rs, whose skipped sections, counts and runs of words are those it says, and exit_list.rs holds no test. V-234 holds: the rules it reads for are those of the subsection, true of respond.rs, refuse_arguments, the docs of the fields that say the status is made from them and the list of the command line's own errors, and the forms it names are those the test of the numbers does not match. DEC-33 holds: its list of the cases that end with the status of not passing now says an answer that does not pass, which the field of each says, or a refusal of the model, and points to the table. DEC-134 holds: its clause names ContrastGate::passes, which the mapper copies into passes, in place of contrast_exit, which is gone. DEC-162 holds: the exit table joins the generated sections of the manual and the helps of --exit-code and fmt --check are the one other place a status may be stated. V-221 holds: it no longer leaves the statuses to #347 and points to V-234. The rest were read against the new code and no sentence of theirs went false: V-16 and V-36 through DEC-33 (their tests and the statuses they assert did not change); V-181 and V-182 through DEC-134 (the gate and the exits on the binary did not change); V-104 and V-220 through DEC-162, and V-211 and V-220 through the test of the lists of the docs, which now writes one more target, which their text does not count; V-95, V-98 and V-117 through tests that include the source of judge.rs, fmt.rs and run_writes.rs, of which only doc comments changed, and no call of a port that writes or appends. The change was read before its first build by an agent other than the one that wrote it, the tests passed on it, and the binary before and the binary after answered the same and ended with the same status in every run compared, with the answer written and with it not written (the same bytes, but for the new identities and times of the runs that write a record, which differ from one run to the next of one binary too). ",
+  "revision": "48aa5d462fdf16f061a0d2c285186a02a51832c7",
+  "seen": "sha256:6b2c2c7c34ae3f3342a9caf043038404128f6385180b2cb2650528d9a4137a25",
+  "seen_address": "b86fb4e0638ae2434b06cc584ce6815f2b6f067b",
+  "subject": "01a2f261-0000-7000-8000-000000000182",
+  "v": 1,
+  "verb": "approve"
+}

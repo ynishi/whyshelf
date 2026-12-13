@@ -75,9 +75,29 @@ pub(super) trait Passing {
     fn says(&self) -> Self::Says;
 }
 
+/// An answer that could not be written to stdout: only [`print()`] makes one, once it
+/// has said why on stderr.
+#[derive(Debug)]
+pub(super) struct Unwritten(());
+
+impl Unwritten {
+    /// The status of an answer that cannot be written, when it is no error: the one
+    /// place it is given.
+    pub(super) const EXIT: Exit = Exit::Failed;
+}
+
+/// The status of an answer that cannot fail what it was asked, from whether it was
+/// written: the one place it is given.
+pub(super) fn answered(written: Result<(), Unwritten>) -> Exit {
+    match written {
+        Ok(()) => Exit::Ok,
+        Err(_) => Unwritten::EXIT,
+    }
+}
+
 /// Print the answer `A` gives.
 pub(super) fn own<A: Answers>(answer: &A::Own) -> Exit {
-    print(answer)
+    answered(print(answer))
 }
 
 /// Print the answer `A` gives, and give the status of what it says ([`Passing`]), or
@@ -87,40 +107,38 @@ pub(super) fn own<A: Answers>(answer: &A::Own) -> Exit {
 #[must_use]
 pub(super) fn gated<A: Answers>(answer: &(impl Passing + Borrow<A::Own>)) -> Exit {
     match print::<A::Own>(answer.borrow()) {
-        Exit::Ok => {
+        Ok(()) => {
             let verdict: Verdict = answer.says().into();
             verdict.exit()
         }
-        failed => failed,
+        Err(_) => Unwritten::EXIT,
     }
 }
 
 /// Print the answer a flag of `A` asks for.
 pub(super) fn flagged<A: Answers>(answer: &A::Flag) -> Exit {
-    print(answer)
+    answered(print(answer))
 }
 
 /// Print the answer every command gives when it fails (under `ERROR_KEY`), and give
 /// the status of its class, whether or not it could be written.
 #[must_use]
 pub(super) fn error(answer: &ErrorOut) -> Exit {
-    print(answer);
+    // The status of an error is its class's, written or not; `print` said on stderr why not.
+    let _unwritten = print(answer);
     super::exit_of(answer.class)
 }
 
-/// Print an answer as one JSON document on stdout.
-fn print<T: Serialize>(value: &T) -> Exit {
+/// Print an answer as one JSON document on stdout, or say on stderr why it cannot be.
+fn print<T: Serialize>(value: &T) -> Result<(), Unwritten> {
     let mut out = std::io::stdout().lock();
     let written = serde_json::to_value(value)
         .map(output::versioned)
         .and_then(|answer| serde_json::to_writer_pretty(&mut out, &answer))
         .map_err(std::io::Error::from)
         .and_then(|()| writeln!(out));
-    match written {
-        Ok(()) => Exit::Ok,
-        Err(error) => {
-            eprintln!("error: cannot write the answer: {error}");
-            Exit::Failed
-        }
-    }
+    written.map_err(|error| {
+        eprintln!("error: cannot write the answer: {error}");
+        Unwritten(())
+    })
 }

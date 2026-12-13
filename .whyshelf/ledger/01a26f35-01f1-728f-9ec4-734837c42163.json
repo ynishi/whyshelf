@@ -1,0 +1,119 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:455da66eb1aa216a15a9a39d98e05995e271f709438f61b130d4abe46ced135f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/actor.rs::the_actor_comes_from_the_variable",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7c008ce0f9c4d67becc89d5a48d16246a800d84a5c9712ef133174e0855f604b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::a_wrong_argument_is_the_error_json_of_a_request",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:dccd9a9d120dedc390b8fbe68e9e1d2c3698cb166f2a9cf9733287d8e4b0d657",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::check_exits_1_when_it_finds_something_wrong",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:824a50cf55bb7089bf505b6b563de80ddff49ba74e08b852176ae79c3e742c4f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::check_exits_3_when_its_answer_cannot_be_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:070706338f81ff539cef5dca12667d1d118e9a0fbf452d90cb73750c828bd6d4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::every_answer_is_json_with_its_version",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:39c3d69424bcdcc934c0f5e25fbed1c63c6e35659077857756069c57060b84c5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::no_argument_at_all_is_the_error_json_of_a_request",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797162057757,
+  "expires": null,
+  "frame": [
+    {
+      "address": "888118cf061c07d1689198d76b31d61b95c1288d",
+      "hash": "sha256:54089027a637e424f7191e751013b4ad0681843b2fb3495d6ab6dab2662ce435",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "31"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-d99a-72ad-86a3-e75931d0b50a"
+    },
+    {
+      "address": "75a653dcd09f06f17302aa4eb764827088ab577c",
+      "hash": "sha256:7836fb3303e3db0dd38512a8576377d4a381f908ca4dafea65f556241d0c6484",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "33"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-dfd2-7125-a8b3-7f3af22d2fce"
+    }
+  ],
+  "id": "01a26f35-01f1-728f-9ec4-734837c42163",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after #347 was reviewed: the commit 48aa5d4 (State the exit statuses in one generated table of the manual), read whole against the books it touches. F-142 holds: the manual, the README, the five docs of the library and the older table of the command line's module stated statuses by number, and the commit's diff removes each. DEC-169 holds: the subsection Exit status and its table between whyshelf:exit-statuses markers are in lib.rs, written by books/exit_list.rs from exit_of, Verdict::exit, answered and Unwritten::EXIT through matches on every variant, as the fifth target of targets() in command_lists.rs; the rules beside it state no number; respond.rs gives the status of an unwritten answer only in Unwritten::EXIT and that of a written answer that cannot fail only in answered, and error puts aside whether it was written in a named binding. V-233 holds: the two cases it names are the test that compares that table and the new test in help_tests.rs, whose skipped sections, counts and runs of words are those it says, and exit_list.rs holds no test. V-234 holds: the rules it reads for are those of the subsection, true of respond.rs, refuse_arguments, the docs of the fields that say the status is made from them and the list of the command line's own errors, and the forms it names are those the test of the numbers does not match. DEC-33 holds: its list of the cases that end with the status of not passing now says an answer that does not pass, which the field of each says, or a refusal of the model, and points to the table. DEC-134 holds: its clause names ContrastGate::passes, which the mapper copies into passes, in place of contrast_exit, which is gone. DEC-162 holds: the exit table joins the generated sections of the manual and the helps of --exit-code and fmt --check are the one other place a status may be stated. V-221 holds: it no longer leaves the statuses to #347 and points to V-234. The rest were read against the new code and no sentence of theirs went false: V-16 and V-36 through DEC-33 (their tests and the statuses they assert did not change); V-181 and V-182 through DEC-134 (the gate and the exits on the binary did not change); V-104 and V-220 through DEC-162, and V-211 and V-220 through the test of the lists of the docs, which now writes one more target, which their text does not count; V-95, V-98 and V-117 through tests that include the source of judge.rs, fmt.rs and run_writes.rs, of which only doc comments changed, and no call of a port that writes or appends. The change was read before its first build by an agent other than the one that wrote it, the tests passed on it, and the binary before and the binary after answered the same and ended with the same status in every run compared, with the answer written and with it not written (the same bytes, but for the new identities and times of the runs that write a record, which differ from one run to the next of one binary too). ",
+  "revision": "48aa5d462fdf16f061a0d2c285186a02a51832c7",
+  "seen": "sha256:6176ec54dec54ba289ccaf0f1c57298c598d64e5cc41e1d1b4547409eec3ab67",
+  "seen_address": "5bd37349e2dafdab838d9b37efee66f95b1f1b26",
+  "subject": "01a1c765-21d2-758d-ab46-8928cc29c746",
+  "v": 1,
+  "verb": "approve"
+}

@@ -214,6 +214,15 @@ and this project adheres to
   `ShelfError::Port` leads to through `ShelfPort`. It was said before in the docs
   of some methods, method by method, and for six ports nowhere. No answer, exit
   status or schema changes.
+- The manual's section on the output and the exit status ends with a
+  subsection, "Exit status", that states the exit statuses once (#347), in one
+  table a test writes from the code: each status, the answers that end with it
+  and the classes of the errors that end with it. The list of the command
+  line's own errors moved under it. The sentences of the manual, the README and
+  the docs of the library that stated a status by its number now say what
+  happens or point to the table, and the older table in the docs of the command
+  line's module, which disagreed with the manual's, is gone. Nothing a command
+  does changes: no answer, line on stderr, exit status or schema.
 - `check` exits 3, a failed run, when its answer cannot be written to standard
   output (#346), as every other command does: for instance on a pipe whose
   reader has gone before the answer is written, or on a full disk. It ended

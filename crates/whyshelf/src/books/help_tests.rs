@@ -371,3 +371,114 @@ fn the_manual_and_the_readme_list_no_keys_of_an_answer() {
         );
     }
 }
+
+/// The manual and the README state an exit status by its number only in two sections,
+/// each named: the table of the statuses (`whyshelf:exit-statuses`, written from the
+/// code) and the list of the commands (`whyshelf:commands`, whose helps of
+/// `--exit-code` and `fmt --check` say when they count). Every other text is read, the
+/// other written sections and the code blocks among it: a run of words such as
+/// `exit 2`, `exits with 1`, `exit status of 3`, `status 0` or `returns 1`, or a line
+/// of a hand table that starts `| 3 |`, is a status written by hand. A status said in
+/// words (`ends with three`, `exits non-zero`) is not seen; a review reads for it.
+#[test]
+fn the_manual_and_the_readme_state_exit_statuses_only_in_their_table() {
+    const SKIPPED: [&str; 2] = ["exit-statuses", "commands"];
+    const NUMBERS: [&str; 4] = ["0", "1", "2", "3"];
+    let workspace = whyshelf_test_support::workspace();
+    // Each file, whether its text is the `//!` lines of a crate's doc, and how many
+    // of each skipped section it holds, so a section cannot leave and take the rule
+    // with it.
+    for (file, in_doc_lines, held) in [
+        ("crates/whyshelf/src/lib.rs", true, [1, 1]),
+        ("README.md", false, [0, 1]),
+    ] {
+        let text = whyshelf_test_support::read(&workspace.join(file));
+        let lines: Vec<&str> = if in_doc_lines {
+            text.lines()
+                .filter_map(|line| line.strip_prefix("//!"))
+                .map(|line| line.strip_prefix(' ').unwrap_or(line))
+                .collect()
+        } else {
+            text.lines().collect()
+        };
+        // The lines read: those outside the skipped sections, a fence of a code block
+        // taken out (what the block holds is read as text, each fence a break).
+        let mut found = [0; 2];
+        let mut inside: Option<usize> = None;
+        let mut read: Vec<&str> = Vec::new();
+        for line in lines {
+            let trimmed = line.trim();
+            if let Some(at) = inside {
+                if trimmed == format!("<!-- /whyshelf:{} -->", SKIPPED[at]) {
+                    inside = None;
+                }
+                continue;
+            }
+            if let Some(at) = SKIPPED
+                .iter()
+                .position(|name| trimmed == format!("<!-- whyshelf:{name} -->"))
+            {
+                found[at] += 1;
+                inside = Some(at);
+                continue;
+            }
+            read.push(if trimmed.starts_with("```") { "" } else { line });
+        }
+        assert!(inside.is_none(), "{file}: a written section is not closed");
+        assert_eq!(
+            found, held,
+            "{file}: the sections {SKIPPED:?} are not there as many times as held"
+        );
+        let mut stated: Vec<String> = Vec::new();
+        for paragraph in read.split(|line| line.trim().is_empty()) {
+            // A line of a hand table, by the number in its first cell.
+            for line in paragraph {
+                let cells: Vec<&str> = line.trim().split('|').map(str::trim).collect();
+                if line.trim().starts_with('|') && cells.len() > 1 && NUMBERS.contains(&cells[1]) {
+                    stated.push(line.trim().to_owned());
+                }
+            }
+            // The words of the paragraph, its lines joined (a status may be split over
+            // two) and every text in backticks taken out (`--exit-code`, `status`).
+            let joined = paragraph.join(" ");
+            let unquoted: Vec<&str> = joined.split('`').step_by(2).collect();
+            let words: Vec<String> = unquoted
+                .join(" ")
+                .split(|c: char| !c.is_ascii_alphanumeric())
+                .filter(|word| !word.is_empty())
+                .map(str::to_lowercase)
+                .collect();
+            let one_of = |at: usize, these: &[&str]| {
+                words
+                    .get(at)
+                    .is_some_and(|word| these.contains(&word.as_str()))
+            };
+            for (at, word) in words.iter().enumerate() {
+                let mut next = at + 1;
+                let states = if ["exit", "exits", "exited"].contains(&word.as_str()) {
+                    if one_of(next, &["status", "code"]) {
+                        next += 1;
+                    }
+                    if one_of(next, &["is", "of", "with"]) {
+                        next += 1;
+                    }
+                    one_of(next, &NUMBERS)
+                } else if ["status", "statuses"].contains(&word.as_str()) {
+                    if one_of(next, &["is", "of"]) {
+                        next += 1;
+                    }
+                    one_of(next, &NUMBERS)
+                } else {
+                    word == "returns" && one_of(next, &NUMBERS)
+                };
+                if states {
+                    stated.push(words[at..=next].join(" "));
+                }
+            }
+        }
+        assert!(
+            stated.is_empty(),
+            "{file} states an exit status by its number outside its table: {stated:?}"
+        );
+    }
+}

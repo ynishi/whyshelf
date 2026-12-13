@@ -15,14 +15,11 @@
 //! a difference is made here, by [`textdiff`], from the two contents the use case
 //! gives as values.
 //!
-//! The exit status:
-//!
-//! | exit | meaning |
-//! |---|---|
-//! | 0 | the answer was given |
-//! | 1 | `check` found something wrong (or `map`, `cover` or `unlinked` a declaration that cannot be used), `gate` found a part that does not pass (when no part failed to answer), `stale --exit-code` found an approval that does not hold, `contrast --exit-code` found the ledger before not kept whole after, `fmt --check` found a file not in the form (one it would write, or one it would leave alone), or a rule of the model refused the judgement (nothing was written; for `judge same`, a document that is not valid, an edit pinned under a link that no longer writes the name or by a document that is not valid, or a pinned hash with nothing behind it now or that cannot be told now; for `judge moved`, something still at the old name, nothing at the new one, or a name that cannot be told now (with `--prefix`, any name under the prefix of that kind, each listed in `refused`, and a name an adapter gave no answer for); for `rekey`, files that could not be read and may write the key or link to it, a file `fmt` would leave alone, or files that would not read as planned, each listed in `problems`) |
-//! | 2 | the request is wrong (for `gate`, a part that could not answer for a wrong request, when none failed the run, or a `--within` that holds no reference or a word that is none; for every command that reads the ledger, a pin made under a version of whyshelf's interpretation newer than this whyshelf knows, and for every `judge`, a record of the ledger of a newer form than it reads: install a newer whyshelf; a reference that names nothing or several documents, a declaration that cannot be used, a `--book` of `unlinked` that is not declared, a filter of `status` that is not a request (a `--book` that is no name or not declared, a `--standing` that is no standing, a `--readers` that is no count of readers, a `--where` with no `=`, a field no book declares, or a value no book that declares the field reads), `get --approved` or `diff` of a document no approval stands about; for `new`, an unknown book, a key that is taken or malformed, a book of slugs with no `--key`, entries the book refuses, each listed in `problems`, or a file already at the path; for `new --from`, the same for every line of the file at once (each problem says its line), a line that is no JSON object of the shape of `schema`'s `inputs."new --from"`, a name that stands for no line, or a file with no line to write, with nothing written; for `init`, anything at the declaration's path or a document's, or a file that already writes a key the template gives, each listed in `problems`, a declaration template that is not sound, or a file that came to be at a path between the look and the write (the files written before are listed); for `judge same`, a path no valid document links (one only a document not valid links, or whose link dropped it, among them), a `--from` hash nothing pinned, several earlier hashes and none named, a pin whose comparison changed or whose hash was made under an older version of whyshelf's interpretation, nothing to declare (no pin of the name holds a hash, whatever is there now), or an edit the actor already declared, which awaits another name; for `judge moved`, two names that are one, an old name no pin of an approval that stands is read as now (one only a link writes, or one already moved away), or pins read as it in two spaces (with `--prefix`, two prefixes that are one, a prefix no pinned name of any space is under, or only names no space can write under the new prefix, each listed in `refused`); for `cover`, a `--link` that is no covering link to artifacts; for `vocabulary`, a name that is no vocabulary of the declaration; for `judge withdraw`, an id that is no decision or declaration, or one already withdrawn; for `rekey`, a document no file carries or that is not one file with an identity and a key that read, a new key that is taken or that the book refuses, a word for a document that writes no key in a link or two words for one, a document that writes the old key in a link and that no approval and no word decides, or whose word is against its approval (every one listed in `problems`), a file already at the new file, or a file no longer what was read) |
-//! | 3 | the run failed (for `gate`, a part that could not answer because its run failed, the trailers of the change among them; no declaration of the books where a command reads one, at either end of a change for `impact` (for `contrast`, that side's answer, whose ledger is read all the same); a file could not be read or written, the file of `new --from` among them (missing, unreadable, not UTF-8) with nothing written; for `init` and `rekey`, part way too, with the files written (for `rekey`, those not put back) listed in `problems`; or a template `init` ships cannot be read) |
+//! The exit status of a command that answers in JSON is made in two places:
+//! [`exit_of`] for the class of an error, and [`respond`] for an answer (what it says
+//! of whether it passes, and whether it could be written); `--help` and `--version`,
+//! which answer in text, end as [`refuse_arguments`] says. The manual states the statuses once, in the table
+//! of its section "Output and exit status", which a test writes from these.
 //!
 //! `init` writes the declaration and the documents of a template of
 //! `whyshelf_infra::shelf::init`, each where nothing is, or nothing at all.
@@ -51,6 +48,8 @@ pub mod textdiff;
 mod ask_tests;
 #[cfg(test)]
 mod declared_tests;
+#[cfg(test)]
+pub(crate) mod exit_list;
 #[cfg(test)]
 mod exit_tests;
 #[cfg(test)]

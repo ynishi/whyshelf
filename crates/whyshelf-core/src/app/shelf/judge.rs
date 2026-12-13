@@ -457,7 +457,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
     /// no Git, or where an address is held back, the record is written without one;
     /// that is no error. Where the store is there and cannot be read (what the load
     /// read, or the files of the documents), the approval is not written: the run fails
-    /// with exit 3 at that answer ([`ShelfError::StoreRefused`]), before the revision is
+    /// at that answer ([`ShelfError::StoreRefused`]), before the revision is
     /// asked, so an approval never loses its address silently. When HEAD cannot be read
     /// though it was born, `revision` fails the run the same way. Only an approval asks
     /// this; the other judgements carry no address and are written as before. The
