@@ -143,6 +143,14 @@ and this project adheres to
 
 ### Changed
 
+- The doc of each variant of `ShelfError` says its class (#395): a request to
+  mend, a refusal or a failed run, or, for those whose class follows the kind of
+  the refusal they hold or their fields, which kind has which class or which
+  fields decide it. Each variant is declared once, beside what decides its
+  class, and the docs and `ShelfError::class` are made from that one place;
+  some docs said the class again by hand before. The variants, their fields,
+  messages and sources, the conversions, `class` and the class of each error do
+  not change, nor does any answer, exit status or schema.
 - The docs of the library say where each port's error starts in one place
   (#396): one paragraph of the doc of each port's trait, which the doc of
   `ShelfError::Port` leads to through `ShelfPort`. It was said before in the docs

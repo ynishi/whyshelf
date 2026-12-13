@@ -1,0 +1,50 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "1cfa840a3ced11c654f86578ac69fcbf34e7c712",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6b9c60671879946557d250f02283eaa7aa1989d4809623b53a347585bd85a374",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/app/shelf/error.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797134042275,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ecf9c763babc76c037f4f178c24dc043911212d2",
+      "hash": "sha256:4e64a4ffc4dffc012bb9269b30823525cb8f3b41ce2aeff8554e22890de5069d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "167"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26d81-d1bc-76e6-8c1a-d2bedd06fa86"
+    }
+  ],
+  "id": "01a26d89-91b0-70b8-9069-cca61a0c7243",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Issue #395, read against the commit 317cabf of the branch refactor/395: F-136 states how the class of an error of the library was decided before (a match apart from the declaration, said again by hand in the docs of seven variants and one field, with a catch-all over the kinds of a problem of rekey); DEC-167 states the one declaration of ShelfError, each variant beside what decides its class, and what is made from it, with the seven ways not taken; V-231 is the reading of the 53 variants of the declaration against the match it replaced, done before the build by an agent other than the one that wrote the change, which found every variant with the class it had and every kind of the four refusals named; V-95 and V-117 are approved again with their text as it was, since the one test they name that reads the file of the errors as text finds the same calls in it after the declaration moved into the macro. The checks of the workspace passed on the change before it was put on the main it now stands on, and the tests that hold the classes and the exit statuses are unchanged. ",
+  "revision": "317cabfc49bb121686d71c3cfbbd1083aa0ee718",
+  "seen": "sha256:f9c65483785470513e8292df3ed9dfee0216cb9d30ef9bd1db70dbb7d325cf45",
+  "seen_address": "735c59ae54dfb0ef76c53efde35189be5ff2be39",
+  "subject": "01a26d82-198a-71fe-ade0-d3bcb65e7405",
+  "v": 1,
+  "verb": "approve"
+}
