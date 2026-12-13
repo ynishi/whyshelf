@@ -124,8 +124,8 @@ pub struct Dropped {
 
 impl FmtReport {
     /// Whether every file is in the form: none `fmt` would write, and none it leaves
-    /// alone (such a file is not in the form either). What `fmt --check` exits 1 on
-    /// when false.
+    /// alone (such a file is not in the form either). What `fmt --check` does not pass
+    /// on when false.
     pub fn all_in_form(&self) -> bool {
         self.not_in_form.is_empty() && self.left_alone.is_empty()
     }

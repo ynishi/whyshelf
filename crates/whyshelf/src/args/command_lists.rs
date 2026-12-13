@@ -23,7 +23,9 @@
 //! The same call holds the manual's list of the command line's own refusals and
 //! failures, between the markers `whyshelf:own-errors`: each case by its name, with
 //! the word of its class and when it happens, written from their one declaration
-//! (`books/own_error.rs`, by `books/own_error_list.rs`).
+//! (`books/own_error.rs`, by `books/own_error_list.rs`); and the manual's table of the
+//! exit statuses, between the markers `whyshelf:exit-statuses`, written from the places
+//! the statuses are made (by `books/exit_list.rs`).
 
 use clap::{Arg, Command};
 use whyshelf_test_support::bless::{Place, Target, compare_or_bless};
@@ -282,9 +284,10 @@ fn manual(root: &Command, groups: &[Group<'_>]) -> String {
 /// The texts of the docs, each as a target between its markers: the two lists of
 /// commands, rendered from the definition as `args::command()` builds it, the manual's
 /// list of the command line's own refusals and failures, rendered from their
-/// declaration, and the two examples of the guide for contributors, rendered from the
+/// declaration, the manual's table of the exit statuses, rendered from the places they
+/// are made, and the two examples of the guide for contributors, rendered from the
 /// marks the command line reads ([`doc_texts`]).
-fn targets() -> [Target; 4] {
+fn targets() -> [Target; 5] {
     let mut root = crate::args::command();
     root.build();
     let groups = grouped(&root);
@@ -313,6 +316,14 @@ fn targets() -> [Target; 4] {
                 close: "//! <!-- /whyshelf:own-errors -->",
             },
             rendered: crate::books::own_error_list::manual_list(),
+        },
+        Target {
+            path: workspace.join("crates/whyshelf/src/lib.rs"),
+            place: Place::Between {
+                open: "//! <!-- whyshelf:exit-statuses -->",
+                close: "//! <!-- /whyshelf:exit-statuses -->",
+            },
+            rendered: crate::books::exit_list::manual_table(),
         },
         Target {
             path: workspace.join("CONTRIBUTING.md"),

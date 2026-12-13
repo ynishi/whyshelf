@@ -41,7 +41,7 @@
 //! gives one it edits a link to the named. A document the change adds, or puts back,
 //! is inside only when it is named.
 //!
-//! # The verdict, the gate and the exit
+//! # The verdict and the gate
 //!
 //! This is the one statement of the rule; the command line, the README and the
 //! manual point here.
@@ -59,9 +59,7 @@
 //! that is no record. None has an identity, and so a row or a verdict, and each may be
 //! a document, or a record about one, the change touched; so the gate does
 //! not pass while one is there, whichever end it is at. The gate passes when every
-//! verdict passes and nothing is unreadable ([`Within::passes`]). `impact --within
-//! --exit-code` exits 1 when it does not pass and 0 when it does; without
-//! `--exit-code`, 0.
+//! verdict passes and nothing is unreadable ([`Within::passes`]).
 //!
 //! The rows of the two directions are built from one set of identities, each paired
 //! with its other (`impact::both_ways`, visible to the crate only), so neither

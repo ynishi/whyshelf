@@ -429,7 +429,7 @@ impl Template {
 /// program, which the test of this module keeps from being shipped. (A
 /// declaration template that is no TOML declaration is a failed run too, an error
 /// of the port that reads it; one that reads and is not sound is a request the
-/// use case refuses, exit 2, as every declaration that cannot be used is.)
+/// use case refuses, as every declaration that cannot be used is.)
 #[derive(Debug, thiserror::Error)]
 pub enum TemplateError {
     /// The name of its book is refused.
