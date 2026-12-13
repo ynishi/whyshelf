@@ -530,7 +530,7 @@ const SPLITS: &[Split] = &[
             ("diagram", 1),
             ("doc", 8),
             ("error", 1),
-            ("gate", 9),
+            ("gate", 10),
             ("gate_text", 8),
             ("impact", 2),
             ("map", 1),

@@ -16,6 +16,7 @@ use super::words::{approve_phrase, approve_word, untold_out};
 use super::{
     ArtifactNamed, DocNamed, DocRef, HealthOut, Namer, NextRoot, RootOut, RowOut, UnknownOut,
 };
+use crate::books::respond::Passing;
 
 /// One approval that does not hold.
 #[derive(Debug, Serialize, JsonSchema)]
@@ -48,6 +49,10 @@ pub(super) fn start_out(namer: &Namer<'_>, origin: &Origin) -> StartOut {
 /// The answer of `stale`.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct StaleOut {
+    /// Whether a gate can say the approvals hold: false when one does not hold, or when
+    /// one pins a name that cannot be told about now. The same with or without
+    /// `--exit-code`; with it, the status of the command is made from this field.
+    pub passes: bool,
     /// The approvals that do not hold, strongest first.
     pub stale: Vec<StaleEntryOut>,
     /// Where they start: each document, artifact, cycle or the declaration an event
@@ -56,8 +61,7 @@ pub struct StaleOut {
     pub origins: Vec<OriginOut>,
     /// The names approved documents pin through a `depends` link that their
     /// adapter cannot tell about now: their freshness is unchanged, and whether their
-    /// approvals hold cannot be said. `--exit-code` counts them as `stale --help` says
-    /// of it.
+    /// approvals hold cannot be said. Each keeps `passes` false.
     pub unknown: Vec<UnknownOut>,
     /// What is wrong around the documents.
     pub health: HealthOut,
@@ -65,6 +69,15 @@ pub struct StaleOut {
     /// each command of `next` does and what it costs later: as typed and carrying the
     /// run's `--root`, as the `next` of an origin says of its commands.
     pub guide: Vec<String>,
+}
+
+impl Passing for StaleOut {
+    type Says = bool;
+
+    /// `passes`.
+    fn says(&self) -> bool {
+        self.passes
+    }
 }
 
 /// Where the degradations of approvals start, with what they degrade and what can
@@ -213,6 +226,7 @@ pub(super) fn origin_details(report: &StaleReport) -> Vec<Option<String>> {
 pub fn stale(report: &StaleReport, root: NextRoot<'_>) -> StaleOut {
     let namer = Namer(&report.names);
     StaleOut {
+        passes: report.gate().passes(),
         stale: report
             .entries
             .iter()

@@ -85,6 +85,7 @@ fn check_out(faults: Vec<CheckFaultOut>) -> BooksCheckOut {
 
 fn fmt_out(not_in_form: &[&str], left_alone: &[&str]) -> FmtOut {
     FmtOut {
+        all_in_form: not_in_form.is_empty() && left_alone.is_empty(),
         rewritten: Vec::new(),
         in_form: 0,
         not_in_form: Some(strings(not_in_form)),
@@ -169,6 +170,7 @@ fn stale_out(
     unknown: Vec<UnknownOut>,
 ) -> StaleOut {
     StaleOut {
+        passes: stale.is_empty() && unknown.is_empty(),
         stale,
         origins,
         unknown,
@@ -204,6 +206,11 @@ fn contrast_out(
     committed: CommittedOut,
 ) -> ContrastOut {
     ContrastOut {
+        passes: kept == "whole"
+            && matches!(
+                committed.verdict,
+                CommittedVerdictOut::NoRule | CommittedVerdictOut::Admitted
+            ),
         way: "git: 3f2a91c -> HEAD".to_owned(),
         docs: Vec::new(),
         hidden: 0,
@@ -361,6 +368,7 @@ fn answer() -> GateOut {
             command: "whyshelf gate --since 3f2a91c".to_owned(),
         },
         text: String::new(),
+        exit: whyshelf_core::app::shelf::GateExit::Passes,
     }
 }
 
@@ -369,6 +377,7 @@ fn failing(edit: impl FnOnce(&mut GateOut)) -> GateOut {
     let mut out = answer();
     out.outcome = OutcomeOut::Fails;
     out.passes = false;
+    out.exit = whyshelf_core::app::shelf::GateExit::Fails;
     edit(&mut out);
     out
 }
@@ -412,6 +421,8 @@ fn the_heading_is_the_outcome_alone() {
     unanswered.outcome = OutcomeOut::Unanswered {
         class: ClassOut::Failed,
     };
+    unanswered.exit =
+        whyshelf_core::app::shelf::GateExit::Run(whyshelf_core::app::shelf::ErrorClass::Failed);
     assert!(text(&unanswered).starts_with("## whyshelf gate: could not answer\n"));
 }
 
@@ -825,6 +836,8 @@ fn a_part_that_could_not_answer_lists_the_messages() {
         out.outcome = OutcomeOut::Unanswered {
             class: ClassOut::Failed,
         };
+        out.exit =
+            whyshelf_core::app::shelf::GateExit::Run(whyshelf_core::app::shelf::ErrorClass::Failed);
         out.named = NamedOut::Unread { key: WITHIN_KEY };
         out.parts.within = PartOut::Unanswered {
             class: ClassOut::Failed,

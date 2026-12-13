@@ -15,12 +15,14 @@ use whyshelf_core::domain::shelf::schema::{
 };
 
 use super::words::schema_problem;
+use crate::books::respond::Passing;
 
 /// The answer of `map`: what the declaration says.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct MapOut {
     /// The problems of the declaration, as `check` gives them; when there are any,
-    /// there is no book, no link and no drawing.
+    /// there is no book, no link and no drawing. The status of the command is made from
+    /// whether this field is empty.
     pub schema_problems: Vec<String>,
     /// The books, in the order of the declaration.
     pub books: Vec<MapBookOut>,
@@ -67,6 +69,15 @@ pub struct MapOut {
     /// escapes it, so a prefix that holds a comma or a quote reads as one; they are
     /// joined by `,`, sorted. A book with no link is its header alone.
     pub diagram: Option<String>,
+}
+
+impl Passing for MapOut {
+    type Says = bool;
+
+    /// Whether `schema_problems` is empty.
+    fn says(&self) -> bool {
+        self.schema_problems.is_empty()
+    }
 }
 
 /// A vocabulary of `map`: a name and the words a `tags` field of it may hold.

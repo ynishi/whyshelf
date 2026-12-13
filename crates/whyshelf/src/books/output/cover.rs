@@ -23,6 +23,7 @@ use super::cause::SeverityOut;
 use super::map::SelectionOut;
 use super::words::{plural, schema_problem};
 use super::{HealthOut, Namer};
+use crate::books::respond::Passing;
 
 /// A name of an artifact a covering link expects to reach and nobody does.
 ///
@@ -444,12 +445,14 @@ pub struct CoverLinkNamesOut {
 /// The answer of `cover`: what the covering links to artifacts expect, and how each
 /// stands.
 ///
-/// It fails nothing: a gap, a listing that is not the whole and a selection that takes
-/// nothing are told here, and `check` is the gate on them.
+/// It fails only for a declaration that cannot be used (`schema_problems`): a gap, a
+/// listing that is not the whole and a selection that takes nothing are told here, and
+/// `check` is the gate on them.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct CoverOut {
     /// The problems of the declaration, as `check` gives them; when there are any,
-    /// nothing else was read and every list is empty.
+    /// nothing else was read and every list is empty. The status of the command is made
+    /// from whether this field is empty.
     pub schema_problems: Vec<String>,
     /// Each covering link to artifacts (the one asked for, with `--link`), in the
     /// order the declaration writes the books and their links.
@@ -459,6 +462,15 @@ pub struct CoverOut {
     pub uncovered: Vec<UncoveredArtifactOut>,
     /// What is wrong around the documents; null when the declaration cannot be used.
     pub health: Option<HealthOut>,
+}
+
+impl Passing for CoverOut {
+    type Says = bool;
+
+    /// Whether `schema_problems` is empty.
+    fn says(&self) -> bool {
+        self.schema_problems.is_empty()
+    }
 }
 
 /// The answer of `cover`.

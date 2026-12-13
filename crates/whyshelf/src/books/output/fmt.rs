@@ -7,10 +7,17 @@ use whyshelf_core::app::shelf::{FmtReport, LeftAloneWhy};
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::shelf::build::UnheldValue;
 
+use crate::books::respond::Passing;
+
 /// The answer of `fmt` and `fmt --check`, the files by their path relative to the
 /// project root, in the order the documents are read.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct FmtOut {
+    /// Whether every file is in the form: none would be written in it (`--check` lists
+    /// them in `not_in_form`) and none is left as it is (`left_alone`); without
+    /// `--check`, as the files are once written. Read by the same rule with or without
+    /// `--check`; with it, the status of the command is made from this field.
+    pub all_in_form: bool,
     /// The files written in the form; empty for `--check`.
     pub rewritten: Vec<String>,
     /// How many files were in the form already (none of them is written).
@@ -19,15 +26,23 @@ pub struct FmtOut {
     /// without `--check`.
     pub not_in_form: Option<Vec<String>>,
     /// The files left as they are, each with why. They are not in the form either,
-    /// and are listed apart from `not_in_form`; `--check` counts them as files not in
-    /// the form, as `fmt --help` says of `--check`, and `fmt` without it writes a
-    /// warning for each.
+    /// and are listed apart from `not_in_form`; each keeps `all_in_form` false, and
+    /// `fmt` without `--check` writes a warning for each.
     pub left_alone: Vec<LeftAloneOut>,
     /// The names `--drop` takes out, per file: for each file in `rewritten` (or, for
     /// `--check`, in `not_in_form`) that loses an entry of a name it was asked to
     /// drop, the names it loses. Empty without `--drop`, and for a file that holds
     /// none of the names.
     pub dropped: Vec<DroppedOut>,
+}
+
+impl Passing for FmtOut {
+    type Says = bool;
+
+    /// `all_in_form`.
+    fn says(&self) -> bool {
+        self.all_in_form
+    }
 }
 
 /// The names `fmt --drop` takes out of one file.
@@ -62,6 +77,7 @@ pub struct LeftAloneOut {
 pub fn fmt(report: &FmtReport, check: bool) -> FmtOut {
     let paths = |files: &[RelPath]| files.iter().map(ToString::to_string).collect();
     FmtOut {
+        all_in_form: report.all_in_form(),
         rewritten: paths(&report.rewritten),
         in_form: report.in_form.len(),
         not_in_form: check.then(|| paths(&report.not_in_form)),
