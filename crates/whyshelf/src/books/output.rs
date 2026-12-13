@@ -381,6 +381,7 @@ mod new;
 mod next;
 mod reach;
 mod rekey;
+mod related;
 mod shape;
 mod snapshot;
 mod stale;
@@ -420,6 +421,7 @@ pub use named::{ArtifactNamed, DocNamed, DocRef};
 pub use new::{CreatedOut, NewManyOut, created, new_many};
 pub use reach::{ReachOut, reach, reach_warnings};
 pub use rekey::{RekeyOut, rekey};
+pub use related::{RelatedOut, related};
 pub use snapshot::{ApprovedOut, DiffOut, approved, diff};
 pub use stale::{StaleOut, stale, stale_warnings};
 pub use stats::stats;
@@ -469,6 +471,8 @@ mod get_tests;
 mod judge_tests;
 #[cfg(test)]
 mod map_tests;
+#[cfg(test)]
+mod related_tests;
 #[cfg(test)]
 mod same_meaning_tests;
 #[cfg(test)]

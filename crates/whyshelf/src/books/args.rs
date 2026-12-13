@@ -46,8 +46,8 @@ use super::output::{
     ApprovedOut, BooksCheckOut, ChosenApprovedOut, ContrastOut, CoverOut, CreatedOut,
     DeclaredAllOut, DiffOut, DoctorOut, ErrorOut, FmtOut, GetOut, GuideOut, GuideTopic, ImpactOut,
     InitOut, JudgedAllOut, MapOut, MovedAllOut, MovedPrefixOut, MovesOut, NewManyOut, ReachOut,
-    ReinterpretedAllOut, RekeyOut, SchemasOut, StaleOut, StatsOut, StatusOut, TraceOut, UnitsOut,
-    UnlinkedOut, VocabularyOut, WithdrawnOut,
+    ReinterpretedAllOut, RekeyOut, RelatedOut, SchemasOut, StaleOut, StatsOut, StatusOut, TraceOut,
+    UnitsOut, UnlinkedOut, VocabularyOut, WithdrawnOut,
 };
 use crate::args::decided::{Decide, Decided, held_by_parser};
 use crate::args::relations::{WithRelations, relations};
@@ -1027,6 +1027,17 @@ pub enum ReadCommand in read {
         #[arg(value_name = "NAME")]
         names: Vec<String>,
     } => own(VocabularyOut),
+    /// The approved documents a document or a draft is about, ranked.
+    ///
+    /// The approved documents a document or a draft is about, ranked by the tags, the
+    /// words and the artifacts each shares with it, each with what it shares: of a
+    /// document of any standing, or of a draft that is no document yet (its text, the
+    /// words of its tags and the names of the artifacts it is about). A document is a
+    /// candidate when an approval stands about it, at any freshness. The order only
+    /// ranks: no number is given, and nothing is decided. Only the first are shown,
+    /// with how many there are, and the command with `--all` when any is cut. It
+    /// writes nothing.
+    Related(Decided<RelatedArgs>) => own(RelatedOut),
     /// The guide: how the commands are used, in the order of the work.
     ///
     /// One topic of the guide, as text, with the commands it gives, each made from this
@@ -1288,6 +1299,80 @@ pub enum ImpactAsk {
         /// Whether the exit says whether the gate passes (`--exit-code`).
         exit_code: bool,
     },
+}
+
+/// The arguments of `related`.
+#[derive(Debug, Args)]
+#[group(skip)]
+// The group `query` is the parser's: exactly one of the document and `--draft`. A tag
+// and an artifact are a draft's, so each conflicts with the document (a row `needs
+// draft` cannot hold: clap drops a requirement of an argument that conflicts with one
+// given, and the two members of the group conflict). `RelatedArgs::decide` relies on
+// both.
+#[command(group(clap::ArgGroup::new("query").required(true).args(["reference", "draft"])))]
+pub struct RelatedArgs {
+    /// The document; its help, as `--help` shows it, is `document_help`.
+    #[arg(help = document_help())]
+    reference: Option<Reference>,
+    /// The file of a draft; its help, as `--help` shows it, is `draft_help`.
+    #[arg(long, value_name = "PATH", help = draft_help())]
+    draft: Option<String>,
+    /// A word of a tag of the draft, read in every vocabulary that has it (a word no
+    /// vocabulary has is a request error); may be repeated.
+    #[arg(long = "tag", value_name = "WORD", conflicts_with = "reference")]
+    tags: Vec<NonBlank>,
+    /// An artifact the draft is about, by its name as a link writes it (in the space of
+    /// files, its path under the root), taken in every space a document writes it in;
+    /// may be repeated.
+    #[arg(long = "artifact", value_name = "NAME", conflicts_with = "reference")]
+    artifacts: Vec<ArtifactName>,
+    /// Show every candidate, and every word each shares, not only the first.
+    #[arg(long)]
+    all: bool,
+}
+
+/// How `related` is asked: a document, or a draft. The file of a draft is read by the
+/// dispatch (`new_lines::read_text`), an async read the parse does not do, so the value
+/// holds its path, as typed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RelatedAsk {
+    /// A document, of any standing.
+    Doc {
+        /// The reference.
+        reference: Reference,
+        /// Whether every candidate and every word is shown (`--all`).
+        all: bool,
+    },
+    /// A draft.
+    Draft {
+        /// The path of its file, as typed ([`STDIN_PATH`] is the standard input).
+        path: String,
+        /// The words of its tags, as given.
+        tags: Vec<NonBlank>,
+        /// The names of the artifacts it is about, as given.
+        artifacts: Vec<ArtifactName>,
+        /// Whether every candidate and every word is shown (`--all`).
+        all: bool,
+    },
+}
+
+impl RelatedAsk {
+    /// Whether every candidate and every word is shown (`--all`).
+    pub fn all(&self) -> bool {
+        match self {
+            Self::Doc { all, .. } | Self::Draft { all, .. } => *all,
+        }
+    }
+}
+
+/// The help of `related --draft`, as `--help` shows it. The mark of the standard input
+/// is [`STDIN_PATH`], said here and not written again.
+fn draft_help() -> String {
+    format!(
+        "A draft that is no document yet: the text of this file, whole, a front matter in \
+         it read as text too (`{STDIN_PATH}` is the standard input), its path from the \
+         directory the command runs in."
+    )
 }
 
 /// The arguments of `gate`.
@@ -1921,6 +2006,37 @@ impl Decide for ImpactArgs {
             }),
             // The row `exit_code => needs within`.
             (Err(_), true) => Err(held_by_parser("exit_code => needs within")),
+        }
+    }
+}
+
+impl Decide for RelatedArgs {
+    type Ask = RelatedAsk;
+
+    fn decide(self) -> Result<RelatedAsk, clap::Error> {
+        let Self {
+            reference,
+            draft,
+            tags,
+            artifacts,
+            all,
+        } = self;
+        match (reference, draft) {
+            (Some(reference), None) if tags.is_empty() && artifacts.is_empty() => {
+                Ok(RelatedAsk::Doc { reference, all })
+            }
+            // `tags` and `artifacts` each conflict with `reference`.
+            (Some(_), None) => Err(held_by_parser(
+                "tags conflicts_with reference, artifacts conflicts_with reference",
+            )),
+            (None, Some(path)) => Ok(RelatedAsk::Draft {
+                path,
+                tags,
+                artifacts,
+                all,
+            }),
+            // The group `query`: exactly one of the document and `--draft`.
+            (Some(_), Some(_)) | (None, None) => Err(held_by_parser("group query")),
         }
     }
 }

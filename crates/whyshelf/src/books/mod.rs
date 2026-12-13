@@ -61,6 +61,8 @@ pub(crate) mod own_error_list;
 #[cfg(test)]
 mod own_error_tests;
 #[cfg(test)]
+mod related_ask_tests;
+#[cfg(test)]
 mod same_meaning_tests;
 #[cfg(test)]
 mod stale_tests;
@@ -75,8 +77,8 @@ use std::process::ExitCode;
 use whyshelf_core::app::shelf::{
     AttributionAsk, CoverLinkAsk, CoverReport, DispatchError, ErrorClass, JudgeRequest, Judgement,
     MovedRequest, PrefixMovedRequest, ReinterpretMode, ReinterpretRequest, RekeyRequest,
-    SameMeaningRun, ShelfApp, ShelfError, UnlinkedAsk, UnlinkedFilter, UnlinkedReport,
-    WithdrawRequest,
+    RelatedRequest, SameMeaningRun, ShelfApp, ShelfError, UnlinkedAsk, UnlinkedFilter,
+    UnlinkedReport, WithdrawRequest,
 };
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec};
 use whyshelf_core::domain::shelf::artifact::{ArtifactName, NamePrefix, PrefixMove};
@@ -96,7 +98,7 @@ use whyshelf_infra::shelf::system::DeclaredNames;
 pub use args::BooksCommand;
 use args::{
     AfterChangeCommand, ApproveAsk, GateAsk, ImpactAsk, JudgeCommand, NewAsk, ReadCommand,
-    RepairCommand, StartCommand, TimeArg, Verb, after_change, judge, read, repair,
+    RelatedAsk, RepairCommand, StartCommand, TimeArg, Verb, after_change, judge, read, repair,
     split_name_value, start, verb,
 };
 use own_error::{MovedSide, OwnError, Unparsed};
@@ -431,6 +433,23 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                 }
                 exit
             }),
+        // The file of a draft is read here, as part of the run: a file that cannot be read
+        // is the command line's own failure, before the project is read.
+        BooksCommand::Read(ReadCommand::Related(Decided(ask))) => {
+            let request = match related_request(&ask).await {
+                Ok(request) => request,
+                Err(error) => return refuse(error).into(),
+            };
+            ShelfApp::new(project).related(&request).await.map(|r| {
+                let next = next_root(&root);
+                let exit = respond::own::<read::Related>(&output::related(&r, &ask, next));
+                warn_no_next(next, &root);
+                for warning in output::store_warnings(&r.notice) {
+                    eprintln!("{warning}");
+                }
+                exit
+            })
+        }
         BooksCommand::AfterChange(AfterChangeCommand::Moves) => {
             ShelfApp::new(project).moves().await.map(|r| {
                 let exit = respond::own::<after_change::Moves>(&output::moves(&r));
@@ -673,6 +692,31 @@ fn book_arg(given: &str) -> Result<BookName, OwnError> {
         given: given.to_owned(),
         problem,
     })
+}
+
+/// What `related` asks the use case: the document as it is, or the draft with the whole
+/// text of its file ([`new_lines::read_text`]; the path as typed, [`new_lines::STDIN_PATH`]
+/// for the standard input), or the refusal [`OwnError::DraftUnreadable`] of a file that
+/// cannot be read.
+async fn related_request(ask: &RelatedAsk) -> Result<RelatedRequest, OwnError> {
+    match ask {
+        RelatedAsk::Doc { reference, .. } => Ok(RelatedRequest::Doc(reference.clone())),
+        RelatedAsk::Draft {
+            path,
+            tags,
+            artifacts,
+            ..
+        } => {
+            let text = new_lines::read_text(path, format!("--draft {path}"))
+                .await
+                .map_err(OwnError::DraftUnreadable)?;
+            Ok(RelatedRequest::Draft {
+                text,
+                tags: tags.clone(),
+                artifacts: artifacts.clone(),
+            })
+        }
+    }
 }
 
 /// The filter of an `unlinked` command, or the refusal of its `--book`

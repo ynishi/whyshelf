@@ -2392,6 +2392,21 @@ impl Shelf {
         &self.docs
     }
 
+    /// The spaces a link to artifacts of a valid document writes the name `name` in,
+    /// each once: none when no document writes it, several when documents write it in
+    /// several spaces. The one walk of the links that looks for a name with no space;
+    /// what none and several mean is the caller's (`judge same` refuses both, a draft
+    /// of `related` takes each).
+    pub fn spaces_linking(&self, name: &ArtifactName) -> BTreeSet<Space> {
+        self.docs
+            .values()
+            .flat_map(|doc| doc.artifact_links().values())
+            .flat_map(|link| link.artifacts())
+            .filter(|artifact| artifact.name() == name)
+            .map(|artifact| artifact.space().clone())
+            .collect()
+    }
+
     /// The invalid files whose identity could be read, grouped by identity.
     pub fn invalid(&self) -> &BTreeMap<DocId, NonEmptyVec<InvalidDoc>> {
         &self.invalid

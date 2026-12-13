@@ -201,6 +201,19 @@ impl BookSchema {
         &self.fields
     }
 
+    /// The fields of the book that hold tags, each with the vocabulary it names, in
+    /// the order of the declaration: those whose type reads an item as a word of a
+    /// vocabulary ([`FieldType::reading`]). The one walk of the fields that finds them.
+    pub fn tag_fields(&self) -> Vec<(&EntryName, &Vocabulary)> {
+        self.fields
+            .iter()
+            .filter_map(|(field, decl)| match decl.ty.reading() {
+                Reading::Items(ItemType::Tag(vocabulary)) => Some((field, vocabulary)),
+                Reading::Items(ItemType::Text) | Reading::Whole(_) => None,
+            })
+            .collect()
+    }
+
     /// The links of the book into books, by name, in the order of the declaration.
     pub fn links(&self) -> Picked<'_, EntryName, DeclaredLink, LinkKind> {
         Picked::new(&self.links, DeclaredLink::book)

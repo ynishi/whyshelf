@@ -433,6 +433,13 @@ pub(crate) const RUNS: &[Row] = &[
         },
     },
     Row {
+        command: "related",
+        run: Run::ReadsWith {
+            runs: &[&["N-1"], &["--draft", "-"]],
+            why: "takes a document or a draft (the run's standard input is closed: an empty draft)",
+        },
+    },
+    Row {
         command: "diff",
         run: Run::ReadsWith {
             runs: &[&["N-1"]],

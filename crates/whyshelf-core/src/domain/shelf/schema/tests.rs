@@ -857,3 +857,21 @@ fn the_book_a_file_is_under_is_the_first_whose_directory_takes_it_whatever_is_ke
         assert_eq!(kept, under, "{file}");
     }
 }
+
+#[test]
+fn the_fields_of_tags_of_a_book_are_those_that_read_a_word_of_a_vocabulary() {
+    let schema = crate::domain::shelf::tags_fixtures_tests::tagged_schema();
+    let of = |book: &str| -> Vec<(String, String)> {
+        schema
+            .book(book)
+            .unwrap()
+            .tag_fields()
+            .into_iter()
+            .map(|(field, vocabulary)| (field.to_string(), vocabulary.name().to_string()))
+            .collect()
+    };
+    // The findings' text, list, enum and other fields hold no tag; `about` does.
+    assert_eq!(of("finding"), [("about".to_owned(), "topics".to_owned())]);
+    assert_eq!(of("spec"), [("about".to_owned(), "topics".to_owned())]);
+    assert!(of("design").is_empty());
+}

@@ -16,6 +16,7 @@
 //! | [`get`](ShelfApp::get) | no | [`GetReport`]: one document, its standing, notices and root causes |
 //! | [`book_links`](ShelfApp::book_links) | no | [`BookLinksReport`]: what each valid document of one book names in its links to artifacts, and the files of the book that are no valid document; a book not declared is [`ShelfError::UnknownBook`] |
 //! | [`vocabulary`](ShelfApp::vocabulary) | no | [`VocabularyReport`]: each vocabulary of the declaration, in its order, with how many valid documents hold each of its words, by book and field ([`VocabularyUse`](crate::domain::shelf::vocabulary_use::VocabularyUse)); a name asked that is no vocabulary is [`ShelfError::UnknownVocabulary`] |
+//! | [`related`](ShelfApp::related) | no | [`RelatedReport`]: the approved documents a document or a draft is about, ranked, each with the tags, the words and the artifacts it shares with it ([`rank`](crate::domain::shelf::related::rank)); a reference to a document with no text is [`ShelfError::NoText`], and a word of a tag no vocabulary has [`ShelfError::NotATag`] |
 //! | [`trace`](ShelfApp::trace) | no | [`TraceReport`]: links up and down, each node with its standing |
 //! | [`reach`](ShelfApp::reach) | no | [`ReachReport`]: the named documents and every document that depends on one of them, the artifacts all of them stand on with where each lives, the files of the project all of it is in, and what may depend on them that could not be read |
 //! | [`impact`](ShelfApp::impact) | no | [`ImpactReport`]: the two ends of a change, read the one way the run names, and for every document whether its approval held, holds, and whether the change adds a cause that makes it not hold; with [`impact_within`](ShelfApp::impact_within), [`ImpactWithin`]: that, and whether the change stays inside the reach of named documents before it, a verdict per document |
@@ -182,6 +183,8 @@ mod reach_tests;
 #[cfg(test)]
 mod rekey_tests;
 #[cfg(test)]
+mod related_tests;
+#[cfg(test)]
 mod run_tests;
 #[cfg(test)]
 mod run_writes_tests;
@@ -248,9 +251,10 @@ pub use report::{
     DeclarationCheck, DiffItem, DiffReport, DoctorReport, DownstreamEdge, FrontMatterShapes, Gate,
     GetReport, Health, HealthFault, ImpactReport, ImpactWithin, Judged, JudgedAll, LeftOut,
     LeftOutKind, LeftOutWhy, MapReport, MovedAway, MovesReport, Names, ReachReport,
-    ReachedArtifact, ReachedDoc, Row, SettledOrigin, StaleEntry, StaleReport, StatsReport,
-    StatusReport, TraceReport, Uncovered, UncoveredArtifact, UncoveredOf, UnitsReport, Unknown,
-    UnlinkedEntry, UnlinkedLists, UnlinkedReport, UpstreamEdge, UpstreamEnd, VocabularyReport,
+    ReachedArtifact, ReachedDoc, RelatedReport, RelatedRequest, RelatedRow, Row, SettledOrigin,
+    StaleEntry, StaleReport, StatsReport, StatusReport, TraceReport, Uncovered, UncoveredArtifact,
+    UncoveredOf, UnitsReport, Unknown, UnlinkedEntry, UnlinkedLists, UnlinkedReport, UpstreamEdge,
+    UpstreamEnd, VocabularyReport,
 };
 pub use run_writes::Edited;
 pub use same_meaning::{Declared, DeclaredAbout, SameMeaningAbout, SameMeaningRun, SameSubjects};

@@ -2,7 +2,8 @@
 //! of `stale` or a notice of `check`, each with what it does ([`steps`]),
 //! those to run after `init` ([`after_init`]), those to look further into a finding of
 //! `doctor` ([`after_doctor`]) and the one that shows all of them
-//! ([`after_doctor_cut`]), those of the guide ([`guide_command`]), and those of `gate`
+//! ([`after_doctor_cut`]), the one that shows every candidate of `related`
+//! ([`after_related_cut`]), those of the guide ([`guide_command`]), and those of `gate`
 //! ([`gate_words`]).
 //!
 //! What can settle an origin is decided once, by the model
@@ -31,6 +32,8 @@
 
 use whyshelf_core::app::shelf::Names;
 use whyshelf_core::domain::id::DocId;
+use whyshelf_core::domain::nonempty::NonBlank;
+use whyshelf_core::domain::shelf::artifact::ArtifactName;
 use whyshelf_core::domain::shelf::doc::DocKey;
 use whyshelf_core::domain::shelf::doctor::Finding;
 use whyshelf_core::domain::shelf::settle::{Approval, SameSubject, Settlement};
@@ -535,6 +538,74 @@ pub(super) fn after_doctor(finding: &Finding, root: NextRoot<'_>) -> Vec<String>
     commands
         .iter()
         .map(|command| guide_command(command, &program))
+        .collect()
+}
+
+/// The path of `related`.
+const RELATED: [&str; 1] = ["related"];
+
+/// What `related` was asked, as a command that asks it again writes it: the document
+/// by its identity and its key, or a draft read from a file, with the words of its tags
+/// and the names of its artifacts as given. A draft read from the standard input is
+/// none of them: that input cannot be read again, so no command asks it again.
+pub(super) enum RelatedAgain<'a> {
+    /// The document asked.
+    Doc {
+        /// Its identity.
+        id: DocId,
+        /// Its key, when it is valid.
+        key: Option<&'a DocKey>,
+    },
+    /// A draft read from the file at `path`.
+    DraftFile {
+        /// The path, as typed.
+        path: &'a str,
+        /// The words of its tags, as given.
+        tags: &'a [NonBlank],
+        /// The names of its artifacts, as given.
+        artifacts: &'a [ArtifactName],
+    },
+}
+
+/// `related --all` of what was asked. Each value of a draft is written after its
+/// argument and `=`, one shell word, so that a value that starts with `-` is read as
+/// the value it is.
+fn related_all_command(program: &str, asked: &RelatedAgain<'_>) -> String {
+    let what = match asked {
+        RelatedAgain::Doc { id, key } => document(*id, *key),
+        RelatedAgain::DraftFile {
+            path,
+            tags,
+            artifacts,
+        } => {
+            let valued = |id: &str, value: &str| {
+                format!("{}={}", word(&RELATED, Some(id)), shell_word(value))
+            };
+            std::iter::once(valued("draft", path))
+                .chain(tags.iter().map(|tag| valued("tags", tag.as_str())))
+                .chain(
+                    artifacts
+                        .iter()
+                        .map(|name| valued("artifacts", name.as_str())),
+                )
+                .collect::<Vec<_>>()
+                .join(" ")
+        }
+    };
+    format!(
+        "{program} {} {what} {}",
+        word(&RELATED, None),
+        word(&RELATED, Some("all"))
+    )
+}
+
+/// The command that shows every candidate of `related` and every word each shares, for
+/// an answer that cut some: one, asking again what was asked, with the `--root` the run
+/// had, or none when that root is no text.
+pub(super) fn after_related_cut(asked: RelatedAgain<'_>, root: NextRoot<'_>) -> Vec<String> {
+    invocation(root)
+        .map(|program| related_all_command(&program, &asked))
+        .into_iter()
         .collect()
 }
 

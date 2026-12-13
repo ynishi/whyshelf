@@ -1,5 +1,5 @@
-//! The use cases that only read: `check`, `map`, `vocabulary`, `status`, `get`, `trace`,
-//! `reach`, `impact`, `stale`, `units`, `stats`.
+//! The use cases that only read: `check`, `map`, `vocabulary`, `related`, `status`, `get`,
+//! `trace`, `reach`, `impact`, `stale`, `units`, `stats`.
 //!
 //! Each builds the schema, the shelf and the ledger ([`load`](super::load)) and asks
 //! the entries of the domain; none writes, and the type they are generic over
@@ -10,6 +10,7 @@
 //! | `books_check` | first the map of who commits under which name, read by its port, whether it can be used told by [`CommitsFile::state`], and whether the ledger is read through a link while the map is there; then [`Schema::declared`] (the declaration expanded, then checked), then [`Shelf::tally_by_book`] and [`assess`] for the faults around the documents and the approvals that await other names, and [`Ledger::same_meaning_short`]; and [`SharingCheck::of`] of what the version control leaves out of [`SharedPart::GATE`]; the reading of the covering links is [`cover_reading`](super::load::cover_reading)'s, and what can settle each name with nothing there is [`subjects`](crate::domain::shelf::notice::subjects) then [`settle_notice`](crate::domain::shelf::settle::settle_notice) |
 //! | `map` | [`Schema::declared`], then [`ShelfMap::of`]; nothing else is read |
 //! | `vocabulary` | [`load`](super::load), then [`VocabularyAsk::select`] of the shelf, which counts the use of each word with [`VocabularyUse::of`]; [`assess`] only for the health |
+//! | `related` | [`load`](super::load), then for a document [`resolve`] and [`RelatedQuery::of_doc`], for a draft [`RelatedQuery::draft`]; [`assess`] for the standings and the health; then [`rank`](crate::domain::shelf::related::rank). No port is asked besides those of the load |
 //! | `status` | [`assess`]: every identity's [`Standing`], with [`Ledger::status_of`] beside it; with a filter ([`status_filtered`](ShelfApp::status_filtered)), [`StatusFilter::new`] against the declaration and [`StatusFilter::admits`] per identity |
 //! | `get` | [`resolve`] for the reference, then the same as `status` for the one document, and [`Assessment::roots_of`] |
 //! | `book_links` | [`Shelf::book_of`] of each valid document, and [`Doc::links_named`] of those of the book (the artifacts alone), and [`Shelf::invalid_files_in`] |
@@ -40,6 +41,8 @@
 //! [`Foreseen::of`]: crate::domain::shelf::order::Foreseen::of
 //! [`settle_all`]: crate::domain::shelf::settle::settle_all
 //! [`resolve`]: crate::domain::shelf::lookup::resolve
+//! [`RelatedQuery::of_doc`]: crate::domain::shelf::related::RelatedQuery::of_doc
+//! [`RelatedQuery::draft`]: crate::domain::shelf::related::RelatedQuery::draft
 //! [domain_trace]: crate::domain::shelf::trace::trace
 //! [`ArtifactSource::places`]: super::ports::ArtifactSource::places
 
@@ -62,6 +65,7 @@ use crate::domain::shelf::map::ShelfMap;
 use crate::domain::shelf::notice::NoticeKey;
 use crate::domain::shelf::order::Foreseen;
 use crate::domain::shelf::reach::{Reach, walk};
+use crate::domain::shelf::related::{NoText, RelatedQuery, rank};
 use crate::domain::shelf::schema::BookName;
 use crate::domain::shelf::settle::{origins_asked, settle_all};
 use crate::domain::shelf::sharing::{SharedPart, SharingCheck};
@@ -85,8 +89,9 @@ use super::report::{
     Absent, Awaiting, BookCount, BookFrontMatter, BookLinks, BookLinksReport, BooksCheck,
     CommitsCheck, DeclarationCheck, DownstreamEdge, FrontMatterShapes, Gate, GetReport,
     ImpactReport, ImpactWithin, MapReport, MovedAway, ReachReport, ReachedArtifact, ReachedDoc,
-    SettledOrigin, StaleEntry, StaleReport, StatsReport, StatusReport, TraceReport, Uncovered,
-    UnitsReport, Unknown, UpstreamEdge, UpstreamEnd, VocabularyReport,
+    RelatedReport, RelatedRequest, RelatedRow, SettledOrigin, StaleEntry, StaleReport, StatsReport,
+    StatusReport, TraceReport, Uncovered, UnitsReport, Unknown, UpstreamEdge, UpstreamEnd,
+    VocabularyReport,
 };
 use super::state::Side;
 
@@ -600,6 +605,57 @@ impl<P: ShelfRead> ShelfApp<P> {
         };
         Ok(VocabularyReport {
             vocabularies,
+            names: loaded.names(),
+            health: view.health(),
+            notice,
+        })
+    }
+
+    /// The approved documents a document or a draft is about, ranked, each with the
+    /// tags, the words and the artifacts it shares with it. The query is the domain's
+    /// ([`RelatedQuery::of_doc`], [`RelatedQuery::draft`]), and so are the candidates,
+    /// what each shares and their order ([`rank`]); this reads the shelf and the
+    /// standings, hands them over, and shows each candidate as a row. Nothing is cut.
+    ///
+    /// A reference that names no document, or several, is the error it is for `get`;
+    /// one that names a document with no text (not valid now, or held by no file) is
+    /// [`ShelfError::NoText`]; a word of a tag no vocabulary has is
+    /// [`ShelfError::NotATag`]. A file that is no valid document is no candidate, and
+    /// the `health` tells it.
+    pub async fn related(&self, ask: &RelatedRequest) -> Result<RelatedReport, ShelfError> {
+        let Noticed {
+            answer: loaded,
+            notice,
+        } = load(&self.ports).await?;
+        let query = match ask {
+            RelatedRequest::Doc(reference) => {
+                let id = identity(&loaded, reference)?;
+                RelatedQuery::of_doc(&loaded.shelf, id).map_err(|_: NoText| ShelfError::NoText {
+                    reference: reference.clone(),
+                })?
+            }
+            RelatedRequest::Draft {
+                text,
+                tags,
+                artifacts,
+            } => RelatedQuery::draft(&loaded.shelf, text, tags, artifacts)?,
+        };
+        let assessment = loaded.assess(&Listings::NotAsked);
+        let view = View {
+            loaded: &loaded,
+            assessment: &assessment,
+        };
+        let related = rank(&loaded.shelf, assessment.standings(), &query)
+            .into_vec()
+            .into_iter()
+            .map(|related| RelatedRow {
+                row: view.row(related.id()),
+                related,
+            })
+            .collect();
+        Ok(RelatedReport {
+            query,
+            related,
             names: loaded.names(),
             health: view.health(),
             notice,

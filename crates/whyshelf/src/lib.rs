@@ -1626,6 +1626,36 @@
 //!           Only this vocabulary; repeat it for several. Without one, every vocabulary. A
 //!           name that is no vocabulary of the declaration is a request error
 //!
+//!   whyshelf related [OPTIONS] <REFERENCE|--draft <PATH>>
+//!
+//!       The approved documents a document or a draft is about, ranked.
+//!
+//!       The approved documents a document or a draft is about, ranked by the tags, the
+//!       words and the artifacts each shares with it, each with what it shares: of a
+//!       document of any standing, or of a draft that is no document yet (its text, the
+//!       words of its tags and the names of the artifacts it is about). A document is a
+//!       candidate when an approval stands about it, at any freshness. The order only
+//!       ranks: no number is given, and nothing is decided. Only the first are shown, with
+//!       how many there are, and the command with `--all` when any is cut. It writes
+//!       nothing.
+//!
+//!       [REFERENCE]
+//!           The document: a key (`REQ-1`, `requirement:REQ-1`), an identifier or a short
+//!           identifier. Not with --tag, --artifact.
+//!       --draft <PATH>
+//!           A draft that is no document yet: the text of this file, whole, a front matter
+//!           in it read as text too (`-` is the standard input), its path from the
+//!           directory the command runs in.
+//!       --tag <WORD>
+//!           A word of a tag of the draft, read in every vocabulary that has it (a word no
+//!           vocabulary has is a request error); may be repeated. Not with <REFERENCE>.
+//!       --artifact <NAME>
+//!           An artifact the draft is about, by its name as a link writes it (in the space
+//!           of files, its path under the root), taken in every space a document writes it
+//!           in; may be repeated. Not with <REFERENCE>.
+//!       --all
+//!           Show every candidate, and every word each shares, not only the first
+//!
 //!   whyshelf guide [OPTIONS] [TOPIC]
 //!
 //!       The guide: how the commands are used, in the order of the work.
@@ -2563,6 +2593,7 @@
 //! - `Unlisted` (`failed`): The answers of the commands cannot be listed, for `schema`: a whyshelf built wrong.
 //! - `Guide` (`failed`): A text of `guide` cannot be made: the guide reads nothing of the project, so this is a whyshelf built wrong.
 //! - `FromUnreadable` (`failed`): The file of `new --from` cannot be read: it is not there, may not be read or is not UTF-8, or the standard input failed. Nothing is written.
+//! - `DraftUnreadable` (`failed`): The file of `related --draft` cannot be read: it is not there, may not be read or is not UTF-8, or the standard input failed.
 //! - `EndUnrun` (`failed`): An end of the change `gate`, `contrast` or `impact` reads cannot be opened for a cause of the run, not of the arguments: no Git can be run, Git failed or could not be asked, or a directory could not be looked at.
 //! <!-- /whyshelf:own-errors -->
 //!

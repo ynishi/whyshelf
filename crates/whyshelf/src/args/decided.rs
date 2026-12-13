@@ -23,7 +23,8 @@
 //!                                                       refuses what depends on the values
 //! ```
 //!
-//! The tests of the decisions are in `books/ask_tests.rs`.
+//! The tests of the decisions are in `books/ask_tests.rs`, and in the files of one
+//! command each (`books/*_ask_tests.rs`).
 
 use std::fmt;
 

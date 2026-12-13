@@ -22,6 +22,9 @@
 //! An entry written twice in one object is kept twice, so the use case says it is
 //! given twice (as it does for `new` with the entry twice on the command line); the
 //! reader of the line drops nothing.
+//!
+//! The file of a draft of `related --draft` is read here too, by the same reading of a
+//! file or of the standard input (`read_text`), whole, as text.
 
 use std::borrow::Cow;
 use std::fmt;
@@ -144,12 +147,14 @@ pub struct LinesRefused {
     pub problems: Vec<String>,
 }
 
-/// The file of `--from` could not be read at all (it is not there, may not be read,
-/// is not UTF-8, or the standard input failed). The command line answers it as
-/// [`OwnError::FromUnreadable`](super::own_error::OwnError::FromUnreadable).
+/// The file of `new --from` or of `related --draft` could not be read at all (it is not
+/// there, may not be read, is not UTF-8, or the standard input failed). The command
+/// line answers it as
+/// [`OwnError::FromUnreadable`](super::own_error::OwnError::FromUnreadable) or
+/// [`OwnError::DraftUnreadable`](super::own_error::OwnError::DraftUnreadable).
 #[derive(Debug)]
 pub struct Unreadable {
-    /// What was being read, as the person gave it: `--from <path>`.
+    /// What was being read, as the person gave it: `--from <path>`, `--draft <path>`.
     from: String,
     /// What was wrong.
     source: std::io::Error,
@@ -184,29 +189,34 @@ pub enum FromRefused {
     },
 }
 
-/// The path that stands for the standard input, in `--from`: the one place the mark is
-/// written, for the reader of the file here and the help of `--from`.
+/// The path that stands for the standard input, in `new --from` and `related --draft`:
+/// the one place the mark is written, for the reader of a file here and the helps of
+/// both.
 pub(crate) const STDIN_PATH: &str = "-";
 
-/// The requests of the file `path` ([`STDIN_PATH`] is the standard input), one per line
-/// that is not blank, or why the file gives none.
-pub async fn requests_from(path: &str) -> Result<NonEmptyVec<NewDocRequest>, FromRefused> {
-    let unreadable = |source: std::io::Error| {
-        FromRefused::Unreadable(Unreadable {
-            from: format!("--from {path}"),
-            source,
-        })
-    };
-    let text = if path == STDIN_PATH {
+/// The whole text of the file `path` ([`STDIN_PATH`] is the standard input), or why it
+/// cannot be read, told as `said` (what was being read, as the person gave it): the one
+/// reading of a file a command names, for `new --from` and `related --draft`.
+pub(crate) async fn read_text(path: &str, said: String) -> Result<String, Unreadable> {
+    let unreadable = |source: std::io::Error| Unreadable { from: said, source };
+    if path == STDIN_PATH {
         let mut text = String::new();
         tokio::io::stdin()
             .read_to_string(&mut text)
             .await
             .map_err(unreadable)?;
-        text
+        Ok(text)
     } else {
-        tokio::fs::read_to_string(path).await.map_err(unreadable)?
-    };
+        tokio::fs::read_to_string(path).await.map_err(unreadable)
+    }
+}
+
+/// The requests of the file `path` ([`STDIN_PATH`] is the standard input), one per line
+/// that is not blank, or why the file gives none.
+pub async fn requests_from(path: &str) -> Result<NonEmptyVec<NewDocRequest>, FromRefused> {
+    let text = read_text(path, format!("--from {path}"))
+        .await
+        .map_err(FromRefused::Unreadable)?;
     let requests = requests_of(&text).map_err(|problems| {
         FromRefused::Lines(LinesRefused {
             messages: vec![format!(

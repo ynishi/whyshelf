@@ -1680,3 +1680,22 @@ fn the_invalid_files_are_those_read_then_those_left_in_a_conflict_then_the_unrea
         paths(&["findings/fr-2.md", X, U, "findings/anonymous.md"])
     );
 }
+
+#[test]
+fn the_spaces_a_name_is_linked_in_are_each_once_and_none_for_a_name_no_link_writes() {
+    use crate::domain::shelf::fixtures_tests::{file_space, name, sp_testing};
+    // SP-1 and SP-2 both write `src/a.rs`, in the one space their links are in.
+    let s = shelf(vec![
+        sp_testing(1, &[], &["src/a.rs"]),
+        sp_testing(2, &[], &["src/a.rs", "src/b.rs"]),
+    ]);
+    assert_eq!(
+        s.spaces_linking(&name("src/a.rs")),
+        BTreeSet::from([file_space()])
+    );
+    assert_eq!(
+        s.spaces_linking(&name("src/b.rs")),
+        BTreeSet::from([file_space()])
+    );
+    assert!(s.spaces_linking(&name("none.rs")).is_empty());
+}

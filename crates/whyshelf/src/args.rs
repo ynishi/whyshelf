@@ -182,8 +182,58 @@ fn grouped_help(definition: &Command) -> String {
             text.push_str(&format!("  {name:<width$}  {about}\n"));
         }
     }
-    text.push_str("\nOptions:\n{options}\n\nThe guide, in the order of the work: whyshelf guide | jq -r .text\n");
+    text.push_str("\nOptions:\n");
+    text.push_str(&options_lines(definition));
+    text.push_str("\n\nThe guide, in the order of the work: whyshelf guide | jq -r .text\n");
     text
+}
+
+/// The options of the top-level command, one line each, as clap writes them in the
+/// short help: two spaces, the short and the long name (four spaces for no short), the
+/// names of the values, padded to the longest, two spaces, and the help. Written here,
+/// not by the tag `{options}`, because clap's long help puts each help on a line of its
+/// own with a blank line between, and the top-level command has no long help of its
+/// own, so `--help` shows the short help and both read the same.
+///
+/// The arguments are those of `definition` built, `--help` and `--version` with them,
+/// each name and help read from what clap holds; nothing here names an option.
+fn options_lines(definition: &Command) -> String {
+    let mut built = definition.clone();
+    built.build();
+    let specs: Vec<(String, String)> = built
+        .get_arguments()
+        .filter(|arg| !arg.is_hide_set() && !arg.is_positional())
+        .map(|arg| {
+            let mut spec = match arg.get_short() {
+                Some(short) => format!("-{short}, "),
+                None => "    ".to_owned(),
+            };
+            if let Some(long) = arg.get_long() {
+                spec.push_str(&format!("--{long}"));
+            }
+            if arg.get_action().takes_values() {
+                for name in arg.get_value_names().unwrap_or_default() {
+                    spec.push_str(&format!(" <{name}>"));
+                }
+            }
+            let help = arg
+                .get_help()
+                .map(ToString::to_string)
+                .unwrap_or_default()
+                .replace(['{', '}'], "");
+            (spec, help)
+        })
+        .collect();
+    let width = specs
+        .iter()
+        .map(|(spec, _)| spec.chars().count())
+        .max()
+        .unwrap_or(0);
+    specs
+        .iter()
+        .map(|(spec, help)| format!("  {spec:<width$}  {help}"))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// The arguments read into a [`Cli`] through [`command`]: an error of the parser,
@@ -300,6 +350,24 @@ mod tests {
             }
             assert!(help.contains("whyshelf guide | jq -r .text"), "{help}");
         }
+    }
+
+    /// The options are written by `options_lines`, not clap's `{options}`, because the
+    /// long form spends two lines and a blank per option and would pass the one-screen
+    /// limit; this holds the copy to the lines clap itself renders in the short form.
+    #[test]
+    fn the_options_of_the_help_are_the_lines_clap_renders_in_the_short_help() {
+        let definition = relations::with_conflicts(Cli::command());
+        let ours = options_lines(&definition);
+        let clap = definition
+            .clone()
+            .help_template("{options}")
+            .render_help()
+            .to_string();
+        let ours: Vec<&str> = ours.lines().collect();
+        let clap: Vec<&str> = clap.lines().collect();
+        assert_eq!(ours, clap);
+        assert!(!ours.is_empty());
     }
 
     /// Each group as a heading and the names of its commands.

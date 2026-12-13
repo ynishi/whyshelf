@@ -16,7 +16,7 @@ use crate::domain::id::DocId;
 use crate::domain::location::RelPath;
 use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 use crate::domain::shape::FileShape;
-use crate::domain::shelf::artifact::{Artifact, ArtifactKey, ListingPart, Untold};
+use crate::domain::shelf::artifact::{Artifact, ArtifactKey, ArtifactName, ListingPart, Untold};
 use crate::domain::shelf::build::{BookTally, DocPresence, InvalidDoc, NowNamed, SkippedFile};
 use crate::domain::shelf::commits::BaseUnusable;
 use crate::domain::shelf::committed::Committed;
@@ -37,10 +37,12 @@ use crate::domain::shelf::ledger::{
     LedgerProblem, MoveSuggestions, NotAdmitted, PinName, Record, ReinterpretationWarning,
     SettledReinterpretation, ShortSameMeaning,
 };
+use crate::domain::shelf::lookup::Reference;
 use crate::domain::shelf::map::ShelfMap;
 use crate::domain::shelf::order::HeldBack;
 use crate::domain::shelf::placement::Placement;
 use crate::domain::shelf::reach::Unwalked;
+use crate::domain::shelf::related::{Related, RelatedQuery};
 use crate::domain::shelf::schema::{
     Approvals, BookDir, BookName, CoverSeverity, EntryName, FaultSeverity, PartSeverity,
     Propagation, SchemaProblem, Undeclared,
@@ -808,6 +810,53 @@ pub struct VocabularyReport {
     /// What the run tells beside the answer ([`StoreNotice`]): not a fault, and not in
     /// `health`.
     pub notice: StoreNotice,
+}
+
+/// What `related` is asked about: a document, or a draft. Only what can be asked: the
+/// text of a draft is given as text (reading a file is the caller's), and a draft of
+/// nothing is a request of nothing, answered with no candidate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RelatedRequest {
+    /// The document a reference names, whatever its standing.
+    Doc(Reference),
+    /// A draft: a text that is no document yet.
+    Draft {
+        /// The text, whole.
+        text: String,
+        /// The words of its tags, each read in every vocabulary that has it.
+        tags: Vec<NonBlank>,
+        /// The names of the artifacts it is about, each taken in every space a document
+        /// writes it in.
+        artifacts: Vec<ArtifactName>,
+    },
+}
+
+/// The result of `related`: what was asked, and every approved document it is about,
+/// ranked ([`rank`](crate::domain::shelf::related::rank)). Nothing is cut.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RelatedReport {
+    /// What was asked, with the tags and the artifacts a draft was read as.
+    pub query: RelatedQuery,
+    /// Every candidate listed, in the order of the ranking, each with its row.
+    pub related: Vec<RelatedRow>,
+    /// The keys of the valid documents, for the documents `related` and `health` name.
+    pub names: Names,
+    /// What is wrong around the documents, of the whole project: a file that is no
+    /// valid document is no candidate, and is told here.
+    pub health: Health,
+    /// What the run tells beside the answer ([`StoreNotice`]): not a fault, and not in
+    /// `health`.
+    pub notice: StoreNotice,
+}
+
+/// One candidate of `related`: the document as every answer shows it, and what it
+/// shares with what was asked.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RelatedRow {
+    /// The document, with its standing.
+    pub row: Row,
+    /// What it shares with what was asked.
+    pub related: Related,
 }
 
 /// What a link of a document, followed upstream, comes to.
