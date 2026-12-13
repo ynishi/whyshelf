@@ -356,11 +356,15 @@ and this project adheres to
   every verb of `judge`, `reinterpret` among them, is held to take `--ran-by`.
 - This repository's books name the five commands that write (`judge`, `new`,
   `init`, `fmt` and `rekey`), as the manual does; they named three.
-- The end-to-end tests make their project, write its files, turn it into a
-  repository of Git and run the binary on it through the one shared helper
-  (#349), and the helpers that did these steps again in many files are gone.
-  No test and no assertion was added or removed, and the files a test writes
-  hold the same bytes. The home that keeps Git apart now sits beside the
+- The end-to-end tests share one helper for the steps many files did again
+  with helpers of their own (#349): to make the project, to write a file of
+  it, to turn it into a repository of Git and to give the command of the
+  binary on it with Git kept apart. Those helpers are gone. A test that
+  writes a file in its own body does so still, and the runners that run the
+  binary another way (with a build directory named, in a working directory,
+  with a changed `PATH`, on no project) stay in their files.
+  No test was added or removed, what each asserts is unchanged, and the files
+  a test writes hold the same bytes. The home that keeps Git apart now sits beside the
   project in every test, where seven files put it inside, and the tests of two
   files that ran the binary with the Git of the machine keep it apart. The test of how
   verifications spread keeps its own project: it reads it in process and runs

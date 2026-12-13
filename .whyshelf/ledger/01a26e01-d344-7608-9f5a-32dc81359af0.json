@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797141926480,
+  "expires": null,
+  "frame": [],
+  "id": "01a26e01-d344-7608-9f5a-32dc81359af0",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after the review of the branch of #349 before its push, which found that the finding said less than the tree: it named what the end-to-end tests did before and not what stays. F-138 now says too that a test which writes a file in its own body does so still, that the two write_doc of change_gate.rs and impact_within.rs stay as fixtures on the shared steps, and that the runners which run the binary another way stay in their files (rust_items.rs, rust_item_promise.rs, rust_item_sources.rs, moves_rust_item.rs and stale_origins.rs, and those that run in a working directory, with a changed PATH, at the root of this repository or on no project). Each of these sentences was checked against the tests under crates/whyshelf/tests at this commit: the five runners named build the command of the binary themselves and do not keep Git apart, and the two write_doc call the shared doc and the shared write. The record of this finding made before this one carries the reason of the verifications approved with it, which is not a reason of a finding; this one replaces it. No code changed since those approvals. ",
+  "revision": "b787ecd339b2dc832f25a4605a62b05641a361db",
+  "seen": "sha256:b20f6a9015037097b76afa134b6abf7df0bc4e37610cde4214f5b8ba4e53cc1d",
+  "seen_address": "95690016ef5faf9446e247a2b45c99b2d7fa0e71",
+  "subject": "01a26dd7-8e8e-7383-a260-acbc0ba73594",
+  "v": 1,
+  "verb": "approve"
+}
