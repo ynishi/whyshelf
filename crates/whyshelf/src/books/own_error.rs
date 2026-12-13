@@ -116,11 +116,6 @@ own_errors! {
             "A line of the file of `new --from` is no JSON object of the shape of \
              `schema`'s `inputs.\"new --from\"`: each such line is in `problems`, with \
              its number, and nothing is written.";
-        FromHash { given: String, problem: ValueError } => Request,
-            "The `--from` of `judge same` is no content hash (its help says the form).";
-        FromOfMany => Request,
-            "`judge same --from` names more than one document or file: `--from` is the \
-             earlier hash of one.";
         MovedPrefix { side: MovedSide, given: String, problem: ArtifactNameProblem } => Request,
             "With `--prefix`, the old or the new prefix of `judge moved` is no prefix \
              of a name.";
@@ -233,10 +228,6 @@ impl fmt::Display for OwnError {
             ),
             Self::NoLine { path } => write!(f, "--from {path}: no line to write"),
             Self::Lines(refused) => f.write_str(&refused.messages.join("; ")),
-            Self::FromHash { given, problem } => write!(f, "--from `{given}`: {problem}"),
-            Self::FromOfMany => {
-                f.write_str("--from names the earlier hash of one document or file")
-            }
             Self::MovedPrefix {
                 side,
                 given,
@@ -285,8 +276,6 @@ impl Error for OwnError {
             | Self::DropName { .. }
             | Self::NoLine { .. }
             | Self::Lines(_)
-            | Self::FromHash { .. }
-            | Self::FromOfMany
             | Self::MovedPrefix { .. }
             | Self::PrefixMove(_)
             | Self::MovedName { .. }
@@ -372,6 +361,7 @@ impl From<FromRefused> for OwnError {
         match refused {
             FromRefused::Unreadable(error) => Self::FromUnreadable(error),
             FromRefused::Lines(refused) => Self::Lines(refused),
+            FromRefused::NoLine { path } => Self::NoLine { path },
         }
     }
 }

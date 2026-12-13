@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::domain::id::DocId;
+use crate::domain::nonempty::NonEmptyVec;
 use crate::domain::shelf::artifact::Listings;
 use crate::domain::shelf::build::{DocReading, RawValue};
 use crate::domain::shelf::freshness::{Cause, Degradation, Freshness, Origin, Severity, Standing};
@@ -138,11 +139,10 @@ fn approved_diamond_top() -> ShelfApp<FakeShelf> {
         sp(3, "index", &["FR-5"]),
         fr(5, "slow", &[]),
     ]));
-    block_on(app.judge_all(vec![
+    block_on(app.judge_all(NonEmptyVec::new(
         approve("FR-5", None),
-        approve("SP-2", None),
-        approve("SP-3", None),
-    ]))
+        vec![approve("SP-2", None), approve("SP-3", None)],
+    )))
     .unwrap();
     app
 }
@@ -207,12 +207,14 @@ fn a_broken_approval_is_left_out_and_listed() {
     ]);
     fake.put_file("tests/a.rs", b"assert!(fast);\n");
     let mut app = ShelfApp::new(fake);
-    block_on(app.judge_all(vec![
+    block_on(app.judge_all(NonEmptyVec::new(
         approve("FR-1", None),
-        approve("SP-2", None),
-        approve("FR-5", None),
-        approve("SP-3", None),
-    ]))
+        vec![
+            approve("SP-2", None),
+            approve("FR-5", None),
+            approve("SP-3", None),
+        ],
+    )))
     .unwrap();
     app.ports().remove_file("tests/a.rs");
     app.ports().edit(untitled_fr5(), 5);
@@ -285,11 +287,10 @@ fn a_run_is_counted_by_rule_by_origin_and_by_why_a_document_was_left_out() {
     fake.put_file("tests/b.rs", b"assert!(queued);\n");
     let mut app = ShelfApp::new(fake);
     block_on(app.judge(approve("FR-1", Some(2000)))).unwrap();
-    block_on(app.judge_all(vec![
+    block_on(app.judge_all(NonEmptyVec::new(
         approve("SP-2", None),
-        approve("SP-3", None),
-        approve("SP-4", None),
-    ]))
+        vec![approve("SP-3", None), approve("SP-4", None)],
+    )))
     .unwrap();
     app.ports().set_now(3000);
     app.ports().put_file("tests/a.rs", b"assert!(faster);\n");
@@ -349,7 +350,11 @@ fn a_frame_the_model_refuses_is_left_out_and_the_rest_is_written() {
     ]);
     fake.put_file("tests/a.rs", b"assert!(fast);\n");
     let mut app = ShelfApp::new(fake);
-    block_on(app.judge_all(vec![approve("FR-1", None), approve("SP-2", None)])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(
+        approve("FR-1", None),
+        vec![approve("SP-2", None)],
+    )))
+    .unwrap();
     // FR-1 is edited, so both are stale; SP-2 cannot be approved again while its test
     // cannot be told about.
     app.ports().edit(fr(1, "slower", &[]), 1);
@@ -374,11 +379,10 @@ fn an_approval_broken_only_through_its_upstream_is_left_out() {
         fr(5, "slow", &["FR-6"]),
         sp(3, "index", &["FR-5"]),
     ]));
-    block_on(app.judge_all(vec![
+    block_on(app.judge_all(NonEmptyVec::new(
         approve("FR-6", None),
-        approve("FR-5", None),
-        approve("SP-3", None),
-    ]))
+        vec![approve("FR-5", None), approve("SP-3", None)],
+    )))
     .unwrap();
     block_on(app.judge(JudgeRequest {
         judgement: Judgement::Deny { reason: None },
@@ -410,11 +414,10 @@ fn a_stale_approval_newly_linking_a_broken_one_is_left_out_as_standing_on_it() {
         fr(8, "broken", &["FR-9"]),
         fr(7, "alone", &[]),
     ]));
-    block_on(app.judge_all(vec![
+    block_on(app.judge_all(NonEmptyVec::new(
         approve("FR-9", None),
-        approve("FR-8", None),
-        approve("FR-7", None),
-    ]))
+        vec![approve("FR-8", None), approve("FR-7", None)],
+    )))
     .unwrap();
     block_on(app.judge(JudgeRequest {
         judgement: Judgement::Deny { reason: None },
@@ -454,11 +457,10 @@ fn a_stale_approval_on_a_deprecated_upstream_is_refused_and_the_rest_is_written(
             crate::domain::shelf::schema::Propagation::Replaces,
         ));
     let mut app = ShelfApp::new(fake);
-    block_on(app.judge_all(vec![
+    block_on(app.judge_all(NonEmptyVec::new(
         approve("FR-1", None),
-        approve("FR-2", None),
-        approve("FR-4", None),
-    ]))
+        vec![approve("FR-2", None), approve("FR-4", None)],
+    )))
     .unwrap();
     block_on(app.judge(JudgeRequest {
         judgement: Judgement::Deprecate {
@@ -504,12 +506,14 @@ fn what_a_run_is_foreseen_to_approve_again_on_a_deprecated_upstream_is_what_it_a
             crate::domain::shelf::schema::Propagation::Replaces,
         ));
     let mut app = ShelfApp::new(fake);
-    block_on(app.judge_all(vec![
+    block_on(app.judge_all(NonEmptyVec::new(
         approve("FR-1", None),
-        approve("FR-2", None),
-        approve("FR-4", None),
-        approve("FR-6", None),
-    ]))
+        vec![
+            approve("FR-2", None),
+            approve("FR-4", None),
+            approve("FR-6", None),
+        ],
+    )))
     .unwrap();
     block_on(app.judge(JudgeRequest {
         judgement: Judgement::Deprecate {
@@ -552,11 +556,10 @@ fn what_a_run_is_foreseen_to_approve_again_on_an_artifact_not_told_is_what_it_ap
         ));
     fake.put_file("tests/a.rs", b"assert!(fast);\n");
     let mut app = ShelfApp::new(fake);
-    block_on(app.judge_all(vec![
+    block_on(app.judge_all(NonEmptyVec::new(
         approve("FR-1", None),
-        approve("SP-2", None),
-        approve("SP-3", None),
-    ]))
+        vec![approve("SP-2", None), approve("SP-3", None)],
+    )))
     .unwrap();
     app.ports().edit(fr(1, "slower", &[]), 1);
     app.ports()
@@ -591,12 +594,10 @@ fn a_hold_the_runs_own_approval_makes_is_not_foreseen() {
         by: super::fake_tests::named(name),
         ..approve(reference, None)
     };
-    block_on(app.judge_all(vec![
+    block_on(app.judge_all(NonEmptyVec::new(
         by("FR-1", "alice"),
-        by("FR-1", "bo"),
-        by("FR-2", "alice"),
-        by("FR-2", "bo"),
-    ]))
+        vec![by("FR-1", "bo"), by("FR-2", "alice"), by("FR-2", "bo")],
+    )))
     .unwrap();
     app.ports().edit(fr(1, "slower", &[]), 1);
 
@@ -634,7 +635,11 @@ fn an_upstream_the_frame_refuses_does_not_end_the_search_for_one_that_holds_back
             crate::domain::shelf::schema::Propagation::Replaces,
         ));
     let mut app = ShelfApp::new(fake);
-    block_on(app.judge_all(vec![approve("FR-1", None), approve("FR-2", None)])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(
+        approve("FR-1", None),
+        vec![approve("FR-2", None)],
+    )))
+    .unwrap();
     block_on(app.judge(JudgeRequest {
         judgement: Judgement::Deprecate {
             successor: None,
@@ -657,7 +662,11 @@ fn a_stale_approval_on_a_pending_upstream_is_left_out_until_that_is_approved() {
         fr(2, "on it", &["FR-1"]),
         fr(3, "new", &[]),
     ]));
-    block_on(app.judge_all(vec![approve("FR-1", None), approve("FR-2", None)])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(
+        approve("FR-1", None),
+        vec![approve("FR-2", None)],
+    )))
+    .unwrap();
     app.ports().edit(fr(1, "slower", &[]), 1);
     app.ports().edit(fr(2, "on it", &["FR-1", "FR-3"]), 2);
 
@@ -689,7 +698,11 @@ fn until_and_actor_reach_every_record_and_an_old_expiry_is_not_kept() {
     let mut app = ShelfApp::new(
         FakeShelf::new().with_files(vec![fr(1, "slow", &[]), fr(2, "on it", &["FR-1"])]),
     );
-    block_on(app.judge_all(vec![approve("FR-1", Some(1500)), approve("FR-2", None)])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(
+        approve("FR-1", Some(1500)),
+        vec![approve("FR-2", None)],
+    )))
+    .unwrap();
     app.ports().edit(fr(1, "slower", &[]), 1);
     let done = block_on(app.approve_stale(ApproveStaleRequest {
         reason: reason("reviewed"),

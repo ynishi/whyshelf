@@ -538,9 +538,6 @@ pub enum ShelfError {
         /// The one named.
         successor: DocId,
     } => Request,
-    /// A run of judgements with none in it.
-    #[error("no document to judge was named")]
-    NothingRequested => Request,
     /// What an approval saw was asked of a document no approval stands about.
     #[error("no approval stands about {subject}, so there is nothing it saw")]
     NotApproved {
@@ -888,7 +885,6 @@ impl ShelfError {
             | Self::NotPending { .. }
             | Self::NothingToRevoke { .. }
             | Self::NotASuccessor { .. }
-            | Self::NothingRequested
             | Self::NotApproved { .. }
             | Self::NextKey(_)
             | Self::ClaimKey(_)

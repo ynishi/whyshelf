@@ -190,7 +190,7 @@ fn a_broken_upstream_leaves_the_named_one_out_as_standing_on_it() {
         fr(5, "slow", &["FR-6"]),
         sp(3, "index", &["FR-5"]),
     ]));
-    block_on(app.judge_all(vec![approve("FR-6"), approve("FR-5")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("FR-6"), vec![approve("FR-5")]))).unwrap();
     block_on(app.judge(JudgeRequest {
         judgement: Judgement::Deny { reason: None },
         reference: "FR-6".parse().unwrap(),
@@ -344,7 +344,7 @@ fn a_stale_document_on_a_pending_one_is_decided_after_it_in_one_run() {
         fr(2, "on it", &["FR-1"]),
         fr(4, "on it too", &["FR-1"]),
     ]));
-    block_on(app.judge_all(vec![approve("FR-2"), approve("FR-4")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("FR-2"), vec![approve("FR-4")]))).unwrap();
     app.ports().edit(fr(4, "on it too, edited", &["FR-1"]), 4);
     assert_eq!(block_on(app.stale()).unwrap().entries.len(), 2);
 

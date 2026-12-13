@@ -129,8 +129,11 @@ fn a_denied_replacer_named_as_a_successor_is_refused_and_nothing_more_is_written
 #[test]
 fn a_refused_successor_in_a_run_writes_none_of_the_run() {
     let mut app = app();
-    let err =
-        block_on(app.judge_all(vec![deny("SP-3"), deprecate("SP-1", Some("SP-3"))])).unwrap_err();
+    let err = block_on(app.judge_all(NonEmptyVec::new(
+        deny("SP-3"),
+        vec![deprecate("SP-1", Some("SP-3"))],
+    )))
+    .unwrap_err();
     assert!(matches!(err, ShelfError::NotASuccessor { .. }), "{err:?}");
     assert_eq!(app.ports().record_count(), 0);
 }

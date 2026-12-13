@@ -563,9 +563,12 @@ fn revoke_withdraws_the_standing_decision_and_needs_one() {
 #[test]
 fn judge_all_approves_an_upstream_and_its_downstream_in_one_run() {
     let mut app = app(vec![fr(1, "slow", &[]), sp(2, "cache", &["FR-1"])]);
-    let judged = block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")]))
-        .unwrap()
-        .judged;
+    let judged = block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
+        approve("FR-1"),
+        vec![approve("SP-2")],
+    )))
+    .unwrap()
+    .judged;
     assert_eq!(judged.len(), 2);
     assert_eq!(judged[0].subject, docid(1));
     assert_eq!(judged[1].subject, docid(2));
@@ -590,21 +593,17 @@ fn judge_all_approves_an_upstream_and_its_downstream_in_one_run() {
 #[test]
 fn judge_all_writes_nothing_when_a_later_request_is_refused() {
     let mut app = app(vec![fr(1, "slow", &[]), sp(2, "cache", &["FR-1"])]);
-    let err = block_on(app.judge_all(vec![approve("FR-1"), approve("SP-9")])).unwrap_err();
+    let err = block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
+        approve("FR-1"),
+        vec![approve("SP-9")],
+    )))
+    .unwrap_err();
     assert!(matches!(err, ShelfError::NotFound { .. }));
     assert_eq!(app.ports().append_count(), 0);
     assert_eq!(app.ports().record_count(), 0);
     // The first, alone, was sound: the refusal is the second's.
     block_on(app.judge(approve("FR-1"))).unwrap();
     assert_eq!(app.ports().record_count(), 1);
-}
-
-#[test]
-fn judge_all_of_nothing_is_an_empty_run_that_writes_nothing() {
-    let mut app = app(vec![fr(1, "slow", &[])]);
-    let run = block_on(app.judge_all(vec![])).unwrap();
-    assert!(run.judged.is_empty() && run.left_out.is_empty());
-    assert_eq!(app.ports().append_count(), 0);
 }
 
 // ---- the gate: a book's directory, and a link that cannot be followed ---------------
@@ -788,7 +787,11 @@ fn judge_approve_stops_before_writing_when_the_revision_cannot_be_asked() {
     let mut app = app(vec![fr(1, "slow", &[]), fr(3, "fast", &[])]);
     app.ports()
         .fail_revision("not a git repository: .git/worktrees/gone");
-    let err = block_on(app.judge_all(vec![approve("FR-1"), approve("FR-3")])).unwrap_err();
+    let err = block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
+        approve("FR-1"),
+        vec![approve("FR-3")],
+    )))
+    .unwrap_err();
     assert!(
         matches!(
             err,
@@ -805,7 +808,11 @@ fn judge_approve_stops_before_writing_when_the_revision_cannot_be_asked() {
 
     // Where it can be asked, a run of two approvals asks it once, and both carry it.
     let mut app = app_with_revision(vec![fr(1, "slow", &[]), fr(3, "fast", &[])]);
-    let run = block_on(app.judge_all(vec![approve("FR-1"), approve("FR-3")])).unwrap();
+    let run = block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
+        approve("FR-1"),
+        vec![approve("FR-3")],
+    )))
+    .unwrap();
     assert_eq!(run.judged.len(), 2);
     assert_eq!(app.ports().revision_ask_count(), 1);
 }
@@ -880,7 +887,7 @@ fn an_error_that_names_nothing_gives_the_reference_and_any_other_gives_none() {
         book: book(),
     };
     assert_eq!(by_name.reference(), None);
-    assert_eq!(ShelfError::NothingRequested.reference(), None);
+    assert_eq!(ShelfError::EmptyName.reference(), None);
 }
 
 // ---- the gate: the map of who commits under which name -------------------------------

@@ -1,0 +1,212 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:c94090847f225d977e0d65cb465fcc6e9d2896428bf54f7856a2c3f1e24b95da",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/run_tests.rs::the_decisions_of_one_run_share_one_time",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1433205d8d3e3872e59d8567be672235d943938beb647eb1cdb7ffe2fef7601b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/id.rs::tests::a_doc_id_carries_the_time_it_was_made",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e2d3f814460df2a566f30573b72cef9b147746b2de09b9d07e8de27f6b3cc49a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::a_document_that_is_no_valid_document_now_is_of_no_book",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:defca8b580d79ef676b4f9d4bcf404737c439cafe3d7cb5ca55ce058bea9aebe",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::a_pin_of_an_artifact_is_matched_across_a_declared_move_under_the_name_it_is_read_as",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ec4bd30b57dbd208b41f72f03c6c330f04fa566d3fd2021d4fd33703e5b51c07",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::a_pin_only_one_frame_holds_is_no_origin",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b3704f96b61c2c8b29ab9125fdff289f34f906c2c933cd6602601018c14bea72",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::a_pin_whose_comparison_changed_is_no_origin",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:de7424177cf63938e213f3b6c11463c618223c703bed791de5786ad1b7cdaa93",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::a_revoked_approval_is_not_one_made_before",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fc2e8942837dbf840192833e3313d53d7407a60bfb1a18d82640be4fb1614eb7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::a_second_reading_is_an_approval_and_a_run_but_not_one_made_again",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8c3e3a38d21a67c870836bcf141ad8f7cf00fd1e1c08e82183e0150c42a0ec37",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::a_spread_is_nearest_rank",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d56cd437d88efe7a247d065f8617a9b5b977ec4245db4f08694a8741631d0b2b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::approvals_are_counted_with_those_made_again_and_a_revoked_one_apart",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:33d6af26a9cc3d97b2127491c1f5bd53d708f2373c70f1ee1768a3802c56b7dd",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::origins_are_the_pins_whose_hash_changed_under_an_approval_made_again",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5e6f49f9985a3dddb795b3638ee2370b3667b83cc7737f373901fc404ae5ca6f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::runs_are_the_decisions_of_one_time_and_one_actor",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7904cce804bfb9170da8cea57ef8db6da6da52d913409e1bf561d87c350cb983",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::since_keeps_the_records_at_or_after_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:139aa2bd86a65ea08344c51b45adc79f2ab913afb2cac4dcd327f768ccde400c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::the_pending_time_runs_from_the_identity_to_the_first_approval",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0bf55a4635be6d25bf58d1d16e1c95e16508bfc6b38f6f717798a8ba039a4aa5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::the_same_ledger_gives_the_same_answer_in_any_order",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e1034e298886be32254f61c6d830507ffe7f0f4f7a3f83c951654bc9fe1d1a48",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/stats/tests.rs::two_pins_a_move_brings_to_one_name_are_each_compared",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797150313038,
+  "expires": null,
+  "frame": [
+    {
+      "address": "8283345cb1ae19177b3883778d2c459d57d6af3e",
+      "hash": "sha256:3a7438988a7e7b7978cdd6368b7454bfc4195df25a265bf0ba78a63e900dd6c6",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "55"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c847-f192-7237-ad26-fff5f77b2194"
+    }
+  ],
+  "id": "01a26e81-fda1-72b5-bd7a-94a0ccb28c13",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after #350 (the commit of its first pull request, which gives the runs of judge, judge same, judge moved and new as lists that are never empty and --from of judge same as a hash) was read against the books: F-140 says what was before, the refusals of a run of nothing that the command line could not give, decided after the arguments were read, and the hash of judge same --from read as text and refused in the dispatch, and REQ-49 is grounded on it; DEC-158 gains the sentences that a run of judgements, of judge moved and of new holds one request at least, that the lines of new --from become such a run or its refusal in one place, that the subjects of judge same give one earlier hash to one document or file only, and that no use case refuses a request of nothing, with #350 in its issues and SameSubjects, whose doc states that rule, in its rustdoc; V-15, V-5 and V-87 no longer name the three tests the change removed (a judge_all, a same_meaning and a new_docs of nothing), and their texts said nothing of those tests; V-5 now says that --from with more than one subject is refused as the arguments are read, in the words its help shares, and that v1 is refused by the parser of --from with the domain's sentence, as its test asserts; V-54 no longer says that judge moved refuses no request, since the type holds that; V-232 no longer counts --from with more than one document among the cases its tests tell, and says the refusals of judge same --from are the parser's, compared by the tests V-5 names; V-231 says that NothingRequested, one of the 53 variants read, went with #350; V-212 checks DEC-158, and its tests changed only where a list is read through first(), so its text holds; and in every other verification made stale (V-3, V-6, V-12, V-25, V-26, V-33, V-43, V-47, V-52, V-56, V-58, V-60, V-68, V-70, V-79, V-89, V-95, V-96, V-98, V-103, V-110, V-112, V-115, V-117, V-121, V-124, V-126, V-129, V-132, V-145, V-148, V-153, V-155, V-171, V-177, V-179, V-184, V-186, V-190, V-198, V-206, V-220, V-221, V-227) the tests or the files named changed only to fit the new signatures (a list built as a NonEmptyVec where it was a vec, a request read through first() where it was indexed, a run of judge same built as a SameMeaningRun, an error that names nothing made as EmptyName where it was NothingRequested, in a helper of gate_text_tests.rs and in the test of references of the core's tests.rs, a signature of judge.rs, moved.rs or new_doc.rs, and, in args.rs, the reading of the documents and of judge same into lists that are never empty, with one constant the help and the refusal of --from share, which V-221 reads as a rule said once), no assertion was removed from them but the one of run_writes_tests.rs on a run of nothing, whose verification V-95 says nothing of it, and each text was read again and is still true of the code. The change was read before its first build by an agent other than the one that wrote it, the checks of the workspace passed on it, and the binary before and the binary after answered the same bytes in every run compared but the refusals of judge same --from, which changed as the changelog says. ",
+  "revision": "605019a32a8ba3139fcdf8943b29b7dc0c044934",
+  "seen": "sha256:5b41f0118bac56429aa4d3edcb8e462e7ebddf098ac3b9f3db82b22b431ee6c7",
+  "seen_address": "dec6be29bf0b67f2d09c0113f87dc2b734eff601",
+  "subject": "01a1c847-f2fc-7120-845b-b62463334965",
+  "v": 1,
+  "verb": "approve"
+}

@@ -866,7 +866,9 @@ async fn approve(app: &mut ShelfApp<Project>, keys: &[&str]) {
             by: Default::default(),
         })
         .collect();
-    app.judge_all(requests).await.unwrap();
+    app.judge_all(NonEmptyVec::from_vec(requests).unwrap())
+        .await
+        .unwrap();
 }
 
 /// Where the document of this key stands now.

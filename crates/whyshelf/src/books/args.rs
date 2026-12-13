@@ -12,10 +12,11 @@ use schemars::{JsonSchema, schema_for};
 use serde::{Serialize, Serializer};
 use whyshelf_core::app::shelf::{
     ApproveChosenRequest, AttributionAsk, ChangeAsk, Choose, EntryInput, FilesAfter, GitAfter,
-    JudgeRequest, Judgement, LIST_MARK, NewDocRequest, PendingScope, RUN_ORDER, WithdrawRequest,
+    JudgeRequest, Judgement, LIST_MARK, NewDocRequest, PendingScope, RUN_ORDER, SameMeaningAbout,
+    SameMeaningRun, SameSubjects, WithdrawRequest,
 };
 use whyshelf_core::domain::actor::Actor;
-use whyshelf_core::domain::hash::SCHEME;
+use whyshelf_core::domain::hash::{ContentHash, SCHEME};
 use whyshelf_core::domain::id::EntityId;
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 use whyshelf_core::domain::shelf::artifact::ArtifactName;
@@ -368,11 +369,15 @@ fn cover_link_help() -> String {
     )
 }
 
+/// What `judge same --from` is the earlier hash of, said once: the help of `--from` and
+/// its refusal read it.
+const FROM_ONE: &str = "one document or file";
+
 /// The help of `judge same --from`, as `--help` shows it.
 fn same_from_help() -> String {
     format!(
-        "The earlier hash the edit was read from (`{SCHEME}...`), for one document or \
-         file, when approvals pinned several that do not mean the same."
+        "The earlier hash the edit was read from (`{SCHEME}...`), for {FROM_ONE}, when \
+         approvals pinned several that do not mean the same."
     )
 }
 
@@ -1364,6 +1369,7 @@ impl From<AttributionArgs> for AttributionAsk {
 #[group(skip)]
 pub struct Documents {
     /// The documents, in order; their help, as `--help` shows it, is `documents_help`.
+    // Required by the parser: `Documents::decide` relies on it.
     #[arg(required = true, num_args = 1.., help = documents_help())]
     pub references: Vec<Reference>,
 }
@@ -1383,7 +1389,7 @@ pub struct SameArgs {
     /// The earlier hash the edit was read from; its help, as `--help` shows it, is
     /// `same_from_help`.
     #[arg(long, value_name = "HASH", help = same_from_help())]
-    pub from: Option<String>,
+    pub from: Option<ContentHash>,
     /// Why the meaning is kept.
     #[arg(long)]
     pub reason: NonBlank,
@@ -1397,7 +1403,7 @@ pub struct SameArgs {
 #[derive(Debug)]
 pub enum ApproveAsk {
     /// The documents named, one approval request each.
-    Named(Vec<JudgeRequest>),
+    Named(NonEmptyVec<JudgeRequest>),
     /// Every document the rules `--stale` and `--pending` choose, in one run.
     Chosen(ApproveChosenRequest),
 }
@@ -1550,7 +1556,7 @@ pub enum Verb in verb, parent JudgedAllOut {
     Deny {
         /// The documents.
         #[command(flatten)]
-        documents: Documents,
+        documents: Decided<Documents>,
         /// Why.
         #[arg(long)]
         reason: Option<NonBlank>,
@@ -1562,7 +1568,7 @@ pub enum Verb in verb, parent JudgedAllOut {
     Deprecate {
         /// The documents.
         #[command(flatten)]
-        documents: Documents,
+        documents: Decided<Documents>,
         /// A document that replaces it (checked against its `replaces` links).
         #[arg(long)]
         successor: Option<Reference>,
@@ -1577,7 +1583,7 @@ pub enum Verb in verb, parent JudgedAllOut {
     Retire {
         /// The documents.
         #[command(flatten)]
-        documents: Documents,
+        documents: Decided<Documents>,
         /// Why.
         #[arg(long)]
         reason: Option<NonBlank>,
@@ -1589,7 +1595,7 @@ pub enum Verb in verb, parent JudgedAllOut {
     Revoke {
         /// The documents.
         #[command(flatten)]
-        documents: Documents,
+        documents: Decided<Documents>,
         /// Why.
         #[arg(long)]
         reason: NonBlank,
@@ -1601,7 +1607,7 @@ pub enum Verb in verb, parent JudgedAllOut {
     ///
     /// Declare that an edit keeps the meaning: the approvals that pinned the hash
     /// before it stay fresh, with a notice.
-    Same(WithRelations<SameArgs>) => own(DeclaredAllOut),
+    Same(Decided<WithRelations<SameArgs>>) => own(DeclaredAllOut),
     /// Declare that an artifact moved from one name to another.
     ///
     /// Declare that an artifact moved from one name to another, one
@@ -1669,6 +1675,7 @@ relations! {
     // `GateArgs::decide` relies on this row: `--within` is never given with no base.
     GateArgs { within => needs group gate_way }
     ChangeFlags { until => needs since, index => needs since, after => needs before }
+    // `SameArgs::decide` relies on this row: a declaration names a document or a file.
     SameArgs { references => needed_unless [artifacts] }
     // `ApproveArgs::decide` relies on these rows: a plain approve names a document, and
     // a run the rules choose (`--stale`, `--pending`) comes with a reason.
@@ -1717,19 +1724,15 @@ impl Decide for ApproveArgs {
                 ));
             }
             (false, false, Some(documents)) => {
-                let approvals = documents
-                    .into_vec()
-                    .into_iter()
-                    .map(|reference| JudgeRequest {
-                        judgement: Judgement::Approve {
-                            until,
-                            reason: reason.clone(),
-                            again,
-                        },
-                        reference,
-                        by: by.clone(),
-                    })
-                    .collect();
+                let approvals = documents.map(|reference| JudgeRequest {
+                    judgement: Judgement::Approve {
+                        until,
+                        reason: reason.clone(),
+                        again,
+                    },
+                    reference: reference.clone(),
+                    by: by.clone(),
+                });
                 return Ok(ApproveAsk::Named(approvals));
             }
             // A real refusal: no relation of clap holds "takes no document unless
@@ -1756,6 +1759,58 @@ impl Decide for ApproveArgs {
             by,
             until,
         }))
+    }
+}
+
+impl Decide for Documents {
+    type Ask = NonEmptyVec<Reference>;
+
+    fn decide(self) -> Result<NonEmptyVec<Reference>, clap::Error> {
+        // The references are required by the parser.
+        NonEmptyVec::from_vec(self.references).map_err(|_| held_by_parser("required references"))
+    }
+}
+
+impl Decide for SameArgs {
+    type Ask = SameMeaningRun;
+
+    fn decide(self) -> Result<SameMeaningRun, clap::Error> {
+        let Self {
+            references,
+            artifacts,
+            from,
+            reason,
+            by,
+        } = self;
+        let about: Vec<SameMeaningAbout> = references
+            .into_iter()
+            .map(SameMeaningAbout::Doc)
+            .chain(artifacts.into_iter().map(SameMeaningAbout::Artifact))
+            .collect();
+        // The row `references => needed_unless [artifacts]`.
+        let Ok(about) = NonEmptyVec::from_vec(about) else {
+            return Err(held_by_parser("references => needed_unless [artifacts]"));
+        };
+        let subjects = match from {
+            None => SameSubjects::Each(about),
+            Some(from) if about.len() == 1 => SameSubjects::From {
+                about: about.first().clone(),
+                from,
+            },
+            // A real refusal: no relation of clap counts the documents and the files
+            // together.
+            Some(_) => {
+                return Err(clap::Error::raw(
+                    ErrorKind::ArgumentConflict,
+                    format!("--from names the earlier hash of {FROM_ONE}"),
+                ));
+            }
+        };
+        Ok(SameMeaningRun {
+            subjects,
+            reason,
+            by: AttributionAsk::from(by),
+        })
     }
 }
 

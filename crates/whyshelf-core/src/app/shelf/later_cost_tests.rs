@@ -4,14 +4,15 @@
 //! origin; a declaration of the same meaning writes no approval, so it makes none
 //! again, and it declares one edit only, so the next edit is stale again.
 
-use crate::domain::nonempty::NonBlank;
+use crate::domain::nonempty::{NonBlank, NonEmptyVec};
 use crate::domain::shelf::freshness::{Freshness, Standing};
 use crate::domain::shelf::lookup::Reference;
 use crate::domain::shelf::stats::Origin;
 
 use super::fake_tests::{FakeShelf, block_on, docid, fr, reason, sp};
 use super::{
-    ApproveStaleRequest, JudgeRequest, Judgement, SameMeaningAbout, SameMeaningRequest, ShelfApp,
+    ApproveStaleRequest, JudgeRequest, Judgement, SameMeaningAbout, SameMeaningRun, SameSubjects,
+    ShelfApp,
 };
 
 fn r(text: &str) -> Reference {
@@ -35,7 +36,7 @@ fn approved() -> ShelfApp<FakeShelf> {
     let fake = FakeShelf::new().with_files(vec![fr(1, "slow", &[]), sp(2, "cache", &["FR-1"])]);
     fake.set_clock_step(7);
     let mut app = ShelfApp::new(fake);
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), vec![approve("SP-2")]))).unwrap();
     app
 }
 
@@ -89,12 +90,14 @@ fn approving_again_after_an_edit_counts_one_made_again_with_the_edit_as_its_orig
 fn a_declaration_of_the_same_meaning_makes_no_approval_again_and_the_next_edit_is_stale_again() {
     let mut app = approved();
     app.ports().edit(fr(1, "slower", &[]), 1);
-    block_on(app.same_meaning(vec![SameMeaningRequest {
-        about: SameMeaningAbout::Doc(r("FR-1")),
+    block_on(app.same_meaning(SameMeaningRun {
+        subjects: SameSubjects::Each(NonEmptyVec::new(
+            SameMeaningAbout::Doc(r("FR-1")),
+            Vec::new(),
+        )),
         reason: NonBlank::new("a typo fixed").unwrap(),
         by: Default::default(),
-        from: None,
-    }]))
+    }))
     .unwrap();
     assert!(!is_stale(&app, "SP-2"));
     assert_eq!((again(&app, 1), again(&app, 2)), (0, 0));

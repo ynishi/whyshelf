@@ -10,7 +10,7 @@
 
 use crate::domain::canon::Canon;
 use crate::domain::location::RelPath;
-use crate::domain::nonempty::{NonBlank, NonEmptySet};
+use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 use crate::domain::shelf::artifact::{NamePrefix, PrefixMove};
 use crate::domain::shelf::ledger::Record;
 use crate::domain::shelf::lookup::Reference;
@@ -18,8 +18,8 @@ use crate::domain::shelf::lookup::Reference;
 use super::fake_tests::{FakeShelf, aname, block_on, file_space, fr, reason, sp, sp_tested};
 use super::{
     ApproveChosenRequest, Choose, ErrorClass, JudgeRequest, Judgement, LedgerAppend, MovedRequest,
-    PendingScope, PrefixMovedRequest, SameMeaningAbout, SameMeaningRequest, ShelfApp, ShelfError,
-    ShelfPort, WithdrawRequest,
+    PendingScope, PrefixMovedRequest, SameMeaningAbout, SameMeaningRun, SameSubjects, ShelfApp,
+    ShelfError, ShelfPort, WithdrawRequest,
 };
 
 fn r(text: &str) -> Reference {
@@ -56,7 +56,7 @@ fn pending() -> ShelfApp<FakeShelf> {
 /// FR-1 and SP-2 on it, both approved.
 fn approved() -> ShelfApp<FakeShelf> {
     let mut app = pending();
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), vec![approve("SP-2")]))).unwrap();
     app
 }
 
@@ -79,16 +79,18 @@ fn tested() -> ShelfApp<FakeShelf> {
         fake.put_file(at, at.as_bytes());
     }
     let mut app = ShelfApp::new(fake);
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), vec![approve("SP-2")]))).unwrap();
     app
 }
 
-fn same(reference: &str) -> SameMeaningRequest {
-    SameMeaningRequest {
-        about: SameMeaningAbout::Doc(r(reference)),
+fn same(first: &str, then: &str) -> SameMeaningRun {
+    SameMeaningRun {
+        subjects: SameSubjects::Each(NonEmptyVec::new(
+            SameMeaningAbout::Doc(r(first)),
+            vec![SameMeaningAbout::Doc(r(then))],
+        )),
         reason: NonBlank::new("a typo fixed").unwrap(),
         by: Default::default(),
-        from: None,
     }
 }
 
@@ -106,7 +108,10 @@ fn cases() -> Vec<Case> {
         Case {
             name: "judge",
             make: pending,
-            run: |app| block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).map(drop),
+            run: |app| {
+                block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), vec![approve("SP-2")])))
+                    .map(drop)
+            },
             records: 2,
         },
         Case {
@@ -126,7 +131,7 @@ fn cases() -> Vec<Case> {
         Case {
             name: "same_meaning",
             make: edited,
-            run: |app| block_on(app.same_meaning(vec![same("FR-1"), same("SP-2")])).map(drop),
+            run: |app| block_on(app.same_meaning(same("FR-1", "SP-2"))).map(drop),
             records: 2,
         },
         Case {
@@ -137,10 +142,10 @@ fn cases() -> Vec<Case> {
                 app.ports().put_file("tests/b.rs", b"tests/a.rs");
                 app.ports().remove_file("tests/c.rs");
                 app.ports().put_file("tests/d.rs", b"tests/c.rs");
-                block_on(app.moved(vec![
+                block_on(app.moved(NonEmptyVec::new(
                     moved("tests/a.rs", "tests/b.rs"),
-                    moved("tests/c.rs", "tests/d.rs"),
-                ]))
+                    vec![moved("tests/c.rs", "tests/d.rs")],
+                )))
                 .map(drop)
             },
             records: 2,

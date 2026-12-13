@@ -158,7 +158,7 @@ fn the_part_form_fails_when_a_file_is_not_in_the_form() {
 #[test]
 fn the_part_approvals_fails_when_an_approval_no_longer_holds() {
     let mut app = change(vec![fr(1, "slow", &[])], vec![fr(1, "slow", &[])]);
-    block_on(app.judge_all(vec![approve("FR-1")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), Vec::new()))).unwrap();
     app.ports().edit(fr(1, "slower", &[]), 1);
     let report = gate(&app, NamedFrom::Trailers);
     assert!(!answered(report.approvals()).gate().passes());
@@ -168,7 +168,7 @@ fn the_part_approvals_fails_when_an_approval_no_longer_holds() {
 #[test]
 fn the_part_ledger_fails_when_a_record_before_is_gone_after() {
     let mut app = change(vec![fr(1, "slow", &[])], vec![fr(1, "slow", &[])]);
-    block_on(app.judge_all(vec![approve("FR-1")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), Vec::new()))).unwrap();
     let records = app.ports().records();
     *app.ports().before.lock().unwrap() = Some(FakeBefore {
         readings: vec![fr(1, "slow", &[])],

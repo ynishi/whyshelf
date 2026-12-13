@@ -253,7 +253,7 @@ pub use report::{
     UnlinkedReport, UpstreamEdge, UpstreamEnd, VocabularyReport,
 };
 pub use run_writes::Edited;
-pub use same_meaning::{Declared, DeclaredAbout, SameMeaningAbout, SameMeaningRequest};
+pub use same_meaning::{Declared, DeclaredAbout, SameMeaningAbout, SameMeaningRun, SameSubjects};
 pub use state::{
     AtSide, Beyond, ByteBound, ChangeAsk, DirListing, Entries, EntryKind, FilesAfter, GitAfter,
     Leads, NameAnswers, NotADir, RawPart, ReadWay, Side, StateList, StateRead, TreeFiles, Unnamed,

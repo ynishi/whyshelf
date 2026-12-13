@@ -74,7 +74,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::domain::actor::Attribution;
-use crate::domain::nonempty::{NonBlank, NonEmptySet};
+use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 use crate::domain::shelf::artifact::Revision;
 use crate::domain::shelf::freshness::Successors;
 use crate::domain::shelf::ledger::{
@@ -208,7 +208,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
     /// revoke, a successor that is none, a name who may decide does not admit) writes
     /// nothing.
     pub async fn judge(&mut self, request: JudgeRequest) -> Result<JudgedAll, ShelfError> {
-        self.judge_all(vec![request]).await
+        self.judge_all(NonEmptyVec::new(request, Vec::new())).await
     }
 
     /// Make several judgements in order, on one reading of the project, and append
@@ -248,8 +248,9 @@ impl<P: ShelfWrite> ShelfApp<P> {
     /// [`ApprovalKind::Repeat`]: crate::domain::shelf::ledger::ApprovalKind::Repeat
     pub async fn judge_all(
         &mut self,
-        requests: Vec<JudgeRequest>,
+        requests: NonEmptyVec<JudgeRequest>,
     ) -> Result<JudgedAll, ShelfError> {
+        let requests = requests.into_vec();
         // Kept with what the load told: an approval stops where the store refused
         // (`addressed`).
         let mut loaded = load(&self.ports).await?;

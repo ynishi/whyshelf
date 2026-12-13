@@ -95,7 +95,7 @@ fn approve_asks_named_documents_or_a_run_the_rules_choose() {
         panic!("documents named");
     };
     assert!(matches!(
-        &requests[0].judgement,
+        &requests.first().judgement,
         Judgement::Approve { until: Some(until), .. } if *until == parse_time(at).unwrap()
     ));
     let error = approve(&["N-1", "--until", "soon"]).unwrap_err();
@@ -247,7 +247,7 @@ fn revoke_takes_a_reason_and_the_other_decisions_may_have_none() {
         panic!("a decision");
     };
     assert!(matches!(
-        &requests[0].judgement,
+        &requests.first().judgement,
         Judgement::Revoke { reason } if reason.as_str() == "x"
     ));
 

@@ -2430,8 +2430,6 @@
 //! - `DropName` (`request`): A `--drop` of `fmt` is empty, or white space only.
 //! - `NoLine` (`request`): The file of `new --from` has no line to write: it is empty, or its lines are blank. Nothing is written.
 //! - `Lines` (`request`): A line of the file of `new --from` is no JSON object of the shape of `schema`'s `inputs."new --from"`: each such line is in `problems`, with its number, and nothing is written.
-//! - `FromHash` (`request`): The `--from` of `judge same` is no content hash (its help says the form).
-//! - `FromOfMany` (`request`): `judge same --from` names more than one document or file: `--from` is the earlier hash of one.
 //! - `MovedPrefix` (`request`): With `--prefix`, the old or the new prefix of `judge moved` is no prefix of a name.
 //! - `PrefixMove` (`request`): With `--prefix`, the two prefixes of `judge moved` make no move: they are one.
 //! - `MovedName` (`request`): The old or the new name of `judge moved` is no name of an artifact.

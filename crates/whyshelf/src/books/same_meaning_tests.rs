@@ -17,21 +17,24 @@ fn verb(args: &[&str]) -> Result<Verb, clap::Error> {
     }
 }
 
-fn requests(args: &[&str]) -> Result<Vec<SameMeaningRequest>, OwnError> {
+fn requests(args: &[&str]) -> Result<SameMeaningRun, OwnError> {
     match judge_run(verb(args).expect("the arguments parse"))? {
-        JudgeRun::Same(requests) => Ok(requests),
+        JudgeRun::Same(run) => Ok(run),
         _ => panic!("a declaration"),
     }
 }
 
 #[test]
 fn a_file_alone_is_enough_to_name() {
-    let requests = requests(&["--artifact", "tests/a.rs", "--reason", "formatting"]).unwrap();
-    assert_eq!(requests.len(), 1);
-    assert!(
-        matches!(&requests[0].about, SameMeaningAbout::Artifact(p) if p.as_str() == "tests/a.rs")
-    );
-    assert_eq!(requests[0].from, None);
+    let run = requests(&["--artifact", "tests/a.rs", "--reason", "formatting"]).unwrap();
+    let whyshelf_core::app::shelf::SameSubjects::Each(about) = &run.subjects else {
+        panic!("no --from: {run:?}");
+    };
+    assert_eq!(about.len(), 1);
+    assert!(matches!(
+        about.first(),
+        whyshelf_core::app::shelf::SameMeaningAbout::Artifact(p) if p.as_str() == "tests/a.rs"
+    ));
 }
 
 #[test]
@@ -43,8 +46,10 @@ fn nothing_named_or_no_reason_is_refused_by_the_parser() {
 #[test]
 fn from_names_the_earlier_hash_of_one_target_only() {
     let one = requests(&["FR-1", "--from", HASH, "--reason", "typo"]).unwrap();
-    assert_eq!(one.len(), 1);
-    assert_eq!(one[0].from.map(|h| h.to_string()).as_deref(), Some(HASH));
+    let whyshelf_core::app::shelf::SameSubjects::From { from, .. } = &one.subjects else {
+        panic!("one with --from: {one:?}");
+    };
+    assert_eq!(from.to_string(), HASH);
 
     for args in [
         &["FR-1", "FR-2", "--from", HASH, "--reason", "typo"][..],
@@ -58,11 +63,44 @@ fn from_names_the_earlier_hash_of_one_target_only() {
             "typo",
         ][..],
     ] {
-        let err = requests(args).unwrap_err().to_string();
-        assert!(err.contains("--from"), "{args:?}: {err}");
+        // `--from` with more than one subject: the one refusal of the decision.
+        let err = verb(args).unwrap_err();
+        assert_eq!(
+            err.kind(),
+            clap::error::ErrorKind::ArgumentConflict,
+            "{args:?}"
+        );
+        assert!(
+            err.to_string()
+                .contains("--from names the earlier hash of one document or file"),
+            "{args:?}: {err}"
+        );
     }
-    let err = requests(&["FR-1", "--from", "v1", "--reason", "typo"])
-        .unwrap_err()
-        .to_string();
-    assert!(err.contains("--from `v1`"), "{err}");
+    // Its help says the same rule.
+    let definition = crate::args::command();
+    let from = definition
+        .find_subcommand("judge")
+        .and_then(|judge| judge.find_subcommand("same"))
+        .and_then(|same| {
+            same.get_arguments()
+                .find(|arg| arg.get_id().as_str() == "from")
+        })
+        .unwrap();
+    assert!(
+        from.get_help()
+            .unwrap()
+            .to_string()
+            .contains("for one document or file, when"),
+        "{from:?}"
+    );
+
+    // A hash with no scheme is refused by the parser of `--from`, as the domain says it.
+    let err = verb(&["FR-1", "--from", "v1", "--reason", "typo"]).unwrap_err();
+    assert_eq!(err.kind(), clap::error::ErrorKind::ValueValidation);
+    let text = err.to_string();
+    assert!(text.contains("--from"), "{text}");
+    assert!(
+        text.contains(&whyshelf_core::domain::error::ValueError::HashPrefix.to_string()),
+        "{text}"
+    );
 }

@@ -98,7 +98,11 @@ fn a_shelf_declared_with_a_default_has_the_freshness_of_one_that_writes_the_spac
     let mut defaulted = project(Some(with_default()));
     let mut written = project(None);
     for app in [&mut defaulted, &mut written] {
-        block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+        block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
+            approve("FR-1"),
+            vec![approve("SP-2")],
+        )))
+        .unwrap();
     }
     // The approvals pin the same artifacts, the same way: no preset is in a record.
     let pins = |app: &ShelfApp<FakeShelf>| format!("{:?}", app.ports().records()[1]);

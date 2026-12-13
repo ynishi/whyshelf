@@ -114,7 +114,11 @@ fn a_name_with_nothing_there_is_settled_by_looking_for_where_it_went_only_when_i
         reference: reference.parse::<Reference>().unwrap(),
         by: Default::default(),
     };
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
+        approve("FR-1"),
+        vec![approve("SP-2")],
+    )))
+    .unwrap();
     // `tests/a.rs` was pinned and is gone; `tests/new.rs` is only written, with nothing
     // there.
     app.ports().remove_file("tests/a.rs");

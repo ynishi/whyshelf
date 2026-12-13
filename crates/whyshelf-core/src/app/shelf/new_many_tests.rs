@@ -68,9 +68,17 @@ fn spec(n: usize, key: Option<&str>, name: Option<&str>, grounds: &[&str]) -> Ne
 #[test]
 fn a_typed_item_is_trimmed_and_an_empty_one_is_an_item_blank_of_its_row() {
     let mut app = ShelfApp::new(FakeShelf::new().with_files(vec![fr(1, "slow", &[])]));
-    let many = block_on(app.new_docs(vec![spec(1, None, None, &[" FR-1 "])])).unwrap();
+    let many = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
+        spec(1, None, None, &[" FR-1 "]),
+        Vec::new(),
+    )))
+    .unwrap();
     assert!(many.docs[0].unresolved.is_empty(), "{:?}", many.docs);
-    let error = block_on(app.new_docs(vec![spec(2, None, None, &["FR-1", "  "])])).unwrap_err();
+    let error = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
+        spec(2, None, None, &["FR-1", "  "]),
+        Vec::new(),
+    )))
+    .unwrap_err();
     let ShelfError::Plan(problems) = &error else {
         panic!("{error:?}");
     };
@@ -90,7 +98,11 @@ fn a_typed_item_is_trimmed_and_an_empty_one_is_an_item_blank_of_its_row() {
 #[test]
 fn a_name_of_nothing_among_the_items_is_an_empty_item_of_its_row() {
     let mut app = ShelfApp::new(FakeShelf::new().with_files(vec![fr(1, "slow", &[])]));
-    let error = block_on(app.new_docs(vec![spec(2, None, None, &["@"])])).unwrap_err();
+    let error = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
+        spec(2, None, None, &["@"]),
+        Vec::new(),
+    )))
+    .unwrap_err();
     let ShelfError::InRow { row: 2, cause } = &error else {
         panic!("{error:?}");
     };
@@ -137,7 +149,9 @@ fn twenty_five_rows_read_the_shelf_and_ask_the_artifacts_once_and_are_written_in
         })
         .collect();
     let ids_before = *app.ports().next_id.lock().unwrap();
-    let many = block_on(app.new_docs(rows)).unwrap();
+    let many =
+        block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::from_vec(rows).unwrap()))
+            .unwrap();
     assert_eq!(many.docs.len(), 25);
     assert_eq!(app.ports().created_count(), 25);
     // The shelf was read once, and the adapter of the artifacts asked once for every
@@ -168,7 +182,9 @@ fn one_row_refused_writes_nothing_and_tells_every_row_refused_with_its_number() 
     // Row 13 has no title, which its book requires; row 20 is a key that is no key.
     rows[12].entries.retain(|(name, _)| name != "title");
     rows[19].key = Some("not a key".to_owned());
-    let error = block_on(app.new_docs(rows)).unwrap_err();
+    let error =
+        block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::from_vec(rows).unwrap()))
+            .unwrap_err();
     let ShelfError::Plan(problems) = &error else {
         panic!("{error:?}");
     };
@@ -183,10 +199,10 @@ fn one_row_refused_writes_nothing_and_tells_every_row_refused_with_its_number() 
 #[test]
 fn a_name_that_stands_for_no_row_refuses_the_run() {
     let mut app = ShelfApp::new(FakeShelf::new());
-    let error = block_on(app.new_docs(vec![
+    let error = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
         finding(1, None, Some("a"), &[]),
-        spec(2, None, None, &["@b"]),
-    ]))
+        vec![spec(2, None, None, &["@b"])],
+    )))
     .unwrap_err();
     let ShelfError::Plan(problems) = &error else {
         panic!("{error:?}");
@@ -201,10 +217,10 @@ fn a_name_that_stands_for_no_row_refuses_the_run() {
 #[test]
 fn names_are_written_as_keys_and_the_row_named_is_written_first() {
     let mut app = ShelfApp::new(FakeShelf::new());
-    let many = block_on(app.new_docs(vec![
+    let many = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
         spec(1, None, None, &["@f", "FR-77"]),
-        finding(2, None, Some("f"), &[]),
-    ]))
+        vec![finding(2, None, Some("f"), &[])],
+    )))
     .unwrap();
     // The finding is written first, so its file is there when the spec's is.
     assert_eq!(keys_of(&many), ["finding:FR-1", "spec:SP-1"]);
@@ -239,11 +255,13 @@ fn a_file_that_appears_mid_run_moves_only_the_row_it_was_taken_from() {
         .insert(path("findings/FR-2.md"));
     let ids_before = *fake.next_id.lock().unwrap();
     let mut app = ShelfApp::new(fake);
-    let many = block_on(app.new_docs(vec![
+    let many = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
         finding(1, None, None, &[]),
-        finding(2, None, Some("y"), &[]),
-        finding(3, None, None, &["@y"]),
-    ]))
+        vec![
+            finding(2, None, Some("y"), &[]),
+            finding(3, None, None, &["@y"]),
+        ],
+    )))
     .unwrap();
     // FR-2 was taken: that row is FR-4, the number after the highest of the run; the
     // others keep theirs, and the row that names it follows.
@@ -271,10 +289,10 @@ fn a_ring_of_names_goes_on_when_the_first_written_is_taken_and_stops_when_the_se
         .unwrap()
         .insert(path("findings/FR-1.md"));
     let mut app = ShelfApp::new(fake);
-    let many = block_on(app.new_docs(vec![
+    let many = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
         finding(1, None, Some("a"), &["@b"]),
-        finding(2, None, Some("b"), &["@a"]),
-    ]))
+        vec![finding(2, None, Some("b"), &["@a"])],
+    )))
     .unwrap();
     assert_eq!(keys_of(&many), ["finding:FR-3", "finding:FR-2"]);
     assert!(many.docs.iter().all(|d| d.unresolved.is_empty()));
@@ -287,10 +305,10 @@ fn a_ring_of_names_goes_on_when_the_first_written_is_taken_and_stops_when_the_se
         .unwrap()
         .insert(path("findings/FR-2.md"));
     let mut app = ShelfApp::new(fake);
-    let error = block_on(app.new_docs(vec![
+    let error = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
         finding(4, None, Some("a"), &["@b"]),
-        finding(7, None, Some("b"), &["@a"]),
-    ]))
+        vec![finding(7, None, Some("b"), &["@a"])],
+    )))
     .unwrap_err();
     let ShelfError::PartWay {
         written,
@@ -328,11 +346,13 @@ fn a_key_asked_for_that_is_taken_after_two_were_written_is_part_way() {
         .unwrap()
         .insert(path("findings/FR-9.md"));
     let mut app = ShelfApp::new(fake);
-    let error = block_on(app.new_docs(vec![
+    let error = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
         finding(1, None, None, &[]),
-        finding(2, None, None, &[]),
-        finding(3, Some("FR-9"), None, &[]),
-    ]))
+        vec![
+            finding(2, None, None, &[]),
+            finding(3, Some("FR-9"), None, &[]),
+        ],
+    )))
     .unwrap_err();
     let ShelfError::PartWay {
         written,
@@ -374,11 +394,10 @@ fn a_file_at_every_key_tried_after_two_were_written_is_part_way() {
             .insert(path(&format!("findings/FR-{n}.md")));
     }
     let mut app = ShelfApp::new(fake);
-    let error = block_on(app.new_docs(vec![
+    let error = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
         finding(1, None, None, &[]),
-        finding(2, None, None, &[]),
-        finding(3, None, None, &[]),
-    ]))
+        vec![finding(2, None, None, &[]), finding(3, None, None, &[])],
+    )))
     .unwrap_err();
     let ShelfError::PartWay { written, cause, .. } = &error else {
         panic!("{error:?}");
@@ -398,10 +417,10 @@ fn a_write_that_fails_after_the_first_is_part_way_with_what_was_written() {
     let fake = FakeShelf::new();
     *fake.creates_before_failing.lock().unwrap() = Some(1);
     let mut app = ShelfApp::new(fake);
-    let error = block_on(app.new_docs(vec![
+    let error = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
         finding(1, None, None, &[]),
-        finding(2, None, None, &[]),
-    ]))
+        vec![finding(2, None, None, &[])],
+    )))
     .unwrap_err();
     let ShelfError::PartWay {
         written,
@@ -427,7 +446,11 @@ fn a_write_that_fails_after_the_first_is_part_way_with_what_was_written() {
     let fake = FakeShelf::new();
     *fake.creates_before_failing.lock().unwrap() = Some(0);
     let mut app = ShelfApp::new(fake);
-    let error = block_on(app.new_docs(vec![finding(1, None, None, &[])])).unwrap_err();
+    let error = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
+        finding(1, None, None, &[]),
+        Vec::new(),
+    )))
+    .unwrap_err();
     assert!(matches!(error, ShelfError::Port { .. }), "{error:?}");
     assert!(app.ports().persist_calls().is_empty());
 }
@@ -456,17 +479,19 @@ fn the_name_of_a_row_in_a_text_list_is_refused_where_it_is_given() {
     let fake = FakeShelf::new();
     fake.decls.lock().unwrap().push(measures());
     let mut app = ShelfApp::new(fake);
-    let error = block_on(app.new_docs(vec![
+    let error = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
         finding(1, None, Some("a"), &[]),
-        finding(2, None, None, &[]),
-        row(
-            3,
-            "measure",
-            None,
-            None,
-            vec![("tags", items(&["x", "@a"]))],
-        ),
-    ]))
+        vec![
+            finding(2, None, None, &[]),
+            row(
+                3,
+                "measure",
+                None,
+                None,
+                vec![("tags", items(&["x", "@a"]))],
+            ),
+        ],
+    )))
     .unwrap_err();
     assert!(
         matches!(&error, ShelfError::NameOutsideLink { row: 3, entry } if entry == "tags"),
@@ -480,13 +505,16 @@ fn the_name_of_a_row_in_a_text_list_is_refused_where_it_is_given() {
     assert_eq!(app.ports().created_count(), 0);
 
     // Its items are texts, as they are given.
-    let many = block_on(app.new_docs(vec![row(
-        1,
-        "measure",
-        None,
-        None,
-        vec![("tags", items(&["a, b", "c"]))],
-    )]))
+    let many = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
+        row(
+            1,
+            "measure",
+            None,
+            None,
+            vec![("tags", items(&["a, b", "c"]))],
+        ),
+        Vec::new(),
+    )))
     .unwrap();
     assert_eq!(many.docs.len(), 1);
     assert_eq!(
@@ -508,16 +536,19 @@ fn a_truth_value_and_a_whole_number_are_kept_as_they_are() {
     }
     fake.decls.lock().unwrap().push(declared);
     let mut app = ShelfApp::new(fake);
-    block_on(app.new_docs(vec![row(
-        1,
-        "measure",
-        None,
-        None,
-        vec![
-            ("count", EntryInput::Integer(-3)),
-            ("flag", EntryInput::Bool(true)),
-        ],
-    )]))
+    block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
+        row(
+            1,
+            "measure",
+            None,
+            None,
+            vec![
+                ("count", EntryInput::Integer(-3)),
+                ("flag", EntryInput::Bool(true)),
+            ],
+        ),
+        Vec::new(),
+    )))
     .unwrap();
     let entries = written_entries(&app, "measures/M-1.md");
     assert_eq!(entries["count"], RawValue::Integer(-3));
@@ -527,16 +558,16 @@ fn a_truth_value_and_a_whole_number_are_kept_as_they_are() {
 #[test]
 fn an_entry_twice_in_a_row_is_refused_with_the_row() {
     let mut app = ShelfApp::new(FakeShelf::new());
-    let error = block_on(app.new_docs(vec![
+    let error = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
         finding(1, None, None, &[]),
-        row(
+        vec![row(
             2,
             "finding",
             None,
             None,
             vec![("title", text("a")), ("title", text("b"))],
-        ),
-    ]))
+        )],
+    )))
     .unwrap_err();
     let ShelfError::InRow { row, cause } = &error else {
         panic!("{error:?}");
@@ -551,7 +582,11 @@ fn an_entry_twice_in_a_row_is_refused_with_the_row() {
 #[test]
 fn an_empty_name_is_refused_with_the_row() {
     let mut app = ShelfApp::new(FakeShelf::new());
-    let error = block_on(app.new_docs(vec![finding(4, None, Some("  "), &[])])).unwrap_err();
+    let error = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
+        finding(4, None, Some("  "), &[]),
+        Vec::new(),
+    )))
+    .unwrap_err();
     assert!(
         matches!(&error, ShelfError::InRow { row: 4, cause } if matches!(**cause, ShelfError::EmptyName)),
         "{error:?}"
@@ -567,30 +602,32 @@ fn every_row_with_a_fault_of_the_request_is_told_and_the_run_is_not_planned() {
     let mut item_of_no_list = finding(5, None, None, &[]);
     item_of_no_list.items = vec![("title".to_owned(), "x".to_owned())];
     let ids_before = *app.ports().next_id.lock().unwrap();
-    let error = block_on(app.new_docs(vec![
+    let error = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
         finding(1, Some("FR-9"), None, &[]),
-        // An entry twice, an empty name, an item for no list and a name where no
-        // document is linked: four rows, four faults. Rows 1 and 3 are whole, but
-        // ask for one key, which the plan would tell and a request with faults
-        // waits for.
-        row(
-            2,
-            "finding",
-            None,
-            None,
-            vec![("title", text("a")), ("title", text("b"))],
-        ),
-        finding(3, Some("FR-9"), None, &[]),
-        finding(4, None, Some("  "), &[]),
-        item_of_no_list,
-        row(
-            6,
-            "measure",
-            None,
-            None,
-            vec![("tags", items(&["x", "@a"]))],
-        ),
-    ]))
+        vec![
+            // An entry twice, an empty name, an item for no list and a name where no
+            // document is linked: four rows, four faults. Rows 1 and 3 are whole, but
+            // ask for one key, which the plan would tell and a request with faults
+            // waits for.
+            row(
+                2,
+                "finding",
+                None,
+                None,
+                vec![("title", text("a")), ("title", text("b"))],
+            ),
+            finding(3, Some("FR-9"), None, &[]),
+            finding(4, None, Some("  "), &[]),
+            item_of_no_list,
+            row(
+                6,
+                "measure",
+                None,
+                None,
+                vec![("tags", items(&["x", "@a"]))],
+            ),
+        ],
+    )))
     .unwrap_err();
     let ShelfError::Rows(faults) = &error else {
         panic!("{error:?}");
@@ -629,7 +666,11 @@ fn an_entry_given_as_a_value_and_as_items_is_given_twice_and_neither_replaces_th
         vec![("tags", EntryInput::Bool(true))],
     );
     request.items = vec![("tags".to_owned(), "x".to_owned())];
-    let error = block_on(app.new_docs(vec![request.clone()])).unwrap_err();
+    let error = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
+        request.clone(),
+        Vec::new(),
+    )))
+    .unwrap_err();
     assert!(
         matches!(&error, ShelfError::InRow { row: 3, cause } if matches!(&**cause, ShelfError::EntryTwice { name } if name == "tags")),
         "{error:?}"
@@ -661,14 +702,5 @@ fn one_row_is_told_as_new_always_told_it() {
     // A name no row has is a problem of a run, told as one.
     let error = block_on(app.new_doc(finding(1, None, None, &["@a"]))).unwrap_err();
     assert!(matches!(error, ShelfError::Plan(_)), "{error:?}");
-    assert_eq!(app.ports().created_count(), 0);
-}
-
-#[test]
-fn an_empty_run_writes_nothing_and_reads_the_shelf() {
-    let mut app = ShelfApp::new(FakeShelf::new());
-    let many = block_on(app.new_docs(Vec::new())).unwrap();
-    assert!(many.docs.is_empty());
-    assert!(many.heads.is_empty());
     assert_eq!(app.ports().created_count(), 0);
 }

@@ -185,7 +185,9 @@ async fn a_project_for_a_change_is_assembled_as_one_of_the_root_and_reads_both_e
         reference: "F-1".parse().unwrap(),
         by: Default::default(),
     };
-    app.judge_all(vec![approve]).await.unwrap();
+    app.judge_all(NonEmptyVec::new(approve, Vec::new()))
+        .await
+        .unwrap();
     copy(&after, &before).await;
     // The finding is edited after its approval, at the side after only.
     let finding = after.join("books/finding/F-1.md");

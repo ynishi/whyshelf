@@ -31,6 +31,7 @@ use serde::Deserialize;
 use serde::de::{Deserializer, MapAccess, Visitor};
 use tokio::io::AsyncReadExt;
 use whyshelf_core::app::shelf::{EntryInput, ItemInput, NewDocRequest};
+use whyshelf_core::domain::nonempty::NonEmptyVec;
 use whyshelf_core::domain::shelf::schema::BookName;
 
 /// One line of the file `new --from` reads: a new document of the run.
@@ -166,8 +167,9 @@ impl std::error::Error for Unreadable {
     }
 }
 
-/// Why the file of `--from` gives no run: it could not be read, or it was read and is
-/// no run. The command line answers each as its case of
+/// Why the file of `--from` gives no run: it could not be read, it was read and is no
+/// run, or it was read and has no line to write. The command line answers each as its
+/// case of
 /// [`OwnError`](super::own_error::OwnError).
 #[derive(Debug)]
 pub enum FromRefused {
@@ -175,6 +177,11 @@ pub enum FromRefused {
     Unreadable(Unreadable),
     /// The file was read and is no run.
     Lines(LinesRefused),
+    /// The file was read and has no line to write: it is empty, or its lines are blank.
+    NoLine {
+        /// The path, as typed.
+        path: String,
+    },
 }
 
 /// The path that stands for the standard input, in `--from`: the one place the mark is
@@ -183,7 +190,7 @@ pub(crate) const STDIN_PATH: &str = "-";
 
 /// The requests of the file `path` ([`STDIN_PATH`] is the standard input), one per line
 /// that is not blank, or why the file gives none.
-pub async fn requests_from(path: &str) -> Result<Vec<NewDocRequest>, FromRefused> {
+pub async fn requests_from(path: &str) -> Result<NonEmptyVec<NewDocRequest>, FromRefused> {
     let unreadable = |source: std::io::Error| {
         FromRefused::Unreadable(Unreadable {
             from: format!("--from {path}"),
@@ -200,7 +207,7 @@ pub async fn requests_from(path: &str) -> Result<Vec<NewDocRequest>, FromRefused
     } else {
         tokio::fs::read_to_string(path).await.map_err(unreadable)?
     };
-    requests_of(&text).map_err(|problems| {
+    let requests = requests_of(&text).map_err(|problems| {
         FromRefused::Lines(LinesRefused {
             messages: vec![format!(
                 "--from {path}: {} line{} cannot be read; nothing was written",
@@ -209,6 +216,9 @@ pub async fn requests_from(path: &str) -> Result<Vec<NewDocRequest>, FromRefused
             )],
             problems,
         })
+    })?;
+    NonEmptyVec::from_vec(requests).map_err(|_| FromRefused::NoLine {
+        path: path.to_owned(),
     })
 }
 

@@ -70,7 +70,11 @@ fn impact_reads_both_sides_at_one_time_and_answers_each_document() {
         reference: reference.parse::<Reference>().unwrap(),
         by: Default::default(),
     };
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
+        approve("FR-1"),
+        vec![approve("SP-2")],
+    )))
+    .unwrap();
     let records = app.ports().records();
     *app.ports().before.lock().unwrap() = Some(FakeBefore {
         readings: vec![fr(1, "slow", &[]), sp(2, "cache", &["FR-1"])],

@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::domain::nonempty::NonEmptyVec;
 use crate::domain::shelf::artifact::ArtifactKey;
 use crate::domain::shelf::ledger::{
     FoundBy, MoveCandidate, MoveNote, NameSuggestions, Similarity, SpaceSuggestions,
@@ -53,7 +54,7 @@ fn approved() -> ShelfApp<FakeShelf> {
         fake.put_in(&other_space(), at, at.as_bytes());
     }
     let mut app = ShelfApp::new(fake);
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), vec![approve("SP-2")]))).unwrap();
     app
 }
 
@@ -141,12 +142,15 @@ fn a_name_declared_moved_is_asked_about_as_its_new_name_and_nothing_gone_asks_no
     let mut app = approved();
     app.ports().remove_file("tests/a.rs");
     app.ports().put_file("tests/d.rs", b"tests/a.rs");
-    block_on(app.moved(vec![MovedRequest {
-        from: aname("tests/a.rs"),
-        to: aname("tests/d.rs"),
-        reason: crate::domain::nonempty::NonBlank::new("split").unwrap(),
-        by: Default::default(),
-    }]))
+    block_on(app.moved(NonEmptyVec::new(
+        MovedRequest {
+            from: aname("tests/a.rs"),
+            to: aname("tests/d.rs"),
+            reason: crate::domain::nonempty::NonBlank::new("split").unwrap(),
+            by: Default::default(),
+        },
+        Vec::new(),
+    )))
     .unwrap();
     let report = block_on(app.moves()).unwrap();
     assert!(report.suggestions.absent.is_empty());
@@ -254,7 +258,7 @@ fn a_name_pinned_in_two_spaces_is_listed_with_a_note_and_never_asked_about() {
     }
     fake.put_in(&other_space(), "tests/c.rs", b"elsewhere");
     let mut app = ShelfApp::new(fake);
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), vec![approve("SP-2")]))).unwrap();
     app.ports().remove_file("tests/a.rs");
     app.ports().remove_file("tests/c.rs");
 
@@ -277,12 +281,15 @@ fn a_name_pinned_in_two_spaces_is_listed_with_a_note_and_never_asked_about() {
     assert!(report.suggestions.cannot_suggest.is_empty());
     // `judge moved` refuses the same name, for the same reason.
     app.ports().put_file("tests/d.rs", b"tests/c.rs");
-    let refused = block_on(app.moved(vec![MovedRequest {
-        from: aname("tests/c.rs"),
-        to: aname("tests/d.rs"),
-        reason: crate::domain::nonempty::NonBlank::new("split").unwrap(),
-        by: Default::default(),
-    }]));
+    let refused = block_on(app.moved(NonEmptyVec::new(
+        MovedRequest {
+            from: aname("tests/c.rs"),
+            to: aname("tests/d.rs"),
+            reason: crate::domain::nonempty::NonBlank::new("split").unwrap(),
+            by: Default::default(),
+        },
+        Vec::new(),
+    )));
     assert!(refused.is_err());
 }
 

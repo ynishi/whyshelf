@@ -186,11 +186,14 @@ impl<P: ShelfWrite> ShelfApp<P> {
     /// cannot mend is told as [`ShelfError::FileTaken`] (a key that was asked for),
     /// [`ShelfError::NoFreeKey`], [`ShelfError::NextKey`] and [`ShelfError::Stuck`],
     /// each as [`ShelfError::PartWay`] when a file of the run was written before it.
-    pub async fn new_docs(&mut self, requests: Vec<NewDocRequest>) -> Result<NewMany, ShelfError> {
+    pub async fn new_docs(
+        &mut self,
+        requests: NonEmptyVec<NewDocRequest>,
+    ) -> Result<NewMany, ShelfError> {
         // A write: what the load told is not carried.
         let loaded = load(&self.ports).await?.answer;
         let shelf = &loaded.shelf;
-        let plan = plan_of(&self.ports, shelf, requests).await?;
+        let plan = plan_of(&self.ports, shelf, requests.into_vec()).await?;
         RunWrites::run(&self.ports, |writes| {
             Box::pin(write_plan(writes, shelf, plan))
         })
@@ -211,11 +214,11 @@ impl<P: ShelfWrite> ShelfApp<P> {
     /// a document of their own. When every key tried had a file the error is
     /// [`ShelfError::NoFreeKey`].
     pub async fn new_doc(&mut self, request: NewDocRequest) -> Result<Created, ShelfError> {
-        let many = self.new_docs(vec![request]).await.map_err(single_refusal)?;
-        many.docs
-            .into_iter()
-            .next()
-            .ok_or(ShelfError::NothingRequested)
+        let many = self
+            .new_docs(NonEmptyVec::new(request, Vec::new()))
+            .await
+            .map_err(single_refusal)?;
+        Ok(NonEmptyVec::from_vec(many.docs)?.first().clone())
     }
 }
 

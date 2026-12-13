@@ -59,8 +59,11 @@ fn all_four() -> Vec<crate::domain::location::RelPath> {
 #[test]
 fn new_docs_puts_every_file_on_disk_once_after_the_last_write() {
     let mut app = ShelfApp::new(FakeShelf::new());
-    let many =
-        block_on(app.new_docs(vec![finding(1, None), finding(2, None), finding(3, None)])).unwrap();
+    let many = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
+        finding(1, None),
+        vec![finding(2, None), finding(3, None)],
+    )))
+    .unwrap();
     assert_eq!(many.docs.len(), 3);
     assert_eq!(app.ports().created_count(), 3);
     assert_eq!(
@@ -92,7 +95,11 @@ fn a_file_replanned_to_another_key_is_put_on_disk_and_the_file_that_was_taken_is
         .unwrap()
         .insert(path("findings/FR-1.md"));
     let mut app = ShelfApp::new(fake);
-    let many = block_on(app.new_docs(vec![finding(1, None), finding(2, None)])).unwrap();
+    let many = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
+        finding(1, None),
+        vec![finding(2, None)],
+    )))
+    .unwrap();
     // The taken key's file is the other run's, not this one's: it is no part of the
     // run, and the files that are are put on disk in the order they were written.
     let written: Vec<_> = many.docs.iter().map(|d| d.file.clone()).collect();
@@ -106,7 +113,11 @@ fn a_run_that_writes_nothing_puts_nothing_on_disk() {
     // Refused before it writes: a key asked for that is taken.
     let fake = FakeShelf::new().with_files(vec![fr(9, "somebody's", &[])]);
     let mut app = ShelfApp::new(fake);
-    let error = block_on(app.new_docs(vec![finding(1, Some("FR-9"))])).unwrap_err();
+    let error = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
+        finding(1, Some("FR-9")),
+        Vec::new(),
+    )))
+    .unwrap_err();
     assert!(!matches!(error, ShelfError::PartWay { .. }), "{error:?}");
     assert!(app.ports().persist_calls().is_empty());
 
@@ -118,13 +129,12 @@ fn a_run_that_writes_nothing_puts_nothing_on_disk() {
         .unwrap()
         .insert(path("findings/FR-9.md"));
     let mut app = ShelfApp::new(fake);
-    let error = block_on(app.new_docs(vec![finding(1, Some("FR-9"))])).unwrap_err();
+    let error = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
+        finding(1, Some("FR-9")),
+        Vec::new(),
+    )))
+    .unwrap_err();
     assert!(matches!(error, ShelfError::FileTaken { .. }), "{error:?}");
-    assert!(app.ports().persist_calls().is_empty());
-
-    // A run with no row to write: it answers, and has nothing to put on disk.
-    let mut app = ShelfApp::new(FakeShelf::new());
-    assert!(block_on(app.new_docs(Vec::new())).unwrap().docs.is_empty());
     assert!(app.ports().persist_calls().is_empty());
 }
 
@@ -134,7 +144,11 @@ fn a_run_that_stops_part_way_and_cannot_put_what_it_wrote_on_disk_says_both() {
     *fake.creates_before_failing.lock().unwrap() = Some(1);
     fake.fail_persist("the drive went away");
     let mut app = ShelfApp::new(fake);
-    let error = block_on(app.new_docs(vec![finding(1, None), finding(2, None)])).unwrap_err();
+    let error = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
+        finding(1, None),
+        vec![finding(2, None)],
+    )))
+    .unwrap_err();
     let ShelfError::PartWay {
         written,
         failed,
@@ -173,8 +187,11 @@ fn a_run_that_stops_part_way_and_cannot_put_what_it_wrote_on_disk_says_both() {
         .insert(path("findings/FR-9.md"));
     fake.fail_persist("the drive went away");
     let mut app = ShelfApp::new(fake);
-    let error =
-        block_on(app.new_docs(vec![finding(1, None), finding(2, Some("FR-9"))])).unwrap_err();
+    let error = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
+        finding(1, None),
+        vec![finding(2, Some("FR-9"))],
+    )))
+    .unwrap_err();
     assert!(
         matches!(
             &error,
@@ -193,7 +210,11 @@ fn files_all_written_and_not_put_on_disk_are_not_durable_and_are_kept_and_named(
     let fake = FakeShelf::new();
     fake.fail_persist("the drive went away");
     let mut app = ShelfApp::new(fake);
-    let error = block_on(app.new_docs(vec![finding(1, None), finding(2, None)])).unwrap_err();
+    let error = block_on(app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
+        finding(1, None),
+        vec![finding(2, None)],
+    )))
+    .unwrap_err();
     let ShelfError::NotDurable { files, cause } = &error else {
         panic!("{error:?}");
     };
@@ -309,7 +330,10 @@ fn init_that_is_refused_before_it_writes_puts_nothing_on_disk() {
 fn the_futures_of_the_use_cases_that_write_are_send() {
     fn is_send<T: Send>(_: &T) {}
     let mut app = ShelfApp::new(fake());
-    let future = app.new_docs(vec![finding(1, None)]);
+    let future = app.new_docs(crate::domain::nonempty::NonEmptyVec::new(
+        finding(1, None),
+        Vec::new(),
+    ));
     is_send(&future);
     drop(future);
     let future = app.init(init_request());

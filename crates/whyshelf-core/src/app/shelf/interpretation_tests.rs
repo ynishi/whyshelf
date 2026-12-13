@@ -4,7 +4,7 @@
 //! is counted by `check`, told apart from an edit by `stale` and raised by
 //! `judge reinterpret`.
 
-use crate::domain::nonempty::NonBlank;
+use crate::domain::nonempty::{NonBlank, NonEmptyVec};
 use crate::domain::shelf::artifact::{ArtifactHash, ContentAddress, InterpretationVersion};
 use crate::domain::shelf::drift::WayOut;
 use crate::domain::shelf::freshness::{Cause, Freshness, Standing};
@@ -21,7 +21,7 @@ use super::fake_tests::{
 use super::ports::{ShelfPort, UnreadableRecord, UnreadableWhy};
 use super::{
     DeclarationCheck, ErrorClass, JudgeRequest, Judgement, ReinterpretMode, ReinterpretRequest,
-    SameMeaningAbout, SameMeaningRequest, ShelfApp, ShelfError,
+    SameMeaningAbout, SameMeaningRun, SameSubjects, ShelfApp, ShelfError,
 };
 use crate::domain::shelf::stored::StoredAt;
 
@@ -64,7 +64,7 @@ fn approved_at(version: u32) -> ShelfApp<FakeShelf> {
     fake.put_file("tests/a.rs", b"assert!(fast);\n");
     let mut app = ShelfApp::new(fake);
     space_at(&app, version);
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), vec![approve("SP-2")]))).unwrap();
     app
 }
 
@@ -124,7 +124,7 @@ fn a_pin_of_a_newer_version_than_this_build_knows_is_refused_by_every_reading() 
     refused(block_on(app.books_check()).map(drop));
     refused(block_on(app.stale()).map(drop));
     let before = app.ports().record_count();
-    refused(block_on(app.judge_all(vec![approve("FR-1")])).map(drop));
+    refused(block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), Vec::new()))).map(drop));
     assert_eq!(app.ports().record_count(), before);
 }
 
@@ -152,7 +152,7 @@ fn a_record_of_a_newer_form_stops_every_write_and_no_reading() {
         reason: None,
         again: true,
     };
-    match block_on(app.judge_all(vec![again])) {
+    match block_on(app.judge_all(NonEmptyVec::new(again, Vec::new()))) {
         Err(error @ ShelfError::NewerRecords(_)) => {
             assert_eq!(error.class(), ErrorClass::Request);
             assert!(error.to_string().contains("ledger/newer.json"), "{error}");
@@ -180,7 +180,7 @@ fn a_record_that_is_no_record_is_told_and_stops_no_write() {
         reason: None,
         again: true,
     };
-    block_on(app.judge_all(vec![again])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(again, Vec::new()))).unwrap();
 }
 
 #[test]
@@ -261,7 +261,7 @@ fn raised_space_addressed(addressed: bool) -> ShelfApp<FakeShelf> {
     fake.read_by_version(&file_space(), &[v(1)]);
     let mut app = ShelfApp::new(fake);
     space_at(&app, 1);
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), vec![approve("SP-2")]))).unwrap();
     space_at(&app, 2);
     app
 }
@@ -475,12 +475,14 @@ fn no_command_but_judge_reinterpret_reads_under_an_earlier_version() {
     *app.ports().earlier_failing.lock().unwrap() = Some("the earlier reading failed");
     block_on(app.status()).unwrap();
     app.ports().put_file("tests/a.rs", b"assert!(slow);\n");
-    block_on(app.same_meaning(vec![SameMeaningRequest {
-        about: SameMeaningAbout::Artifact(aname("tests/a.rs")),
+    block_on(app.same_meaning(SameMeaningRun {
+        subjects: SameSubjects::Each(NonEmptyVec::new(
+            SameMeaningAbout::Artifact(aname("tests/a.rs")),
+            Vec::new(),
+        )),
         reason: NonBlank::new("renamed").unwrap(),
         by: Default::default(),
-        from: None,
-    }]))
+    }))
     .unwrap_err();
     assert_eq!(app.ports().earlier_asked(), 0);
 }
@@ -497,7 +499,11 @@ fn judge_reinterpret_raises_and_keeps_the_pins_of_the_documents_named_alone() {
     fake.read_by_version(&file_space(), &[v(1)]);
     let mut app = ShelfApp::new(fake);
     space_at(&app, 1);
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2"), approve("SP-3")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(
+        approve("FR-1"),
+        vec![approve("SP-2"), approve("SP-3")],
+    )))
+    .unwrap();
     space_at(&app, 2);
     // SP-3's test changed: left stale when every document is asked.
     app.ports().put_file("tests/b.rs", b"assert!(lost);\n");
@@ -586,12 +592,14 @@ fn an_edit_of_a_pin_of_an_older_version_cannot_be_declared_to_keep_the_meaning()
     space_at(&app, 2);
     app.ports().put_file("tests/a.rs", b"assert!(slow);\n");
     let before = app.ports().record_count();
-    let err = block_on(app.same_meaning(vec![SameMeaningRequest {
-        about: SameMeaningAbout::Artifact(aname("tests/a.rs")),
+    let err = block_on(app.same_meaning(SameMeaningRun {
+        subjects: SameSubjects::Each(NonEmptyVec::new(
+            SameMeaningAbout::Artifact(aname("tests/a.rs")),
+            Vec::new(),
+        )),
         reason: NonBlank::new("renamed").unwrap(),
         by: Default::default(),
-        from: None,
-    }]))
+    }))
     .unwrap_err();
     // The space keeps no earlier version: mend it, or approve again.
     assert!(
@@ -617,12 +625,14 @@ fn an_edit_of_a_pin_of_an_older_version_cannot_be_declared_to_keep_the_meaning()
     // `judge reinterpret`.
     let mut app = raised_space();
     app.ports().put_file("tests/a.rs", b"assert!(slow);\n");
-    let err = block_on(app.same_meaning(vec![SameMeaningRequest {
-        about: SameMeaningAbout::Artifact(aname("tests/a.rs")),
+    let err = block_on(app.same_meaning(SameMeaningRun {
+        subjects: SameSubjects::Each(NonEmptyVec::new(
+            SameMeaningAbout::Artifact(aname("tests/a.rs")),
+            Vec::new(),
+        )),
         reason: NonBlank::new("renamed").unwrap(),
         by: Default::default(),
-        from: None,
-    }]))
+    }))
     .unwrap_err();
     assert!(
         matches!(

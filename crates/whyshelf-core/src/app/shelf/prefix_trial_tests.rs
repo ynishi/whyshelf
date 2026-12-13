@@ -5,6 +5,7 @@
 
 use std::collections::BTreeSet;
 
+use crate::domain::nonempty::NonEmptyVec;
 use crate::domain::shelf::artifact::{ArtifactKey, NamePrefix, PrefixMove, VouchedSpaces};
 use crate::domain::shelf::ledger::{
     FoundBy, MoveCandidate, NameSuggestions, PinnedNames, PrefixRefusal, SpaceSuggestions,
@@ -58,7 +59,7 @@ fn approved(tests: &[&str], elsewhere: &[&str]) -> ShelfApp<FakeShelf> {
     }
     fake.set_boundaries(&file_space(), &["/"]);
     let mut app = ShelfApp::new(fake);
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), vec![approve("SP-2")]))).unwrap();
     app
 }
 

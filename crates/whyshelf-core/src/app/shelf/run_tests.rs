@@ -47,11 +47,13 @@ fn the_decisions_of_one_run_share_one_time() {
     ]);
     fake.set_clock_step(7);
     let mut app = ShelfApp::new(fake);
-    block_on(app.judge_all(vec![
+    block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
         approve("FR-1"),
-        approve("SP-2"),
-        judge(Judgement::Deny { reason: None }, "FR-3"),
-    ]))
+        vec![
+            approve("SP-2"),
+            judge(Judgement::Deny { reason: None }, "FR-3"),
+        ],
+    )))
     .unwrap();
     let first = app.ports().records();
     assert_eq!(first.len(), 3);

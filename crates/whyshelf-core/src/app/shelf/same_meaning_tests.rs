@@ -2,7 +2,7 @@
 //! in what order, and that a refusal writes nothing.
 
 use crate::domain::canon::Canon;
-use crate::domain::nonempty::{NonBlank, NonEmptySet};
+use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 use crate::domain::shelf::freshness::{Cause, Freshness, Notice, Standing};
 use crate::domain::shelf::ledger::{
     JudgementId, Record, SameMeaningOf, SameMeaningRefusal, WithdrawRefusal,
@@ -13,8 +13,8 @@ use super::fake_tests::{
     FakeShelf, aname, artifact, block_on, docid, eid, file_space, fr, sp, sp_tested,
 };
 use super::{
-    DeclaredAbout, ErrorClass, JudgeRequest, Judgement, SameMeaningAbout, SameMeaningRequest,
-    ShelfApp, ShelfError, WithdrawRequest,
+    DeclaredAbout, ErrorClass, JudgeRequest, Judgement, SameMeaningAbout, SameMeaningRun,
+    SameSubjects, ShelfApp, ShelfError, WithdrawRequest,
 };
 
 fn r(text: &str) -> Reference {
@@ -33,12 +33,15 @@ fn approve(reference: &str) -> JudgeRequest {
     }
 }
 
-fn same(reference: &str) -> SameMeaningRequest {
-    SameMeaningRequest {
-        about: SameMeaningAbout::Doc(r(reference)),
+fn same(references: &[&str]) -> SameMeaningRun {
+    let each = references
+        .iter()
+        .map(|reference| SameMeaningAbout::Doc(r(reference)))
+        .collect();
+    SameMeaningRun {
+        subjects: SameSubjects::Each(NonEmptyVec::from_vec(each).unwrap()),
         reason: NonBlank::new("a typo fixed").unwrap(),
         by: Default::default(),
-        from: None,
     }
 }
 
@@ -55,7 +58,7 @@ fn approved() -> ShelfApp<FakeShelf> {
     let mut app = ShelfApp::new(
         FakeShelf::new().with_files(vec![fr(1, "slow", &[]), sp(2, "cache", &["FR-1"])]),
     );
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), vec![approve("SP-2")]))).unwrap();
     app
 }
 
@@ -79,7 +82,7 @@ fn a_declared_edit_is_written_and_keeps_the_approvals_fresh() {
     app.ports().edit(fr(1, "slower", &[]), 1);
     assert!(is_stale(&standing(&app, "SP-2")));
 
-    let declared = block_on(app.same_meaning(vec![same("FR-1")])).unwrap();
+    let declared = block_on(app.same_meaning(same(&["FR-1"]))).unwrap();
     assert_eq!(declared.len(), 1);
     let DeclaredAbout::Doc { id, key } = &declared[0].about else {
         panic!("about a document: {:?}", declared[0].about);
@@ -114,8 +117,8 @@ fn a_declared_edit_is_written_and_keeps_the_approvals_fresh() {
 fn a_second_declaration_of_the_same_edit_is_refused_and_writes_nothing() {
     let mut app = approved();
     app.ports().edit(fr(1, "slower", &[]), 1);
-    block_on(app.same_meaning(vec![same("FR-1")])).unwrap();
-    let err = block_on(app.same_meaning(vec![same("FR-1")])).unwrap_err();
+    block_on(app.same_meaning(same(&["FR-1"]))).unwrap();
+    let err = block_on(app.same_meaning(same(&["FR-1"]))).unwrap_err();
     assert!(
         matches!(
             err,
@@ -133,7 +136,7 @@ fn the_same_edit_named_twice_in_one_run_is_refused_the_second_time() {
     let mut app = approved();
     app.ports().edit(fr(1, "slower", &[]), 1);
     // Each request is decided on the ledger the ones before it left.
-    let err = block_on(app.same_meaning(vec![same("FR-1"), same("FR-1")])).unwrap_err();
+    let err = block_on(app.same_meaning(same(&["FR-1", "FR-1"]))).unwrap_err();
     assert!(matches!(
         err,
         ShelfError::SameMeaningRefused(SameMeaningRefusal::NothingToDeclare)
@@ -146,13 +149,13 @@ fn a_refused_later_request_writes_none_of_the_run() {
     let mut app = approved();
     app.ports().edit(fr(1, "slower", &[]), 1);
     // SP-2 was not edited: nothing to declare of it.
-    let err = block_on(app.same_meaning(vec![same("FR-1"), same("SP-2")])).unwrap_err();
+    let err = block_on(app.same_meaning(same(&["FR-1", "SP-2"]))).unwrap_err();
     assert!(matches!(
         err,
         ShelfError::SameMeaningRefused(SameMeaningRefusal::NothingToDeclare)
     ));
     // A reference that names nothing, after a sound one.
-    let err = block_on(app.same_meaning(vec![same("FR-1"), same("SP-9")])).unwrap_err();
+    let err = block_on(app.same_meaning(same(&["FR-1", "SP-9"]))).unwrap_err();
     assert!(matches!(err, ShelfError::NotFound { .. }), "{err:?}");
     assert_eq!(app.ports().append_count(), 2);
     assert_eq!(app.ports().record_count(), 2);
@@ -164,7 +167,7 @@ fn a_run_declares_an_upstream_and_its_downstream_in_order() {
     let mut app = approved();
     app.ports().edit(fr(1, "slower", &[]), 1);
     app.ports().edit(sp(2, "a cache", &["FR-1"]), 2);
-    let declared = block_on(app.same_meaning(vec![same("FR-1"), same("SP-2")])).unwrap();
+    let declared = block_on(app.same_meaning(same(&["FR-1", "SP-2"]))).unwrap();
     let about: Vec<_> = declared
         .iter()
         .map(|d| match &d.about {
@@ -195,15 +198,6 @@ fn a_run_declares_an_upstream_and_its_downstream_in_order() {
 }
 
 #[test]
-fn a_declaration_of_nothing_is_a_request_that_writes_nothing() {
-    let mut app = approved();
-    let err = block_on(app.same_meaning(vec![])).unwrap_err();
-    assert!(matches!(err, ShelfError::NothingRequested), "{err:?}");
-    assert_eq!(err.class(), ErrorClass::Request);
-    assert_eq!(app.ports().append_count(), 2);
-}
-
-#[test]
 fn a_declared_change_of_a_file_keeps_its_approval_fresh() {
     let fake = FakeShelf::new().with_files(vec![
         fr(1, "slow", &[]),
@@ -211,16 +205,18 @@ fn a_declared_change_of_a_file_keeps_its_approval_fresh() {
     ]);
     fake.put_file("tests/a.rs", b"assert!(fast);\n");
     let mut app = ShelfApp::new(fake);
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), vec![approve("SP-2")]))).unwrap();
     app.ports().put_file("tests/a.rs", b"assert!( fast );\n");
     assert!(is_stale(&standing(&app, "SP-2")));
 
-    let declared = block_on(app.same_meaning(vec![SameMeaningRequest {
-        about: SameMeaningAbout::Artifact(aname("tests/a.rs")),
+    let declared = block_on(app.same_meaning(SameMeaningRun {
+        subjects: SameSubjects::Each(NonEmptyVec::new(
+            SameMeaningAbout::Artifact(aname("tests/a.rs")),
+            Vec::new(),
+        )),
         reason: NonBlank::new("formatting").unwrap(),
         by: super::fake_tests::named("bob"),
-        from: None,
-    }]))
+    }))
     .unwrap();
     assert_eq!(
         declared[0].about,
@@ -241,12 +237,14 @@ fn a_declared_change_of_a_file_keeps_its_approval_fresh() {
     );
 
     // A path no document links is refused.
-    let err = block_on(app.same_meaning(vec![SameMeaningRequest {
-        about: SameMeaningAbout::Artifact(aname("tests/z.rs")),
+    let err = block_on(app.same_meaning(SameMeaningRun {
+        subjects: SameSubjects::Each(NonEmptyVec::new(
+            SameMeaningAbout::Artifact(aname("tests/z.rs")),
+            Vec::new(),
+        )),
         reason: NonBlank::new("formatting").unwrap(),
         by: Default::default(),
-        from: None,
-    }]))
+    }))
     .unwrap_err();
     assert!(matches!(
         err,
@@ -256,12 +254,14 @@ fn a_declared_change_of_a_file_keeps_its_approval_fresh() {
 
     // A path with no file now is a refusal of the model.
     app.ports().remove_file("tests/a.rs");
-    let err = block_on(app.same_meaning(vec![SameMeaningRequest {
-        about: SameMeaningAbout::Artifact(aname("tests/a.rs")),
+    let err = block_on(app.same_meaning(SameMeaningRun {
+        subjects: SameSubjects::Each(NonEmptyVec::new(
+            SameMeaningAbout::Artifact(aname("tests/a.rs")),
+            Vec::new(),
+        )),
         reason: NonBlank::new("formatting").unwrap(),
         by: Default::default(),
-        from: None,
-    }]))
+    }))
     .unwrap_err();
     assert!(matches!(
         err,
@@ -284,15 +284,18 @@ fn a_named_earlier_hash_chooses_the_edit_and_an_unpinned_one_is_a_request_error(
         other => panic!("{other:?}"),
     };
 
-    let named = |hash| SameMeaningRequest {
-        from: Some(hash),
-        ..same("FR-1")
+    let named = |hash| SameMeaningRun {
+        subjects: SameSubjects::From {
+            about: SameMeaningAbout::Doc(r("FR-1")),
+            from: hash,
+        },
+        ..same(&["FR-1"])
     };
     let unknown = crate::domain::hash::ContentHash::of_bytes(
         crate::domain::hash::HashKind::ShelfDoc,
         b"never pinned",
     );
-    let err = block_on(app.same_meaning(vec![named(unknown)])).unwrap_err();
+    let err = block_on(app.same_meaning(named(unknown))).unwrap_err();
     assert!(
         matches!(
             err,
@@ -303,7 +306,7 @@ fn a_named_earlier_hash_chooses_the_edit_and_an_unpinned_one_is_a_request_error(
     assert_eq!(err.class(), ErrorClass::Request);
     assert_eq!(app.ports().append_count(), 3);
 
-    let declared = block_on(app.same_meaning(vec![named(*fast.hash())])).unwrap();
+    let declared = block_on(app.same_meaning(named(*fast.hash()))).unwrap();
     let Record::SameMeaning(record) = &declared[0].record else {
         panic!("a declaration");
     };
@@ -322,7 +325,7 @@ fn a_named_earlier_hash_chooses_the_edit_and_an_unpinned_one_is_a_request_error(
 fn withdrawing_a_declaration_makes_the_declared_edit_stale_again() {
     let mut app = approved();
     app.ports().edit(fr(1, "slower", &[]), 1);
-    let declared = block_on(app.same_meaning(vec![same("FR-1")])).unwrap();
+    let declared = block_on(app.same_meaning(same(&["FR-1"]))).unwrap();
     assert!(standing(&app, "SP-2").is_fresh_met());
 
     let record = block_on(app.withdraw(withdraw(vec![declared[0].record.id()]))).unwrap();
@@ -351,7 +354,7 @@ fn withdrawing_a_declaration_makes_the_declared_edit_stale_again() {
             .any(|c| matches!(c, Cause::UpstreamChanged { .. }))
     );
     // And the edit can be declared again.
-    block_on(app.same_meaning(vec![same("FR-1")])).unwrap();
+    block_on(app.same_meaning(same(&["FR-1"]))).unwrap();
 }
 
 #[test]

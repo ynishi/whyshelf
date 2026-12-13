@@ -39,7 +39,7 @@
 //! what each is under the new one is the adapter's, which names move is
 //! [`plan_prefix_moves`]'s, whether a move stands is [`frame_moved`]'s.
 
-use crate::domain::nonempty::NonBlank;
+use crate::domain::nonempty::{NonBlank, NonEmptyVec};
 use crate::domain::shelf::artifact::{ArtifactAsks, ArtifactName, PrefixMove, Space};
 use crate::domain::shelf::ledger::{
     Moved, MovedOf, MovedRefusal, PinnedNames, PrefixRefusal, Record, frame_moved, moved_space,
@@ -98,17 +98,16 @@ impl<P: ShelfWrite> ShelfApp<P> {
     /// approval that stands is read as now (a name only a link writes, or one already
     /// moved away), or pins read as it in two spaces;
     /// something still at the old name (a copy is no move), nothing at the new one,
-    /// and a name the adapter cannot tell about now. An empty list is
-    /// [`ShelfError::NothingRequested`].
-    pub async fn moved(&mut self, requests: Vec<MovedRequest>) -> Result<Vec<Moved>, ShelfError> {
-        if requests.is_empty() {
-            return Err(ShelfError::NothingRequested);
-        }
+    /// and a name the adapter cannot tell about now.
+    pub async fn moved(
+        &mut self,
+        requests: NonEmptyVec<MovedRequest>,
+    ) -> Result<Vec<Moved>, ShelfError> {
         // A write: what the load told is not carried.
         let mut loaded = load(&self.ports).await?.answer;
         let mut declared = Vec::with_capacity(requests.len());
         let mut admitted = Vec::with_capacity(requests.len());
-        for request in requests {
+        for request in requests.into_vec() {
             let one = self.declare_moved(&loaded, request).await?;
             admitted.push(loaded.take(Record::Moved(one.clone()))?);
             declared.push(one);

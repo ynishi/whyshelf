@@ -1225,7 +1225,7 @@ mod tests {
         assert_eq!(requests.len(), 1, "{line}");
         assert!(
             matches!(
-                &requests[0].judgement,
+                &requests.first().judgement,
                 Judgement::Approve { until: Some(until), .. }
                     if *until == parse_time(A_TIME).unwrap()
             ),
