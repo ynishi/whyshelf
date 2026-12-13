@@ -94,7 +94,9 @@ impl fmt::Display for NewerInterpretation {
 /// Why a use case gave no answer.
 #[derive(Debug, Error)]
 pub enum ShelfError {
-    /// A port failed. The adapter's own error is kept as the source.
+    /// A port failed: [`ShelfPort`] names which (the message names it by the `Display`
+    /// of `ShelfPort`), and the trait that variant links to says where that port's error
+    /// starts. The adapter's own error is kept as the source.
     #[error("the {port} port failed")]
     Port {
         /// Which port.

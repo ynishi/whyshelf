@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797129920097,
+  "expires": null,
+  "frame": [],
+  "id": "01a26d4a-ac12-717a-bd12-35fdf993e43c",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Issue #396, read against the change on the branch docs/396 before it was committed, which edits doc comments only: F-135 states where the error of a port was said before (in the docs of some methods, for six ports nowhere, and not reachable from ShelfError::Port); DEC-22 gains one sentence, that one paragraph of the doc of each port's trait says where its error starts and the doc of ShelfError::Port leads there through ShelfPort, with the three ways not taken; V-230 is the reading of those 22 paragraphs against where the adapters return an error, done before the build by an agent other than the one that wrote the change, which found one paragraph narrower than its adapter and seven sentences to mend, all mended and read again; V-18 is approved again with its text as it was, since the test it names does not change and DEC-22 still says what it shows; V-95 and V-117 are approved again with their text as it was, since the one test they name that reads the file of the errors as text finds the same calls in it after three doc lines changed. The checks of the workspace passed on the change before the books. ",
+  "revision": "e9f43c21261321890f3ea4d83b7f240176ff3634",
+  "seen": "sha256:2a267ec6d689a445c175a06f9808a4fd84d28fcbf1b5be25701a294c5b3606a4",
+  "seen_address": "c2abfce14136a5dbe784b5106de5eae2c36fe263",
+  "subject": "01a26d40-8e0d-722c-8b91-12af41ddfa9f",
+  "v": 1,
+  "verb": "approve"
+}

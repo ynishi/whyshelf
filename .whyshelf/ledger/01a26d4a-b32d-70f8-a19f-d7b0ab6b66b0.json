@@ -1,0 +1,50 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "e7d76c762ac3439687bea3711aa1a988cc4e36e6",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:544a8d4d91c2008b2d722f196f7ab33dd8720976e141e91b4ca93c0b1180d3a9",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/app/shelf/ports.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797129920097,
+  "expires": null,
+  "frame": [
+    {
+      "address": "90f0e3e0e277496647a7d91bfc9a7beae092550f",
+      "hash": "sha256:f621290fa501a6da54bd6ad5b1dfff4c918e26871a011952cf128da204fd4393",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "22"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c4ba-155d-70fa-a267-9044c79b42b7"
+    }
+  ],
+  "id": "01a26d4a-b32d-70f8-a19f-d7b0ab6b66b0",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Issue #396, read against the change on the branch docs/396 before it was committed, which edits doc comments only: F-135 states where the error of a port was said before (in the docs of some methods, for six ports nowhere, and not reachable from ShelfError::Port); DEC-22 gains one sentence, that one paragraph of the doc of each port's trait says where its error starts and the doc of ShelfError::Port leads there through ShelfPort, with the three ways not taken; V-230 is the reading of those 22 paragraphs against where the adapters return an error, done before the build by an agent other than the one that wrote the change, which found one paragraph narrower than its adapter and seven sentences to mend, all mended and read again; V-18 is approved again with its text as it was, since the test it names does not change and DEC-22 still says what it shows; V-95 and V-117 are approved again with their text as it was, since the one test they name that reads the file of the errors as text finds the same calls in it after three doc lines changed. The checks of the workspace passed on the change before the books. ",
+  "revision": "e9f43c21261321890f3ea4d83b7f240176ff3634",
+  "seen": "sha256:df564183e9f86c401ded202fab8a07fa4842b22669bbb6f47d2264c6ce15ccf5",
+  "seen_address": "6f39cfece2dc667bc51ca6f3c4c6bdc085aed263",
+  "subject": "01a26d41-61aa-739b-a0e3-342321fb8cb0",
+  "v": 1,
+  "verb": "approve"
+}

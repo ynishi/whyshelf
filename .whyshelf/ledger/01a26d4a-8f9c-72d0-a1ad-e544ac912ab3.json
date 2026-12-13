@@ -1,0 +1,91 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::ShelfError::Port",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::ports",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::ports::ShelfPort",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797129920097,
+  "expires": null,
+  "frame": [
+    {
+      "address": "1e89d936a24acdfa1ce55c86a02ac52616d2c388",
+      "hash": "sha256:8d64d0af7fa42bf1600482d6ce4e9f7f80328182f217185419fda3a1429da842",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "10"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1c4ba-1137-7513-ab9a-0c7fb1ba82da"
+    }
+  ],
+  "id": "01a26d4a-8f9c-72d0-a1ad-e544ac912ab3",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Issue #396, read against the change on the branch docs/396 before it was committed, which edits doc comments only: F-135 states where the error of a port was said before (in the docs of some methods, for six ports nowhere, and not reachable from ShelfError::Port); DEC-22 gains one sentence, that one paragraph of the doc of each port's trait says where its error starts and the doc of ShelfError::Port leads there through ShelfPort, with the three ways not taken; V-230 is the reading of those 22 paragraphs against where the adapters return an error, done before the build by an agent other than the one that wrote the change, which found one paragraph narrower than its adapter and seven sentences to mend, all mended and read again; V-18 is approved again with its text as it was, since the test it names does not change and DEC-22 still says what it shows; V-95 and V-117 are approved again with their text as it was, since the one test they name that reads the file of the errors as text finds the same calls in it after three doc lines changed. The checks of the workspace passed on the change before the books. ",
+  "revision": "e9f43c21261321890f3ea4d83b7f240176ff3634",
+  "seen": "sha256:f621290fa501a6da54bd6ad5b1dfff4c918e26871a011952cf128da204fd4393",
+  "seen_address": "90f0e3e0e277496647a7d91bfc9a7beae092550f",
+  "subject": "01a1c4ba-155d-70fa-a267-9044c79b42b7",
+  "v": 1,
+  "verb": "approve"
+}

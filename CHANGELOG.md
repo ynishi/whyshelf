@@ -143,6 +143,11 @@ and this project adheres to
 
 ### Changed
 
+- The docs of the library say where each port's error starts in one place
+  (#396): one paragraph of the doc of each port's trait, which the doc of
+  `ShelfError::Port` leads to through `ShelfPort`. It was said before in the docs
+  of some methods, method by method, and for six ports nowhere. No answer, exit
+  status or schema changes.
 - `check` exits 3, a failed run, when its answer cannot be written to standard
   output (#346), as every other command does: for instance on a pipe whose
   reader has gone before the answer is written, or on a full disk. It ended
