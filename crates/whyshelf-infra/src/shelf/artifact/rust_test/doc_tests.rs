@@ -447,6 +447,95 @@ fn a_doc_test_the_scan_does_not_name_makes_the_listing_not_whole_and_a_name_not_
 }
 
 #[test]
+fn an_attribute_not_inert_over_docs_is_recorded_in_its_order_and_the_list_around_wins() {
+    let unnamed = |source: &str, name: &str| match found_in(source, name) {
+        Found::CannotTell(Untellable::DocNotNamed { why, .. }) => why,
+        other => panic!("{name}: {other:?}"),
+    };
+    let changes = |attribute: &str| {
+        format!("the attribute `{attribute}` may change its docs, and macros are not expanded")
+    };
+    let holds =
+        |at: &str, why: &str| format!("{at} holds a doc test the scan does not name ({why})");
+    let inner = "//! ```\n//! x();\n//! ```\n";
+    let inside = inner.replace("//!", "    //!");
+    // The inner attributes of the file: recorded with the place.
+    let file = format!("#![my_attr]\n{inner}");
+    assert_eq!(
+        unnamed(&file, "#1"),
+        [
+            format!("{} (in the file)", changes("#![my_attr]")),
+            holds("the file", &changes("#![my_attr]")),
+        ]
+        .join(", ")
+    );
+    // The outer attributes of an item.
+    let item = format!("{}#[my_attr]\npub struct S;\n", block("x();"));
+    assert_eq!(
+        unnamed(&item, "S#1"),
+        [
+            changes("#[my_attr]"),
+            holds("the item `S`", &changes("#[my_attr]")),
+        ]
+        .join(", ")
+    );
+    // The inner attributes of an inline module; under an outer one, the item's reason
+    // wins, and the module's is recorded after it.
+    let module = |outer: &str| format!("{outer}pub mod m {{\n    #![my_inner]\n{inside}}}\n");
+    assert_eq!(
+        unnamed(&module(""), "m#1"),
+        [
+            changes("#![my_inner]"),
+            holds("the item `m`", &changes("#![my_inner]")),
+        ]
+        .join(", ")
+    );
+    assert_eq!(
+        unnamed(&module("#[my_outer]\n"), "m#1"),
+        [
+            changes("#[my_outer]"),
+            changes("#![my_inner]"),
+            holds("the item `m`", &changes("#[my_outer]")),
+        ]
+        .join(", ")
+    );
+    // The inner attributes of the body of an `impl`, alone and under an outer one.
+    let method = block("x();").replace("///", "    ///");
+    let body = |outer: &str| {
+        format!("{outer}impl S {{\n    #![my_inner]\n{method}    pub fn f() {{}}\n}}\n")
+    };
+    assert_eq!(
+        unnamed(&body(""), "S::f#1"),
+        [
+            changes("#![my_inner]"),
+            holds("the item `S::f`", &changes("#![my_inner]")),
+        ]
+        .join(", ")
+    );
+    assert_eq!(
+        unnamed(&body("#[my_outer]\n"), "S::f#1"),
+        [
+            changes("#[my_outer]"),
+            changes("#![my_inner]"),
+            holds("the item `S::f`", &changes("#[my_outer]")),
+        ]
+        .join(", ")
+    );
+    // Past the reasons a reason shows, how many more were recorded.
+    let many = Makers::SHOWN + 2;
+    let source: String = (1..=many)
+        .map(|k| format!("#[my_attr_{k}]\npub struct S{k};\n"))
+        .collect();
+    let shown: Vec<String> = (1..=Makers::SHOWN)
+        .map(|k| changes(&format!("#[my_attr_{k}]")))
+        .collect();
+    assert_eq!(
+        unnamed(&source, "S1#1"),
+        format!("{}, and {} more", shown.join(", "), many - Makers::SHOWN)
+    );
+}
+
+#[test]
 fn docs_not_read_make_the_listing_not_whole() {
     for source in [
         "#[doc = include_str!(\"x.md\")]\npub fn a() {}\n",

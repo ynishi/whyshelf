@@ -1,0 +1,122 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:fe6ffcf41d2aa5508dc8c8f66166263138f48f28cbff06cd929f802e7d5f576e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test/doc.rs::tests::a_cfg_is_folded_over_three_values",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fdfa7c68171b97c31d6764aac2ffdbdb262165cab0b576b0903ce30561710b35",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test/doc.rs::tests::a_doc_under_a_cfg_attr_or_written_over_lines_is_not_read",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5f5ee714346721367c7ae74bd7ee0aefd24e496e7ea8aa490045cd1884e13190",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test/doc.rs::tests::a_literal_is_read_back_with_its_escapes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1c6c2a5a2a78e6b4005e84a961889a928b8dfac10ceeb1e50895e60165b5a102",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test/doc.rs::tests::an_info_string_makes_a_block_rust_as_rustdoc_reads_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:44db9377af73cf6aa0595dca531ec11fb3c61891d58c74d0aa2f259051b60cc3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test/doc.rs::tests::fragments_of_both_kinds_are_unindented_as_rustdoc_does",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "b38b1bfd954ca4f6befe8b126924e7a24db56201",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:687aa4d7a8fb0caa532a67ef9706c8607c2b8a6d8f80ec264624b4364f066c56",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test/doc_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797171739764,
+  "expires": null,
+  "frame": [
+    {
+      "address": "74e55768e92819426f856d5f9c842620e54646b5",
+      "hash": "sha256:1dbf7c2b6d0e1df14c02f09fb70401cd99a4593f198c4d091af6a206476f7e7b",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "111"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a20e06-b79e-7071-b438-62a7fe44a70c"
+    },
+    {
+      "address": "114d0028ea743f3d2abbff266335512313300e25",
+      "hash": "sha256:f8cac93387a0bc51f09197b9fc30617a205d4dabf090a2b45ca1b36316011a69",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "142"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24df6-c662-7d35-a062-5b8e3e1c4d23"
+    }
+  ],
+  "id": "01a26fc8-b363-70d2-ad7a-7262ee122833",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after #399 (the commit that says once, in one method of the walk over the docs of a file, how an attribute that may change the docs under it is named), read against its diff. In the adapter of rust-test only the walk over the docs changed: the file, an item, an inline module and the body of an impl or a trait now call one method where each built the same sentence, recorded it and kept the reason of the list around; each call stands where that work stood, so what is recorded, in which order, and which reason wins are as before, and only the file adds that the attribute is in the file. V-193 gains one clause for the new test of doc_tests.rs, which compares the whole reason a doc test not named gives for the file, an item, an inline module and a body, for the last two also under a list whose reason wins while the sentence inside is still recorded after it, and for more sentences than are shown; its other sentences were read against the changed file and hold as written, the tests they rest on being unchanged. No other document went stale with it. The change was read before its first build by an agent other than the one that wrote it, the checks of the code passed on it, and the binary before and the binary after answered the same bytes in every run compared, on a project made from fixed text that reaches each of the four places and on a copy of this repository. ",
+  "revision": "12e2cbb6f47d57a59b5cba5a735ec514b19e34ba",
+  "seen": "sha256:f03691b7598b891f94ad8e97633d6fd8c0c01ea17fb399403b7e2819b14311c0",
+  "seen_address": "8e7fd47efd07815a22a1285d5a18470255b2af01",
+  "subject": "01a24df6-c663-7e46-b173-6c9f4f2d5e34",
+  "v": 1,
+  "verb": "approve"
+}
