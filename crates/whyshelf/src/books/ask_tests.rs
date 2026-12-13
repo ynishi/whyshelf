@@ -337,6 +337,22 @@ fn the_ends_of_a_change_are_one_value_and_gate_names_its_documents_once() {
         panic!("impact");
     };
     assert_eq!(ends, git("x", GitAfter::Default));
+    // With documents named it is the other shape, which holds them and whether the
+    // exit follows the gate.
+    for (flags, follows) in [(&[][..], false), (&["--exit-code"][..], true)] {
+        let line = [&["impact", "--since", "x", "--within", "DEC-3"][..], flags].concat();
+        let BooksCommand::AfterChange(AfterChangeCommand::Impact(Decided(ImpactAsk::Within {
+            ends,
+            references,
+            exit_code,
+        }))) = read(&line).unwrap()
+        else {
+            panic!("impact within: {line:?}");
+        };
+        assert_eq!(ends, git("x", GitAfter::Default), "{line:?}");
+        assert_eq!(references.into_vec(), [reference("DEC-3")], "{line:?}");
+        assert_eq!(exit_code, follows, "{line:?}");
+    }
     let BooksCommand::AfterChange(AfterChangeCommand::Contrast {
         way: Decided(ends), ..
     }) = read(&["contrast", "--before", "old"]).unwrap()
