@@ -1,5 +1,7 @@
 //! Who judges, on the binary and a small project of files (DEC-34): the actor given
-//! with `--actor`, else `WHYSHELF_ACTOR`, else Git's `user.name` of the project, and
+//! with `--actor`, else the variable its help names (`ACTOR_VAR`), else Git's
+//! `user.name` of the project (a variable that is no UTF-8 text counts as not set, and
+//! is told), and
 //! never a name read from a file of the project. It is asked before any judgement of
 //! a run is decided, so with no name a run that would write nothing fails too.
 //!
@@ -13,7 +15,7 @@ mod common;
 use std::fs;
 use std::process::{Command, Output};
 
-use common::{Project, apart_from_git, json};
+use common::{ACTOR_VAR, Project, apart_from_git, declare, json};
 
 #[test]
 fn the_actor_comes_from_the_variable() {
@@ -25,15 +27,13 @@ fn the_actor_comes_from_the_variable() {
     assert_eq!(answer["judged"][0]["record"]["actor"], "tester");
 }
 
-/// The binary run on the project with `WHYSHELF_ACTOR` unset, then set to `var`
-/// when given.
+/// The binary run on the project with `var` declared as who acts when given, else no
+/// one (`declare` of `common`).
 fn whyshelf(project: &Project, args: &[&str], var: Option<&str>) -> Output {
-    let mut command = project.command();
-    command.env_remove("WHYSHELF_ACTOR");
-    if let Some(var) = var {
-        command.env("WHYSHELF_ACTOR", var);
-    }
-    command.args(args).output().expect("the binary runs")
+    declare(&mut project.command(), var, None)
+        .args(args)
+        .output()
+        .expect("the binary runs")
 }
 
 #[test]
@@ -73,13 +73,46 @@ fn with_no_variable_gits_user_name_of_the_project_is_used() {
     assert_eq!(answer["judged"][0]["record"]["actor"], "gina");
 }
 
+#[cfg(unix)]
+#[test]
+fn a_variable_that_is_no_utf8_text_counts_as_not_set_and_is_told() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+
+    let project = Project::new("actor-not-text");
+    project.repository(Some("gina"));
+    // `command` removes the variable first; set after that, these bytes reach the
+    // binary. Keep that order.
+    let output = project
+        .command()
+        .env(ACTOR_VAR, OsStr::from_bytes(b"\xff"))
+        .args(["judge", "approve", "N-1"])
+        .output()
+        .expect("the binary runs");
+    assert_eq!(output.status.code(), Some(0), "{}", json(&output));
+    let answer = json(&output);
+    assert_eq!(answer["judged"][0]["record"]["actor"], "gina");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let told: Vec<&str> = stderr
+        .lines()
+        .filter(|line| line.contains(ACTOR_VAR))
+        .collect();
+    assert_eq!(
+        told,
+        [format!(
+            "warning: {ACTOR_VAR} is no UTF-8 text, so it counts as not set when a command asks for the name it gives"
+        )],
+        "{stderr}"
+    );
+}
+
 #[test]
 fn with_no_actor_the_judgement_is_refused_and_no_file_names_one() {
     let project = Project::new("actor-none");
     // A repository with no `user.name`, so Git stops here and looks no further up.
     project.repository(None);
     // Files a committed project could hold, each naming someone.
-    fs::write(project.0.join(".env"), "WHYSHELF_ACTOR=mallory\n").unwrap();
+    fs::write(project.0.join(".env"), format!("{ACTOR_VAR}=mallory\n")).unwrap();
     fs::write(project.0.join(".whyshelf/actor"), "mallory\n").unwrap();
     // Git itself finds no name here: the key is absent (exit 1), not a failure of
     // git (128), so the refusal below is for no name.
@@ -102,7 +135,7 @@ fn with_no_actor_the_judgement_is_refused_and_no_file_names_one() {
     assert_eq!(answer["version"], 2, "{answer}");
     assert_eq!(answer["error"], "failed", "{answer}");
     assert!(
-        answer["messages"].to_string().contains("WHYSHELF_ACTOR"),
+        answer["messages"].to_string().contains(ACTOR_VAR),
         "{answer}"
     );
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -127,7 +160,7 @@ fn with_no_actor_a_run_that_would_only_repeat_is_refused_too() {
     assert_eq!(output.status.code(), Some(3), "{answer}");
     assert_eq!(answer["error"], "failed", "{answer}");
     assert!(
-        answer["messages"].to_string().contains("WHYSHELF_ACTOR"),
+        answer["messages"].to_string().contains(ACTOR_VAR),
         "{answer}"
     );
     assert_eq!(project.files(), before, "nothing is written");
@@ -147,7 +180,7 @@ fn with_no_actor_a_verb_the_documents_state_would_refuse_fails_on_the_name_first
     let answer = json(&output);
     assert_eq!(output.status.code(), Some(3), "{answer}");
     assert!(
-        answer["messages"].to_string().contains("WHYSHELF_ACTOR"),
+        answer["messages"].to_string().contains(ACTOR_VAR),
         "{answer}"
     );
     assert_eq!(project.files(), before, "nothing is written");

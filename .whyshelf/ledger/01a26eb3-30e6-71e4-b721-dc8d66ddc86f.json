@@ -1,0 +1,130 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:aae45ca47ab35ca4acdb09438aef1bcb4a6454deb68b05c0e7ca0410496dcab8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret.rs::a_declaration_whose_record_of_hashes_is_lost_is_warned_by_check_until_a_new_pair_settles_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7ad0ee1ec55839282934743d9f13ff9e0d6738f02b983cd49432e1d0006e7229",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret.rs::a_pin_fresh_under_version_1_by_a_declaration_of_the_same_meaning_is_raised_through_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ae750092b1aebbde99e0f3a7704ef63bb6d92d76bd532f6ec80c6ea08dda8dbc",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret.rs::a_record_of_hashes_whose_declaration_is_lost_is_unused_until_a_new_pair_applies",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e23d73af5ecc2a8cc57fb62e16cb3390043d6fa1eb2ec310b163cb9827aa025d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret.rs::a_shelf_approved_under_version_1_is_raised_after_a_dry_run_that_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cccfdd19e5b47f1f1198cd780de10ebee2092f4d8c6286ec3044f47c72e4cfc4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret.rs::a_test_edited_since_the_approval_stays_stale_and_one_whose_helper_alone_changed_is_raised",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:73816a4fd412fc136291c61128f63f61ebf282772baa35fc35a03a382a7b8f0b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret.rs::once_raised_an_edit_of_the_test_is_a_change_of_the_artifact",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:75674ee9e0743a90ba444859d696346fe13c31ba60f2b75721526de322448af2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret.rs::two_branches_that_raised_one_pin_are_merged_and_the_later_raise_applies",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797153372869,
+  "expires": null,
+  "frame": [
+    {
+      "address": "beae6e8019d7cc0335507d563ac5504b69ced213",
+      "hash": "sha256:974d4b6d2634265b47bfc19ddbed41d3598a62f42c3e1d16d28582d5f660d057",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "117"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a221c7-6b1b-7014-bd12-a2c1a4f7093b"
+    },
+    {
+      "address": "336497dd2c51cabcf7e00ee84ddf0a1dc0787b25",
+      "hash": "sha256:ff750d048bac4da98a510afca15d3b10881f8b877747c496ac98e66cace3f090",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "141"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c99-aa5c-7775-bf9d-35aa3db51b11"
+    }
+  ],
+  "id": "01a26eb3-30e6-71e4-b721-dc8d66ddc86f",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after #351 (commit bee8b77, the names of the variables that say who acts given one owner) was read against the books. F-141 says what was there before: the two names spelled by hand in the docs and the two error texts of the adapter, the arguments of the command line, the guide, the site, CONTRIBUTING.md and the end-to-end tests, the variables read by the command line in two places, and a variable that is no UTF-8 text counting as not set with no word; REQ-49 is grounded on it. DEC-34 and DEC-91 hold: a variable that is blank or not text still counts as not set, and for one that is no UTF-8 text the command line writes one warning line on standard error when the run starts (Environment::read, from the names DeclaredNames::into_parts gives with the values), not for --help, --version or refused arguments; Project::new, Project::for_change, ProjectActor::new and the texts of ActorError are unchanged, and a blank name is still none (Declared::of, through Actor::new). DEC-162 holds: ACTOR_VAR and RAN_BY_VAR in shelf::system are the one spelling, DeclaredNames the one reader, and the error texts, the helps of --actor and --ran-by, the warning and the end-to-end tests are made from them, while the guide, the site and CONTRIBUTING.md point to the help; the three rejected forms are the ones the design weighed. V-50 and V-113 name the new end-to-end tests by case (actor.rs and ran_by.rs make no test by a macro), each asserting exit 0, the name taken as not set and one warning line naming the variable; V-113 now says its runs declare names through the shared step that first clears both variables. V-17 and V-112 name system.rs whole, so its three new unit tests are held there; each gained a clause for the three readings of a variable and the names given with the values. V-229 now says the sentence on approvals in CONTRIBUTING.md points to the help of --ran-by. V-104, V-220 and V-221 check DEC-162 and were read again: their texts are still true of the code, and V-51, V-155, V-197 and V-212 name system.rs, adopt.txt or ask_tests.rs, where only the reading of the variables, one sentence of the guide and the path of a constant changed. The other verifications went stale because the shared module of the end-to-end tests changed (DEC-90): its command now clears both variables and its runs declare the tester through one step, and a test file that set the actor itself now uses that step; their texts were read for sentences on how a test sets the variables or where the names are spelled, and none says so. The change was read before its first build by an agent other than the one that wrote it, and the checks of the tree passed on it.",
+  "revision": "bee8b7746d2132d04477de27696df60e5d6f6a6f",
+  "seen": "sha256:2cee9ff7afe6a0e8079b20e447f7c75c022b445e38270864f659253d1f0d8ca3",
+  "seen_address": "9e442a1ca77041d07a4c1cfb855720ae6b56ef5a",
+  "subject": "01a24c9b-11f4-75c6-a50f-b5b9d15eed87",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,119 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:dddc0c61d3639eb5c44f565d73e231b1b29d7d164168b832dd16b9a204eb8bb9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/approve_stale.rs::a_run_tells_its_counts_and_each_agrees_with_the_lists_beside_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:422e9ee2a91b05b44be18937cbfb3a8123be2316d78a2d9dffa44a094dfb9596",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/approve_stale.rs::approve_stale_approves_again_what_an_edit_made_stale_upstream_first",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:df0027df75e3bd853e83c85d894cb08a7d5ee6ddd479a88ed0e6dd84c1803f12",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/approve_stale.rs::approve_stale_leaves_out_a_broken_approval_and_warns_of_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8ff31723cfdda79621e7849ab8df5bf0ee9e2a6b655892eb8e723549c3f57eb6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/approve_stale.rs::approve_stale_leaves_out_one_it_cannot_approve_and_writes_the_rest",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:063369c19aa14a353886e0a4743ef26811b45157369a52d8d89d4c9b28bf3231",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/approve_stale.rs::approve_stale_takes_no_document_and_needs_a_reason",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3d7945b191fa0c2ff3ee50b0be63fa4f6bed5ccc83db69aaf62b197a0964c537",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/approve_stale.rs::approve_stale_tells_a_name_it_pinned_with_nothing_there",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797153372869,
+  "expires": null,
+  "frame": [
+    {
+      "address": "7fca41631c6b6a205a2beef6c2e828c44b389b7e",
+      "hash": "sha256:cae749d52c17c5b0f1272a8c62f9fffa475a719d29f79d6681359f3d7a80c68b",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "51"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c6a9-7880-7658-9fdc-915180d46b03"
+    },
+    {
+      "address": "12357842ad92b3b0a7863d9a39742d773d6106c3",
+      "hash": "sha256:46593c696de326da5c480eca68ab239e98dd36b341dcf514397abbeb2d1a1b90",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "145"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2551f-cc16-789b-a89e-cbe46249c52f"
+    }
+  ],
+  "id": "01a26eb0-b133-75d4-85e2-dcbd7e186c55",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after #351 (commit bee8b77, the names of the variables that say who acts given one owner) was read against the books. F-141 says what was there before: the two names spelled by hand in the docs and the two error texts of the adapter, the arguments of the command line, the guide, the site, CONTRIBUTING.md and the end-to-end tests, the variables read by the command line in two places, and a variable that is no UTF-8 text counting as not set with no word; REQ-49 is grounded on it. DEC-34 and DEC-91 hold: a variable that is blank or not text still counts as not set, and for one that is no UTF-8 text the command line writes one warning line on standard error when the run starts (Environment::read, from the names DeclaredNames::into_parts gives with the values), not for --help, --version or refused arguments; Project::new, Project::for_change, ProjectActor::new and the texts of ActorError are unchanged, and a blank name is still none (Declared::of, through Actor::new). DEC-162 holds: ACTOR_VAR and RAN_BY_VAR in shelf::system are the one spelling, DeclaredNames the one reader, and the error texts, the helps of --actor and --ran-by, the warning and the end-to-end tests are made from them, while the guide, the site and CONTRIBUTING.md point to the help; the three rejected forms are the ones the design weighed. V-50 and V-113 name the new end-to-end tests by case (actor.rs and ran_by.rs make no test by a macro), each asserting exit 0, the name taken as not set and one warning line naming the variable; V-113 now says its runs declare names through the shared step that first clears both variables. V-17 and V-112 name system.rs whole, so its three new unit tests are held there; each gained a clause for the three readings of a variable and the names given with the values. V-229 now says the sentence on approvals in CONTRIBUTING.md points to the help of --ran-by. V-104, V-220 and V-221 check DEC-162 and were read again: their texts are still true of the code, and V-51, V-155, V-197 and V-212 name system.rs, adopt.txt or ask_tests.rs, where only the reading of the variables, one sentence of the guide and the path of a constant changed. The other verifications went stale because the shared module of the end-to-end tests changed (DEC-90): its command now clears both variables and its runs declare the tester through one step, and a test file that set the actor itself now uses that step; their texts were read for sentences on how a test sets the variables or where the names are spelled, and none says so. The change was read before its first build by an agent other than the one that wrote it, and the checks of the tree passed on it.",
+  "revision": "bee8b7746d2132d04477de27696df60e5d6f6a6f",
+  "seen": "sha256:f93d51aead4a8644a1b1818d30199af57a48ea04a751ada92408310537dd5e48",
+  "seen_address": "f7f82e023f1fffa9a0b125a0a367919d863b6be2",
+  "subject": "01a1c6a9-7aa1-7043-95a3-0a89a1618ae7",
+  "v": 1,
+  "verb": "approve"
+}

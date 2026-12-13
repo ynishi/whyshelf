@@ -1,0 +1,138 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:8de4334489275c98aa3f4eaf2faa17f555f7f2dd76a84d72e89aaa3590bf4cef",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::a_blank_reason_and_a_name_that_is_none_are_refused_by_the_parser",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:49fbd626ca0deb8ead99d74dbeab1597a096fbf8a2d41b95bb1e339e3ae2907c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::approve_asks_named_documents_or_a_run_the_rules_choose",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:41c941c70ff2a3ce8e5fe4ad07bcdc529888305f7b86909dcd3832cc463f3ce2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::every_verb_has_one_help_for_who_acts",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a27592a79340b001373d34cc5b540e05f14f6b07bf218ef78a1661bb565a17c9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::new_asks_a_file_of_lines_or_one_document",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:736a88a1e526b5925183cc13c5d2643e0dbd2f31efc8ababc607b24a455e57cb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::revoke_takes_a_reason_and_the_other_decisions_may_have_none",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c88abba37519cf646efcdbe4d041ca4d5bef5c0ccb2145eece2ec0b68c7fc681",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::the_ends_of_a_change_are_one_value_and_gate_names_its_documents_once",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:76b1f9db239cdd8e872b9f42fa71f45f427797b48eae63e24c131f2a435416a8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::withdraw_asks_records_as_a_set",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:680ed7d0d05b87b929111c2bf05fd88320498ec2a4f5bb2efc8e7829f98b1f93",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/next.rs::tests::the_placeholders_the_parse_reads_are_written_as_they_are",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "1834d2f8de0810cb6ba384143821711d8c890696",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:2f727daac51b3b885282ff4d176a8ec945fcf2d9d6b175b36212b9e598448ea6",
+      "link": "tests",
+      "name": "crates/whyshelf/src/args/decided.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797153372869,
+  "expires": null,
+  "frame": [
+    {
+      "address": "d4f2371676b1395f76d49963f68010ed8ec9c594",
+      "hash": "sha256:1300eee41d2102c92a213b70bad575838606c789f3b0cd7f72b97654351cf50a",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "158"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2644a-ae6d-77b4-946a-134842bdbd01"
+    }
+  ],
+  "id": "01a26eb3-788a-752e-b405-bf19a60eea08",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after #351 (commit bee8b77, the names of the variables that say who acts given one owner) was read against the books. F-141 says what was there before: the two names spelled by hand in the docs and the two error texts of the adapter, the arguments of the command line, the guide, the site, CONTRIBUTING.md and the end-to-end tests, the variables read by the command line in two places, and a variable that is no UTF-8 text counting as not set with no word; REQ-49 is grounded on it. DEC-34 and DEC-91 hold: a variable that is blank or not text still counts as not set, and for one that is no UTF-8 text the command line writes one warning line on standard error when the run starts (Environment::read, from the names DeclaredNames::into_parts gives with the values), not for --help, --version or refused arguments; Project::new, Project::for_change, ProjectActor::new and the texts of ActorError are unchanged, and a blank name is still none (Declared::of, through Actor::new). DEC-162 holds: ACTOR_VAR and RAN_BY_VAR in shelf::system are the one spelling, DeclaredNames the one reader, and the error texts, the helps of --actor and --ran-by, the warning and the end-to-end tests are made from them, while the guide, the site and CONTRIBUTING.md point to the help; the three rejected forms are the ones the design weighed. V-50 and V-113 name the new end-to-end tests by case (actor.rs and ran_by.rs make no test by a macro), each asserting exit 0, the name taken as not set and one warning line naming the variable; V-113 now says its runs declare names through the shared step that first clears both variables. V-17 and V-112 name system.rs whole, so its three new unit tests are held there; each gained a clause for the three readings of a variable and the names given with the values. V-229 now says the sentence on approvals in CONTRIBUTING.md points to the help of --ran-by. V-104, V-220 and V-221 check DEC-162 and were read again: their texts are still true of the code, and V-51, V-155, V-197 and V-212 name system.rs, adopt.txt or ask_tests.rs, where only the reading of the variables, one sentence of the guide and the path of a constant changed. The other verifications went stale because the shared module of the end-to-end tests changed (DEC-90): its command now clears both variables and its runs declare the tester through one step, and a test file that set the actor itself now uses that step; their texts were read for sentences on how a test sets the variables or where the names are spelled, and none says so. The change was read before its first build by an agent other than the one that wrote it, and the checks of the tree passed on it.",
+  "revision": "bee8b7746d2132d04477de27696df60e5d6f6a6f",
+  "seen": "sha256:2827ce55aa1ba3d230b509db0cf24255ffaf5b2059199551f340655512d0e451",
+  "seen_address": "66604e405068fe945e2b5acd34ee113e99aaabc5",
+  "subject": "01a2644a-ae6d-77b4-946a-13494037285e",
+  "v": 1,
+  "verb": "approve"
+}

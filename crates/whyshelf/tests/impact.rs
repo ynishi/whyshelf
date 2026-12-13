@@ -16,6 +16,8 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
+#[cfg(unix)]
+use common::declare_tester;
 use common::{Project, doc, json};
 use serde_json::Value;
 
@@ -258,11 +260,10 @@ fn a_git_that_cannot_be_run_is_a_failed_run_and_no_request_error() {
     let fake = bin.join("git");
     fs::write(&fake, "not a program\n").unwrap();
     fs::set_permissions(&fake, fs::Permissions::from_mode(0o644)).unwrap();
-    let output = Command::new(env!("CARGO_BIN_EXE_whyshelf"))
+    let output = declare_tester(&mut Command::new(env!("CARGO_BIN_EXE_whyshelf")))
         .arg("--root")
         .arg(&project.0)
         .args(["impact", "--since", "HEAD"])
-        .env("WHYSHELF_ACTOR", "tester")
         .env("PATH", &bin)
         .output()
         .expect("the binary runs");

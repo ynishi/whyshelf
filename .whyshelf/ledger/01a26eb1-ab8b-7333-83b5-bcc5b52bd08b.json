@@ -1,0 +1,47 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:c8dac6fcb78d74ef466ae444cccd72ea186db81fec916537a71dad4879aa8e48",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/rust_items.rs::names_of_one_crate_whose_docs_are_not_built_are_one_line_and_the_answer_keeps_each",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797153372869,
+  "expires": null,
+  "frame": [
+    {
+      "address": "363ee9588e686f4787b6d2a7ce9143d30d5ae599",
+      "hash": "sha256:88cb44bffb00b1517ba8f13e6daf2ce08cda2579989e5078d6595e4910c1588b",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "69"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1d9f7-a611-74b7-88a2-a58381f213dc"
+    }
+  ],
+  "id": "01a26eb1-ab8b-7333-83b5-bcc5b52bd08b",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after #351 (commit bee8b77, the names of the variables that say who acts given one owner) was read against the books. F-141 says what was there before: the two names spelled by hand in the docs and the two error texts of the adapter, the arguments of the command line, the guide, the site, CONTRIBUTING.md and the end-to-end tests, the variables read by the command line in two places, and a variable that is no UTF-8 text counting as not set with no word; REQ-49 is grounded on it. DEC-34 and DEC-91 hold: a variable that is blank or not text still counts as not set, and for one that is no UTF-8 text the command line writes one warning line on standard error when the run starts (Environment::read, from the names DeclaredNames::into_parts gives with the values), not for --help, --version or refused arguments; Project::new, Project::for_change, ProjectActor::new and the texts of ActorError are unchanged, and a blank name is still none (Declared::of, through Actor::new). DEC-162 holds: ACTOR_VAR and RAN_BY_VAR in shelf::system are the one spelling, DeclaredNames the one reader, and the error texts, the helps of --actor and --ran-by, the warning and the end-to-end tests are made from them, while the guide, the site and CONTRIBUTING.md point to the help; the three rejected forms are the ones the design weighed. V-50 and V-113 name the new end-to-end tests by case (actor.rs and ran_by.rs make no test by a macro), each asserting exit 0, the name taken as not set and one warning line naming the variable; V-113 now says its runs declare names through the shared step that first clears both variables. V-17 and V-112 name system.rs whole, so its three new unit tests are held there; each gained a clause for the three readings of a variable and the names given with the values. V-229 now says the sentence on approvals in CONTRIBUTING.md points to the help of --ran-by. V-104, V-220 and V-221 check DEC-162 and were read again: their texts are still true of the code, and V-51, V-155, V-197 and V-212 name system.rs, adopt.txt or ask_tests.rs, where only the reading of the variables, one sentence of the guide and the path of a constant changed. The other verifications went stale because the shared module of the end-to-end tests changed (DEC-90): its command now clears both variables and its runs declare the tester through one step, and a test file that set the actor itself now uses that step; their texts were read for sentences on how a test sets the variables or where the names are spelled, and none says so. The change was read before its first build by an agent other than the one that wrote it, and the checks of the tree passed on it.",
+  "revision": "bee8b7746d2132d04477de27696df60e5d6f6a6f",
+  "seen": "sha256:d34664795800eac597cc6176a9f9ed52a5ebc8682d4f6c0f35c87a04bc677945",
+  "seen_address": "f037d1960bb1fec137703efc60817115ecd9d4a5",
+  "subject": "01a1d9f7-ca9a-714b-aad6-4b46373c5273",
+  "v": 1,
+  "verb": "approve"
+}

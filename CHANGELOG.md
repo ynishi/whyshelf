@@ -155,6 +155,23 @@ and this project adheres to
 
 ### Changed
 
+- A variable of the environment that names who acts or who ran the command and
+  whose value is no UTF-8 text still counts as not set, and now one line on
+  standard error says so when the run starts (#351), one line for each such
+  variable:
+  `warning: <variable> is no UTF-8 text, so it counts as not set when a command asks for the name it gives`.
+  It is written once at the start of every command, one that asks for no name
+  included, and not for `--help`, `--version` or arguments the command line
+  refuses. Nothing a command answers, no exit status and no record changes. The
+  guide (`guide adopt`) and the site point to the help of `--actor` in place of
+  naming the variable.
+- Library (#351): whyshelf-infra names the two variables in `ACTOR_VAR` and
+  `RAN_BY_VAR` of `shelf::system`, and reads them in `DeclaredNames`
+  (`from_environment`, and `into_parts`, which gives the two names declared with
+  the names of the variables that are no UTF-8 text). `Project::new`,
+  `Project::for_change`, `ProjectActor::new` and `ActorError` are unchanged, the
+  texts of its errors byte for byte. This adds to the public API: the release
+  is a minor.
 - A hash of `judge same --from` in the wrong form is refused by the argument
   parser when the arguments are read (#350), as a value of `--artifact` is: still
   a request error with exit 2, its message the parser's words

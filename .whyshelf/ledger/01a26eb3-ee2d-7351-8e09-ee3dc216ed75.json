@@ -1,0 +1,102 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:e0569e1803a37768ab09620bc27cbdf6dc4f8bc792153f94f1eea8db4c983c94",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_kept.rs::a_side_before_init_has_no_ledger_and_loses_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fbd907b1eb18a1a4987fefc4e2add6f0c77e78a13ed3ffaf4e4d7ef7f78b863a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_kept.rs::deleting_every_record_of_the_ledger_fails_the_gate_and_names_the_documents",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c78f4bfcff08c01c6372c7767715dba91cdf550977ca8f80a6114bb7731b4b6f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_kept.rs::deleting_the_whole_whyshelf_directory_fails_the_gate",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f78a4dfc01d742427edafd9d08f7ae0fe70ad2b23a72c5bbf6c020904d43bf6b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_kept.rs::rewriting_a_record_fails_the_gate_as_rewritten",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c77b07047c1a0d0c063e77320bb947b75e359057872c6fad0d56d4ecefcb4165",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_kept.rs::withdrawing_an_approval_adds_a_record_and_passes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e9020334ed694e0383952c0caac9f99eca2750feaaadeed4a8b924352baea9f5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_kept.rs::without_the_flag_the_answer_is_the_same_and_the_exit_is_0",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797153372869,
+  "expires": null,
+  "frame": [
+    {
+      "address": "235e7252cf6f2740ea8fe7d0f912c4e8faa5345f",
+      "hash": "sha256:2eb1ae24cc0a55d58818f287724acf8e584ce46f0f17c415c9fa1c7d8886581d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "134"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2f261-0000-7000-8000-000000000134"
+    }
+  ],
+  "id": "01a26eb3-ee2d-7351-8e09-ee3dc216ed75",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after #351 (commit bee8b77, the names of the variables that say who acts given one owner) was read against the books. F-141 says what was there before: the two names spelled by hand in the docs and the two error texts of the adapter, the arguments of the command line, the guide, the site, CONTRIBUTING.md and the end-to-end tests, the variables read by the command line in two places, and a variable that is no UTF-8 text counting as not set with no word; REQ-49 is grounded on it. DEC-34 and DEC-91 hold: a variable that is blank or not text still counts as not set, and for one that is no UTF-8 text the command line writes one warning line on standard error when the run starts (Environment::read, from the names DeclaredNames::into_parts gives with the values), not for --help, --version or refused arguments; Project::new, Project::for_change, ProjectActor::new and the texts of ActorError are unchanged, and a blank name is still none (Declared::of, through Actor::new). DEC-162 holds: ACTOR_VAR and RAN_BY_VAR in shelf::system are the one spelling, DeclaredNames the one reader, and the error texts, the helps of --actor and --ran-by, the warning and the end-to-end tests are made from them, while the guide, the site and CONTRIBUTING.md point to the help; the three rejected forms are the ones the design weighed. V-50 and V-113 name the new end-to-end tests by case (actor.rs and ran_by.rs make no test by a macro), each asserting exit 0, the name taken as not set and one warning line naming the variable; V-113 now says its runs declare names through the shared step that first clears both variables. V-17 and V-112 name system.rs whole, so its three new unit tests are held there; each gained a clause for the three readings of a variable and the names given with the values. V-229 now says the sentence on approvals in CONTRIBUTING.md points to the help of --ran-by. V-104, V-220 and V-221 check DEC-162 and were read again: their texts are still true of the code, and V-51, V-155, V-197 and V-212 name system.rs, adopt.txt or ask_tests.rs, where only the reading of the variables, one sentence of the guide and the path of a constant changed. The other verifications went stale because the shared module of the end-to-end tests changed (DEC-90): its command now clears both variables and its runs declare the tester through one step, and a test file that set the actor itself now uses that step; their texts were read for sentences on how a test sets the variables or where the names are spelled, and none says so. The change was read before its first build by an agent other than the one that wrote it, and the checks of the tree passed on it.",
+  "revision": "bee8b7746d2132d04477de27696df60e5d6f6a6f",
+  "seen": "sha256:6b2c2c7c34ae3f3342a9caf043038404128f6385180b2cb2650528d9a4137a25",
+  "seen_address": "b86fb4e0638ae2434b06cc584ce6815f2b6f067b",
+  "subject": "01a2f261-0000-7000-8000-000000000182",
+  "v": 1,
+  "verb": "approve"
+}

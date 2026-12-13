@@ -1,0 +1,131 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:02375f38850a8db8a68e20ac630c31cf238a3bec727d5836983a014f4e9879b0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/guide.rs::a_value_its_parser_refuses_is_the_error_json_of_a_request_with_its_text_on_stderr",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6c0093c8e157a1fb0e776aad4de4d37f925828e2acf1bff9a5a2e20a6a045cc7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/guide.rs::stale_gives_each_command_with_what_it_does_and_the_guide",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ee235b0eecdfa288e2443133426a38df2061e8a252924166cf975df79cfe7366",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/guide.rs::the_guide_answers_each_topic_as_text_in_its_json",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ecb3ff61ad3f0d57ede63f336f2feb88a8846dd1a15e0510fe9a5be20079963b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/guide.rs::the_help_lists_the_commands_in_their_groups_on_one_screen",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797153372869,
+  "expires": null,
+  "frame": [
+    {
+      "address": "888118cf061c07d1689198d76b31d61b95c1288d",
+      "hash": "sha256:54089027a637e424f7191e751013b4ad0681843b2fb3495d6ab6dab2662ce435",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "31"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-d99a-72ad-86a3-e75931d0b50a"
+    },
+    {
+      "address": "b09a5a72df00699a3a557b2efa868e8bf0b8e357",
+      "hash": "sha256:ec39811c80c4b8bc736569f4431c61718465dcd6bdb59b93548da36d4b47d902",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "121"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2322-7232-8a03-5c1d2e3f4a03"
+    },
+    {
+      "address": "aa7b197457ebc26bab5f43c7961f61576ed85b09",
+      "hash": "sha256:6505e6b6dba1895db36df690bf03485e3d2eabf2e245811a464d5d8007649b93",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "122"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2323-7232-8a04-5c1d2e3f4a04"
+    },
+    {
+      "address": "074fc29d44b33a3c79f8c980081de89cfccbc61c",
+      "hash": "sha256:bcb78012b31a5c0ebf8bf1dfccc5fdf201bb865fc1ecad3c7f74106e5cbae5e2",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "123"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2324-7232-8a05-5c1d2e3f4a05"
+    }
+  ],
+  "id": "01a26eb3-03b0-730d-ba08-5f662c4f0a98",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after #351 (commit bee8b77, the names of the variables that say who acts given one owner) was read against the books. F-141 says what was there before: the two names spelled by hand in the docs and the two error texts of the adapter, the arguments of the command line, the guide, the site, CONTRIBUTING.md and the end-to-end tests, the variables read by the command line in two places, and a variable that is no UTF-8 text counting as not set with no word; REQ-49 is grounded on it. DEC-34 and DEC-91 hold: a variable that is blank or not text still counts as not set, and for one that is no UTF-8 text the command line writes one warning line on standard error when the run starts (Environment::read, from the names DeclaredNames::into_parts gives with the values), not for --help, --version or refused arguments; Project::new, Project::for_change, ProjectActor::new and the texts of ActorError are unchanged, and a blank name is still none (Declared::of, through Actor::new). DEC-162 holds: ACTOR_VAR and RAN_BY_VAR in shelf::system are the one spelling, DeclaredNames the one reader, and the error texts, the helps of --actor and --ran-by, the warning and the end-to-end tests are made from them, while the guide, the site and CONTRIBUTING.md point to the help; the three rejected forms are the ones the design weighed. V-50 and V-113 name the new end-to-end tests by case (actor.rs and ran_by.rs make no test by a macro), each asserting exit 0, the name taken as not set and one warning line naming the variable; V-113 now says its runs declare names through the shared step that first clears both variables. V-17 and V-112 name system.rs whole, so its three new unit tests are held there; each gained a clause for the three readings of a variable and the names given with the values. V-229 now says the sentence on approvals in CONTRIBUTING.md points to the help of --ran-by. V-104, V-220 and V-221 check DEC-162 and were read again: their texts are still true of the code, and V-51, V-155, V-197 and V-212 name system.rs, adopt.txt or ask_tests.rs, where only the reading of the variables, one sentence of the guide and the path of a constant changed. The other verifications went stale because the shared module of the end-to-end tests changed (DEC-90): its command now clears both variables and its runs declare the tester through one step, and a test file that set the actor itself now uses that step; their texts were read for sentences on how a test sets the variables or where the names are spelled, and none says so. The change was read before its first build by an agent other than the one that wrote it, and the checks of the tree passed on it.",
+  "revision": "bee8b7746d2132d04477de27696df60e5d6f6a6f",
+  "seen": "sha256:578d69ecd20d9cbb2f95d74dcb48ab82d265b196381669ad3ad501319ee4e7a1",
+  "seen_address": "392c9a221d469832ec03b49ecb14ffc603eeb612",
+  "subject": "01a24b20-2327-7232-8a08-5c1d2e3f4a08",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,7 +1,8 @@
 //! Tests of who a judgement is made by, and who ran the command: a name in the
-//! request wins over the one the actor port names (which the adapter takes from
-//! `WHYSHELF_ACTOR`, else Git's `user.name`, and `WHYSHELF_RAN_BY`; that order is
-//! tested beside the adapter, in `whyshelf-infra/src/shelf/system.rs`), and the port
+//! request wins over the one the actor port names (which the adapter takes from the
+//! variables the help of `--actor` and `--ran-by` names, else Git's `user.name` for
+//! the actor; that order is tested beside the adapter, in
+//! `whyshelf-infra/src/shelf/system.rs`), and the port
 //! is asked once for the names a request leaves out.
 
 use crate::domain::actor::Actor;

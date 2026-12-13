@@ -90,8 +90,8 @@ What to know:
   of a file. Do not copy the file to get around it.
 - `stale` exits 0 whether or not something is stale. Give it `--exit-code`
   to exit 1.
-- A decision or an approval carries the name given by `--actor`, else
-  WHYSHELF_ACTOR, else Git's user name. The name proves nothing about who
+- A decision or an approval carries the name given by `--actor`, else the
+  default the help of `--actor` gives. The name proves nothing about who
   wrote it. To tie a name to who committed:
 
     {{guide-commits}}

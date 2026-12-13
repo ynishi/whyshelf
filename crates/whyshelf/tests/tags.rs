@@ -13,7 +13,7 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
 
-use common::{Project, apart_from_git, json};
+use common::{Project, apart_from_git, declare_tester, json};
 use serde_json::{Value, json as value};
 
 /// The vocabulary, in an order that is not the order of its words, and the book `note`
@@ -360,11 +360,10 @@ fn copy_tree(from: &Path, to: &Path) {
 /// answers of `no_tags.json` were made.
 fn run_here(project: &Project, args: &[&str]) -> Output {
     let mut command = Command::new(env!("CARGO_BIN_EXE_whyshelf"));
-    apart_from_git(&mut command, &project.0)
+    declare_tester(apart_from_git(&mut command, &project.0))
         .current_dir(&project.0)
         .args(["--root", "."])
         .args(args)
-        .env("WHYSHELF_ACTOR", "tester")
         .output()
         .expect("the binary runs")
 }

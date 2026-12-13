@@ -74,9 +74,10 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use whyshelf_core::app::shelf::{
-    AttributionAsk, CoverLinkAsk, CoverReport, ErrorClass, JudgeRequest, Judgement, MovedRequest,
-    PrefixMovedRequest, ReinterpretMode, ReinterpretRequest, RekeyRequest, SameMeaningRun,
-    ShelfApp, ShelfError, UnlinkedAsk, UnlinkedFilter, UnlinkedReport, WithdrawRequest,
+    AttributionAsk, CoverLinkAsk, CoverReport, DispatchError, ErrorClass, JudgeRequest, Judgement,
+    MovedRequest, PrefixMovedRequest, ReinterpretMode, ReinterpretRequest, RekeyRequest,
+    SameMeaningRun, ShelfApp, ShelfError, UnlinkedAsk, UnlinkedFilter, UnlinkedReport,
+    WithdrawRequest,
 };
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec};
 use whyshelf_core::domain::shelf::artifact::{ArtifactName, NamePrefix, PrefixMove};
@@ -88,15 +89,17 @@ use whyshelf_core::domain::shelf::lookup::Reference;
 use whyshelf_core::domain::shelf::schema::{BookName, EntryName};
 use whyshelf_core::domain::shelf::units::UnitsOf;
 use whyshelf_core::domain::shelf::vocabulary_use::VocabularyAsk;
+use whyshelf_infra::shelf::OpenError;
 use whyshelf_infra::shelf::Project;
 use whyshelf_infra::shelf::init;
 use whyshelf_infra::shelf::state::ChangeAsk;
+use whyshelf_infra::shelf::system::DeclaredNames;
 
 pub use args::BooksCommand;
 use args::{
-    ACTOR_VAR, AfterChangeCommand, ApproveAsk, GateAsk, ImpactArgs, JudgeCommand, NewAsk,
-    RAN_BY_VAR, ReadCommand, RepairCommand, StartCommand, TimeArg, Verb, after_change, judge, read,
-    repair, split_name_value, start, verb,
+    AfterChangeCommand, ApproveAsk, GateAsk, ImpactArgs, JudgeCommand, NewAsk, ReadCommand,
+    RepairCommand, StartCommand, TimeArg, Verb, after_change, judge, read, repair,
+    split_name_value, start, verb,
 };
 use own_error::{MovedSide, OwnError, Unparsed};
 
@@ -107,6 +110,56 @@ use crate::args::relations::WithRelations;
 /// The environment variable that names cargo's build directory, where the docs of
 /// the space `rust-item` are looked for first.
 const CARGO_TARGET_DIR_VAR: &str = "CARGO_TARGET_DIR";
+
+/// What a run reads from its environment: the names declared to the actor port
+/// ([`DeclaredNames`]) and cargo's build directory ([`CARGO_TARGET_DIR_VAR`]). Read
+/// once, at the start of [`run`], and given to every project the run opens.
+struct Environment {
+    actor: Option<String>,
+    ran_by: Option<String>,
+    cargo_target_dir: Option<PathBuf>,
+}
+
+impl Environment {
+    /// Read; each variable of the actor port set to bytes that are no UTF-8 text is
+    /// told on stderr, one warning each, and counts as not set.
+    fn read() -> Self {
+        let (actor, ran_by, not_text) = DeclaredNames::from_environment().into_parts();
+        for var in not_text {
+            eprintln!(
+                "warning: {var} is no UTF-8 text, so it counts as not set when a command asks for the name it gives"
+            );
+        }
+        Self {
+            actor,
+            ran_by,
+            cargo_target_dir: std::env::var_os(CARGO_TARGET_DIR_VAR).map(PathBuf::from),
+        }
+    }
+
+    /// The project at the root `root` asks, read as it is ([`Project::new`]).
+    fn project(&self, root: &RootAsk) -> Result<Project, DispatchError> {
+        Project::new(
+            root.path(),
+            self.actor.clone(),
+            self.ran_by.clone(),
+            self.cargo_target_dir.clone(),
+        )
+    }
+
+    /// The project at the root `root` asks, with the two ends of a change opened as
+    /// `ask` asks ([`Project::for_change`]).
+    async fn change(&self, root: &RootAsk, ask: ChangeAsk) -> Result<Project, OpenError> {
+        Project::for_change(
+            root.path(),
+            ask,
+            self.actor.clone(),
+            self.ran_by.clone(),
+            self.cargo_target_dir.clone(),
+        )
+        .await
+    }
+}
 
 /// The exit status of a command.
 #[derive(Debug, Clone, Copy)]
@@ -142,12 +195,8 @@ pub fn refuse_arguments(error: clap::Error) -> ExitCode {
 /// `root` is what `--root` asked (the current directory when none was given): the
 /// `next` commands of `init` and of `stale` carry it as it was typed.
 pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
-    let project = match Project::new(
-        root.path(),
-        std::env::var(ACTOR_VAR).ok(),
-        std::env::var(RAN_BY_VAR).ok(),
-        std::env::var_os(CARGO_TARGET_DIR_VAR).map(PathBuf::from),
-    ) {
+    let environment = Environment::read();
+    let project = match environment.project(&root) {
         Ok(project) => project,
         Err(error) => return refuse(OwnError::Dispatch(error)).into(),
     };
@@ -299,17 +348,17 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
             within,
             exit_code,
         }))) => {
-            return impact(&root, ask, within, exit_code).await;
+            return impact(&environment, &root, ask, within, exit_code).await;
         }
         BooksCommand::AfterChange(AfterChangeCommand::Contrast {
             way: Decided(ask),
             all,
             exit_code,
         }) => {
-            return contrast(&root, ask, all, exit_code).await;
+            return contrast(&environment, &root, ask, all, exit_code).await;
         }
         BooksCommand::AfterChange(AfterChangeCommand::Gate(Decided(ask))) => {
-            return gate(project, &root, ask).await;
+            return gate(&environment, project, &root, ask).await;
         }
         BooksCommand::Read(ReadCommand::Unlinked {
             book,
@@ -809,13 +858,18 @@ fn refuse(error: OwnError) -> Exit {
 /// error, before any end is opened). The answer is printed by [`respond::gated`], which
 /// gives the status of what it says, then the warnings of each part that answered on
 /// stderr.
-async fn gate(project: Project, root: &RootAsk, ask: GateAsk) -> ExitCode {
+async fn gate(
+    environment: &Environment,
+    project: Project,
+    root: &RootAsk,
+    ask: GateAsk,
+) -> ExitCode {
     let next = next_root(root);
     let app = ShelfApp::new(project);
     let report = match ask {
         GateAsk::Tree => app.gate_tree().await,
         GateAsk::Change { ends, named } => {
-            let change = match open_change(root, ends.clone()).await {
+            let change = match open_change(environment, root, ends.clone()).await {
                 Ok(change) => change,
                 Err(refused) => return refused,
             };
@@ -831,19 +885,16 @@ async fn gate(project: Project, root: &RootAsk, ask: GateAsk) -> ExitCode {
     ExitCode::from(exit as u8)
 }
 
-/// The project at `root` with its two ends opened as `ask` asks, or the end of the
-/// command when they cannot be: the error met is answered as the [`OwnError`] it is
-/// (`ends::split` of `own_error`, the one place its cases are told apart).
-async fn open_change(root: &RootAsk, ask: ChangeAsk) -> Result<Project, ExitCode> {
-    match Project::for_change(
-        root.path(),
-        ask,
-        std::env::var(ACTOR_VAR).ok(),
-        std::env::var(RAN_BY_VAR).ok(),
-        std::env::var_os(CARGO_TARGET_DIR_VAR).map(PathBuf::from),
-    )
-    .await
-    {
+/// The project at `root` with its two ends opened as `ask` asks, with what the run
+/// read of its `environment`, or the end of the command when they cannot be: the
+/// error met is answered as the [`OwnError`] it is (`ends::split` of `own_error`, the
+/// one place its cases are told apart).
+async fn open_change(
+    environment: &Environment,
+    root: &RootAsk,
+    ask: ChangeAsk,
+) -> Result<Project, ExitCode> {
+    match environment.change(root, ask).await {
         Ok(project) => Ok(project),
         Err(error) => Err(refuse(error.into()).into()),
     }
@@ -853,8 +904,14 @@ async fn open_change(root: &RootAsk, ask: ChangeAsk) -> Result<Project, ExitCode
 /// ([`open_change`]): every document listed with `all`, else those that differ. An
 /// error met while reading is a port's. With `exit_code`, the answer is printed by
 /// [`respond::gated`], which gives the status of what it says.
-async fn contrast(root: &RootAsk, ask: ChangeAsk, all: bool, exit_code: bool) -> ExitCode {
-    let project = match open_change(root, ask).await {
+async fn contrast(
+    environment: &Environment,
+    root: &RootAsk,
+    ask: ChangeAsk,
+    all: bool,
+    exit_code: bool,
+) -> ExitCode {
+    let project = match open_change(environment, root, ask).await {
         Ok(project) => project,
         Err(refused) => return refused,
     };
@@ -881,12 +938,13 @@ async fn contrast(root: &RootAsk, ask: ChangeAsk, all: bool, exit_code: bool) ->
 /// any; an error met while reading is a port's. With `exit_code`, the answer is printed
 /// by [`respond::gated`], which gives the status of what it says.
 async fn impact(
+    environment: &Environment,
     root: &RootAsk,
     ask: ChangeAsk,
     within: Vec<Reference>,
     exit_code: bool,
 ) -> ExitCode {
-    let project = match open_change(root, ask).await {
+    let project = match open_change(environment, root, ask).await {
         Ok(project) => project,
         Err(refused) => return refused,
     };

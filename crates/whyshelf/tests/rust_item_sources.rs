@@ -16,7 +16,7 @@ mod common;
 use std::fs;
 use std::process::{Command, Output};
 
-use common::{Project, json};
+use common::{Project, declare_tester, json};
 use whyshelf_test_support::workspace;
 
 const BOOKS: &str = r#"[[book]]
@@ -84,11 +84,10 @@ fn cargo_doc(project: &Project) {
 }
 
 fn run(project: &Project, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_whyshelf"))
+    declare_tester(&mut Command::new(env!("CARGO_BIN_EXE_whyshelf")))
         .arg("--root")
         .arg(&project.0)
         .args(args)
-        .env("WHYSHELF_ACTOR", "tester")
         .env("CARGO_TARGET_DIR", project.0.join("build"))
         .output()
         .expect("the binary runs")

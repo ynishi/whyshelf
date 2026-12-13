@@ -1,35 +1,24 @@
 //! Who ran the command, on the binary and a small project of files (DEC-91): when it
-//! is not the actor, `--ran-by`, else `WHYSHELF_RAN_BY`, else no one; never Git's
-//! `user.name` and never a file of the project. The record keeps it as `ran_by` only
-//! when it is another name than the actor's, and the answers that show a record's
+//! is not the actor, `--ran-by`, else the variable its help names (`RAN_BY_VAR`), else
+//! no one (a variable that is no UTF-8 text counts as not set, and is told); never
+//! Git's `user.name` and never a file of the project. The record keeps it as `ran_by`
+//! only when it is another name than the actor's, and the answers that show a record's
 //! actor show it beside the actor, `null` when the actor ran the command.
 //!
-//! Every run here sets the variables it means to and removes the other, so what the
-//! caller's environment holds changes no answer.
+//! Every run here declares the names it means to and no other (`declare` of
+//! `common`), so what the caller's environment holds changes no answer.
 
 mod common;
 
 use std::fs;
-use std::process::{Command, Output};
+use std::process::Output;
 
-use common::{Project, help_groups, json};
+use common::{Project, RAN_BY_VAR, declare, help_groups, json};
 
-/// The binary run on the project as `actor` (`WHYSHELF_ACTOR`) and with `ran_by`
-/// (`WHYSHELF_RAN_BY`), each only when given.
+/// The binary run on the project as `actor` and with `ran_by`, each declared only
+/// when given (`declare` of `common`).
 fn whyshelf(project: &Project, args: &[&str], actor: Option<&str>, ran_by: Option<&str>) -> Output {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_whyshelf"));
-    command
-        .env_remove("WHYSHELF_ACTOR")
-        .env_remove("WHYSHELF_RAN_BY");
-    if let Some(actor) = actor {
-        command.env("WHYSHELF_ACTOR", actor);
-    }
-    if let Some(ran_by) = ran_by {
-        command.env("WHYSHELF_RAN_BY", ran_by);
-    }
-    command
-        .arg("--root")
-        .arg(&project.0)
+    declare(&mut project.command(), actor, ran_by)
         .args(args)
         .output()
         .expect("the binary runs")
@@ -123,13 +112,11 @@ fn gits_user_name_and_the_projects_files_are_not_who_ran_the_command() {
     // out (a home beside the project, as for every run of `common`).
     project.repository(Some("gina"));
     // Files a committed project could hold, each naming someone as who ran it.
-    fs::write(project.0.join(".env"), "WHYSHELF_RAN_BY=mallory\n").unwrap();
+    fs::write(project.0.join(".env"), format!("{RAN_BY_VAR}=mallory\n")).unwrap();
     fs::write(project.0.join(".whyshelf/ran_by"), "mallory\n").unwrap();
     // The actor is Git's, and the record names no one else.
     let output = project
         .command()
-        .env_remove("WHYSHELF_ACTOR")
-        .env_remove("WHYSHELF_RAN_BY")
         .args(["judge", "approve", "N-1"])
         .output()
         .expect("the binary runs");
@@ -155,6 +142,33 @@ fn a_blank_variable_names_no_one_and_a_blank_flag_is_a_wrong_request() {
         "{answer}"
     );
     assert_eq!(project.files(), before, "nothing is written");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_variable_that_is_no_utf8_text_names_no_one_and_is_told() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+
+    let project = Project::new("ran-by-not-text");
+    // `declare` removes the variable first; set after that, these bytes reach the
+    // binary. Keep that order.
+    let output = declare(&mut project.command(), Some("tester"), None)
+        .env(RAN_BY_VAR, OsStr::from_bytes(b"\xff"))
+        .args(["judge", "approve", "N-1"])
+        .output()
+        .expect("the binary runs");
+    assert_eq!(output.status.code(), Some(0), "{}", json(&output));
+    let record = json(&output)["judged"][0]["record"].clone();
+    assert_eq!(record["actor"], "tester");
+    assert!(record.get("ran_by").is_none(), "{record}");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let told: Vec<&str> = stderr
+        .lines()
+        .filter(|line| line.contains(RAN_BY_VAR))
+        .collect();
+    assert_eq!(told.len(), 1, "{stderr}");
+    assert!(told[0].starts_with("warning: "), "{stderr}");
 }
 
 #[test]

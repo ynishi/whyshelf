@@ -16,7 +16,7 @@ mod common;
 use std::fs;
 use std::process::{Command, Output};
 
-use common::json;
+use common::{declare_tester, json};
 
 const BOOKS: &str = r#"[[book]]
 name = "note"
@@ -84,11 +84,10 @@ impl Project {
     }
 
     fn run(&self, args: &[&str]) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_whyshelf"))
+        declare_tester(&mut Command::new(env!("CARGO_BIN_EXE_whyshelf")))
             .arg("--root")
             .arg(&self.0.0)
             .args(args)
-            .env("WHYSHELF_ACTOR", "tester")
             .env("CARGO_TARGET_DIR", self.0.0.join("build"))
             .output()
             .expect("the binary runs")

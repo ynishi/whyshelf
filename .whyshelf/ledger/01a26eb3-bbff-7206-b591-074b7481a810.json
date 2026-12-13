@@ -1,0 +1,80 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:454a80b379821941cf02a3c13c7f92625dc1454cd4550885ce91879f7f5c05aa",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/old_exemptions.rs::an_exemption_the_rules_do_not_admit_fails_check_until_an_admitted_name_withdraws_it_by_its_id",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:18aa43312ee35d0b0164b4f106a39644967bfe0bbfc495bcd5f5c852af1889b0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/old_exemptions.rs::check_answers_a_ledger_and_a_declaration_of_an_earlier_release_as_if_their_exemptions_were_not_there",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a69782e3b0d0af9bf34993abdfc01a00abad3649239548a8d7230e939ee846f5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/old_exemptions.rs::doctor_counts_the_exemption_records_that_stand_and_not_one_withdrawn",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:78a5b146adde63334214ef4a9a6114da6b8c7df40aaabacdd847cabccfbfe867",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/old_exemptions.rs::judge_exempt_and_withdraw_surplus_are_no_commands_and_write_nothing",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797153372869,
+  "expires": null,
+  "frame": [
+    {
+      "address": "5cec2ac7cb8d0217738e9de7a9e1952185ad808e",
+      "hash": "sha256:453cdfc21caee2162c08c8dce6df745bd91f6f187be391857deb9b6bbcec6ef4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "165"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26b05-82ce-7463-823e-644f365d3b3a"
+    }
+  ],
+  "id": "01a26eb3-bbff-7206-b591-074b7481a810",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after #351 (commit bee8b77, the names of the variables that say who acts given one owner) was read against the books. F-141 says what was there before: the two names spelled by hand in the docs and the two error texts of the adapter, the arguments of the command line, the guide, the site, CONTRIBUTING.md and the end-to-end tests, the variables read by the command line in two places, and a variable that is no UTF-8 text counting as not set with no word; REQ-49 is grounded on it. DEC-34 and DEC-91 hold: a variable that is blank or not text still counts as not set, and for one that is no UTF-8 text the command line writes one warning line on standard error when the run starts (Environment::read, from the names DeclaredNames::into_parts gives with the values), not for --help, --version or refused arguments; Project::new, Project::for_change, ProjectActor::new and the texts of ActorError are unchanged, and a blank name is still none (Declared::of, through Actor::new). DEC-162 holds: ACTOR_VAR and RAN_BY_VAR in shelf::system are the one spelling, DeclaredNames the one reader, and the error texts, the helps of --actor and --ran-by, the warning and the end-to-end tests are made from them, while the guide, the site and CONTRIBUTING.md point to the help; the three rejected forms are the ones the design weighed. V-50 and V-113 name the new end-to-end tests by case (actor.rs and ran_by.rs make no test by a macro), each asserting exit 0, the name taken as not set and one warning line naming the variable; V-113 now says its runs declare names through the shared step that first clears both variables. V-17 and V-112 name system.rs whole, so its three new unit tests are held there; each gained a clause for the three readings of a variable and the names given with the values. V-229 now says the sentence on approvals in CONTRIBUTING.md points to the help of --ran-by. V-104, V-220 and V-221 check DEC-162 and were read again: their texts are still true of the code, and V-51, V-155, V-197 and V-212 name system.rs, adopt.txt or ask_tests.rs, where only the reading of the variables, one sentence of the guide and the path of a constant changed. The other verifications went stale because the shared module of the end-to-end tests changed (DEC-90): its command now clears both variables and its runs declare the tester through one step, and a test file that set the actor itself now uses that step; their texts were read for sentences on how a test sets the variables or where the names are spelled, and none says so. The change was read before its first build by an agent other than the one that wrote it, and the checks of the tree passed on it.",
+  "revision": "bee8b7746d2132d04477de27696df60e5d6f6a6f",
+  "seen": "sha256:20f6bc3225a1708e52ec259724ed1510930e336fc54ebb1058d445287584c980",
+  "seen_address": "578a84d295ad84fa196874447387753f0047edd4",
+  "subject": "01a26b05-d45c-73a2-a23c-4f9dc1c13793",
+  "v": 1,
+  "verb": "approve"
+}

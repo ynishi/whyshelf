@@ -4,11 +4,12 @@
 //! |---|---|---|
 //! | [`SystemClock`] | [`Clock`] | the system time, in unix milliseconds |
 //! | [`UuidV7Ids`] | [`IdSource`] | a UUID v7 (sorts by creation, the surrogate key of a record and the identity of a new document) |
-//! | [`ProjectActor`] | [`ActorSource`] | the name the caller took from `WHYSHELF_ACTOR`, else Git's `user.name` of the project (asked only when no actor was given on the command line); and who runs the command, the name the caller took from `WHYSHELF_RAN_BY`, else no one |
+//! | [`ProjectActor`] | [`ActorSource`] | the name declared in [`ACTOR_VAR`], else Git's `user.name` of the project (asked only when no actor was given on the command line); and who runs the command, the name declared in [`RAN_BY_VAR`], else no one (both read by [`DeclaredNames`]) |
 //!
 //! Who acts, and who ran the command, is never read from a file that is committed: a
 //! committed file would let anyone write a judgement in another person's name.
 
+use std::ffi::OsString;
 use std::path::PathBuf;
 
 use uuid::Uuid;
@@ -225,11 +226,82 @@ impl IdSource for UuidV7Ids {
     }
 }
 
+/// The environment variable that declares who acts ([`ProjectActor`]'s actor): the
+/// one spelling of its name. [`DeclaredNames`] is the one place it is read.
+pub const ACTOR_VAR: &str = "WHYSHELF_ACTOR";
+
+/// The environment variable that declares who ran the command, when it is not the
+/// one who acts ([`ProjectActor`]'s `ran_by`): the one spelling of its name.
+/// [`DeclaredNames`] is the one place it is read.
+pub const RAN_BY_VAR: &str = "WHYSHELF_RAN_BY";
+
+/// What the environment of the process declares to a variable of the actor port.
+#[derive(Debug, Clone)]
+enum Declaration {
+    /// The variable is not set.
+    NotSet,
+    /// The variable is set to bytes that are no UTF-8 text.
+    NotText,
+    /// The variable is set to this text, blank or not.
+    Text(String),
+}
+
+impl Declaration {
+    /// `value` as read from the environment: none is not set, bytes that are no UTF-8
+    /// text are told apart from text. Whether a text is blank is not decided here.
+    fn of(value: Option<OsString>) -> Self {
+        let Some(value) = value else {
+            return Self::NotSet;
+        };
+        value.into_string().map_or(Self::NotText, Self::Text)
+    }
+}
+
+/// The names the environment declares to the actor port: who acts ([`ACTOR_VAR`])
+/// and who ran the command ([`RAN_BY_VAR`]). The one place the two variables are
+/// read.
+#[derive(Debug, Clone)]
+pub struct DeclaredNames {
+    actor: Declaration,
+    ran_by: Declaration,
+}
+
+impl DeclaredNames {
+    /// The two variables, each read once from the environment of the process.
+    pub fn from_environment() -> Self {
+        Self {
+            actor: Declaration::of(std::env::var_os(ACTOR_VAR)),
+            ran_by: Declaration::of(std::env::var_os(RAN_BY_VAR)),
+        }
+    }
+
+    /// The text each declares, who acts then who ran the command, and the names
+    /// ([`ACTOR_VAR`], [`RAN_BY_VAR`]) of the variables set to bytes that are no UTF-8
+    /// text: what the caller tells, since each of those declares none. One call gives
+    /// both, so the names to tell cannot be left behind.
+    pub fn into_parts(self) -> (Option<String>, Option<String>, Vec<&'static str>) {
+        let mut not_text = Vec::new();
+        let mut declared = |declaration: Declaration, var: &'static str| match declaration {
+            Declaration::Text(text) => Some(text),
+            Declaration::NotSet => None,
+            // Counts as not set (DEC-34 for the actor, DEC-91 for who ran the
+            // command), and is told by its name.
+            Declaration::NotText => {
+                not_text.push(var);
+                None
+            }
+        };
+        let actor = declared(self.actor, ACTOR_VAR);
+        let ran_by = declared(self.ran_by, RAN_BY_VAR);
+        (actor, ran_by, not_text)
+    }
+}
+
 /// Why no one could be named as the actor.
 #[derive(Debug, thiserror::Error)]
 pub enum ActorError {
-    /// Neither `WHYSHELF_ACTOR` nor Git's `user.name` names anyone.
-    #[error("no one to judge as: set WHYSHELF_ACTOR or git config user.name")]
+    /// Neither [`ACTOR_VAR`] nor Git's `user.name` names anyone.
+    #[error("no one to judge as: set {var} or git config user.name", var = ACTOR_VAR)]
     NoName,
     /// Git could not be run, or took too long.
     #[error("cannot ask git for user.name")]
@@ -243,9 +315,9 @@ pub enum ActorError {
         #[source]
         source: ValueError,
     },
-    /// The name `WHYSHELF_RAN_BY` gives of who ran the command is refused by the
-    /// rule of a name.
-    #[error("WHYSHELF_RAN_BY `{name}` is not a name of who ran the command")]
+    /// The name [`RAN_BY_VAR`] gives of who ran the command is refused by the rule of
+    /// a name.
+    #[error("{var} `{name}` is not a name of who ran the command", var = RAN_BY_VAR)]
     RanByRefused {
         /// The name.
         name: String,
@@ -261,25 +333,59 @@ pub enum ActorError {
 /// A name given on the command line (`--actor`, `--ran-by`) wins before this adapter
 /// is asked: the application takes it and never calls the port for that name.
 ///
-/// Who runs the command is only what the caller declares (it reads `WHYSHELF_RAN_BY`):
-/// Git's `user.name` names the person whose checkout it is, and a program that runs
-/// the command works under that person's Git, so it is no name of who ran it.
+/// Who runs the command is only what the caller declares (in [`RAN_BY_VAR`]): Git's
+/// `user.name` names the person whose checkout it is, and a program that runs the
+/// command works under that person's Git, so it is no name of who ran it.
 #[derive(Debug, Clone)]
 pub struct ProjectActor {
     root: PathBuf,
-    declared: Option<String>,
-    declared_ran_by: Option<String>,
+    declared: Declared,
+    declared_ran_by: Declared,
+}
+
+/// A name declared to the port, read once by the rule of a name ([`Actor::new`]).
+#[derive(Debug, Clone)]
+enum Declared {
+    /// No name: none was declared, or the one declared is blank.
+    None,
+    /// The name.
+    Name(Actor),
+    /// A text the rule of a name refuses; the refusal is given when the name is asked.
+    Refused {
+        /// The text, trimmed.
+        name: String,
+        /// Why.
+        source: ValueError,
+    },
+}
+
+impl Declared {
+    /// `declared` read by the rule of a name: blank is no name, as none declared is.
+    fn of(declared: Option<String>) -> Self {
+        let Some(text) = declared else {
+            return Self::None;
+        };
+        match Actor::new(&text) {
+            Ok(actor) => Self::Name(actor),
+            Err(ValueError::ActorEmpty) => Self::None,
+            Err(source) => Self::Refused {
+                name: text.trim().to_owned(),
+                source,
+            },
+        }
+    }
 }
 
 impl ProjectActor {
-    /// The actor of the project at `root`: `declared` when given (the caller reads
-    /// `WHYSHELF_ACTOR`), else Git's `user.name` there; and who runs the command:
-    /// `declared_ran_by` when given (the caller reads `WHYSHELF_RAN_BY`), else no one.
+    /// The actor of the project at `root`: `declared` when given (what
+    /// [`DeclaredNames`] reads in [`ACTOR_VAR`]), else Git's `user.name` there; and who
+    /// runs the command: `declared_ran_by` when given (what it reads in
+    /// [`RAN_BY_VAR`]), else no one. A blank name is none given.
     pub fn new(root: PathBuf, declared: Option<String>, declared_ran_by: Option<String>) -> Self {
         Self {
             root,
-            declared,
-            declared_ran_by,
+            declared: Declared::of(declared),
+            declared_ran_by: Declared::of(declared_ran_by),
         }
     }
 }
@@ -288,29 +394,32 @@ impl ActorSource for ProjectActor {
     type Error = ActorError;
 
     async fn actor(&self) -> Result<Actor, ActorError> {
-        let name = match self.declared.as_deref().map(str::trim) {
-            Some(name) if !name.is_empty() => name.to_owned(),
-            // Git is run as every call of it is, by `Git` (its page says what a
-            // call may do).
-            _ => match Git::new(self.root.clone()).user_name().await? {
-                Some(name) => name,
-                None => return Err(ActorError::NoName),
-            },
-        };
-        Actor::new(&name).map_err(|source| ActorError::Refused { name, source })
+        match &self.declared {
+            Declared::Name(actor) => Ok(actor.clone()),
+            Declared::Refused { name, source } => Err(ActorError::Refused {
+                name: name.clone(),
+                source: source.clone(),
+            }),
+            // No name declared, or a blank one (DEC-34): Git's. Git is run as every
+            // call of it is, by `Git` (its page says what a call may do).
+            Declared::None => {
+                let Some(name) = Git::new(self.root.clone()).user_name().await? else {
+                    return Err(ActorError::NoName);
+                };
+                Actor::new(&name).map_err(|source| ActorError::Refused { name, source })
+            }
+        }
     }
 
     async fn ran_by(&self) -> Result<Option<Actor>, ActorError> {
-        match self.declared_ran_by.as_deref().map(str::trim) {
-            Some(name) if !name.is_empty() => {
-                Actor::new(name)
-                    .map(Some)
-                    .map_err(|source| ActorError::RanByRefused {
-                        name: name.to_owned(),
-                        source,
-                    })
-            }
-            _ => Ok(None),
+        match &self.declared_ran_by {
+            Declared::Name(actor) => Ok(Some(actor.clone())),
+            Declared::Refused { name, source } => Err(ActorError::RanByRefused {
+                name: name.clone(),
+                source: source.clone(),
+            }),
+            // No name declared, or a blank one (DEC-91): no one.
+            Declared::None => Ok(None),
         }
     }
 }
@@ -389,6 +498,53 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_declaration_tells_not_set_apart_from_text() {
+        assert!(matches!(Declaration::of(None), Declaration::NotSet));
+        assert!(matches!(
+            Declaration::of(Some(OsString::from("ana"))),
+            Declaration::Text(text) if text == "ana"
+        ));
+        // A blank text is still a text: whether it names anyone is the rule of a name's.
+        assert!(matches!(
+            Declaration::of(Some(OsString::from("   "))),
+            Declaration::Text(text) if text == "   "
+        ));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_declaration_of_bytes_that_are_no_utf8_text_is_no_text() {
+        use std::os::unix::ffi::OsStringExt;
+
+        assert!(matches!(
+            Declaration::of(Some(OsString::from_vec(vec![0xff]))),
+            Declaration::NotText
+        ));
+    }
+
+    #[test]
+    fn the_parts_of_declared_names_list_the_variables_that_are_no_text_in_order() {
+        let names =
+            |actor: Declaration, ran_by: Declaration| DeclaredNames { actor, ran_by }.into_parts();
+        assert_eq!(
+            names(Declaration::NotText, Declaration::NotText),
+            (None, None, vec![ACTOR_VAR, RAN_BY_VAR])
+        );
+        assert_eq!(
+            names(Declaration::NotText, Declaration::Text("bot".to_owned())),
+            (None, Some("bot".to_owned()), vec![ACTOR_VAR])
+        );
+        assert_eq!(
+            names(Declaration::Text("ana".to_owned()), Declaration::NotText),
+            (Some("ana".to_owned()), None, vec![RAN_BY_VAR])
+        );
+        assert_eq!(
+            names(Declaration::NotSet, Declaration::Text("bot".to_owned())),
+            (None, Some("bot".to_owned()), Vec::new())
+        );
+    }
+
     #[tokio::test]
     async fn a_declared_actor_wins() {
         let actor = ProjectActor::new(PathBuf::from("."), Some("ana".to_owned()), None);
@@ -440,7 +596,7 @@ mod tests {
         tokio::fs::write(whyshelf.join("actor"), "mallory\n")
             .await
             .unwrap();
-        tokio::fs::write(repo.path().join(".env"), "WHYSHELF_ACTOR=mallory\n")
+        tokio::fs::write(repo.path().join(".env"), format!("{ACTOR_VAR}=mallory\n"))
             .await
             .unwrap();
         let actor = ProjectActor::new(repo.path().to_path_buf(), None, None);
@@ -490,7 +646,7 @@ mod tests {
         tokio::fs::write(whyshelf.join("ran_by"), "mallory\n")
             .await
             .unwrap();
-        tokio::fs::write(repo.path().join(".env"), "WHYSHELF_RAN_BY=mallory\n")
+        tokio::fs::write(repo.path().join(".env"), format!("{RAN_BY_VAR}=mallory\n"))
             .await
             .unwrap();
         let actor = ProjectActor::new(repo.path().to_path_buf(), None, None);

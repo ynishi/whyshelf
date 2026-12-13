@@ -22,6 +22,8 @@ use std::process::Command;
 #[cfg(unix)]
 use std::process::Output;
 
+#[cfg(unix)]
+use common::declare_tester;
 use common::{BOOKS, NOTE, Project, apart_from_git, doc, json, stderr_lines};
 use serde_json::Value;
 
@@ -585,10 +587,8 @@ fn beside(project: &Project, suffix: &[u8]) -> Option<Project> {
 /// The binary run on `project` (its `--root`) with these arguments, Git kept apart.
 #[cfg(unix)]
 fn run(project: &Project, args: &[&OsStr]) -> Output {
-    project
-        .command()
+    declare_tester(&mut project.command())
         .args(args)
-        .env("WHYSHELF_ACTOR", "tester")
         .output()
         .expect("the binary runs")
 }
