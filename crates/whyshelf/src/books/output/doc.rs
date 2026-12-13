@@ -89,7 +89,9 @@ pub struct RowOut {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub awaiting: Option<AwaitingOut>,
     /// For an approval, at any freshness and in every project, the names that read
-    /// the content it stands on now; left out for a document with no approval.
+    /// the content the approval stands on, the content it pinned, whatever its
+    /// standing: that is the content now only while nothing it pinned has changed.
+    /// Left out for a document with no approval.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub readers: Option<ReadersOut>,
     /// For a deprecated document, what replaces it.
@@ -127,7 +129,8 @@ impl AwaitingOut {
 /// Who read the content an approval stands on, as `status --readers` asks it.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct ReadersOut {
-    /// How many names count, as the word of `ReaderCount` (`output::readers`).
+    /// How many names count: `nobody`, `one` or `several`, the words
+    /// `status --readers` takes.
     pub count: &'static str,
     /// The names whose own latest reading has not lapsed, each once.
     pub counted: Vec<String>,
@@ -220,7 +223,7 @@ pub struct HealthOut {
     pub clean: bool,
     /// The books whose directory is not there, each with what follows from it. Always
     /// present, as `invalid` is: a mistyped `dir` is never read as a book with no
-    /// document.
+    /// document. A book whose directory is there and holds no document is not listed.
     pub book_dirs: Vec<DirFaultOut>,
     /// Files that are no valid document; those whose front matter or identity
     /// could not be read follow the order the declaration writes the books in.

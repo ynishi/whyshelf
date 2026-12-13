@@ -1,0 +1,218 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "c542d1d3ff2f61327933fc2f46650f39c376a46b",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:432a2d6949db2c85b8d055eaf325ed13a9f490eb73db5def1d3a429590b9ef5f",
+      "link": "tests",
+      "name": "CONTRIBUTING.md",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "a860c1f755c169eef7ad9edd5e3887bd27ee6c20",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6dad69649611e9b11fb5147a0c92cd99b5bda6edfdd995766e46447e9edd6bae",
+      "link": "tests",
+      "name": "README.md",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "fa29c08cd63dce9cfd71f6f7688d5fdb1b21378b",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:c91e1434d79b9102a0089ae14a7c4df5c54cb0c1ccdfcd1b0264878b0a9bab67",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/app/shelf/judge.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "71e7d05381c61da3c2de2a7066c4abe0e757afc3",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:1aa447289656d8bbc6a1d798062dea80751e0b0d78336905b2f784d8b330ac0c",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/new.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "81586695e0ec222112e994ceedd52a6f5dadb055",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:ff19a06b9b1d7a232f59c8e8569523685e21a5629d12a183ff32bab464712b62",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/change_gate.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "bbf23783c6d61e736df5c6713f3a86593b6421aa",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:dc6f1d2518dc90af01717b516b2899b17e8922190cf2414488382b085e4b4bbc",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/lookup.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "cf18e4bcf31e6bb91fd71eb485fa423c9d935eca",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:b66e269c29621501ef422419f1196becc76494cdf4afeb46f07082394cb91e0f",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/mod.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "68e645250fc7183f6a711fd9b0314bfe2bce44fb",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:b4405de42a13bb64ad028747cb0d5ae7f99ad64e00aed89386da8d8576e6757a",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/state/git.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "88e1b7d70e32337d9daf5efa7e87876fa49049c0",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5b092f7053f0b37926e2fe8acaae7e5c564f3ce800fc2cc9293bc23c0feb6d6f",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/system.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "4f9312097ac43f86d91b5286986f06fbd62469ea",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:2d113cb5765b7824c3891ea19fd7bb3a5fdbfd608f09dbeab08aa87a49472c98",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/args.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "80609b31276f8f6901ebac95e4092141b2d67092",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:1c022d8e213402f28963dc85b3146e8d9d9d4fcc2269d9988f54d166bb8b94c4",
+      "link": "tests",
+      "name": "crates/whyshelf/src/lib.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "b51804efccbc86943c7d88ae53d2c84f4b10b0c1",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d7da4ceac94fe3f9b8c397351e4c08486db2d6aeab2079f28d3b884f5d87c605",
+      "link": "tests",
+      "name": "site/content/docs/file-formats.md",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "0957ef99fb32c54022f23315f477cb425be1ca9d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d62a89d643d401615a5c106e1bfdd630b867c175ef86fc926808ecb4f4346ef4",
+      "link": "tests",
+      "name": "site/content/docs/getting-started/quickstart.md",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797120079343,
+  "expires": null,
+  "frame": [
+    {
+      "address": "12b24fb6d0d7e842df42c7981e03723f2b01a01e",
+      "hash": "sha256:6310d217cd098545cbc797136bb6c458b3e6c457ee53fa555e366adcf40b2df4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "162"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a269a6-56d6-74fa-862c-592da1bcda45"
+    }
+  ],
+  "id": "01a26cb4-6a02-75fa-9e7a-8879711aaf98",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "After main was merged into the branch of #397 (354deb8): V-221 names the README and the guide for contributors. This branch changed V-221's text and the README, and its review read both; main changed the guide for contributors alone (#333: the types of a branch, by the label of the issue), approved there with V-221 as it then stood. The merge puts the two together, and neither approval was of both. What V-221 says of the guide is not touched by this branch, and what it says of the README and the manual is not touched by main's change, so it holds of the two together; the merge and this record are read by the reviewer of #397 before the push",
+  "revision": "354deb81ad4e54d6625e7905629ef8cc68e81ad8",
+  "seen": "sha256:cc1bb37127918dc76e4c5232e89b4cc8aa00bd11dc1e0cf3cfb7e18c0cf28cbd",
+  "seen_address": "91c3454a67f08c92cf44c58aa010b4b5daebe5f6",
+  "subject": "01a269a6-b33a-7564-93ec-5fd56d0aef0c",
+  "v": 1,
+  "verb": "approve"
+}

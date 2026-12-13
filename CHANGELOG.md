@@ -143,6 +143,15 @@ and this project adheres to
 
 ### Changed
 
+- The manual's section on the output and the README no longer list the keys of
+  the answers by hand (#397): `whyshelf schema` gives the shape of each answer,
+  and its field descriptions now say what those lists said (when a field is
+  null or empty, the order of a list, which line on stderr a field's sentence
+  is, what a field points to, and how the drawings of `map` and `stats` are
+  written). Five descriptions no longer state an exit status by number and
+  point to where it is said. A test keeps the backticked form of a hand list of
+  keys out of the manual and the README. No answer, exit status or schema shape
+  changes.
 - The guide for contributors gives the type of a branch by the label of its
   issue (#333): `fix`, `feat`, `refactor`, and `chore` or the narrower `ci`
   or `docs`. It listed four types and left out `chore` and `refactor`, which

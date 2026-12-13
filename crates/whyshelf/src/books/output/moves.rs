@@ -21,8 +21,9 @@ pub struct MovesOut {
     pub cannot_suggest: Vec<String>,
     /// The moves of a prefix that several gone names share and that stand against what
     /// is there now, for the names each moves, in the order the moves were tried: first
-    /// a move that a candidate found the best way carries, then the one the most gone
-    /// names share, then by the move. Whether the actor is admitted to declare one is
+    /// a move that a candidate found the best way carries (the ways in the order the
+    /// `found` of a candidate lists them), then the one the most gone names share, then
+    /// by the move. Whether the actor is admitted to declare one is
     /// not tried. They are alternatives, each held alone against what is there now (see
     /// [`MovesPrefixOut`]).
     pub prefixes: Vec<MovesPrefixOut>,
@@ -93,10 +94,11 @@ pub struct MovesAbsentOut {
     pub pinned_by: Vec<DocRef>,
     /// Where it may have moved: `same_content` first, then `renamed` from the most
     /// alike, then `same_end`, then by name; empty when the adapter found none or
-    /// cannot suggest.
+    /// cannot suggest. The name itself and the other gone names are left out, and each
+    /// is a name as written on disk (a move in case only is one).
     pub candidates: Vec<MovesCandidateOut>,
-    /// What could not be looked at, or why nothing is suggested, in a fixed order of
-    /// kinds, each kind once; empty when the adapter looked every way it has.
+    /// What could not be looked at, or why nothing is suggested, in the order `kind`
+    /// lists them, each kind once; empty when the adapter looked every way it has.
     pub notes: Vec<MovesNoteOut>,
 }
 
@@ -109,7 +111,9 @@ pub struct MovesNoteOut {
     /// one space; `judge moved` refuses it, so nothing is suggested),
     /// `no_repository`, `no_revision` (no approval that pins it kept one),
     /// `unknown_revision`, `history_unreadable` (renames were not looked for, for
-    /// each reason), `search_unavailable` (the space has nothing to search in here:
+    /// each reason; `history_unreadable` also where Git is there and cannot read the
+    /// repository, its `detail` what Git said, and the files are then looked through
+    /// without Git), `search_unavailable` (the space has nothing to search in here:
     /// no name was looked for), `scan_truncated`, `unreadable_skipped`,
     /// `too_large_skipped` (the search stopped at a bound, or passed over entries it
     /// could not read or that were too large: files, directories or pages),

@@ -59,7 +59,8 @@ pub struct MovedOut {
 /// A document that writes the old key in a link, and what its links came to.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct LinkedOut {
-    /// The document: its identity, and its key when it is valid.
+    /// The document: its identity, and its key when it is valid. Null when it has no
+    /// identity that can be read.
     pub doc: Option<DocRef>,
     /// Its file.
     pub file: String,

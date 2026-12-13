@@ -392,7 +392,8 @@ pub enum RecordWritesOut {
 pub enum PathWritesOut {
     /// The commits that wrote it are in `commits`.
     Commits,
-    /// No commit between the ends wrote what the end after holds there.
+    /// No commit between the ends wrote what the end after holds there, as when a
+    /// merge resolved it.
     NoCommit,
     /// The path, or a directory above it, is a symbolic link at the end after.
     ThroughLink,

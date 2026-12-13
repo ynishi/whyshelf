@@ -18,7 +18,8 @@ pub struct UnlinkedEntryOut {
 }
 
 /// The documents a decision went against (they are denied, deprecated or retired)
-/// that `unlinked` lists, apart from the others.
+/// that `unlinked` lists, apart from the others, each list in the same order as the
+/// lists of the others.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct DecidedAgainstOut {
     /// Those linked neither way.
@@ -29,8 +30,10 @@ pub struct DecidedAgainstOut {
     pub no_outgoing: Option<Vec<UnlinkedEntryOut>>,
 }
 
-/// The answer of `unlinked`: three disjoint lists, by the rule of the core's
-/// `Linkage` (the manual says where it is).
+/// The answer of `unlinked`: three disjoint lists, each in the order the declaration
+/// writes the books, then by identity. What the declaration makes inevitable is left
+/// out, by the rule on the library's page of
+/// `whyshelf_core::domain::shelf::trace::Linkage`.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct UnlinkedOut {
     /// The pending and approved documents linked neither way: the place to look

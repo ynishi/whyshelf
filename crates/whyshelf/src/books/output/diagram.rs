@@ -1,41 +1,6 @@
-//! The drawing of `map`: the books and links of the declaration as text, for a
-//! person to read at a glance. It draws what the [`ShelfMap`] holds and nothing
-//! more, in its order, and is the same for the same declaration.
-//!
-//! One block per book: a header (name, key grammar, description), then one line
-//! per link. Every column is aligned across the whole drawing: the headers with
-//! one another, and the links of every block with one another.
-//!
-//! ```text
-//!   decision      DEC-  how it is met
-//!   ├─ serves    depends   cover  1..   ──► requirement
-//!   └─ replaces  replaces         0..1  ──► decision (own book)
-//!   verification  V-    how a decision is checked
-//!   ├─ tests     depends          0..   ──► artifact space=file  compare=lines ignore="#","//"
-//!   └─ checks    depends   cover  1..   ──► decision
-//! ```
-//!
-//! A count is `1` (one), `0..1` (optional), `0..` (many) or `1..` (at least one).
-//! A covering link shows `cover` when its strength is `error` and `cover(warn)`
-//! when it is `warn`; one to artifacts that covers also shows its selection after
-//! the comparison, `include="src/**/*.rs" exclude="src/gen/**"` (each text quoted,
-//! `exclude` only when there is one). The column of `cover` is in every block when
-//! any link of the declaration covers, and in none when none does. A link to artifacts expanded
-//! from a preset shows `preset=<name>`, and `preset=<name>(default)` when it is the
-//! default; its column, after the count, is likewise in every block or in none.
-//! The values after `artifact` are the link's, whichever preset gave them:
-//!
-//! ```text
-//!   verification  V-  how a decision is checked
-//!   ├─ tests   depends  0..  preset=file(default)  ──► artifact space=file  compare=bytes
-//!   └─ checks  depends  1..                        ──► decision
-//! ```
-//!
-//! A link into the book that
-//! holds it ends in `(own book)`. Each prefix `ignore` names is a quoted string,
-//! escaped as JSON escapes it, so a prefix that holds a comma or a quote reads as
-//! one; they are joined by `,`, sorted, as the model keeps them. A book with no
-//! link is its header alone.
+//! The drawing of `map`: draws the [`ShelfMap`] as the text of `MapOut::diagram`,
+//! whose doc gives its form. It draws what the map holds and nothing more, in its
+//! order.
 
 use whyshelf_core::domain::shelf::map::{LinkMap, MapTarget, ShelfMap};
 use whyshelf_core::domain::shelf::schema::{
@@ -174,12 +139,12 @@ fn target(link: &LinkMap) -> String {
     }
 }
 
-/// A text as a JSON string: in quotes, escaped as JSON escapes it.
+/// A text, quoted as the drawing quotes it.
 fn quoted(text: &str) -> String {
     serde_json::Value::from(text).to_string()
 }
 
-/// The texts of a selection, each quoted, joined by `,` in the order written.
+/// The texts of a selection, as the drawing writes them.
 fn quoted_list(texts: &[String]) -> String {
     texts
         .iter()

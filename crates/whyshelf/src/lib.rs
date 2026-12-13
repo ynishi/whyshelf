@@ -333,12 +333,11 @@
 //!
 //! A file in the range that has *no front matter at all* is invalid, or, with
 //! `without_front_matter = "skip"`, is not a document: it is skipped, and not
-//! silently. `check` gives, for each book, `skipped` (the count) and `skipped_files`
-//! (`{"path", "why": "no_front_matter"}`, in the order they were read), beside
-//! `valid` and `invalid`, and writes a line on stderr per book that skipped any,
-//! `note: book spec skipped 3 files with no front matter`, so that a run which
-//! shows the answer only when it fails still says that files were left out. A
-//! skipped file changes no exit and is no row of `status`. A file has *no front
+//! silently. `check` gives, for each book, the files it skipped and why, beside the
+//! counts of the valid and the invalid ones, and writes a line on stderr per book
+//! that skipped any, `note: book spec skipped 3 files with no front matter`, so that
+//! a run which shows the answer only when it fails still says that files were left
+//! out. A skipped file changes no exit and is no row of `status`. A file has *no front
 //! matter* when its first line with anything on it (after a leading byte order mark
 //! and blank lines) does not begin with `---`: the empty file, a file that opens
 //! with a heading or a paragraph, and one whose only `---` is a thematic break in
@@ -377,8 +376,8 @@
 //! carries is `unknown`, its presence naming the file in `unreadable`. When every
 //! side shows the one identity, the file is that document's, and invalid.
 //!
-//! `map` gives, for each book, `include`, `exclude` and `without_front_matter` as
-//! written, each null when not written.
+//! `map` gives the range of each book as written, as `whyshelf schema` says of its
+//! answer.
 //!
 //! ## Links to artifacts: things outside the documents
 //!
@@ -732,12 +731,8 @@
 //! `judge approve` under each judgement's `absent`, and its row has an
 //! `artifact_absent` notice. A name its adapter cannot tell about now is listed under
 //! `check`'s `unknown` (the check stays clean) with an `artifact_unknown` notice, each
-//! with `why`, a sentence, and `kind`: `told` (the adapter said why), `no_answer`,
-//! `not_asked` (not asked for the link's comparison), `not_a_name`, or
-//! `not_of_sources`, which alone has `read` (what the adapter read), `reason`
-//! (`differs` or `gone`, each with the `file` of the project, `no_trace`, or `unread`
-//! with `what`) and `hint` (what to do); an
-//! approval that would pin one is refused, and one already pinned changes nothing of
+//! with why, as `whyshelf schema` gives its fields; an approval that would pin one
+//! is refused, and one already pinned changes nothing of
 //! the approval while it lasts. `check` also writes such names on stderr, as it does
 //! a gap of `warn`, one line for each cause, not for each name: what is mended is
 //! the cause (the docs of a crate are built), and names of one space with an equal
@@ -757,7 +752,7 @@
 //! line of its own, `…, which has nothing behind it`. A gate cannot say an approval
 //! holds that stands on a name that cannot be told, so `stale` lists each name an
 //! approved document pins through a `depends` link that cannot be told now in its
-//! `unknown` (`doc`, `link`, `name`, `space`, `why`, `kind`, as `check`'s), and
+//! `unknown`, each as `check` lists one, and
 //! `stale --exit-code` exits 1 for one too, with the lines of that rule, worded as a
 //! pin, on stderr (`warning: <key> pins <name> in <space>, which cannot be told now,
 //! …`); its freshness is still unchanged. Afterwards:
@@ -779,12 +774,9 @@
 //! A name added to or taken from the link since is `links_changed` (`stale`). An
 //! `informs` link to an artifact changes no freshness. The same name in two spaces is
 //! two artifacts. Every answer that names an artifact gives its `space` beside the
-//! name. The name is in `artifact` in a cause, a notice and the declarations of
-//! `judge same`; in `path` and, the same, `name` in `check`'s `absent`, `judge
-//! approve`'s `absent`, a link target of `get` and `trace`, an origin of `stale` and
-//! of `stats`, and an item of `get --approved` and `diff`; and in `name` alone in the `unknown` of
-//! `check` and `stale`. A `links_changed` cause of a link to artifacts gives `space` when every
-//! name added and removed is in one space (none when the link moved to another).
+//! name; `whyshelf schema` says in which field of each answer the name is. A
+//! `links_changed` cause of a link to artifacts gives `space` when every name added
+//! and removed is in one space (none when the link moved to another).
 //!
 //! What of an artifact counts is declared per link, with `compare`:
 //!
@@ -1002,10 +994,7 @@
 //! the rule above in one reading, and the answer is all or none: a name under the
 //! prefix that cannot be moved (something still at the old name, nothing at the new
 //! one, a new name its space cannot write) is listed, each with why, in `refused`, and
-//! nothing is written; so is a prefix nothing under which is pinned. The answer is
-//! `{"moved": [...], "not_asked": [...]}`: `moved` as for `judge moved`, and
-//! `not_asked` the spaces whose adapter takes no prefix, whose names may be under it
-//! and were not moved.
+//! nothing is written; so is a prefix nothing under which is pinned.
 //!
 //! `moves` finds the names to declare, and declares nothing. It lists every name a
 //! `judge moved` could be declared of now (a name some pin of something there, of an
@@ -1074,11 +1063,11 @@
 //! (`app::parser` to `parser`) and the whole name.
 //! When two gone names or more have candidates carrying one such move, `moves` holds
 //! it as `judge moved --prefix <old> <new>` would, against what is there now, and does
-//! not try whether the actor is admitted to declare it. A move that stands is in
-//! `prefixes`, with the names it moves and `not_asked`, the spaces whose adapter takes
-//! no prefix (as for `judge moved --prefix`); one that does not stand (a name under it
-//! is still where it was, say) is in `refused_prefixes`, with how many names it cannot
-//! move. At most 32 moves are tried, and `untried_prefixes` counts the rest: the ones
+//! not try whether the actor is admitted to declare it. A move that stands is listed
+//! with the names it moves and the spaces whose adapter takes no prefix (as for
+//! `judge moved --prefix`); one that does not stand (a name under it is still where it
+//! was, say) is listed apart, with how many names it cannot move. At most 32 moves are
+//! tried, and the answer counts the rest: the ones
 //! tried are first the moves a candidate found the best way carries (`same_content`
 //! before `same_end`), then those the most gone names have, then by the move. The moves
 //! that stand are alternatives, each held alone against what is there now, and not
@@ -1126,12 +1115,11 @@
 //! ([`domain::shelf::order::Foreseen`]).
 //!
 //! An approval the frame refuses is not given in `next`: it is told in the origin's
-//! `withheld`, one entry for each, with the document it would be of (`doc`), which
-//! approval it is (`approve`: `pending`, `as_another` or `until`) and why the frame
-//! refuses it (`detail`, the sentence `judge approve --stale` gives for a document it
-//! leaves out as refused). No command is written for it, and `withheld` does not
-//! depend on `--root`. Each is also a line on stderr, `warning: <key> is not offered an
-//! approval <as pending | by another name | with a new expiry>: <detail>`, after those
+//! `withheld`, one entry for each, with the document, which approval it is and why
+//! the frame refuses it, as `whyshelf schema` gives its fields. No command is written
+//! for it, and `withheld` does not depend on `--root`. Each is also a line on
+//! stderr, `warning: <key> is not offered an approval <as pending | by another name |
+//! with a new expiry>: <detail>`, after those
 //! of the names that cannot be told now. An origin the frame refuses nothing of has an
 //! empty `withheld`.
 //!
@@ -1150,16 +1138,8 @@
 //! An origin that is the declaration (a link to artifacts that now declares another
 //! comparison) is no one document or artifact, so nothing is declared of it.
 //!
-//! Each origin also has `steps`: the commands of `next`, in the same order, each as
-//! `{"command", "effect"}`, where `effect` says what carrying it out does, in three
-//! words: `scope`, what it acts on (`one_doc`, `one_artifact`, `every_stale`: every
-//! approval of the shelf that is stale or expired, or `every_missing_name`: every
-//! name of the shelf pinned with nothing behind it, which `moves` reads); `writes`,
-//! what it writes (`nothing`, `same_meaning`: a declaration of one edit and no
-//! approval, `moved`: a declaration of a move and no approval, or `approvals`); and
-//! `expiry` (`untouched`, `given`: a new one, or `dropped`: the approval made has
-//! none unless `--until` is given, as for an approval by another name or of every
-//! stale approval, so an expiry the approval that stood had is gone). The rule is the table
+//! Each origin also has `steps`: the commands of `next`, in the same order, each with
+//! what carrying it out does (`effect`), in three words. The rule is the table
 //! "What carrying one out does" on the page of [`domain::shelf::settle`]. `next` and
 //! `steps` are made together, so they are empty together. The answer's `guide` is the
 //! command that opens the topic `after-change` of the guide, which says what each
@@ -1230,23 +1210,24 @@
 //! approved last, so a document waits again once any reading it needed lapses (with
 //! every reading lapsed, the approval is `expired`, its last reader told alone). Until there
 //! are enough, a fresh approval is `awaiting`, listed by `status`, `get` and `check`
-//! with `"awaiting": {"readers", "need"}` (and by `check` under `awaiting`, with a
-//! `note:` line on stderr, leaving it clean); a degraded one keeps its level and lists
-//! the same. `stale` and `stale --exit-code` look at degraded approvals only, so an
-//! awaiting document does not fail them, and `--stale` does not take it: another name
-//! settles it, with `judge approve <ref>`. What stands on an approval that awaits, at
-//! any freshness, an expired one included, is stale through it as on a pending
-//! upstream (a cause `upstream_declared`, "unseconded"), and a run of `--stale` or
-//! `--pending` holds it back as `stands_on` with `upstream_is` `awaiting`; so a CI
-//! that runs `stale --exit-code` fails between the first approval and the last. An
-//! edit declared to keep the meaning joins two hashes only once as many different
-//! names declared that edit as one of its declarations needs (the `approvals` of the
-//! record's book, of `[decide]` for an artifact, over every name of the artifact's
-//! way through its moves), counted per edit, never per way; `check` lists one with
-//! fewer that a pin `stale` reads now meets under `same_meaning_short`, with a `note:`
-//! line, and leaves it clean. `[decide]` asks for at least the most a book asks for,
-//! and reads every record a book that asks for more than one name reads (no later
-//! `since`). A name that declared an edit already, along the moves of every pin that
+//! with its `awaiting`, who read it and how many are asked for (and by `check`
+//! under `awaiting`, with a `note:` line on stderr, leaving it clean); a degraded
+//! one keeps its level and lists the same. `stale` and `stale --exit-code` look at
+//! degraded approvals only, so an awaiting document does not fail them, and `--stale`
+//! does not take it: another name settles it, with `judge approve <ref>`. What stands
+//! on an approval that awaits, at any freshness, an expired one included, is stale
+//! through it as on a pending upstream (a cause `upstream_declared`, "unseconded"),
+//! and a run of `--stale` or `--pending` holds it back as `stands_on` with
+//! `upstream_is` `awaiting`; so a CI that runs `stale --exit-code` fails between the
+//! first approval and the last. An edit declared to keep the meaning joins two
+//! hashes only once as many different names declared that edit as one of its
+//! declarations needs (the `approvals` of the record's book, of `[decide]` for an
+//! artifact, over every name of the artifact's way through its moves), counted per
+//! edit, never per way; `check` lists one with fewer that a pin `stale` reads now
+//! meets under `same_meaning_short`, with a `note:` line, and leaves it clean.
+//! `[decide]` asks for at least the most a book asks for, and reads every record a
+//! book that asks for more than one name reads (no later `since`). A name that
+//! declared an edit already, along the moves of every pin that
 //! holds the hash, is refused a second declaration of it (`judge same`, exit 2: that
 //! name already declared the edit, and it awaits another name): one name counts once. The names
 //! are as declared as every name is: one person who writes two names is two names.
@@ -1382,10 +1363,9 @@
 //!   the gaps the change adds, and the command that runs the gate again. It is drawn
 //!   from the answer alone and decides nothing: the answer and the exit are what a
 //!   program reads.
-//! - `again` is that command, with the `--root` the run had, `--until` only when it was
-//!   given, `--after` only when it was given, and `--within` only when it was given.
-//!   It cannot be written when the root is no UTF-8 text (`why` `root`), or a directory of the change is none (`why` `directory`, with `end`
-//!   `before` or `after`); a line on stderr says so.
+//! - `again` is that command, written from the flags the run was given (the schema of
+//!   the answer says what it carries, and when it cannot be written); a line on stderr
+//!   says when it cannot.
 //!
 //! ## Commands
 //!
@@ -2118,16 +2098,14 @@
 //! time, the marks of an entry and the defaults are said there, and the bullets below
 //! do not say them again. The commands are verbs at the top level all the same.
 //!
-//! - The parts of `gate` (`check`, `form`, `approvals`, `ledger`, `within`, in that
-//!   order) are the words of the library's one list of them,
+//! - The parts of `gate` are the words of the library's one list of them, in its order,
 //!   [`for_each_part!`](crate::for_each_part!): the keys of its `parts`, and the rows of
 //!   its `text`.
 //! - A `<ref>` is one of the forms `get --help` says. It is read once, into one type,
 //!   before anything runs: a reference that is not one, a book that is not declared,
 //!   or a key the book's grammar refuses is told as such, not as "not found".
 //! - `judge` takes several references and decides them in the order `judge deny --help`
-//!   says (so `judge approve REQ-1 DEC-1` frames DEC-1 on REQ-1's new approval). The
-//!   answer is `{"judged": [...], "left_out": [...]}`.
+//!   says (so `judge approve REQ-1 DEC-1` frames DEC-1 on REQ-1's new approval).
 //! - `judge approve` leaves out a document whose approval would only repeat the
 //!   reading of the one who approves (the rule is on
 //!   [`ApprovalKind`](domain::shelf::ledger::ApprovalKind)): the approval it would
@@ -2148,10 +2126,9 @@
 //!   expiry moves when the document lapses and is an approval made again, as is an
 //!   actor's whose own approval of it expired.
 //!   No record is written for one that repeats; it is listed under `left_out` with
-//!   `"reason": "repeats"` (it is the repeat that is told, not a freshness), its
-//!   `detail` and the id of the approval that stands as `approval`, in the shape
-//!   `--stale` uses, and written on stderr as `warning: <key> was not approved again:
-//!   <detail>; pass --again to approve it anyway`. Leaving out is no refusal: the
+//!   the reason `repeats` (it is the repeat that is told, not a freshness), as
+//!   `--stale` lists one, and written on stderr as `warning: <key> was not approved
+//!   again: <detail>; pass --again to approve it anyway`. Leaving out is no refusal: the
 //!   others of the run are judged and written as before, and a run that leaves out
 //!   every document writes nothing and exits 0. The actor (`--actor`), and who ran the
 //!   command (`--ran-by`) with it, as `judge approve --help` says their defaults, is
@@ -2197,10 +2174,7 @@
 //!   does not admit the actor to approve in the document's book, see "Who may
 //!   decide"; the others are approved, and what stands on it is held back as
 //!   `left_out`; `--pending` leaves one out the same way). Each is
-//!   listed under `left_out` as `{"doc", "reason", "detail", "upstream", "link",
-//!   "upstream_is", "approval", "kinds", "causes"}` (`kinds` and `causes` for
-//!   `broken`, `upstream`, `link` and `upstream_is` for `stands_on`, `approval`, the
-//!   id of the approval that stands, for `repeats` and `second_reading`), and written as a line on
+//!   listed under `left_out`, and written as a line on
 //!   stderr: `warning: <key> is broken and was not approved again (<kinds>)`, or
 //!   `warning: <key> was not approved again: <detail>`. A name with nothing there is
 //!   pinned as absent, as by any approval, listed in the judgement's `absent`, and
@@ -2208,11 +2182,8 @@
 //!   behind it`; what is never approved again is an artifact pinned there and gone.
 //!   Leaving out is no failure. One `--until` applies to every approval of the run
 //!   (an expiry an approval had before is not carried over), and one not after now
-//!   is refused, exit 1, even when nothing is stale. The answer is `{"judged":
-//!   [...], "left_out": [...]}`, each of `judged` as `judge approve` answers it and
-//!   each of `left_out` as above, both with `"rule": "stale"`, and `judged` empty,
-//!   with exit 0, when nothing can be approved. Otherwise the exits are those of
-//!   `judge`.
+//!   is refused, exit 1, even when nothing is stale. A run in which nothing can be
+//!   approved exits 0; otherwise the exits are those of `judge`.
 //! - `judge approve --pending` approves in the same way, in one
 //!   run, every pending document: a valid document no decision stands
 //!   about, never approved or with every decision about it withdrawn (`status` says
@@ -2290,20 +2261,10 @@
 //!   removes a file it made and could not write
 //!   too. Before it writes, and when nothing is in the way, it asks Git whether it
 //!   leaves out the declaration or the ledger, as `check` does: where Git is there
-//!   and cannot read the repository it writes nothing and exits 3. The answer is
-//!   `{"declaration": <file>, "files": [<file>], "documents": [{"key", "path"}],
-//!   "commit": [<file>], "ledger": <dir>, "ignored": {...}, "next": [...]}`, `files`
-//!   the other files written (none but for `experiment`), `commit` every file it
-//!   wrote, to be committed (the declaration, the other files and the documents, in
-//!   the order written, each once), `ledger` the directory the records `judge`
-//!   writes go to, each to be committed, `ignored` what Git leaves out of a clone,
-//!   as `check` answers it (each of its `faults` is also a `warning: <detail>` line
-//!   on stderr, and none changes the exit), `next` the commands to run after it, as they are typed
-//!   (`check`, `map`, the approval of what it made or a first document, and last
-//!   `guide project`, the section a project puts in its own guide), each
-//!   with `--root=<dir>` when it ran with one (in single quotes when a shell would
-//!   read anything in it); for a root that is no UTF-8 text, `next` is empty and a
-//!   line on stderr says why.
+//!   and cannot read the repository it writes nothing and exits 3. Each part Git
+//!   leaves out of a clone is also a `warning: <detail>` line on stderr, and none
+//!   changes the exit; for a root that is no UTF-8 text, no next command is given and
+//!   a line on stderr says why.
 //! - `fmt` writes each document's file in the one form `new` writes: a flat front
 //!   matter with `id` and `key` first and the other entries by name, every text in
 //!   double quotes, and then the body, the whole text normalized as every file is
@@ -2346,8 +2307,9 @@
 //!   would write, the names it would take out. Every other rule of `fmt` holds: a file
 //!   with a comment, a read-only file and a hard link are left alone, and the entry
 //!   stays in them. The names are checked against the declaration before anything is
-//!   read or written, as `fmt --help` says of `--drop`: each refused is told, nothing
-//!   is written, and a name still declared everywhere is noticed.
+//!   read or written: each refused is told, nothing is written, and a name still
+//!   declared everywhere is noticed. Which are refused is said by `fmt --help` of
+//!   `--drop`, and the rule is on [`DropProblem`](domain::shelf::build::DropProblem).
 //! - `rekey <ref>` gives one document a new key (the reasons and how a link is read are
 //!   under "Working from several branches"). The document is one file with an identity
 //!   and a key that read; the new key and its file are the ones `rekey --help` says
@@ -2413,7 +2375,16 @@
 //!
 //! Every command prints one JSON document on stdout, with a `version` field (now
 //! `2`; within a version the shape only grows: new fields, new words in a field of
-//! words); `schema` prints the JSON Schema of each, made from the same types.
+//! words); `schema` prints the JSON Schema of each, made from the same types. The
+//! keys of an answer come in no promised order.
+//!
+//! The shape of each answer is what `whyshelf schema` gives, and this manual does not
+//! list the keys of any. Under `outputs`, an answer is keyed by the path of its
+//! command (`judge same`), the answer a flag asks for by that path and the flag's
+//! long (`judge moved --prefix`), and the answer of a failure by `error`; a verb
+//! that answers as its command does is under the key of its command. The description
+//! of each field says what the field holds: what it means, when it is null or empty,
+//! the order of a list, and which line on stderr its sentence is.
 //!
 //! The answers each command gives are declared where the command is defined, so
 //! `schema` lists every one; the answer of `schema` itself, the schemas, has no key of
@@ -2436,26 +2407,8 @@
 //! Arguments that are no command (an unknown command, a missing value, none at all)
 //! are answered too, with the error of a request and exit 2, and their text on
 //! stderr; only `--help` and `--version` answer in text. A value the parser of an
-//! argument refuses (a `--link` that is no `<book>.<link>`, a template or
-//! a topic that is none) is such an argument, with its text on stderr. `guide`
-//! answers `{"topic", "topics", "text", "commands"}`: the text is for a person
-//! (`jq -r .text`), `topics` each `{"name", "about"}`, and `commands` the commands
-//! the text gives, each once, made from the command line with the `--root` the run
-//! had and a word in `<...>` for what a person names. A
-//! document is
-//! `{"id": ..., "key": ...}`; its `standing` is `pending`, `denied`, `deprecated`,
-//! `retired`, or for an approval `fresh`, `awaiting`, `expired`, `stale` or `broken`; its
-//! `decision` is the decision that stands (the record's `judgement` id, `actor`,
-//! `ran_by` (null when the actor ran the command), `at` and `reason`, null when none
-//! was given), or null while it is pending; `get --approved` shows `actor` and
-//! `ran_by` of the approval in the same way; a cause has
-//! a `kind`, a `severity`, the `upstream` it names (or the `artifact`, a name, with
-//! its `space`) and a `detail` sentence; every answer that reads the documents (`check`, `cover` and
-//! `unlinked` when the declaration can be used, `status`, `get`, `trace`, `reach`, `stale`, `units`, `stats`, `moves`, `doctor`, `vocabulary`, `diff`) carries
-//! (`impact` and `contrast` carry one for each end, `health_before` and `health_after`)
-//! `health` (files that are no document, cycles, records that contradict one another
-//! or cannot be read, and `book_dirs`: each book whose directory is not there). The
-//! answers of the writes, of `map` and of `schema` carry none.
+//! argument refuses (the forms of a value are said by the help of its argument) is
+//! such an argument, with its text on stderr.
 //!
 //! Where Git is there and cannot read the repository (an owner it does not trust, a
 //! broken `.git` file, a place it may not look) or an object in it, a reading command
@@ -2471,60 +2424,14 @@
 //! a repository, and where no `git` can be run, nothing is written. The JSON answers
 //! do not carry it.
 //!
-//! `gate` answers `{"outcome", "passes", "change", "named", "parts", "again",
-//! "text"}` (the keys of an answer come in no promised order):
+//! Beside its answer, on stderr, `gate` writes the lines each part that answered
+//! writes as its own command, in the order of the parts. Its own arguments that are
+//! wrong, and an end that cannot be opened, are answered as for every command, with
+//! no `text`.
 //!
-//! - `outcome` is `{"outcome": "passes"}`, `{"outcome": "fails"}`, or
-//!   `{"outcome": "unanswered", "class"}` with the class of the gravest error of a part
-//!   that could not answer (`request`, `refused` or `failed`); `passes` is whether it
-//!   is `passes`.
-//! - `change` is null with no base; else `{"by": "git", "since", "until", "way"}`,
-//!   `until` `{"is": "commit", "rev"}` (`HEAD` when none was given) or `{"is":
-//!   "index"}`, or `{"by": "files", "before", "after", "way"}`, `before` `{"is":
-//!   "text", "path"}` or `{"is": "not_utf8"}` (a directory read all the same, whose name
-//!   cannot be written), `after` one of those or `{"is": "project_root"}`; `way` says
-//!   how the ends were read, as `impact` says it.
-//! - `named` is `{"by": "none"}`, `{"by": "flag", "refs"}`, `{"by": "declared",
-//!   "key", "refs": [{"ref", "commits"}]}`, `{"by": "unreadable", "key", "commit",
-//!   "word"}` (a trailer's word that is no reference) or `{"by": "unread", "key"}` (the
-//!   trailers could not be read; the error is the part `within`'s); a commit is its full
-//!   object name, and `key` is `Whyshelf-Within`.
-//! - `parts` has one key for each part, by its word, each `{"verdict": "passes" |
-//!   "fails", "answer"}` with the answer its own command gives (`check`, `fmt --check`,
-//!   `stale`, `contrast` and `impact --within` with the same `--root` and base, as
-//!   `schema` shows each), `{"verdict": "skipped", "why": "no_base" | "none_named"}`,
-//!   `{"verdict": "fault_of_change", "fault"}` with `fault` `{"kind": "unreadable"}`
-//!   or `{"kind": "names_nothing", "ref", "commits", "error"}`, or `{"verdict":
-//!   "unanswered", "class", "error"}` with the error as a command answers one.
-//! - `again` is `{"is": "command", "command"}` or `{"is": "cannot_write", "why":
-//!   "root"}` or `{"is": "cannot_write", "why": "directory", "end": "before" |
-//!   "after"}` (see "The gate on a change"), and `text` the answer in words.
-//!
-//! Beside it, on stderr, `gate` writes the lines each part that answered writes as its
-//! own command, in the order of the parts. Its own arguments that are wrong, and an end
-//! that cannot be opened, are answered as for every command, with no `text`.
-//!
-//! `contrast` answers `committed` (and so does the part `ledger` of `gate`), whose four
-//! keys are always there: `{"verdict", "base", "units", "unasked"}` (see "Who may
-//! decide"). `verdict` is `no_rule`, `admitted`, `refused` or `cannot_tell`; `base` is
-//! the map of the side before: `absent`, `rule`, or why it cannot be used, `unusable`,
-//! `not_a_file` or `through_link`. For `rule`, `units` lists each unit the change wrote,
-//! by `unit`, each with its `verdict` (`admitted`, `refused` or `cannot_tell`):
-//! `{"unit": "record", "verdict", "record", "kind", "actor", "ran_by", "docs",
-//! "writes", "files"}`, `ran_by` null when the actor ran the command, `writes` `files`
-//! (each of `files` `{"file", "writes", "commits"}`), `unplaced` (read from no path of
-//! the project), `not_yet_committed` (`--index`), `directories`, `history_cut_short`
-//! (a shallow clone) or `ends_not_in_line` (the end before is not before the end
-//! after); `{"unit": "unreadable", "verdict", "file", "why"}`, `why` `newer_record` or
-//! `no_record`; and `{"unit": "map", "verdict", "file", "writes", "commits"}`, `writes`
-//! one of a file's or one of the four words of what cannot be told at all. A file's
-//! `writes` is `commits`, `no_commit` (no commit between the ends wrote what the end
-//! after holds there, as the resolution of a merge), `through_link` or `not_a_file`;
-//! each of its `commits` is `{"commit", "author", "said"}`, `author` the email as
-//! recorded, null when the commit names none that can be read, and `said` what the map
-//! says of the commit, one word, which `schema` lists. For a base that cannot be used,
-//! `unasked` lists the same units without verdicts or commits (`{"unit": "map",
-//! "file"}` for the map). The words are the library's, copied.
+//! `contrast` answers `committed`, and so does the part `ledger` of `gate`: who
+//! committed each unit the change wrote, held to the map of committers of the base
+//! (see "Who may decide").
 //!
 //! | status | meaning |
 //! |---|---|
@@ -2533,198 +2440,36 @@
 //! | 2 | the request is wrong: for `gate`, a part that could not answer for a wrong request (a reference of `--within` that names no document), when none failed its run, a `--within` with no reference or a word that is no reference, or `--within` with no base; for every command that reads the ledger, a pin made under a version of whyshelf's interpretation newer than this whyshelf knows, and for every `judge`, a record of the ledger of a newer form than it reads (install a newer whyshelf; see "Compatibility"); bad arguments, a reference that names nothing, more than one document, an unknown book (in a reference, `unlinked --book` or `status --book`) or a key its grammar refuses, a `status` filter that is no request (a `--standing` that is no standing, a `--readers` that is no count of readers, a `--where` with no `=` or with an empty value, a field no book declares, a value no book that declares the field reads, a field asked with `--where` or `--with` and with `--without`, or a `--without` of a field that every book declaring it requires, of the books asked when any are and one of them declares it), an `fmt --drop` with an empty name, with `id` or `key`, or with a name every book declares, a declaration that cannot be used, `get --approved` / `diff` of a document no approval stands about, a `--successor` that does not take the place of the document deprecated, for `new` a key that is taken, a book of slugs with no `--key`, entries the book refuses, a file already at the path, or a path the range of the book does not take (`include`, `exclude`), for `init` anything at the declaration's path, another file's of the template or a document's, a file that already writes a key the template gives, a declaration template that is not sound, or a file that came to be at a path between the look and the write, for `judge same` a name no valid document links (one only a document not valid links, or whose link dropped it, among them) or one linked in two spaces, a `--from` hash nothing pinned, several earlier hashes and none named, a pin whose comparison changed or whose hash was made under an older version of whyshelf's interpretation, nothing to declare (no pin of the name holds a hash, whatever is there now), or an edit the actor already declared, which awaits another name, for `judge moved` two names that are one, an old name no pin of an approval that stands is read as now (one only a link writes, or one already moved away), or pins read as it in two spaces (with `--prefix`, two prefixes that are one, a prefix no pinned name of any space is under, or only names no space can write under the new prefix, each listed in `refused`), for `cover` a `--link` that is no covering link to artifacts, for `vocabulary` a name that is no vocabulary of the declaration, for `judge withdraw` an id that is no decision or declaration, or one already withdrawn, and for `rekey` a document no file carries or that is not one file with an identity and a key that read, a new key that is taken or that the book refuses, a book with no next key, a new file the range of the book does not take, a word for a document that writes no key in a link or two words for one, a document that writes the old key in a link and that no approval and no word decides, or whose word is against its approval (every one is listed in `problems`), a file already at the new file, or a file that is no longer what was read when it is written over (one changed before, between the two readings, is exit 1) |
 //! | 3 | the run failed: for `gate`, a part that could not answer because its run failed (the trailers of the change that cannot be read among them); no declaration of the books is there (for `impact`, at either end; `contrast` tells it as that side's answer, though the ledger of such a side is read, and a ledger that cannot be read is exit 3), a file could not be read, written or put on disk (for `new`, `init` and `rekey`, part way too: the files written, or for `rekey` those not put back, are listed), a template `init` ships cannot be read, or Git is there and cannot read the repository (`check`, `init` and `judge approve`, which write nothing then) or, for `judge approve`, cannot read a HEAD that was born (a broken or unreadable branch ref) |
 //!
-//! `status` answers `{"docs", "filters", "health"}`: the documents that pass the
-//! filters (all of them when none is given), the filters as given (`books` by
-//! name and each once, `standings` in a fixed order, `where` as `{"field",
-//! "value"}` in the order given, and `without` and `with` as the field names in the
-//! order given, each empty when none was; `readers` by word, in a fixed order), and
-//! the `health` of the whole project, not of the documents listed. A row of an
-//! approved document
-//! also carries `readers`: `{"count", "counted", "lapsed"}`, the names that approved
-//! the content it stands on now, in every project whether or not it declares a rule
-//! (`count` is `nobody`, `one` or `several`; `counted` are the names whose own latest
-//! approval of that content has not lapsed, `lapsed` those whose has, so that an
-//! approval every reading of which lapsed has none counted); a row with no approval
-//! has none. The readers are those of the content the approval stands on, so a
-//! stale row keeps the readers of what was approved (`--standing fresh` with
-//! `--readers` asks what is read now), and `awaiting.readers` still names the last
-//! reader when `readers` counts nobody. The filters are:
+//! What each filter of `status` selects is said by `status --help`, and how they
+//! combine and which requests are refused by the page of [`domain::shelf::filter`].
+//! A request it refuses is a request error (exit 2) that lists every problem.
 //!
-//! - `--book <name>`: the documents of this book;
-//! - `--standing <word>`: the documents at this standing, in the words of a
-//!   document's `standing` in the answers (above);
-//! - `--readers <word>`: the approved documents read by this many names now, in the
-//!   words of `readers.count` (`nobody`, `one`, `several`), as the answers show them;
-//!   `--readers one` lists what no second name reads now (one whose reading lapsed
-//!   is `lapsed`, not counted), and does not list an approval
-//!   every reading of which lapsed (that is `--readers nobody`). A document with no
-//!   approval passes none. A name is the actor declared, so one person who gives two
-//!   names reads as two;
-//! - `--where <field>=<value>`: the documents whose book declares the field and
-//!   whose value equals this one; for a list or tags field, whose list holds it as an
-//!   item (for a tags field, one word of its vocabulary).
-//!   The text after the first `=` is the value, read as the type of the field.
-//! - `--without <field>`: the documents whose book declares the field and that
-//!   hold no value for it (left out, or written with nothing in it).
-//! - `--with <field>`: the documents whose book declares the field and that hold a
-//!   value for it, whichever (written, with something in it). A field every book
-//!   that declares it requires is answered: every valid document of those books has
-//!   a value.
+//! Which faults keep `check` from being clean is the library's
+//! ([`BooksCheck::faults`](app::shelf::BooksCheck::faults)). The map of committers,
+//! `.whyshelf/commits.toml` (see "Who may decide"), is read before the declaration
+//! and apart from it, so what is wrong with it is told whether the declaration can be
+//! used or not. `check` exits 0 when its answer is clean.
 //!
-//! Each may be repeated. A document must pass every kind given; of one kind
-//! repeated, it passes by any one (`--book a --book b --standing stale` is the stale
-//! documents of `a` or `b`), except that each `--where`, each `--without` and each
-//! `--with` is a condition it must hold. A book or a field that is not declared, a
-//! value no book that declares the field reads as its type, an empty value, a field
-//! asked with `--where` or `--with` and with `--without`, a `--without` of a
-//! field that every book declaring it requires (of the books asked, when any are and
-//! one of them declares it), and a `--standing` or a `--readers` that is no word of
-//! theirs are a request error
-//! (exit 2) that lists every problem. A document that is not valid passes the
-//! `--book` of any of its files and never a `--where`, a `--without` or a `--with`. The rule is on the page of [`domain::shelf::filter`].
-//!
-//! `check` answers `faults`: each thing that keeps `clean` false, one entry each,
-//! empty exactly when `clean` is true, each with a `kind` and a sentence (`detail`), and
-//! a field beside them for the kinds that have one: `schema`, `commits` (`file`; an
-//! entry of `commits_problems`, its sentences joined by `; `), `left_out` (the fields of
-//! its entry of `ignored.faults`: `why`, `part`, `asked`, `rule` or `link`), `book_dir`
-//! (`book`, `dir`, as in `health.book_dirs`), `invalid` (`file`, `problems` as in
-//! `health.invalid`, and `keys`, each `book:KEY` a problem names as written by another
-//! file too), `cycle` (`docs`),
-//! `ledger_problem`, `unreadable_record` (`file`), `unresolved_link` (`doc`, `link`),
-//! `uncovered` (`doc`, `link` as `<book>.<link>`), `artifact_uncovered` (`name`,
-//! `link`), `cover_unsound`, `cover_not_whole` and `cover_selects_nothing` (`link`).
-//! Which of them count is the library's
-//! ([`BooksCheck::faults`](app::shelf::BooksCheck::faults)); the sentence of an
-//! unresolved link, a listing not whole and a selection that takes nothing is the line
-//! `check` writes on stderr for one of strength `warn`, after `warning: `.
-//!
-//! `check` answers `commits_problems`: what is wrong with `.whyshelf/commits.toml` (see
-//! "Who may decide"), read before the declaration and apart from it, so told whether
-//! the declaration can be used or not; empty when the project has no map. Each is
-//! `{"kind", "file", "details"}`: `kind` `unusable` (it cannot be read, or is not a
-//! sound map: `details` has a sentence for each problem), `not_a_file`, `through_link`
-//! (it, or a directory above it, is a symbolic link; said once, whatever else goes
-//! through that link) or `ledger_through_link` (the ledger's directory goes through a
-//! symbolic link while the map is there, `file` `.whyshelf/ledger`). Each makes `clean`
-//! false (exit 1).
-//!
-//! `check` answers `clean` (whether it exits 0) beside what it found; each of its
-//! `books` is `{"name", "dir", "valid", "invalid", "skipped", "skipped_files"}`; its
-//! `uncovered` lists each document a covering link does not reach as `{"doc",
-//! "book", "link", "severity", "detail"}`, the book and link expected to reach it,
-//! their strength (`warn` or `error`) and a sentence of what settles the gap (a
-//! document of the book that links it, or a decision that deprecates or retires it
-//! when it is no longer wanted; no command settles a gap), and the `not_covered`
-//! notice carries the same `severity` and `book`. A `doc` is `{"id", "key"}`, with a
-//! null key for a document that is not valid. The notice `not_covered` carries the
-//! `book` and the `link`. Each entry of `absent` also has `next` and `steps`, as an
-//! origin of `stale` has them (see "What settles an origin"): the commands that can
-//! settle it, as they are typed, each with the `--root` the run had, and `steps`, the
-//! same commands each as `{"command", "effect": {"scope", "writes", "expiry"}}`; a
-//! person completes what is in `<...>` and runs them, and whyshelf runs none. An entry
-//! of `absent` has `moves` and `judge moved` when an approval that stands pinned
-//! something at the name (it may have moved), and none when only a document writes it
-//! (the document is mended by editing it). `next` and `steps` are empty together, and
-//! for every entry when the root is no UTF-8 text; then `check` writes on stderr the
-//! same warning `stale` writes, that no next command is given. A record of the kind
-//! exempt, which a release before 0.6.0 wrote, changes none of this: `check` answers as
-//! if it were not there when the rules admit it and it conflicts with no other record
+//! When the root is no UTF-8 text, `check` writes on stderr the same warning `stale`
+//! writes, that no next command is given. A record of the kind exempt, which a
+//! release before 0.6.0 wrote, changes nothing `check` answers: `check` answers as if
+//! it were not there when the rules admit it and it conflicts with no other record
 //! (one they do not admit is a problem of the ledger, as any record is), and `doctor`
-//! counts those that stand. `check`'s `collisions` (left
-//! out when there is none) lists each key that two or more files write, once, as
-//! `{"key", "files": [{"path", "id"}], "detail"}`, every file and its identity
-//! (null when it cannot be read), without saying which to renumber.
+//! counts those that stand.
 //!
-//! `check` also answers, as every answer that carries `health` does, `health.book_dirs`:
-//! each book whose directory is not there, as `{"book", "dir", "why", "unfollowed",
-//! "gaps", "gone", "detail"}`, with `dir` as declared, `why` `missing` or
-//! `not_a_directory`, `unfollowed` the documents with a link into the book that cannot be
-//! followed for that reason, `gaps` the covering links into it (each `<book>.<link>`), `gone` the approved
-//! documents that are gone and that the pin of another approval ties to the book, and
-//! `detail` the sentence, which says to make the directory with a file in it (Git keeps
-//! no empty directory) or to correct `dir`. A book whose directory is there and holds no
-//! document is no fault. `init` writes an empty `.gitkeep` into the directory of each book
-//! that gets no document. `check`'s `unresolved` lists each link of a valid document, of
-//! any meaning, that cannot be followed, as `{"doc", "link", "means", "written", "book",
-//! "key", "why", "counts", ..., "told_by", "detail"}`: `why` one of `malformed`,
-//! `missing`, `ambiguous`, `no_identity`, `target_invalid` or `no_book_dir`; `counts`
-//! `fails` with a `severity` (`error` for every meaning) or `aside` with an `aside`
-//! (`denied`, `deprecated` or `retired`: the document is decided against, and the fault is
-//! listed and counts for nothing), the field of the other being absent, not null;
-//! `told_by` `notice` or `cause` (an approved document's `depends` link is told by its
-//! `links_changed` cause alone, and by no notice); and `detail` the one sentence of a link
-//! that cannot be followed, as `stale`, `get` and `new` tell it. An entry that `fails` at
-//! `error` makes `clean` false. The notices `depends_unresolved` and `replaces_unresolved`
-//! join `informs_unresolved`, with `severity`, `counts` and `aside` as above; the answer of
-//! `new` lists each `unresolved_links` entry with its `means`. Fields and words were only
-//! added.
+//! `init` writes an empty `.gitkeep` into the directory of each book that gets no
+//! document.
 //!
-//! `check` also answers `ignored`: whether Git leaves out of a clone the declaration,
-//! the ledger or, when the tree holds one, `.whyshelf/commits.toml` (without it a
-//! clone's gate asks nothing of who committed a record), which a clone needs to check
-//! as this tree does, as `{"state", "faults"}`
-//! (null when the declaration cannot be used). `state` is `asked`, or why nothing was
-//! asked, which is clean: `not_a_repository` (the project is in no Git repository) or
-//! `no_git` (no `git` can be run here; `check` says so in a `note:` line on stderr).
-//! Each entry of `faults` is one reason one part is left out, the declaration's first,
-//! as `{"part", "why", "asked", "rule" or "link", "detail"}`: `part` `declaration`,
-//! `ledger` or `commits`; `why` `ignored` (a rule of Git, with `rule`: `{"file", "line",
-//! "pattern"}`) or `beyond_link` (a symbolic link on the way, with `link`: `{"path",
-//! "leads"}`, `leads` `outside` for a link out of the project or `nowhere` for one that
-//! is broken or cannot be followed), the field of the other being absent; `asked` each
-//! path the reason leaves out, in the order asked, as `{"kind", "path", "at"}`, `kind`
-//! `declaration` (its file), `new_records` (the ledger's directory, as the place the
-//! records `judge` writes go), `record` (a record there that is not committed, or
-//! one that is a symbolic link, committed or not) or `commits` (the file of the map of
-//! committers), and
-//! `at`, only where a rule met the path past a symbolic link inside the project, the
-//! path it met (where the link led, or the link itself); and `detail` the sentence,
-//! which names the path, the rule and the mend. A link that stays inside the project
-//! is followed, and where it leads is asked about with the link itself; one out of the
-//! project is a fault though the repository holds where it leads (where the project
-//! root is a subdirectory of it), as Git keeps the link and not what it points to. A
-//! committed record is never left out by a rule, though one that is a link is followed
-//! like any link (out of the project, or to a path a rule leaves out, it is a fault),
-//! and a record neither ignored nor committed yet
-//! is no fault. `rule.file` is as Git names it: an ignore file of the work tree from the
-//! top of the repository (not from the project root), `.git/info/exclude`, or the
-//! global excludes file by the path the settings give it, often an absolute path in
-//! the home directory, so the answer may hold a path of the machine it ran on. Any entry
-//! makes `clean` false (exit 1). Where Git is there and cannot read the repository (an
-//! owner it does not trust, a broken `.git` file), `check` fails the run (exit 3) with
-//! Git's words, and never passes.
+//! `check` also asks whether Git leaves out of a clone the declaration, the ledger
+//! or, when the tree holds one, `.whyshelf/commits.toml` (without it a clone's gate
+//! asks nothing of who committed a record), which a clone needs to check as this tree
+//! does. When no `git` can be run here, `check` says so in a `note:` line on stderr.
+//! How a link on the way is followed, and which records are asked about, is on the
+//! page of `whyshelf_infra::shelf::sharing`. Where Git is there and cannot read the
+//! repository (an owner it does not trust, a broken `.git` file), `check` fails the
+//! run (exit 3) with Git's words, and never passes.
 //!
-//! Beside them `check` answers, for the covering links to artifacts, two more lists
-//! (added within version 1; version 2 removed the `next` and `steps` of each entry of
-//! `artifact_uncovered` and gave it `detail`). `artifact_uncovered` lists
-//! each name or part nobody reaches as `{"book", "link", "name", "space", "severity",
-//! "of", "whole", "part_kinds", "detail"}`, with `of` `name` (`whole` and `part_kinds`
-//! null) or `part` (`whole` the link of `parts = { whole = "<link>" }` the part is to be
-//! named under, `part_kinds` the words of `kinds` of the part in the answer of `cover`,
-//! and `severity` the strength its cover gives a part: `warn` when `parts` say
-//! `strength = "warn"`), and `detail` a sentence of what settles the gap: for a name,
-//! a document that names it under the link, or a selection that leaves it out; for a
-//! part, what keeps it from being listed whole, then a document that names it whole
-//! under the link of parts, or a selection that leaves it out, and, for a part of an
-//! `error` cover, that lowering the parts of the cover to `warn` lets `check` pass and
-//! leaves it listed as a gap; and `artifact_cover`
-//! lists each covering link as `{"book", "link", "space", "severity", "selection":
-//! {"include", "exclude"}, "completeness", "why", "parts_whole", "assessed_whole",
-//! "selects_nothing", "selected", "reached", "gaps", "problems", "detail"}`,
-//! with `completeness` `all`, `partial`, `cannot_list` or `not_asked` (`why` says why
-//! when it is not `all`), `parts_whole` the link of `parts = { whole = "<link>" }`
-//! (null when the cover declares none), `assessed_whole` true when the listing is
-//! `all` or is in parts the cover takes whole through `parts_whole` and the link has
-//! no `problems`, and the counts (of names and parts) null unless it is
-//! `assessed_whole`. A link with `problems` (a part in another space than that of
-//! `parts_whole`) is assessed in nothing: it is not `assessed_whole`, its counts are
-//! null, and it tells no gap. A gap is told only of a link that is `assessed_whole`; a
-//! part that is a gap, whatever was read of it (one read with no name found in it as
-//! well), is in `artifact_uncovered` in the space it is in. `clean`
-//! is false for a gap of an `error` link (but a part its `parts` lower to `warn`), for
-//! such a link that is not `assessed_whole`, for such a link that `selects_nothing`,
-//! and for a link of either strength with `problems`. On stderr `check` writes a line
+//! For the covering links to artifacts, on stderr `check` writes a line
 //! for each name or part nobody reaches at `warn` (`warning: <name> in <space> is
 //! reached by no <book>.<link> (cover = "warn")`, the name and the space each in
 //! backticks; for a part an `error` cover lowers, `(parts = { strength = "warn" })` in
@@ -2732,175 +2477,36 @@
 //! <book>.<link of parts>` after it), and for a `warn` link one for each such link
 //! that is not `assessed_whole` or that selects nothing.
 //!
-//! `cover` answers `{"schema_problems": [...], "links": [...], "uncovered": [...],
-//! "health": ...}`: each link is the entry of `artifact_cover` with `names`, each
-//! name the link takes (when it is `assessed_whole`) as `{"name", "stands"}` with
-//! `stands` `reached` or `gap`, and
-//! `parts`, each part of a listing the cover takes whole as `{"name", "space",
-//! "read", "found", "why", "kinds", "stands"}` with `read` `found` or
-//! `unread`, `kinds` what keeps it from being listed whole in words the same for every
-//! space (`unseen_names`, names reading its text does not show, such as what a macro
-//! that is not expanded writes or names another text holds, and `unnamed_docs`, docs
-//! the listing cannot name or does not read, each once and in that order; `["unread"]`
-//! for a part that could not be read, as `read` says), `why` the adapter's sentence,
-//! and `stands` as for a name; the lists are those of `check`, of the link asked for
-//! with `--link` or of every one.
-//! A `--link` that is no covering link to artifacts is a request error (exit 2).
+//! A `--link` of `cover` that is no covering link to artifacts is a request error
+//! (exit 2).
 //!
-//! `map` answers `{"schema_problems": [...], "books": [...], "links": [...],
-//! "vocabularies": [...], "vouch": {...}, "diagram": ...}`: each book with its `name`, `dir`, `key`
-//! (`{"kind": "prefix", "prefix"}` or `{"kind": "slug"}`), `include`, `exclude` and
-//! `without_front_matter` as written, or null (see "A book in an existing
-//! directory"),
-//! `description` and `fields` (`name`, `type`,
-//! `words` of an enum, `vocabulary` of a `tags` field (null for any other type),
-//! `required`); each vocabulary, in the order declared, with its `name` and its
-//! `words`, sorted, and no count of their use; each link with the book it is `from`, its
-//! `name`, its `target` (`{"kind": "book", "book"}` or `{"kind": "artifact",
-//! "space", "compare", "ignore"}`), `means`, `count`, `cover` (true for either
-//! strength, of a link into a book or to artifacts), `cover_severity` (`warn`,
-//! `error`, or null when `cover` is false), `selection` (`{"include", "exclude"}` of
-//! a link to artifacts that covers, as written; null for any other), `parts_whole`
-//! (the link of `parts = { whole = "<link>" }` of such a cover; null otherwise),
-//! `preset` (the preset a link to artifacts was expanded from, or null) and
-//! `preset_by_default` (whether that preset is the default), as the declaration
-//! writes them, its presets expanded, and in its order, with one exception: the
-//! `words` of an enum and the prefixes of `ignore` are sets, so they are answered
-//! sorted. `vouch` holds, by space, the macros the project vouches for
-//! (`[space.<space>] vouch`), each space's words as written and in their order; a
-//! space with none is not named. `diagram` is the same as text, one block per book: a line of its name,
-//! key and description, then a line per link with its meaning, `cover` (`cover`, or
-//! `cover(warn)` for `warn`), count (`1`, `0..1`, `0..`, `1..`), preset
-//! (`preset=<name>`, or `preset=<name>(default)`) and target (for a covering link to
-//! artifacts, ending in `include="..."` and `exclude="..."`), every column aligned
-//! across the drawing. It
-//! is null, and `books`, `links`, `vocabularies` and `vouch` are empty, when `schema_problems` lists why
-//! the declaration cannot be used, as `check` lists it.
+//! A name that is no vocabulary of the declaration is a request error of
+//! `vocabulary` (exit 2).
 //!
-//! `vocabulary` answers `{"vocabularies": [...], "health": ...}`: each vocabulary asked for (every
-//! one without a name), in the order declared, as `{"name", "words"}`, each word
-//! sorted, as `{"word", "documents", "fields"}`: `documents` is how many valid
-//! documents hold the word, of any standing and each once, and 0 for a word none
-//! holds; `fields` lists, as `{"book", "field", "documents"}` and in the order of the
-//! books and their fields, each field that holds it in some document. A document that
-//! is not valid holds no word, and is told in `health` as in every answer that reads
-//! the documents. A name that is no vocabulary of the declaration is a request error
-//! (exit 2), and a declaration with no vocabulary answers an empty list.
+//! Which documents `unlinked` leaves out, and that a document decided against
+//! reaches nothing, is the rule on [`Linkage`](domain::shelf::trace::Linkage); the
+//! documents decided against are those of
+//! [`NotStanding`](domain::shelf::ledger::NotStanding).
 //!
-//! `unlinked` answers `{"isolated": [...], "schema_problems": [...], "no_incoming":
-//! [...], "no_outgoing": [...], "decided_against": {"isolated": [...],
-//! "no_incoming": [...], "no_outgoing": [...]}, "health": ...}`, each entry
-//! `{"book", "row"}` with the document as `status` shows it. The three lists are
-//! disjoint. `isolated` is the place to look first: the documents that hold no link
-//! and that no link from a document that stands reaches. `no_incoming`
-//! holds those no link reaches, and `no_outgoing` those that hold none. What the
-//! declaration makes inevitable is left out, and a document decided against reaches
-//! nothing; the rule is on [`Linkage`](domain::shelf::trace::Linkage). The documents
-//! decided against ([`NotStanding`](domain::shelf::ledger::NotStanding)) are listed
-//! in `decided_against`, the pending and approved ones at the top. Lists are in the order the declaration
-//! writes the books, then by identity. `--no-incoming` or `--no-outgoing` asks for
-//! one of the two one-way lists, and the other is null; `isolated` is always
-//! answered. Files that are no document are in `health`, not in a list. When
-//! `schema_problems` lists why the declaration cannot be used, as `check` lists it,
-//! the lists asked for are empty and `health` is null.
+//! When `new` answers with an error (exit 1 for a refusal, 2 and 3), the answer is
+//! the one `whyshelf schema` gives under `error`, and the same chain goes to stderr.
 //!
-//! `new` answers `{"doc": {"id", "key"}, "file": ..., "unresolved_links": [{"link",
-//! "written", "why"}]}`. On 1 (a refusal), 2 and 3 the JSON is `{"error": "refused" |
-//! "request" | "failed", "messages": [...], "candidates": [...], "problems": [...]}`
-//! (`problems`: each problem of a declaration that cannot be used, or of a new
-//! document that would be invalid) and the same chain goes to stderr.
+//! The forms of `stats --since` are those `stats --help` gives; a time with no offset
+//! is refused (exit 2). Each measure, what `--since` keeps and the order of every
+//! list are defined on [`stats`](domain::shelf::stats). No measure reads a clock: the
+//! times are those of the records and of the identities, so the same ledger and
+//! documents always give the same measures.
 //!
-//! `stats` answers `{"since", "approvals": {"docs": [{"doc", "approvals", "again",
-//! "revoked"}], "books": [{"book", "docs", "approvals", "again", "revoked"}]},
-//! "pending": [{"book", "count", "median_ms", "p90_ms", "max_ms"}], "runs": {"count",
-//! "median", "p90", "max", "largest": [{"at", "actor", "size"}]}, "origins":
-//! [{"origin", "count"}], "health", "drawing"}`: `since` as given (as `--until`: an
-//! RFC 3339 time with an offset or `Z`, or a date `YYYY-MM-DD`, the start of that
-//! day in UTC; a time with no offset is refused, exit 2; null without it), an origin as `stale` names one (`{"kind": "doc",
-//! "doc"}` or `{"kind": "artifact", "path", "name", "space"}`). `drawing` is the
-//! same as text for a person (`jq -r .drawing`), made from the answer alone: the
-//! approvals per book, the documents approved again most often, the pending time
-//! per book in hours and minutes, the runs and the largest (their times RFC 3339
-//! in UTC), and the origins most often under an approval made again, each section
-//! in aligned columns and saying so when it has nothing. Each measure, what
-//! `--since` keeps and the order of every list are defined on
-//! [`stats`](domain::shelf::stats). No measure reads a clock: the times are those of
-//! the records and of the identities, so the same ledger and documents always give
-//! the same measures. `health` beside them is read as every answer's is.
-//!
-//! `moves` answers `{"absent": [{"space", "name", "pinned_by": [{"id", "key"}],
-//! "candidates": [{"name", "found", "similarity", "present"}], "notes": [{"kind",
-//! "detail"}]}], "cannot_suggest": [...], "prefixes": [{"from", "to", "moved":
-//! [{"space", "name"}], "not_asked": [...]}], "refused_prefixes": [{"from", "to",
-//! "refused"}],
-//! "untried_prefixes", "health", "drawing"}`: the gone names by
-//! space and then by name, each with the documents whose approvals pin it; its
-//! candidates `same_content` first, then `renamed` from the most alike
-//! (`similarity`, a percent, null when none was given), then `same_end` (the name
-//! ends as the gone one does, and nothing more is known; `similarity` null), then by
-//! name, a candidate
-//! that is the name itself or another gone name left out, each a name as written on
-//! disk (a move in case only is one); `present` whether something is at the
-//! candidate now; `notes` what could not be looked at, each `kind` one of
-//! `in_two_spaces`, `no_repository`, `no_revision`, `unknown_revision`,
-//! `history_unreadable`, `search_unavailable`, `scan_truncated`,
-//! `unreadable_skipped`, `too_large_skipped`, `candidates_cut`,
-//! `no_content` (every pin of it compares presence only, as the preset `code` does:
-//! there is no content to search for, and only Git's renames can suggest), in that
-//! order, each once, with a `detail` sentence (`history_unreadable` also where Git is
-//! there and cannot read the repository, its `detail` what Git said; the files are
-//! then looked through without Git); `cannot_suggest` the spaces
-//! of gone names whose adapter cannot suggest, sorted; `prefixes` and
-//! `refused_prefixes` the moves of a prefix that gone names share, those that stand
-//! against what is there now (with the names each moves, as they are now, and
-//! `not_asked`, the spaces whose adapter takes no prefix, as `judge moved --prefix`
-//! gives them) and those that do not (with how many names cannot be moved), each in
-//! the order the moves were tried: first a move that a candidate found the best way
-//! carries (`same_content` before `renamed` before `same_end`), then the one the most
-//! gone names share, then by the move (whether the actor is admitted to declare a move
-//! is not tried); `untried_prefixes` how many were not tried. `drawing` is the same as text
-//! (`jq -r .drawing`). A file or a directory or a page that cannot be read, a history
+//! For `moves`, a file or a directory or a page that cannot be read, a history
 //! that cannot be read and a bound reached are notes, and the answer is given: exit 0. A
 //! declaration that cannot be used is exit 2, as for every reading command, and a
 //! port that fails (a ledger or a document that cannot be read, Git that cannot be
 //! run or takes longer than 30 s for a listing) exit 3.
 //!
-//! `doctor` answers `{"findings": [...], "counts", "next", "not_asked_spaces": [...],
-//! "health", "exemption_records", "drawing"}`: each finding has a `kind` and `next`, the commands to look further
-//! (with the `--root` the run had; none when that root is no text). The kinds, in
-//! this order:
-//!
-//! | `kind` | when | fields | `next` |
-//! |---|---|---|---|
-//! | `whole_files` | a document's `depends` link in the space `file` names a file, another space lists one name or more in that file alone, and the document names none of them in a link of that space; not when the file is a part of the listing and a `cover` of the book, whose own listing (as `cover` tells it) has the file among its parts, takes parts whole through the link that names it; a file the selection of the cover does not take is told | `doc`, `link`, `file`, `space`, `listing` (`{"kind": "all"}`, or `{"kind": "at_least", "why"}`), `again` (approvals made again the file is an origin of) | `guide tests`, `check` |
-//! | `unlisted` | a space reads the selection of the file alone and can tell no name of it: it listed nothing, a listing cut short or in parts found none, or the file could not be read (never read as a file with no name in it; only a listing of everything with no name is one, and no finding; nor is a part that a `cover` takes whole) | `file`, `space`, `why` | `cover` |
-//! | `again_undeclared` | a document or an artifact is the origin of two approvals made again or more (as `stats` counts them) and no declaration names it: no `judge same` of it, and no `judge moved` to it (a name read through the moves, as a pin is) | `origin` (as `stats` writes one), `count` | `stats`, `guide after-change` |
-//! | `shared_artifact` | an artifact two documents or more name in a `depends` link is the origin of an approval made again | `artifact`, `documents`, `again` | `units`, `guide wide` |
-//! | `absent` | a name an approval that stands pinned something at has nothing behind it now (the names of `moves`) | `artifact`, `documents` | `moves` |
-//!
-//! Within a kind the costliest come first and a tie is told by a key, so the order is
-//! the same every time: `whole_files` and `again_undeclared` by the approvals made
-//! again (`again`, `count`), the most first, then (`whole_files`) by file, space,
-//! document and link and (`again_undeclared`) as `stats` orders its origins;
-//! `shared_artifact` by the documents standing on it, then by `again`, then by space
-//! and name; `unlisted` by file and space; `absent` by space and name.
-//! `not_asked_spaces` are the spaces whose adapter reads no selection (`rust-item`,
-//! `js-test`), so no file is put to them, sorted. The rules are on the page of
-//! [`doctor`](domain::shelf::doctor).
-//!
-//! `findings` holds at most the first 20 of each kind, the costliest, unless
-//! `doctor --all` is run. `counts` is `{"whole_files": {"total", "shown"}, "unlisted":
-//! ..., "again_undeclared": ..., "shared_artifact": ..., "absent": ...}`, with how
-//! many findings of each kind there are and how many `findings` holds; the answer's
-//! own `next` is `[]` unless something is cut, and then the command with `--all` (with
-//! the `--root` the run had; none when that root is no text); `drawing` says how many
-//! of each kind were cut. `exemption_records` is how many records of the kind exempt
-//! stand (neither withdrawn by a revocation, nor set aside by the rules of who may
-//! decide or by a conflict): a release before 0.6.0 wrote them, and they have no
-//! effect since; `drawing` says so in one line when there is one or more. It says only what the ledger, the declaration
-//! and the listings show, and never what an edit meant. `drawing` is the same as text
-//! (`jq -r .drawing`). Exit 0 whatever it finds; a declaration that cannot be used is
-//! exit 2 and a port that fails exit 3, as for every reading command.
+//! What each kind of finding of `doctor` is, and the order of the findings of a kind,
+//! are on the page of [`doctor`](domain::shelf::doctor). `doctor` exits 0 whatever it
+//! finds; a declaration that cannot be used is exit 2 and a port that fails exit 3,
+//! as for every reading command.
 //!
 //! What Git may and may not do, for `moves` and every command: it runs as the `git`
 //! on the path, with no shell and no prompt; it reads the repository's settings and
@@ -2913,41 +2519,8 @@
 //! writes nothing (no object, no refreshed index, no object fetched by a partial
 //! clone); and each call is stopped after 30 s.
 //!
-//! `fmt` answers `{"rewritten": [...], "in_form": <count>, "not_in_form": null,
-//! "left_alone": [{"file", "reason", "line", "detail"}], "dropped": [{"file",
-//! "names"}]}`, the files by their path under the root; `fmt --check` answers the
-//! same with `rewritten` empty and `not_in_form` the files `fmt` would write.
-//! `dropped` is, for each file in `rewritten` (for `--check`, in `not_in_form`) that
-//! loses an entry of a name given to `--drop`, the names it loses, in the order of
-//! the names; it is empty without `--drop`. `in_form` is a count, not a list: it
-//! is most files, and nothing is to be done about them. A `reason` is `unparsed`,
-//! `comment` (with its `line` in the file), `reads_otherwise`, `read_only`,
-//! `linked` or `changed`. A
-//! declaration that cannot be used is exit 2, as for every reading command, and a
-//! file that cannot be read or written exit 3.
-//!
-//! `rekey` answers `{"dry_run", "moved", "rewritten", "stayed", "both", "mentions",
-//! "approvals", "written"}`:
-//!
-//! | field | holds |
-//! |---|---|
-//! | `dry_run` | whether nothing was written (`--dry-run`) |
-//! | `moved` | the document that took the new key: `{"doc": {"id", "key"}, "from_key", "to_key", "from_file", "to_file"}`, the keys as `book:KEY` |
-//! | `rewritten` | each document whose links that wrote the old key now write the new one |
-//! | `stayed` | each document whose links keep the old key, which another document has now |
-//! | `both` | each document whose links keep the old key and gained the new one |
-//! | `mentions` | the valid documents `{"id", "key"}`, and the document that took the new key, whose body names the old key, not changed (the hash covers a body) |
-//! | `approvals` | the document that took the new key and each document of the three lists above, as `status` shows one, read from the files after the write; empty with `--dry-run` |
-//! | `written` | `{"created", "replaced": [...], "removed"}`, the files, or null with `--dry-run` |
-//!
-//! Each of `rewritten`, `stayed` and `both` is `{"doc", "file", "why", "items": [{"link",
-//! "written"}], "detail"}`: `items` the keys it wrote for the old key, `why` one of
-//! `only_writer` (no other file writes the old key), `pinned` (its approval pinned the
-//! document) or `asked` (a word said so), and `detail` a sentence that names `--both`
-//! where a document can have meant both. A document with no identity that can be read has
-//! a null `doc`. A refusal lists in `problems` each document that is not decided, each
-//! word against an approval, each file that could not be read, and each difference
-//! between the files and the plan; a refusal that lists none says all in `messages`.
+//! For `fmt`, a declaration that cannot be used is exit 2, as for every reading
+//! command, and a file that cannot be read or written exit 3.
 //!
 //! ## Compatibility
 //!

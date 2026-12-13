@@ -19,8 +19,9 @@ pub struct FmtOut {
     /// without `--check`.
     pub not_in_form: Option<Vec<String>>,
     /// The files left as they are, each with why. They are not in the form either,
-    /// and are listed apart from `not_in_form`; `--check` exits 1 when either list
-    /// has any file, and `fmt` without it exits 0, with a warning for each.
+    /// and are listed apart from `not_in_form`; `--check` counts them as files not in
+    /// the form, as `fmt --help` says of `--check`, and `fmt` without it writes a
+    /// warning for each.
     pub left_alone: Vec<LeftAloneOut>,
     /// The names `--drop` takes out, per file: for each file in `rewritten` (or, for
     /// `--check`, in `not_in_form`) that loses an entry of a name it was asked to

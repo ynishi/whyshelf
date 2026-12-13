@@ -1,0 +1,176 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:c8e6dfeba813e7f15d67623da651c835bf715855a82437b5d76161d96cf3b3de",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/doc_lists.rs::the_lists_and_the_texts_in_the_docs_are_generated_from_the_library",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3dc95f0445bb10f2b642a9353ad9bf605550ec64eac34d727753d88d7912a521",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/doc_lists.rs::the_spaces_the_prose_names_are_the_registered_ones",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:26d26c46dbc1924f06ab75a3db77c2059465b22d3332505f01cef7039774b2ef",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/doc_lists.rs::the_table_of_templates_and_the_trailer_are_made_from_the_library",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "ebaae2c2f36e29bee97230f1ed0728d6298565a5",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:9f9b5082159b62f07cbb420d4ad3b9569fe89efdc1cb2f68398e7e5845158551",
+      "link": "tests",
+      "name": "arch-lint.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "0d37a435c9ffb0f8d45b9caf0af98d5507bb9e40",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f266a4ab2df8767a35e06c79e21916178839a99cad335f201f76b9101104e493",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/app/shelf/dispatch.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "8b99a24c503e1028adfcb99d0148edb9f1867707",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:ae4b36374241b48902c3366678259c3dfa5d524c82f2fa62cd5fe31a9804eb03",
+      "link": "tests",
+      "name": "crates/whyshelf-core/tests/architecture.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "6b4e4c0843bf5a4d14c59e440e04313954c7c73e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:c7a97a7328d7847e77880d9287b0d245903cf2745ddc92dd6fbff860df1b1a30",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/registry.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797111703842,
+  "expires": null,
+  "frame": [
+    {
+      "address": "754c3305577cd9d0963a531edb06a9e5e251cfed",
+      "hash": "sha256:30c482abd8995cefc6724520dc2261a2e062b397f394fad1e9c71a595e68d449",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "84"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f3c4-16db-7158-a8f3-5fb875ef9cb6"
+    },
+    {
+      "address": "d9a0dbb3ecdd4b7f71b07bdb8f58199db9f95eb2",
+      "hash": "sha256:e09a42522655de73aa85f67ce9bc443244c9cc8d04f76e476aaec32fd1ccd60d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "86"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f44e-7ea5-700b-90ca-49a9faa991ca"
+    },
+    {
+      "address": "3d1b5a7f0450a3bcb2cbab1be9ccd8bab5096ec3",
+      "hash": "sha256:dd393384fef55a606f995a1ef1a3ae1662035c228ec98d8b793b28bcc5dc4c81",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "129"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e13-7a04-9c04-4c5d6e7f8a04"
+    },
+    {
+      "address": "12b24fb6d0d7e842df42c7981e03723f2b01a01e",
+      "hash": "sha256:6310d217cd098545cbc797136bb6c458b3e6c457ee53fa555e366adcf40b2df4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "162"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a269a6-56d6-74fa-862c-592da1bcda45"
+    }
+  ],
+  "id": "01a26c34-b555-7775-9005-1548ba41e803",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of #397 (an agent other than the author, from the issue and the branch, not given the design; it read 03a2209, and what it found was mended before this approval): the manual and the README no longer list the keys of an answer by hand and point to schema, and the docs of the fields say what those lists said; the first reading found three lists of keys left in the manual, written key by key, which the test does not catch, and they are removed with two more found on reading the manual again, each meaning already in a field's doc. F-133 says what the copies were and that two had drifted. DEC-32 now also holds that the shape of an answer is said by its type and schema alone, and says what its test catches and what it does not. DEC-162 and V-221 leave only the exit statuses to #347, and V-221 says a doc comment alone does not make it stale. V-16 gains the test as a case. V-104 and V-220 are read again for DEC-162 and hold with their text unchanged. No Rust token changes outside the one test, and the command built without and with the change answers schema with the same JSON once the descriptions are taken out",
+  "revision": "03a22092910388a60bd1740a2280b1767bebd591",
+  "seen": "sha256:106aec8f3bbbd6d827dea4073c8d10ada0e562fd8a1816b7dcf563b7df8fa5f4",
+  "seen_address": "98637ddb30279e6f7c77ca6611f27a9468f95496",
+  "subject": "01a1f44e-ba3e-7339-a475-d1d5a9a24315",
+  "v": 1,
+  "verb": "approve"
+}

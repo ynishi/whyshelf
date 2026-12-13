@@ -34,8 +34,38 @@ pub struct MapOut {
     /// space's words as written, in their order; a space with none is not named. Empty
     /// when the declaration cannot be used.
     pub vouch: BTreeMap<String, Vec<String>>,
-    /// The books and links drawn as text, one block per book; null when the
-    /// declaration cannot be used.
+    /// The books and links drawn as text, for a person to read at a glance; null when
+    /// the declaration cannot be used. It draws what the declaration says and nothing
+    /// more, in its order, and is the same for the same declaration.
+    ///
+    /// One block per book: a header (its name, the grammar of its keys, its
+    /// description), then one line per link (its name, its meaning, its cover, its
+    /// count, its preset, and what it points at). Every column is aligned across the
+    /// whole drawing: the headers with one another, and the links of every block with
+    /// one another.
+    ///
+    /// ```text
+    /// decision      DEC-  how it is met
+    /// ├─ serves    depends   cover  1..   ──► requirement
+    /// └─ replaces  replaces         0..1  ──► decision (own book)
+    /// verification  V-    how a decision is checked
+    /// ├─ tests     depends          0..   ──► artifact space=file  compare=lines ignore="#","//"
+    /// └─ checks    depends   cover  1..   ──► decision
+    /// ```
+    ///
+    /// A count is `1` (one), `0..1` (optional), `0..` (many) or `1..` (at least one).
+    /// A covering link shows `cover` when its strength is `error` and `cover(warn)`
+    /// when it is `warn`; one to artifacts that covers also shows its selection after
+    /// the comparison, `include="..."` and then `exclude="..."` (each text quoted,
+    /// `exclude` only when there is one). The column of `cover` is in every block when
+    /// any link of the declaration covers, and in none when none does. A link to
+    /// artifacts expanded from a preset shows `preset=<name>`, and
+    /// `preset=<name>(default)` when it is the default; its column, after the count,
+    /// is likewise in every block or in none. The values after `artifact` are the
+    /// link's, whichever preset gave them. A link into the book that holds it ends in
+    /// `(own book)`. Each prefix `ignore` names is a quoted string, escaped as JSON
+    /// escapes it, so a prefix that holds a comma or a quote reads as one; they are
+    /// joined by `,`, sorted. A book with no link is its header alone.
     pub diagram: Option<String>,
 }
 

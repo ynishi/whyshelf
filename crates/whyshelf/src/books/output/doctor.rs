@@ -25,21 +25,23 @@ use super::{ArtifactNamed, ChangedOut, DocNamed, DocRef, HealthOut, Namer, NextR
 const SHOWN_PER_KIND: usize = 20;
 
 /// The answer of `doctor`: the signs of what the shelf costs to keep, each a fact of
-/// the ledger, the declaration or a listing. It writes nothing, and its exit is 0
-/// whatever it finds.
+/// the ledger, the declaration or a listing. It writes nothing, and nothing it finds
+/// is an error.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct DoctorOut {
     /// The findings: `whole_files`, then `unlisted`, then `again_undeclared`, then
     /// `shared_artifact`, then `absent`, each kind in the order the page of
     /// `whyshelf_core::domain::shelf::doctor` gives (the costliest first), and only
-    /// the first of each kind unless every one was asked for.
+    /// the first of each kind, as many as its `shown` in `counts`, unless every one
+    /// was asked for (`--all`).
     pub findings: Vec<FindingOut>,
     /// For each kind, how many findings there are and how many of them `findings`
     /// holds.
     pub counts: CountsOut,
-    /// The commands to look further into the answer as a whole: the one that shows
-    /// every finding, when some are cut; none when none is, or when the root is no
-    /// text.
+    /// The commands to look further into the answer as a whole, each as typed and
+    /// carrying the run's `--root`, as the `next` of an origin of `stale` says of its
+    /// commands: the one that shows every finding, when some are cut; none when none
+    /// is.
     pub next: Vec<String>,
     /// The spaces whose adapter reads no selection, so no file was put to them,
     /// sorted.
@@ -175,7 +177,8 @@ pub enum FindingOut {
         listing: WholeListingOut,
         /// How many approvals made again the file is an origin of.
         again: usize,
-        /// The commands to look further.
+        /// The commands to look further, each as typed and carrying the run's
+        /// `--root`, as the `next` of an origin of `stale` says of its commands.
         next: Vec<String>,
     },
     /// The adapter of a space could tell no name of a file (it listed nothing, a
@@ -188,7 +191,8 @@ pub enum FindingOut {
         space: String,
         /// Why.
         why: String,
-        /// The commands to look further.
+        /// The commands to look further, each as typed and carrying the run's
+        /// `--root`, as the `next` of an origin of `stale` says of its commands.
         next: Vec<String>,
     },
     /// A document or an artifact changed under approvals made again, at least as often
@@ -198,9 +202,11 @@ pub enum FindingOut {
     AgainUndeclared {
         /// What changed, as `stats` names an origin.
         origin: ChangedOut,
-        /// Under how many approvals made again.
+        /// Under how many approvals made again, counted as the answer of `stats`
+        /// counts them.
         count: usize,
-        /// The commands to look further.
+        /// The commands to look further, each as typed and carrying the run's
+        /// `--root`, as the `next` of an origin of `stale` says of its commands.
         next: Vec<String>,
     },
     /// An artifact two documents or more stand on changed under approvals made again.
@@ -211,16 +217,19 @@ pub enum FindingOut {
         documents: Vec<DocRef>,
         /// Under how many approvals made again it changed.
         again: usize,
-        /// The commands to look further.
+        /// The commands to look further, each as typed and carrying the run's
+        /// `--root`, as the `next` of an origin of `stale` says of its commands.
         next: Vec<String>,
     },
-    /// A name approvals that stand pinned something at has nothing behind it now.
+    /// A name approvals that stand pinned something at has nothing behind it now: one
+    /// of the names the answer of `moves` lists.
     Absent {
         /// The name.
         artifact: ArtifactNamed,
         /// The documents whose approvals pin it.
         documents: Vec<DocRef>,
-        /// The commands to look further.
+        /// The commands to look further, each as typed and carrying the run's
+        /// `--root`, as the `next` of an origin of `stale` says of its commands.
         next: Vec<String>,
     },
 }

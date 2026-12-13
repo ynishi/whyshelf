@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797111703842,
+  "expires": null,
+  "frame": [],
+  "id": "01a26c34-cc7a-7136-9d0e-999397e33c30",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of #397 (an agent other than the author, from the issue and the branch, not given the design; it read 03a2209, and what it found was mended before this approval): the manual and the README no longer list the keys of an answer by hand and point to schema, and the docs of the fields say what those lists said; the first reading found three lists of keys left in the manual, written key by key, which the test does not catch, and they are removed with two more found on reading the manual again, each meaning already in a field's doc. F-133 says what the copies were and that two had drifted. DEC-32 now also holds that the shape of an answer is said by its type and schema alone, and says what its test catches and what it does not. DEC-162 and V-221 leave only the exit statuses to #347, and V-221 says a doc comment alone does not make it stale. V-16 gains the test as a case. V-104 and V-220 are read again for DEC-162 and hold with their text unchanged. No Rust token changes outside the one test, and the command built without and with the change answers schema with the same JSON once the descriptions are taken out",
+  "revision": "03a22092910388a60bd1740a2280b1767bebd591",
+  "seen": "sha256:a22f728e065c0dab1131a6a78b764656572cf7d08111f50b4b6c23a1244f821f",
+  "seen_address": "86337f5836bdfe57295fe69374200a5ccc848505",
+  "subject": "01a26c23-2085-7651-83f7-09917cea89fd",
+  "v": 1,
+  "verb": "approve"
+}
