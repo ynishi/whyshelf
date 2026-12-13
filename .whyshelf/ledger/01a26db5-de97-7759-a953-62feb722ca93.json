@@ -1,0 +1,166 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:dab595a7a566944a83a1e48942ee7ca76a9e13dc27a5ab5b46740383448e19f3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/own_error_tests.rs::a_file_of_new_from_that_cannot_be_read_is_told_with_why",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:eb04ad55279fb55ef17d5b6ac6222ce4d9861c385576aab75609380acbdd0de2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/own_error_tests.rs::a_reach_with_no_reference_is_told_as_the_domain_says",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bc909cece314edf0e2255af010275a07558d3032071747353bf199875809585a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/own_error_tests.rs::a_whyshelf_built_wrong_is_told_with_its_causes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ee144e3f90f2185e5c02de599fb446446e148dc72f7e3ea74d4bcf15c8e1b535",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/own_error_tests.rs::each_end_that_cannot_be_opened_is_told_as_its_error_is",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:07f301b128e8be68a73978330dff3dfb00d94e20ad5c4ffed99d68014ab0e176",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/own_error_tests.rs::each_refusal_of_the_arguments_is_one_sentence",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6b72aad58202beef4b1f9b8720aeb17f0aad571c2e8aa6311e3d6449cbab99fc",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/own_error_tests.rs::no_argument_at_all_is_told_that_a_command_is_needed",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8adb26b04e8bb22869d1a7ec5d812b337d308823eecf15b16a6019868cd98ee0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/own_error_tests.rs::the_help_and_the_version_are_no_refusal",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:50698a9732f829214bdb6082e1be1fab5497b546feda7e2d58bfed1fc9124658",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/own_error_tests.rs::the_lines_of_new_from_that_are_none_are_told_under_its_messages",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "58393bb2f8b50731ddc8e5e539fadd0986ce11b2",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f76cb111544d68ba943644ac683628ee23195a40f8b72785d39d756375f901d6",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/own_error.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "544541806545e6ef2d0df3896e5d50d89f655abc",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:fc6bc963bde9943574856044beb505b0df4106d663d908bcbf32531044ef851b",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/own_error_list.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "a182cc3cbbdf74fd52b3f85a003b205ad52b6a74",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:a630d6f59b2429441caaf1136054f08d4123403445f4c07b243b1c5cdfde9cba",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/own_error_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797136922903,
+  "expires": null,
+  "frame": [
+    {
+      "address": "cdcf5a459736c5d828b395a5946ddea9f81815e0",
+      "hash": "sha256:f2bf4ced816d3659aa020b13691d3ed8a457fdb04b74407bdd8caa150dd85854",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "168"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26dab-01b8-774d-b764-fc97edd0b4df"
+    }
+  ],
+  "id": "01a26db5-de97-7759-a953-62feb722ca93",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Issue #393, read against the commit of the code on the branch refactor/393: F-137 states how the command line's own refusals and failures were answered before (18 places, each with its own text and a class chosen by the function called); DEC-168 states the one type declared once, the one function that answers every case, and the list of the manual a test writes from the declaration; V-232 names the eight new tests and the three files, and says what the tests do not hold. The verifications made stale were each read again: in V-5, V-77, V-91, V-99 and V-119 the tests named changed only to read the text of the case through its Display, or to unwrap a result before comparing it, and assert what they asserted; in V-184 and V-186 the helper of the tests of the text of gate builds the same error answer from an error of the library where it called a function that is gone, and the expected texts are unchanged; V-211 and V-220 name the test that writes the lists of the docs, which now also writes the list of these cases, and what they say of the lists of the commands holds; V-126, V-129 and V-130 name the test of the structure whole, where only the list of the public names of the module of the answers changed, away from what each of them says. The code was read before its first build by an agent other than the one that wrote it; the checks of the workspace passed; and the binary built before the change and the one built after gave the same standard output, standard error and exit status in 58 runs. ",
+  "revision": "a36dcb533bcf6c4f54f162af0bbf0cc930304fc4",
+  "seen": "sha256:86c5e96ab4d63c6dd4e96e57b2706e4968321ba70b7b0d0da60bc1b8703f8a13",
+  "seen_address": "3d15ba3854d88d3a2af1974535ad9afed64e510b",
+  "subject": "01a26dab-355b-712b-9049-69b7de47882c",
+  "v": 1,
+  "verb": "approve"
+}
