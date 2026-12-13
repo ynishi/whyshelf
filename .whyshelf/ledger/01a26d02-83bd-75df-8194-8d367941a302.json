@@ -1,0 +1,119 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:9b23d046508c29183f5cdfca1545b5ed9a509d023086d7f6ec65a5e5c0be8b1f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/actor.rs::the_actor_comes_from_the_variable",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9571fe4585cdcc6290f0c48abf8bf66d1b8d7ce19b1005de54666c34ca1d8cbe",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::a_wrong_argument_is_the_error_json_of_a_request",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8aedfb650dd27d80cf4538d0b9e86ddadde408d8680f268e2f1bf1c02d6ea216",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::check_exits_1_when_it_finds_something_wrong",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a23b740db8447409d9bfd80973a403daa7293bc5b0b437de2bc204e15b9d4e22",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::check_exits_3_when_its_answer_cannot_be_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ce96b507f46b4cc189eab7a49806a690a30693c4423845bc23715e5b6b0268be",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::every_answer_is_json_with_its_version",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0029f79101518b670f1085c3f625751971f849fbae19657662d4eae118012569",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::no_argument_at_all_is_the_error_json_of_a_request",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797125193132,
+  "expires": null,
+  "frame": [
+    {
+      "address": "888118cf061c07d1689198d76b31d61b95c1288d",
+      "hash": "sha256:54089027a637e424f7191e751013b4ad0681843b2fb3495d6ab6dab2662ce435",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "31"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-d99a-72ad-86a3-e75931d0b50a"
+    },
+    {
+      "address": "e04c6fbc62630e1c7c5a06a2df4d0324a723b419",
+      "hash": "sha256:dba16eefb3686a679a08f635aa1d9292a6b2be86563bc6df5ecfe99c6c4c8ab4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "33"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-dfd2-7125-a8b3-7f3af22d2fce"
+    }
+  ],
+  "id": "01a26d02-83bd-75df-8194-8d367941a302",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Issue #346, read against the change on the branch fix/346 before it was committed: F-134 states what check did (it ended with 0 or 1 without looking at whether its answer was written); DEC-33 gains one clause, that a command's answer in JSON that is no error and cannot be written to standard output ends with 3, check included, which the arm of check now does by keeping what the write returned, as the arm of map does, and its three sentences on the class of an error answer are as they were; V-36 names the new case check_exits_3_when_its_answer_cannot_be_written, which first ends with 0 and 1 on a standard output that can be written and then with 3 on a pipe whose reader is gone, and which passed in the one run of the checks of the workspace; V-16 is approved again with its text as it was, since the cases it names do not change and DEC-33 still says what they show. The code was reviewed before the build by an agent other than the one that wrote it. ",
+  "revision": "943125185d0b58f07e4d30241b3be8365bcd92b5",
+  "seen": "sha256:6176ec54dec54ba289ccaf0f1c57298c598d64e5cc41e1d1b4547409eec3ab67",
+  "seen_address": "5bd37349e2dafdab838d9b37efee66f95b1f1b26",
+  "subject": "01a1c765-21d2-758d-ab46-8928cc29c746",
+  "v": 1,
+  "verb": "approve"
+}

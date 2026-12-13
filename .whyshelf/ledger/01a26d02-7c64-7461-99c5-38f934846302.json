@@ -1,0 +1,164 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:ee881e5e62d2165f225a1c587076469fc335f12f6ad705ac6a695dba162ec559",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/exit_tests.rs::each_class_of_error_has_its_exit_status",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:505822a31875c5a64629a4becd365782c8c4064bb7627373e223f03364848adb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/exit_tests.rs::the_error_json_names_the_class_and_keeps_the_messages",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3c64a5d7184b36b26d5fe3023b69c7301c7155fc5a6e1631a4b807f07be0aaf9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/exit_tests.rs::the_error_json_of_an_ambiguous_reference_lists_the_candidates",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3c385b9985d3ee68d35b2afb77ae2f9bb7af3a6fd40f671a4bde906e2f8f6c30",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/help_tests.rs::the_manual_and_the_readme_list_no_keys_of_an_answer",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4185bef97774cfba8973daa85a337e2b73eae8b3ab9795565e4a416399f685d0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output.rs::tests::every_answer_has_its_version_required_whatever_its_shape",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:31c6c22fd60018038ee4790b2a1f3bdf0b56813575ba532025fe4f0952988542",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output.rs::tests::the_schema_covers_every_answer_with_its_version",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:97be91b117756bdfce39fa67c75f0e1392e83db1d90381909cb556b94b4cb6ae",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/same_meaning_tests.rs::the_schema_of_judge_same_and_judge_withdraw_has_their_fields",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797125193132,
+  "expires": null,
+  "frame": [
+    {
+      "address": "1acd41bca65aa6795001500108aa75e78a7668a2",
+      "hash": "sha256:02b7004211900b0b2c7de8806af0e81a0002b109b1cd7ad310a46740a4f06af5",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "30"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-d626-73e6-9e17-45d0aef14328"
+    },
+    {
+      "address": "888118cf061c07d1689198d76b31d61b95c1288d",
+      "hash": "sha256:54089027a637e424f7191e751013b4ad0681843b2fb3495d6ab6dab2662ce435",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "31"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-d99a-72ad-86a3-e75931d0b50a"
+    },
+    {
+      "address": "d907f233c602429c5aba117b550f1b9fd3a16c0b",
+      "hash": "sha256:132d069db40b3b4f81bbb4ec18a9814383829bc6933d59890b1a6d9aa8882834",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "32"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-dcde-76e2-a624-77aadb435255"
+    },
+    {
+      "address": "e04c6fbc62630e1c7c5a06a2df4d0324a723b419",
+      "hash": "sha256:dba16eefb3686a679a08f635aa1d9292a6b2be86563bc6df5ecfe99c6c4c8ab4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "33"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-dfd2-7125-a8b3-7f3af22d2fce"
+    }
+  ],
+  "id": "01a26d02-7c64-7461-99c5-38f934846302",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Issue #346, read against the change on the branch fix/346 before it was committed: F-134 states what check did (it ended with 0 or 1 without looking at whether its answer was written); DEC-33 gains one clause, that a command's answer in JSON that is no error and cannot be written to standard output ends with 3, check included, which the arm of check now does by keeping what the write returned, as the arm of map does, and its three sentences on the class of an error answer are as they were; V-36 names the new case check_exits_3_when_its_answer_cannot_be_written, which first ends with 0 and 1 on a standard output that can be written and then with 3 on a pipe whose reader is gone, and which passed in the one run of the checks of the workspace; V-16 is approved again with its text as it was, since the cases it names do not change and DEC-33 still says what they show. The code was reviewed before the build by an agent other than the one that wrote it. ",
+  "revision": "943125185d0b58f07e4d30241b3be8365bcd92b5",
+  "seen": "sha256:f22deec6d5bcec7b634792e108e692854df32d30d101f81f1e80a10dc30af964",
+  "seen_address": "5c0a9122115bcecbf5827913e32c3da072663b02",
+  "subject": "01a1c4ba-1a9f-7201-9b7f-62a0f1be9e14",
+  "v": 1,
+  "verb": "approve"
+}
