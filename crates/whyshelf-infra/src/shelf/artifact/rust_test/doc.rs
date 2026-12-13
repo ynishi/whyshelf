@@ -26,7 +26,7 @@ use whyshelf_core::domain::nonempty::NonBlank;
 use super::super::test_listing::said;
 use super::tree::{declared_name, is_word, item_keyword, self_type};
 use super::{
-    Call, DocIndex, Items, Kind, Makers, Scanned, Scope, Segment, Trusted, bracket, is_test,
+    Call, DocIndex, Items, Kind, Maker, Makers, Scanned, Scope, Segment, Trusted, bracket, is_test,
     is_test_path, path_at, predicates, punct,
 };
 
@@ -178,16 +178,8 @@ pub(super) fn scan(top: &Items, trusted: &Trusted) -> DocScan {
         return walk.done();
     };
     let scope = Scope::of(top);
-    let maker = top.inner_attrs(&scope, trusted).makers().into_iter().next();
-    let naming = maker.map(|maker| {
-        let why = format!(
-            "{} may change its docs, and macros are not expanded{}",
-            maker.attribute(),
-            maker.note()
-        );
-        walk.unnamed.add(format!("{why} (in the file)"));
-        why
-    });
+    let makers = top.inner_attrs(&scope, trusted).makers();
+    let naming = walk.naming(None, makers, Recorded::WithTheFile);
     let file: &[String] = &[];
     walk.node(
         Some(file),
@@ -214,6 +206,16 @@ struct DocWalk<'t> {
     unnamed: Makers,
     counts: BTreeMap<Vec<String>, u32>,
     trusted: &'t Trusted,
+}
+
+/// How the reason [`DocWalk::naming`] makes is recorded among why the file may hold
+/// more: said with the place it is of, or as it is said.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Recorded {
+    /// Followed by "(in the file)": the inner attributes of the file.
+    WithTheFile,
+    /// As it is said: those of an item, of an inline module or of a body.
+    Bare,
 }
 
 /// What the items of a list are read in: the path of the list (each segment as the
@@ -264,6 +266,33 @@ impl DocWalk<'_> {
             found: self.found,
             unnamed: self.unnamed,
         }
+    }
+
+    /// How the docs of a list are named once the attributes over them are read: the
+    /// first of `makers` (those that may make a test, in the order written) may change
+    /// its docs, and macros are not expanded, which is recorded as `recorded` says,
+    /// whether or not the list around says why its docs are not named (`around`). What
+    /// `around` says wins; else that reason; none when neither says one. The one place
+    /// the docs of a list are named, for the file, an item, an inline module and a body.
+    fn naming(
+        &mut self,
+        around: Option<&str>,
+        makers: Vec<Maker>,
+        recorded: Recorded,
+    ) -> Option<String> {
+        let why = makers.into_iter().next().map(|maker| {
+            let why = format!(
+                "{} may change its docs, and macros are not expanded{}",
+                maker.attribute(),
+                maker.note()
+            );
+            match recorded {
+                Recorded::WithTheFile => self.unnamed.add(format!("{why} (in the file)")),
+                Recorded::Bare => self.unnamed.add(why.clone()),
+            }
+            why
+        });
+        around.map(str::to_owned).or(why)
     }
 
     /// The doc tests of the docs among `attrs`, those of the item at `path` (written
@@ -338,25 +367,11 @@ impl DocWalk<'_> {
         let Some(cfg) = DocCfg::and(Some(around.cfg.clone()), cfg_of(inner.iter().copied())) else {
             return;
         };
-        let maker = items
+        let makers = items
             .as_ref()
-            .and_then(|items| {
-                items
-                    .inner_attrs(around.scope, self.trusted)
-                    .makers()
-                    .into_iter()
-                    .next()
-            })
-            .map(|maker| {
-                let why = format!(
-                    "{} may change its docs, and macros are not expanded{}",
-                    maker.attribute(),
-                    maker.note()
-                );
-                self.unnamed.add(why.clone());
-                why
-            });
-        let naming = around.naming.map(str::to_owned).or(maker);
+            .map(|items| items.inner_attrs(around.scope, self.trusted).makers())
+            .unwrap_or_default();
+        let naming = self.naming(around.naming, makers, Recorded::Bare);
         self.node(
             path,
             item.attrs.iter().chain(inner.iter().copied()),
@@ -392,21 +407,8 @@ impl DocWalk<'_> {
             // A test attribute left on a function that is no test here (under a
             // `cfg_attr`) writes no docs, and `attrs` leaves it out; any other
             // attribute not inert may.
-            let maker = item
-                .attrs(around.scope, self.trusted)
-                .makers()
-                .into_iter()
-                .next()
-                .map(|maker| {
-                    let why = format!(
-                        "{} may change its docs, and macros are not expanded{}",
-                        maker.attribute(),
-                        maker.note()
-                    );
-                    self.unnamed.add(why.clone());
-                    why
-                });
-            let naming = around.naming.map(str::to_owned).or(maker);
+            let makers = item.attrs(around.scope, self.trusted).makers();
+            let naming = self.naming(around.naming, makers, Recorded::Bare);
             let naming = naming.as_deref();
             match &item.kind {
                 Kind::Fn(name) => {
@@ -429,21 +431,8 @@ impl DocWalk<'_> {
                     let at = under(path, &name.to_string());
                     // The module's own scope, for its inner attributes and its items.
                     let own = Scope::of(&inside);
-                    let maker = inside
-                        .inner_attrs(&own, self.trusted)
-                        .makers()
-                        .into_iter()
-                        .next()
-                        .map(|maker| {
-                            let why = format!(
-                                "{} may change its docs, and macros are not expanded{}",
-                                maker.attribute(),
-                                maker.note()
-                            );
-                            self.unnamed.add(why.clone());
-                            why
-                        });
-                    let naming = naming.map(str::to_owned).or(maker);
+                    let makers = inside.inner_attrs(&own, self.trusted).makers();
+                    let naming = self.naming(naming, makers, Recorded::Bare);
                     // Its docs outside, then inside: one item's.
                     self.node(
                         Some(&at),
