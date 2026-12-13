@@ -194,6 +194,10 @@ impl fmt::Display for ShelfPort {
 }
 
 /// The declarations of the books of a project.
+///
+/// Its error is for something at the place the declaration is read from that cannot be
+/// read, never told as none, and for a text that is not of the adapter's format. What
+/// it answers instead is in the doc of each method.
 pub trait BookSchemaSource: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
@@ -202,7 +206,7 @@ pub trait BookSchemaSource: Send + Sync {
     /// and lists, nothing checked (that is
     /// [`Schema::declared`](crate::domain::shelf::schema::Schema::declared)'s work);
     /// none when nothing is where the declaration is read at `side`, told apart from a
-    /// declaration that cannot be read (an error). No declaration is not an empty
+    /// declaration that cannot be read. No declaration is not an empty
     /// one: a command of one side stops on it, as it is far more likely a wrong place
     /// than a shelf with no book, and an answer about two sides tells it as the
     /// answer of that side (a revision before the books were declared).
@@ -214,7 +218,7 @@ pub trait BookSchemaSource: Send + Sync {
     /// The declaration `text` holds, read by the reader
     /// [`declarations`](Self::declarations) reads the project's file with, and
     /// nothing checked: what `init` holds a declaration against before it writes
-    /// it. A text that is not of the adapter's format is an error.
+    /// it.
     fn declarations_in(&self, text: &DeclarationText) -> Result<ShelfDecl, Self::Error>;
 }
 
@@ -241,6 +245,17 @@ impl DeclarationText {
 }
 
 /// The documents of a project, read.
+///
+/// Its error is for what stops the reading itself: a side or a disk that cannot be
+/// read, and a file that cannot be read. [`read_docs`](Self::read_docs) and
+/// [`forms`](Self::forms) fail too when the directory of a range, a directory walked
+/// below it, or a file the range takes cannot be told, and when a file the range takes
+/// has a name that is no path of the project; a file whose front matter cannot be read
+/// is not an error. [`current`](Self::current) and [`addresses`](Self::addresses) fail
+/// too when the file cannot be told, and `addresses` when the store cannot be asked or
+/// gives an answer that cannot be read. [`replaceable`](Self::replaceable) fails too
+/// when no file is there. What each method answers in place of failing is in its own
+/// doc.
 pub trait DocSource: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
@@ -256,12 +271,9 @@ pub trait DocSource: Send + Sync {
     ///
     /// A file whose front matter cannot be read is a
     /// [`DocReading::Unparsed`] (or, when it is a mapping that holds values of kinds
-    /// a front matter does not hold, a [`DocReading::Unheld`]), not an error: the
-    /// shelf makes it an invalid
-    /// document that says why (or leaves it out, when its book skips a file with no
-    /// front matter). The adapter says only what the tree holds. An error
-    /// is for what stops the reading itself (a disk that cannot be read). Every file is
-    /// read at `side`.
+    /// a front matter does not hold, a [`DocReading::Unheld`]): the shelf makes it an
+    /// invalid document that says why (or leaves it out, when its book skips a file
+    /// with no front matter). Every file is read at `side`.
     fn read_docs(
         &self,
         side: Side,
@@ -282,7 +294,7 @@ pub trait DocSource: Send + Sync {
     /// it can say: [`StoreAnswer::Found`]. Outside version control it cannot, nor at a
     /// side the state makes no address of ([`StoreAnswer::NotKept`]); an address held
     /// back is [`StoreAnswer::Withheld`], and a store that is there and cannot be read
-    /// is [`StoreAnswer::Refused`], with its words. None of them is an error.
+    /// is [`StoreAnswer::Refused`], with its words.
     fn addresses(
         &self,
         side: Side,
@@ -451,6 +463,11 @@ pub struct LedgerContents {
 }
 
 /// Reading the ledger.
+///
+/// Its error is for what stops the reading: the directory or a file of it that cannot
+/// be read or told, and a file that is no record and cannot be named by a path of the
+/// project, which is never dropped. What it answers instead is in the doc of
+/// [`read`](Self::read) and of [`LedgerContents`].
 pub trait LedgerRead: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
@@ -461,6 +478,10 @@ pub trait LedgerRead: Send + Sync {
 }
 
 /// Adding to the ledger.
+///
+/// Its error is for a record that could not be added, whatever stopped it, a place
+/// found taken too. What is left after an error is in the doc of
+/// [`append`](Self::append).
 pub trait LedgerAppend: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
@@ -479,10 +500,10 @@ pub trait LedgerAppend: Send + Sync {
     /// [`DeclarationWrite`] and [`FileWrite`] write at).
     ///
     /// Create-only: a record is never put in the place of one that is already
-    /// there, so an adapter that finds its place taken fails. The file is written
-    /// whole, and is not put on disk: that is [`FileSync::persist`], at the end of
-    /// the run. A write that fails after the file was made removes that file (and no
-    /// other), so a failure leaves no part of a record behind. Only a run of writes
+    /// there. The file is written whole, and is not put on disk: that is
+    /// [`FileSync::persist`], at the end of the run. A write that fails after the file
+    /// was made removes that file (and no other), so a failure leaves no part of a
+    /// record behind. Only a run of writes
     /// calls this, so that every file it made is put on disk, and only with a record
     /// the rules of who may decide admit ([`AdmittedRecord`]).
     fn append(
@@ -492,6 +513,8 @@ pub trait LedgerAppend: Send + Sync {
 }
 
 /// The time. The domain never reads a clock.
+///
+/// Its error is for a time it cannot tell.
 pub trait Clock: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
@@ -501,6 +524,8 @@ pub trait Clock: Send + Sync {
 }
 
 /// New identities of records and of documents. The domain never makes one.
+///
+/// Its error is for an identity it cannot make.
 pub trait IdSource: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
@@ -522,6 +547,9 @@ pub enum Creation {
 }
 
 /// Writing a new document's file.
+///
+/// Its error is for what stops the looking or the writing; something already at the
+/// path does not. What is left after an error is in the doc of [`create`](Self::create).
 pub trait DocWrite: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
@@ -555,7 +583,7 @@ pub trait DocWrite: Send + Sync {
     /// decided, as `fmt` writes it.
     ///
     /// Create-only: a file already at the path is never replaced, and is
-    /// [`Creation::AlreadyThere`], not an error. Missing directories are made. Writing
+    /// [`Creation::AlreadyThere`]. Missing directories are made. Writing
     /// over a file is another port, [`DocReplace`], which `fmt` and `rekey` call. The
     /// file is written whole, and is not put on disk: that is [`FileSync::persist`], at
     /// the end of the run. A write that fails after the file was made removes that
@@ -571,6 +599,8 @@ pub trait DocWrite: Send + Sync {
 }
 
 /// Writing the file of a project's declaration, the file [`BookSchemaSource`] reads.
+///
+/// Its error starts where [`DocWrite`]'s does.
 pub trait DeclarationWrite: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
@@ -586,7 +616,7 @@ pub trait DeclarationWrite: Send + Sync {
     /// Write the file with `text`, as it is. Missing directories are made.
     ///
     /// Create-only, as [`DocWrite::create`]: something already at the file is never
-    /// replaced, and is [`Creation::AlreadyThere`], not an error. A write that fails
+    /// replaced, and is [`Creation::AlreadyThere`]. A write that fails
     /// after the file was made removes that file, as `DocWrite::create` does. The
     /// file is written whole, and is put on disk by [`FileSync::persist`] at the end
     /// of the run.
@@ -599,6 +629,8 @@ pub trait DeclarationWrite: Send + Sync {
 /// Writing a new file of the project that is neither a document nor the
 /// declaration: a file a template starts a project with beside its documents (a
 /// table a document links to, say), written as it is.
+///
+/// Its error starts where [`DocWrite`]'s does.
 pub trait FileWrite: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
@@ -615,7 +647,7 @@ pub trait FileWrite: Send + Sync {
     /// are. Missing directories are made.
     ///
     /// Create-only, as [`DocWrite::create`]: something already at the path is never
-    /// replaced, and is [`Creation::AlreadyThere`], not an error. A write that fails
+    /// replaced, and is [`Creation::AlreadyThere`]. A write that fails
     /// after the file was made removes that file, as `DocWrite::create` does. The
     /// file is written whole, and is put on disk by [`FileSync::persist`] at the end
     /// of the run.
@@ -630,6 +662,9 @@ pub trait FileWrite: Send + Sync {
 /// loss: the one place where that is done, and how (which calls the platform has,
 /// what is done for each file and directory, what a drive that cannot flush its
 /// cache is left at) is the adapter's.
+///
+/// Its error is for files or removals that could not all be put on disk, whatever
+/// stopped it. What is left on disk after an error is in the doc of each method.
 pub trait FileSync: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
@@ -669,6 +704,9 @@ pub enum Replacement {
 /// Writing over a document's file that is there: the one write that replaces a
 /// file, kept apart from [`DocWrite::create`], which never does (so `new` cannot
 /// overwrite).
+///
+/// Its error is for what stops the comparison or the writing; a file that changed or
+/// is gone does not. What each method answers in place of failing is in its own doc.
 pub trait DocReplace: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
@@ -678,9 +716,9 @@ pub trait DocReplace: Send + Sync {
     /// the form: what `fmt` and `rekey` write.
     ///
     /// The file is compared with `read` just before it is replaced: one that changed
-    /// or is gone by then is [`Replacement::Changed`], not an error, and is left as
-    /// it is. The comparison and the replacement are two steps, so an edit saved in
-    /// the short time between them is overwritten, and a file removed in it is
+    /// or is gone by then is [`Replacement::Changed`], and is left as it is. The
+    /// comparison and the replacement are two steps, so an edit saved in the short
+    /// time between them is overwritten, and a file removed in it is
     /// written again. The file is replaced whole: it holds `read` or `text`, never a
     /// part of either, so a run that fails part way leaves each file it wrote a
     /// sound file of its own.
@@ -724,6 +762,10 @@ pub enum Removal {
 
 /// Removing a document's file that is there: the one write that removes a file, kept
 /// apart from the others so that a run of writes that does not remove cannot.
+///
+/// Its error is for what stops the comparison or the removal; a file that changed or
+/// is gone does not. What is left after an error is in the doc of
+/// [`remove_read`](Self::remove_read).
 pub trait DocRemove: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
@@ -733,8 +775,8 @@ pub trait DocRemove: Send + Sync {
     /// [`DocWrite::create`] made (the one this removes again).
     ///
     /// The file is compared with `read` just before it is removed: one that changed by
-    /// then is [`Removal::Changed`], and one that is gone [`Removal::Gone`], neither an
-    /// error, and a file is left as it is. The
+    /// then is [`Removal::Changed`], and one that is gone [`Removal::Gone`], and a file
+    /// is left as it is. The
     /// comparison and the removal are two steps, so an edit saved in the short time
     /// between them is lost with the file. A removal is the file gone or the file
     /// there, never a part of one: when this is an error, the file is still there. The
@@ -748,6 +790,10 @@ pub trait DocRemove: Send + Sync {
 }
 
 /// Who is acting.
+///
+/// [`actor`](Self::actor) fails when no one can be named, when what names one cannot
+/// be asked, and when the rule of a name refuses the name. [`ran_by`](Self::ran_by)
+/// fails only when that rule refuses the name declared.
 pub trait ActorSource: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
@@ -768,6 +814,15 @@ pub trait ActorSource: Send + Sync {
 /// methods, values and rules. The adapter reads the bytes and what a
 /// [`ContentAddress`] is; what of the bytes a hash covers is the domain's
 /// [`Comparison`], which the adapter applies to them and does not choose.
+///
+/// The methods that read ([`resolve`](Self::resolve), [`current`](Self::current),
+/// [`list`](Self::list), [`places`](Self::places)) fail for what stops the whole ask (a
+/// store that cannot be asked at all, one call of it past its bound of time), and then
+/// nothing of that ask is answered. [`renamed`](Self::renamed) fails when an adapter
+/// could not make its answer (a reason it could not write), which fails the whole ask
+/// and is never told as a space that takes no prefix. What an adapter of one space
+/// fails for is [`SpaceAdapter`](super::SpaceAdapter)'s to say. Each method's doc says
+/// what it answers in place of failing.
 ///
 /// [`Comparison`]: crate::domain::shelf::artifact::Comparison
 pub trait ArtifactSource: Send + Sync {
@@ -801,9 +856,7 @@ pub trait ArtifactSource: Send + Sync {
     /// offer cannot be told. A name whose thing is there and cannot be read, or is
     /// past a bound of what the adapter reads for it, cannot be told (or, where its
     /// adapter says so on its page, is there under presence only and cannot be told
-    /// under any other comparison), and every other name is still answered: an error
-    /// is for what stops the whole reading (a store that cannot be asked at all, one
-    /// call of it past its bound of time), and then no name is answered. What a
+    /// under any other comparison), and every other name is still answered. What a
     /// space's names are is each adapter's own rule, on its page. Every name is read
     /// at `side`, with the words the project vouches for in its space (`vouched`,
     /// [`Schema::vouched`](crate::domain::shelf::schema::Schema::vouched)).
@@ -831,9 +884,7 @@ pub trait ArtifactSource: Send + Sync {
     /// the prefixes into, never by looking for a text in a name. It does no I/O
     /// (it reads nothing of what is there; that is [`resolve`](Self::resolve)'s, asked
     /// once for the names it builds), so it is a plain function like
-    /// [`presets`](Self::presets). An error is for an adapter that could not make
-    /// its answer (a reason it could not write); it is not told as a space that takes
-    /// no prefix.
+    /// [`presets`](Self::presets).
     ///
     /// [`SpacePrefixes`]: crate::domain::shelf::artifact::SpacePrefixes
     /// [`Renamed`]: crate::domain::shelf::artifact::Renamed
@@ -873,9 +924,8 @@ pub trait ArtifactSource: Send + Sync {
     /// with why: never counted as all of them), or that none can be listed (the space
     /// lists nothing, no adapter names it, or nothing here to list from, with why).
     /// Every name of a listing is one [`resolve`](Self::resolve) answers as there at the
-    /// same `side`, asked with the same words `vouched`. An error is for what stops the
-    /// whole ask. A store that lists the files and is there and cannot be read is told
-    /// beside the listing ([`Noticed`]).
+    /// same `side`, asked with the same words `vouched`. A store that lists the files
+    /// and is there and cannot be read is told beside the listing ([`Noticed`]).
     fn list(
         &self,
         side: Side,
@@ -889,7 +939,7 @@ pub trait ArtifactSource: Send + Sync {
     /// in part, or that it cannot say (with why; also a name of a space no adapter
     /// names, or one whose adapter places no name). Every artifact asked has an
     /// answer. Where a name lives is each adapter's own rule, on its page; it is never
-    /// pinned. An error is for what stops the whole ask.
+    /// pinned.
     fn places(
         &self,
         side: Side,
@@ -911,6 +961,9 @@ pub trait ArtifactSource: Send + Sync {
 /// ([`MoveCandidate::under`](crate::domain::shelf::ledger::MoveCandidate::under)): the
 /// adapter names them, and which moves are tried, and whether each stands, are not its
 /// to say (they are `moves`', by the same steps `judge moved --prefix` takes).
+///
+/// Its error is for what stops the looking itself; what could not be looked at does
+/// not.
 pub trait MoveSource: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
@@ -920,9 +973,8 @@ pub trait MoveSource: Send + Sync {
     /// under its comparison, the address, the revision the approval was made at),
     /// each with how it was found and whether something is there now; or that the
     /// space cannot suggest. What could not be looked at (a history the adapter
-    /// cannot read) is a note of the name, never an error: an error is for what
-    /// stops the looking itself. A store of content by address that is there and
-    /// cannot be read is told beside the suggestions ([`Noticed`]).
+    /// cannot read) is a note of the name. A store of content by address that is there
+    /// and cannot be read is told beside the suggestions ([`Noticed`]).
     fn suggest(
         &self,
         space: &Space,
@@ -939,6 +991,9 @@ pub trait MoveSource: Send + Sync {
 /// of the content now. Which names are read under which version is the domain's
 /// ([`Ledger::earlier_asks`](crate::domain::shelf::ledger::Ledger::earlier_asks)); the
 /// adapter only reads.
+///
+/// Its error starts where the error of the methods of [`ArtifactSource`] that read
+/// starts.
 pub trait EarlierSource: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
@@ -969,6 +1024,8 @@ pub enum ContentOf {
 
 /// Content read back by its address, as it was when the address was taken, by the
 /// adapter that took it.
+///
+/// Its error is for a store that cannot be asked at all.
 pub trait ContentStore: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
@@ -978,7 +1035,7 @@ pub trait ContentStore: Send + Sync {
     /// no longer, or the adapter of `of` cannot read back (a space with no such adapter
     /// is one); [`StoreAnswer::Withheld`] when the adapter holds it back (past the most
     /// it reads back); [`StoreAnswer::Refused`] when the store is there and cannot read
-    /// it. An error is for a store that cannot be asked at all.
+    /// it.
     fn read_back(
         &self,
         of: &ContentOf,
@@ -987,6 +1044,8 @@ pub trait ContentStore: Send + Sync {
 }
 
 /// The point of the project's history the work is at, as a hint for a record.
+///
+/// Its error is for a history that is there and cannot be read: never told as none.
 pub trait RevisionSource: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
@@ -997,14 +1056,18 @@ pub trait RevisionSource: Send + Sync {
 }
 
 /// Whether the version control leaves out a part a clone must have.
+///
+/// Its error is for what stops the asking itself: a version control that is there and
+/// cannot be asked (never told as [`SharingReading::Unasked`]), a tree of the project
+/// that cannot be looked at, and a name of a record that cannot be made in the
+/// directory of the ledger.
 pub trait SharingSource: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
 
     /// For each part, what was asked of it ([`Asked`]) and whether it is left out and
     /// why, in the order asked: [`SharingReading::Unasked`] outside a repository or
-    /// with no version control to ask. A version control that is there and cannot be
-    /// asked is an error, never `Unasked`.
+    /// with no version control to ask.
     fn ignored(
         &self,
         parts: &[SharedPart],
@@ -1024,14 +1087,16 @@ pub trait ShelfSharing: ShelfRead {
 }
 
 /// What the commits of a change declare: the values of a trailer, commit by commit.
+///
+/// Its error is for a history that is there and cannot be read (nothing that reads it
+/// can be started, say).
 pub trait ChangeDeclarations: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
 
     /// The values of the trailer `key` in each commit of the change the run reads,
     /// as written; [`Declarations::NoHistory`] when the run reads no history (two
-    /// directories, or the work tree alone). An error is for a history that is there
-    /// and cannot be read. What the values name is
+    /// directories, or the work tree alone). What the values name is
     /// [`Named::of_declarations`](crate::domain::shelf::change_gate::Named::of_declarations)'s
     /// answer.
     fn declarations(
@@ -1052,13 +1117,17 @@ pub trait ShelfChange: ShelfRead {
 
 /// Reading the map file at one side (`.whyshelf/commits.toml`), through the state, links
 /// told.
+///
+/// Its error, in either method, is for what stops the reading: a side that cannot be
+/// read, or the path it asks of that side (the map, the directory of the ledger) that
+/// cannot be read.
 pub trait CommitsRead: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
 
     /// What is at the path of the map at `side`: nothing, a link on the way, something
     /// that is no file, or a file with what its content reads as and its content's
-    /// identity. An error is for a side that cannot be read at all.
+    /// identity.
     fn read(&self, side: Side) -> impl Future<Output = Result<CommitsReading, Self::Error>> + Send;
 
     /// Whether the directory of the ledger, or a directory above it, is a link at
@@ -1124,13 +1193,17 @@ pub(super) fn commits_file(reading: CommitsReading) -> CommitsFile {
 
 /// Who wrote what the side after holds at each path asked, between the two sides of the
 /// change the run reads.
+///
+/// Its error is for what stops the reading of the change: a history that is there and
+/// cannot be read (nothing that reads it can be started, say), or a side after that
+/// cannot be read.
 pub trait ChangeWriters: Send + Sync {
     /// The adapter's error.
     type Error: Error + Send + Sync + 'static;
 
     /// For each ask, who wrote what the side after holds there (answered only through
     /// [`WriterAsks::answered`]), or why who wrote what between the sides cannot be
-    /// told at all. An error is for a history that is there and cannot be read.
+    /// told at all.
     fn writers(
         &self,
         asks: &WriterAsks,
