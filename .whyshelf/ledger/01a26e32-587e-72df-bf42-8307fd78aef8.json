@@ -1,0 +1,119 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:42d6d46a39791b8261813d1e69a9ff6a5e00c137b81851d117436d5c74234a3c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/actor.rs::the_actor_comes_from_the_variable",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1ae67caf12e3f4539b4572167d6237708b4c0e905806c6f6d24e6dc3fffdca11",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::a_wrong_argument_is_the_error_json_of_a_request",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:38835de79e7e2c2508edc4550b0b7a1ce5785f4324cfe51d6562e0c9ee73009d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::check_exits_1_when_it_finds_something_wrong",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7814197f911ff6ec8aaefc8364e5d49a0411daa62aa1e307133898877bc4154d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::check_exits_3_when_its_answer_cannot_be_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1ebf2183f4d6c239eed607b7122f57c5295eca2a2a8aab2153a57931d7551d57",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::every_answer_is_json_with_its_version",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c0e254abbb0679f3af6d20579e6439adb382b6d978ecbdf3852f9ee2b70edbd4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::no_argument_at_all_is_the_error_json_of_a_request",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797145103397,
+  "expires": null,
+  "frame": [
+    {
+      "address": "888118cf061c07d1689198d76b31d61b95c1288d",
+      "hash": "sha256:54089027a637e424f7191e751013b4ad0681843b2fb3495d6ab6dab2662ce435",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "31"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-d99a-72ad-86a3-e75931d0b50a"
+    },
+    {
+      "address": "120268841ca1f939121944fe96312e973cc4f2d7",
+      "hash": "sha256:81acc81141f91d1e322638e08fdc4495dcbb083f44dd983fdfeac5e4e586c05e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "33"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-dfd2-7125-a8b3-7f3af22d2fce"
+    }
+  ],
+  "id": "01a26e32-587e-72df-bf42-8307fd78aef8",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after #394, read against the commit of the code on the branch refactor/394: F-139 states how the exit status was decided before (nine commands, each in a place of its own, seven of them in a function beside the dispatch; the answers of stale, contrast and fmt with no field that says whether they pass; no description in the schema that said which field the status follows), and REQ-4 is grounded on it; DEC-33 gains one sentence, that a command whose answer may not pass says so in one field of that answer (for gate a field that is not printed, which the printed outcome follows) and its status is made from that field by respond::gated, when a flag makes the verdict count and always for the commands with no such flag, and its other sentences hold as written; V-16 names the six tests of verdict_tests.rs one by one under cases, since the file has plain tests only and is no part, and says what they assert and that the answers of check, contrast and gate are not asserted by them. V-36 was read again: the arm of check now prints through respond::gated, which gives 3 when the answer cannot be written and the status of clean otherwise, so check still ends with 0, 1 or 3 as V-36 says. V-184 was read again: the file it names whole, output/gate.rs, gains the field of how the gate exits, not printed, that the answer copies from the report, and the test of the exit of the gate now reads the status through the verdict and asserts the same statuses, 0, 1 and the status of each class; the helpers of the tests of the text of gate, and two of those tests where they make a gate that fails or could not answer, fill the new fields to agree with what each answer says, and the expected texts are unchanged. V-186 was read again: the bodies of its four cases in the same file of tests are unchanged, and only the helpers they use gained fields. V-126, V-129 and V-130 name the test of the structure whole, where only the count of the names of the module gate of the answers changed, from 9 to 10, away from what each of them says. The change was read before its first build by an agent other than the one that wrote it, the checks of the workspace passed on it, and the binary before and the binary after gave the same status and the same text on standard error in every run compared. ",
+  "revision": "427ad267e63f1d94aef4a06f1b9419e1853d7b1e",
+  "seen": "sha256:6176ec54dec54ba289ccaf0f1c57298c598d64e5cc41e1d1b4547409eec3ab67",
+  "seen_address": "5bd37349e2dafdab838d9b37efee66f95b1f1b26",
+  "subject": "01a1c765-21d2-758d-ab46-8928cc29c746",
+  "v": 1,
+  "verb": "approve"
+}

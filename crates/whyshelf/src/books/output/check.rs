@@ -35,6 +35,7 @@ use super::next::next_and_steps;
 use super::untold::{CHECK_UNTOLD, untold_line};
 use super::words::{plural, schema_problem, untold_out};
 use super::{AbsentOut, DocRef, HealthOut, MovedNameOut, Namer, NextRoot, UnknownOut, standing};
+use crate::books::respond::Passing;
 
 /// One book, counted.
 #[derive(Debug, Serialize, JsonSchema)]
@@ -71,7 +72,7 @@ pub struct SkippedOut {
 /// and a run that shows the answer only when it fails would show it nowhere.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct BooksCheckOut {
-    /// Whether nothing is wrong.
+    /// Whether nothing is wrong. The status of the command is made from this field.
     pub clean: bool,
     /// Each thing that keeps `clean` false, one entry each, by `kind`, with a sentence
     /// (`detail`): empty exactly when `clean` is true. Which entries count is the
@@ -146,6 +147,15 @@ pub struct BooksCheckOut {
     /// said: it is for a person to decide. Left out when there is none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub collisions: Vec<CollisionOut>,
+}
+
+impl Passing for BooksCheckOut {
+    type Says = bool;
+
+    /// `clean`.
+    fn says(&self) -> bool {
+        self.clean
+    }
 }
 
 /// One thing that keeps `check` from being clean, by `kind`. Each has a sentence for a

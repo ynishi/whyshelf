@@ -80,11 +80,13 @@ fn each_class_of_error_has_its_exit_status() {
 
 #[test]
 fn the_exit_of_the_gate_is_its_outcome_and_a_class_through_exit_of() {
-    assert_eq!(gate_exit(GateExit::Passes) as u8, 0);
-    assert_eq!(gate_exit(GateExit::Fails) as u8, 1);
+    use whyshelf_core::app::shelf::GateExit;
+    let exit = |gate: GateExit| respond::Verdict::from(gate).exit() as u8;
+    assert_eq!(exit(GateExit::Passes), 0);
+    assert_eq!(exit(GateExit::Fails), 1);
     for class in [ErrorClass::Request, ErrorClass::Refused, ErrorClass::Failed] {
         assert_eq!(
-            gate_exit(GateExit::Run(class)) as u8,
+            exit(GateExit::Run(class)),
             exit_of(class) as u8,
             "{class:?}"
         );

@@ -67,15 +67,17 @@ mod same_meaning_tests;
 mod stale_tests;
 #[cfg(test)]
 mod status_ask_tests;
+#[cfg(test)]
+mod verdict_tests;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 use whyshelf_core::app::shelf::{
-    AttributionAsk, ContrastReport, CoverLinkAsk, CoverReport, ErrorClass, GateExit, ImpactReport,
-    JudgeRequest, Judgement, MapReport, MovedRequest, PrefixMovedRequest, ReinterpretMode,
-    ReinterpretRequest, RekeyRequest, SameMeaningAbout, SameMeaningRequest, ShelfApp, ShelfError,
-    StaleReport, UnlinkedAsk, UnlinkedFilter, UnlinkedReport, WithdrawRequest,
+    AttributionAsk, CoverLinkAsk, CoverReport, ErrorClass, JudgeRequest, Judgement, MovedRequest,
+    PrefixMovedRequest, ReinterpretMode, ReinterpretRequest, RekeyRequest, SameMeaningAbout,
+    SameMeaningRequest, ShelfApp, ShelfError, UnlinkedAsk, UnlinkedFilter, UnlinkedReport,
+    WithdrawRequest,
 };
 use whyshelf_core::domain::hash::ContentHash;
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec};
@@ -202,7 +204,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
         BooksCommand::Start(StartCommand::Check) => {
             let next = next_root(&root);
             ShelfApp::new(project).books_check().await.map(|check| {
-                let exit = respond::own::<start::Check>(&output::books_check(&check, next));
+                let exit = respond::gated::<start::Check>(&output::books_check(&check, next));
                 warn_no_next(next, &root);
                 for warning in output::check_warnings(&check) {
                     eprintln!("{warning}");
@@ -210,38 +212,24 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                 for note in output::check_notes(&check) {
                     eprintln!("{note}");
                 }
-                match exit {
-                    Exit::Ok => {
-                        if check.is_clean() {
-                            Exit::Ok
-                        } else {
-                            Exit::Stopped
-                        }
-                    }
-                    failed => failed,
-                }
+                exit
             })
         }
-        BooksCommand::Start(StartCommand::Map) => ShelfApp::new(project).map().await.map(|r| {
-            match respond::own::<start::Map>(&output::map(&r)) {
-                Exit::Ok => map_exit(&r),
-                failed => failed,
-            }
-        }),
+        BooksCommand::Start(StartCommand::Map) => ShelfApp::new(project)
+            .map()
+            .await
+            .map(|r| respond::gated::<start::Map>(&output::map(&r))),
         BooksCommand::Read(ReadCommand::Cover { link }) => {
             let ask = link.map(|args::BookLink { book, link }| CoverLinkAsk { book, link });
             ShelfApp::new(project).cover(ask).await.map(|r| {
-                let exit = respond::own::<read::Cover>(&output::cover(&r));
+                let exit = respond::gated::<read::Cover>(&output::cover(&r));
                 // A declaration that cannot be used reads nothing, so tells nothing.
                 if let CoverReport::Covered { notice, .. } = &r {
                     for warning in output::store_warnings(notice) {
                         eprintln!("{warning}");
                     }
                 }
-                match exit {
-                    Exit::Ok => cover_exit(&r),
-                    failed => failed,
-                }
+                exit
             })
         }
         BooksCommand::Read(ReadCommand::Status {
@@ -331,32 +319,31 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
             no_outgoing,
         }) => match unlinked_filter(book.as_deref(), no_incoming, no_outgoing) {
             Ok(filter) => ShelfApp::new(project).unlinked(&filter).await.map(|r| {
-                let exit = respond::own::<read::Unlinked>(&output::unlinked(&r));
+                let exit = respond::gated::<read::Unlinked>(&output::unlinked(&r));
                 // A declaration that cannot be used reads nothing, so tells nothing.
                 if let UnlinkedReport::Answered { notice, .. } = &r {
                     for warning in output::store_warnings(notice) {
                         eprintln!("{warning}");
                     }
                 }
-                match exit {
-                    Exit::Ok => unlinked_exit(&r),
-                    failed => failed,
-                }
+                exit
             }),
             Err(error) => return refuse(error).into(),
         },
         BooksCommand::AfterChange(AfterChangeCommand::Stale { exit_code }) => {
             ShelfApp::new(project).stale().await.map(|r| {
                 let next = next_root(&root);
-                let exit = respond::own::<after_change::Stale>(&output::stale(&r, next));
+                let answer = output::stale(&r, next);
+                let exit = if exit_code {
+                    respond::gated::<after_change::Stale>(&answer)
+                } else {
+                    respond::own::<after_change::Stale>(&answer)
+                };
                 warn_no_next(next, &root);
                 for warning in output::stale_warnings(&r) {
                     eprintln!("{warning}");
                 }
-                match exit {
-                    Exit::Ok => stale_exit(&r, exit_code),
-                    failed => failed,
-                }
+                exit
             })
         }
         BooksCommand::AfterChange(AfterChangeCommand::Units { pending }) => {
@@ -434,14 +421,16 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                 app.fmt(&ask).await
             };
             report.map(|r| {
-                let exit = respond::own::<repair::Fmt>(&output::fmt(&r, check));
+                let answer = output::fmt(&r, check);
+                let exit = if check {
+                    respond::gated::<repair::Fmt>(&answer)
+                } else {
+                    respond::own::<repair::Fmt>(&answer)
+                };
                 for warning in output::fmt_warnings(&r) {
                     eprintln!("{warning}");
                 }
-                match exit {
-                    Exit::Ok if check && !r.all_in_form() => Exit::Stopped,
-                    other => other,
-                }
+                exit
             })
         }
         BooksCommand::Repair(RepairCommand::Rekey {
@@ -814,15 +803,6 @@ fn drop_ask(drops: &[String]) -> Result<DropAsk, OwnError> {
     Ok(DropAsk { names })
 }
 
-/// The exit of `unlinked` once its answer is printed: 1 for a declaration that
-/// cannot be used, as `check` gives for one; otherwise 0, whatever it lists.
-fn unlinked_exit(report: &UnlinkedReport) -> Exit {
-    match report {
-        UnlinkedReport::SchemaInvalid { .. } => Exit::Stopped,
-        UnlinkedReport::Answered { .. } => Exit::Ok,
-    }
-}
-
 /// The `--root` a run had, as the commands of a `next` carry it: none when none was
 /// given, the text as typed, or, for one that is no UTF-8 text, a root no command can
 /// be written with. The one place this is decided, for `init` and `stale`.
@@ -859,61 +839,6 @@ fn warn_guide_without_root(next: output::NextRoot<'_>, root: &RootAsk) {
     }
 }
 
-/// The exit of `stale` once its answer is printed: with `--exit-code`, 1 when the
-/// report's gate does not pass ([`StaleReport::gate`]); otherwise 0.
-fn stale_exit(report: &StaleReport, exit_code: bool) -> Exit {
-    if exit_code && !report.gate().passes() {
-        Exit::Stopped
-    } else {
-        Exit::Ok
-    }
-}
-
-/// The exit of `impact` once its answer is printed: with `--exit-code`, 1 when the
-/// gate on the documents named does not pass ([`Within::passes`]); otherwise 0.
-///
-/// [`Within::passes`]: whyshelf_core::domain::shelf::within::Within::passes
-fn impact_exit(report: &ImpactReport, exit_code: bool) -> Exit {
-    if exit_code && report.within.as_ref().is_some_and(|gate| !gate.passes()) {
-        Exit::Stopped
-    } else {
-        Exit::Ok
-    }
-}
-
-/// The exit of `contrast` once its answer is printed: with `--exit-code`, 1 when the
-/// gate of contrast does not pass ([`ContrastGate`], the library's one entry: the
-/// ledger before kept whole after, and who committed what the change wrote); otherwise
-/// 0.
-///
-/// [`ContrastGate`]: whyshelf_core::domain::shelf::contrast::ContrastGate
-fn contrast_exit(report: &ContrastReport, exit_code: bool) -> Exit {
-    if exit_code && !report.gate.passes() {
-        Exit::Stopped
-    } else {
-        Exit::Ok
-    }
-}
-
-/// The exit of `map` once its answer is printed: 1 for a declaration that cannot be
-/// used, as `check` gives for one; otherwise 0.
-fn map_exit(report: &MapReport) -> Exit {
-    match report {
-        MapReport::SchemaInvalid(_) => Exit::Stopped,
-        MapReport::Mapped(_) => Exit::Ok,
-    }
-}
-
-/// The exit of `cover` once its answer is printed: 1 for a declaration that cannot be
-/// used, as `check` gives for one; otherwise 0, whatever the answer lists (the gate on
-/// it is `check`'s).
-fn cover_exit(report: &CoverReport) -> Exit {
-    match report {
-        CoverReport::SchemaInvalid(_) => Exit::Stopped,
-        CoverReport::Covered { .. } => Exit::Ok,
-    }
-}
-
 /// Answer one of the command line's own refusals or failures ([`OwnError`]): its text
 /// on stderr, then its answer, and the status of its class.
 #[must_use]
@@ -926,8 +851,9 @@ fn refuse(error: OwnError) -> Exit {
 /// and the gate on the change, with the documents it names as `ask` says; without one,
 /// the gate on the work tree. The documents named were read as the arguments were (a
 /// value that holds no reference, or a word that is none, is refused then, as a request
-/// error, before any end is opened). Once the answer is printed, with the warnings of
-/// each part that answered on stderr, the exit is [`gate_exit`]'s.
+/// error, before any end is opened). The answer is printed by [`respond::gated`], which
+/// gives the status of what it says, then the warnings of each part that answered on
+/// stderr.
 async fn gate(project: Project, root: &RootAsk, ask: GateAsk) -> ExitCode {
     let next = next_root(root);
     let app = ShelfApp::new(project);
@@ -942,27 +868,12 @@ async fn gate(project: Project, root: &RootAsk, ask: GateAsk) -> ExitCode {
         }
     };
     let answer = output::gate(&report, next);
-    let exit = respond::own::<after_change::Gate>(&answer);
+    let exit = respond::gated::<after_change::Gate>(&answer);
     warn_no_next(next, root);
     for warning in output::gate::gate_warnings(&report, &answer) {
         eprintln!("{warning}");
     }
-    let exit = match exit {
-        Exit::Ok => gate_exit(report.exit()),
-        failed => failed,
-    };
     ExitCode::from(exit as u8)
-}
-
-/// The exit of `gate` once its answer is printed: 0 when it passes, 1 when a part does
-/// not pass, and the exit of the class of error ([`exit_of`]) when a part could not
-/// answer.
-fn gate_exit(exit: GateExit) -> Exit {
-    match exit {
-        GateExit::Passes => Exit::Ok,
-        GateExit::Fails => Exit::Stopped,
-        GateExit::Run(class) => exit_of(class),
-    }
 }
 
 /// The project at `root` with its two ends opened as `ask` asks, or the end of the
@@ -985,8 +896,8 @@ async fn open_change(root: &RootAsk, ask: ChangeAsk) -> Result<Project, ExitCode
 
 /// `contrast` on the project at `root`, its two sides opened as `ask` asks
 /// ([`open_change`]): every document listed with `all`, else those that differ. An
-/// error met while reading is a port's. Once the answer is printed, the exit is
-/// [`contrast_exit`]'s.
+/// error met while reading is a port's. With `exit_code`, the answer is printed by
+/// [`respond::gated`], which gives the status of what it says.
 async fn contrast(root: &RootAsk, ask: ChangeAsk, all: bool, exit_code: bool) -> ExitCode {
     let project = match open_change(root, ask).await {
         Ok(project) => project,
@@ -994,14 +905,16 @@ async fn contrast(root: &RootAsk, ask: ChangeAsk, all: bool, exit_code: bool) ->
     };
     let exit = match ShelfApp::new(project).contrast().await {
         Ok(answer) => {
-            let exit = respond::own::<after_change::Contrast>(&output::contrast(&answer, all));
+            let out = output::contrast(&answer, all);
+            let exit = if exit_code {
+                respond::gated::<after_change::Contrast>(&out)
+            } else {
+                respond::own::<after_change::Contrast>(&out)
+            };
             for warning in output::store_warnings(&answer.notice) {
                 eprintln!("{warning}");
             }
-            match exit {
-                Exit::Ok => contrast_exit(&answer, exit_code),
-                failed => failed,
-            }
+            exit
         }
         Err(error) => report(&error),
     };
@@ -1010,8 +923,8 @@ async fn contrast(root: &RootAsk, ask: ChangeAsk, all: bool, exit_code: bool) ->
 
 /// `impact` on the project at `root`, its two ends opened as `ask` asks
 /// ([`open_change`]), with the gate on the documents `within` names when it names
-/// any; an error met while reading is a port's. Once the answer is printed, the exit
-/// is [`impact_exit`]'s.
+/// any; an error met while reading is a port's. With `exit_code`, the answer is printed
+/// by [`respond::gated`], which gives the status of what it says.
 async fn impact(
     root: &RootAsk,
     ask: ChangeAsk,
@@ -1030,14 +943,16 @@ async fn impact(
     };
     let exit = match answered {
         Ok(answer) => {
-            let exit = respond::own::<after_change::Impact>(&output::impact(&answer));
+            let out = output::impact(&answer);
+            let exit = if exit_code {
+                respond::gated::<after_change::Impact>(&out)
+            } else {
+                respond::own::<after_change::Impact>(&out)
+            };
             for warning in output::store_warnings(&answer.notice) {
                 eprintln!("{warning}");
             }
-            match exit {
-                Exit::Ok => impact_exit(&answer, exit_code),
-                failed => failed,
-            }
+            exit
         }
         Err(error) => report(&error),
     };

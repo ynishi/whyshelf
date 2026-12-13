@@ -140,6 +140,18 @@ and this project adheres to
   or to leave it out of the selection, and, when the part is held at `error`,
   that lowering the parts of the cover to `warn` lets `check` pass and leaves it
   listed as a gap.
+- The answers of `stale` and `contrast` gain `passes`, and the answer of `fmt`
+  gains `all_in_form` (#394), each also in the answers of the parts of `gate`:
+  whether the answer passes what was asked. `passes` has the same value with or
+  without `--exit-code`. `all_in_form` is read by the same rule with or without
+  `--check`, of the files as they are once `fmt` is done: without `--check` the
+  files it wrote are in the form, so only a file left alone keeps it false. The
+  description of the field in `schema` says that
+  the exit status is made from it, as the descriptions of `clean` of `check`,
+  `schema_problems` of `map`, `cover` and `unlinked`, `passes` of `within` of
+  `impact` and `outcome` of `gate` now say too, and the descriptions of some
+  other fields that said the flag counts them now point to that field. No exit
+  status and no line on stderr changes.
 
 ### Changed
 

@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797145103397,
+  "expires": null,
+  "frame": [],
+  "id": "01a26e32-9757-74d2-9d82-b7097064878c",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after #394, read against the commit of the code on the branch refactor/394: F-139 states how the exit status was decided before (nine commands, each in a place of its own, seven of them in a function beside the dispatch; the answers of stale, contrast and fmt with no field that says whether they pass; no description in the schema that said which field the status follows), and REQ-4 is grounded on it; DEC-33 gains one sentence, that a command whose answer may not pass says so in one field of that answer (for gate a field that is not printed, which the printed outcome follows) and its status is made from that field by respond::gated, when a flag makes the verdict count and always for the commands with no such flag, and its other sentences hold as written; V-16 names the six tests of verdict_tests.rs one by one under cases, since the file has plain tests only and is no part, and says what they assert and that the answers of check, contrast and gate are not asserted by them. V-36 was read again: the arm of check now prints through respond::gated, which gives 3 when the answer cannot be written and the status of clean otherwise, so check still ends with 0, 1 or 3 as V-36 says. V-184 was read again: the file it names whole, output/gate.rs, gains the field of how the gate exits, not printed, that the answer copies from the report, and the test of the exit of the gate now reads the status through the verdict and asserts the same statuses, 0, 1 and the status of each class; the helpers of the tests of the text of gate, and two of those tests where they make a gate that fails or could not answer, fill the new fields to agree with what each answer says, and the expected texts are unchanged. V-186 was read again: the bodies of its four cases in the same file of tests are unchanged, and only the helpers they use gained fields. V-126, V-129 and V-130 name the test of the structure whole, where only the count of the names of the module gate of the answers changed, from 9 to 10, away from what each of them says. The change was read before its first build by an agent other than the one that wrote it, the checks of the workspace passed on it, and the binary before and the binary after gave the same status and the same text on standard error in every run compared. ",
+  "revision": "427ad267e63f1d94aef4a06f1b9419e1853d7b1e",
+  "seen": "sha256:ea846d993523256df51636063eb51c7c9422a7b9e32537251055d552661dbff3",
+  "seen_address": "580f817d9dd4feae91c754e47cc1bd1d27e4a45e",
+  "subject": "01a26e2c-0c4b-710c-a5f0-28d4b59788ab",
+  "v": 1,
+  "verb": "approve"
+}

@@ -36,6 +36,7 @@ use super::cover::{completeness_why, completeness_word};
 use super::impact::{UntoldPinOut, doc_of, untold_out};
 use super::words::{content_word, holding_word, ran_by, schema_problem, standing};
 use super::{DocRef, HealthOut, Namer};
+use crate::books::respond::Passing;
 
 /// The map of committers, relative to the project root: the file a unit `map` is of,
 /// and the file `check` names for a problem of the map.
@@ -574,6 +575,11 @@ pub enum UnaskedOut {
 /// The answer of `contrast`.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct ContrastOut {
+    /// Whether the gate of contrast passes: the ledger before is kept whole after
+    /// (`ledger`), and who committed what the change wrote may write it (`committed`).
+    /// The same with or without `--exit-code`; with it, the status of the command is
+    /// made from this field.
+    pub passes: bool,
     /// How the two sides were read, as asked (`git: <since> -> <until>`, `git:
     /// <since> -> the index`, `files: <before> -> <after>`).
     pub way: String,
@@ -603,6 +609,18 @@ pub struct ContrastOut {
     /// committers of the base, whatever either declaration says. The same with or
     /// without `--exit-code`.
     pub committed: CommittedOut,
+}
+
+impl Passing for ContrastOut {
+    type Says = bool;
+
+    /// `passes`, which the mapper copies from the library's one entry
+    /// ([`ContrastGate::passes`]).
+    ///
+    /// [`ContrastGate::passes`]: whyshelf_core::domain::shelf::contrast::ContrastGate::passes
+    fn says(&self) -> bool {
+        self.passes
+    }
 }
 
 /// Whether a row is the same at both sides in every way the answer shows, and so
@@ -1004,6 +1022,7 @@ pub fn contrast(report: &ContrastReport, all: bool) -> ContrastOut {
     let (shown, hidden): (Vec<&ContrastRow>, Vec<&ContrastRow>) =
         report.rows.iter().partition(|row| all || !unchanged(row));
     ContrastOut {
+        passes: report.gate.passes(),
         way: report.way.as_str().to_owned(),
         docs: shown
             .into_iter()

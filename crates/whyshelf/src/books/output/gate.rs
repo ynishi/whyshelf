@@ -3,8 +3,9 @@
 //! compared, the documents the change names, the command that runs it again, and the
 //! whole in words (`text`).
 //!
-//! Nothing here decides. Whether a part passes and whether the gate does are the
-//! library's ([`GateReport::verdict`], [`GateReport::outcome`]). The parts are the
+//! Nothing here decides. Whether a part passes, whether the gate does and how it exits
+//! are the library's ([`GateReport::verdict`], [`GateReport::outcome`],
+//! [`GateReport::exit`]), copied into the answer. The parts are the
 //! library's one list of them ([`for_each_part!`](whyshelf_core::for_each_part)):
 //! [`PartsOut`] and its mapper are made from that list, so a part is a field named by
 //! its word, and the answer of a part is what its own command answers.
@@ -15,7 +16,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use whyshelf_core::app::shelf::{
     BooksCheck, ChangeAsk, ChangeFault, ContrastReport, ErrorClass, FilesAfter, FmtReport,
-    GateChange, GateReport, GitAfter, PartError, PartView, ShelfError, StaleReport,
+    GateChange, GateExit, GateReport, GitAfter, PartError, PartView, ShelfError, StaleReport,
 };
 use whyshelf_core::domain::shelf::change_gate::{
     Named, NamedAnswer, NamedFault, Outcome, Part, PartVerdict, SkipWhy, WITHIN_KEY,
@@ -28,12 +29,14 @@ use super::{
     books_check, check_notes, check_warnings, contrast, error, fmt, fmt_warnings, impact,
     messages_of, stale, stale_warnings, store_warnings,
 };
+use crate::books::respond::Passing;
 
 /// The answer of `gate`.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct GateOut {
     /// Whether the gate passes, does not pass, or could not answer (with the class of
-    /// the gravest error of a part that could not answer).
+    /// the gravest error of a part that could not answer). The status of the command
+    /// follows what this field says.
     pub outcome: OutcomeOut,
     /// Whether `outcome` is `passes`.
     pub passes: bool,
@@ -49,6 +52,19 @@ pub struct GateOut {
     /// from the other fields and the lines the library's rules give for them, so the
     /// same answer is the same text.
     pub text: String,
+    /// How the gate exits, which `outcome` writes as words; not printed. The status of
+    /// the command is made from it.
+    #[serde(skip)]
+    pub(super) exit: GateExit,
+}
+
+impl Passing for GateOut {
+    type Says = GateExit;
+
+    /// `exit`, as the report gives it.
+    fn says(&self) -> GateExit {
+        self.exit
+    }
 }
 
 /// Whether the gate passes.
@@ -618,6 +634,7 @@ pub(super) fn answer(report: &GateReport, root: NextRoot<'_>) -> GateOut {
         parts: parts(report, root),
         again,
         text: String::new(),
+        exit: report.exit(),
     }
 }
 

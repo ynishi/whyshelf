@@ -2384,7 +2384,10 @@
 //! long (`judge moved --prefix`), and the answer of a failure by `error`; a verb
 //! that answers as its command does is under the key of its command. The description
 //! of each field says what the field holds: what it means, when it is null or empty,
-//! the order of a list, and which line on stderr its sentence is.
+//! the order of a list, and which line on stderr its sentence is. A command whose
+//! answer can fail what it was asked says whether it does in one field of the answer,
+//! and the description of that field says that the exit status is made from it (for
+//! `gate`, that the status follows it).
 //!
 //! The answers each command gives are declared where the command is defined, so
 //! `schema` lists every one; the answer of `schema` itself, the schemas, has no key of

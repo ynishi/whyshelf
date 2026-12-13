@@ -19,6 +19,7 @@ use whyshelf_core::domain::shelf::within::{
 use super::reach::UntoldOut;
 use super::words::{holding_level, holding_word, inside_word, made_word, sides_word, witness_word};
 use super::{DocRef, HealthOut, Namer, RootOut};
+use crate::books::respond::Passing;
 
 /// A name an approval stands on that its adapter could not tell about.
 #[derive(Debug, Serialize, JsonSchema)]
@@ -101,6 +102,17 @@ pub struct ImpactOut {
     pub within: Option<WithinOut>,
 }
 
+impl Passing for ImpactOut {
+    type Says = bool;
+
+    /// `within.passes`, where there is a `within`: the one place the answer of `impact`
+    /// is read for whether it passes. With no `within` (no `--within` was asked) there
+    /// is no gate to fail, as before.
+    fn says(&self) -> bool {
+        self.within.as_ref().is_none_or(|within| within.passes)
+    }
+}
+
 /// Whether a change stays inside the reach of the documents named, as the project
 /// stood before it.
 #[derive(Debug, Serialize, JsonSchema)]
@@ -115,6 +127,7 @@ pub struct WithinOut {
     /// everything can be read.
     pub unreadable: Option<UnreadableOut>,
     /// Whether the gate passes: the rule is on the page of `within` in the library.
+    /// With `--exit-code`, the status of the command is made from this field.
     pub passes: bool,
 }
 

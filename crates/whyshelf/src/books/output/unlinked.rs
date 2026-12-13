@@ -7,6 +7,7 @@ use whyshelf_core::app::shelf::{Names, UnlinkedEntry, UnlinkedReport};
 
 use super::words::schema_problem;
 use super::{HealthOut, Namer, RowOut};
+use crate::books::respond::Passing;
 
 /// A document `unlinked` lists.
 #[derive(Debug, Serialize, JsonSchema)]
@@ -40,7 +41,8 @@ pub struct UnlinkedOut {
     /// first. Always answered, whatever the flags.
     pub isolated: Vec<UnlinkedEntryOut>,
     /// The problems of the declaration, as `check` gives them; when there are any,
-    /// nothing else was read, every list asked for is empty and `health` is null.
+    /// nothing else was read, every list asked for is empty and `health` is null. The
+    /// status of the command is made from whether this field is empty.
     pub schema_problems: Vec<String>,
     /// The pending and approved documents no link reaches; null when not asked
     /// (`--no-outgoing`).
@@ -53,6 +55,15 @@ pub struct UnlinkedOut {
     /// What is wrong around the documents (the files that are no document are
     /// listed here, not above).
     pub health: Option<HealthOut>,
+}
+
+impl Passing for UnlinkedOut {
+    type Says = bool;
+
+    /// Whether `schema_problems` is empty.
+    fn says(&self) -> bool {
+        self.schema_problems.is_empty()
+    }
 }
 
 /// The answer of `unlinked`.
