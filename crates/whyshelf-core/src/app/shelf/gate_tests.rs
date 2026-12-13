@@ -343,7 +343,8 @@ fn the_flag_is_read_and_the_declarations_are_not() {
         report.named(),
         NamedAnswer::Named(Named::Flag(refs)) if refs.clone().into_vec() == [reference("FR-1")]
     ));
-    assert!(answered(report.within()).within.is_some());
+    // An answer of the part is the gate on the documents named.
+    answered(report.within());
 }
 
 /// With no base, the declarations are not read either, and neither the ledger nor the
@@ -398,11 +399,13 @@ fn what_is_named_and_the_part_within_are_tied_and_the_base_is_there_for_each() {
         report.named(),
         NamedAnswer::Named(Named::Declared(_))
     ));
-    assert!(answered(report.within()).within.is_some());
+    // An answer of the part is the gate on the documents named.
+    answered(report.within());
     // Named by the flag: within is asked about it.
     let report = gate(&app, flag(&["FR-1"]));
     ends(&report);
-    assert!(answered(report.within()).within.is_some());
+    // An answer of the part is the gate on the documents named.
+    answered(report.within());
     // A fault of what is named: within is that fault.
     app.ports().declare(declared(&[("c1", &["a:"])]));
     let report = gate(&app, NamedFrom::Trailers);

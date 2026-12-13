@@ -1,0 +1,138 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:8de4334489275c98aa3f4eaf2faa17f555f7f2dd76a84d72e89aaa3590bf4cef",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::a_blank_reason_and_a_name_that_is_none_are_refused_by_the_parser",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:49fbd626ca0deb8ead99d74dbeab1597a096fbf8a2d41b95bb1e339e3ae2907c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::approve_asks_named_documents_or_a_run_the_rules_choose",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:41c941c70ff2a3ce8e5fe4ad07bcdc529888305f7b86909dcd3832cc463f3ce2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::every_verb_has_one_help_for_who_acts",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a27592a79340b001373d34cc5b540e05f14f6b07bf218ef78a1661bb565a17c9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::new_asks_a_file_of_lines_or_one_document",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:736a88a1e526b5925183cc13c5d2643e0dbd2f31efc8ababc607b24a455e57cb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::revoke_takes_a_reason_and_the_other_decisions_may_have_none",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:350e3b875886837b34d7b5cf66893d84a14c946b57c3ae5a2e375c00fdc73641",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::the_ends_of_a_change_are_one_value_and_gate_names_its_documents_once",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:76b1f9db239cdd8e872b9f42fa71f45f427797b48eae63e24c131f2a435416a8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::withdraw_asks_records_as_a_set",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:680ed7d0d05b87b929111c2bf05fd88320498ec2a4f5bb2efc8e7829f98b1f93",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/next.rs::tests::the_placeholders_the_parse_reads_are_written_as_they_are",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "1834d2f8de0810cb6ba384143821711d8c890696",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:2f727daac51b3b885282ff4d176a8ec945fcf2d9d6b175b36212b9e598448ea6",
+      "link": "tests",
+      "name": "crates/whyshelf/src/args/decided.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797158642503,
+  "expires": null,
+  "frame": [
+    {
+      "address": "96bcbe91a7a757d1d301c39584711173e4f5c9f5",
+      "hash": "sha256:3db05a914f88b43c3b858c44a8d1b7b0df71b335de8a51ff47b1dfe2e64f5d00",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "158"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2644a-ae6d-77b4-946a-134842bdbd01"
+    }
+  ],
+  "id": "01a26f00-d470-76e1-9e0a-6477b7a0425b",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after the review of the branch of the second part of #350 before its push. It found that V-212 says the tests of what is asked parse a line of each kind of request of impact, while the request of impact has two kinds since this part and the tests parsed only the one with no document named. The test the_ends_of_a_change_are_one_value_and_gate_names_its_documents_once of ask_tests.rs now also parses impact with --within, with and without --exit-code, and finds the shape with documents named, the ends, the document and whether the exit follows the gate; with that, the sentence of V-212 is true as written. Every verification that names that file of tests reads as changed and was read against this one added block: no other test of the file changed, no assertion was removed, and what each of them says is as it was approved after the second part of #350. No code that runs changed. ",
+  "revision": "e6d1e9e405f189b78211f072180ac4025806df18",
+  "seen": "sha256:2827ce55aa1ba3d230b509db0cf24255ffaf5b2059199551f340655512d0e451",
+  "seen_address": "66604e405068fe945e2b5acd34ee113e99aaabc5",
+  "subject": "01a2644a-ae6d-77b4-946a-13494037285e",
+  "v": 1,
+  "verb": "approve"
+}

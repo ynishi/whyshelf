@@ -1,11 +1,14 @@
 //! The answer of `impact` ([`ImpactOut`]): how the two ends of a change were read,
 //! and for every document whether its approval held before, holds after, and whether
 //! the change adds a cause that makes it not hold; with `--within`, the gate's
-//! verdict of every document ([`WithinOut`]).
+//! verdict of every document ([`WithinOut`]), and with `--exit-code` too, whether the
+//! gate passes ([`WithinAnswer`]).
+
+use std::borrow::Borrow;
 
 use schemars::JsonSchema;
 use serde::Serialize;
-use whyshelf_core::app::shelf::ImpactReport;
+use whyshelf_core::app::shelf::{ImpactReport, ImpactWithin};
 use whyshelf_core::domain::id::DocId;
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::nonempty::NonEmptySet;
@@ -100,17 +103,6 @@ pub struct ImpactOut {
     /// With `--within`, whether the change stays inside the reach of the documents
     /// named; otherwise null.
     pub within: Option<WithinOut>,
-}
-
-impl Passing for ImpactOut {
-    type Says = bool;
-
-    /// `within.passes`, where there is a `within`: the one place the answer of `impact`
-    /// is read for whether it passes. With no `within` (no `--within` was asked) there
-    /// is no gate to fail, as before.
-    fn says(&self) -> bool {
-        self.within.as_ref().is_none_or(|within| within.passes)
-    }
 }
 
 /// Whether a change stays inside the reach of the documents named, as the project
@@ -496,9 +488,56 @@ pub fn impact(report: &ImpactReport) -> ImpactOut {
             .collect(),
         health_before: before.health(&report.health_before),
         health_after: after.health(&report.health_after),
-        within: report
-            .within
-            .as_ref()
-            .map(|within| within_out(&before, &after, within)),
+        within: None,
+    }
+}
+
+/// The answer of `impact --within`: the answer of [`impact`], with the gate on the
+/// documents named.
+pub fn impact_within(report: &ImpactWithin) -> ImpactOut {
+    let before = Namer(&report.impact.names_before);
+    let after = Namer(&report.impact.names_after);
+    ImpactOut {
+        within: Some(within_out(&before, &after, &report.within)),
+        ..impact(&report.impact)
+    }
+}
+
+/// The answer of `impact --within --exit-code`: the answer as printed
+/// ([`impact_within`]), and whether its gate passes, made from the gate itself
+/// ([`Within::passes`]) when the answer is made: the one place the answer of `impact`
+/// is read for whether it passes. Only an answer with the gate has it, so no answer
+/// is read as passing for having no gate.
+#[derive(Debug)]
+pub struct WithinAnswer {
+    /// The answer, as printed.
+    answer: ImpactOut,
+    /// Whether the gate passes.
+    passes: bool,
+}
+
+impl WithinAnswer {
+    /// The answer of `report`, and whether its gate passes: both from the one report.
+    pub fn of(report: &ImpactWithin) -> Self {
+        Self {
+            answer: impact_within(report),
+            passes: report.within.passes(),
+        }
+    }
+}
+
+impl Passing for WithinAnswer {
+    type Says = bool;
+
+    /// Whether the gate passes, as [`of`](WithinAnswer::of) read it.
+    fn says(&self) -> bool {
+        self.passes
+    }
+}
+
+impl Borrow<ImpactOut> for WithinAnswer {
+    /// The answer, as printed.
+    fn borrow(&self) -> &ImpactOut {
+        &self.answer
     }
 }

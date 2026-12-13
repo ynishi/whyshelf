@@ -85,7 +85,6 @@ use whyshelf_core::domain::shelf::build::DropAsk;
 use whyshelf_core::domain::shelf::filter::{FieldAsk, FieldWant, StatusFilterAsk};
 use whyshelf_core::domain::shelf::freshness::StandingKind;
 use whyshelf_core::domain::shelf::ledger::ReaderCount;
-use whyshelf_core::domain::shelf::lookup::Reference;
 use whyshelf_core::domain::shelf::schema::{BookName, EntryName};
 use whyshelf_core::domain::shelf::units::UnitsOf;
 use whyshelf_core::domain::shelf::vocabulary_use::VocabularyAsk;
@@ -97,7 +96,7 @@ use whyshelf_infra::shelf::system::DeclaredNames;
 
 pub use args::BooksCommand;
 use args::{
-    AfterChangeCommand, ApproveAsk, GateAsk, ImpactArgs, JudgeCommand, NewAsk, ReadCommand,
+    AfterChangeCommand, ApproveAsk, GateAsk, ImpactAsk, JudgeCommand, NewAsk, ReadCommand,
     RepairCommand, StartCommand, TimeArg, Verb, after_change, judge, read, repair,
     split_name_value, start, verb,
 };
@@ -105,7 +104,6 @@ use own_error::{MovedSide, OwnError, Unparsed};
 
 use crate::args::RootAsk;
 use crate::args::decided::Decided;
-use crate::args::relations::WithRelations;
 
 /// The environment variable that names cargo's build directory, where the docs of
 /// the space `rust-item` are looked for first.
@@ -343,12 +341,8 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
         }
         // The commands that read two ends of a change open them as asked, in place of
         // the project as it is.
-        BooksCommand::AfterChange(AfterChangeCommand::Impact(WithRelations(ImpactArgs {
-            way: Decided(ask),
-            within,
-            exit_code,
-        }))) => {
-            return impact(&environment, &root, ask, within, exit_code).await;
+        BooksCommand::AfterChange(AfterChangeCommand::Impact(Decided(ask))) => {
+            return impact(&environment, &root, ask).await;
         }
         BooksCommand::AfterChange(AfterChangeCommand::Contrast {
             way: Decided(ask),
@@ -934,40 +928,48 @@ async fn contrast(
 }
 
 /// `impact` on the project at `root`, its two ends opened as `ask` asks
-/// ([`open_change`]), with the gate on the documents `within` names when it names
-/// any; an error met while reading is a port's. With `exit_code`, the answer is printed
-/// by [`respond::gated`], which gives the status of what it says.
-async fn impact(
-    environment: &Environment,
-    root: &RootAsk,
-    ask: ChangeAsk,
-    within: Vec<Reference>,
-    exit_code: bool,
-) -> ExitCode {
-    let project = match open_change(environment, root, ask).await {
+/// ([`open_change`]): alone, or with the gate on the documents named
+/// ([`ImpactAsk::Within`]); an error met while reading is a port's. With `exit_code`,
+/// the answer with the gate ([`output::WithinAnswer`], which says whether the gate
+/// passes) is printed by [`respond::gated`], which gives the status of what it says.
+async fn impact(environment: &Environment, root: &RootAsk, ask: ImpactAsk) -> ExitCode {
+    let ends = match &ask {
+        ImpactAsk::Alone { ends } | ImpactAsk::Within { ends, .. } => ends.clone(),
+    };
+    let project = match open_change(environment, root, ends).await {
         Ok(project) => project,
         Err(refused) => return refused,
     };
     let app = ShelfApp::new(project);
-    // No reference is no gate: `impact` alone.
-    let answered = match NonEmptyVec::from_vec(within) {
-        Ok(references) => app.impact_within(&references).await,
-        Err(_) => app.impact().await,
-    };
-    let exit = match answered {
-        Ok(answer) => {
-            let out = output::impact(&answer);
-            let exit = if exit_code {
-                respond::gated::<after_change::Impact>(&out)
-            } else {
-                respond::own::<after_change::Impact>(&out)
-            };
-            for warning in output::store_warnings(&answer.notice) {
-                eprintln!("{warning}");
+    let exit = match ask {
+        ImpactAsk::Alone { .. } => match app.impact().await {
+            Ok(answer) => {
+                let exit = respond::own::<after_change::Impact>(&output::impact(&answer));
+                for warning in output::store_warnings(&answer.notice) {
+                    eprintln!("{warning}");
+                }
+                exit
             }
-            exit
-        }
-        Err(error) => report(&error),
+            Err(error) => report(&error),
+        },
+        ImpactAsk::Within {
+            references,
+            exit_code,
+            ..
+        } => match app.impact_within(&references).await {
+            Ok(answer) => {
+                let exit = if exit_code {
+                    respond::gated::<after_change::Impact>(&output::WithinAnswer::of(&answer))
+                } else {
+                    respond::own::<after_change::Impact>(&output::impact_within(&answer))
+                };
+                for warning in output::store_warnings(&answer.impact.notice) {
+                    eprintln!("{warning}");
+                }
+                exit
+            }
+            Err(error) => report(&error),
+        },
     };
     ExitCode::from(exit as u8)
 }

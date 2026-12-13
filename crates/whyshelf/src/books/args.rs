@@ -1054,7 +1054,7 @@ pub enum AfterChangeCommand in after_change {
     /// error. With `--within`, it also answers for every document whether the change
     /// reaches it and, if so, whether it is inside the reach of the documents named as
     /// the project stood before the change. It writes nothing.
-    Impact(WithRelations<ImpactArgs>) => own(ImpactOut),
+    Impact(Decided<WithRelations<ImpactArgs>>) => own(ImpactOut),
     /// Two revisions of the project side by side.
     ///
     /// Two revisions of the project side by side: each read by its own declaration and
@@ -1267,6 +1267,27 @@ pub struct ImpactArgs {
     /// `domain::shelf::within`.
     #[arg(long)]
     pub exit_code: bool,
+}
+
+/// How `impact` is asked: the impact of the change alone, or with the gate on the
+/// documents named. Only the gate can be asked for an exit that says whether it
+/// passes, so `--exit-code` is held by the variant that has the gate.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ImpactAsk {
+    /// No document named: the impact of the change alone.
+    Alone {
+        /// The ends the flags name.
+        ends: ChangeAsk,
+    },
+    /// The impact of the change, and the gate on the documents `references` name.
+    Within {
+        /// The ends the flags name.
+        ends: ChangeAsk,
+        /// The documents the change is meant for.
+        references: NonEmptyVec<Reference>,
+        /// Whether the exit says whether the gate passes (`--exit-code`).
+        exit_code: bool,
+    },
 }
 
 /// The arguments of `gate`.
@@ -1666,6 +1687,8 @@ pub enum Verb in verb, parent JudgedAllOut {
 // The relations clap enforces and does not give back, each stated once, beside the
 // fields it relates (see `crate::args::relations`).
 relations! {
+    // `ImpactArgs::decide` relies on this row: `--exit-code` is never given with no
+    // document named.
     ImpactArgs { exit_code => needs within }
     // `GateArgs::decide` relies on this row: `--within` is never given with no base.
     GateArgs { within => needs group gate_way }
@@ -1877,6 +1900,28 @@ impl Decide for ChangeWay {
             .0
             .ask()
             .ok_or_else(|| held_by_parser("group way"))
+    }
+}
+
+impl Decide for ImpactArgs {
+    type Ask = ImpactAsk;
+
+    fn decide(self) -> Result<ImpactAsk, clap::Error> {
+        let Self {
+            way: Decided(ends),
+            within,
+            exit_code,
+        } = self;
+        match (NonEmptyVec::from_vec(within), exit_code) {
+            (Err(_), false) => Ok(ImpactAsk::Alone { ends }),
+            (Ok(references), exit_code) => Ok(ImpactAsk::Within {
+                ends,
+                references,
+                exit_code,
+            }),
+            // The row `exit_code => needs within`.
+            (Err(_), true) => Err(held_by_parser("exit_code => needs within")),
+        }
     }
 }
 

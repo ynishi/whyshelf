@@ -11,7 +11,7 @@ use crate::domain::shelf::within::{InsideBy, VerdictKind};
 
 use super::error::{ErrorClass, ShelfError};
 use super::fake_tests::{FakeBefore, FakeShelf, block_on, decls, docid, file, fr, sp};
-use super::{ImpactReport, ShelfApp};
+use super::{ImpactWithin, ShelfApp};
 
 /// A fake whose end before holds `before` and whose end after holds `after`, with no
 /// record at either.
@@ -30,7 +30,7 @@ fn refs(texts: &[&str]) -> NonEmptyVec<Reference> {
 
 // The error is read once and ends the test; it is not a hot path.
 #[allow(clippy::result_large_err)]
-fn within(app: &ShelfApp<FakeShelf>, texts: &[&str]) -> Result<ImpactReport, ShelfError> {
+fn within(app: &ShelfApp<FakeShelf>, texts: &[&str]) -> Result<ImpactWithin, ShelfError> {
     block_on(app.impact_within(&refs(texts)))
 }
 
@@ -41,13 +41,12 @@ fn impact_answers_no_gate_and_impact_within_answers_the_gate_beside_the_same_row
         vec![fr(1, "slow", &[]), sp(2, "cached", &["FR-1"])],
     );
     let plain = block_on(app.impact()).unwrap();
-    assert_eq!(plain.within, None);
     let gated = within(&app, &["FR-1"]).unwrap();
-    assert_eq!(gated.entries, plain.entries, "the same reading");
-    let gate = gated.within.expect("the gate");
+    assert_eq!(gated.impact.entries, plain.entries, "the same reading");
+    let gate = gated.within;
     assert_eq!(gate.named().iter().copied().collect::<Vec<_>>(), [docid(1)]);
     assert!(gate.passes(), "SP-2 depends on FR-1");
-    let gate = within(&app, &["SP-2"]).unwrap().within.unwrap();
+    let gate = within(&app, &["SP-2"]).unwrap().within;
     assert!(gate.passes());
 }
 
@@ -57,7 +56,7 @@ fn a_document_the_change_adds_is_named_at_the_end_after() {
         vec![fr(1, "slow", &[])],
         vec![fr(1, "slow", &[]), sp(3, "added", &["FR-1"])],
     );
-    let gate = within(&app, &["FR-1", "SP-3"]).unwrap().within.unwrap();
+    let gate = within(&app, &["FR-1", "SP-3"]).unwrap().within;
     assert!(gate.named().contains(&docid(3)));
     let three = gate
         .entries()
@@ -83,7 +82,7 @@ fn a_key_the_change_gave_another_document_names_the_one_before() {
             file("findings/fr-3.md", 3, "FR-1", "new", &[]),
         ],
     );
-    let gate = within(&app, &["FR-1"]).unwrap().within.unwrap();
+    let gate = within(&app, &["FR-1"]).unwrap().within;
     assert_eq!(gate.named().iter().copied().collect::<Vec<_>>(), [docid(1)]);
 }
 
@@ -139,7 +138,7 @@ fn a_document_of_a_book_the_change_adds_is_named_at_the_end_after() {
     });
     let app = ShelfApp::new(ports);
     for reference in ["spec:SP-3", "SP-3"] {
-        let gate = within(&app, &[reference]).unwrap().within.unwrap();
+        let gate = within(&app, &[reference]).unwrap().within;
         assert_eq!(
             gate.named().iter().copied().collect::<Vec<_>>(),
             [docid(3)],

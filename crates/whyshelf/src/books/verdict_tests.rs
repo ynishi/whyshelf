@@ -94,26 +94,6 @@ fn the_answers_of_map_cover_and_unlinked_say_whether_the_declaration_can_be_used
 }
 
 #[test]
-fn the_answer_of_impact_with_no_within_has_no_gate_to_fail() {
-    let health = || output::HealthOut {
-        clean: true,
-        book_dirs: Vec::new(),
-        invalid: Vec::new(),
-        cycles: Vec::new(),
-        ledger_problems: Vec::new(),
-        unreadable_records: Vec::new(),
-    };
-    let answer = output::ImpactOut {
-        way: "git: HEAD~1 -> HEAD".to_owned(),
-        docs: Vec::new(),
-        health_before: health(),
-        health_after: health(),
-        within: None,
-    };
-    assert!(answer.says());
-}
-
-#[test]
 fn the_answer_of_stale_says_whether_a_gate_can_say_the_approvals_hold() {
     for (held, passes) in [
         (Gate::Holds, true),

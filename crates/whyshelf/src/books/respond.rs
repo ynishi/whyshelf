@@ -3,6 +3,7 @@
 //! place the status of an answer that can fail what it was asked is made, from what the
 //! answer says of it ([`Passing`], [`gated`]).
 
+use std::borrow::Borrow;
 use std::io::Write;
 
 use serde::Serialize;
@@ -80,13 +81,12 @@ pub(super) fn own<A: Answers>(answer: &A::Own) -> Exit {
 }
 
 /// Print the answer `A` gives, and give the status of what it says ([`Passing`]), or
-/// the status of an answer that cannot be written.
+/// the status of an answer that cannot be written. What is printed is the answer as
+/// `A` declares it ([`Borrow`]): the answer itself, or one that holds it beside what
+/// it says (for `impact --within`, its gate).
 #[must_use]
-pub(super) fn gated<A: Answers>(answer: &A::Own) -> Exit
-where
-    A::Own: Passing,
-{
-    match print(answer) {
+pub(super) fn gated<A: Answers>(answer: &(impl Passing + Borrow<A::Own>)) -> Exit {
+    match print::<A::Own>(answer.borrow()) {
         Exit::Ok => {
             let verdict: Verdict = answer.says().into();
             verdict.exit()

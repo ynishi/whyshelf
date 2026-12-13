@@ -26,7 +26,7 @@ use whyshelf_infra::shelf::state::DEFAULT_UNTIL;
 use super::next::{GateAfter, GateEnds, GateUntil, gate_words, invocation};
 use super::{
     BooksCheckOut, ClassOut, ContrastOut, ErrorOut, FmtOut, ImpactOut, NextRoot, StaleOut,
-    books_check, check_notes, check_warnings, contrast, error, fmt, fmt_warnings, impact,
+    books_check, check_notes, check_warnings, contrast, error, fmt, fmt_warnings, impact_within,
     messages_of, stale, stale_warnings, store_warnings,
 };
 use crate::books::respond::Passing;
@@ -371,7 +371,7 @@ macro_rules! answer_of {
     // A mapper that takes the report alone is named as it is (a closure around it would
     // only forward).
     (out Within, $root:ident) => {
-        impact
+        impact_within
     };
 }
 
@@ -690,7 +690,7 @@ fn part_warnings(report: &GateReport, part: Part) -> Vec<String> {
         Part::Form => answered(report.form(), fmt_warnings),
         Part::Approvals => answered(report.approvals(), stale_warnings),
         Part::Ledger => answered(report.ledger(), |r| store_warnings(&r.notice)),
-        Part::Within => answered(report.within(), |r| store_warnings(&r.notice)),
+        Part::Within => answered(report.within(), |r| store_warnings(&r.impact.notice)),
     }
 }
 
