@@ -155,6 +155,25 @@ and this project adheres to
 
 ### Changed
 
+- A hash of `judge same --from` in the wrong form is refused by the argument
+  parser when the arguments are read (#350), as a value of `--artifact` is: still
+  a request error with exit 2, its message the parser's words
+  (`invalid value … for '--from <HASH>'`) before the same sentence of what is
+  wrong, and when it meets another refusal of the arguments (a missing
+  reference or reason, an empty reason or name) the hash is the one reported.
+  The refusal of `--from` with more than one document or file says the same line
+  and now shows the usage after it. `FromHash` and `FromOfMany` are gone from the
+  manual's list of the command line's own errors. Nothing else a command answers
+  changes.
+- Library (#350): `ShelfApp::judge_all`, `ShelfApp::moved` and
+  `ShelfApp::new_docs` take a `NonEmptyVec` of their requests; `ShelfApp::same_meaning`
+  takes a `SameMeaningRun`, whose `subjects` are a `SameSubjects` (`From`: one
+  document or file with the earlier hash, or `Each`: one or more with none), in
+  place of a list of `SameMeaningRequest`, which is removed; and
+  `ShelfError::NothingRequested` is removed, since no request of nothing can be
+  made. `ShelfApp::new_doc`, should its run of one answer no document, fails with
+  `ShelfError::Value`, a mistake of the program. This changes the public API: the
+  release is a minor.
 - The manual lists the cases in which the command line itself, outside the
   errors of the library, refuses a request or fails a run (#393): each by its
   name, with the word its answer carries under `error` and when it is answered.

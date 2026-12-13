@@ -1,0 +1,137 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "9fcea3c290fa2d825b9fbbd05b6410855ae8ffaf",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:786015594b62d27cd8128beeead012a9b2cd1d649cba0a8b014df48b8935abfb",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/conformance.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "b8d727379f2729056981b122ab3a89a140f742da",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:837fb4baebca858e4c688cfbae010608e708b7d01dff1b6ef2ab9828fd746d5c",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/file.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "341a81f82242b73c9ccdf19a5577c280dd1cde09",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:cb568bf8d060bc9dcf9bdbdabad851b3aa35b4ec5c3849d864fc27905575b155",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "de21d381389467a84ca5d61983da7ece7918ce34",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:3bdbab6de12cc65ed3d6d87a8379e69426259ae2a6d5d35b12e3dfdf5d1e3eec",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "6da2491343b409698140f1fdf109fe73c3bc423d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:71f37b65882537547b020b1f2f1e606ce51cc59582f090e4e43349c713125bb3",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "5c1620c3614c3a843d093328d0c0c2ea46eaba81",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:67ec9eb6a34caae2befa5b5b23d03dec1224626f3d1c89a4e9b5d581a01c4ec4",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797150313038,
+  "expires": null,
+  "frame": [
+    {
+      "address": "754c3305577cd9d0963a531edb06a9e5e251cfed",
+      "hash": "sha256:30c482abd8995cefc6724520dc2261a2e062b397f394fad1e9c71a595e68d449",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "84"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f3c4-16db-7158-a8f3-5fb875ef9cb6"
+    },
+    {
+      "address": "c2b1167cf7d7524f028a0884a5099799cdabfd30",
+      "hash": "sha256:abe4f961a9c33b4b57dbf1c896a516c074855917748a22c4afcba6dbf2586607",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "85"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f3c4-569c-711e-af85-e6456a1155fc"
+    }
+  ],
+  "id": "01a26e82-63de-7228-b703-9365fb9c33e5",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after #350 (the commit of its first pull request, which gives the runs of judge, judge same, judge moved and new as lists that are never empty and --from of judge same as a hash) was read against the books: F-140 says what was before, the refusals of a run of nothing that the command line could not give, decided after the arguments were read, and the hash of judge same --from read as text and refused in the dispatch, and REQ-49 is grounded on it; DEC-158 gains the sentences that a run of judgements, of judge moved and of new holds one request at least, that the lines of new --from become such a run or its refusal in one place, that the subjects of judge same give one earlier hash to one document or file only, and that no use case refuses a request of nothing, with #350 in its issues and SameSubjects, whose doc states that rule, in its rustdoc; V-15, V-5 and V-87 no longer name the three tests the change removed (a judge_all, a same_meaning and a new_docs of nothing), and their texts said nothing of those tests; V-5 now says that --from with more than one subject is refused as the arguments are read, in the words its help shares, and that v1 is refused by the parser of --from with the domain's sentence, as its test asserts; V-54 no longer says that judge moved refuses no request, since the type holds that; V-232 no longer counts --from with more than one document among the cases its tests tell, and says the refusals of judge same --from are the parser's, compared by the tests V-5 names; V-231 says that NothingRequested, one of the 53 variants read, went with #350; V-212 checks DEC-158, and its tests changed only where a list is read through first(), so its text holds; and in every other verification made stale (V-3, V-6, V-12, V-25, V-26, V-33, V-43, V-47, V-52, V-56, V-58, V-60, V-68, V-70, V-79, V-89, V-95, V-96, V-98, V-103, V-110, V-112, V-115, V-117, V-121, V-124, V-126, V-129, V-132, V-145, V-148, V-153, V-155, V-171, V-177, V-179, V-184, V-186, V-190, V-198, V-206, V-220, V-221, V-227) the tests or the files named changed only to fit the new signatures (a list built as a NonEmptyVec where it was a vec, a request read through first() where it was indexed, a run of judge same built as a SameMeaningRun, an error that names nothing made as EmptyName where it was NothingRequested, in a helper of gate_text_tests.rs and in the test of references of the core's tests.rs, a signature of judge.rs, moved.rs or new_doc.rs, and, in args.rs, the reading of the documents and of judge same into lists that are never empty, with one constant the help and the refusal of --from share, which V-221 reads as a rule said once), no assertion was removed from them but the one of run_writes_tests.rs on a run of nothing, whose verification V-95 says nothing of it, and each text was read again and is still true of the code. The change was read before its first build by an agent other than the one that wrote it, the checks of the workspace passed on it, and the binary before and the binary after answered the same bytes in every run compared but the refusals of judge same --from, which changed as the changelog says. ",
+  "revision": "605019a32a8ba3139fcdf8943b29b7dc0c044934",
+  "seen": "sha256:f9d6f97296d5b607b02d7c6044a0a56adfb2b3303c3c9b068631252fc47431e9",
+  "seen_address": "2e6286cc59a13386c7a10b774d6cc692892c2224",
+  "subject": "01a1f3d1-807b-7752-9685-97d1055a7641",
+  "v": 1,
+  "verb": "approve"
+}

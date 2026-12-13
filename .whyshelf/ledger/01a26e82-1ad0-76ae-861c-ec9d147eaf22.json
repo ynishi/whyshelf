@@ -1,0 +1,218 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:4984dfe1d0969ba6d3d0b2dabd872d300f0e38458b3b4942c55fd79b322a49d7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_book_directory_that_is_no_directory_is_in_the_way_though_no_document_goes_there",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:18f841e085b71a3bd97381d75b05602b580f5d79f4fd590791c575811de43793",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_declaration_in_the_way_refuses_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:897c1a6c77b3c3e7cd65e544c01a0cbebf2ed66fe9a9b42e10c31fd1eeadb24b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_declaration_that_is_not_sound_is_refused_before_anything_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4b47cb0b9cded3f1e7273b022289347211e276688ecd5a429c65459200120e9e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_document_its_book_refuses_is_refused_before_anything_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ceb6b49f2a5d9d750849b5eaa03f4dc273dc038a87e84058f4760fef55e294df",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_document_path_in_the_way_refuses_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:438c50d8987f25028444536ede9955e7b203d079ec9393810267cbfab1b1c7ac",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_file_that_appears_before_its_write_is_a_request_error_part_way",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3e96b8ffb8f1a63c7313f48b09e387fc312b3efeb1cfa9acc0f26dd29bd357dd",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_parent_that_is_no_directory_is_in_the_way_and_named",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5b1414ceb00fd9f2a9f190f032d0d096da07545b9f855ddc3843437cfb8cc5a2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_text_that_is_no_declaration_is_refused_before_anything_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:76ea8a5fb83d1ce803a4f14dca122cf46c1761029d214b4d202e06397039042b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::a_write_that_fails_part_way_says_what_was_written_and_what_was_not",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4b3c01bc53d11225daee8f07908c802a50e3483fd6487c1060b9db1610a06210",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::every_file_elsewhere_in_a_book_that_writes_a_key_is_named_and_nothing_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1a0ded70f8f6aa9f6d16327e86fb7bc30f043a0cdde8cc972c24a6fd6511fe4d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::everything_in_the_way_is_named_the_declaration_first",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9fc57d04e923f7bca53deaa3082bc9d8a1c6840cf45da26a84ce909e602309e2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::init_with_no_document_writes_the_declaration_alone",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:dafabf95b8900735e68d7423b94f5befb10b658bba1e24d26dbbeca7cb178cdb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/init_tests.rs::init_writes_the_declaration_and_then_each_document_linked_to_the_one_before",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a56984366cfc998b62fec6c8f44daedd9265c81329576c24ffeb14cf13697d83",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/next.rs::tests::the_commands_after_init_parse_and_are_the_ones_meant",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "4d92db33e38617bd5254f7448a6369595c18612a",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d2635da08b0134817369f20e89c4a9abea941e1be1b8e19ed47e61ce346271a7",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/create.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "1ea308351e54d02eb22cfb864a612ded088c71cd",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:2e4875805833c45d0652545b45b091ca15b23971714749a36e6a44e1f9671b33",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init/tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797150313038,
+  "expires": null,
+  "frame": [
+    {
+      "address": "c3fd09ff6174bc76e995679d53c21857c4b044cc",
+      "hash": "sha256:008fd637045cf1406ffd69541fc83ee4ddc9043a50d50b83259a4915c6092e18",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "61"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c9b4-0443-7020-ab73-b9e48af448eb"
+    }
+  ],
+  "id": "01a26e82-1ad0-76ae-861c-ec9d147eaf22",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after #350 (the commit of its first pull request, which gives the runs of judge, judge same, judge moved and new as lists that are never empty and --from of judge same as a hash) was read against the books: F-140 says what was before, the refusals of a run of nothing that the command line could not give, decided after the arguments were read, and the hash of judge same --from read as text and refused in the dispatch, and REQ-49 is grounded on it; DEC-158 gains the sentences that a run of judgements, of judge moved and of new holds one request at least, that the lines of new --from become such a run or its refusal in one place, that the subjects of judge same give one earlier hash to one document or file only, and that no use case refuses a request of nothing, with #350 in its issues and SameSubjects, whose doc states that rule, in its rustdoc; V-15, V-5 and V-87 no longer name the three tests the change removed (a judge_all, a same_meaning and a new_docs of nothing), and their texts said nothing of those tests; V-5 now says that --from with more than one subject is refused as the arguments are read, in the words its help shares, and that v1 is refused by the parser of --from with the domain's sentence, as its test asserts; V-54 no longer says that judge moved refuses no request, since the type holds that; V-232 no longer counts --from with more than one document among the cases its tests tell, and says the refusals of judge same --from are the parser's, compared by the tests V-5 names; V-231 says that NothingRequested, one of the 53 variants read, went with #350; V-212 checks DEC-158, and its tests changed only where a list is read through first(), so its text holds; and in every other verification made stale (V-3, V-6, V-12, V-25, V-26, V-33, V-43, V-47, V-52, V-56, V-58, V-60, V-68, V-70, V-79, V-89, V-95, V-96, V-98, V-103, V-110, V-112, V-115, V-117, V-121, V-124, V-126, V-129, V-132, V-145, V-148, V-153, V-155, V-171, V-177, V-179, V-184, V-186, V-190, V-198, V-206, V-220, V-221, V-227) the tests or the files named changed only to fit the new signatures (a list built as a NonEmptyVec where it was a vec, a request read through first() where it was indexed, a run of judge same built as a SameMeaningRun, an error that names nothing made as EmptyName where it was NothingRequested, in a helper of gate_text_tests.rs and in the test of references of the core's tests.rs, a signature of judge.rs, moved.rs or new_doc.rs, and, in args.rs, the reading of the documents and of judge same into lists that are never empty, with one constant the help and the refusal of --from share, which V-221 reads as a rule said once), no assertion was removed from them but the one of run_writes_tests.rs on a run of nothing, whose verification V-95 says nothing of it, and each text was read again and is still true of the code. The change was read before its first build by an agent other than the one that wrote it, the checks of the workspace passed on it, and the binary before and the binary after answered the same bytes in every run compared but the refusals of judge same --from, which changed as the changelog says. ",
+  "revision": "605019a32a8ba3139fcdf8943b29b7dc0c044934",
+  "seen": "sha256:aaa47885532206abc54bafb434edf588ef181933dced685e17103d255ec54e5a",
+  "seen_address": "d0aed9969b9c627b62238fd5da858c7a225eed27",
+  "subject": "01a1c9b4-060d-759a-83f7-41d99d7c5f62",
+  "v": 1,
+  "verb": "approve"
+}
