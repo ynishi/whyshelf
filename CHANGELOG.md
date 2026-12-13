@@ -142,8 +142,11 @@ and this project adheres to
   listed as a gap.
 - The answers of `stale` and `contrast` gain `passes`, and the answer of `fmt`
   gains `all_in_form` (#394), each also in the answers of the parts of `gate`:
-  whether the answer passes what was asked, with the same value with or without
-  `--exit-code` or `--check`. The description of the field in `schema` says that
+  whether the answer passes what was asked. `passes` has the same value with or
+  without `--exit-code`. `all_in_form` is read by the same rule with or without
+  `--check`, of the files as they are once `fmt` is done: without `--check` the
+  files it wrote are in the form, so only a file left alone keeps it false. The
+  description of the field in `schema` says that
   the exit status is made from it, as the descriptions of `clean` of `check`,
   `schema_problems` of `map`, `cover` and `unlinked`, `passes` of `within` of
   `impact` and `outcome` of `gate` now say too, and the descriptions of some

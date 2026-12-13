@@ -107,7 +107,7 @@ impl Passing for ImpactOut {
 
     /// `within.passes`, where there is a `within`: the one place the answer of `impact`
     /// is read for whether it passes. With no `within` (no `--within` was asked) there
-    /// is no gate to fail, as before; #350 gives the gate a type of its own.
+    /// is no gate to fail, as before.
     fn says(&self) -> bool {
         self.within.as_ref().is_none_or(|within| within.passes)
     }
