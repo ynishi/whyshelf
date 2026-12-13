@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797134042275,
+  "expires": null,
+  "frame": [],
+  "id": "01a26d89-8380-75e3-aae4-030c6f6d1a19",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Issue #395, read against the commit 317cabf of the branch refactor/395: F-136 states how the class of an error of the library was decided before (a match apart from the declaration, said again by hand in the docs of seven variants and one field, with a catch-all over the kinds of a problem of rekey); DEC-167 states the one declaration of ShelfError, each variant beside what decides its class, and what is made from it, with the seven ways not taken; V-231 is the reading of the 53 variants of the declaration against the match it replaced, done before the build by an agent other than the one that wrote the change, which found every variant with the class it had and every kind of the four refusals named; V-95 and V-117 are approved again with their text as it was, since the one test they name that reads the file of the errors as text finds the same calls in it after the declaration moved into the macro. The checks of the workspace passed on the change before it was put on the main it now stands on, and the tests that hold the classes and the exit statuses are unchanged. ",
+  "revision": "317cabfc49bb121686d71c3cfbbd1083aa0ee718",
+  "seen": "sha256:30921ec6ebc43a9cb375706e53cd683265bd995d841df05e1a764f88e805f113",
+  "seen_address": "5637b8ae3021a41d226f83c0ddf2e2bb8402479e",
+  "subject": "01a26d81-7367-7343-b786-38223a1314b1",
+  "v": 1,
+  "verb": "approve"
+}

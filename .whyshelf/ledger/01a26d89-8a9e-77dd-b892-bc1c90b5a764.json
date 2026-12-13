@@ -1,0 +1,69 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::ErrorClass",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::ShelfError",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::ShelfError::class",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797134042275,
+  "expires": null,
+  "frame": [
+    {
+      "address": "4645bb9085ba67f47937e6f6d7be8e4a4d63e834",
+      "hash": "sha256:23d8faf8289b871bbabbc81b45d2d523869fcbd6be264d3a500316cd623b195f",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "4"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1c332-38d9-72fc-8ee9-4bc78bdcca4c"
+    }
+  ],
+  "id": "01a26d89-8a9e-77dd-b892-bc1c90b5a764",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Issue #395, read against the commit 317cabf of the branch refactor/395: F-136 states how the class of an error of the library was decided before (a match apart from the declaration, said again by hand in the docs of seven variants and one field, with a catch-all over the kinds of a problem of rekey); DEC-167 states the one declaration of ShelfError, each variant beside what decides its class, and what is made from it, with the seven ways not taken; V-231 is the reading of the 53 variants of the declaration against the match it replaced, done before the build by an agent other than the one that wrote the change, which found every variant with the class it had and every kind of the four refusals named; V-95 and V-117 are approved again with their text as it was, since the one test they name that reads the file of the errors as text finds the same calls in it after the declaration moved into the macro. The checks of the workspace passed on the change before it was put on the main it now stands on, and the tests that hold the classes and the exit statuses are unchanged. ",
+  "revision": "317cabfc49bb121686d71c3cfbbd1083aa0ee718",
+  "seen": "sha256:4e64a4ffc4dffc012bb9269b30823525cb8f3b41ce2aeff8554e22890de5069d",
+  "seen_address": "ecf9c763babc76c037f4f178c24dc043911212d2",
+  "subject": "01a26d81-d1bc-76e6-8c1a-d2bedd06fa86",
+  "v": 1,
+  "verb": "approve"
+}
