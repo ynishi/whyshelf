@@ -7,96 +7,22 @@
 //! The project is made under the system's temporary directory with the standard
 //! library only, and removed when the test ends.
 
-use std::collections::BTreeMap;
-use std::fs;
-use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
+mod common;
 
-/// A project of one book of notes and the note N-1, removed when dropped.
-struct Project(PathBuf);
+use common::{Project, json};
 
-/// How many projects this process has made: with the test's name, it keeps two
-/// tests that run at once (in the same tick of a coarse clock) out of one directory.
-static MADE: AtomicUsize = AtomicUsize::new(0);
+/// One book of notes, with no field of a title.
+const STATS_BOOKS: &str = "[[book]]\nname = \"note\"\ndir = \"notes\"\nkey = { prefix = \"N\" }\n";
 
-impl Project {
-    fn new(name: &str) -> Self {
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .expect("a clock after 1970")
-            .as_nanos();
-        let count = MADE.fetch_add(1, Ordering::SeqCst);
-        let dir = std::env::temp_dir().join(format!(
-            "whyshelf-stats-{name}-{}-{count}-{nanos}",
-            std::process::id()
-        ));
-        fs::create_dir_all(dir.join(".whyshelf")).unwrap();
-        fs::create_dir_all(dir.join("notes")).unwrap();
-        fs::write(
-            dir.join(".whyshelf/books.toml"),
-            "[[book]]\nname = \"note\"\ndir = \"notes\"\nkey = { prefix = \"N\" }\n",
-        )
-        .unwrap();
-        fs::write(
-            dir.join("notes/N-1.md"),
-            "---\nid: \"01a1c4f0-0000-7000-8000-000000000001\"\nkey: \"N-1\"\n---\nThe body.\n",
-        )
-        .unwrap();
-        Self(dir)
-    }
-
-    fn run(&self, args: &[&str]) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_whyshelf"))
-            .arg("--root")
-            .arg(&self.0)
-            .args(args)
-            .env("WHYSHELF_ACTOR", "tester")
-            .output()
-            .expect("the binary runs")
-    }
-
-    /// Every path under the project with its bytes (none for a directory, which is
-    /// what can be listed).
-    fn files(&self) -> BTreeMap<PathBuf, Option<Vec<u8>>> {
-        fn walk(dir: &Path, out: &mut BTreeMap<PathBuf, Option<Vec<u8>>>) {
-            for entry in fs::read_dir(dir).unwrap() {
-                let path = entry.unwrap().path();
-                if fs::read_dir(&path).is_ok() {
-                    out.insert(path.clone(), None);
-                    walk(&path, out);
-                } else {
-                    out.insert(path.clone(), Some(fs::read(&path).unwrap()));
-                }
-            }
-        }
-        let mut out = BTreeMap::new();
-        walk(&self.0, &mut out);
-        out
-    }
-}
-
-impl Drop for Project {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
-
-fn json(output: &Output) -> serde_json::Value {
-    serde_json::from_slice(&output.stdout).unwrap_or_else(|e| {
-        panic!(
-            "not JSON ({e}): {}",
-            String::from_utf8_lossy(&output.stdout)
-        )
-    })
-}
+/// The note N-1, with no title.
+const STATS_NOTE: &str =
+    "---\nid: \"01a1c4f0-0000-7000-8000-000000000001\"\nkey: \"N-1\"\n---\nThe body.\n";
 
 const READS: [&[&str]; 2] = [&["stats"], &["stats", "--since", "2020-01-01"]];
 
 #[test]
 fn stats_answers_from_the_ledger_and_the_same_twice() {
-    let project = Project::new("answer");
+    let project = Project::with("stats-answer", STATS_BOOKS, STATS_NOTE);
     // The second approval repeats the first (it is fresh), so it is made with
     // `--again`, as a person who read the document again makes it.
     for again in [&[][..], &["--again"][..]] {
@@ -143,7 +69,7 @@ fn stats_answers_from_the_ledger_and_the_same_twice() {
 
 #[test]
 fn stats_creates_and_changes_no_file() {
-    let project = Project::new("reads");
+    let project = Project::with("stats-reads", STATS_BOOKS, STATS_NOTE);
     // Before any approval: no ledger directory exists, and none may be made.
     let before = project.files();
     for args in READS {

@@ -11,7 +11,7 @@ use std::fs;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use common::{BOOKS, Project, in_seconds, json, succeeded};
+use common::{BOOKS, Project, in_seconds, json, note, succeeded};
 
 /// Notes that stand on other notes (`on`) and on files (`files`).
 fn linked_books() -> String {
@@ -19,13 +19,6 @@ fn linked_books() -> String {
         "{BOOKS}[[book.link]]\nname = \"on\"\ntarget = \"note\"\nmeans = \"depends\"\n\
          [[book.link]]\nname = \"files\"\ntarget = \"artifact\"\nspace = \"file\"\nmeans = \"depends\"\n\
          [[book.link]]\nname = \"replaces\"\ntarget = \"note\"\nmeans = \"replaces\"\n"
-    )
-}
-
-/// A note `N-<n>` with these entries after its title.
-fn note(n: u32, entries: &str) -> String {
-    format!(
-        "---\nid: \"01a1c4f0-0000-7000-8000-00000000000{n}\"\nkey: \"N-{n}\"\ntitle: \"Note {n}\"\n{entries}---\nThe body.\n"
     )
 }
 

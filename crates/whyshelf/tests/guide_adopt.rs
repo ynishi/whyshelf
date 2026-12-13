@@ -38,9 +38,7 @@ fn following_adopt_gives_pending_documents_that_pass_check_and_approves_nothing(
         ("README.md", README),
         ("tests/test_store.py", TESTS),
     ] {
-        let file = root.join(path);
-        fs::create_dir_all(file.parent().unwrap()).unwrap();
-        fs::write(file, text).unwrap();
+        project.write(path, text);
     }
     let mut git = Command::new("git");
     let init = apart_from_git(&mut git, root)

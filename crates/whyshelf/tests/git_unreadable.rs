@@ -9,7 +9,7 @@ mod common;
 
 use std::collections::BTreeSet;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Output};
 
 use common::{BOOKS, NOTE, Project, apart_from_git, json};
@@ -81,21 +81,20 @@ fn keys(output: &Output) -> BTreeSet<String> {
 }
 
 /// A directory beside the project holding what the project held before the change:
-/// the declaration, the note and the code, outside any repository.
-fn before_of(project: &Project) -> PathBuf {
-    let before = project.0.with_file_name(format!(
+/// the declaration, the note and the code, outside any repository; removed when it
+/// goes out of scope.
+fn before_of(project: &Project) -> Project {
+    let before = Project(project.0.with_file_name(format!(
         "{}-before",
         project.0.file_name().unwrap().to_string_lossy()
-    ));
+    )));
     for (at, text) in [
         (".whyshelf/books.toml", covering()),
         ("notes/N-1.md", note()),
         ("src/a.rs", "one\n".to_owned()),
         ("src/b.rs", "two\n".to_owned()),
     ] {
-        let path = before.join(at);
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(path, text).unwrap();
+        before.write(at, text);
     }
     before
 }
@@ -121,7 +120,7 @@ fn in_a_repository_git_cannot_read_reading_commands_tell_it_once_and_answer_as_b
     git(&project.0, &["commit", "-q", "-m", "approved"]);
     fs::rename(project.0.join("src/a.rs"), project.0.join("src/c.rs")).unwrap();
     let before = before_of(&project);
-    let before_arg = before.to_str().unwrap().to_owned();
+    let before_arg = before.0.to_str().unwrap().to_owned();
     let runs: [&[&str]; 6] = [
         &["status"],
         &["get", "N-1", "--approved"],
@@ -144,7 +143,6 @@ fn in_a_repository_git_cannot_read_reading_commands_tell_it_once_and_answer_as_b
     )
     .unwrap();
     let again: Vec<Output> = runs.iter().map(|args| project.run(args)).collect();
-    fs::remove_dir_all(&before).unwrap();
     for ((args, was), now) in runs.iter().zip(&read).zip(&again) {
         assert_eq!(now.status.code(), was.status.code(), "{args:?}: {now:?}");
         assert_eq!(keys(now), keys(was), "{args:?}");

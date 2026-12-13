@@ -26,7 +26,6 @@ mod common;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::PathBuf;
-use std::process::Command;
 
 use serde_json::{Value, json as value};
 
@@ -100,9 +99,7 @@ fn project(name: &str, books: &str, docs: &[(u32, String)], files: &[(&str, Stri
         .unwrap();
     }
     for (path, text) in files {
-        let full = project.0.join(path);
-        fs::create_dir_all(full.parent().unwrap()).unwrap();
-        fs::write(full, text).unwrap();
+        project.write(path, text);
     }
     project
 }
@@ -462,35 +459,6 @@ fn a_test_whose_first_twin_changed_since_the_approval_stays_stale() {
     assert_eq!(cause["artifact"], SEEDS, "{cause}");
 }
 
-/// A home inside the project, holding the empty file that stands for the global Git
-/// settings (Git runs with the person's own settings shut out, as in `moves.rs`).
-fn git(project: &Project, args: &[&str]) {
-    let home = project.0.join(".home");
-    fs::create_dir_all(&home).unwrap();
-    let global = home.join("gitconfig");
-    if fs::metadata(&global).is_err() {
-        fs::write(&global, "").unwrap();
-    }
-    let mut command = Command::new("git");
-    for (name, _) in std::env::vars_os() {
-        if name.to_string_lossy().starts_with("GIT_") {
-            command.env_remove(&name);
-        }
-    }
-    let status = command
-        .env("HOME", &home)
-        .env("XDG_CONFIG_HOME", home.join(".config"))
-        .env("GIT_CONFIG_GLOBAL", &global)
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .arg("-C")
-        .arg(&project.0)
-        .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
-        .args(args)
-        .status()
-        .expect("git runs");
-    assert!(status.success(), "git {args:?}");
-}
-
 /// A book of verifications whose `cases` name tests of rust-test (the preset `test`),
 /// covering the `.rs` files under `src`, each part whole through `tests`.
 const COVERING: &str = r#"[[book]]
@@ -532,7 +500,7 @@ fn a_doc_test_named_under_cases_is_listed_by_the_cover_and_made_stale_by_an_edit
             ("src/lib.rs", DOCUMENTED.to_owned()),
         ],
     );
-    git(&project, &["init", "-q"]);
+    project.repository(None);
     // The cover lists both, and asks for the one no document names.
     let output = project.run(&["check"]);
     assert_eq!(

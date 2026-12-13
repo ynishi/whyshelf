@@ -53,12 +53,6 @@ fn spec(id: &str, key: &str, title: &str, grounds: &[&str]) -> String {
     )
 }
 
-fn put(project: &Project, file: &str, text: &str) {
-    let path = project.0.join(file);
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, text).unwrap();
-}
-
 fn read(project: &Project, file: &str) -> String {
     fs::read_to_string(project.0.join(file)).unwrap()
 }
@@ -67,26 +61,19 @@ fn read(project: &Project, file: &str) -> String {
 /// branch's), and a spec of each that links to `F-1`. Nothing is approved.
 fn merged(name: &str) -> Project {
     let project = Project::empty(name);
-    put(&project, ".whyshelf/books.toml", BOOKS);
-    put(
-        &project,
-        "findings/F-1.md",
-        &finding(LANDED, "F-1", "landed finding"),
-    );
-    put(
-        &project,
+    project.write(".whyshelf/books.toml", BOOKS);
+    project.write("findings/F-1.md", finding(LANDED, "F-1", "landed finding"));
+    project.write(
         "findings/F-1-b.md",
-        &finding(BRANCH, "F-1", "branch finding"),
+        finding(BRANCH, "F-1", "branch finding"),
     );
-    put(
-        &project,
+    project.write(
         "specs/S-1.md",
-        &spec(SPEC_LANDED, "S-1", "landed spec", &["F-1"]),
+        spec(SPEC_LANDED, "S-1", "landed spec", &["F-1"]),
     );
-    put(
-        &project,
+    project.write(
         "specs/S-2.md",
-        &spec(SPEC_BRANCH, "S-2", "branch spec", &["F-1"]),
+        spec(SPEC_BRANCH, "S-2", "branch spec", &["F-1"]),
     );
     project
 }
@@ -271,18 +258,13 @@ fn a_document_nothing_decides_is_refused_with_every_such_document_and_nothing_is
 fn a_file_with_conflict_markers_left_in_it_stops_the_rekey_and_is_named() {
     let project = merged("rekey-markers");
     // A finding that was never resolved: in the book of the key, it may write the key.
-    put(
-        &project,
+    project.write(
         "findings/F-3.md",
         "<<<<<<< HEAD\n---\nid: \"01a1c4f0-0000-7000-8000-000000000003\"\nkey: \"F-1\"\n---\n=======\n>>>>>>> branch\n",
     );
     // A spec that was never resolved: in a book that links into the key's book, it may
     // link to the key.
-    put(
-        &project,
-        "specs/S-3.md",
-        "<<<<<<< HEAD\nnot a front matter\n",
-    );
+    project.write("specs/S-3.md", "<<<<<<< HEAD\nnot a front matter\n");
     let before = project.files();
     let answer = refused(
         &project,
@@ -349,17 +331,9 @@ fn a_dry_run_is_the_same_plan_checked_and_writes_nothing() {
 #[test]
 fn nobody_else_writing_the_key_every_link_to_it_follows_with_no_word() {
     let project = Project::empty("rekey-only");
-    put(&project, ".whyshelf/books.toml", BOOKS);
-    put(
-        &project,
-        "findings/F-1.md",
-        &finding(LANDED, "F-1", "finding"),
-    );
-    put(
-        &project,
-        "specs/S-1.md",
-        &spec(SPEC_LANDED, "S-1", "spec", &["F-1"]),
-    );
+    project.write(".whyshelf/books.toml", BOOKS);
+    project.write("findings/F-1.md", finding(LANDED, "F-1", "finding"));
+    project.write("specs/S-1.md", spec(SPEC_LANDED, "S-1", "spec", &["F-1"]));
     ok(&project, &["check"]);
     let answer = ok(&project, &["rekey", "F-1", "--key", "F-5"]);
     assert_eq!(answer["moved"]["to_file"], "findings/F-5.md");

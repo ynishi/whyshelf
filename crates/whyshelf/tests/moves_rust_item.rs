@@ -55,9 +55,7 @@ fn page(text: &str) -> String {
 
 /// The file `at` of the docs of the project (under its build directory), with a page.
 fn doc(project: &Project, at: &str) {
-    let file = project.0.join("build/doc").join(at);
-    fs::create_dir_all(file.parent().unwrap()).unwrap();
-    fs::write(file, page(at)).unwrap();
+    project.write(&format!("build/doc/{at}"), page(at));
 }
 
 /// The binary run on the project, with the build directory named as cargo does.

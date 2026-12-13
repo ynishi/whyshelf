@@ -15,44 +15,9 @@
 mod common;
 
 use std::fs;
-use std::path::PathBuf;
-use std::process::{Command, Output};
+use std::process::Output;
 
 use common::{BOOKS, NOTE, Project, json};
-
-/// A home inside the project, holding the empty file that stands for the global Git
-/// settings (Git runs with the person's own settings shut out, as in `moves.rs`).
-fn home(project: &Project) -> PathBuf {
-    let home = project.0.join(".home");
-    fs::create_dir_all(&home).unwrap();
-    let global = home.join("gitconfig");
-    if fs::metadata(&global).is_err() {
-        fs::write(&global, "").unwrap();
-    }
-    home
-}
-
-fn git(project: &Project, args: &[&str]) {
-    let home = home(project);
-    let mut command = Command::new("git");
-    for (name, _) in std::env::vars_os() {
-        if name.to_string_lossy().starts_with("GIT_") {
-            command.env_remove(&name);
-        }
-    }
-    let status = command
-        .env("HOME", &home)
-        .env("XDG_CONFIG_HOME", home.join(".config"))
-        .env("GIT_CONFIG_GLOBAL", home.join("gitconfig"))
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .arg("-C")
-        .arg(&project.0)
-        .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
-        .args(args)
-        .status()
-        .expect("git runs");
-    assert!(status.success(), "git {args:?}");
-}
 
 /// The declaration of a note book whose link `cases` names tests (the preset `test`)
 /// and covers those of the `.rs` files under `src`, taking each part of the listing
@@ -105,7 +70,7 @@ fn project(name: &str, named: &[&str]) -> Project {
     );
     fs::create_dir_all(project.0.join("src")).unwrap();
     fs::write(project.0.join("src/a.rs"), SOURCE).unwrap();
-    git(&project, &["init", "-q"]);
+    project.repository(None);
     project
 }
 

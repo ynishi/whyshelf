@@ -12,8 +12,6 @@
 mod common;
 
 use std::fs;
-use std::path::PathBuf;
-use std::process::Command;
 
 use common::{BOOKS as NOTE_BOOKS, NOTE, Project, json};
 
@@ -183,40 +181,6 @@ fn a_text_out_of_the_grammar_or_with_a_parameter_id_makes_the_verification_inval
     assert!(check.to_string().contains("name the function"), "{check}");
 }
 
-/// A home inside the project, holding the empty file that stands for the global Git
-/// settings (Git runs with the person's own settings shut out, as in `moves.rs`).
-fn home(project: &Project) -> PathBuf {
-    let home = project.0.join(".home");
-    fs::create_dir_all(&home).unwrap();
-    let global = home.join("gitconfig");
-    if fs::metadata(&global).is_err() {
-        fs::write(&global, "").unwrap();
-    }
-    home
-}
-
-fn git(project: &Project, args: &[&str]) {
-    let home = home(project);
-    let mut command = Command::new("git");
-    for (name, _) in std::env::vars_os() {
-        if name.to_string_lossy().starts_with("GIT_") {
-            command.env_remove(&name);
-        }
-    }
-    let status = command
-        .env("HOME", &home)
-        .env("XDG_CONFIG_HOME", home.join(".config"))
-        .env("GIT_CONFIG_GLOBAL", home.join("gitconfig"))
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .arg("-C")
-        .arg(&project.0)
-        .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
-        .args(args)
-        .status()
-        .expect("git runs");
-    assert!(status.success(), "git {args:?}");
-}
-
 /// A note book whose link `cases` names Python tests (the preset `py-test`) and covers
 /// those of the `.py` files under `tests`.
 const COVERING: &str = "[[book.link]]\nname = \"cases\"\ntarget = \"artifact\"\npreset = \"py-test\"\ncover = { include = [\"tests/**/*.py\"] }\n";
@@ -230,7 +194,7 @@ fn a_cover_of_cases_lists_each_python_test_no_verification_names() {
     let project = Project::with("py-tests-cover", &format!("{NOTE_BOOKS}{COVERING}"), &note);
     fs::create_dir_all(project.0.join("tests")).unwrap();
     fs::write(project.0.join("tests/test_cart.py"), SOURCE).unwrap();
-    git(&project, &["init", "-q"]);
+    project.repository(None);
 
     let output = project.run(&["check"]);
     assert_eq!(output.status.code(), Some(1));
@@ -290,7 +254,7 @@ fn a_cover_of_cases_reaches_a_class_built_on_a_helper_base_of_the_project() {
         "from support import AppCase\n\n\nclass RunAppTest(AppCase):\n    def test_runs(self):\n        assert self.app\n",
     )
     .unwrap();
-    git(&project, &["init", "-q"]);
+    project.repository(None);
 
     // The class is a test class through its base: the file is listed whole, and its
     // one test is named.
@@ -322,7 +286,7 @@ fn a_class_on_a_base_outside_the_project_stays_a_part_with_why() {
         "from framework.testing import AppCase\n\n\nclass RunAppTest(AppCase):\n    def test_runs(self):\n        pass\n",
     )
     .unwrap();
-    git(&project, &["init", "-q"]);
+    project.repository(None);
 
     // Its base is no file of the project: the file stays a part, and says why. The cover
     // names no link to list a part whole, so the part makes the listing partial, with

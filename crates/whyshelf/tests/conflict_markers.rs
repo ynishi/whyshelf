@@ -38,10 +38,6 @@ fn one_note_in_conflict(id: &str) -> String {
     )
 }
 
-fn put(project: &Project, file: &str, text: &str) {
-    fs::write(project.0.join(file), text).unwrap();
-}
-
 fn approve(project: &Project, key: &str) {
     let output = project.run(&["judge", "approve", key]);
     assert_eq!(
@@ -69,12 +65,12 @@ fn row(status: &Value, id: &str) -> Value {
 /// the files of `B` and `C` gone.
 fn merged(name: &str) -> Project {
     let project = Project::new(name);
-    put(&project, "notes/N-2.md", &note(B, "N-2", "Theirs"));
-    put(&project, "notes/N-3.md", &note(C, "N-3", "Unrelated"));
+    project.write("notes/N-2.md", note(B, "N-2", "Theirs"));
+    project.write("notes/N-3.md", note(C, "N-3", "Unrelated"));
     for key in ["N-1", "N-2", "N-3"] {
         approve(&project, key);
     }
-    put(&project, "notes/N-1.md", &both_sides(A, B));
+    project.write("notes/N-1.md", both_sides(A, B));
     fs::remove_file(project.0.join("notes/N-2.md")).unwrap();
     fs::remove_file(project.0.join("notes/N-3.md")).unwrap();
     project
@@ -130,7 +126,7 @@ fn check_names_the_file_as_one_that_holds_conflict_markers_and_gives_it_no_ident
 fn two_sides_of_one_identity_are_that_documents_file_and_invalid_for_its_conflict() {
     let project = Project::new("conflict-one-note");
     approve(&project, "N-1");
-    put(&project, "notes/N-1.md", &one_note_in_conflict(A));
+    project.write("notes/N-1.md", one_note_in_conflict(A));
     let answer = status(&project);
     let presence = &row(&answer, A)["presence"];
     assert_eq!(presence["state"], "invalid", "{presence}");
@@ -166,7 +162,7 @@ fn check_tells_the_identities_the_sides_of_the_file_show() {
     assert_eq!(file["sides"], value!([A, B]));
     // A file of one identity has no sides.
     let project = Project::new("conflict-no-sides");
-    put(&project, "notes/N-1.md", &one_note_in_conflict(A));
+    project.write("notes/N-1.md", one_note_in_conflict(A));
     let answer = json(&project.run(&["check"]));
     assert_eq!(answer["health"]["invalid"][0]["sides"], value!([]));
 }
@@ -176,7 +172,7 @@ fn check_tells_the_identities_the_sides_of_the_file_show() {
 #[test]
 fn a_document_of_a_side_with_no_record_is_found_by_its_id_and_told_unknown_in_the_file() {
     let project = Project::new("conflict-lookup");
-    put(&project, "notes/N-1.md", &both_sides(A, B));
+    project.write("notes/N-1.md", both_sides(A, B));
     let output = project.run(&["get", A]);
     let answer = json(&output);
     assert_eq!(output.status.code(), Some(0), "{answer}");
@@ -195,8 +191,8 @@ fn a_document_of_a_side_with_no_record_is_found_by_its_id_and_told_unknown_in_th
 #[test]
 fn another_file_of_the_identity_of_a_side_and_the_file_of_the_conflict_are_both_invalid() {
     let project = Project::new("conflict-duplicate");
-    put(&project, "notes/N-1.md", &both_sides(A, B));
-    put(&project, "notes/N-3.md", &note(A, "N-3", "Another"));
+    project.write("notes/N-1.md", both_sides(A, B));
+    project.write("notes/N-3.md", note(A, "N-3", "Another"));
     let answer = status(&project);
     let presence = &row(&answer, A)["presence"];
     assert_eq!(presence["state"], "invalid", "{presence}");
@@ -298,7 +294,7 @@ fn a_record_of_a_side_that_names_no_book_is_read_with_the_rule_of_the_book_of_th
     )
     .unwrap();
     // The file of A is left holding both sides of A and B.
-    put(&project, "notes/N-1.md", &both_sides(A, B));
+    project.write("notes/N-1.md", both_sides(A, B));
     let problems = not_admitted(&project);
     assert!(
         problems.contains(BY_BO) && problems.contains("`bo` may not approve"),
@@ -306,7 +302,7 @@ fn a_record_of_a_side_that_names_no_book_is_read_with_the_rule_of_the_book_of_th
     );
     assert!(!problems.contains(&id), "{problems}");
     // A file whose identity cannot be read in its place: the whole shelf's rule.
-    put(&project, "notes/N-1.md", "---\n- a list\n---\nThe body.\n");
+    project.write("notes/N-1.md", "---\n- a list\n---\nThe body.\n");
     let problems = not_admitted(&project);
     assert!(
         problems.contains(&id) && problems.contains("`ana` may not approve"),
@@ -323,8 +319,8 @@ fn impact_within_does_not_pass_while_a_file_is_left_in_a_conflict() {
     // Before: A (`N-1`) and C (`N-3`), approved, and B, denied (so no approval of it
     // has a cause the change could add or take away) and then removed.
     let before = Project::new("conflict-within-before");
-    put(&before, "notes/N-2.md", &note(B, "N-2", "Theirs"));
-    put(&before, "notes/N-3.md", &note(C, "N-3", "Unrelated"));
+    before.write("notes/N-2.md", note(B, "N-2", "Theirs"));
+    before.write("notes/N-3.md", note(C, "N-3", "Unrelated"));
     for key in ["N-1", "N-3"] {
         approve(&before, key);
     }
@@ -345,8 +341,8 @@ fn impact_within_does_not_pass_while_a_file_is_left_in_a_conflict() {
         )
         .unwrap();
     }
-    put(&after, "notes/N-3.md", &note(C, "N-3", "Unrelated"));
-    put(&after, "notes/N-1.md", &both_sides(A, B));
+    after.write("notes/N-3.md", note(C, "N-3", "Unrelated"));
+    after.write("notes/N-1.md", both_sides(A, B));
     let output = after.run(&[
         "impact",
         "--before",

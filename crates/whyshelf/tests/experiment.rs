@@ -9,28 +9,8 @@
 mod common;
 
 use std::fs;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use common::{Project, json};
-
-/// How many directories this file's tests have made, to keep two apart.
-static MADE: AtomicUsize = AtomicUsize::new(0);
-
-/// An empty directory, removed when the test ends.
-fn empty(name: &str) -> Project {
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .expect("a clock after 1970")
-        .as_nanos();
-    let count = MADE.fetch_add(1, Ordering::SeqCst);
-    let dir = std::env::temp_dir().join(format!(
-        "whyshelf-experiment-{name}-{}-{count}-{nanos}",
-        std::process::id()
-    ));
-    fs::create_dir_all(&dir).unwrap();
-    Project(dir)
-}
 
 fn stderr(output: &std::process::Output) -> String {
     String::from_utf8_lossy(&output.stderr).into_owned()
@@ -56,7 +36,7 @@ fn standing_of(project: &Project, key: &str) -> (serde_json::Value, String) {
 
 #[test]
 fn init_experiment_checks_clean_with_its_table_and_names_the_plan_to_approve() {
-    let project = empty("init");
+    let project = Project::empty("experiment-init");
     let answer = ran(&project, &["init", "--template", "experiment"]);
     let keys: Vec<&str> = answer["documents"]
         .as_array()
@@ -104,7 +84,7 @@ fn init_experiment_checks_clean_with_its_table_and_names_the_plan_to_approve() {
 
 #[test]
 fn an_experiment_s_plan_approved_goes_stale_when_its_table_is_edited_and_takes_a_result() {
-    let project = empty("run");
+    let project = Project::empty("experiment-run");
     ran(&project, &["init", "--template", "experiment"]);
     // Before the run: the plan, with what it stands on.
     ran(

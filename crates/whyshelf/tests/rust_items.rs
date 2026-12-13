@@ -14,10 +14,9 @@
 mod common;
 
 use std::fs;
-use std::path::PathBuf;
 use std::process::{Command, Output};
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
+
+use common::json;
 
 const BOOKS: &str = r#"[[book]]
 name = "note"
@@ -60,54 +59,37 @@ fn page(ids: &[&str], text: &str) -> String {
 
 /// A project and the docs of a crate `demo` in a build directory of its own;
 /// removed when it goes out of scope.
-struct Project(PathBuf);
-
-/// How many projects this process has made: with the test's name, it keeps two
-/// tests that run at once (in the same tick of a coarse clock) out of one directory.
-static MADE: AtomicUsize = AtomicUsize::new(0);
+struct Project(common::Project);
 
 impl Project {
     /// The project of the test `test`, whose note links to these items.
     fn new(test: &str, items: &[&str]) -> Self {
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .expect("a clock after 1970")
-            .as_nanos();
-        let count = MADE.fetch_add(1, Ordering::SeqCst);
-        let dir = std::env::temp_dir().join(format!(
-            "whyshelf-rust-items-{test}-{}-{count}-{nanos}",
-            std::process::id()
-        ));
-        fs::create_dir_all(dir.join(".whyshelf")).unwrap();
-        fs::create_dir_all(dir.join("notes")).unwrap();
-        fs::create_dir_all(dir.join("build/doc/demo")).unwrap();
-        fs::write(dir.join(".whyshelf/books.toml"), BOOKS).unwrap();
-        fs::write(dir.join("notes/N-1.md"), note(items)).unwrap();
-        fs::write(dir.join("build/doc/demo/index.html"), page(&[], "demo")).unwrap();
+        let project = common::Project::empty(&format!("rust-items-{test}"));
+        project.write(".whyshelf/books.toml", BOOKS);
+        project.write("notes/N-1.md", note(items));
+        project.write("build/doc/demo/index.html", page(&[], "demo"));
         // The crate the docs are of, and its page of the source: the docs are of the
         // sources as they are.
-        common::demo_sources(&dir, &dir.join("build/doc"), LIB);
-        let project = Self(dir);
+        let dir = &project.0;
+        common::demo_sources(dir, &dir.join("build/doc"), LIB);
+        let project = Self(project);
         project.shelf(&["method.build"], "A shelf.");
         project
     }
 
     /// The page of the struct `demo::Shelf`, with these members.
     fn shelf(&self, ids: &[&str], text: &str) {
-        fs::write(
-            self.0.join("build/doc/demo/struct.Shelf.html"),
-            page(ids, text),
-        )
-        .unwrap();
+        self.0
+            .write("build/doc/demo/struct.Shelf.html", page(ids, text));
     }
 
     fn run(&self, args: &[&str]) -> Output {
         Command::new(env!("CARGO_BIN_EXE_whyshelf"))
             .arg("--root")
-            .arg(&self.0)
+            .arg(&self.0.0)
             .args(args)
             .env("WHYSHELF_ACTOR", "tester")
-            .env("CARGO_TARGET_DIR", self.0.join("build"))
+            .env("CARGO_TARGET_DIR", self.0.0.join("build"))
             .output()
             .expect("the binary runs")
     }
@@ -120,21 +102,6 @@ impl Project {
         let row = &self.json(&["get", "N-1"])["row"];
         (row["standing"].clone(), row["causes"].to_string())
     }
-}
-
-impl Drop for Project {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
-
-fn json(output: &Output) -> serde_json::Value {
-    serde_json::from_slice(&output.stdout).unwrap_or_else(|e| {
-        panic!(
-            "not JSON ({e}): {}",
-            String::from_utf8_lossy(&output.stdout)
-        )
-    })
 }
 
 fn names(list: &serde_json::Value) -> Vec<String> {
@@ -254,7 +221,7 @@ fn the_gate_fails_while_an_approval_stands_on_a_name_that_cannot_be_told() {
     );
     // The docs are not rustdoc's any more: nothing of the crate can be told.
     fs::write(
-        project.0.join("build/doc/demo/index.html"),
+        project.0.0.join("build/doc/demo/index.html"),
         "<html><body>not rustdoc</body></html>",
     )
     .unwrap();

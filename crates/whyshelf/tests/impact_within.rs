@@ -18,7 +18,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use common::{Project, json};
+use common::{Project, apart_from_git, doc, json};
 use serde_json::Value;
 
 const NOTES: &str = r#"
@@ -62,26 +62,25 @@ target = "artifact"
 preset = "file"
 "#;
 
-/// The document `<prefix>-<n>` of the book in `dir`, its identity told apart by
-/// `book`, with these lines of entries and this body.
-fn write_doc(project: &Path, dir: &str, prefix: &str, book: u8, n: u8, extra: &str, body: &str) {
-    let text = format!(
-        "---\nid: \"01a1c4f0-0000-7000-8000-0000000{book:03}{n:02}\"\nkey: \"{prefix}-{n}\"\ntitle: \"{prefix} {n}\"\n{extra}---\n{body}\n"
-    );
-    fs::write(project.join(format!("{dir}/{prefix}-{n}.md")), text).unwrap();
+/// The document `<prefix>-<n>` of the book in `dir`, titled `<prefix> <n>`, its
+/// identity told apart by `book`, with these lines of entries and this body.
+fn write_doc(project: &Project, dir: &str, prefix: &str, book: u8, n: u8, extra: &str, body: &str) {
+    let title = format!("{prefix} {n}");
+    let text = doc(prefix, book.into(), n.into(), &title, extra, body);
+    project.write(&format!("{dir}/{prefix}-{n}.md"), text);
 }
 
-fn requirement(project: &Path, n: u8) {
+fn requirement(project: &Project, n: u8) {
     write_doc(project, "requirements", "R", 1, n, "", "The need.");
 }
 
 /// The decision `D-<n>`, serving `R-<serves>` and standing on the file `data`.
-fn decision(project: &Path, n: u8, serves: u8, data: &str) {
+fn decision(project: &Project, n: u8, serves: u8, data: &str) {
     let extra = format!("serves: [\"R-{serves}\"]\ndata: [\"{data}\"]\n");
     write_doc(project, "decisions", "D", 2, n, &extra, "The rule.");
 }
 
-fn note(project: &Path, n: u8, body: &str) {
+fn note(project: &Project, n: u8, body: &str) {
     write_doc(project, "notes", "N", 3, n, "", body);
 }
 
@@ -96,11 +95,11 @@ fn project(name: &str) -> Project {
     fs::write(dir.join(".whyshelf/books.toml"), format!("{BOOKS}{NOTES}")).unwrap();
     fs::write(dir.join("a.txt"), "one\n").unwrap();
     fs::write(dir.join("b.txt"), "two\n").unwrap();
-    requirement(dir, 1);
-    requirement(dir, 2);
-    decision(dir, 1, 1, "a.txt");
-    decision(dir, 2, 2, "b.txt");
-    note(dir, 1, "A note.");
+    requirement(&project, 1);
+    requirement(&project, 2);
+    decision(&project, 1, 1, "a.txt");
+    decision(&project, 2, 2, "b.txt");
+    note(&project, 1, "A note.");
     let approved = project.run(&["judge", "approve", "R-1", "R-2", "D-1", "D-2", "N-1"]);
     assert_eq!(approved.status.code(), Some(0), "{approved:?}");
     project
@@ -152,15 +151,10 @@ fn git_installed() -> bool {
         .is_ok_and(|out| out.status.success())
 }
 
-/// Git run on `dir` with no `GIT_*` variable of the caller.
+/// Git run on `dir`, kept apart from the person's settings as the binary is
+/// ([`apart_from_git`]).
 fn git(dir: &Path, args: &[&str]) {
-    let mut command = Command::new("git");
-    for (name, _) in std::env::vars_os() {
-        if name.to_string_lossy().starts_with("GIT_") {
-            command.env_remove(&name);
-        }
-    }
-    let status = command
+    let status = apart_from_git(&mut Command::new("git"), dir)
         .arg("-C")
         .arg(dir)
         .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
@@ -314,7 +308,7 @@ fn an_edit_of_what_another_requirement_stands_on_is_outside_the_reach_named() {
 fn a_decision_added_under_the_named_requirement_is_unproven_unless_named() {
     let project = project("within-added");
     let before = Before::of(&project);
-    decision(&project.0, 3, 1, "a.txt");
+    decision(&project, 3, 1, "a.txt");
     let approved = project.run(&["judge", "approve", "D-3"]);
     assert_eq!(approved.status.code(), Some(0), "{approved:?}");
     let output = project.run(&[
@@ -358,9 +352,9 @@ fn a_decision_added_under_the_named_requirement_is_unproven_unless_named() {
 #[test]
 fn an_edit_outside_the_reach_of_a_pending_text_or_of_a_link_to_the_named_exits_one() {
     let project = project("within-edits");
-    note(&project.0, 2, "Pending.");
+    note(&project, 2, "Pending.");
     let before = Before::of(&project);
-    note(&project.0, 2, "Pending, and edited.");
+    note(&project, 2, "Pending, and edited.");
     let (exit, answer) = gate(&project, &before, &["R-1"]);
     assert_eq!(exit, Some(1), "{answer}");
     let two = verdict(&answer, "note:N-2");
@@ -368,8 +362,8 @@ fn an_edit_outside_the_reach_of_a_pending_text_or_of_a_link_to_the_named_exits_o
     assert_eq!(two["verdict"]["witnesses"], serde_json::json!(["edited"]));
     only_claimed(&answer, &["note:N-2"]);
     // The note as it was, and D-2 made to serve R-1.
-    note(&project.0, 2, "Pending.");
-    decision(&project.0, 2, 1, "b.txt");
+    note(&project, 2, "Pending.");
+    decision(&project, 2, 1, "b.txt");
     let (exit, answer) = gate(&project, &before, &["R-1"]);
     assert_eq!(exit, Some(1), "{answer}");
     let d2 = verdict(&answer, "decision:D-2");

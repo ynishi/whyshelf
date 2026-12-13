@@ -5,53 +5,22 @@
 //! for. The answer is JSON, the exit is 0, and nothing is written, in the project or
 //! in its repository.
 //!
-//! Git runs with the person's own settings shut out, as in `actor.rs`: no system
-//! file, an empty global file, a home inside the project, and no `GIT_*` variable of
-//! the caller.
+//! Git and the binary run with the person's own settings shut out (`apart_from_git`
+//! of `common`): no system file, a global file of the test's, a home beside the
+//! project, and no `GIT_*` variable of the caller.
 
 mod common;
 
 use std::fs;
-use std::path::PathBuf;
-use std::process::{Command, Output};
+use std::process::Command;
 
-use common::{BOOKS, NOTE, Project, json};
+use common::{BOOKS, NOTE, Project, apart_from_git, json};
 
 /// Twelve lines, so that an edit of one keeps the file alike to Git.
 const CODE: &str = "fn one() {}\nfn two() {}\nfn three() {}\nfn four() {}\nfn five() {}\nfn six() {}\nfn seven() {}\nfn eight() {}\nfn nine() {}\nfn ten() {}\nfn eleven() {}\nfn twelve() {}\n";
 
-/// A home inside the project, holding the empty file that stands for the global Git
-/// settings.
-fn home(project: &Project) -> PathBuf {
-    let home = project.0.join(".home");
-    fs::create_dir_all(&home).unwrap();
-    let global = home.join("gitconfig");
-    if fs::metadata(&global).is_err() {
-        fs::write(&global, "").unwrap();
-    }
-    home
-}
-
-/// `program` run where Git reads the project's own settings only.
-fn isolated(project: &Project, program: &str) -> Command {
-    let home = home(project);
-    let mut command = Command::new(program);
-    for (name, _) in std::env::vars_os() {
-        if name.to_string_lossy().starts_with("GIT_") {
-            command.env_remove(&name);
-        }
-    }
-    command
-        .env("HOME", &home)
-        .env("XDG_CONFIG_HOME", home.join(".config"))
-        .env("GIT_CONFIG_GLOBAL", home.join("gitconfig"))
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        .env("WHYSHELF_ACTOR", "tester");
-    command
-}
-
 fn git(project: &Project, args: &[&str]) {
-    let status = isolated(project, "git")
+    let status = apart_from_git(&mut Command::new("git"), &project.0)
         .arg("-C")
         .arg(&project.0)
         .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
@@ -59,15 +28,6 @@ fn git(project: &Project, args: &[&str]) {
         .status()
         .expect("git runs");
     assert!(status.success(), "git {args:?}");
-}
-
-fn whyshelf(project: &Project, args: &[&str]) -> Output {
-    isolated(project, env!("CARGO_BIN_EXE_whyshelf"))
-        .arg("--root")
-        .arg(&project.0)
-        .args(args)
-        .output()
-        .expect("the binary runs")
 }
 
 /// A project whose note stands on `src/a.rs`, committed when `in_git`, and
@@ -88,7 +48,7 @@ fn approved(name: &str, in_git: bool) -> Project {
         git(&project, &["add", "."]);
         git(&project, &["commit", "-q", "-m", "start"]);
     }
-    let out = whyshelf(&project, &["judge", "approve", "N-1"]);
+    let out = project.run(&["judge", "approve", "N-1"]);
     assert!(
         out.status.success(),
         "{}",
@@ -100,7 +60,7 @@ fn approved(name: &str, in_git: bool) -> Project {
 /// `moves`, checked to exit 0 and to write nothing, its answer.
 fn moves(project: &Project) -> serde_json::Value {
     let before = project.files();
-    let out = whyshelf(project, &["moves"]);
+    let out = project.run(&["moves"]);
     assert_eq!(
         out.status.code(),
         Some(0),
@@ -158,12 +118,9 @@ fn a_pinned_file_moved_unchanged_is_named_with_its_new_name() {
     );
 
     // What it names is what `judge moved` takes.
-    let out = whyshelf(
-        &project,
-        &[
-            "judge", "moved", "src/a.rs", "lib/b.rs", "--reason", "moved",
-        ],
-    );
+    let out = project.run(&[
+        "judge", "moved", "src/a.rs", "lib/b.rs", "--reason", "moved",
+    ]);
     assert!(out.status.success());
     assert_eq!(moves(&project)["absent"], serde_json::json!([]));
 }
