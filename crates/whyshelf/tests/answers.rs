@@ -205,3 +205,46 @@ fn judge_reinterpret_with_nothing_to_raise_writes_nothing() {
     }
     assert_eq!(record_count(&project), 1, "nothing written");
 }
+
+#[test]
+fn check_exits_3_when_its_answer_cannot_be_written() {
+    let run = |project: &Project, stdout: std::process::Stdio| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_whyshelf"));
+        common::apart_from_git(&mut command, &project.0)
+            .arg("--root")
+            .arg(&project.0)
+            .arg("check")
+            .env("WHYSHELF_ACTOR", "tester")
+            .env_remove("WHYSHELF_RAN_BY")
+            .stdout(stdout)
+            .output()
+            .expect("the binary runs")
+    };
+    let clean = Project::new("check-unwritten-clean");
+    let wrong = Project::new("check-unwritten-wrong");
+    fs::write(
+        wrong.0.join("notes/N-2.md"),
+        "---\nkey: \"N-2\"\n---\nno id\n",
+    )
+    .unwrap();
+    // The same runs with an answer that can be written: without them, a run that
+    // stopped before `check` ran would end in the same exit 3 and the same line.
+    let output = run(&clean, std::process::Stdio::piped());
+    assert_eq!(output.status.code(), Some(0));
+    let output = run(&wrong, std::process::Stdio::piped());
+    assert_eq!(output.status.code(), Some(1));
+    for project in [&clean, &wrong] {
+        // A pipe whose reader is gone: every write to it fails.
+        let (reader, writer) = std::io::pipe().unwrap();
+        drop(reader);
+        let output = run(project, std::process::Stdio::from(writer));
+        let lines = stderr_lines(&output);
+        assert_eq!(output.status.code(), Some(3), "{lines:?}");
+        assert!(
+            lines
+                .iter()
+                .any(|line| line.starts_with("error: cannot write the answer:")),
+            "{lines:?}"
+        );
+    }
+}

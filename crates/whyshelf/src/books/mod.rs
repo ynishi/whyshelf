@@ -224,7 +224,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
         BooksCommand::Start(StartCommand::Check) => {
             let next = next_root(&root);
             ShelfApp::new(project).books_check().await.map(|check| {
-                respond::own::<start::Check>(&output::books_check(&check, next));
+                let exit = respond::own::<start::Check>(&output::books_check(&check, next));
                 warn_no_next(next, &root);
                 for warning in output::check_warnings(&check) {
                     eprintln!("{warning}");
@@ -232,10 +232,15 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                 for note in output::check_notes(&check) {
                     eprintln!("{note}");
                 }
-                if check.is_clean() {
-                    Exit::Ok
-                } else {
-                    Exit::Stopped
+                match exit {
+                    Exit::Ok => {
+                        if check.is_clean() {
+                            Exit::Ok
+                        } else {
+                            Exit::Stopped
+                        }
+                    }
+                    failed => failed,
                 }
             })
         }

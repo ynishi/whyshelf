@@ -143,6 +143,11 @@ and this project adheres to
 
 ### Changed
 
+- `check` exits 3, a failed run, when its answer cannot be written to standard
+  output (#346), as every other command does: for instance on a pipe whose
+  reader has gone before the answer is written, or on a full disk. It ended
+  with 0 or 1 before, whether or not the answer was written. Its stderr, its
+  answer and its exit when the answer is written do not change.
 - The manual's section on the output and the README no longer list the keys of
   the answers by hand (#397): `whyshelf schema` gives the shape of each answer,
   and its field descriptions now say what those lists said (when a field is
