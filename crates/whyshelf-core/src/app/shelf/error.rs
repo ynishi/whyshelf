@@ -91,6 +91,191 @@ impl fmt::Display for NewerInterpretation {
     }
 }
 
+/// Declares [`ShelfError`] and the class of each of its variants, in one place.
+///
+/// The enum is written as it is, each variant followed by `=>` and how its class is
+/// decided, in one of three ways:
+///
+/// - one class: `=> Request`, `=> Refused` or `=> Failed` (a variant of
+///   [`ErrorClass`], by its name);
+/// - the class of each kind of the refusal a variant of one field holds:
+///   `=> [kinds f { Request: A, B; Refused: C { field: Nested::{D, E} }; }]`, every
+///   kind named by its ident under its class (and, for a kind whose field holds an
+///   enum of its own, the kinds of that enum, named the same way), from which the
+///   function `f` is made, matching every kind with no catch-all;
+/// - a function of its fields: `=> [by f(a, b)]` for a variant with named fields,
+///   `f` taking a reference to each field named, or `=> [by f]` for a variant of one
+///   field, `f` taking a reference to it.
+///
+/// From the one declaration it makes the enum, with a last paragraph of each
+/// variant's doc that says its class; [`ShelfError::class`], whose match has an arm
+/// for each variant and no catch-all; and the functions of the kinds. A variant with
+/// no `=>` matches no rule, so it does not build.
+///
+/// The rules that start with `@` are its parts, each called once for each variant:
+/// `@doc` the sentence of the class, `@kinds_fn` the function of the kinds, `@pat`
+/// and `@class` the two sides of the variant's arm of the match (`@and` joins the
+/// names of the fields for `@doc`). `@doc` and `@kinds_fn` take the same grammar of
+/// the kinds. The name an arm binds (`refusal`) is written once, by the rule that
+/// writes the match, and handed to both sides, so the pattern and the expression see
+/// the one name.
+macro_rules! shelf_errors {
+    (
+        $(#[$enum_attr:meta])*
+        pub enum ShelfError {
+            $(
+                $(#[$attr:meta])*
+                $variant:ident $(($($tuple:tt)*))? $({$($named:tt)*})? => $spec:tt
+            ),* $(,)?
+        }
+    ) => {
+        $(#[$enum_attr])*
+        pub enum ShelfError {
+            $(
+                $(#[$attr])*
+                #[doc = ""]
+                #[doc = concat!(shelf_errors!(@doc $spec; $(($($tuple)*))?))]
+                $variant $(($($tuple)*))? $({$($named)*})?,
+            )*
+        }
+
+        $(shelf_errors! { @kinds_fn $spec; $(($($tuple)*))? })*
+
+        impl ShelfError {
+            /// What kind of trouble this is. Each variant's doc says its class; both come
+            /// from the one declaration of the variants, which takes no variant without a
+            /// class, and whose match has no catch-all.
+            pub fn class(&self) -> ErrorClass {
+                match self {
+                    $(
+                        shelf_errors!(
+                            @pat refusal; $spec; $variant $(($($tuple)*))? $({$($named)*})?
+                        ) => shelf_errors!(@class refusal; $spec),
+                    )*
+                }
+            }
+        }
+    };
+
+    (@doc $class:ident; $($held:tt)*) => {
+        concat!("Its class: [`ErrorClass::", stringify!($class), "`].")
+    };
+    (@doc [kinds $fn:ident {
+        $($class:ident : $($kind:ident $({
+            $field:ident : $nested:ident :: { $first:ident $(, $rest:ident)* }
+        })?),+ ;)+
+    }]; ($(#[$field_attr:meta])* $held:ident)) => {
+        concat!(
+            "Its class is the class of the kind of the [`", stringify!($held), "`] it holds:\n",
+            $($(
+                "\n- [`", stringify!($held), "::", stringify!($kind), "`]",
+                $(
+                    " of [`", stringify!($nested), "::", stringify!($first), "`]",
+                    $(" or [`", stringify!($nested), "::", stringify!($rest), "`]",)*
+                )?
+                ": [`ErrorClass::", stringify!($class), "`]",
+            )+)+
+            ""
+        )
+    };
+    (@doc [by $fn:ident]; ($(#[$field_attr:meta])* $held:ident)) => {
+        concat!(
+            "Its class is decided by the [`",
+            stringify!($held),
+            "`] it holds, in the function `",
+            stringify!($fn),
+            "` that [`ShelfError::class`] calls."
+        )
+    };
+    (@doc [by $fn:ident ($field:ident)]; $($held:tt)*) => {
+        concat!(
+            "Its class is decided by its field `",
+            stringify!($field),
+            "`, in the function `",
+            stringify!($fn),
+            "` that [`ShelfError::class`] calls."
+        )
+    };
+    (@doc [by $fn:ident ($first:ident $(, $rest:ident)+)]; $($held:tt)*) => {
+        concat!(
+            "Its class is decided by its fields ",
+            shelf_errors!(@and $first $(, $rest)+),
+            ", in the function `",
+            stringify!($fn),
+            "` that [`ShelfError::class`] calls."
+        )
+    };
+
+    (@and $only:ident) => {
+        concat!("`", stringify!($only), "`")
+    };
+    (@and $first:ident, $last:ident) => {
+        concat!("`", stringify!($first), "` and `", stringify!($last), "`")
+    };
+    (@and $first:ident, $($rest:ident),+) => {
+        concat!("`", stringify!($first), "`, ", shelf_errors!(@and $($rest),+))
+    };
+
+    (@kinds_fn [kinds $fn:ident {
+        $($class:ident : $($kind:ident $({
+            $field:ident : $nested:ident :: { $first:ident $(, $rest:ident)* }
+        })?),+ ;)+
+    }]; ($(#[$field_attr:meta])* $held:ident)) => {
+        #[doc = concat!(
+            "The class of each kind of a [`",
+            stringify!($held),
+            "`], as the declaration of [`ShelfError`] gives it."
+        )]
+        // Every kind is matched as `{ .. }`, whatever its shape, so a unit kind is too.
+        #[allow(clippy::unneeded_struct_pattern)]
+        fn $fn(refusal: &$held) -> ErrorClass {
+            match refusal {
+                $(
+                    $($held::$kind {
+                        $($field: $nested::$first { .. } $(| $nested::$rest { .. })*, )?
+                        ..
+                    })|+
+                        => ErrorClass::$class,
+                )+
+            }
+        }
+    };
+    (@kinds_fn $($other:tt)*) => {};
+
+    (@pat $bound:ident; $class:ident; $variant:ident) => {
+        ShelfError::$variant
+    };
+    (@pat $bound:ident; $class:ident; $variant:ident ($($tuple:tt)*)) => {
+        ShelfError::$variant(..)
+    };
+    (@pat $bound:ident; $class:ident; $variant:ident {$($named:tt)*}) => {
+        ShelfError::$variant { .. }
+    };
+    (@pat $bound:ident; [kinds $($kinds:tt)*]; $variant:ident ($($tuple:tt)*)) => {
+        ShelfError::$variant($bound)
+    };
+    (@pat $bound:ident; [by $fn:ident]; $variant:ident ($($tuple:tt)*)) => {
+        ShelfError::$variant($bound)
+    };
+    (@pat $bound:ident; [by $fn:ident ($($field:ident),+)]; $variant:ident {$($named:tt)*}) => {
+        ShelfError::$variant { $($field,)+ .. }
+    };
+
+    (@class $bound:ident; $class:ident) => {
+        ErrorClass::$class
+    };
+    (@class $bound:ident; [kinds $fn:ident $($kinds:tt)*]) => {
+        $fn($bound)
+    };
+    (@class $bound:ident; [by $fn:ident]) => {
+        $fn($bound)
+    };
+    (@class $bound:ident; [by $fn:ident ($($field:ident),+)]) => {
+        $fn($($field),+)
+    };
+}
+
+shelf_errors! {
 /// Why a use case gave no answer.
 #[derive(Debug, Error)]
 pub enum ShelfError {
@@ -104,44 +289,45 @@ pub enum ShelfError {
         /// The adapter's error.
         #[source]
         source: Box<dyn std::error::Error + Send + Sync>,
-    },
+    } => Failed,
     /// The store of content by address is there and cannot be read, where an approval
     /// was to carry addresses: the approval is not written, since it would lose the
-    /// addresses it can carry. A failed run, as a port that could not do its work.
+    /// addresses it can carry.
     #[error("the store of content by address cannot be read: {}", .0.said())]
-    StoreRefused(StoreRefusal),
+    // As a port that could not do its work.
+    StoreRefused(StoreRefusal) => Failed,
     /// The declaration of the books is not sound, so nothing can be read through it.
     /// Every problem is listed.
     #[error("the declaration of the books has {} problem(s)", .0.len())]
-    Schema(NonEmptyVec<SchemaProblem>),
+    Schema(NonEmptyVec<SchemaProblem>) => Request,
     /// No declaration of the books is there at the side read: the root is not the
-    /// project's, or the books were not declared yet. A failed run, not a request
-    /// to mend: the exit a declaration that could not be read has, which it had
-    /// before it was told apart from one.
+    /// project's, or the books were not declared yet.
     #[error(
         "no declaration of the books is there {}: run where the project declares its books, or declare them (`whyshelf init`)",
         at_side(*side)
     )]
+    // Not a request to mend: the exit a declaration that could not be read has, which it
+    // had before it was told apart from one.
     NoDeclaration {
         /// The side read.
         side: Side,
-    },
+    } => Failed,
     /// The filter of `status` does not fit the declaration of the books: a book or a
     /// field that is not declared, or a value no book that declares the field reads.
     /// Every problem is listed.
     #[error("the filter has {} problem(s)", .0.len())]
-    Filter(NonEmptyVec<FilterProblem>),
+    Filter(NonEmptyVec<FilterProblem>) => Request,
     /// The names `fmt --drop` was asked to drop do not fit the declaration of the
     /// books: `id` or `key`, or a name every book declares. Every problem is listed,
     /// and nothing is written.
     #[error("the names to drop have {} problem(s)", .0.len())]
-    Drop(NonEmptyVec<DropProblem>),
+    Drop(NonEmptyVec<DropProblem>) => Request,
     /// The reference names nothing: no document, and no record of the ledger.
     #[error("`{reference}` names no document")]
     NotFound {
         /// The reference.
         reference: Reference,
-    },
+    } => Request,
     /// The reference names more than one document.
     #[error("`{reference}` names {} documents", candidates.len())]
     Ambiguous {
@@ -149,7 +335,7 @@ pub enum ShelfError {
         reference: Reference,
         /// The documents it could be.
         candidates: TwoOrMore<DocId>,
-    },
+    } => Request,
     /// The reference names a key that only files with no identity that could be read
     /// write, so no document is known to have it: the files are to be mended first.
     #[error(
@@ -161,36 +347,44 @@ pub enum ShelfError {
         reference: Reference,
         /// The files that write the key.
         files: NonEmptyVec<RelPath>,
-    },
+    } => Request,
     /// A document cannot be given a new key, or the plan of it is not settled: the
     /// problem says which, and every document that is not decided is in it.
     #[error("the document cannot be given a new key")]
-    Rekey(#[from] RekeyProblem),
+    Rekey(#[from] RekeyProblem) => [kinds rekey_class {
+        // As a judgement the model refuses what cannot be told now: files that could not
+        // be read, so that the writers of a key are not known whole.
+        Refused: NotAllRead, Unknown;
+        // A request that names nothing, or that does not say enough.
+        Request: Gone, InSeveralFiles, NoKey, ClaimKey, NextKey, File, NotAWriter, Unsettled;
+    }],
     /// The files `rekey` would write do not read as the plan said, so none is written.
     #[error(transparent)]
-    PlanDiffers(#[from] PlanDiffers),
+    // As a judgement the model refuses what cannot be done now.
+    PlanDiffers(#[from] PlanDiffers) => Refused,
     /// A document is named twice to `rekey`, as one whose link means another thing.
     #[error("{doc} is named twice")]
     SaidTwice {
         /// The document.
         doc: DocId,
-    },
+    } => Request,
     /// A file `rekey` would write cannot be written in the form (the rule of `fmt`):
     /// nothing was written.
     #[error("{file} cannot be written in the form: {why}; nothing was written")]
+    // As a judgement the model refuses: a file the form cannot hold.
     NotInForm {
         /// The file.
         file: RelPath,
         /// Why.
         why: LeftAloneWhy,
-    },
+    } => Refused,
     /// A file is no longer what was read: it changed, or it is gone, between the
     /// reading and the write.
     #[error("{file} is no longer what was read: it changed, or it is gone")]
     Changed {
         /// The file.
         file: RelPath,
-    },
+    } => Request,
     /// A book that is not declared is named: by a reference, or by its name alone.
     #[error(
         "{}there is no book `{book}`",
@@ -201,13 +395,13 @@ pub enum ShelfError {
         reference: Option<Reference>,
         /// The book named.
         book: BookName,
-    },
+    } => Request,
     /// A vocabulary that the declaration does not have is named.
     #[error("there is no vocabulary `{name}`")]
     UnknownVocabulary {
         /// The name, as typed.
         name: String,
-    },
+    } => Request,
     /// The reference writes a key that the book's grammar refuses.
     #[error("`{reference}` is not a key of the book `{book}`")]
     NotAKeyOf {
@@ -218,38 +412,59 @@ pub enum ShelfError {
         /// Why the grammar refuses it.
         #[source]
         problem: KeyProblem,
-    },
+    } => Request,
     /// The reference is a key alone that no book's grammar accepts.
     #[error("`{reference}` is not a key of any book")]
     NotAKeyOfAnyBook {
         /// The reference.
         reference: Reference,
-    },
+    } => Request,
     /// The document cannot be judged as asked: it is not valid, a link it stands on
     /// cannot be followed, or it is in a cycle.
     #[error("the judgement is refused")]
-    Refused(#[from] FrameRefusal),
+    Refused(#[from] FrameRefusal) => Refused,
     /// The decision breaks an invariant of a decision.
     #[error("the decision is not sound")]
-    Decision(#[from] DecisionProblem),
+    Decision(#[from] DecisionProblem) => Refused,
     /// The edit cannot be declared to keep the meaning: the document is not valid,
     /// the artifact is not linked, not there or cannot be told now, or no approval
     /// pinned another hash of it.
     #[error("the declaration of the same meaning is refused")]
-    SameMeaningRefused(#[from] SameMeaningRefusal),
+    SameMeaningRefused(#[from] SameMeaningRefusal) => [kinds same_meaning_class {
+        // As a reference that names nothing and a revocation of nothing: a name of an
+        // artifact no document links or that is linked in two spaces, a hash that names
+        // nothing pinned, a pin whose comparison changed since it was made (approve
+        // again), an earlier hash that cannot be told without being named, nothing left
+        // to declare.
+        Request: ArtifactNotLinked, ArtifactInSpaces, NotPinned, SeveralEarlier,
+            NotComparedNow { why: NotComparedWhy::{ComparisonChanged, Reinterpreted} },
+            NothingToDeclare, AlreadyDeclaredBy;
+        // As a judgement the model refuses: no valid document, an artifact with nothing
+        // behind it now or that cannot be told now, a pin under a link that no longer
+        // writes its name, or of a document that is not valid.
+        Refused: DocNotValid, ArtifactAbsent, ArtifactUnknown,
+            NotComparedNow { why: NotComparedWhy::{LinkDropped, DocumentNotValid} };
+    }],
     /// The declaration breaks an invariant of a declaration.
     #[error("the declaration of the same meaning is not sound")]
-    SameMeaning(#[from] SameMeaningProblem),
+    SameMeaning(#[from] SameMeaningProblem) => Refused,
     /// The move cannot be declared: the two names are one, no pin is read as the old
     /// name now or pins are in two spaces, something is still at it, nothing is at
     /// the new one, or either cannot be told now.
     #[error("the declaration of a move is refused")]
-    MovedRefused(#[from] MovedRefusal),
+    MovedRefused(#[from] MovedRefusal) => [kinds moved_class {
+        // As a reference that names nothing: two names that are one, an old name no pin
+        // is read as now, and one pins read as in two spaces.
+        Request: NotAMove, NotKnown, InSpaces;
+        // As a judgement the model refuses: a copy, a name with nothing behind it, or one
+        // that cannot be told now.
+        Refused: FromPresent, FromUntold, ToAbsent, ToUntold;
+    }],
     /// The move of a prefix cannot be declared: no name an approval pins is under it
     /// in any space, or a name under it cannot be moved (every one is listed, and
     /// none is moved).
     #[error("the declaration of the move of a prefix is refused")]
-    MovedPrefixRefused(#[from] PrefixRefusal),
+    MovedPrefixRefused(#[from] PrefixRefusal) => [by prefix_class],
     /// `cover` was asked about a link that is no covering link to artifacts: not
     /// declared as one, or declared with no `cover`.
     #[error("{book}.{link} is no covering link to artifacts")]
@@ -261,16 +476,19 @@ pub enum ShelfError {
         /// Why it is not one.
         #[source]
         miss: CoverMiss,
-    },
+    } => Request,
     /// A record named to be withdrawn is no decision or declaration, or is already
     /// withdrawn.
     #[error("the withdrawal is refused")]
-    Withdraw(#[from] WithdrawRefusal),
+    Withdraw(#[from] WithdrawRefusal) => [kinds withdraw_class {
+        // As a revocation of nothing: nothing left to withdraw.
+        Request: Unknown, AlreadyWithdrawn;
+    }],
     /// The rules of who may decide do not admit the name the record would write for
     /// it (there is no authentication: the rule is about the name written); nothing
     /// was written.
     #[error("the record is not admitted by who may decide")]
-    NotAdmitted(#[from] NotAdmitted),
+    NotAdmitted(#[from] NotAdmitted) => Refused,
     /// The ledger has a pin whose hash was made under a version of an interpretation
     /// newer than this whyshelf knows: a newer whyshelf made it, and this one cannot
     /// tell what the hash says. Nothing is answered.
@@ -278,7 +496,7 @@ pub enum ShelfError {
         "the ledger has pins made under {}, newer than this whyshelf knows: install a newer whyshelf (do not edit the records by hand)",
         listed(.0.iter(), Mark::Plain, Join::And)
     )]
-    NewerInterpretation(NonEmptyVec<NewerInterpretation>),
+    NewerInterpretation(NonEmptyVec<NewerInterpretation>) => Request,
     /// The ledger has records of a form newer than this whyshelf reads: a newer
     /// whyshelf wrote them, and a record written beside them might contradict what they
     /// say. Nothing is written.
@@ -287,7 +505,7 @@ pub enum ShelfError {
         .0.len(),
         listed(.0.iter().map(|record| &record.file), Mark::Plain, Join::And)
     )]
-    NewerRecords(NonEmptyVec<UnreadableRecord>),
+    NewerRecords(NonEmptyVec<UnreadableRecord>) => Request,
     /// A document named to `judge approve --pending` is not pending: it is approved
     /// or decided against, or no valid document has it now.
     #[error("`{reference}` is not pending: it is {why}")]
@@ -298,17 +516,18 @@ pub enum ShelfError {
         subject: DocId,
         /// What it is instead.
         why: NotPending,
-    },
+    } => Request,
     /// A decision about a document that no decision stands about cannot be revoked.
     #[error("no decision stands about {subject}, so there is nothing to revoke")]
     NothingToRevoke {
         /// The document.
         subject: DocId,
-    },
+    } => Request,
     /// A value was refused by its rule where the code made it: a mistake of this
-    /// program, not of the request.
+    /// program.
     #[error("a value the use case made is refused")]
-    Value(#[from] ValueError),
+    // A mistake of this program, not of the request.
+    Value(#[from] ValueError) => Failed,
     /// The document named as a successor does not take the place of the one deprecated.
     #[error(
         "{successor} is not a successor of {subject}: it has no `Replaces` link to it, or it is not pending or approved"
@@ -318,46 +537,47 @@ pub enum ShelfError {
         subject: DocId,
         /// The one named.
         successor: DocId,
-    },
+    } => Request,
     /// A run of judgements with none in it.
     #[error("no document to judge was named")]
-    NothingRequested,
+    NothingRequested => Request,
     /// What an approval saw was asked of a document no approval stands about.
     #[error("no approval stands about {subject}, so there is nothing it saw")]
     NotApproved {
         /// The document.
         subject: DocId,
-    },
+    } => Request,
     /// The book has no next key (a book of slugs, an unknown book, no number left).
     #[error("no key for the new document")]
-    NextKey(#[from] NextKeyProblem),
+    NextKey(#[from] NextKeyProblem) => Request,
     /// The key given for a new document is malformed or taken, or its book unknown.
     #[error("the key cannot be the new document's")]
-    ClaimKey(#[from] ClaimKeyProblem),
+    ClaimKey(#[from] ClaimKeyProblem) => Request,
     /// The new document would be invalid, or cannot be made of what was given.
     #[error("the new document is refused")]
-    NewDoc(#[from] NewDocProblem),
+    NewDoc(#[from] NewDocProblem) => Request,
     /// Rows of a run of new documents are refused, or cannot be planned together:
     /// every one is listed, each with the number of its row. Nothing is written for
     /// a run that is refused when it is planned.
     #[error("{}", plan_problems(.0))]
-    Plan(NonEmptyVec<PlanProblem>),
-    /// A row of a run of new documents is refused for a fault of the request that is
-    /// told with no row of its own (an entry given twice, an item for no list, an empty
-    /// item or name): the row it is of, and what is wrong with it.
+    Plan(NonEmptyVec<PlanProblem>) => Request,
+    /// A row of a run of new documents is refused for a fault that is told with no
+    /// row of its own (an entry given twice, an item for no list, an empty item or
+    /// name): the row it is of, and what is wrong with it.
     #[error("row {row}: {cause}")]
     InRow {
         /// The row.
         row: usize,
         /// What is wrong with it.
         cause: Box<ShelfError>,
-    },
-    /// Two or more rows of a run of new documents are each refused for a fault of the
-    /// request (as [`ShelfError::InRow`] and [`ShelfError::NameOutsideLink`] tell it
-    /// for one row), every one listed, in the order of the rows. A run with a fault of
-    /// the request is not planned, so no other problem of its rows is told with them.
+    } => [by cause_class(cause)],
+    /// Two or more rows of a run of new documents are each refused for a fault (as
+    /// [`ShelfError::InRow`] and [`ShelfError::NameOutsideLink`] tell it for one row),
+    /// every one listed, in the order of the rows. A run with such a fault is not
+    /// planned, so no other problem of its rows is told with them.
     #[error("{}", row_faults(.0))]
-    Rows(Box<TwoOrMore<ShelfError>>),
+    // A fault of the request in each row.
+    Rows(Box<TwoOrMore<ShelfError>>) => Request,
     /// An item of an entry that is no link to documents names a row of the run (an
     /// entry of a text list, or a link to artifacts, takes texts only).
     #[error("row {row}: `{entry}` is no link, so it cannot name a row")]
@@ -366,7 +586,7 @@ pub enum ShelfError {
         row: usize,
         /// The entry.
         entry: String,
-    },
+    } => Request,
     /// A key of the run was taken while the run wrote, and a row already written links
     /// to that row by name: its file holds a key that no longer stands for it.
     /// Nothing more was written.
@@ -378,23 +598,23 @@ pub enum ShelfError {
         row: usize,
         /// The row already written that links to it.
         written_row: usize,
-    },
+    } => Request,
     /// One entry was given twice for a new document.
     #[error("the entry `{name}` is given twice")]
     EntryTwice {
         /// The entry.
         name: String,
-    },
+    } => Request,
     /// The name given for a row of a run is empty.
     #[error("the name of the document is empty")]
-    EmptyName,
+    EmptyName => Request,
     /// An item (`name+=text`) was given for an entry the book does not read as a
     /// list.
     #[error("`{name}` is no list field or link of the book, so it takes no item")]
     ItemOfNoList {
         /// The entry.
         name: String,
-    },
+    } => Request,
     /// A name of a row of the run, given as an item of a link, with nothing in it
     /// but white space. (An item that is a text of nothing is not this: it is a
     /// [`DocProblem::ItemBlank`](crate::domain::shelf::build::DocProblem::ItemBlank)
@@ -403,7 +623,7 @@ pub enum ShelfError {
     EmptyItem {
         /// The entry.
         name: String,
-    },
+    } => Request,
     /// A file is already where the new document would be written (a file whose key
     /// is not its name), for a key that was asked for, or for `init`'s files and
     /// documents; nothing was written.
@@ -411,7 +631,7 @@ pub enum ShelfError {
     FileTaken {
         /// The file.
         path: RelPath,
-    },
+    } => Request,
     /// A new document's key was chosen, and a file was there at every key tried;
     /// nothing was written. The files were written by other runs at the same time,
     /// or are files the shelf did not count (one whose front matter cannot be read,
@@ -419,7 +639,7 @@ pub enum ShelfError {
     #[error(
         "{0}; nothing was written: other runs may be writing at the same time, or files that are no valid document are in the way (`check` lists them); run `new` again once they are done or put right"
     )]
-    NoFreeKey(NoFreeKey),
+    NoFreeKey(NoFreeKey) => Request,
     /// A project cannot be started here: something is at the declaration's file or
     /// at a document's, or a file of a book already writes a key a document would
     /// take. Nothing was written.
@@ -428,19 +648,20 @@ pub enum ShelfError {
         /// Each thing in the way: the paths first (the declaration's before the
         /// documents'), then the keys taken.
         obstacles: NonEmptyVec<Obstacle>,
-    },
+    } => Request,
     /// `init` was asked to write two files at one path, or one under the other (the
-    /// declaration, another file or a document): a fault of the request, found
-    /// before anything is written. Nothing was written.
+    /// declaration, another file or a document), found before anything is written.
+    /// Nothing was written.
     #[error(
         "{path} would be written twice, or under {with}, which is written too; nothing was written"
     )]
+    // A fault of the request.
     Overlapping {
         /// The later of the two, in the order they would be written.
         path: RelPath,
         /// The earlier.
         with: RelPath,
-    },
+    } => Request,
     /// A run of writes (`new`, `init`, `rekey`) wrote some files and then failed to write
     /// one: those it wrote stay, each whole, in the order they were written (for `init`:
     /// the declaration, its other files, then the documents), and
@@ -448,10 +669,7 @@ pub enum ShelfError {
     /// answered; when that failed too, `not_durable` says why, and they may not
     /// survive a power loss. For `rekey`, which undoes what it wrote when it stops, the
     /// files are those it could not put back as they were (or, when it put every one
-    /// back and could not put that on disk, every one it touched). The class is the cause's (a port that failed, or a file
-    /// that came to be at a path between the check and the write), except that when
-    /// `not_durable` is there, or `undo_failed` is true, the run failed, whatever
-    /// stopped it.
+    /// back and could not put that on disk, every one it touched).
     #[error(
         "{} written, then {failed} was not{}",
         and_list(.written.iter(), "was", "were"),
@@ -468,11 +686,10 @@ pub enum ShelfError {
         /// Why putting the files written on disk failed, when it did.
         not_durable: Option<PersistProblem>,
         /// Whether the run was an edit (`rekey`) that stopped and could not put back
-        /// every file it had written: the files listed are those not put back, and
-        /// the run failed, whatever stopped it. False for `new` and `init`, which
-        /// undo nothing.
+        /// every file it had written: the files listed are those not put back. False
+        /// for `new` and `init`, which undo nothing.
         undo_failed: bool,
-    },
+    } => [by part_way_class(cause, not_durable, undo_failed)],
     /// A run of writes wrote every file, and then putting them on disk failed. The
     /// files are there, each whole, and are not removed; a power loss may lose them.
     /// For `rekey`, which also removes a file, the removed file is named too: it may
@@ -487,7 +704,8 @@ pub enum ShelfError {
         /// Why they could not be put on disk.
         #[source]
         cause: PersistProblem,
-    },
+    } => Failed,
+}
 }
 
 /// Why the files a run wrote could not be put on disk ([`FileSync::persist`]
@@ -710,153 +928,51 @@ impl ShelfError {
             | Self::InRow { .. } => None,
         }
     }
+}
 
-    /// What kind of trouble this is. The arms name every variant, with no catch-all,
-    /// so an error added without a place here does not build.
-    pub fn class(&self) -> ErrorClass {
-        match self {
-            Self::Schema(_)
-            | Self::UnknownVocabulary { .. }
-            | Self::Filter(_)
-            | Self::Drop(_)
-            | Self::NotFound { .. }
-            | Self::Ambiguous { .. }
-            | Self::NoIdentity { .. }
-            | Self::SaidTwice { .. }
-            | Self::Changed { .. }
-            | Self::UnknownBook { .. }
-            | Self::NotAKeyOf { .. }
-            | Self::NotAKeyOfAnyBook { .. }
-            | Self::NotPending { .. }
-            | Self::NothingToRevoke { .. }
-            | Self::NotASuccessor { .. }
-            | Self::NothingRequested
-            | Self::NotApproved { .. }
-            | Self::NextKey(_)
-            | Self::ClaimKey(_)
-            | Self::NewDoc(_)
-            | Self::Plan(_)
-            | Self::Rows(_)
-            | Self::NameOutsideLink { .. }
-            | Self::Stuck { .. }
-            | Self::EmptyName
-            | Self::EntryTwice { .. }
-            | Self::ItemOfNoList { .. }
-            | Self::EmptyItem { .. }
-            | Self::FileTaken { .. }
-            | Self::NoFreeKey(_)
-            | Self::InTheWay { .. }
-            | Self::Overlapping { .. }
-            | Self::NotACoverLink { .. }
-            | Self::NewerInterpretation(_)
-            | Self::NewerRecords(_) => ErrorClass::Request,
-            // As a reference that names nothing and a revocation of nothing: a name of
-            // an artifact no document links or that is linked in two spaces, a hash
-            // that names nothing pinned, a pin whose comparison changed since it was
-            // made (approve again), an earlier hash that cannot be told without being
-            // named, nothing left to declare or to withdraw.
-            Self::SameMeaningRefused(
-                SameMeaningRefusal::ArtifactNotLinked { .. }
-                | SameMeaningRefusal::ArtifactInSpaces { .. }
-                | SameMeaningRefusal::NotPinned { .. }
-                | SameMeaningRefusal::SeveralEarlier { .. }
-                | SameMeaningRefusal::NotComparedNow {
-                    why: NotComparedWhy::ComparisonChanged | NotComparedWhy::Reinterpreted { .. },
-                    ..
-                }
-                | SameMeaningRefusal::NothingToDeclare
-                | SameMeaningRefusal::AlreadyDeclaredBy { .. },
-            )
-            | Self::Withdraw(
-                WithdrawRefusal::Unknown { .. } | WithdrawRefusal::AlreadyWithdrawn { .. },
-            ) => ErrorClass::Request,
-            // As a judgement the model refuses: no valid document, an artifact with
-            // nothing behind it now or that cannot be told now, a pin under a link that
-            // no longer writes its name, or of a document that is not valid.
-            Self::Refused(_)
-            | Self::Decision(_)
-            | Self::NotAdmitted(_)
-            | Self::SameMeaningRefused(
-                SameMeaningRefusal::DocNotValid { .. }
-                | SameMeaningRefusal::ArtifactAbsent { .. }
-                | SameMeaningRefusal::ArtifactUnknown { .. }
-                | SameMeaningRefusal::NotComparedNow {
-                    why: NotComparedWhy::LinkDropped | NotComparedWhy::DocumentNotValid,
-                    ..
-                },
-            )
-            | Self::SameMeaning(_) => ErrorClass::Refused,
-            // As a judgement the model refuses what cannot be told or cannot be done now:
-            // files that could not be read, so that the writers of a key are not known
-            // whole, files that would not read as planned, and a file the form cannot
-            // hold. The rest of what `rekey` refuses is a request that names nothing, or
-            // that does not say enough.
-            Self::PlanDiffers(_)
-            | Self::NotInForm { .. }
-            | Self::Rekey(RekeyProblem::NotAllRead { .. } | RekeyProblem::Unknown { .. }) => {
-                ErrorClass::Refused
-            }
-            Self::Rekey(_) => ErrorClass::Request,
-            Self::MovedRefused(refusal) => moved_class(refusal),
-            Self::MovedPrefixRefused(refusal) => prefix_class(refusal),
-            Self::Port { .. }
-            | Self::StoreRefused(_)
-            | Self::NoDeclaration { .. }
-            | Self::Value(_)
-            | Self::NotDurable { .. } => ErrorClass::Failed,
-            // What was written could not be put on disk, or an edit could not put back
-            // what it had written: the run failed, whatever stopped it, so a caller does
-            // not take it for a request to mend and run again.
-            Self::PartWay {
-                not_durable: Some(_),
-                ..
-            }
-            | Self::PartWay {
-                undo_failed: true, ..
-            } => ErrorClass::Failed,
-            Self::PartWay { cause, .. } | Self::InRow { cause, .. } => cause.class(),
-        }
+/// The class of [`ShelfError::InRow`], from the field the declaration hands it.
+fn cause_class(cause: &ShelfError) -> ErrorClass {
+    cause.class()
+}
+
+/// The class of [`ShelfError::PartWay`], from the fields the declaration hands it.
+fn part_way_class(
+    cause: &ShelfError,
+    not_durable: &Option<PersistProblem>,
+    undo_failed: &bool,
+) -> ErrorClass {
+    // What was written could not be put on disk, or an edit could not put back what it
+    // had written: the run failed, whatever stopped it, so a caller does not take it for
+    // a request to mend and run again. Else the class is the cause's (a port that
+    // failed, or a file that came to be at a path between the check and the write).
+    if not_durable.is_some() || *undo_failed {
+        ErrorClass::Failed
+    } else {
+        cause_class(cause)
     }
 }
 
-/// The class of the refusal of a move: the one place it is given, for a move of one
-/// name and for each name of a move of a prefix ([`named_class`]).
-///
-/// As a reference that names nothing: two names that are one, an old name no pin is
-/// read as now, and one pins read as in two spaces ([`ErrorClass::Request`]). As a
-/// judgement the model refuses: a copy, a name with nothing behind it, or one that
-/// cannot be told now ([`ErrorClass::Refused`]).
-fn moved_class(refusal: &MovedRefusal) -> ErrorClass {
-    match refusal {
-        MovedRefusal::NotAMove(_)
-        | MovedRefusal::NotKnown { .. }
-        | MovedRefusal::InSpaces { .. } => ErrorClass::Request,
-        MovedRefusal::FromPresent { .. }
-        | MovedRefusal::FromUntold { .. }
-        | MovedRefusal::ToAbsent { .. }
-        | MovedRefusal::ToUntold { .. } => ErrorClass::Refused,
-    }
-}
-
-/// The class of one name of a move of a prefix that cannot be moved: the class of
-/// the rule's refusal, a request for a name no space has a name of the same form
-/// under the new prefix ([`NamedWhy::Unbuildable`], the new prefix is to mend), and
-/// a refusal for a name its adapter gave no answer for (it cannot be told now, as for
-/// [`MovedRefusal::FromUntold`]).
+/// The class of one name of a move of a prefix that cannot be moved.
 fn named_class(why: &NamedWhy) -> ErrorClass {
     match why {
+        // The class of the rule's refusal, as for a move of one name.
         NamedWhy::Move(refusal) => moved_class(refusal),
+        // No space has a name of the same form under the new prefix: the new prefix is
+        // to mend.
         NamedWhy::Unbuildable { .. } => ErrorClass::Request,
+        // Its adapter gave no answer: it cannot be told now, as for a move of one name
+        // whose old name cannot be told.
         NamedWhy::NoAnswer { .. } => ErrorClass::Refused,
     }
 }
 
-/// The class of the refusal of a move of a prefix: nothing under it is a request (the
-/// prefix is wrong); names that cannot be moved are refused when any one of them is
-/// ([`named_class`]), else a request.
+/// The class of [`ShelfError::MovedPrefixRefused`], from the refusal the declaration
+/// hands it.
 fn prefix_class(refusal: &PrefixRefusal) -> ErrorClass {
     match refusal {
+        // Nothing is under it: the prefix is wrong.
         PrefixRefusal::NothingUnder { .. } => ErrorClass::Request,
+        // Names that cannot be moved: refused when any one of them is, else a request.
         PrefixRefusal::Names(names) => {
             if names
                 .iter()
