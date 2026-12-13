@@ -426,8 +426,7 @@ impl Template {
 }
 
 /// Why a template of a document is not a request for one: a mistake of this
-/// program, which the test of this module keeps from being shipped. The command
-/// line answers it as a failed run (exit 3), before anything is written. (A
+/// program, which the test of this module keeps from being shipped. (A
 /// declaration template that is no TOML declaration is a failed run too, an error
 /// of the port that reads it; one that reads and is not sound is a request the
 /// use case refuses, exit 2, as every declaration that cannot be used is.)

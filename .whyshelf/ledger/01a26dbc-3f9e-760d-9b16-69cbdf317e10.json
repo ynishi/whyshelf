@@ -1,0 +1,78 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "58393bb2f8b50731ddc8e5e539fadd0986ce11b2",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f76cb111544d68ba943644ac683628ee23195a40f8b72785d39d756375f901d6",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/own_error.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "544541806545e6ef2d0df3896e5d50d89f655abc",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:fc6bc963bde9943574856044beb505b0df4106d663d908bcbf32531044ef851b",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/own_error_list.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "a182cc3cbbdf74fd52b3f85a003b205ad52b6a74",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:a630d6f59b2429441caaf1136054f08d4123403445f4c07b243b1c5cdfde9cba",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/own_error_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797137370851,
+  "expires": null,
+  "frame": [
+    {
+      "address": "cdcf5a459736c5d828b395a5946ddea9f81815e0",
+      "hash": "sha256:f2bf4ced816d3659aa020b13691d3ed8a457fdb04b74407bdd8caa150dd85854",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "168"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26dab-01b8-774d-b764-fc97edd0b4df"
+    }
+  ],
+  "id": "01a26dbc-3f9e-760d-9b16-69cbdf317e10",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Issue #393: V-232 named the eight new tests one by one beside the file that holds them, and the guard of this repository refused that, since the file is a part (one test carries the attribute of an async test) and is to be named whole only. The line of the cases is taken out and one clause of the text follows it; the file was and is named whole, so what V-232 holds is the same eight tests and the two other files. The approval before this one, of the same hour, said it names the eight tests; it names their file. ",
+  "revision": "a36dcb533bcf6c4f54f162af0bbf0cc930304fc4",
+  "seen": "sha256:ccc1a2ea16095204f8a5736d2ba4d01044a26dd7c522b99d39437992e3b9b041",
+  "seen_address": "55a8b920a566126d2aad6b46df8baaa958507847",
+  "subject": "01a26dab-355b-712b-9049-69b7de47882c",
+  "v": 1,
+  "verb": "approve"
+}

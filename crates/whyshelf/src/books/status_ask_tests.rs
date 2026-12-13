@@ -17,8 +17,8 @@ fn strings(items: &[&str]) -> Vec<String> {
 #[test]
 fn nothing_given_asks_nothing() {
     assert_eq!(
-        status_ask(&[], &[], &[], &[], &[], &[]),
-        Ok(StatusFilterAsk::default())
+        status_ask(&[], &[], &[], &[], &[], &[]).unwrap(),
+        StatusFilterAsk::default()
     );
 }
 
@@ -65,13 +65,17 @@ fn books_standings_and_conditions_are_read_as_given() {
 
 #[test]
 fn a_book_that_is_no_name_is_told() {
-    let error = status_ask(&strings(&["Not A Book"]), &[], &[], &[], &[], &[]).unwrap_err();
+    let error = status_ask(&strings(&["Not A Book"]), &[], &[], &[], &[], &[])
+        .unwrap_err()
+        .to_string();
     assert!(error.starts_with("--book `Not A Book`: "), "{error}");
 }
 
 #[test]
 fn a_word_that_is_no_standing_is_told_with_the_words_there_are() {
-    let error = status_ask(&[], &strings(&["soon"]), &[], &[], &[], &[]).unwrap_err();
+    let error = status_ask(&[], &strings(&["soon"]), &[], &[], &[], &[])
+        .unwrap_err()
+        .to_string();
     assert!(error.starts_with("--standing `soon`: "), "{error}");
     for word in StandingKind::ALL.map(output::standing) {
         assert!(error.contains(word), "{word}: {error}");
@@ -87,7 +91,9 @@ fn a_word_that_is_no_standing_is_told_with_the_words_there_are() {
 
 #[test]
 fn a_word_that_is_no_count_of_readers_is_told_with_the_words_there_are() {
-    let error = status_ask(&[], &[], &strings(&["two"]), &[], &[], &[]).unwrap_err();
+    let error = status_ask(&[], &[], &strings(&["two"]), &[], &[], &[])
+        .unwrap_err()
+        .to_string();
     assert!(error.starts_with("--readers `two`: "), "{error}");
     for word in ReaderCount::ALL.map(output::readers) {
         assert!(error.contains(word), "{word}: {error}");
@@ -113,10 +119,14 @@ fn every_count_of_readers_has_one_word_that_reads_back_as_it() {
 
 #[test]
 fn a_condition_with_no_equals_or_a_field_that_is_no_name_is_told() {
-    let error = status_ask(&[], &[], &[], &strings(&["issues"]), &[], &[]).unwrap_err();
+    let error = status_ask(&[], &[], &[], &strings(&["issues"]), &[], &[])
+        .unwrap_err()
+        .to_string();
     assert!(error.starts_with("--where `issues`: "), "{error}");
     for given in ["Issues=1", "=1", "id=1", "two words=1"] {
-        let error = status_ask(&[], &[], &[], &strings(&[given]), &[], &[]).unwrap_err();
+        let error = status_ask(&[], &[], &[], &strings(&[given]), &[], &[])
+            .unwrap_err()
+            .to_string();
         assert!(
             error.starts_with(&format!("--where `{given}`: ")),
             "{error}"
@@ -134,7 +144,8 @@ fn the_first_error_is_the_one_told() {
         &strings(&["Bad Field"]),
         &strings(&["Bad Field"]),
     )
-    .unwrap_err();
+    .unwrap_err()
+    .to_string();
     assert!(error.starts_with("--book "), "{error}");
 }
 
@@ -216,7 +227,9 @@ fn each_with_is_a_condition_of_any_value_after_the_withouts() {
 #[test]
 fn a_with_that_is_no_field_name_is_told() {
     for given in ["Source", "", "two words", "id"] {
-        let error = status_ask(&[], &[], &[], &[], &[], &strings(&[given])).unwrap_err();
+        let error = status_ask(&[], &[], &[], &[], &[], &strings(&[given]))
+            .unwrap_err()
+            .to_string();
         assert!(error.starts_with(&format!("--with `{given}`: ")), "{error}");
     }
 }
@@ -226,9 +239,11 @@ fn each_drop_is_a_name_that_says_something() {
     let ask = drop_ask(&strings(&["source", "tags", "source"])).unwrap();
     let names: Vec<&str> = ask.names.iter().map(NonBlank::as_str).collect();
     assert_eq!(names, vec!["source", "tags"]);
-    assert_eq!(drop_ask(&[]), Ok(DropAsk::default()));
+    assert_eq!(drop_ask(&[]).unwrap(), DropAsk::default());
     for given in ["", " ", "\t"] {
-        let error = drop_ask(&strings(&["source", given])).unwrap_err();
+        let error = drop_ask(&strings(&["source", given]))
+            .unwrap_err()
+            .to_string();
         assert!(error.starts_with(&format!("--drop `{given}`: ")), "{error}");
     }
 }
@@ -276,7 +291,9 @@ fn each_without_is_a_condition_of_no_value_after_the_wheres() {
 #[test]
 fn a_without_that_is_no_field_name_is_told() {
     for given in ["Source", "", "two words", "id"] {
-        let error = status_ask(&[], &[], &[], &[], &strings(&[given]), &[]).unwrap_err();
+        let error = status_ask(&[], &[], &[], &[], &strings(&[given]), &[])
+            .unwrap_err()
+            .to_string();
         assert!(
             error.starts_with(&format!("--without `{given}`: ")),
             "{error}"

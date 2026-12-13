@@ -17,7 +17,7 @@ fn verb(args: &[&str]) -> Result<Verb, clap::Error> {
     }
 }
 
-fn requests(args: &[&str]) -> Result<Vec<SameMeaningRequest>, String> {
+fn requests(args: &[&str]) -> Result<Vec<SameMeaningRequest>, OwnError> {
     match judge_run(verb(args).expect("the arguments parse"))? {
         JudgeRun::Same(requests) => Ok(requests),
         _ => panic!("a declaration"),
@@ -58,9 +58,11 @@ fn from_names_the_earlier_hash_of_one_target_only() {
             "typo",
         ][..],
     ] {
-        let err = requests(args).unwrap_err();
+        let err = requests(args).unwrap_err().to_string();
         assert!(err.contains("--from"), "{args:?}: {err}");
     }
-    let err = requests(&["FR-1", "--from", "v1", "--reason", "typo"]).unwrap_err();
+    let err = requests(&["FR-1", "--from", "v1", "--reason", "typo"])
+        .unwrap_err()
+        .to_string();
     assert!(err.contains("--from `v1`"), "{err}");
 }

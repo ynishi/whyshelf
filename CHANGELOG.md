@@ -143,6 +143,12 @@ and this project adheres to
 
 ### Changed
 
+- The manual lists the cases in which the command line itself, outside the
+  errors of the library, refuses a request or fails a run (#393): each by its
+  name, with the word its answer carries under `error` and when it is answered.
+  A test writes the list from the one place the cases are declared, each with
+  its class; before, the class of each was chosen where it was answered, and no
+  list said them. No answer, line on stderr or exit status changes.
 - The doc of each variant of `ShelfError` says its class (#395): a request to
   mend, a refusal or a failed run, or, for those whose class follows the kind of
   the refusal they hold or their fields, which kind has which class or which

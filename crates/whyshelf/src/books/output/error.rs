@@ -1,5 +1,6 @@
 //! The answer when a command gives none: the error, its causes and its list of
-//! problems, and the answers for a request the command line itself refuses.
+//! problems, for an error of the library and for one of the command line's own
+//! (`OwnError`), each of the class its error gives.
 
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -9,6 +10,7 @@ use whyshelf_core::domain::shelf::ledger::PrefixRefusal;
 
 use super::rekey::rekey_problems;
 use super::words::schema_problem;
+use crate::books::own_error::OwnError;
 
 /// The class of an error: `request`, `refused` or `failed`; the manual says the exit
 /// status of each. The one place the core's [`ErrorClass`] is written as the words of
@@ -187,37 +189,14 @@ pub fn error(error: &ShelfError, messages: Vec<String>) -> ErrorOut {
     )
 }
 
-/// The answer when the file of `new --from` gives no run: what is wrong, and each
-/// line that cannot be read, with its number.
-pub fn lines_refused(messages: Vec<String>, problems: Vec<String>) -> ErrorOut {
+/// The answer to one of the command line's own refusals or failures: its messages and
+/// its problems, of the class its declaration gives it.
+pub fn own_error(error: &OwnError) -> ErrorOut {
     answered(
-        ErrorClass::Request,
-        messages,
+        error.class(),
+        error.messages(),
         Vec::new(),
-        problems,
-        Vec::new(),
-    )
-}
-
-/// The answer to arguments that are no request.
-pub fn usage(message: String) -> ErrorOut {
-    answered(
-        ErrorClass::Request,
-        vec![message],
-        Vec::new(),
-        Vec::new(),
-        Vec::new(),
-    )
-}
-
-/// The answer when the program cannot make its own request (a template it ships is
-/// not one): a run that failed.
-pub fn failure(messages: Vec<String>) -> ErrorOut {
-    answered(
-        ErrorClass::Failed,
-        messages,
-        Vec::new(),
-        Vec::new(),
+        error.problems(),
         Vec::new(),
     )
 }

@@ -2,6 +2,7 @@
 //! each sentence of the table of sentences, the section of each part, the lists cut
 //! at twenty, and the names of the project in code spans and cells.
 
+use whyshelf_core::app::shelf::{ShelfError, Side};
 use whyshelf_core::domain::shelf::change_gate::{Part, WITHIN_KEY};
 
 use super::check::CheckFaultOut;
@@ -24,7 +25,7 @@ use super::step::{EffectOut, StepOut};
 use super::words::UntoldOut;
 use super::{
     ArtifactNamed, BooksCheckOut, CauseOut, ClassOut, ContrastOut, DocRef, FmtOut, HealthOut,
-    ImpactOut, RootOut, RowOut, StaleOut, UnknownOut, usage,
+    ImpactOut, RootOut, RowOut, StaleOut, UnknownOut, error,
 };
 
 /// The text of an answer when the core gave the text no line and no detail.
@@ -373,7 +374,7 @@ fn failing(edit: impl FnOnce(&mut GateOut)) -> GateOut {
 }
 
 fn error_out(message: &str) -> super::ErrorOut {
-    usage(message.to_owned())
+    error(&ShelfError::NothingRequested, vec![message.to_owned()])
 }
 
 #[test]
@@ -827,10 +828,10 @@ fn a_part_that_could_not_answer_lists_the_messages() {
         out.named = NamedOut::Unread { key: WITHIN_KEY };
         out.parts.within = PartOut::Unanswered {
             class: ClassOut::Failed,
-            error: super::failure(strings(&[
-                "the change declarations port failed",
-                "git died",
-            ])),
+            error: error(
+                &ShelfError::NoDeclaration { side: Side::After },
+                strings(&["the change declarations port failed", "git died"]),
+            ),
         };
     });
     let text = text(&out);

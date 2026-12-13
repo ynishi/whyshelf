@@ -362,13 +362,7 @@ impl Project {
     }
 }
 
-/// Why the two ends of a change cannot be opened for a run that compares them. What
-/// the person asked that cannot be read as asked (every variant but four) the command
-/// line tells as an error of the request (exit 2); a dispatch that cannot be made, a
-/// Git that cannot be found or run or that fails, and a directory that cannot be looked
-/// at ([`OpenError::Dispatch`], [`OpenError::NoGit`], [`OpenError::Git`],
-/// [`OpenError::Unreadable`]), are of the run and not of the request, told as a run
-/// that failed (exit 3), as an error met while reading is.
+/// Why the two ends of a change cannot be opened for a run that compares them.
 #[derive(Debug, thiserror::Error)]
 pub enum OpenError {
     /// The adapters of the spaces cannot be dispatched to, as for [`Project::new`].
@@ -408,7 +402,7 @@ pub enum OpenError {
         path: PathBuf,
     },
     /// What is at a directory of a side could not be looked at (for another reason
-    /// than nothing there): no error of the request, a run that failed.
+    /// than nothing there).
     #[error("cannot look at {}", .path.display())]
     Unreadable {
         /// The directory, as written.
@@ -417,7 +411,7 @@ pub enum OpenError {
         #[source]
         source: std::io::Error,
     },
-    /// Git could not be asked: no error of the request, a run that failed.
+    /// Git could not be asked.
     #[error(transparent)]
     Git(#[from] git::GitError),
 }

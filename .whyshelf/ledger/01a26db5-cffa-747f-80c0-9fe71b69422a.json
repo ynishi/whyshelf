@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797136922903,
+  "expires": null,
+  "frame": [],
+  "id": "01a26db5-cffa-747f-80c0-9fe71b69422a",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Issue #393, read against the commit of the code on the branch refactor/393: F-137 states how the command line's own refusals and failures were answered before (18 places, each with its own text and a class chosen by the function called); DEC-168 states the one type declared once, the one function that answers every case, and the list of the manual a test writes from the declaration; V-232 names the eight new tests and the three files, and says what the tests do not hold. The verifications made stale were each read again: in V-5, V-77, V-91, V-99 and V-119 the tests named changed only to read the text of the case through its Display, or to unwrap a result before comparing it, and assert what they asserted; in V-184 and V-186 the helper of the tests of the text of gate builds the same error answer from an error of the library where it called a function that is gone, and the expected texts are unchanged; V-211 and V-220 name the test that writes the lists of the docs, which now also writes the list of these cases, and what they say of the lists of the commands holds; V-126, V-129 and V-130 name the test of the structure whole, where only the list of the public names of the module of the answers changed, away from what each of them says. The code was read before its first build by an agent other than the one that wrote it; the checks of the workspace passed; and the binary built before the change and the one built after gave the same standard output, standard error and exit status in 58 runs. ",
+  "revision": "a36dcb533bcf6c4f54f162af0bbf0cc930304fc4",
+  "seen": "sha256:30a9b0b05288fce1e1dc49053607f9b4a1dbd749141fca61806edcfbf80e3b89",
+  "seen_address": "044c29e660866d52661d377249d33bcae51bcd7f",
+  "subject": "01a26daa-9486-7164-ae7e-48834d3bebf8",
+  "v": 1,
+  "verb": "approve"
+}

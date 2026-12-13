@@ -133,7 +133,8 @@ pub struct NamedIn {
 
 /// Why the file of `--from` gives no run, though it was read: one or more messages for
 /// the human, and one problem for each line that is none, with the number of its line.
-/// A request that is wrong (exit 2).
+/// The command line answers it as
+/// [`OwnError::Lines`](super::own_error::OwnError::Lines).
 #[derive(Debug)]
 pub struct LinesRefused {
     /// What is wrong, as a person reads it.
@@ -143,8 +144,8 @@ pub struct LinesRefused {
 }
 
 /// The file of `--from` could not be read at all (it is not there, may not be read,
-/// is not UTF-8, or the standard input failed): a run that failed (exit 3), not a
-/// request that is wrong, as a file `init` or another command cannot read is.
+/// is not UTF-8, or the standard input failed). The command line answers it as
+/// [`OwnError::FromUnreadable`](super::own_error::OwnError::FromUnreadable).
 #[derive(Debug)]
 pub struct Unreadable {
     /// What was being read, as the person gave it: `--from <path>`.
@@ -165,12 +166,14 @@ impl std::error::Error for Unreadable {
     }
 }
 
-/// Why the file of `--from` gives no run.
+/// Why the file of `--from` gives no run: it could not be read, or it was read and is
+/// no run. The command line answers each as its case of
+/// [`OwnError`](super::own_error::OwnError).
 #[derive(Debug)]
 pub enum FromRefused {
-    /// The file could not be read: a failed run.
+    /// The file could not be read.
     Unreadable(Unreadable),
-    /// The file was read and is no run: a wrong request.
+    /// The file was read and is no run.
     Lines(LinesRefused),
 }
 

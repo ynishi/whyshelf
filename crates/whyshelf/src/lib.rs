@@ -2410,6 +2410,37 @@
 //! argument refuses (the forms of a value are said by the help of its argument) is
 //! such an argument, with its text on stderr.
 //!
+//! Outside the errors of the library, the command line itself refuses a request or
+//! fails a run in the cases below, each by its name, with the word its answer carries
+//! under `error` (a test writes the list from the one place the cases are declared):
+//!
+//! <!-- whyshelf:own-errors -->
+//! - `Arguments` (`request`): The arguments are no command: an unknown command or argument, a missing value, a value the parser of its argument refuses, no argument at all, a command that has verbs given none of them, or arguments the command refuses once they are read, together or one by one, such as `judge approve --stale` with documents, or a word of `judge withdraw` that is no id of a record. `--help` and `--version` are not this: they answer in text.
+//! - `NoReference` (`request`): `reach` was given no reference. The parser asks for one or more first, so a run of the command line does not meet this.
+//! - `Book` (`request`): A `--book` of `status` or `unlinked` is no name of a book.
+//! - `Standing` (`request`): A `--standing` of `status` is none of the words of a standing; the message lists them.
+//! - `Readers` (`request`): A `--readers` of `status` is none of the words of a count of readers; the message lists them.
+//! - `WhereShape` (`request`): A `--where` of `status` holds no `=` between a field and a value.
+//! - `WhereField` (`request`): The field of a `--where` of `status`, what is before its first `=`, is no name of a field.
+//! - `Without` (`request`): A `--without` of `status` is no name of a field.
+//! - `With` (`request`): A `--with` of `status` is no name of a field.
+//! - `DropName` (`request`): A `--drop` of `fmt` is empty, or white space only.
+//! - `NoLine` (`request`): The file of `new --from` has no line to write: it is empty, or its lines are blank. Nothing is written.
+//! - `Lines` (`request`): A line of the file of `new --from` is no JSON object of the shape of `schema`'s `inputs."new --from"`: each such line is in `problems`, with its number, and nothing is written.
+//! - `FromHash` (`request`): The `--from` of `judge same` is no content hash (its help says the form).
+//! - `FromOfMany` (`request`): `judge same --from` names more than one document or file: `--from` is the earlier hash of one.
+//! - `MovedPrefix` (`request`): With `--prefix`, the old or the new prefix of `judge moved` is no prefix of a name.
+//! - `PrefixMove` (`request`): With `--prefix`, the two prefixes of `judge moved` make no move: they are one.
+//! - `MovedName` (`request`): The old or the new name of `judge moved` is no name of an artifact.
+//! - `EndUnopened` (`request`): An end of the change `gate`, `contrast` or `impact` reads cannot be opened as the arguments ask: what they name is not there as asked, or cannot be read the way they ask it, or the Git that runs cannot read it the way they ask. The message says which.
+//! - `Dispatch` (`failed`): The adapters of the spaces cannot be dispatched to (two of them name one space, for one): a whyshelf built wrong.
+//! - `Template` (`failed`): A template `init` ships is no request for its documents: a whyshelf built wrong. Nothing is written.
+//! - `Unlisted` (`failed`): The answers of the commands cannot be listed, for `schema`: a whyshelf built wrong.
+//! - `Guide` (`failed`): A text of `guide` cannot be made: the guide reads nothing of the project, so this is a whyshelf built wrong.
+//! - `FromUnreadable` (`failed`): The file of `new --from` cannot be read: it is not there, may not be read or is not UTF-8, or the standard input failed. Nothing is written.
+//! - `EndUnrun` (`failed`): An end of the change `gate`, `contrast` or `impact` reads cannot be opened for a cause of the run, not of the arguments: no Git can be run, Git failed or could not be asked, or a directory could not be looked at.
+//! <!-- /whyshelf:own-errors -->
+//!
 //! Where Git is there and cannot read the repository (an owner it does not trust, a
 //! broken `.git` file, a place it may not look) or an object in it, a reading command
 //! answers as it would, with the same exit code and the same JSON, and says so in one
