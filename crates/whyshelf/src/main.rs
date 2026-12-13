@@ -22,7 +22,7 @@ use std::process::ExitCode;
 async fn main() -> ExitCode {
     let cli = match args::parse(std::env::args_os()) {
         Ok(cli) => cli,
-        Err(error) => return books::refuse_arguments(&error),
+        Err(error) => return books::refuse_arguments(error),
     };
     books::run(args::RootAsk::from(cli.root), cli.command).await
 }

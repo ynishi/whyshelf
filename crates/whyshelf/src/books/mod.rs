@@ -43,6 +43,7 @@ mod answers;
 pub mod args;
 pub mod new_lines;
 pub mod output;
+mod own_error;
 mod respond;
 pub mod textdiff;
 
@@ -56,6 +57,10 @@ mod exit_tests;
 mod help_tests;
 #[cfg(test)]
 mod new_tests;
+#[cfg(test)]
+pub(crate) mod own_error_list;
+#[cfg(test)]
+mod own_error_tests;
 #[cfg(test)]
 mod same_meaning_tests;
 #[cfg(test)]
@@ -83,16 +88,17 @@ use whyshelf_core::domain::shelf::lookup::Reference;
 use whyshelf_core::domain::shelf::schema::{BookName, EntryName};
 use whyshelf_core::domain::shelf::units::UnitsOf;
 use whyshelf_core::domain::shelf::vocabulary_use::VocabularyAsk;
+use whyshelf_infra::shelf::Project;
 use whyshelf_infra::shelf::init;
 use whyshelf_infra::shelf::state::ChangeAsk;
-use whyshelf_infra::shelf::{OpenError, Project};
 
 pub use args::BooksCommand;
 use args::{
     ACTOR_VAR, AfterChangeCommand, ApproveAsk, GateAsk, ImpactArgs, JudgeCommand, NewAsk,
     RAN_BY_VAR, ReadCommand, RepairCommand, SameArgs, StartCommand, TimeArg, Verb, after_change,
-    judge, name_value_shape, read, repair, split_name_value, start, verb,
+    judge, read, repair, split_name_value, start, verb,
 };
+use own_error::{MovedSide, OwnError, Unparsed};
 
 use crate::args::RootAsk;
 use crate::args::decided::Decided;
@@ -118,40 +124,15 @@ impl From<Exit> for ExitCode {
 }
 
 /// The answer to arguments that are no command: `--help` and `--version` as the
-/// text they are, with exit 0; any other as the error JSON of a request on stdout,
-/// its text on stderr, and exit 2, as every wrong request is answered.
-pub fn refuse_arguments(error: &clap::Error) -> ExitCode {
-    use clap::error::ErrorKind;
-    match error.kind() {
-        ErrorKind::DisplayHelp | ErrorKind::DisplayVersion => {
+/// text they are, with exit 0 ([`Unparsed::of`] tells them apart); any other as the
+/// refusal [`OwnError::Arguments`].
+pub fn refuse_arguments(error: clap::Error) -> ExitCode {
+    match Unparsed::of(error) {
+        Ok(refused) => refuse(OwnError::Arguments(refused)).into(),
+        Err(asked) => {
             // clap writes help to stdout; a failure to write it is no answer to give.
-            let _ = error.print();
-            ExitCode::from(Exit::Ok as u8)
-        }
-        _ => {
-            let text = error.render().to_string();
-            eprint!("{text}");
-            // The sentence is what comes before the usage and the tip, on one line.
-            let message = text
-                .lines()
-                .take_while(|line| !line.starts_with("Usage:"))
-                .map(str::trim)
-                .filter(|line| {
-                    !line.is_empty()
-                        && !line.starts_with("tip:")
-                        && !line.starts_with("For more information")
-                })
-                .collect::<Vec<_>>()
-                .join(" ");
-            let message = message.trim_start_matches("error: ").to_owned();
-            let message = if message.is_empty()
-                || error.kind() == ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand
-            {
-                "a command is needed (see --help)".to_owned()
-            } else {
-                message
-            };
-            respond::error(&output::usage(message)).into()
+            let _ = asked.print();
+            Exit::Ok.into()
         }
     }
 }
@@ -168,7 +149,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
         std::env::var_os(CARGO_TARGET_DIR_VAR).map(PathBuf::from),
     ) {
         Ok(project) => project,
-        Err(error) => return failed_run(&error),
+        Err(error) => return refuse(OwnError::Dispatch(error)).into(),
     };
     let result = match command {
         BooksCommand::Start(StartCommand::Init { template, sample }) => {
@@ -179,7 +160,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
             };
             let request = match template.request() {
                 Ok(request) => request,
-                Err(error) => return failed_run(&error),
+                Err(error) => return refuse(OwnError::Template(error)).into(),
             };
             let book = template.first_book();
             let next = next_root(&root);
@@ -192,24 +173,21 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                 exit
             })
         }
-        // Answers that cannot be listed are a whyshelf built wrong: a failed run.
         BooksCommand::Start(StartCommand::Schema {
             front_matter: false,
         }) => match output::schemas() {
             Ok(schemas) => Ok(respond::own::<start::Schema>(&schemas)),
-            Err(error) => return failed_run(&error),
+            Err(error) => return refuse(OwnError::Unlisted(error)).into(),
         },
         BooksCommand::Start(StartCommand::Schema { front_matter: true }) => {
             match ShelfApp::new(project).front_matter_shapes().await {
                 Ok(shapes) => match output::schemas_with_front_matter(&shapes) {
                     Ok(schemas) => Ok(respond::own::<start::Schema>(&schemas)),
-                    Err(error) => return failed_run(&error),
+                    Err(error) => return refuse(OwnError::Unlisted(error)).into(),
                 },
                 Err(error) => Err(error),
             }
         }
-        // The guide reads nothing of the project; a text of it that cannot be made is
-        // a text this whyshelf ships, as a template of `init` is.
         BooksCommand::Read(ReadCommand::Guide { topic }) => {
             let next = next_root(&root);
             return match output::guide(topic.unwrap_or_default(), next) {
@@ -218,7 +196,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                     warn_guide_without_root(next, &root);
                     ExitCode::from(exit as u8)
                 }
-                Err(error) => failed_run(&error),
+                Err(error) => refuse(OwnError::Guide(error)).into(),
             };
         }
         BooksCommand::Start(StartCommand::Check) => {
@@ -281,10 +259,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                 }
                 exit
             }),
-            Err(message) => {
-                eprintln!("error: {message}");
-                return respond::error(&output::usage(message)).into();
-            }
+            Err(error) => return refuse(error).into(),
         },
         BooksCommand::Read(ReadCommand::Get {
             reference,
@@ -320,7 +295,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
         }
         // clap requires one reference or more; a list with none is the domain's refusal.
         BooksCommand::Read(ReadCommand::Reach { references }) => {
-            match NonEmptyVec::from_vec(references).map_err(|e| e.to_string()) {
+            match NonEmptyVec::from_vec(references) {
                 Ok(references) => ShelfApp::new(project).reach(&references).await.map(|r| {
                     let exit = respond::own::<read::Reach>(&output::reach(&r));
                     for warning in output::reach_warnings(&r) {
@@ -328,10 +303,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                     }
                     exit
                 }),
-                Err(message) => {
-                    eprintln!("error: {message}");
-                    return respond::error(&output::usage(message)).into();
-                }
+                Err(error) => return refuse(OwnError::NoReference(error)).into(),
             }
         }
         // The commands that read two ends of a change open them as asked, in place of
@@ -371,10 +343,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                     failed => failed,
                 }
             }),
-            Err(message) => {
-                eprintln!("error: {message}");
-                return respond::error(&output::usage(message)).into();
-            }
+            Err(error) => return refuse(error).into(),
         },
         BooksCommand::AfterChange(AfterChangeCommand::Stale { exit_code }) => {
             ShelfApp::new(project).stale().await.map(|r| {
@@ -456,10 +425,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
         BooksCommand::Repair(RepairCommand::Fmt { check, drops }) => {
             let ask = match drop_ask(&drops) {
                 Ok(ask) => ask,
-                Err(message) => {
-                    eprintln!("error: {message}");
-                    return respond::error(&output::usage(message)).into();
-                }
+                Err(error) => return refuse(error).into(),
             };
             let mut app = ShelfApp::new(project);
             let report = if check {
@@ -499,26 +465,13 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
         BooksCommand::Start(StartCommand::New(Decided(NewAsk::Lines { path }))) => {
             match new_lines::requests_from(&path).await {
                 Ok(requests) if requests.is_empty() => {
-                    let message = format!("--from {path}: no line to write");
-                    eprintln!("error: {message}");
-                    return respond::error(&output::usage(message)).into();
+                    return refuse(OwnError::NoLine { path }).into();
                 }
                 Ok(requests) => ShelfApp::new(project)
                     .new_docs(requests)
                     .await
                     .map(|many| respond::flagged::<start::New>(&output::new_many(&many))),
-                Err(new_lines::FromRefused::Unreadable(error)) => return failed_run(&error),
-                Err(new_lines::FromRefused::Lines(refused)) => {
-                    eprintln!("error: {}", refused.messages.join("; "));
-                    for problem in &refused.problems {
-                        eprintln!("  {problem}");
-                    }
-                    return respond::error(&output::lines_refused(
-                        refused.messages,
-                        refused.problems,
-                    ))
-                    .into();
-                }
+                Err(refused) => return refuse(refused.into()).into(),
             }
         }
         BooksCommand::Start(StartCommand::New(Decided(NewAsk::One(request)))) => {
@@ -567,10 +520,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                 .reinterpret(request)
                 .await
                 .map(|r| respond::own::<verb::Reinterpret>(&output::reinterpreted(&r))),
-            Err(message) => {
-                eprintln!("error: {message}");
-                return respond::error(&output::usage(message)).into();
-            }
+            Err(error) => return refuse(error).into(),
         },
     };
     let exit = match result {
@@ -594,10 +544,11 @@ enum JudgeRun {
     Reinterpret(ReinterpretRequest),
 }
 
-/// The requests of a `judge` command, or why the arguments are not one: the decided
-/// value of `approve` and `withdraw` as it is, and for every other verb one request per
-/// document or file named. The reason and who acts are read as the arguments are.
-fn judge_run(verb: Verb) -> Result<JudgeRun, String> {
+/// The requests of a `judge` command, or the refusal ([`OwnError`]) of the first
+/// argument that is not one: the decided value of `approve` and `withdraw` as it is, and
+/// for every other verb one request per document or file named. The reason and who acts
+/// are read as the arguments are.
+fn judge_run(verb: Verb) -> Result<JudgeRun, OwnError> {
     let (judgement, documents, by) = match verb {
         Verb::Approve(Decided(ask)) => return Ok(JudgeRun::Approve(ask)),
         Verb::Withdraw(Decided(ask)) => return Ok(JudgeRun::Withdraw(ask)),
@@ -614,14 +565,15 @@ fn judge_run(verb: Verb) -> Result<JudgeRun, String> {
                 .map(SameMeaningAbout::Doc)
                 .chain(artifacts.into_iter().map(SameMeaningAbout::Artifact))
                 .collect();
-            let from = from
-                .map(|h| {
-                    h.parse::<ContentHash>()
-                        .map_err(|e| format!("--from `{h}`: {e}"))
-                })
-                .transpose()?;
+            let from = match from {
+                Some(given) => match given.parse::<ContentHash>() {
+                    Ok(hash) => Some(hash),
+                    Err(problem) => return Err(OwnError::FromHash { given, problem }),
+                },
+                None => None,
+            };
             if from.is_some() && about.len() != 1 {
-                return Err("--from names the earlier hash of one document or file".to_owned());
+                return Err(OwnError::FromOfMany);
             }
             return Ok(JudgeRun::Same(
                 about
@@ -645,15 +597,31 @@ fn judge_run(verb: Verb) -> Result<JudgeRun, String> {
             let by = AttributionAsk::from(by);
             if prefix {
                 let of = PrefixMove::new(
-                    NamePrefix::new(&from).map_err(|e| format!("OLD `{from}`: {e}"))?,
-                    NamePrefix::new(&to).map_err(|e| format!("NEW `{to}`: {e}"))?,
+                    NamePrefix::new(&from).map_err(|problem| OwnError::MovedPrefix {
+                        side: MovedSide::Old,
+                        given: from.clone(),
+                        problem,
+                    })?,
+                    NamePrefix::new(&to).map_err(|problem| OwnError::MovedPrefix {
+                        side: MovedSide::New,
+                        given: to.clone(),
+                        problem,
+                    })?,
                 )
-                .map_err(|e| e.to_string())?;
+                .map_err(OwnError::PrefixMove)?;
                 return Ok(JudgeRun::MovedPrefix(PrefixMovedRequest { of, reason, by }));
             }
             return Ok(JudgeRun::Moved(vec![MovedRequest {
-                from: ArtifactName::new(&from).map_err(|e| format!("OLD `{from}`: {e}"))?,
-                to: ArtifactName::new(&to).map_err(|e| format!("NEW `{to}`: {e}"))?,
+                from: ArtifactName::new(&from).map_err(|problem| OwnError::MovedName {
+                    side: MovedSide::Old,
+                    given: from.clone(),
+                    problem,
+                })?,
+                to: ArtifactName::new(&to).map_err(|problem| OwnError::MovedName {
+                    side: MovedSide::New,
+                    given: to.clone(),
+                    problem,
+                })?,
                 reason,
                 by,
             }]));
@@ -712,19 +680,22 @@ fn judge_run(verb: Verb) -> Result<JudgeRun, String> {
     ))
 }
 
-/// A `--book` argument as a book name, or why it is none: the one wording of the
-/// mistake for every command that takes one.
-fn book_arg(given: &str) -> Result<BookName, String> {
-    BookName::new(given).map_err(|e| format!("--book `{given}`: {e}"))
+/// A `--book` argument as a book name, or the refusal [`OwnError::Book`]: the one
+/// refusal of the mistake for every command that takes one.
+fn book_arg(given: &str) -> Result<BookName, OwnError> {
+    BookName::new(given).map_err(|problem| OwnError::Book {
+        given: given.to_owned(),
+        problem,
+    })
 }
 
-/// The filter of an `unlinked` command, or why the arguments are not one (clap keeps
-/// the two flags from being given together).
+/// The filter of an `unlinked` command, or the refusal of its `--book`
+/// ([`OwnError::Book`]) (clap keeps the two flags from being given together).
 fn unlinked_filter(
     book: Option<&str>,
     no_incoming: bool,
     no_outgoing: bool,
-) -> Result<UnlinkedFilter, String> {
+) -> Result<UnlinkedFilter, OwnError> {
     let book = book.map(book_arg).transpose()?;
     let ask = match (no_incoming, no_outgoing) {
         (true, _) => UnlinkedAsk::NoIncoming,
@@ -734,11 +705,11 @@ fn unlinked_filter(
     Ok(UnlinkedFilter { book, ask })
 }
 
-/// What a `status` command asks, or why its arguments are not a request: the books
-/// as names, the standings by the words [`output::standing`] prints, the counts of
-/// readers by the words [`output::readers`] prints, and each
-/// `--where` split at its first `=` into a field and a value, and each `--without`
-/// and `--with` a field. Whether the filter fits the declaration is the model's to say
+/// What a `status` command asks, or the refusal ([`OwnError`]) of the first argument
+/// that is no request: the books as names, the standings by the words
+/// [`output::standing`] prints, the counts of readers by the words [`output::readers`]
+/// prints, and each `--where` split at its first `=` into a field and a value, and each
+/// `--without` and `--with` a field. Whether the filter fits the declaration is the model's to say
 /// ([`StatusFilter::new`](whyshelf_core::domain::shelf::filter::StatusFilter::new));
 /// here only the shape of each argument is read.
 fn status_ask(
@@ -748,7 +719,7 @@ fn status_ask(
     wheres: &[String],
     withouts: &[String],
     withs: &[String],
-) -> Result<StatusFilterAsk, String> {
+) -> Result<StatusFilterAsk, OwnError> {
     let books = books
         .iter()
         .map(|b| book_arg(b))
@@ -756,46 +727,51 @@ fn status_ask(
     let standings = standings
         .iter()
         .map(|word| {
-            read_word(word, StandingKind::ALL, output::standing)
-                .map_err(|known| format!("--standing `{word}`: not a standing, one of {known}"))
+            read_word(word, StandingKind::ALL, output::standing).ok_or_else(|| OwnError::Standing {
+                given: word.clone(),
+            })
         })
         .collect::<Result<_, _>>()?;
     let readers = readers
         .iter()
         .map(|word| {
-            read_word(word, ReaderCount::ALL, output::readers).map_err(|known| {
-                format!("--readers `{word}`: not a count of readers, one of {known}")
+            read_word(word, ReaderCount::ALL, output::readers).ok_or_else(|| OwnError::Readers {
+                given: word.clone(),
             })
         })
         .collect::<Result<_, _>>()?;
     let mut fields = wheres
         .iter()
         .map(|given| {
-            let (field, value) = split_name_value(given).ok_or_else(|| {
-                format!(
-                    "--where `{given}`: expected `{}`",
-                    name_value_shape("field", "value")
-                )
+            let (field, value) = split_name_value(given).ok_or_else(|| OwnError::WhereShape {
+                given: given.clone(),
             })?;
-            let field = EntryName::new(field)
-                .map_err(|e| format!("--where `{given}`: the field `{field}`: {e}"))?;
+            let field = EntryName::new(field).map_err(|problem| OwnError::WhereField {
+                field: field.to_owned(),
+                value: value.to_owned(),
+                problem,
+            })?;
             Ok(FieldAsk {
                 field,
                 value: FieldWant::Value(value.to_owned()),
             })
         })
-        .collect::<Result<Vec<_>, String>>()?;
+        .collect::<Result<Vec<_>, OwnError>>()?;
     for given in withouts {
-        let field =
-            EntryName::new(given).map_err(|e| format!("--without `{given}`: not a field: {e}"))?;
+        let field = EntryName::new(given).map_err(|problem| OwnError::Without {
+            given: given.clone(),
+            problem,
+        })?;
         fields.push(FieldAsk {
             field,
             value: FieldWant::NoValue,
         });
     }
     for given in withs {
-        let field =
-            EntryName::new(given).map_err(|e| format!("--with `{given}`: not a field: {e}"))?;
+        let field = EntryName::new(given).map_err(|problem| OwnError::With {
+            given: given.clone(),
+            problem,
+        })?;
         fields.push(FieldAsk {
             field,
             value: FieldWant::AnyValue,
@@ -810,29 +786,28 @@ fn status_ask(
 }
 
 /// The one of `all` whose word (`word_of`, the word an answer prints) is `word`, or
-/// the words there are, joined, to tell what can be asked: how `status` reads a
-/// `--standing` and a `--readers` back.
+/// none: how `status` reads a `--standing` and a `--readers` back. The refusal of a
+/// word that is none tells the words there are ([`OwnError::Standing`],
+/// [`OwnError::Readers`]).
 fn read_word<T: Copy, const N: usize>(
     word: &str,
     all: [T; N],
     word_of: fn(T) -> &'static str,
-) -> Result<T, String> {
-    all.into_iter()
-        .find(|item| word_of(*item) == word)
-        .ok_or_else(|| all.map(word_of).join(", "))
+) -> Option<T> {
+    all.into_iter().find(|item| word_of(*item) == word)
 }
 
-/// What an `fmt` command is asked to drop, or why its arguments are not a request: each
-/// `--drop` a name that says something. Whether the names fit the declaration is the
-/// model's to say
+/// What an `fmt` command is asked to drop, or the refusal of a `--drop` that is no
+/// name ([`OwnError::DropName`]): each `--drop` a name that says something. Whether the
+/// names fit the declaration is the model's to say
 /// ([`DropNames::new`](whyshelf_core::domain::shelf::build::DropNames::new)); here only
 /// the shape of each argument is read.
-fn drop_ask(drops: &[String]) -> Result<DropAsk, String> {
+fn drop_ask(drops: &[String]) -> Result<DropAsk, OwnError> {
     let names = drops
         .iter()
         .map(|given| {
-            NonBlank::new(given.as_str()).map_err(|_| {
-                format!("--drop `{given}`: expected the name of an entry, not an empty one")
+            NonBlank::new(given.as_str()).map_err(|_| OwnError::DropName {
+                given: given.clone(),
             })
         })
         .collect::<Result<_, _>>()?;
@@ -939,16 +914,12 @@ fn cover_exit(report: &CoverReport) -> Exit {
     }
 }
 
-/// The end of a command when what it runs on cannot be had: adapters of the spaces
-/// that cannot be dispatched to (one that names no space, two of one space, two
-/// built-in presets of one name, or a built-in preset for another space than its
-/// adapter's own), a template `init` ships that is no request, or the file `new --from` is to
-/// read and cannot (not there, not readable, not UTF-8). A failed run, told as every
-/// failed run is.
-fn failed_run(error: &dyn std::error::Error) -> ExitCode {
-    let chain = output::messages_of(error);
-    eprintln!("error: {}", chain.join(": "));
-    respond::error(&output::failure(chain)).into()
+/// Answer one of the command line's own refusals or failures ([`OwnError`]): its text
+/// on stderr, then its answer, and the status of its class.
+#[must_use]
+fn refuse(error: OwnError) -> Exit {
+    eprint!("{}", error.told());
+    respond::error(&output::own_error(&error))
 }
 
 /// `gate` on `project`: with a base, its two ends opened as they ask ([`open_change`])
@@ -994,9 +965,9 @@ fn gate_exit(exit: GateExit) -> Exit {
     }
 }
 
-/// The project at `root` with its two ends opened as `ask` asks: an end that cannot be
-/// opened so is an error of the request (exit 2), and adapters of the spaces that
-/// cannot be dispatched to and a Git that could not be asked a failed run (exit 3).
+/// The project at `root` with its two ends opened as `ask` asks, or the end of the
+/// command when they cannot be: the error met is answered as the [`OwnError`] it is
+/// (`ends::split` of `own_error`, the one place its cases are told apart).
 async fn open_change(root: &RootAsk, ask: ChangeAsk) -> Result<Project, ExitCode> {
     match Project::for_change(
         root.path(),
@@ -1008,16 +979,7 @@ async fn open_change(root: &RootAsk, ask: ChangeAsk) -> Result<Project, ExitCode
     .await
     {
         Ok(project) => Ok(project),
-        Err(OpenError::Dispatch(error)) => Err(failed_run(&error)),
-        // Git that could not be found, started or asked (it failed or ran past its
-        // time) is no error of the request: the run failed.
-        Err(error @ (OpenError::NoGit | OpenError::Unreadable { .. })) => Err(failed_run(&error)),
-        Err(OpenError::Git(error)) => Err(failed_run(&error)),
-        Err(error) => {
-            let message = error.to_string();
-            eprintln!("error: {message}");
-            Err(respond::error(&output::usage(message)).into())
-        }
+        Err(error) => Err(refuse(error.into()).into()),
     }
 }
 
