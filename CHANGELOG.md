@@ -152,6 +152,10 @@ and this project adheres to
   point to where it is said. A test keeps the backticked form of a hand list of
   keys out of the manual and the README. No answer, exit status or schema shape
   changes.
+- The guide for contributors gives the type of a branch by the label of its
+  issue (#333): `fix`, `feat`, `refactor`, and `chore` or the narrower `ci`
+  or `docs`. It listed four types and left out `chore` and `refactor`, which
+  merged branches carry.
 - The guide for contributors says when a coding agent may push, open a pull
   request and merge (#402): only through one procedure that first confirms
   its gates (the checks, the blind review tied to a commit, its findings
