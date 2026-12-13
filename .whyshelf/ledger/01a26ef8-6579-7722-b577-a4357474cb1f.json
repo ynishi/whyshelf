@@ -1,0 +1,80 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::SameSubjects",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::WithdrawRequest",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::nonempty::NonBlank",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::change_gate::NamedFrom",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797158070617,
+  "expires": null,
+  "frame": [
+    {
+      "address": "785fcc7544a7a7453a2b1b70fcbcc20ef31b43fa",
+      "hash": "sha256:188fa45d32ba92f2f7fe83d60d4b738b0244ea56eeacc7c2023ef4819792080b",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "49"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a24b20-2321-7232-8a02-5c1d2e3f4a02"
+    }
+  ],
+  "id": "01a26ef8-6579-7722-b577-a4357474cb1f",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after the second part of #350 (commit e05d4bd, the request of impact given a type and its gate an answer of its own) was read against its diff and the tests it touches. F-140 now also records that the gate of impact was an option read again after the arguments: the dispatch chose impact or impact_within by whether the list of --within was empty, the report held the gate as an Option, the part within of gate read it again, and the answer said it passes with no gate, which matches the code before e05d4bd. DEC-158 gains the sentence that the request of impact is one of two shapes decided where the arguments are read, the second with documents named, one at least, answered with the gate always there, and holding --exit-code, which ImpactArgs::decide, ImpactAsk and ShelfApp::impact_within returning ImpactWithin do. DEC-33 gains the clause that the answer of impact --within --exit-code holds whether its gate passes beside the answer it prints, both made from the one gate, which WithinAnswer::of and the widened respond::gated do; #350 is added to its issues. V-16 no longer names the removed test the_answer_of_impact_with_no_within_has_no_gate_to_fail, and says that an answer of impact with no gate says nothing of passing and is printed as one that cannot fail, with the status of impact --within --exit-code made from the gate the answer prints and asserted on the binary by the tests V-135 and V-144 name (impact_within.rs and conflict_markers.rs, which check the exit with --exit-code). V-134 says that impact_within answers the gate beside the same rows impact answers and that impact answering no gate is held by the type of its report, since the test no longer asserts a None. The rest hold as written and were read against the new code: V-184 (the three gate_tests cases now take any answer of the part within as the gate, and output/gate.rs builds the part from impact_within), V-126, V-129 and V-130 (split_modules.rs gains WithinAnswer and impact_within among the public names of the answers, no edge changes), V-212 and V-220 (ask_tests.rs matches ImpactAsk in place of the raw arguments, and the value made for impact still holds the ends its use case takes), V-221 (the helps of impact in args.rs are unchanged; the new ImpactAsk and the comment on the relation exit_code => needs within say no rule a help says), V-95 and V-117 (no_module_but_run_writes_calls_a_create_port reads read.rs, report.rs and mod.rs of the core, which still call no port that creates a file), and V-36 (stale through DEC-33 only; nothing it says of impact). The changelog's Library entry of #350 now names the removal of ImpactReport.within, ImpactWithin, and the new return types of ShelfApp::impact_within and GateReport::within. The change was read before its first build by an agent other than the one that wrote it, and the checks of the tree passed on it but for the test that holds the books to the decisions, which this commit mends. ",
+  "revision": "e05d4bd2db56bdddb6a05e6c7caeb8d3b1dcf58c",
+  "seen": "sha256:3db05a914f88b43c3b858c44a8d1b7b0df71b335de8a51ff47b1dfe2e64f5d00",
+  "seen_address": "96bcbe91a7a757d1d301c39584711173e4f5c9f5",
+  "subject": "01a2644a-ae6d-77b4-946a-134842bdbd01",
+  "v": 1,
+  "verb": "approve"
+}

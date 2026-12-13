@@ -189,8 +189,12 @@ and this project adheres to
   place of a list of `SameMeaningRequest`, which is removed; and
   `ShelfError::NothingRequested` is removed, since no request of nothing can be
   made. `ShelfApp::new_doc`, should its run of one answer no document, fails with
-  `ShelfError::Value`, a mistake of the program. This changes the public API: the
-  release is a minor.
+  `ShelfError::Value`, a mistake of the program. `ImpactReport` no longer holds
+  the gate (its field `within` is removed): `ShelfApp::impact_within` answers an
+  `ImpactWithin`, which holds the `ImpactReport` under `impact` and the gate,
+  always there, under `within`, and `GateReport::within` answers a
+  `PartView<'_, ImpactWithin>`. This changes the public API: the release is a
+  minor.
 - The manual lists the cases in which the command line itself, outside the
   errors of the library, refuses a request or fails a run (#393): each by its
   name, with the word its answer carries under `error` and when it is answered.

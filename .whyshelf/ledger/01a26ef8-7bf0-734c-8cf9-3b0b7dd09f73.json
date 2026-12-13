@@ -1,0 +1,218 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "c70eab94ffa5f2dfdc7fe4dd65b33478ba7c7fe5",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:84bb3dbd3bf3b218d731aef5ec0ac75d38db196355b962f005671eafc8ffb10b",
+      "link": "tests",
+      "name": "CONTRIBUTING.md",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "a860c1f755c169eef7ad9edd5e3887bd27ee6c20",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6dad69649611e9b11fb5147a0c92cd99b5bda6edfdd995766e46447e9edd6bae",
+      "link": "tests",
+      "name": "README.md",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "a0f344f1d954c1ecc50dd5f8c2aa540fd41740be",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:64528a851d076c33a6eba6de1219196de1ef1b023127ac002c1a59018a976c2c",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/app/shelf/judge.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "71e7d05381c61da3c2de2a7066c4abe0e757afc3",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:1aa447289656d8bbc6a1d798062dea80751e0b0d78336905b2f784d8b330ac0c",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/new.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "81586695e0ec222112e994ceedd52a6f5dadb055",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:ff19a06b9b1d7a232f59c8e8569523685e21a5629d12a183ff32bab464712b62",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/change_gate.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "bbf23783c6d61e736df5c6713f3a86593b6421aa",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:dc6f1d2518dc90af01717b516b2899b17e8922190cf2414488382b085e4b4bbc",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/lookup.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "c70020fe53f58b20d7add6533b42ffe305aa6c6e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:b66e269c29621501ef422419f1196becc76494cdf4afeb46f07082394cb91e0f",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/mod.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "68e645250fc7183f6a711fd9b0314bfe2bce44fb",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:b4405de42a13bb64ad028747cb0d5ae7f99ad64e00aed89386da8d8576e6757a",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/state/git.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "5fd3877e1f4e5399dfc65c981d2cc5db123dea75",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:c1c2bbcd3223e05f703562ae99cf23a857fabc7cfb1454f6f28d0df83c7b82bb",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/system.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "43a638bcc599aac9a8a1e869efaf9a51eef8437d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:2269ae202e559dc8a3ff4e5062edd6fc90ebe9e6c141a1554491c5b31c58c9d0",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/args.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "709bf57e46d959c997d0170bdaf4943b091fe200",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:1c022d8e213402f28963dc85b3146e8d9d9d4fcc2269d9988f54d166bb8b94c4",
+      "link": "tests",
+      "name": "crates/whyshelf/src/lib.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "b51804efccbc86943c7d88ae53d2c84f4b10b0c1",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d7da4ceac94fe3f9b8c397351e4c08486db2d6aeab2079f28d3b884f5d87c605",
+      "link": "tests",
+      "name": "site/content/docs/file-formats.md",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "0957ef99fb32c54022f23315f477cb425be1ca9d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d62a89d643d401615a5c106e1bfdd630b867c175ef86fc926808ecb4f4346ef4",
+      "link": "tests",
+      "name": "site/content/docs/getting-started/quickstart.md",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797158070617,
+  "expires": null,
+  "frame": [
+    {
+      "address": "18849e133a1908ea132737a4316153147dd19d50",
+      "hash": "sha256:f3bd57fb1193188c6bf332bdc08d3672a6944ed880c11101cc28246b9bcba8e4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "162"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a269a6-56d6-74fa-862c-592da1bcda45"
+    }
+  ],
+  "id": "01a26ef8-7bf0-734c-8cf9-3b0b7dd09f73",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after the second part of #350 (commit e05d4bd, the request of impact given a type and its gate an answer of its own) was read against its diff and the tests it touches. F-140 now also records that the gate of impact was an option read again after the arguments: the dispatch chose impact or impact_within by whether the list of --within was empty, the report held the gate as an Option, the part within of gate read it again, and the answer said it passes with no gate, which matches the code before e05d4bd. DEC-158 gains the sentence that the request of impact is one of two shapes decided where the arguments are read, the second with documents named, one at least, answered with the gate always there, and holding --exit-code, which ImpactArgs::decide, ImpactAsk and ShelfApp::impact_within returning ImpactWithin do. DEC-33 gains the clause that the answer of impact --within --exit-code holds whether its gate passes beside the answer it prints, both made from the one gate, which WithinAnswer::of and the widened respond::gated do; #350 is added to its issues. V-16 no longer names the removed test the_answer_of_impact_with_no_within_has_no_gate_to_fail, and says that an answer of impact with no gate says nothing of passing and is printed as one that cannot fail, with the status of impact --within --exit-code made from the gate the answer prints and asserted on the binary by the tests V-135 and V-144 name (impact_within.rs and conflict_markers.rs, which check the exit with --exit-code). V-134 says that impact_within answers the gate beside the same rows impact answers and that impact answering no gate is held by the type of its report, since the test no longer asserts a None. The rest hold as written and were read against the new code: V-184 (the three gate_tests cases now take any answer of the part within as the gate, and output/gate.rs builds the part from impact_within), V-126, V-129 and V-130 (split_modules.rs gains WithinAnswer and impact_within among the public names of the answers, no edge changes), V-212 and V-220 (ask_tests.rs matches ImpactAsk in place of the raw arguments, and the value made for impact still holds the ends its use case takes), V-221 (the helps of impact in args.rs are unchanged; the new ImpactAsk and the comment on the relation exit_code => needs within say no rule a help says), V-95 and V-117 (no_module_but_run_writes_calls_a_create_port reads read.rs, report.rs and mod.rs of the core, which still call no port that creates a file), and V-36 (stale through DEC-33 only; nothing it says of impact). The changelog's Library entry of #350 now names the removal of ImpactReport.within, ImpactWithin, and the new return types of ShelfApp::impact_within and GateReport::within. The change was read before its first build by an agent other than the one that wrote it, and the checks of the tree passed on it but for the test that holds the books to the decisions, which this commit mends. ",
+  "revision": "e05d4bd2db56bdddb6a05e6c7caeb8d3b1dcf58c",
+  "seen": "sha256:cc1bb37127918dc76e4c5232e89b4cc8aa00bd11dc1e0cf3cfb7e18c0cf28cbd",
+  "seen_address": "91c3454a67f08c92cf44c58aa010b4b5daebe5f6",
+  "subject": "01a269a6-b33a-7564-93ec-5fd56d0aef0c",
+  "v": 1,
+  "verb": "approve"
+}
