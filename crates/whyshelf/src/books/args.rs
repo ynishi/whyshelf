@@ -32,7 +32,9 @@ use whyshelf_core::domain::shelf::schema::{BookName, EntryName};
 use whyshelf_infra::shelf::PROJECT_ROOT_SAID;
 use whyshelf_infra::shelf::init::Template;
 use whyshelf_infra::shelf::state::DEFAULT_UNTIL;
-use whyshelf_infra::shelf::system::{NO_OFFSET, TimeError, parse_time, time_forms};
+use whyshelf_infra::shelf::system::{
+    ACTOR_VAR, NO_OFFSET, RAN_BY_VAR, TimeError, parse_time, time_forms,
+};
 
 use super::answers::{
     CommandAnswers, DeclaredAnswer, DeclaredAnswers, ERROR_KEY, FlagAnswer, FlagWithoutLong, Own,
@@ -49,13 +51,6 @@ use super::output::{
 };
 use crate::args::decided::{Decide, Decided, held_by_parser};
 use crate::args::relations::{WithRelations, relations};
-
-/// The environment variable that names who judges.
-pub const ACTOR_VAR: &str = "WHYSHELF_ACTOR";
-
-/// The environment variable that names who ran the command, when it is not the one
-/// who judges.
-pub const RAN_BY_VAR: &str = "WHYSHELF_RAN_BY";
 
 /// The mark between the name and the value of an entry (`new`) and of a condition
 /// (`status --where`): the one mark [`split_name_value`] splits by, and the shapes the

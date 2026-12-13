@@ -517,7 +517,10 @@ fn a_blank_reason_and_a_name_that_is_none_are_refused_by_the_parser() {
 fn every_verb_has_one_help_for_who_acts() {
     let definition = args::command();
     let judge_command = definition.find_subcommand("judge").unwrap();
-    for (id, variable) in [("actor", ACTOR_VAR), ("ran_by", RAN_BY_VAR)] {
+    for (id, variable) in [
+        ("actor", whyshelf_infra::shelf::system::ACTOR_VAR),
+        ("ran_by", whyshelf_infra::shelf::system::RAN_BY_VAR),
+    ] {
         let helps: Vec<String> = judge_command
             .get_subcommands()
             .filter_map(|verb| verb.get_arguments().find(|arg| arg.get_id().as_str() == id))

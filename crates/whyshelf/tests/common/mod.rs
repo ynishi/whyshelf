@@ -27,6 +27,7 @@ use std::process::{Child, Command, Output, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+pub(crate) use whyshelf::infra::shelf::system::{ACTOR_VAR, RAN_BY_VAR};
 use whyshelf_test_support::help::{self, HelpGroup};
 
 pub(crate) const BOOKS: &str = r#"[[book]]
@@ -105,23 +106,23 @@ impl Project {
     }
 
     /// The binary on the project, Git kept apart ([`apart_from_git`]) and `--root`
-    /// given; it sets no actor (the caller's `WHYSHELF_*` variables pass through): what
-    /// [`Project::run`], [`Project::run_with_stdin`] and [`Project::spawn`] build on,
-    /// and what a test that sets the actor, its standard output or more of its
-    /// environment starts from.
+    /// given; it declares no name of who acts or who ran it, and none of the caller's
+    /// passes through ([`declare`]): what [`Project::run`], [`Project::run_with_stdin`]
+    /// and [`Project::spawn`] build on, and what a test that declares names, sets its
+    /// standard output or more of its environment starts from.
     pub(crate) fn command(&self) -> Command {
         let mut command = Command::new(env!("CARGO_BIN_EXE_whyshelf"));
-        apart_from_git(&mut command, &self.0)
+        declare(apart_from_git(&mut command, &self.0), None, None)
             .arg("--root")
             .arg(&self.0);
         command
     }
 
-    /// The binary run on the project, its Git kept apart ([`apart_from_git`]).
+    /// The binary run on the project as `tester` ([`declare_tester`]), its Git kept
+    /// apart ([`apart_from_git`]).
     pub(crate) fn run(&self, args: &[&str]) -> Output {
-        self.command()
+        declare_tester(&mut self.command())
             .args(args)
-            .env("WHYSHELF_ACTOR", "tester")
             .output()
             .expect("the binary runs")
     }
@@ -130,10 +131,8 @@ impl Project {
     pub(crate) fn run_with_stdin(&self, args: &[&str], input: &str) -> Output {
         use std::io::Write;
 
-        let mut child = self
-            .command()
+        let mut child = declare_tester(&mut self.command())
             .args(args)
-            .env("WHYSHELF_ACTOR", "tester")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -151,9 +150,8 @@ impl Project {
     /// Start the binary as [`Project::run`] runs it, without waiting: the process
     /// runs beside the ones started after it until `wait_with_output` is called.
     pub(crate) fn spawn(&self, args: &[&str]) -> Child {
-        self.command()
+        declare_tester(&mut self.command())
             .args(args)
-            .env("WHYSHELF_ACTOR", "tester")
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
@@ -224,6 +222,27 @@ pub(crate) fn apart_from_git<'a>(command: &'a mut Command, project: &Path) -> &'
         .env("GIT_CONFIG_GLOBAL", &global)
         .env("HOME", &home)
         .env("XDG_CONFIG_HOME", home.join("xdg"))
+}
+
+/// `command` declaring to the binary only these names, in the variables the adapters
+/// read them from ([`ACTOR_VAR`], [`RAN_BY_VAR`]), and none of the caller's.
+pub(crate) fn declare<'a>(
+    command: &'a mut Command,
+    actor: Option<&str>,
+    ran_by: Option<&str>,
+) -> &'a mut Command {
+    for (var, name) in [(ACTOR_VAR, actor), (RAN_BY_VAR, ran_by)] {
+        match name {
+            Some(name) => command.env(var, name),
+            None => command.env_remove(var),
+        };
+    }
+    command
+}
+
+/// `command` run as `tester`, with no one else declared to have run it.
+pub(crate) fn declare_tester(command: &mut Command) -> &mut Command {
+    declare(command, Some("tester"), None)
 }
 
 pub(crate) fn json(output: &Output) -> serde_json::Value {

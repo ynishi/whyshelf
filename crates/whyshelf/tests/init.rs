@@ -11,7 +11,7 @@ mod common;
 
 use std::fs;
 
-use common::{Project, json};
+use common::{Project, declare_tester, json};
 
 fn stderr(output: &std::process::Output) -> String {
     String::from_utf8_lossy(&output.stderr).into_owned()
@@ -258,12 +258,13 @@ fn the_next_commands_carry_a_root_that_starts_with_a_dash() {
     let parent = Project::empty("init-dash-root");
     fs::create_dir_all(parent.0.join("-proj")).unwrap();
     let run = |args: &[&str]| {
-        std::process::Command::new(env!("CARGO_BIN_EXE_whyshelf"))
-            .current_dir(&parent.0)
-            .args(args)
-            .env("WHYSHELF_ACTOR", "tester")
-            .output()
-            .expect("the binary runs")
+        declare_tester(&mut std::process::Command::new(env!(
+            "CARGO_BIN_EXE_whyshelf"
+        )))
+        .current_dir(&parent.0)
+        .args(args)
+        .output()
+        .expect("the binary runs")
     };
     let output = run(&["--root=-proj", "init"]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));

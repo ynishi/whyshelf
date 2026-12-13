@@ -18,7 +18,7 @@ mod common;
 use std::fs;
 use std::process::Output;
 
-use common::{Project, json};
+use common::{Project, declare_tester, json};
 
 const BOOKS: &str = r#"[[book]]
 name = "note"
@@ -60,14 +60,15 @@ fn doc(project: &Project, at: &str) {
 
 /// The binary run on the project, with the build directory named as cargo does.
 fn run(project: &Project, args: &[&str]) -> Output {
-    std::process::Command::new(env!("CARGO_BIN_EXE_whyshelf"))
-        .arg("--root")
-        .arg(&project.0)
-        .args(args)
-        .env("WHYSHELF_ACTOR", "tester")
-        .env("CARGO_TARGET_DIR", project.0.join("build"))
-        .output()
-        .expect("the binary runs")
+    declare_tester(&mut std::process::Command::new(env!(
+        "CARGO_BIN_EXE_whyshelf"
+    )))
+    .arg("--root")
+    .arg(&project.0)
+    .args(args)
+    .env("CARGO_TARGET_DIR", project.0.join("build"))
+    .output()
+    .expect("the binary runs")
 }
 
 /// The crate `demo` the docs are of, at the root of the project, and its page of the

@@ -39,7 +39,7 @@ Install the new whyshelf on every machine of the team. Make the change of the CI
 whyshelf judge reinterpret --dry-run
 ```
 
-This run makes the same records as a run that writes, and writes none. The answer lists the pins it would raise, and each pin that stays stale under `kept_stale`, with why. It asks who acts as a run that writes does: `--actor`, else `WHYSHELF_ACTOR`, else `git config user.name`.
+This run makes the same records as a run that writes, and writes none. The answer lists the pins it would raise, and each pin that stays stale under `kept_stale`, with why. It asks who acts as a run that writes does, as `whyshelf judge reinterpret --help` says under `--actor`.
 
 ### Run the migration
 

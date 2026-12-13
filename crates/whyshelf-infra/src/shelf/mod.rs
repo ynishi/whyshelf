@@ -221,12 +221,13 @@ const CHANGE_WAY: TextLiteral = TextLiteral::new("two ends of a change");
 
 impl Project {
     /// The adapters of the project at `root`. `actor` is who judges when the
-    /// environment says so (`WHYSHELF_ACTOR`, read by the caller); without it the
-    /// Git setting `user.name` of the project is asked. `ran_by` is who ran the
-    /// command when the environment says so (`WHYSHELF_RAN_BY`, read by the caller);
-    /// without it no one is named. `cargo_target_dir` is the
-    /// build directory the environment names (`CARGO_TARGET_DIR`, read by the
-    /// caller), where the space `rust-item` looks for the docs first.
+    /// environment says so ([`system::ACTOR_VAR`], read by the caller with
+    /// [`system::DeclaredNames`]); without it the Git setting `user.name` of the
+    /// project is asked. `ran_by` is who ran the command when the environment says so
+    /// ([`system::RAN_BY_VAR`], read the same way); without it no one is named.
+    /// `cargo_target_dir` is the build directory the environment names
+    /// (`CARGO_TARGET_DIR`, read by the caller), where the space `rust-item` looks for
+    /// the docs first.
     ///
     /// An error when the adapters of the spaces cannot be dispatched to
     /// ([`Spaces::new`]): one names as its space a text that is no space, two name one

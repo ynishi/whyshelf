@@ -21,7 +21,9 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
 
-use common::{Project, apart_from_git, demo_sources, linked_books, note, succeeded};
+use common::{
+    Project, apart_from_git, declare_tester, demo_sources, linked_books, note, succeeded,
+};
 use serde::Serialize;
 use serde_json::Value;
 use whyshelf_core::domain::shelf::change_gate::{Part, WITHIN_KEY};
@@ -696,10 +698,8 @@ fn copy(from: &Path, to: &Path) {
 /// The binary run on the project, its Git kept apart ([`apart_from_git`]), with the
 /// build directory of the project's own docs: the caller's is not read.
 fn run(project: &Project, args: &[&str]) -> Output {
-    project
-        .command()
+    declare_tester(&mut project.command())
         .args(args)
-        .env("WHYSHELF_ACTOR", "tester")
         .env("CARGO_TARGET_DIR", project.0.join("build"))
         .output()
         .expect("the binary runs")

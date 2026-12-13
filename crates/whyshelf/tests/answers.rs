@@ -7,7 +7,7 @@ mod common;
 use std::fs;
 use std::process::Command;
 
-use common::{Project, arguments_refused, json, reads, stderr_lines};
+use common::{Project, arguments_refused, declare_tester, json, reads, stderr_lines};
 
 #[test]
 fn every_answer_is_json_with_its_version() {
@@ -209,11 +209,8 @@ fn judge_reinterpret_with_nothing_to_raise_writes_nothing() {
 #[test]
 fn check_exits_3_when_its_answer_cannot_be_written() {
     let run = |project: &Project, stdout: std::process::Stdio| {
-        project
-            .command()
+        declare_tester(&mut project.command())
             .arg("check")
-            .env("WHYSHELF_ACTOR", "tester")
-            .env_remove("WHYSHELF_RAN_BY")
             .stdout(stdout)
             .output()
             .expect("the binary runs")

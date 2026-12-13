@@ -11,7 +11,8 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use common::{
-    NOTE, Project, in_seconds, json, linked_books, note, origins_of, stderr_lines, succeeded,
+    NOTE, Project, declare_tester, in_seconds, json, linked_books, note, origins_of, stderr_lines,
+    succeeded,
 };
 
 #[test]
@@ -101,11 +102,10 @@ fn run_next(project: &Project, command: &[String], fills: &[&str]) -> Output {
         })
         .collect();
     assert!(fills.next().is_none(), "a word written for no placeholder");
-    Command::new(env!("CARGO_BIN_EXE_whyshelf"))
+    declare_tester(&mut Command::new(env!("CARGO_BIN_EXE_whyshelf")))
         .arg("--root")
         .arg(&project.0)
         .args(&args)
-        .env("WHYSHELF_ACTOR", "tester")
         .output()
         .expect("the binary runs")
 }

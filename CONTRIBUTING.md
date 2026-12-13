@@ -581,8 +581,8 @@ first (DEC-87).
   An edit that keeps the meaning (a typo, a struct literal that
   gained a field) can be declared with `judge same` instead. The records in
   `.whyshelf/ledger/` are committed with the change. A `judge` an agent runs
-  for another person says who ran it (`--ran-by` or `WHYSHELF_RAN_BY`), as
-  gate 6 of [Pull requests](#pull-requests) asks.
+  for another person says who ran it (as `whyshelf judge approve --help` says
+  under `--ran-by`), as gate 6 of [Pull requests](#pull-requests) asks.
 - `whyshelf check` is clean and `whyshelf stale` is empty before a PR goes up:
   `just check`, and so CI, fails otherwise (`just books`). An approval made with
   `--until` fails it once it expires. Pending documents pass it; approve them.
