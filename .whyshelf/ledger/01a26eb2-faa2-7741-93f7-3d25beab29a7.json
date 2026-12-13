@@ -1,0 +1,275 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:f705f7f76e35af8015f6a644d2c6c0ec42cf00a5098190eec8bd16af9679eebb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/later_cost_tests.rs::a_declaration_of_the_same_meaning_makes_no_approval_again_and_the_next_edit_is_stale_again",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3a13875f7ea2ba8cc0315976d3fb976ff09b50db0cd391b8cc54873fb555757e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/later_cost_tests.rs::approving_again_after_an_edit_counts_one_made_again_with_the_edit_as_its_origin",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f76a0690fabd2f0ac1c22e5b47bb052580543fc6276feb1927cc54e6e42ca886",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/guide.rs::tests::a_mark_is_read_as_its_command_and_nothing_else_is",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8243978dcfd40188e945411c68b1d3f1b32b734adda10a02d6d0b0ed12434765",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/guide.rs::tests::each_command_of_the_guide_carries_the_root",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4d6d9fef305b28f420ba3f4b8845ec823e4495dc597805438d38a6df95dfd12e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/guide.rs::tests::every_command_is_listed_once_with_a_mark_of_its_own",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b9538cc243986c3becbaf8e886fce5d07e2df0b05ec15ba84b08338503ab2181",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/guide.rs::tests::every_topic_renders_and_each_mark_is_a_command",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9a43025a434f5e8af09748d72b9d5d5f8bc56feedbe2077ebd5733820c2a14c7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/guide.rs::tests::the_topic_tests_holds_the_links_the_templates_declare",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:aff83aec9dcf27cb38c6676a96ef6457b598cdafc1133e0a093f5ce206e5b8ad",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/next.rs::tests::every_command_of_the_guide_parses_with_its_other_words_left_as_they_are",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f107d47f91855710a9c27ba74ad2abd1139b98bd3717e2ecc6a6e589dbdc4e9a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/next.rs::tests::the_guide_and_stale_write_one_verb_by_one_builder",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "e285c47d8e67f3dfb909b858459bd0628036e3a0",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:50dfdc0753155bd3a4d0b603381057408d7ab73c1ffbaad0d0c850328e9b40a4",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/guide/adopt.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "1cafb6bbac5720730f052318fdb2630b276ab979",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:58a9150821c14376ad27a72f4a26277613809e5e27d4d541454b28f8151f60ef",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/guide/after-change.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "9651ebfef59404ff3c111148627ac8d780f0d9cc",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:39f11f6688baba53a88edceaa260c27212f34e94914b78b1efcf346c4585d300",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/guide/before-change.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "59a28358fe4e43e32690595e8218564e56e0fb90",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:31d54338e05084961c3361291d086d592f56b52ffc043fb40a00528e6238a953",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/guide/commits.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "3b7f363d13fa57f391f891e1371d4275909644f6",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:499cd4c6291d5b4c1da359d88a40c702a38b84b261e9db0d0ab228f0efe84586",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/guide/project.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "3f4f5a1a822ba79907be9cec5121a07ea1dde75a",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:ce7ca93f49233ccf4e7cdd277b096bb6d5689bf18e521f44dc4f506dabe3cb77",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/guide/start.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "b56700d5a80c39c3bae83d15baa08a669edcdf90",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:4fba48879789bb78db5549059bfe51ecc35199580b3fa9bf497a0f18063dc133",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/guide/tests.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "5b25d89a2c90569ba25ec7b95503a13262f7042f",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f9da5ba10ce3fe230ae3852ba8c69bb18530cc826adf4a59693a16df848403ac",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/guide/wide.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "c0be0bc2138cd37884658e7d0e1d9390e001ec30",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:01e339d5cffd0256891f14d05b994f680283106a93ae7c8970ac21e9399909a0",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/guide/write.txt",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "f1718080033db793c49036061a6d626d93aa8896",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:c860aa6a1abdd62e99a49cfddea5f79b4997b6e47cc1db89e28cd4eac735ca29",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/output/topic.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797153372869,
+  "expires": null,
+  "frame": [
+    {
+      "address": "b09a5a72df00699a3a557b2efa868e8bf0b8e357",
+      "hash": "sha256:ec39811c80c4b8bc736569f4431c61718465dcd6bdb59b93548da36d4b47d902",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "121"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2322-7232-8a03-5c1d2e3f4a03"
+    }
+  ],
+  "id": "01a26eb2-faa2-7741-93f7-3d25beab29a7",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after #351 (commit bee8b77, the names of the variables that say who acts given one owner) was read against the books. F-141 says what was there before: the two names spelled by hand in the docs and the two error texts of the adapter, the arguments of the command line, the guide, the site, CONTRIBUTING.md and the end-to-end tests, the variables read by the command line in two places, and a variable that is no UTF-8 text counting as not set with no word; REQ-49 is grounded on it. DEC-34 and DEC-91 hold: a variable that is blank or not text still counts as not set, and for one that is no UTF-8 text the command line writes one warning line on standard error when the run starts (Environment::read, from the names DeclaredNames::into_parts gives with the values), not for --help, --version or refused arguments; Project::new, Project::for_change, ProjectActor::new and the texts of ActorError are unchanged, and a blank name is still none (Declared::of, through Actor::new). DEC-162 holds: ACTOR_VAR and RAN_BY_VAR in shelf::system are the one spelling, DeclaredNames the one reader, and the error texts, the helps of --actor and --ran-by, the warning and the end-to-end tests are made from them, while the guide, the site and CONTRIBUTING.md point to the help; the three rejected forms are the ones the design weighed. V-50 and V-113 name the new end-to-end tests by case (actor.rs and ran_by.rs make no test by a macro), each asserting exit 0, the name taken as not set and one warning line naming the variable; V-113 now says its runs declare names through the shared step that first clears both variables. V-17 and V-112 name system.rs whole, so its three new unit tests are held there; each gained a clause for the three readings of a variable and the names given with the values. V-229 now says the sentence on approvals in CONTRIBUTING.md points to the help of --ran-by. V-104, V-220 and V-221 check DEC-162 and were read again: their texts are still true of the code, and V-51, V-155, V-197 and V-212 name system.rs, adopt.txt or ask_tests.rs, where only the reading of the variables, one sentence of the guide and the path of a constant changed. The other verifications went stale because the shared module of the end-to-end tests changed (DEC-90): its command now clears both variables and its runs declare the tester through one step, and a test file that set the actor itself now uses that step; their texts were read for sentences on how a test sets the variables or where the names are spelled, and none says so. The change was read before its first build by an agent other than the one that wrote it, and the checks of the tree passed on it.",
+  "revision": "bee8b7746d2132d04477de27696df60e5d6f6a6f",
+  "seen": "sha256:463962430f4c8ce0d4230efbe95a3978c9d7313e83bfad7f45edd4ecb57e7d40",
+  "seen_address": "b500b1e2228802df95d8d90e9f697785ff72ce21",
+  "subject": "01a24b20-2325-7232-8a06-5c1d2e3f4a06",
+  "v": 1,
+  "verb": "approve"
+}

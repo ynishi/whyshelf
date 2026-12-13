@@ -1,0 +1,181 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:3086b21c27475a8201066103c35a3a67136b2a075d2a79c0381786d6bc57008f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/tags.rs::a_book_requiring_tags_fails_check_for_a_document_with_none",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:782e224843203f52a97d0128a57800a5357ac04ab6fe9adb4cb8e9b943c58ff0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/tags.rs::a_project_with_no_tags_field_answers_at_least_what_it_answered_before",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b6b3fb53ca1783ce70d67cebd7ad76ba6854718145f7484a15dbfc9f4e3e7a84",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/tags.rs::a_word_outside_the_vocabulary_fails_check",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:62d588724add317ed414b9b54adb2309ad348afc33295f8abf1bb26fc70df122",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/tags.rs::status_where_selects_the_documents_with_a_tag",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:36cc275a13842380dad33253551be4dd785971b60bb0b7db8f64f81010e29eb2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/tags.rs::vocabulary_lists_each_word_with_its_count",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b08be662272ff10468f8bdfeca95e4cc4586ed27e767b739746b9380456fb43f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/tags.rs::vocabulary_tells_an_invalid_document_in_its_health_and_does_not_count_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "c7ae112693bcf145fbfa9e95d666caccc90244e7",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:3418b870b3dc7ef550a49c3160ca85b848c8932ca47ab88c4c407bcadbb9ef31",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/output/vocabulary.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "28edabf24a506cacfc7092487b04d4edc24adb3c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:9c10bf1c064e58efcd210fe79810d97d3e076d13b594773a5552b98fa96aa64c",
+      "link": "tests",
+      "name": "crates/whyshelf/tests/tags/no_tags.json",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797153372869,
+  "expires": null,
+  "frame": [
+    {
+      "address": "6fe80c98d85d655aab622a0e6d6f428042bb10ad",
+      "hash": "sha256:61e8ac9d0978e491239275d9ccd1b8a573f8134836004267171362ad62662450",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "47"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c64b-b4b9-723c-b0d7-3a6afd9617d3"
+    },
+    {
+      "address": "58399d7ab8ad4575000d66ec81d23b85bb71e1e5",
+      "hash": "sha256:d1e2ea0662b5e92fea2b959c3c27dfc16d562c8d58d05a9767cf26ff958f0b54",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "70"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1da61-c4da-7651-9e22-b50a80e5726b"
+    },
+    {
+      "address": "be27ae8d043ab552994dd3723bb02f658a8e2156",
+      "hash": "sha256:7c81c66eb9a541c7e8ac31c7b49eb8898f8614e01f1fa60f2c0b1733b9e9e89f",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "153"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26010-7e21-7a31-9b04-5c1d8e2f3a05"
+    },
+    {
+      "address": "76daf803a26b5746a91b53219e3af0168939faf5",
+      "hash": "sha256:810baf5e9a345276e2b3d6300a82205cc39406300e0e01419b41f5da15337b6e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "154"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26010-7e21-7a31-9b04-5c1d8e2f3a06"
+    }
+  ],
+  "id": "01a26eb3-700a-7777-b606-258872f116a9",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after #351 (commit bee8b77, the names of the variables that say who acts given one owner) was read against the books. F-141 says what was there before: the two names spelled by hand in the docs and the two error texts of the adapter, the arguments of the command line, the guide, the site, CONTRIBUTING.md and the end-to-end tests, the variables read by the command line in two places, and a variable that is no UTF-8 text counting as not set with no word; REQ-49 is grounded on it. DEC-34 and DEC-91 hold: a variable that is blank or not text still counts as not set, and for one that is no UTF-8 text the command line writes one warning line on standard error when the run starts (Environment::read, from the names DeclaredNames::into_parts gives with the values), not for --help, --version or refused arguments; Project::new, Project::for_change, ProjectActor::new and the texts of ActorError are unchanged, and a blank name is still none (Declared::of, through Actor::new). DEC-162 holds: ACTOR_VAR and RAN_BY_VAR in shelf::system are the one spelling, DeclaredNames the one reader, and the error texts, the helps of --actor and --ran-by, the warning and the end-to-end tests are made from them, while the guide, the site and CONTRIBUTING.md point to the help; the three rejected forms are the ones the design weighed. V-50 and V-113 name the new end-to-end tests by case (actor.rs and ran_by.rs make no test by a macro), each asserting exit 0, the name taken as not set and one warning line naming the variable; V-113 now says its runs declare names through the shared step that first clears both variables. V-17 and V-112 name system.rs whole, so its three new unit tests are held there; each gained a clause for the three readings of a variable and the names given with the values. V-229 now says the sentence on approvals in CONTRIBUTING.md points to the help of --ran-by. V-104, V-220 and V-221 check DEC-162 and were read again: their texts are still true of the code, and V-51, V-155, V-197 and V-212 name system.rs, adopt.txt or ask_tests.rs, where only the reading of the variables, one sentence of the guide and the path of a constant changed. The other verifications went stale because the shared module of the end-to-end tests changed (DEC-90): its command now clears both variables and its runs declare the tester through one step, and a test file that set the actor itself now uses that step; their texts were read for sentences on how a test sets the variables or where the names are spelled, and none says so. The change was read before its first build by an agent other than the one that wrote it, and the checks of the tree passed on it.",
+  "revision": "bee8b7746d2132d04477de27696df60e5d6f6a6f",
+  "seen": "sha256:bdfff19811c5f7f882ff2ee2ecc0c3ecbe90d9fd6b1240d37070733bdc0efb5e",
+  "seen_address": "8c21dd5747ef542f490597794257481a2658952e",
+  "subject": "01a26010-7e21-7a31-9b04-5c1d8e2f3a08",
+  "v": 1,
+  "verb": "approve"
+}

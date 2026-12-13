@@ -1,0 +1,218 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "c70eab94ffa5f2dfdc7fe4dd65b33478ba7c7fe5",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:84bb3dbd3bf3b218d731aef5ec0ac75d38db196355b962f005671eafc8ffb10b",
+      "link": "tests",
+      "name": "CONTRIBUTING.md",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "a860c1f755c169eef7ad9edd5e3887bd27ee6c20",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6dad69649611e9b11fb5147a0c92cd99b5bda6edfdd995766e46447e9edd6bae",
+      "link": "tests",
+      "name": "README.md",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "a0f344f1d954c1ecc50dd5f8c2aa540fd41740be",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:64528a851d076c33a6eba6de1219196de1ef1b023127ac002c1a59018a976c2c",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/app/shelf/judge.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "71e7d05381c61da3c2de2a7066c4abe0e757afc3",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:1aa447289656d8bbc6a1d798062dea80751e0b0d78336905b2f784d8b330ac0c",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/new.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "81586695e0ec222112e994ceedd52a6f5dadb055",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:ff19a06b9b1d7a232f59c8e8569523685e21a5629d12a183ff32bab464712b62",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/change_gate.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "bbf23783c6d61e736df5c6713f3a86593b6421aa",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:dc6f1d2518dc90af01717b516b2899b17e8922190cf2414488382b085e4b4bbc",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/lookup.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "c70020fe53f58b20d7add6533b42ffe305aa6c6e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:b66e269c29621501ef422419f1196becc76494cdf4afeb46f07082394cb91e0f",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/mod.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "68e645250fc7183f6a711fd9b0314bfe2bce44fb",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:b4405de42a13bb64ad028747cb0d5ae7f99ad64e00aed89386da8d8576e6757a",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/state/git.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "5fd3877e1f4e5399dfc65c981d2cc5db123dea75",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:c1c2bbcd3223e05f703562ae99cf23a857fabc7cfb1454f6f28d0df83c7b82bb",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/system.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "d8048f9e5860b7b74186a1810be2678d93b3093f",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:929b07a2fb671e72b0da49bdaae5c63f27790049e7031712932064d470f3c6bb",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/args.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "709bf57e46d959c997d0170bdaf4943b091fe200",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:1c022d8e213402f28963dc85b3146e8d9d9d4fcc2269d9988f54d166bb8b94c4",
+      "link": "tests",
+      "name": "crates/whyshelf/src/lib.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "b51804efccbc86943c7d88ae53d2c84f4b10b0c1",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d7da4ceac94fe3f9b8c397351e4c08486db2d6aeab2079f28d3b884f5d87c605",
+      "link": "tests",
+      "name": "site/content/docs/file-formats.md",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "0957ef99fb32c54022f23315f477cb425be1ca9d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d62a89d643d401615a5c106e1bfdd630b867c175ef86fc926808ecb4f4346ef4",
+      "link": "tests",
+      "name": "site/content/docs/getting-started/quickstart.md",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797153372869,
+  "expires": null,
+  "frame": [
+    {
+      "address": "18849e133a1908ea132737a4316153147dd19d50",
+      "hash": "sha256:f3bd57fb1193188c6bf332bdc08d3672a6944ed880c11101cc28246b9bcba8e4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "162"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a269a6-56d6-74fa-862c-592da1bcda45"
+    }
+  ],
+  "id": "01a26eb3-9acc-7795-a05a-7810a5482430",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved after #351 (commit bee8b77, the names of the variables that say who acts given one owner) was read against the books. F-141 says what was there before: the two names spelled by hand in the docs and the two error texts of the adapter, the arguments of the command line, the guide, the site, CONTRIBUTING.md and the end-to-end tests, the variables read by the command line in two places, and a variable that is no UTF-8 text counting as not set with no word; REQ-49 is grounded on it. DEC-34 and DEC-91 hold: a variable that is blank or not text still counts as not set, and for one that is no UTF-8 text the command line writes one warning line on standard error when the run starts (Environment::read, from the names DeclaredNames::into_parts gives with the values), not for --help, --version or refused arguments; Project::new, Project::for_change, ProjectActor::new and the texts of ActorError are unchanged, and a blank name is still none (Declared::of, through Actor::new). DEC-162 holds: ACTOR_VAR and RAN_BY_VAR in shelf::system are the one spelling, DeclaredNames the one reader, and the error texts, the helps of --actor and --ran-by, the warning and the end-to-end tests are made from them, while the guide, the site and CONTRIBUTING.md point to the help; the three rejected forms are the ones the design weighed. V-50 and V-113 name the new end-to-end tests by case (actor.rs and ran_by.rs make no test by a macro), each asserting exit 0, the name taken as not set and one warning line naming the variable; V-113 now says its runs declare names through the shared step that first clears both variables. V-17 and V-112 name system.rs whole, so its three new unit tests are held there; each gained a clause for the three readings of a variable and the names given with the values. V-229 now says the sentence on approvals in CONTRIBUTING.md points to the help of --ran-by. V-104, V-220 and V-221 check DEC-162 and were read again: their texts are still true of the code, and V-51, V-155, V-197 and V-212 name system.rs, adopt.txt or ask_tests.rs, where only the reading of the variables, one sentence of the guide and the path of a constant changed. The other verifications went stale because the shared module of the end-to-end tests changed (DEC-90): its command now clears both variables and its runs declare the tester through one step, and a test file that set the actor itself now uses that step; their texts were read for sentences on how a test sets the variables or where the names are spelled, and none says so. The change was read before its first build by an agent other than the one that wrote it, and the checks of the tree passed on it.",
+  "revision": "bee8b7746d2132d04477de27696df60e5d6f6a6f",
+  "seen": "sha256:cc1bb37127918dc76e4c5232e89b4cc8aa00bd11dc1e0cf3cfb7e18c0cf28cbd",
+  "seen_address": "91c3454a67f08c92cf44c58aa010b4b5daebe5f6",
+  "subject": "01a269a6-b33a-7564-93ec-5fd56d0aef0c",
+  "v": 1,
+  "verb": "approve"
+}
