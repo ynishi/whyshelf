@@ -70,7 +70,7 @@ fn approved(tests: &[&str]) -> ShelfApp<FakeShelf> {
     }
     fake.set_boundaries(&file_space(), &["/"]);
     let mut app = ShelfApp::new(fake);
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), vec![approve("SP-2")]))).unwrap();
     app
 }
 
@@ -315,7 +315,7 @@ fn three_spaces(items_take_prefixes: bool) -> ShelfApp<FakeShelf> {
     fake.put_in(&rust_item(), "app::m::f", b"f");
     fake.put_in(&rust_item(), "app::m", b"m");
     let mut app = ShelfApp::new(fake);
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), vec![approve("SP-2")]))).unwrap();
     app
 }
 

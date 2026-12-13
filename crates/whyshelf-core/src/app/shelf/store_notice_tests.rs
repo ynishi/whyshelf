@@ -67,7 +67,7 @@ fn app() -> ShelfApp<FakeShelf> {
 /// [`app`], with SP-2 approved.
 fn approved() -> ShelfApp<FakeShelf> {
     let mut app = app();
-    block_on(app.judge_all(vec![approve("SP-2")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("SP-2"), Vec::new()))).unwrap();
     app
 }
 
@@ -314,7 +314,7 @@ fn judge_approve_stops_at_a_refused_address_and_asks_no_revision() {
     let mut app = app();
     app.ports()
         .answer_doc_addresses(StoreAnswer::Refused(refusal("fatal: dubious")));
-    let err = block_on(app.judge_all(vec![approve("SP-2")])).unwrap_err();
+    let err = block_on(app.judge_all(NonEmptyVec::new(approve("SP-2"), Vec::new()))).unwrap_err();
     assert!(
         matches!(&err, ShelfError::StoreRefused(r) if *r == refusal("fatal: dubious")),
         "{err:?}"
@@ -327,7 +327,7 @@ fn judge_approve_stops_at_a_refused_address_and_asks_no_revision() {
 fn judge_approve_stops_at_a_refused_load() {
     let mut app = app();
     tell_at_the_next_reading(&app, refused("fatal: dubious"));
-    let err = block_on(app.judge_all(vec![approve("SP-2")])).unwrap_err();
+    let err = block_on(app.judge_all(NonEmptyVec::new(approve("SP-2"), Vec::new()))).unwrap_err();
     assert!(
         matches!(&err, ShelfError::StoreRefused(r) if *r == refusal("fatal: dubious")),
         "{err:?}"
@@ -340,7 +340,7 @@ fn judge_approve_writes_without_an_address_held_back() {
     let mut app = app();
     app.ports()
         .answer_doc_addresses(StoreAnswer::Withheld(withheld("a driver")));
-    block_on(app.judge_all(vec![approve("SP-2")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("SP-2"), Vec::new()))).unwrap();
     assert_eq!(app.ports().record_count(), 1);
 }
 

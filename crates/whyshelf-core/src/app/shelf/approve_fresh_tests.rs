@@ -9,7 +9,7 @@
 //! decided as any other.
 
 use crate::domain::actor::Actor;
-use crate::domain::nonempty::NonBlank;
+use crate::domain::nonempty::{NonBlank, NonEmptyVec};
 use crate::domain::shelf::freshness::{Freshness, Notice, Standing};
 use crate::domain::shelf::ledger::{FrameRefusal, JudgedAt, JudgementId, Record};
 use crate::domain::shelf::lookup::Reference;
@@ -18,7 +18,7 @@ use crate::domain::shelf::schema::{CompareDecl, LinkTargetDecl};
 use super::fake_tests::{FakeShelf, block_on, docid, file_space, fr, sp, sp_tested};
 use super::{
     ApproveStaleRequest, AttributionAsk, JudgeRequest, JudgedAll, Judgement, LeftOutWhy,
-    SameMeaningAbout, SameMeaningRequest, ShelfApp, ShelfError, ShelfPort,
+    SameMeaningAbout, SameMeaningRun, SameSubjects, ShelfApp, ShelfError, ShelfPort,
 };
 
 fn r(text: &str) -> Reference {
@@ -121,7 +121,8 @@ fn a_run_leaves_out_the_fresh_one_and_writes_the_others() {
     block_on(app.judge(approve("FR-1"))).unwrap();
     let first = record_id(&app, 0);
 
-    let run = block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    let run =
+        block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), vec![approve("SP-2")]))).unwrap();
     assert_eq!(subjects(&run), [docid(2)]);
     assert_eq!(left_repeating(&run), [("finding:FR-1".to_owned(), first)]);
     assert_eq!(app.ports().record_count(), 2);
@@ -133,8 +134,9 @@ fn a_run_leaves_out_the_fresh_one_and_writes_the_others() {
 #[test]
 fn a_run_that_leaves_out_every_one_writes_nothing_and_fails_nothing() {
     let mut app = app();
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
-    let run = block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), vec![approve("SP-2")]))).unwrap();
+    let run =
+        block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), vec![approve("SP-2")]))).unwrap();
     assert!(run.judged.is_empty());
     assert_eq!(
         left_repeating(&run),
@@ -150,7 +152,8 @@ fn a_run_that_leaves_out_every_one_writes_nothing_and_fails_nothing() {
 #[test]
 fn a_document_named_twice_in_a_run_is_approved_once() {
     let mut app = app();
-    let run = block_on(app.judge_all(vec![approve("FR-1"), approve("FR-1")])).unwrap();
+    let run =
+        block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), vec![approve("FR-1")]))).unwrap();
     assert_eq!(subjects(&run), [docid(1)]);
     // The second is decided on the ledger the first left: it would repeat it.
     assert_eq!(
@@ -164,8 +167,11 @@ fn a_document_named_twice_in_a_run_is_approved_once() {
 fn a_refusal_later_in_the_run_still_writes_nothing() {
     let mut app = app();
     block_on(app.judge(approve("FR-1"))).unwrap();
-    let err = block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2"), approve("SP-9")]))
-        .unwrap_err();
+    let err = block_on(app.judge_all(NonEmptyVec::new(
+        approve("FR-1"),
+        vec![approve("SP-2"), approve("SP-9")],
+    )))
+    .unwrap_err();
     assert!(matches!(err, ShelfError::NotFound { .. }), "{err:?}");
     assert_eq!(app.ports().record_count(), 1);
 }
@@ -222,12 +228,14 @@ fn an_edit_declared_to_keep_the_meaning_is_approved_on_the_hash_now() {
     let mut app = app();
     block_on(app.judge(approve("FR-1"))).unwrap();
     app.ports().edit(fr(1, "slower", &[]), 1);
-    block_on(app.same_meaning(vec![SameMeaningRequest {
-        about: SameMeaningAbout::Doc(r("FR-1")),
+    block_on(app.same_meaning(SameMeaningRun {
+        subjects: SameSubjects::Each(NonEmptyVec::new(
+            SameMeaningAbout::Doc(r("FR-1")),
+            Vec::new(),
+        )),
         reason: why("a typo fixed"),
         by: Default::default(),
-        from: None,
-    }]))
+    }))
     .unwrap();
     let row = block_on(app.get(&r("FR-1"))).unwrap().row;
     assert!(row.standing.is_fresh_met());
@@ -242,14 +250,16 @@ fn an_edit_declared_to_keep_the_meaning_is_approved_on_the_hash_now() {
 #[test]
 fn an_upstream_edit_declared_to_keep_the_meaning_is_approved_on_the_hash_now() {
     let mut app = app();
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), vec![approve("SP-2")]))).unwrap();
     app.ports().edit(fr(1, "slower", &[]), 1);
-    block_on(app.same_meaning(vec![SameMeaningRequest {
-        about: SameMeaningAbout::Doc(r("FR-1")),
+    block_on(app.same_meaning(SameMeaningRun {
+        subjects: SameSubjects::Each(NonEmptyVec::new(
+            SameMeaningAbout::Doc(r("FR-1")),
+            Vec::new(),
+        )),
         reason: why("a typo fixed"),
         by: Default::default(),
-        from: None,
-    }]))
+    }))
     .unwrap();
     // SP-2 is fresh, with a notice that its upstream is not the hash it pinned.
     let row = block_on(app.get(&r("SP-2"))).unwrap().row;
@@ -345,7 +355,7 @@ fn the_other_verbs_write_as_before() {
 #[test]
 fn an_upstream_whose_key_changed_is_pinned_again() {
     let mut app = app();
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), vec![approve("SP-2")]))).unwrap();
     // The book of findings is renamed in the declaration: FR-1's key is now
     // `lesson:FR-1`, and neither file changes. (The hash of a document covers its
     // book, so FR-1's hash moves; that, not the key, makes SP-2's approval new.)
@@ -424,7 +434,11 @@ fn approve_stale_leaves_out_as_a_repeat_one_stale_only_through_an_upstream_it_ap
         fr(2, "middle", &["FR-3"]),
         fr(3, "bottom", &[]),
     ]));
-    block_on(app.judge_all(vec![approve("FR-3"), approve("FR-2"), approve("FR-1")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(
+        approve("FR-3"),
+        vec![approve("FR-2"), approve("FR-1")],
+    )))
+    .unwrap();
     let first_of_fr1 = record_id(&app, 2);
     app.ports().edit(fr(3, "bottom, edited", &[]), 3);
     assert_eq!(block_on(app.stale()).unwrap().entries.len(), 3);
@@ -458,12 +472,10 @@ fn approve_stale_does_not_hold_back_what_stands_on_a_repeat() {
         fr(3, "lower", &["FR-4"]),
         fr(4, "bottom", &[]),
     ]));
-    block_on(app.judge_all(vec![
+    block_on(app.judge_all(NonEmptyVec::new(
         approve("FR-4"),
-        approve("FR-3"),
-        approve("FR-2"),
-        approve("FR-1"),
-    ]))
+        vec![approve("FR-3"), approve("FR-2"), approve("FR-1")],
+    )))
     .unwrap();
     let (of_fr2, of_fr1) = (record_id(&app, 2), record_id(&app, 3));
     app.ports().edit(fr(4, "bottom, edited", &[]), 4);
@@ -589,12 +601,10 @@ fn approve_stale_by_another_actor_leaves_out_as_second_readings_what_only_an_ups
         fr(3, "lower", &["FR-4"]),
         fr(4, "bottom", &[]),
     ]));
-    block_on(app.judge_all(vec![
+    block_on(app.judge_all(NonEmptyVec::new(
         approve("FR-4"),
-        approve("FR-3"),
-        approve("FR-2"),
-        approve("FR-1"),
-    ]))
+        vec![approve("FR-3"), approve("FR-2"), approve("FR-1")],
+    )))
     .unwrap();
     let (of_fr2, of_fr1) = (record_id(&app, 2), record_id(&app, 3));
     app.ports().edit(fr(4, "bottom, edited", &[]), 4);

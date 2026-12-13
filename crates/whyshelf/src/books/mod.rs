@@ -75,11 +75,9 @@ use std::process::ExitCode;
 
 use whyshelf_core::app::shelf::{
     AttributionAsk, CoverLinkAsk, CoverReport, ErrorClass, JudgeRequest, Judgement, MovedRequest,
-    PrefixMovedRequest, ReinterpretMode, ReinterpretRequest, RekeyRequest, SameMeaningAbout,
-    SameMeaningRequest, ShelfApp, ShelfError, UnlinkedAsk, UnlinkedFilter, UnlinkedReport,
-    WithdrawRequest,
+    PrefixMovedRequest, ReinterpretMode, ReinterpretRequest, RekeyRequest, SameMeaningRun,
+    ShelfApp, ShelfError, UnlinkedAsk, UnlinkedFilter, UnlinkedReport, WithdrawRequest,
 };
-use whyshelf_core::domain::hash::ContentHash;
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec};
 use whyshelf_core::domain::shelf::artifact::{ArtifactName, NamePrefix, PrefixMove};
 use whyshelf_core::domain::shelf::build::DropAsk;
@@ -97,8 +95,8 @@ use whyshelf_infra::shelf::state::ChangeAsk;
 pub use args::BooksCommand;
 use args::{
     ACTOR_VAR, AfterChangeCommand, ApproveAsk, GateAsk, ImpactArgs, JudgeCommand, NewAsk,
-    RAN_BY_VAR, ReadCommand, RepairCommand, SameArgs, StartCommand, TimeArg, Verb, after_change,
-    judge, read, repair, split_name_value, start, verb,
+    RAN_BY_VAR, ReadCommand, RepairCommand, StartCommand, TimeArg, Verb, after_change, judge, read,
+    repair, split_name_value, start, verb,
 };
 use own_error::{MovedSide, OwnError, Unparsed};
 
@@ -453,9 +451,6 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
             .map(|r| respond::own::<repair::Rekey>(&output::rekey(&r))),
         BooksCommand::Start(StartCommand::New(Decided(NewAsk::Lines { path }))) => {
             match new_lines::requests_from(&path).await {
-                Ok(requests) if requests.is_empty() => {
-                    return refuse(OwnError::NoLine { path }).into();
-                }
                 Ok(requests) => ShelfApp::new(project)
                     .new_docs(requests)
                     .await
@@ -489,8 +484,8 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                     }
                     exit
                 }),
-            Ok(JudgeRun::Same(requests)) => ShelfApp::new(project)
-                .same_meaning(requests)
+            Ok(JudgeRun::Same(run)) => ShelfApp::new(project)
+                .same_meaning(run)
                 .await
                 .map(|r| respond::own::<verb::Same>(&output::same_meaning(&r))),
             Ok(JudgeRun::Moved(requests)) => ShelfApp::new(project)
@@ -524,58 +519,24 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
 /// withdrawal. Each is a use case, with requests of its own. The kinds of an approval
 /// are held once, by [`ApproveAsk`], which this nests.
 enum JudgeRun {
-    Decide(Vec<JudgeRequest>),
+    Decide(NonEmptyVec<JudgeRequest>),
     Approve(ApproveAsk),
-    Same(Vec<SameMeaningRequest>),
-    Moved(Vec<MovedRequest>),
+    Same(SameMeaningRun),
+    Moved(NonEmptyVec<MovedRequest>),
     MovedPrefix(PrefixMovedRequest),
     Withdraw(WithdrawRequest),
     Reinterpret(ReinterpretRequest),
 }
 
 /// The requests of a `judge` command, or the refusal ([`OwnError`]) of the first
-/// argument that is not one: the decided value of `approve` and `withdraw` as it is, and
-/// for every other verb one request per document or file named. The reason and who acts
-/// are read as the arguments are.
+/// argument that is not one: the decided value of `approve`, `withdraw` and `same` as it
+/// is, and for every other verb one request per document named, or the move. The reason
+/// and who acts are read as the arguments are.
 fn judge_run(verb: Verb) -> Result<JudgeRun, OwnError> {
     let (judgement, documents, by) = match verb {
         Verb::Approve(Decided(ask)) => return Ok(JudgeRun::Approve(ask)),
         Verb::Withdraw(Decided(ask)) => return Ok(JudgeRun::Withdraw(ask)),
-        Verb::Same(WithRelations(SameArgs {
-            references,
-            artifacts,
-            from,
-            reason,
-            by,
-        })) => {
-            let by = AttributionAsk::from(by);
-            let about: Vec<SameMeaningAbout> = references
-                .into_iter()
-                .map(SameMeaningAbout::Doc)
-                .chain(artifacts.into_iter().map(SameMeaningAbout::Artifact))
-                .collect();
-            let from = match from {
-                Some(given) => match given.parse::<ContentHash>() {
-                    Ok(hash) => Some(hash),
-                    Err(problem) => return Err(OwnError::FromHash { given, problem }),
-                },
-                None => None,
-            };
-            if from.is_some() && about.len() != 1 {
-                return Err(OwnError::FromOfMany);
-            }
-            return Ok(JudgeRun::Same(
-                about
-                    .into_iter()
-                    .map(|about| SameMeaningRequest {
-                        about,
-                        from,
-                        reason: reason.clone(),
-                        by: by.clone(),
-                    })
-                    .collect(),
-            ));
-        }
+        Verb::Same(Decided(run)) => return Ok(JudgeRun::Same(run)),
         Verb::Moved {
             prefix,
             from,
@@ -600,20 +561,23 @@ fn judge_run(verb: Verb) -> Result<JudgeRun, OwnError> {
                 .map_err(OwnError::PrefixMove)?;
                 return Ok(JudgeRun::MovedPrefix(PrefixMovedRequest { of, reason, by }));
             }
-            return Ok(JudgeRun::Moved(vec![MovedRequest {
-                from: ArtifactName::new(&from).map_err(|problem| OwnError::MovedName {
-                    side: MovedSide::Old,
-                    given: from.clone(),
-                    problem,
-                })?,
-                to: ArtifactName::new(&to).map_err(|problem| OwnError::MovedName {
-                    side: MovedSide::New,
-                    given: to.clone(),
-                    problem,
-                })?,
-                reason,
-                by,
-            }]));
+            return Ok(JudgeRun::Moved(NonEmptyVec::new(
+                MovedRequest {
+                    from: ArtifactName::new(&from).map_err(|problem| OwnError::MovedName {
+                        side: MovedSide::Old,
+                        given: from.clone(),
+                        problem,
+                    })?,
+                    to: ArtifactName::new(&to).map_err(|problem| OwnError::MovedName {
+                        side: MovedSide::New,
+                        given: to.clone(),
+                        problem,
+                    })?,
+                    reason,
+                    by,
+                },
+                Vec::new(),
+            )));
         }
         Verb::Reinterpret {
             references,
@@ -631,42 +595,33 @@ fn judge_run(verb: Verb) -> Result<JudgeRun, OwnError> {
             }));
         }
         Verb::Deny {
-            documents,
+            documents: Decided(documents),
             reason,
             by,
-        } => (Judgement::Deny { reason }, documents.references, by),
+        } => (Judgement::Deny { reason }, documents, by),
         Verb::Deprecate {
-            documents,
+            documents: Decided(documents),
             successor,
             reason,
             by,
-        } => (
-            Judgement::Deprecate { successor, reason },
-            documents.references,
-            by,
-        ),
+        } => (Judgement::Deprecate { successor, reason }, documents, by),
         Verb::Retire {
-            documents,
+            documents: Decided(documents),
             reason,
             by,
-        } => (Judgement::Retire { reason }, documents.references, by),
+        } => (Judgement::Retire { reason }, documents, by),
         Verb::Revoke {
-            documents,
+            documents: Decided(documents),
             reason,
             by,
-        } => (Judgement::Revoke { reason }, documents.references, by),
+        } => (Judgement::Revoke { reason }, documents, by),
     };
     let by = AttributionAsk::from(by);
-    Ok(JudgeRun::Decide(
-        documents
-            .into_iter()
-            .map(|reference| JudgeRequest {
-                judgement: judgement.clone(),
-                reference,
-                by: by.clone(),
-            })
-            .collect(),
-    ))
+    Ok(JudgeRun::Decide(documents.map(|reference| JudgeRequest {
+        judgement: judgement.clone(),
+        reference: reference.clone(),
+        by: by.clone(),
+    })))
 }
 
 /// A `--book` argument as a book name, or the refusal [`OwnError::Book`]: the one

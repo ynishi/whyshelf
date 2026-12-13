@@ -37,7 +37,11 @@ fn a_shelf_whose_approvals_hold_passes_and_a_pending_document_does_not_fail_it()
     let mut app = ShelfApp::new(fake);
     // Nothing approved yet: both are pending, and pending passes.
     assert_eq!(gate(&app), Gate::Holds);
-    block_on(app.judge_all(vec![approve("FR-1", None)])).unwrap();
+    block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
+        approve("FR-1", None),
+        Vec::new(),
+    )))
+    .unwrap();
     // FR-1 holds, SP-2 is still pending.
     let holds = gate(&app);
     assert_eq!(holds, Gate::Holds);
@@ -48,7 +52,11 @@ fn a_shelf_whose_approvals_hold_passes_and_a_pending_document_does_not_fail_it()
 fn an_approval_that_does_not_hold_fails() {
     let fake = FakeShelf::new().with_files(vec![fr(1, "slow", &[])]);
     let mut app = ShelfApp::new(fake);
-    block_on(app.judge_all(vec![approve("FR-1", None)])).unwrap();
+    block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
+        approve("FR-1", None),
+        Vec::new(),
+    )))
+    .unwrap();
     app.ports().edit(fr(1, "slower", &[]), 1);
     let does_not_hold = gate(&app);
     assert_eq!(does_not_hold, Gate::DoesNotHold);
@@ -60,7 +68,11 @@ fn an_approval_that_only_expired_fails() {
     let fake = FakeShelf::new().with_files(vec![fr(1, "slow", &[])]);
     fake.set_now(1000);
     let mut app = ShelfApp::new(fake);
-    block_on(app.judge_all(vec![approve("FR-1", Some(JudgedAt::new(5000)))])).unwrap();
+    block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
+        approve("FR-1", Some(JudgedAt::new(5000))),
+        Vec::new(),
+    )))
+    .unwrap();
     assert_eq!(gate(&app), Gate::Holds);
     app.ports().set_now(6000);
     assert_eq!(gate(&app), Gate::DoesNotHold);
@@ -74,7 +86,11 @@ fn an_approval_on_a_name_that_cannot_be_told_now_fails_while_it_stays_fresh() {
     ]);
     fake.put_file("tests/a.rs", b"assert!(fast);\n");
     let mut app = ShelfApp::new(fake);
-    block_on(app.judge_all(vec![approve("FR-1", None), approve("SP-2", None)])).unwrap();
+    block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
+        approve("FR-1", None),
+        vec![approve("SP-2", None)],
+    )))
+    .unwrap();
     app.ports()
         .cannot_tell(&file_space(), "tests/a.rs", "the tree is not mounted");
     let report = block_on(app.stale()).unwrap();
@@ -156,7 +172,7 @@ fn the_gate_is_the_fold_of_each_documents_holding() {
         judgement: Judgement::Deny { reason: None },
         ..by("FR-6", "alice")
     });
-    block_on(app.judge_all(asks)).unwrap();
+    block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::from_vec(asks).unwrap())).unwrap();
     app.ports().edit(fr(1, "slower", &[]), 1);
     app.ports()
         .cannot_tell(&file_space(), "tests/a.rs", "the tree is not mounted");

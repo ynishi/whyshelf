@@ -66,7 +66,11 @@ fn a_shelf_with_no_link_to_artifacts_asks_the_artifact_source_nothing() {
 fn an_approval_records_the_addresses_of_what_it_stood_on_and_the_revision() {
     let mut app = project();
     app.ports().commit("rev-1");
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
+        approve("FR-1"),
+        vec![approve("SP-2")],
+    )))
+    .unwrap();
     let records = app.ports().records();
     let DecisionVerb::Approve {
         frame,
@@ -114,7 +118,11 @@ fn outside_version_control_an_approval_keeps_no_address_and_holds_the_same() {
     fake.versioned = false;
     fake.put_file("tests/a.rs", b"one\n");
     let mut app = ShelfApp::new(fake);
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
+        approve("FR-1"),
+        vec![approve("SP-2")],
+    )))
+    .unwrap();
     let records = app.ports().records();
     let DecisionVerb::Approve {
         seen_address,
@@ -142,7 +150,11 @@ fn outside_version_control_an_approval_keeps_no_address_and_holds_the_same() {
 fn a_test_edited_after_the_approval_makes_it_stale_and_diff_shows_both_contents() {
     let mut app = project();
     app.ports().commit("rev-1");
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
+        approve("FR-1"),
+        vec![approve("SP-2")],
+    )))
+    .unwrap();
 
     app.ports().put_file("tests/a.rs", b"assert!(faster);\n");
     let row = block_on(app.get(&r("SP-2"))).unwrap().row;
@@ -196,7 +208,11 @@ fn a_test_edited_after_the_approval_makes_it_stale_and_diff_shows_both_contents(
 fn content_approved_and_never_committed_is_an_address_that_cannot_be_read() {
     let mut app = project();
     // Nothing committed: the addresses are named, and nothing is behind them.
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
+        approve("FR-1"),
+        vec![approve("SP-2")],
+    )))
+    .unwrap();
     let shown = block_on(app.show_approved(&r("SP-2"))).unwrap();
     let a = shown
         .items
@@ -209,7 +225,11 @@ fn content_approved_and_never_committed_is_an_address_that_cannot_be_read() {
 #[test]
 fn a_test_that_arrives_and_one_that_goes_are_stale_and_broken() {
     let mut app = project();
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
+        approve("FR-1"),
+        vec![approve("SP-2")],
+    )))
+    .unwrap();
     app.ports().put_file("tests/b.rs", b"new\n");
     app.ports().remove_file("tests/a.rs");
     let row = block_on(app.get(&r("SP-2"))).unwrap().row;
@@ -246,7 +266,11 @@ fn what_no_approval_stands_about_has_nothing_to_show() {
 fn show_approved_reads_back_the_upstream_as_it_was_pinned() {
     let mut app = project();
     app.ports().commit("rev-1");
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
+        approve("FR-1"),
+        vec![approve("SP-2")],
+    )))
+    .unwrap();
     // The finding's file is rewritten after the approval; what was pinned comes back.
     app.ports()
         .put_file("findings/fr-1.md", b"---\nrewritten\n");

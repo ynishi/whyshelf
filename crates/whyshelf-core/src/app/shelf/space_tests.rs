@@ -156,7 +156,11 @@ fn an_approval_on_a_name_that_cannot_be_told_is_refused_and_writes_nothing() {
     let fake = project();
     fake.cannot_tell(&file_space(), "tests/a.rs", "the tree is not mounted");
     let mut app = ShelfApp::new(fake);
-    let error = block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap_err();
+    let error = block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
+        approve("FR-1"),
+        vec![approve("SP-2")],
+    )))
+    .unwrap_err();
     let ShelfError::Refused(FrameRefusal::ArtifactUnknown {
         link,
         artifact: named,
@@ -177,7 +181,11 @@ fn an_approval_on_a_name_that_cannot_be_told_is_refused_and_writes_nothing() {
 fn a_pinned_name_that_later_cannot_be_told_is_a_notice_and_the_approval_stays_fresh() {
     let fake = project();
     let mut app = ShelfApp::new(fake);
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
+        approve("FR-1"),
+        vec![approve("SP-2")],
+    )))
+    .unwrap();
 
     // Edited while it cannot be told: the edit is not seen, and is no cause.
     app.ports().put_file("tests/a.rs", b"assert!(faster);\n");
@@ -238,7 +246,11 @@ fn the_same_name_in_two_spaces_is_two_artifacts() {
     assert_eq!(*code.key(), artifact(&other_space(), "a"));
     assert_ne!(tests.state(), code.state());
 
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
+        approve("FR-1"),
+        vec![approve("SP-2")],
+    )))
+    .unwrap();
     let records = app.ports().records();
     let Record::Decision(decision) = &records[1] else {
         panic!("a decision");
@@ -311,7 +323,11 @@ fn one_address_from_two_spaces_is_read_back_by_each_space_s_adapter() {
         );
     }
     let mut app = ShelfApp::new(fake);
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
+        approve("FR-1"),
+        vec![approve("SP-2")],
+    )))
+    .unwrap();
 
     let shown = block_on(app.show_approved(&r("SP-2"))).unwrap();
     let read: Vec<(String, Retrieval)> = shown

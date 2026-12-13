@@ -1215,15 +1215,18 @@ mod tests {
             super::super::super::Project::new(root.to_path_buf(), Some("t".to_owned()), None, None)
                 .unwrap(),
         );
-        app.judge_all(vec![JudgeRequest {
-            judgement: Judgement::Approve {
-                until: None,
-                reason: None,
-                again: false,
+        app.judge_all(whyshelf_core::domain::nonempty::NonEmptyVec::new(
+            JudgeRequest {
+                judgement: Judgement::Approve {
+                    until: None,
+                    reason: None,
+                    again: false,
+                },
+                reference: "N-1".parse().unwrap(),
+                by: Default::default(),
             },
-            reference: "N-1".parse().unwrap(),
-            by: Default::default(),
-        }])
+            Vec::new(),
+        ))
         .await
         .unwrap();
         app
@@ -1292,12 +1295,15 @@ mod tests {
             standing_of_n1(&app).await,
             StandingKind::Approved(FreshnessLevel::Fresh)
         );
-        app.moved(vec![MovedRequest {
-            from: p("src/a.rs"),
-            to: p("src/b.rs"),
-            reason: NonBlank::new("renamed").unwrap(),
-            by: Default::default(),
-        }])
+        app.moved(whyshelf_core::domain::nonempty::NonEmptyVec::new(
+            MovedRequest {
+                from: p("src/a.rs"),
+                to: p("src/b.rs"),
+                reason: NonBlank::new("renamed").unwrap(),
+                by: Default::default(),
+            },
+            Vec::new(),
+        ))
         .await
         .unwrap();
         assert_eq!(
@@ -1540,15 +1546,18 @@ mod tests {
             super::super::super::Project::new(root.to_path_buf(), Some("t".to_owned()), None, None)
                 .unwrap(),
         );
-        app.judge_all(vec![JudgeRequest {
-            judgement: Judgement::Approve {
-                until: None,
-                reason: None,
-                again: false,
+        app.judge_all(whyshelf_core::domain::nonempty::NonEmptyVec::new(
+            JudgeRequest {
+                judgement: Judgement::Approve {
+                    until: None,
+                    reason: None,
+                    again: false,
+                },
+                reference: "N-1".parse().unwrap(),
+                by: Default::default(),
             },
-            reference: "N-1".parse().unwrap(),
-            by: Default::default(),
-        }])
+            Vec::new(),
+        ))
         .await
         .unwrap();
         dir

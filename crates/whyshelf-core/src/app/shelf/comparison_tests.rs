@@ -9,12 +9,13 @@ use crate::domain::shelf::lookup::Reference;
 use crate::domain::shelf::schema::CompareDecl;
 use crate::domain::shelf::snapshot::ItemKind;
 
-use crate::domain::nonempty::NonBlank;
+use crate::domain::nonempty::{NonBlank, NonEmptyVec};
 use crate::domain::shelf::ledger::{NotComparedWhy, SameMeaningRefusal};
 
 use super::fake_tests::{FakeShelf, aname, block_on, file_space, fr, sp_tested};
 use super::{
-    ErrorClass, JudgeRequest, Judgement, SameMeaningAbout, SameMeaningRequest, ShelfApp, ShelfError,
+    ErrorClass, JudgeRequest, Judgement, SameMeaningAbout, SameMeaningRun, SameSubjects, ShelfApp,
+    ShelfError,
 };
 
 fn r(text: &str) -> Reference {
@@ -67,7 +68,7 @@ fn approved() -> ShelfApp<FakeShelf> {
     fake.put_file("tests/a.rs", b"assert!(fast);\n");
     let mut app = ShelfApp::new(fake);
     declare(&app, lines_without_slashes());
-    block_on(app.judge_all(vec![approve("FR-1"), approve("SP-2")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("FR-1"), vec![approve("SP-2")]))).unwrap();
     app
 }
 
@@ -88,12 +89,14 @@ fn a_hash_pinned_under_another_comparison_is_a_request_error_and_writes_nothing(
     declare(&app, None);
     app.ports().put_file("tests/a.rs", b"assert!(slow);\n");
     let pinned = slashes().fingerprint(b"assert!(fast);\n");
-    let err = block_on(app.same_meaning(vec![SameMeaningRequest {
-        about: SameMeaningAbout::Artifact(aname("tests/a.rs")),
+    let err = block_on(app.same_meaning(SameMeaningRun {
+        subjects: SameSubjects::From {
+            about: SameMeaningAbout::Artifact(aname("tests/a.rs")),
+            from: *pinned.hash(),
+        },
         reason: NonBlank::new("renamed").unwrap(),
         by: Default::default(),
-        from: Some(*pinned.hash()),
-    }]))
+    }))
     .unwrap_err();
     assert!(
         matches!(

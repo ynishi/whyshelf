@@ -536,15 +536,18 @@ mod tests {
                 )
                 .unwrap(),
             );
-            app.judge_all(vec![JudgeRequest {
-                judgement: Judgement::Approve {
-                    until: None,
-                    reason: None,
-                    again: false,
+            app.judge_all(whyshelf_core::domain::nonempty::NonEmptyVec::new(
+                JudgeRequest {
+                    judgement: Judgement::Approve {
+                        until: None,
+                        reason: None,
+                        again: false,
+                    },
+                    reference: "N-1".parse().unwrap(),
+                    by: Default::default(),
                 },
-                reference: "N-1".parse().unwrap(),
-                by: Default::default(),
-            }])
+                Vec::new(),
+            ))
             .await
             .unwrap();
         }

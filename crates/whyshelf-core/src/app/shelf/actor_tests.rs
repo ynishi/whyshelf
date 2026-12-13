@@ -160,10 +160,10 @@ fn names_the_request_gives_do_not_ask_the_port() {
 #[test]
 fn the_port_is_asked_once_for_a_run_of_several_judgements() {
     let mut app = app(Some("bot"));
-    let judged = block_on(app.judge_all(vec![
+    let judged = block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
         deny_of("FR-1", AttributionAsk::default()),
-        deny_of("FR-2", AttributionAsk::default()),
-    ]))
+        vec![deny_of("FR-2", AttributionAsk::default())],
+    )))
     .unwrap()
     .judged;
     assert_eq!(app.ports().names_asked(), (1, 1));
@@ -181,23 +181,25 @@ fn the_port_is_asked_once_for_each_name_when_the_requests_ask_otherwise() {
     ]);
     fake.run_by("bot");
     let mut app = ShelfApp::new(fake);
-    block_on(app.judge_all(vec![
+    block_on(app.judge_all(crate::domain::nonempty::NonEmptyVec::new(
         deny_of("FR-1", AttributionAsk::default()),
-        deny_of(
-            "FR-2",
-            AttributionAsk {
-                actor: Some(name("bob")),
-                ran_by: None,
-            },
-        ),
-        deny_of(
-            "FR-3",
-            AttributionAsk {
-                actor: None,
-                ran_by: Some(name("ci")),
-            },
-        ),
-    ]))
+        vec![
+            deny_of(
+                "FR-2",
+                AttributionAsk {
+                    actor: Some(name("bob")),
+                    ran_by: None,
+                },
+            ),
+            deny_of(
+                "FR-3",
+                AttributionAsk {
+                    actor: None,
+                    ran_by: Some(name("ci")),
+                },
+            ),
+        ],
+    )))
     .unwrap();
     assert_eq!(app.ports().names_asked(), (1, 1));
 }

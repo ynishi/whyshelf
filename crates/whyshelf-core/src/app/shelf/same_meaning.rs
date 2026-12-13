@@ -22,7 +22,7 @@
 
 use crate::domain::hash::ContentHash;
 use crate::domain::id::DocId;
-use crate::domain::nonempty::NonBlank;
+use crate::domain::nonempty::{NonBlank, NonEmptyVec};
 use crate::domain::shelf::artifact::{ArtifactKey, ArtifactName};
 use crate::domain::shelf::doc::DocKey;
 use crate::domain::shelf::ledger::{
@@ -46,18 +46,34 @@ pub enum SameMeaningAbout {
     Artifact(ArtifactName),
 }
 
-/// A request to declare that an edit keeps the meaning.
+/// A run of declarations that edits keep the meaning: what they are about, one reason
+/// and one name for all.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SameMeaningRequest {
-    /// What it is about.
-    pub about: SameMeaningAbout,
-    /// The earlier hash the edit was read from, when it cannot be told otherwise
-    /// (see [`frame_same_meaning`]).
-    pub from: Option<ContentHash>,
+pub struct SameMeaningRun {
+    /// What the declarations are about.
+    pub subjects: SameSubjects,
     /// Why the meaning is kept. Required.
     pub reason: NonBlank,
     /// Who declares it, and who runs the command.
     pub by: AttributionAsk,
+}
+
+/// What a run of declarations is about: one subject with the earlier hash its edit
+/// was read from, or one or more with none. No run gives one earlier hash to several
+/// subjects: the shape holds that, and the command line refuses `--from` with more than
+/// one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SameSubjects {
+    /// One document or file, with the earlier hash the edit was read from, when it
+    /// cannot be told otherwise (see [`frame_same_meaning`]).
+    From {
+        /// What it is about.
+        about: SameMeaningAbout,
+        /// The earlier hash.
+        from: ContentHash,
+    },
+    /// One or more, in the order given (a subject named twice has its own refusal).
+    Each(NonEmptyVec<SameMeaningAbout>),
 }
 
 /// What a declaration was about, as the answer names it.
@@ -100,19 +116,28 @@ impl<P: ShelfWrite> ShelfApp<P> {
     /// changed, several earlier hashes, a hash named that no pin holds as changed (one
     /// nothing pins, the hash now, or one that already means the same), and one already
     /// declared by the same name.
-    pub async fn same_meaning(
-        &mut self,
-        requests: Vec<SameMeaningRequest>,
-    ) -> Result<Vec<Declared>, ShelfError> {
-        if requests.is_empty() {
-            return Err(ShelfError::NothingRequested);
-        }
+    pub async fn same_meaning(&mut self, run: SameMeaningRun) -> Result<Vec<Declared>, ShelfError> {
+        let SameMeaningRun {
+            subjects,
+            reason,
+            by,
+        } = run;
+        let subjects: Vec<(SameMeaningAbout, Option<ContentHash>)> = match subjects {
+            SameSubjects::From { about, from } => vec![(about, Some(from))],
+            SameSubjects::Each(each) => each
+                .into_vec()
+                .into_iter()
+                .map(|about| (about, None))
+                .collect(),
+        };
         // A write: what the load told is not carried.
         let mut loaded = load(&self.ports).await?.answer;
-        let mut declared = Vec::with_capacity(requests.len());
-        let mut admitted = Vec::with_capacity(requests.len());
-        for request in requests {
-            let one = self.declare(&loaded, request).await?;
+        let mut declared = Vec::with_capacity(subjects.len());
+        let mut admitted = Vec::with_capacity(subjects.len());
+        for (about, from) in subjects {
+            let one = self
+                .declare(&loaded, &about, from, reason.clone(), by.clone())
+                .await?;
             admitted.push(loaded.take(one.record.clone())?);
             declared.push(one);
         }
@@ -124,17 +149,20 @@ impl<P: ShelfWrite> ShelfApp<P> {
     async fn declare(
         &self,
         loaded: &Loaded,
-        request: SameMeaningRequest,
+        about: &SameMeaningAbout,
+        from: Option<ContentHash>,
+        reason: NonBlank,
+        by: AttributionAsk,
     ) -> Result<Declared, ShelfError> {
-        let target = match &request.about {
+        let target = match about {
             SameMeaningAbout::Doc(reference) => {
                 SameMeaningTarget::Doc(identity(loaded, reference)?)
             }
             SameMeaningAbout::Artifact(name) => SameMeaningTarget::Artifact(name.clone()),
         };
-        let framed = frame_same_meaning(&loaded.shelf, &loaded.ledger, target, request.from)?;
+        let framed = frame_same_meaning(&loaded.shelf, &loaded.ledger, target, from)?;
 
-        let by = self.attribution(request.by).await?;
+        let by = self.attribution(by).await?;
         // A name that declared an edge already adds nothing by declaring it again; who
         // ran the command is not a name that declared it.
         let of = framed.not_declared_by(by.actor())?;
@@ -154,7 +182,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
             .await
             .map_err(port(ShelfPort::Ids))?;
         let record = Record::SameMeaning(
-            SameMeaning::new(id, of, by, loaded.now, request.reason)?.in_book(&loaded.shelf),
+            SameMeaning::new(id, of, by, loaded.now, reason)?.in_book(&loaded.shelf),
         );
         Ok(Declared { record, about })
     }

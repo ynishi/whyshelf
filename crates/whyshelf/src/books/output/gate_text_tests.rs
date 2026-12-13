@@ -383,7 +383,7 @@ fn failing(edit: impl FnOnce(&mut GateOut)) -> GateOut {
 }
 
 fn error_out(message: &str) -> super::ErrorOut {
-    error(&ShelfError::NothingRequested, vec![message.to_owned()])
+    error(&ShelfError::EmptyName, vec![message.to_owned()])
 }
 
 #[test]

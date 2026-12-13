@@ -61,7 +61,7 @@ fn app_of(specs: Vec<DocReading>) -> ShelfApp<FakeShelf> {
 /// Approve SP-2 and SP-3 at `at`.
 fn approve_both(app: &mut ShelfApp<FakeShelf>, at: i64) {
     app.ports().set_now(at);
-    block_on(app.judge_all(vec![approve("SP-2"), approve("SP-3")])).unwrap();
+    block_on(app.judge_all(NonEmptyVec::new(approve("SP-2"), vec![approve("SP-3")]))).unwrap();
 }
 
 /// The kind of a finding, as a word of this test.

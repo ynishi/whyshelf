@@ -108,11 +108,6 @@ fn each_refusal_of_the_arguments_is_one_sentence() {
         "error: --from lines.jsonl: no line to write\n",
     );
     told_as(
-        &OwnError::FromOfMany,
-        &["--from names the earlier hash of one document or file"],
-        "error: --from names the earlier hash of one document or file\n",
-    );
-    told_as(
         &OwnError::MovedPrefix {
             side: MovedSide::Old,
             given: String::new(),
