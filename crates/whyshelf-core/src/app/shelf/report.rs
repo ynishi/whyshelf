@@ -997,10 +997,9 @@ pub struct ContrastReport {
 
 /// The result of `impact`: the two ends of a change, read the one way the run names,
 /// and for every document whether its approval held, holds, and whether the change
-/// adds a cause that makes it not hold; and, asked of named documents, whether the
-/// change stays inside their reach. The rules are on the pages of
-/// [`impact`](crate::domain::shelf::impact) and
-/// [`within`](crate::domain::shelf::within).
+/// adds a cause that makes it not hold. The rules are on the page of
+/// [`impact`](crate::domain::shelf::impact). Asked of named documents, it comes with
+/// the gate on them ([`ImpactWithin`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImpactReport {
     /// How the two ends were read, as the composition root names it.
@@ -1018,11 +1017,21 @@ pub struct ImpactReport {
     /// What the run tells beside the answer ([`StoreNotice`]), of both ends merged,
     /// the end before first: not a fault, and not in either health.
     pub notice: StoreNotice,
-    /// Whether the change stays inside the reach of the named documents before it,
-    /// when documents were named ([`ShelfApp::impact_within`]); none otherwise.
-    ///
-    /// [`ShelfApp::impact_within`]: super::ShelfApp::impact_within
-    pub within: Option<Within>,
+}
+
+/// The result of `impact` asked of named documents
+/// ([`ShelfApp::impact_within`]): the impact of the change, and the gate on it,
+/// which is always there. The rules of the gate are on the page of
+/// [`within`](crate::domain::shelf::within).
+///
+/// [`ShelfApp::impact_within`]: super::ShelfApp::impact_within
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImpactWithin {
+    /// The impact of the change, as [`ShelfApp::impact`](super::ShelfApp::impact)
+    /// answers it.
+    pub impact: ImpactReport,
+    /// Whether the change stays inside the reach of the named documents before it.
+    pub within: Within,
 }
 
 /// An approval that does not hold, with where it starts to fail.

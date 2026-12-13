@@ -18,7 +18,7 @@
 //! | [`vocabulary`](ShelfApp::vocabulary) | no | [`VocabularyReport`]: each vocabulary of the declaration, in its order, with how many valid documents hold each of its words, by book and field ([`VocabularyUse`](crate::domain::shelf::vocabulary_use::VocabularyUse)); a name asked that is no vocabulary is [`ShelfError::UnknownVocabulary`] |
 //! | [`trace`](ShelfApp::trace) | no | [`TraceReport`]: links up and down, each node with its standing |
 //! | [`reach`](ShelfApp::reach) | no | [`ReachReport`]: the named documents and every document that depends on one of them, the artifacts all of them stand on with where each lives, the files of the project all of it is in, and what may depend on them that could not be read |
-//! | [`impact`](ShelfApp::impact) | no | [`ImpactReport`]: the two ends of a change, read the one way the run names, and for every document whether its approval held, holds, and whether the change adds a cause that makes it not hold; with [`impact_within`](ShelfApp::impact_within), whether the change stays inside the reach of named documents before it, a verdict per document |
+//! | [`impact`](ShelfApp::impact) | no | [`ImpactReport`]: the two ends of a change, read the one way the run names, and for every document whether its approval held, holds, and whether the change adds a cause that makes it not hold; with [`impact_within`](ShelfApp::impact_within), [`ImpactWithin`]: that, and whether the change stays inside the reach of named documents before it, a verdict per document |
 //! | [`contrast`](ShelfApp::contrast) | no | [`ContrastReport`]: two revisions read the one way the run names, each by its own declaration and ledger, side by side: every document on the sides it is on with its file, standing and holding there, and every book and covering link on the sides that declare it; a side whose declaration cannot be used is that side's answer; and whether the ledger before is kept whole after ([`ContrastReport::kept`]), and who committed what the change wrote to the ledger and to the map against the map before ([`ContrastReport::committed`]), both read for every pair of sides, and whether its gate passes ([`ContrastReport::gate`]) |
 //! | [`unlinked`](ShelfApp::unlinked) | no | [`UnlinkedReport`]: the problems of the declaration, or the documents linked neither way, those no link reaches and those that hold none, those decided against apart |
 //! | [`stale`](ShelfApp::stale) | no | [`StaleReport`]: the approvals that no longer hold, with where they start to fail and what can settle each origin, and whether a gate passes ([`StaleReport::gate`]) |
@@ -246,11 +246,11 @@ pub use report::{
     Absent, ApprovedItem, ApprovedReport, ArtifactCoverLists, Awaiting, BookCount, BookFrontMatter,
     BookLinks, BookLinksReport, BooksCheck, CheckFault, CommitsCheck, ContrastReport, CoverReport,
     DeclarationCheck, DiffItem, DiffReport, DoctorReport, DownstreamEdge, FrontMatterShapes, Gate,
-    GetReport, Health, HealthFault, ImpactReport, Judged, JudgedAll, LeftOut, LeftOutKind,
-    LeftOutWhy, MapReport, MovedAway, MovesReport, Names, ReachReport, ReachedArtifact, ReachedDoc,
-    Row, SettledOrigin, StaleEntry, StaleReport, StatsReport, StatusReport, TraceReport, Uncovered,
-    UncoveredArtifact, UncoveredOf, UnitsReport, Unknown, UnlinkedEntry, UnlinkedLists,
-    UnlinkedReport, UpstreamEdge, UpstreamEnd, VocabularyReport,
+    GetReport, Health, HealthFault, ImpactReport, ImpactWithin, Judged, JudgedAll, LeftOut,
+    LeftOutKind, LeftOutWhy, MapReport, MovedAway, MovesReport, Names, ReachReport,
+    ReachedArtifact, ReachedDoc, Row, SettledOrigin, StaleEntry, StaleReport, StatsReport,
+    StatusReport, TraceReport, Uncovered, UncoveredArtifact, UncoveredOf, UnitsReport, Unknown,
+    UnlinkedEntry, UnlinkedLists, UnlinkedReport, UpstreamEdge, UpstreamEnd, VocabularyReport,
 };
 pub use run_writes::Edited;
 pub use same_meaning::{Declared, DeclaredAbout, SameMeaningAbout, SameMeaningRun, SameSubjects};

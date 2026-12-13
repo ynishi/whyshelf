@@ -407,7 +407,7 @@ pub use fmt::{FmtOut, fmt, fmt_warnings};
 pub use get::{GetOut, get};
 pub(in crate::books) use guide::GuideError;
 pub use guide::{GuideOut, guide};
-pub use impact::{ImpactOut, impact};
+pub use impact::{ImpactOut, WithinAnswer, impact, impact_within};
 pub use init::{InitOut, init_warnings, initialized};
 pub use judge::{
     ChosenApprovedOut, DeclaredAllOut, JudgedAllOut, MovedAllOut, MovedPrefixOut,

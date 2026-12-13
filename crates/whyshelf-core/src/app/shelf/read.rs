@@ -54,8 +54,8 @@ use crate::domain::shelf::build::front_matter_shape;
 use crate::domain::shelf::commits::{CommitsFile, MapState};
 use crate::domain::shelf::doc::LinkNamed;
 use crate::domain::shelf::filter::{StatusFilter, StatusFilterAsk};
-use crate::domain::shelf::freshness::{Cause, Holding, Notice};
-use crate::domain::shelf::impact;
+use crate::domain::shelf::freshness::{Assessment, Cause, Holding, Notice};
+use crate::domain::shelf::impact::{self, ImpactEntry};
 use crate::domain::shelf::ledger::{JudgedAt, MovedTo, PinnedNames, Quorum};
 use crate::domain::shelf::lookup::{Reference, Resolution, resolve};
 use crate::domain::shelf::map::ShelfMap;
@@ -84,9 +84,9 @@ use super::ports::{
 use super::report::{
     Absent, Awaiting, BookCount, BookFrontMatter, BookLinks, BookLinksReport, BooksCheck,
     CommitsCheck, DeclarationCheck, DownstreamEdge, FrontMatterShapes, Gate, GetReport,
-    ImpactReport, MapReport, MovedAway, ReachReport, ReachedArtifact, ReachedDoc, SettledOrigin,
-    StaleEntry, StaleReport, StatsReport, StatusReport, TraceReport, Uncovered, UnitsReport,
-    Unknown, UpstreamEdge, UpstreamEnd, VocabularyReport,
+    ImpactReport, ImpactWithin, MapReport, MovedAway, ReachReport, ReachedArtifact, ReachedDoc,
+    SettledOrigin, StaleEntry, StaleReport, StatsReport, StatusReport, TraceReport, Uncovered,
+    UnitsReport, Unknown, UpstreamEdge, UpstreamEnd, VocabularyReport,
 };
 use super::state::Side;
 
@@ -738,7 +738,12 @@ impl<P: ShelfRead> ShelfApp<P> {
     /// either lists, its holding at each end and what the change made of it. The
     /// rules are the domain's ([`impact`]).
     pub async fn impact(&self) -> Result<ImpactReport, ShelfError> {
-        self.impact_of(None).await
+        let (before, after) = self.both_ends(EndAsks::NotAsked).await?;
+        let entries = impact::impact(
+            (&before.answer.0.shelf, &before.answer.1),
+            (&after.answer.0.shelf, &after.answer.1),
+        );
+        Ok(self.impact_report(before, after, entries))
     }
 
     /// [`impact`](Self::impact), and whether the change stays inside the reach of the
@@ -751,57 +756,55 @@ impl<P: ShelfRead> ShelfApp<P> {
     /// book the change adds, a key only the declaration after takes) is it resolved
     /// at the end after (so a document the change adds can be named), and that end's
     /// answer, a document or an error, is the answer. An error is the one it is for
-    /// `get`.
+    /// `get`. The gate is always in the answer ([`ImpactWithin`]).
     pub async fn impact_within(
         &self,
         references: &NonEmptyVec<Reference>,
-    ) -> Result<ImpactReport, ShelfError> {
-        self.impact_of(Some(references)).await
+    ) -> Result<ImpactWithin, ShelfError> {
+        let (before, after) = self.both_ends(EndAsks::NotAsked).await?;
+        let (loaded_before, loaded_after) = (&before.answer.0, &after.answer.0);
+        let named = named_across(loaded_before, loaded_after, references)?;
+        // Both directions from one set of identities, each row paired with its other;
+        // the rows of the answer are the forward ones, as `impact` builds them.
+        let rows = impact::both_ways(
+            (&loaded_before.shelf, &before.answer.1),
+            (&loaded_after.shelf, &after.answer.1),
+        );
+        let walked = walk(&named, &loaded_before.shelf);
+        let (unread_before, unread_after) =
+            (unread_records(loaded_before), unread_records(loaded_after));
+        let within = crate::domain::shelf::within::within(
+            named,
+            walked,
+            end_of(loaded_before, &unread_before),
+            end_of(loaded_after, &unread_after),
+            &rows,
+        );
+        let entries = rows.into_iter().map(|(forward, _)| forward).collect();
+        Ok(ImpactWithin {
+            impact: self.impact_report(before, after, entries),
+            within,
+        })
     }
 
-    /// The one reading of both ends of a change, and the gate on it when `within`
-    /// names documents.
-    async fn impact_of(
+    /// The answer of `impact` from the one reading of both ends of a change
+    /// ([`both_ends`](Self::both_ends)) and the rows made of them.
+    fn impact_report(
         &self,
-        within: Option<&NonEmptyVec<Reference>>,
-    ) -> Result<ImpactReport, ShelfError> {
-        let (
-            Noticed {
-                answer: (before, was),
-                notice: told_before,
-            },
-            Noticed {
-                answer: (after, is),
-                notice: told_after,
-            },
-        ) = self.both_ends(EndAsks::NotAsked).await?;
-        let named = match within {
-            Some(references) => Some(named_across(&before, &after, references)?),
-            None => None,
-        };
-        let ends = ((&before.shelf, &was), (&after.shelf, &is));
-        let (entries, within) = match named {
-            None => (impact::impact(ends.0, ends.1), None),
-            // Both directions from one set of identities, each row paired with its
-            // other; the rows of the answer are the forward ones, as `impact` builds them.
-            Some(named) => {
-                let rows = impact::both_ways(ends.0, ends.1);
-                let walked = walk(&named, &before.shelf);
-                let (unread_before, unread_after) =
-                    (unread_records(&before), unread_records(&after));
-                let gate = crate::domain::shelf::within::within(
-                    named,
-                    walked,
-                    end_of(&before, &unread_before),
-                    end_of(&after, &unread_after),
-                    &rows,
-                );
-                let entries = rows.into_iter().map(|(forward, _)| forward).collect();
-                (entries, Some(gate))
-            }
-        };
+        before: Noticed<(Loaded, Assessment)>,
+        after: Noticed<(Loaded, Assessment)>,
+        entries: Vec<ImpactEntry>,
+    ) -> ImpactReport {
+        let Noticed {
+            answer: (before, was),
+            notice: told_before,
+        } = before;
+        let Noticed {
+            answer: (after, is),
+            notice: told_after,
+        } = after;
         let health = |loaded: &Loaded, assessment| View { loaded, assessment }.health();
-        Ok(ImpactReport {
+        ImpactReport {
             way: self.ports.way(),
             entries,
             names_before: before.names(),
@@ -809,8 +812,7 @@ impl<P: ShelfRead> ShelfApp<P> {
             health_before: health(&before, &was),
             health_after: health(&after, &is),
             notice: told_before.merge(told_after),
-            within,
-        })
+        }
     }
 
     /// The approvals that no longer hold, the strongest degradation first, each with

@@ -31,13 +31,12 @@ use crate::domain::shelf::change_gate::{
     Declarations, DeclaredRef, FlagRefs, Named, NamedAnswer, NamedFault, NamedFrom, Outcome, Part,
     PartVerdict, SkipWhy, WITHIN_KEY, fold, within_refs,
 };
-use crate::domain::shelf::within::Within;
 
 use super::ShelfApp;
 use super::error::{ErrorClass, ShelfError};
 use super::fmt::FmtReport;
 use super::ports::{ChangeDeclarations, ShelfChange, ShelfCommits, ShelfPort, ShelfSharing, port};
-use super::report::{BooksCheck, ContrastReport, ImpactReport, StaleReport};
+use super::report::{BooksCheck, ContrastReport, ImpactWithin, StaleReport};
 use super::state::{ChangeAsk, ReadWay};
 
 /// The ends of a change the caller named, and how the run read them.
@@ -113,7 +112,7 @@ enum WithinAsked {
     /// No document is named (`SkipWhy::NoneNamed`).
     NoneNamed,
     /// The documents named were asked about.
-    Asked(Asked<ImpactReport>),
+    Asked(Asked<ImpactWithin>),
 }
 
 /// What there is when the change has a base: its ends, and the two parts that
@@ -212,7 +211,7 @@ impl GateReport {
 
     /// The part `within`: skipped for no base or for no document named, or what it
     /// answered.
-    pub fn within(&self) -> PartView<'_, ImpactReport> {
+    pub fn within(&self) -> PartView<'_, ImpactWithin> {
         match &self.over_change {
             OverChange::NoBase => PartView::Skipped(SkipWhy::NoBase),
             OverChange::Base(parts) => match &parts.within {
@@ -242,7 +241,8 @@ impl GateReport {
     /// ledger is kept whole and what the change wrote was committed by those the base's
     /// map lets write it,
     /// [`ContrastGate::passes`](crate::domain::shelf::contrast::ContrastGate::passes)), and the change
-    /// stays inside the documents named ([`Within::passes`]). A part not asked is
+    /// stays inside the documents named
+    /// ([`Within::passes`](crate::domain::shelf::within::Within::passes)). A part not asked is
     /// skipped, a part that could not answer is unanswered with its class, and a fault
     /// of the change is that.
     pub fn verdict(&self, part: Part) -> PartVerdict<ErrorClass> {
@@ -251,9 +251,7 @@ impl GateReport {
             Part::Form => verdict_of(self.form(), FmtReport::all_in_form),
             Part::Approvals => verdict_of(self.approvals(), |report| report.gate().passes()),
             Part::Ledger => verdict_of(self.ledger(), |report| report.gate.passes()),
-            Part::Within => verdict_of(self.within(), |report| {
-                report.within.as_ref().is_some_and(Within::passes)
-            }),
+            Part::Within => verdict_of(self.within(), |report| report.within.passes()),
         }
     }
 
