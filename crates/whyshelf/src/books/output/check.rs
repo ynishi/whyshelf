@@ -6,7 +6,7 @@
 use schemars::JsonSchema;
 use serde::Serialize;
 use whyshelf_core::app::shelf::{
-    Awaiting, BooksCheck, CheckFault, CommitsCheck, DeclarationCheck, HealthFault, Names,
+    Absent, Awaiting, BooksCheck, CheckFault, CommitsCheck, DeclarationCheck, HealthFault, Names,
 };
 use whyshelf_core::domain::shelf::build::DocProblem;
 use whyshelf_core::domain::shelf::commits::{
@@ -107,7 +107,9 @@ pub struct BooksCheckOut {
     pub uncovered: Vec<UncoveredOut>,
     /// The names of pending and approved documents with nothing there (for the
     /// space `file`, paths that name no file); they leave `clean` as it is, since a
-    /// name may be of evidence not written yet.
+    /// name may be of evidence not written yet, unless the declaration says they fail
+    /// the check (`[check] absent = "error"`). Whether an entry keeps `clean` false is
+    /// told by `faults`, which lists it then.
     pub absent: Vec<AbsentOut>,
     /// The names of pending and approved documents their adapter cannot tell about
     /// now; they leave `clean` as it is, and no approval can be made on one.
@@ -234,6 +236,21 @@ pub enum CheckFaultOut {
         /// `warning: `, for such a link that fails at `warn`.
         detail: String,
     },
+    /// A name with nothing there, where the declaration says such a name fails the
+    /// check (`[check] absent = "error"`): an entry of `absent`.
+    Absent {
+        /// The document that writes the name.
+        doc: DocRef,
+        /// The link.
+        link: String,
+        /// The name, as written.
+        name: String,
+        /// The space of the name.
+        space: String,
+        /// A sentence for a person: the line `check` writes on stderr, after
+        /// `warning: `, for such a name where it counts at `warn`.
+        detail: String,
+    },
     /// A document a covering link of strength `error` does not reach: an entry of
     /// `uncovered`.
     Uncovered {
@@ -293,6 +310,7 @@ impl CheckFaultOut {
             | Self::LedgerProblem { detail }
             | Self::UnreadableRecord { detail, .. }
             | Self::UnresolvedLink { detail, .. }
+            | Self::Absent { detail, .. }
             | Self::Uncovered { detail, .. }
             | Self::ArtifactUncovered { detail, .. }
             | Self::CoverUnsound { detail, .. }
@@ -300,6 +318,22 @@ impl CheckFaultOut {
             | Self::CoverSelectsNothing { detail, .. } => detail,
         }
     }
+}
+
+/// The sentence of a name with nothing there, with the document that writes it: the
+/// one place it is written, for the line of `check` on stderr (where the name counts
+/// at `warn`) and the `detail` of its fault (where it counts at `error`). The `detail`
+/// of an entry of `absent` is another sentence, which says what settles it.
+fn absent_sentence(absent: &Absent) -> String {
+    let doc = absent
+        .key
+        .as_ref()
+        .map_or_else(|| absent.doc.to_string(), ToString::to_string);
+    format!(
+        "{doc} names {} in {}, which has nothing behind it",
+        absent.artifact.name(),
+        absent.artifact.space()
+    )
 }
 
 /// The sentence of a link that cannot be followed, with the document that holds it: the
@@ -394,6 +428,17 @@ impl Namer<'_> {
                 doc: self.doc(told.doc),
                 link: told.fault.link.to_string(),
                 detail: unresolved_sentence(self.0, told),
+            },
+            // The document as its entry of `absent` names it.
+            CheckFault::Absent(absent) => CheckFaultOut::Absent {
+                doc: DocRef {
+                    id: absent.doc.to_string(),
+                    key: absent.key.as_ref().map(ToString::to_string),
+                },
+                link: absent.link.to_string(),
+                name: absent.artifact.name().to_string(),
+                space: absent.artifact.space().to_string(),
+                detail: absent_sentence(absent),
             },
             CheckFault::Gap(gap) => {
                 let link = format!("{}.{}", gap.book(), gap.link());
@@ -905,7 +950,9 @@ pub struct UncoveredOut {
 /// `unknown` (the names of one cause are one line, as [`untold_causes`] gathers
 /// them, naming the document or documents that write them; the answer on stdout
 /// keeps every name), then one per name with nothing
-/// there, in the order of `absent`, then one per name a link still writes
+/// there, in the order of `absent`, but none for a name that is a fault of the check
+/// ([`BooksCheck::faults`]: where the declaration says such a name counts at `error`),
+/// then one per name a link still writes
 /// that was declared moved since an approval pinned it, in the order of `moved`;
 /// and, for the covering links to artifacts, one per name a link of strength `warn`
 /// does not reach, then one per such link whose listing is not the whole or whose
@@ -955,17 +1002,21 @@ pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
     let untold = untold_causes(unknown)
         .into_iter()
         .map(|cause| untold_line(&cause, &CHECK_UNTOLD));
-    let nothing = absent.iter().map(|a| {
-        let doc = a
-            .key
-            .as_ref()
-            .map_or_else(|| a.doc.to_string(), ToString::to_string);
-        format!(
-            "warning: {doc} names {} in {}, which has nothing behind it",
-            a.artifact.name(),
-            a.artifact.space()
-        )
-    });
+    // A name with nothing there that fails the check is one of its faults (which ones do
+    // is `faults`'s alone), as a gap of strength `error` is: the answer is shown, and no
+    // line is said.
+    let failing: Vec<&Absent> = check
+        .faults()
+        .into_iter()
+        .filter_map(|fault| match fault {
+            CheckFault::Absent(absent) => Some(absent),
+            _ => None,
+        })
+        .collect();
+    let nothing = absent
+        .iter()
+        .filter(|a| !failing.iter().any(|f| std::ptr::eq(*f, *a)))
+        .map(|a| format!("warning: {}", absent_sentence(a)));
     let moved_away = moved.iter().map(|m| {
         let doc = m
             .key
@@ -1166,6 +1217,9 @@ pub fn books_check(check: &BooksCheck, root: NextRoot<'_>) -> BooksCheckOut {
             reinterpretation_warnings: _,
             // Said on stderr only (`check_warnings`, through `store_warnings`).
             notice: _,
+            // Read by `faults` alone (an `absent` that fails is one of them); the entries
+            // of `absent` are the same whatever it says.
+            rules: _,
         } => {
             let namer = Namer(names);
             BooksCheckOut {

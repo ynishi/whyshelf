@@ -82,6 +82,10 @@
 //! [space.rust-test]                # optional: what the project says to a space's adapter
 //! vouch = ["call tags"]            # the macros it vouches for, words of the space's
 //!                                  # grammar; refused where the space reads none
+//!
+//! [check]                          # optional: how strongly a notice of `check` counts
+//! absent = "error"                 # a name with nothing there fails the check;
+//!                                  # "warn" (default): listed, and the check stays clean
 //! ```
 //!
 //! and, in a `[[book]]`, who may decide about its documents:
@@ -121,7 +125,8 @@
 //! [`WHEN_UNWRITTEN`](whyshelf_core::domain::shelf::schema::Cardinality::WHEN_UNWRITTEN)),
 //! and those of `means` the words of
 //! [`Propagation`], on a link and
-//! on a preset alike. A word that is none of them is a problem of the declaration
+//! on a preset alike; so are the strengths of `[check]`, the words of
+//! [`FaultSeverity`]. A word that is none of them is a problem of the declaration
 //! ([`SchemaProblem::UnknownWord`](whyshelf_core::domain::shelf::schema::SchemaProblem::UnknownWord)),
 //! not of the TOML.
 //!
@@ -174,11 +179,12 @@ use std::borrow::Cow;
 use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::shelf::artifact::{ComparisonKind, Vouched};
 use whyshelf_core::domain::shelf::schema::{
-    ARTIFACT_TARGET, ArtifactPropagation, BookRuleDecl, BookSchemaDecl, Cardinality, CoverDecl,
-    CoverSeverity, DecideDecl, DecideKind, DefaultsDecl, FieldEntryDecl, FieldPresence,
-    FieldTypeDecl, GroupDecl, KeyPatternDecl, KeyWord, LinkTargetDecl, MemberDecl, PartsDecl,
-    PresetDecl, Propagation, RuleDecl, RuleTime, ScalarType, ScopeDecl, ShelfDecl, VocabularyDecl,
-    WithoutFrontMatter, Words, WrittenBookDecl, WrittenLinkDecl, WrittenPresetValues,
+    ARTIFACT_TARGET, ArtifactPropagation, BookRuleDecl, BookSchemaDecl, Cardinality, CheckDecl,
+    CoverDecl, CoverSeverity, DecideDecl, DecideKind, DefaultsDecl, FaultSeverity, FieldEntryDecl,
+    FieldPresence, FieldTypeDecl, GroupDecl, KeyPatternDecl, KeyWord, LinkTargetDecl, MemberDecl,
+    PartsDecl, PresetDecl, Propagation, RuleDecl, RuleTime, ScalarType, ScopeDecl, ShelfDecl,
+    VocabularyDecl, WithoutFrontMatter, Words, WrittenBookDecl, WrittenLinkDecl,
+    WrittenPresetValues,
 };
 
 /// Why the declaration of the books could not be read.
@@ -302,12 +308,16 @@ pub fn parse(text: &str) -> Result<ShelfDecl, toml::de::Error> {
             .into_iter()
             .map(|(space, says)| (space, Vouched::new(says.vouch)))
             .collect(),
+        check: CheckDecl {
+            absent: file.check.and_then(|check| check.absent),
+        },
     })
 }
 
 /// The shape of `.whyshelf/books.toml`: the books of a project, the vocabularies a
 /// field of tags names, the presets it defines, its defaults, the groups of actors,
-/// who may decide, and what it says to the adapters of spaces.
+/// who may decide, what it says to the adapters of spaces, and how strongly a notice
+/// of `check` counts.
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(rename = "Declaration")]
@@ -333,6 +343,24 @@ struct FileDto {
     /// name of the space.
     #[serde(default)]
     space: BTreeMap<String, SpaceDto>,
+    /// The `[check]` of the project: how strongly a notice of `check` counts.
+    check: Option<CheckDto>,
+}
+
+/// How strongly a notice of `check` counts, by the name of its list in the answer of
+/// `check`. A notice not written, like a declaration with no table, is `"warn"`: listed,
+/// and the check stays clean. Any other key is refused.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(rename = "Check")]
+// Each key is the word of a notice the domain takes (`CheckedNotice`); a test of the
+// schema holds the two the same.
+struct CheckDto {
+    /// How strongly a name a link to artifacts writes with nothing there counts:
+    /// `"error"` fails the check, `"warn"` lists it and leaves the check clean.
+    #[serde(default)]
+    #[schemars(schema_with = "words::<FaultSeverity>")]
+    absent: Option<String>,
 }
 
 /// What the project says to the adapter of one space. Any other key is refused.

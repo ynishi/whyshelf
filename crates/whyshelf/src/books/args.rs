@@ -850,7 +850,8 @@ pub enum StartCommand in start {
     /// Check the declaration, the documents and the ledger: whether Git leaves out the
     /// declaration or the ledger, the books whose directory is not there, the links that
     /// cannot be followed, what no covering link reaches, and the names with nothing
-    /// there and those that cannot be told now, the last two told and not wrong.
+    /// there and those that cannot be told now, the last two told and not wrong (a name
+    /// with nothing there is wrong where the declaration says `[check] absent = "error"`).
     Check => own(BooksCheckOut),
     /// What the declaration says: every book, every link and every vocabulary.
     ///

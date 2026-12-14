@@ -111,6 +111,7 @@ fn shelf(
         },
         decide: Default::default(),
         spaces: BTreeMap::new(),
+        check: Default::default(),
     }
 }
 

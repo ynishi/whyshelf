@@ -395,6 +395,7 @@ impl<P: ShelfSharing> ShelfApp<P> {
             unresolved: assessment.link_faults().to_vec(),
             uncovered,
             absent,
+            rules: *schema.check_rules(),
             unknown,
             moved,
             awaiting,

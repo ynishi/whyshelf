@@ -5,8 +5,8 @@
 use serde_json::{Value, json};
 use whyshelf_core::domain::shelf::artifact::ComparisonKind;
 use whyshelf_core::domain::shelf::schema::{
-    ArtifactPropagation, Cardinality, CoverSeverity, KeyWord, Propagation, ScalarType,
-    WithoutFrontMatter, Words,
+    ArtifactPropagation, Cardinality, CheckedNotice, CoverSeverity, FaultSeverity, KeyWord,
+    Propagation, ScalarType, WithoutFrontMatter, Words,
 };
 
 use super::super::system::TimeError;
@@ -46,6 +46,7 @@ fn the_schema_is_of_draft_2020_12_and_names_no_type_of_this_module() {
     assert!(!defs.iter().any(|name| name.ends_with("Dto")), "{defs:?}");
     let expected = [
         "Book",
+        "Check",
         "Cover",
         "CoverParts",
         "CoverSelection",
@@ -79,6 +80,7 @@ fn the_declaration_holds_the_keys_the_reader_takes_and_no_other() {
         keys,
         [
             "book",
+            "check",
             "decide",
             "defaults",
             "group",
@@ -133,6 +135,10 @@ fn the_words_of_a_field_are_the_words_of_the_type_the_domain_reads() {
         (
             "/$defs/CoverSelection/properties/strength/enum",
             words::<CoverSeverity>(),
+        ),
+        (
+            "/$defs/Check/properties/absent/enum",
+            words::<FaultSeverity>(),
         ),
     ];
     for (pointer, expected) in cases {
@@ -199,6 +205,36 @@ fn a_time_typed_in_either_form_is_read_and_another_is_refused() {
 #[test]
 fn the_order_of_the_forms_of_a_time_is_the_order_they_are_tried() {
     assert_eq!(TimeForm::ALL, [TimeForm::DateTime, TimeForm::Date]);
+}
+
+#[test]
+fn the_strength_of_a_notice_of_check_is_read_as_written_and_another_key_is_refused() {
+    let read = parse("[check]\nabsent = \"error\"\n").expect("a declaration");
+    assert_eq!(read.check.absent.as_deref(), Some("error"));
+    // A word that is no strength reaches the domain as written: it is its problem.
+    let read = parse("[check]\nabsent = \"fatal\"\n").expect("a declaration");
+    assert_eq!(read.check.absent.as_deref(), Some("fatal"));
+    assert_eq!(
+        parse("[check]\n").expect("a declaration").check.absent,
+        None
+    );
+    assert_eq!(parse("").expect("a declaration").check.absent, None);
+    assert!(parse("[check]\nunknown = \"error\"\n").is_err());
+}
+
+#[test]
+fn the_keys_of_check_are_the_words_of_the_notices_the_domain_takes() {
+    let schema = schema();
+    let mut keys: Vec<String> = schema["$defs"]["Check"]["properties"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .cloned()
+        .collect();
+    keys.sort();
+    let mut notices = words::<CheckedNotice>();
+    notices.sort();
+    assert_eq!(keys, notices);
 }
 
 #[test]

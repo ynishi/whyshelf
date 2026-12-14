@@ -10,8 +10,9 @@
 //! declaration as a project writes it may name presets of links to artifacts and a
 //! default ([`ShelfDecl`]); [`expand`] puts their values in first, and
 //! [`Schema::declared`] does both. It may also declare who may decide about the
-//! documents of the books ([`Authority`]), checked with them, and the vocabularies a
-//! field of tags names ([`Vocabulary`]).
+//! documents of the books ([`Authority`]), checked with them, the vocabularies a
+//! field of tags names ([`Vocabulary`]), and how strongly a notice of `check` counts
+//! ([`CheckRules`]).
 //!
 //! The key grammar of a book ([`KeyPattern`]) is also decided here and only here:
 //! [`KeyPattern::parse`] turns the text of a key into a [`KeyForm`], and both the
@@ -45,6 +46,8 @@ pub enum WordOf {
     Type,
     /// The meaning of a link or a preset ([`Propagation`]).
     Means,
+    /// How strongly a notice of `check` counts ([`FaultSeverity`]).
+    Strength,
 }
 
 impl WordOf {
@@ -55,6 +58,7 @@ impl WordOf {
             Self::Count => quoted::<Cardinality>(Join::Comma),
             Self::Type => quoted::<ScalarType>(Join::Comma),
             Self::Means => quoted::<Propagation>(Join::Comma),
+            Self::Strength => quoted::<FaultSeverity>(Join::Comma),
         }
     }
 }
@@ -65,6 +69,7 @@ impl fmt::Display for WordOf {
             Self::Count => "count",
             Self::Type => "type",
             Self::Means => "meaning",
+            Self::Strength => "strength",
         })
     }
 }
@@ -90,6 +95,11 @@ pub enum WordAt {
     Preset {
         /// The preset, as written.
         name: String,
+    },
+    /// A word of the table `[check]`: the strength of one notice.
+    Check {
+        /// The notice whose strength it is.
+        notice: CheckedNotice,
     },
 }
 
@@ -1124,6 +1134,10 @@ fn unknown_word(at: &WordAt, word: &str, of: WordOf) -> String {
         WordAt::Preset { name } => {
             format!("preset `{name}`: the {of} is \"{word}\", and it takes one of {accepted}")
         }
+        WordAt::Check { notice } => format!(
+            "`[check]`: the {of} of `{}` is \"{word}\", and it takes one of {accepted}",
+            notice.word()
+        ),
     }
 }
 
@@ -1172,6 +1186,8 @@ pub struct Schema {
     /// The words of the macros the project vouches for, by space, each read by the
     /// adapter of its space.
     vouched: VouchedSpaces,
+    /// How strongly the notices of `check` count, as the table `[check]` says.
+    check_rules: CheckRules,
 }
 
 /// Why a side of the project has no [`Schema`]: its declaration has problems, or it
@@ -1289,7 +1305,9 @@ impl Schema {
     /// written. The words kept are [`vouched`](Self::vouched).
     ///
     /// Who may decide ([`DecideDecl`]) is read with it, against the books the
-    /// declaration writes, and its problems come last ([`Authority`]).
+    /// declaration writes, and its problems come after those of the words of the
+    /// spaces ([`Authority`]); the table `[check]` ([`CheckDecl`]) last, its kept
+    /// strengths [`check_rules`](Self::check_rules).
     #[allow(clippy::result_large_err)]
     pub fn declared(
         mut decl: ShelfDecl,
@@ -1300,6 +1318,7 @@ impl Schema {
     ) -> Result<Self, NonEmptyVec<SchemaProblem>> {
         let decide = std::mem::take(&mut decl.decide);
         let vocabularies = std::mem::take(&mut decl.vocabularies);
+        let check = std::mem::take(&mut decl.check);
         let words: BTreeMap<String, Vouched> = decl
             .vouched_said()
             .map(|(space, vouched)| (space.clone(), vouched.clone()))
@@ -1310,6 +1329,7 @@ impl Schema {
         let mut ruled = Vec::new();
         let vouched = read_vouched(words, spaces, vouch_checks, &mut ruled);
         let authority = read_authority(decide, &written, &mut ruled);
+        let check_rules = CheckRules::read(&check, &mut ruled);
         let checked = match (NonEmptyVec::from_vec(problems), checked) {
             (Err(_), checked) => checked,
             (Ok(problems), Ok(_)) => Err(problems),
@@ -1319,6 +1339,7 @@ impl Schema {
             (Ok(schema), Err(_)) => Ok(Self {
                 authority,
                 vouched,
+                check_rules,
                 ..schema
             }),
             (Ok(_), Ok(ruled)) => Err(ruled),
@@ -1412,6 +1433,7 @@ impl Schema {
             authority: Authority::default(),
             vocabularies: vocabularies.kept,
             vouched: VouchedSpaces::none(),
+            check_rules: CheckRules::default(),
         })
     }
 
@@ -1475,6 +1497,13 @@ impl Schema {
     pub fn vouched(&self) -> &VouchedSpaces {
         &self.vouched
     }
+
+    /// How strongly the notices of `check` count, as the table `[check]` says: the one
+    /// place a check takes them from. The default ([`CheckRules::default`]) for a
+    /// schema of [`validate`](Self::validate), which reads no table.
+    pub fn check_rules(&self) -> &CheckRules {
+        &self.check_rules
+    }
 }
 
 /// The words of `[space.<space>]` that stand, each space's checked once, from the
@@ -1533,6 +1562,7 @@ fn read_vouched(
     VouchedSpaces::new(kept)
 }
 
+mod check_rules;
 mod decide;
 mod decl;
 mod declared;
@@ -1552,6 +1582,7 @@ pub use scope::{
     WithoutFrontMatter,
 };
 
+pub use check_rules::{CheckDecl, CheckRules, CheckedNotice};
 use decide::read_authority;
 pub use decide::{
     Approvals, Authority, BookRuleDecl, DecideDecl, DecideKind, DecideRule, Group, GroupDecl,
@@ -1601,6 +1632,8 @@ use validate::read_key_pattern;
 
 #[cfg(test)]
 mod bounds_tests;
+#[cfg(test)]
+mod check_rules_tests;
 #[cfg(test)]
 mod comparison_tests;
 #[cfg(test)]

@@ -2,8 +2,9 @@
 //! ([`Health::faults`]), over the in-memory fake: each kind of fault is listed and
 //! makes the check not clean, each list of the health counts and is carried by the
 //! check as it is, a cover of strength `warn` that leaves a gap, lists not whole or
-//! selects nothing is no fault, an unsound link is one whatever its strength, and a
-//! check with nothing wrong has none.
+//! selects nothing is no fault, an unsound link is one whatever its strength, a name
+//! with nothing there is one only where the declaration says it counts at `error`, and
+//! a check with nothing wrong has none.
 
 use std::collections::BTreeSet;
 use std::num::NonZeroU32;
@@ -14,7 +15,9 @@ use crate::domain::shelf::artifact::{ListingPart, NameListing, PartRead};
 use crate::domain::shelf::build::{DirAbsent, DocReading, RawProblem, ReadId};
 use crate::domain::shelf::coverage::LinkProblem;
 use crate::domain::shelf::ledger::{JudgedAt, JudgementId, Record, Revocation};
-use crate::domain::shelf::schema::{CoverDecl, PartsDecl};
+use crate::domain::shelf::schema::{
+    CheckDecl, CheckedNotice, CoverDecl, PartsDecl, SchemaProblem, ShelfDecl, WordAt, WordOf,
+};
 use crate::domain::shelf::sharing::{
     Asked, IgnoreRule, LeftOut, PathFound, PathReading, Reached, SharingReading,
 };
@@ -26,8 +29,8 @@ use super::fake_tests::{
 use super::ports::CommitsReading;
 use super::state::Side;
 use super::{
-    BooksCheck, CheckFault, CommitsCheck, DeclarationCheck, Health, HealthFault, ShelfApp,
-    UnreadableRecord, UnreadableWhy,
+    Absent, BooksCheck, CheckFault, CommitsCheck, DeclarationCheck, Health, HealthFault,
+    JudgeRequest, Judgement, ShelfApp, UnreadableRecord, UnreadableWhy,
 };
 use crate::domain::shelf::commits::{BaseUnusable, CommitsUnread, CommitsUnusable};
 use crate::domain::shelf::stored::{StoredAt, StoredContent, StoredName};
@@ -363,4 +366,93 @@ fn an_unsound_link_is_a_fault_whatever_its_strength() {
         );
         assert!(!checked.is_clean(), "{strength:?}");
     }
+}
+
+/// `check` of a requirement and a spec that serves it and names `missing.rs` under
+/// `tests`, with nothing there, the table `[check]` saying `absent` as written, and,
+/// when `denied`, the spec denied first.
+fn with_absent(absent: Option<&str>, denied: bool) -> BooksCheck {
+    let fake = FakeShelf::new().with_files(vec![
+        fr(1, "slow", &[]),
+        sp_tested(2, "cache", &["FR-1"], &["missing.rs"]),
+    ]);
+    *fake.written.lock().unwrap() = Some(ShelfDecl {
+        check: CheckDecl {
+            absent: absent.map(str::to_owned),
+        },
+        ..ShelfDecl::of_books(decls())
+    });
+    let mut app = ShelfApp::new(fake);
+    if denied {
+        block_on(app.judge(JudgeRequest {
+            judgement: Judgement::Deny { reason: None },
+            reference: "SP-2".parse().unwrap(),
+            by: Default::default(),
+        }))
+        .unwrap();
+    }
+    block_on(app.books_check()).unwrap()
+}
+
+/// The names with nothing there `check` lists.
+fn absent_of(check: &BooksCheck) -> &[Absent] {
+    match &check.declaration {
+        DeclarationCheck::Checked { absent, .. } => absent,
+        DeclarationCheck::SchemaInvalid(problems) => {
+            panic!("the declaration is sound: {problems:?}")
+        }
+    }
+}
+
+#[test]
+fn a_name_with_nothing_there_is_no_fault_unless_the_declaration_says_it_counts_at_error() {
+    for said in [None, Some("warn")] {
+        let checked = with_absent(said, false);
+        assert_eq!(absent_of(&checked).len(), 1, "{said:?}");
+        assert!(
+            checked.faults().is_empty(),
+            "{said:?}: {:?}",
+            checked.faults()
+        );
+        assert!(checked.is_clean(), "{said:?}");
+    }
+    let checked = with_absent(Some("error"), false);
+    let absent = absent_of(&checked);
+    assert_eq!(absent.len(), 1);
+    assert_eq!(absent[0].artifact.name().as_str(), "missing.rs");
+    assert_eq!(checked.faults(), [CheckFault::Absent(&absent[0])]);
+    assert!(!checked.is_clean());
+}
+
+#[test]
+fn a_name_of_a_document_decided_against_fails_nothing_whatever_the_declaration_says() {
+    let checked = with_absent(Some("error"), true);
+    assert!(absent_of(&checked).is_empty());
+    assert!(
+        !checked
+            .faults()
+            .iter()
+            .any(|f| matches!(f, CheckFault::Absent(_))),
+        "{:?}",
+        checked.faults()
+    );
+}
+
+#[test]
+fn a_strength_of_check_that_is_no_word_of_one_makes_the_declaration_unsound() {
+    let checked = with_absent(Some("fatal"), false);
+    let DeclarationCheck::SchemaInvalid(problems) = &checked.declaration else {
+        panic!("the declaration is not sound");
+    };
+    assert_eq!(
+        problems.iter().collect::<Vec<_>>(),
+        [&SchemaProblem::UnknownWord {
+            at: WordAt::Check {
+                notice: CheckedNotice::Absent
+            },
+            word: "fatal".to_owned(),
+            of: WordOf::Strength,
+        }]
+    );
+    assert!(!checked.is_clean());
 }

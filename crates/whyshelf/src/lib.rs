@@ -728,7 +728,8 @@
 //! ASCII case included, on every system: where the file system does not tell case
 //! apart, `justfile` still names no file `Justfile`, as for Git. Every name of a
 //! document no decision went against with nothing there is told, since a wrong name is
-//! pinned as absent too: `check` lists it under `absent` (the check stays clean),
+//! pinned as absent too: `check` lists it under `absent` (the check stays clean,
+//! unless the declaration says `[check] absent = "error"`, below),
 //! `judge approve` under each judgement's `absent`, and its row has an
 //! `artifact_absent` notice. A name its adapter cannot tell about now is listed under
 //! `check`'s `unknown` (the check stays clean) with an `artifact_unknown` notice, each
@@ -771,6 +772,21 @@
 //! "Cannot be told" is never read as "not there": only the adapter's answer says
 //! that nothing is there. `diff` gives each artifact's `now` (`present`, `absent` or
 //! `unknown`), and so does the artifact target of `trace`.
+//!
+//! A project that writes its evidence before the documents that name it may declare
+//! that a name with nothing there fails the check:
+//!
+//! ```text
+//!   [check]
+//!   absent = "error"         # default "warn": listed, and the check stays clean
+//! ```
+//!
+//! Each such name of a pending or approved document is then also a fault of `check`
+//! (`faults`, of kind `absent`, with the sentence the line on stderr has otherwise) and
+//! so of the gate, and no line on stderr says it; its entry of `absent` is the same,
+//! with what settles it. A name of a document decided against still counts for nothing.
+//! The strength is one for the whole project and has no time: the check gives the same
+//! answer on every day. A declaration that writes no `[check]` checks as before.
 //!
 //! A name added to or taken from the link since is `links_changed` (`stale`). An
 //! `informs` link to an artifact changes no freshness. The same name in two spaces is
@@ -1449,7 +1465,9 @@
 //!       Check the declaration, the documents and the ledger: whether Git leaves out the
 //!       declaration or the ledger, the books whose directory is not there, the links that
 //!       cannot be followed, what no covering link reaches, and the names with nothing
-//!       there and those that cannot be told now, the last two told and not wrong.
+//!       there and those that cannot be told now, the last two told and not wrong (a name
+//!       with nothing there is wrong where the declaration says `[check] absent =
+//!       "error"`).
 //!
 //!   whyshelf map [OPTIONS]
 //!
@@ -2662,6 +2680,13 @@
 //! interpretation, so no version goes up and `judge reinterpret` takes nothing of it.
 //! `map`'s `vouch` is a new key of the answer; fields were only added.
 //!
+//! The table `[check]` of the declaration (how strongly a notice of `check` counts) is a
+//! key a whyshelf before it does not know either: it refuses the declaration, so a
+//! project that writes one runs a whyshelf that reads it. The fault `absent` of `check`
+//! is a new word of the answer, and the answer of `schema` gains the table and that
+//! kind; a project that writes no `[check]` gets the answers it got from every other
+//! command.
+//!
 //! ## For implementers of the ports
 //!
 //! `ShelfRead` has a port more, `type Moves: MoveSource` with `fn moves()`, which
@@ -2731,6 +2756,14 @@
 //! public: read through the port, given the words. A type of your own that implements
 //! these traits, or code that calls them, does not build until it is changed: a breaking
 //! change of the library, before 1.0.
+//!
+//! The table `[check]` adds to the types of the library: `ShelfDecl` has `check`
+//! (`CheckDecl`), `DeclarationCheck::Checked` has `rules` (`CheckRules`, which
+//! `Schema::check_rules` gives), `CheckFault` has the variant `Absent`, `WordAt` the
+//! variant `Check` and `WordOf` the variant `Strength`. Code that writes a `ShelfDecl` or
+//! a `DeclarationCheck::Checked` field by field, or that matches every variant of one of
+//! these enums, does not build until it is changed: a breaking change of the library,
+//! before 1.0.
 //!
 //! ## Not yet in books
 //!
