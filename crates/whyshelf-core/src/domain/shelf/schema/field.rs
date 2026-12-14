@@ -16,9 +16,11 @@ use super::{DeclWord, FieldWord, Vocabulary, WordOf, Words};
 /// The words of a declaration for a type, a count ([`Cardinality`](super::Cardinality)) and a meaning
 /// ([`Propagation`](super::Propagation)) are decided in `schema/field.rs` and `schema/link.rs` and only there: each of the three lists its
 /// values (`ALL`), says the word of each (`word`) and reads a word back
-/// (`from_word`, which searches `ALL` by `word`). What reads a word out of a
-/// declaration is [`read_word`](super::read_word); what an answer or a problem says of a type, a count
-/// or a meaning calls `word` and builds no word of its own.
+/// (`from_word`, which searches `ALL` by `word`). The two words of a type that
+/// is no scalar, `enum` and `tags`, are said by [`FieldKind::word`] in the same
+/// file. What reads a word out of a declaration is [`read_word`](super::read_word);
+/// what an answer or a problem says of a type, a count or a meaning calls `word`
+/// and builds no word of its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScalarType {
     /// Free text, of any number of lines.
@@ -73,15 +75,49 @@ pub enum FieldType {
     Tags(Vocabulary),
 }
 
-impl FieldType {
-    /// The word of the type in an answer: that of its [`ScalarType`], `enum` or
-    /// `tags`.
-    pub fn word(&self) -> &'static str {
+/// The kind of a [`FieldType`], without what the type holds (its words or its
+/// vocabulary).
+///
+/// Why: the word of a type that is no scalar (`enum`, `tags`) can be asked of a
+/// kind without a value of that type in hand, as a schema of an answer needs. It
+/// has `word` alone: a declaration writes `{ enum = [...] }` or `{ tags = "..." }`,
+/// never the word alone, so nothing reads a kind back from a word.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FieldKind {
+    /// A type that is one word in a declaration.
+    Scalar(ScalarType),
+    /// One of the words listed.
+    Enum,
+    /// A set of words of a vocabulary.
+    Tags,
+}
+
+impl FieldKind {
+    /// The word of the kind in a declaration and in the answers: that of its
+    /// [`ScalarType`], `enum` or `tags`.
+    pub fn word(self) -> &'static str {
         match self {
             Self::Scalar(scalar) => scalar.word(),
-            Self::Enum(_) => "enum",
-            Self::Tags(_) => "tags",
+            Self::Enum => "enum",
+            Self::Tags => "tags",
         }
+    }
+}
+
+impl FieldType {
+    /// Its kind, without what it holds.
+    pub fn kind(&self) -> FieldKind {
+        match self {
+            Self::Scalar(scalar) => FieldKind::Scalar(*scalar),
+            Self::Enum(_) => FieldKind::Enum,
+            Self::Tags(_) => FieldKind::Tags,
+        }
+    }
+
+    /// The word of the type in an answer: that of its [`ScalarType`], `enum` or
+    /// `tags`; the word of its [`kind`](FieldType::kind).
+    pub fn word(&self) -> &'static str {
+        self.kind().word()
     }
 
     /// How a text is read in this type: as the whole value of the field, or as one

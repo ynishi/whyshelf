@@ -295,7 +295,10 @@ fn front_matter_schemas(shapes: &FrontMatterShapes) -> std::collections::BTreeMa
 /// `exempt`, `exemption_unneeded` and `exemption_repeated` and the field `why`; of the
 /// effect of a step, the scopes `named_records` and `every_surplus_exemption` and the
 /// writes `withdrawal` and `exemption`; of `schema`, the answers of `judge exempt` and
-/// `judge withdraw --surplus`; of `guide`, the verb `exempt` of a command.
+/// `judge withdraw --surplus`; of `guide`, the verb `exempt` of a command. Version 2 also
+/// changed `map`: each field has the form of its type, told apart by `type` (an enum
+/// carries `words`, a field of tags `vocabulary`, any other type neither), so the `words`
+/// of a field that is no enum is gone.
 pub const FORMAT_VERSION: u32 = 2;
 
 /// An answer with its `version` field, the one place every printed answer passes.

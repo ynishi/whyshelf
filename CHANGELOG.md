@@ -37,7 +37,12 @@ and this project adheres to
   `named_records` and `every_surplus_exemption` of the scope of a step, and
   `withdrawal` and `exemption` of what it writes; the answers of `judge exempt`
   and `judge withdraw --surplus` in `schema`; and the command `exempt` of
-  `guide`. A reader that checks `version == 1` checks `2`. The GitHub Action
+  `guide`. Version 2 also gives each field of `map` the form of its type, told
+  apart by `type` (#339): an `enum` carries its `words`, a field of tags its
+  `vocabulary`, and any other type neither, so the `words` of a field that is no
+  enum, which was always empty, is gone; a type of field added later brings a
+  form of its own and leaves the others as they are. The answer of `schema` says
+  each form. A reader that checks `version == 1` checks `2`. The GitHub Action
   reads only `.text` and is not changed.
 - Before the upgrade, settle each exemption that stands (the `exempt` and
   `artifact_exempt` of `check` in 0.5.0 list them), since its gap comes back:
@@ -87,8 +92,9 @@ and this project adheres to
   every answer that reads the documents, it carries `health`, which tells the
   files that are no valid document and are not counted. The answer of `map`
   gains the vocabularies of the declaration, with their words and no count, and
-  each of its fields gains `vocabulary`, the vocabulary of a field of tags (null
-  for any other type); the answers of the other commands are as they were.
+  a field of tags in it carries `vocabulary`, the vocabulary it holds words of
+  (the form of each field is under Breaking, with version 2); the answers of the
+  other commands are as they were.
 - `whyshelf related` (#323) writes nothing and answers the approved documents a
   document or a draft is about, ranked by the tags, the words and the artifacts
   each shares with it. It takes a document of any standing (`related REQ-1`), or
@@ -214,6 +220,9 @@ and this project adheres to
   `SchemaProblem::UnmetFieldType`. `CheckedNotice::ALL` has two notices, its type
   `[CheckedNotice; 2]` where it was `[CheckedNotice; 1]`. `CheckRules` is no
   longer `Copy`.
+- Library (#339): whyshelf-core gains `FieldKind` (with `word`), the kind of a
+  type of field without what it holds, which says the word of a type, and
+  `FieldType::kind`. `FieldType::word` answers as before.
 
 ### Changed
 

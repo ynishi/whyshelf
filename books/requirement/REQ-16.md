@@ -2,7 +2,7 @@
 id: "01a1c64b-b366-71e7-b2ca-bb80bda8da0c"
 key: "REQ-16"
 about: ["declaration", "reading"]
-grounds: ["F-17"]
+grounds: ["F-17", "F-146"]
 issues: ["#39"]
 title: "How the books relate is answered from the declaration"
 ---

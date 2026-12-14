@@ -1632,7 +1632,9 @@ pub use decl::{
     BookSchemaDecl, CompareDecl, FieldEntryDecl, FieldTypeDecl, KeyPatternDecl, LinkEntryDecl,
     LinkTargetDecl, VocabularyDecl,
 };
-pub use field::{FieldDecl, FieldPresence, FieldType, ItemType, Reading, ScalarType, WholeType};
+pub use field::{
+    FieldDecl, FieldKind, FieldPresence, FieldType, ItemType, Reading, ScalarType, WholeType,
+};
 pub(super) use key::parse_tail;
 pub use key::{KeyForm, KeyName, KeyPattern, KeyPrefix, KeyProblem, KeyTail, KeyWord, Slug};
 pub use link::{

@@ -156,6 +156,26 @@ fn the_word_of_a_field_type_is_that_of_its_scalar_or_enum() {
 }
 
 #[test]
+fn the_word_of_a_field_type_is_the_word_of_its_kind() {
+    let words = NonEmptySet::new(FieldWord::new("low").unwrap(), []);
+    let vocabulary = Vocabulary::new(VocabularyName::new("topics").unwrap(), words.clone());
+    let types = ScalarType::ALL
+        .map(FieldType::Scalar)
+        .into_iter()
+        .chain([FieldType::Enum(words), FieldType::Tags(vocabulary)]);
+    let said: Vec<&str> = types
+        .map(|ty| {
+            assert_eq!(ty.word(), ty.kind().word(), "{ty:?}");
+            ty.word()
+        })
+        .collect();
+    assert_eq!(
+        said,
+        ["text", "line", "integer", "bool", "list", "enum", "tags"]
+    );
+}
+
+#[test]
 fn a_count_says_in_words_how_many_it_admits() {
     let said: Vec<(&str, &str)> = Cardinality::ALL
         .into_iter()
