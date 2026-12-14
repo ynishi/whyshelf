@@ -1,0 +1,105 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:b66e8b1a36234015311c1d9cbb9a86636921f84c37b32d754da4741474df8c0b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/ledger_run_tests.rs::a_write_that_fails_before_any_record_was_written_is_its_own_error",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a8fc5157d0002baa0e7164c33c85aa4ddf8d079062e16e72254a1740da7c77f1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/ledger_run_tests.rs::a_write_that_fails_part_way_is_told_as_the_records_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5a4c29619533a9cfb0e765e9ca4cdaee46f72917cfc6da52effd325705c14474",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/ledger_run_tests.rs::every_use_case_puts_its_records_on_disk_once_with_the_path_of_each",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:29f236c6a8d451f71e2125bb2f5a31056f5d185d5919531cfcc60c67bee80381",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/ledger_run_tests.rs::no_module_but_run_writes_appends_a_record",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5ab0bc69e7fbcc7ae72f52b452204ed548e7dd60139eb769e7101671ee2a457f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/ledger_run_tests.rs::records_all_written_and_not_put_on_disk_are_not_durable_and_are_named",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "5b8cc62bc2e9f7d383f21ec5e946bc5c6534c30f",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:05f400689815a0ed19a000b0345f2287febc375436c2eb7df57c7037256af161",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/ledger.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797277853502,
+  "expires": null,
+  "frame": [
+    {
+      "address": "b724855ab9b8aca702fd9f1eed36324cc4065432",
+      "hash": "sha256:c429569acf6b9573d749e3f3a01a616950f8c99850d1f8151b4e5e6964cf4cfc",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "81"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f0ce-5b0a-7405-b5a1-fb50213d286a"
+    }
+  ],
+  "id": "01a2761b-e147-77dd-9e39-31cd26ea430e",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "After the blind review of 6c9687a..3de8d78 the diagram of approve_chosen.rs was put in the order the code decides (Unmet before NotAdmitted), a change of a doc comment only. V-95, V-98 and V-117 each name a test that reads the source of the modules of app/shelf (no_module_but_run_writes_calls_a_create_port, no_module_but_run_writes_appends_a_record), which this edit changed; what they check is unchanged and the tests pass",
+  "revision": "3de8d78717a0c7f194375c4ead55b211211e79c0",
+  "seen": "sha256:4abf0e00e8950ff766eee50b10da435cdeb45e016dd4ab7e74cb8d0ba7b76279",
+  "seen_address": "944013696183e06ea803acc2f2fbf3dce82772e4",
+  "subject": "01a1f0ce-bdab-70b7-8fd2-2cf2ca609114",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,14 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797277825221,
+  "id": "01a2761b-654c-70f7-b027-93ffee39ccb0",
+  "kind": "revocation",
+  "ran_by": "claude-code",
+  "reason": "Its reason was untrue: V-95, V-98 and V-117 went stale because each names a test that reads the source of the modules of app/shelf (no_module_but_run_writes_calls_a_create_port, no_module_but_run_writes_appends_a_record), and approve_chosen.rs changed; they name no lib.rs. Approved again with that reason",
+  "targets": [
+    "01a27619-df92-73f0-a6ea-ff9d5a8d6137",
+    "01a27619-e745-713c-9c90-041463f96c1f",
+    "01a27619-eef4-7659-b0ec-c515fbf471a0"
+  ],
+  "v": 1
+}
