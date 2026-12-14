@@ -430,6 +430,18 @@ and this project adheres to
   files that ran the binary with the Git of the machine keep it apart. The test of how
   verifications spread keeps its own project: it reads it in process and runs
   no binary.
+- What each command writes is held whole by snapshot tests (#417), with the
+  crate `insta`: for every command of the help, its help, its refusal of an
+  option it does not know and an answer, and the errors of chosen requests,
+  each as its exit status, its standard output and its standard error, in
+  `crates/whyshelf/tests/snapshots/`. What is not the same from one run to the
+  next (paths, identifiers, hashes, times, the version) is replaced, so a
+  snapshot is the same on every machine. The recipe `rust-test` runs the tests
+  with `INSTA_UPDATE=no` unless it is set, so `just check`, and CI, fail on a
+  snapshot that differs or is new and write none. `insta` and `regex` are new
+  development dependencies of the crate `whyshelf` only. CONTRIBUTING.md has a
+  section, "Snapshots of the answers", on how a snapshot is accepted and read in
+  a review.
 
 ### Removed
 
