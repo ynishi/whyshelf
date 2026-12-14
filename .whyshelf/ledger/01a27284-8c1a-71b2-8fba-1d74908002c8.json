@@ -1,0 +1,135 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:46986c42e8ab519cece4ae0211eb4265649c6f763745bdbd61a59608a24062ea",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::an_unknown_option_of_every_command_is_refused_as_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6187b32d19c30b060733cc35f0f29916882306dbd5235debfb13f08a141684be",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::every_command_of_the_help_has_an_answer_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b571c735ccfae6f67121a4d790d7d4a421b6663c75527331d051b9e6dcacf12c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::no_snapshot_is_kept_that_no_test_takes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6d975e80edd8eae346c0a0e77c5d069834d099af47e3af8ba51815afd3e2f606",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_answers_of_the_reading_commands_are_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:695e1a522b83ff4e632fa8029ea261bc10fb878db8e255301e3fccbb959dc48f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_answers_of_the_writing_commands_are_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:12fdb984846b50539f7b27cce451471014056a7eac30f0be07fd3f9fc21cc99b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_answers_over_two_revisions_are_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:23139d50f19a4832a0f4ffa637068308a6088f91bb56d00a6ed652b37f9dc769",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_errors_of_requests_are_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:49dea5328e017f74bdd7bceaf34d8414ae2ba1830e7753a8f622b90e6650c4d0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_help_of_the_root_and_of_every_command_is_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9db1030aae4eef2e54fe87f8960b563a3eb2070e3f79df494252cc2497a151e6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_redactor_keeps_what_the_test_wrote_and_replaces_the_rest",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797217590197,
+  "expires": null,
+  "frame": [
+    {
+      "address": "09249c5e4696ddec750aac59b58a89bba6e293ff",
+      "hash": "sha256:fce0a2776530ed35232b44d6db350640686268ab4213dfe3b16f5004f98a97b0",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "170"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a27048-202a-740d-817f-c73019732f7b"
+    }
+  ],
+  "id": "01a27284-8c1a-71b2-8fba-1d74908002c8",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "After the blind review of the four commits of feat/323: DEC-170 and V-235 now say that the snapshots replace the text of an error of the system with its number, which another system words otherwise, and the redactor test holds it; DEC-171 now decides itself that a tag is a vocabulary and a word together, no longer credits that to DEC-153, and says this is the revisit DEC-153 names and leaves it as it is; V-236 and V-237 check DEC-171 as before",
+  "revision": "d0fef58ee410d417858c6804a8fb3e6671a682fb",
+  "seen": "sha256:e1da893a4826117f8e3cfa5fc46ed4206e6ad8bd7d373a5044dc6c18b343f149",
+  "seen_address": "c8192187847fe736b9713d372fe89cb70bf1f22b",
+  "subject": "01a27048-49bc-74c1-919d-63fdbc0f4a59",
+  "v": 1,
+  "verb": "approve"
+}

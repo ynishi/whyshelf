@@ -42,7 +42,7 @@ use crate::domain::hash::ContentHash;
 use crate::domain::id::DocId;
 use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
 
-use super::super::artifact::{Artifact, ArtifactHash, ArtifactKey, ArtifactName, Space};
+use super::super::artifact::{ArtifactHash, ArtifactKey, ArtifactName};
 use super::super::build::Shelf;
 use super::super::doc::DocHash;
 use super::super::schema::{Approvals, BookName};
@@ -289,21 +289,14 @@ pub fn frame_same_meaning<'l>(
         }
         SameMeaningTarget::Artifact(name) => {
             // The artifact is the name in the one space the documents link it in.
-            let spaces: BTreeSet<&Space> = shelf
-                .docs()
-                .values()
-                .flat_map(|doc| doc.artifact_links().values())
-                .flat_map(|link| link.artifacts())
-                .filter(|a| *a.name() == name)
-                .map(Artifact::space)
-                .collect();
+            let spaces = shelf.spaces_linking(&name);
             let artifact = match spaces.into_iter().collect::<Vec<_>>().as_slice() {
                 [] => return Err(SameMeaningRefusal::ArtifactNotLinked { name }),
-                [space] => ArtifactKey::new((*space).clone(), name),
+                [space] => ArtifactKey::new(space.clone(), name),
                 many => {
                     return Err(SameMeaningRefusal::ArtifactInSpaces {
                         name,
-                        spaces: many.iter().map(|s| (*s).clone()).collect(),
+                        spaces: many.to_vec(),
                     });
                 }
             };

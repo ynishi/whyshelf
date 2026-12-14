@@ -144,6 +144,9 @@ own_errors! {
         FromUnreadable(Unreadable) => Failed,
             "The file of `new --from` cannot be read: it is not there, may not be read \
              or is not UTF-8, or the standard input failed. Nothing is written.";
+        DraftUnreadable(Unreadable) => Failed,
+            "The file of `related --draft` cannot be read: it is not there, may not be \
+             read or is not UTF-8, or the standard input failed.";
         EndUnrun(ends::Unrun) => Failed,
             "An end of the change `gate`, `contrast` or `impact` reads cannot be opened \
              for a cause of the run, not of the arguments: no Git can be run, Git \
@@ -244,15 +247,17 @@ impl fmt::Display for OwnError {
             Self::Template(error) => fmt::Display::fmt(error, f),
             Self::Unlisted(error) => fmt::Display::fmt(error, f),
             Self::Guide(error) => fmt::Display::fmt(error, f),
-            Self::FromUnreadable(error) => fmt::Display::fmt(error, f),
+            Self::FromUnreadable(error) | Self::DraftUnreadable(error) => {
+                fmt::Display::fmt(error, f)
+            }
             Self::EndUnrun(end) => fmt::Display::fmt(end.open(), f),
         }
     }
 }
 
-/// `Dispatch`, `Template`, `Unlisted`, `Guide`, `FromUnreadable` and `EndUnrun` carry the
-/// causes of the error they wrap, so their messages are that error's chain; every other
-/// case is its own text alone, with no cause.
+/// `Dispatch`, `Template`, `Unlisted`, `Guide`, `FromUnreadable`, `DraftUnreadable` and
+/// `EndUnrun` carry the causes of the error they wrap, so their messages are that error's
+/// chain; every other case is its own text alone, with no cause.
 impl Error for OwnError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
@@ -260,7 +265,7 @@ impl Error for OwnError {
             Self::Template(error) => error.source(),
             Self::Unlisted(error) => error.source(),
             Self::Guide(error) => error.source(),
-            Self::FromUnreadable(error) => error.source(),
+            Self::FromUnreadable(error) | Self::DraftUnreadable(error) => error.source(),
             // The causes of the error opened, not that error again: the Git of an end
             // is told by its own text, so it is not in the chain twice.
             Self::EndUnrun(end) => end.open().source(),

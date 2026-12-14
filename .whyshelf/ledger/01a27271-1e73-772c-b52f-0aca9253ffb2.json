@@ -1,0 +1,80 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:2bb168b5677319f8f55cbf104f2e6e51a0d31d51935d89a9693ad3ef131e74eb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/old_exemptions.rs::an_exemption_the_rules_do_not_admit_fails_check_until_an_admitted_name_withdraws_it_by_its_id",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:af3b86c0f609ac92119797c3de633cd4ac18625fa11e44b5db3834181b527037",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/old_exemptions.rs::check_answers_a_ledger_and_a_declaration_of_an_earlier_release_as_if_their_exemptions_were_not_there",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:331c24c6148bb8c40462504ef0ea95b38fe83375d89225ec0567c5fdab0aa8e6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/old_exemptions.rs::doctor_counts_the_exemption_records_that_stand_and_not_one_withdrawn",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8c773ce2d83a3449ffbe29bf7b8166d7533e2679acf2117eb61b737f4a9e4f52",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/old_exemptions.rs::judge_exempt_and_withdraw_surplus_are_no_commands_and_write_nothing",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797216177683,
+  "expires": null,
+  "frame": [
+    {
+      "address": "5cec2ac7cb8d0217738e9de7a9e1952185ad808e",
+      "hash": "sha256:453cdfc21caee2162c08c8dce6df745bd91f6f187be391857deb9b6bbcec6ef4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "165"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26b05-82ce-7463-823e-644f365d3b3a"
+    }
+  ],
+  "id": "01a27271-1e73-772c-b52f-0aca9253ffb2",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of feat/323 (an AI agent other than the author, started from whyshelf) read the change: the shared test module common/mod.rs gains the row of related in RUNS and the tests it serves are otherwise as they were, V-235 now lists the errors of related the snapshot test holds, V-156 names the test that holds the options of the root help to the lines clap renders, and each test named still checks what its verification says; just rust-check passes",
+  "revision": "cdfe271b4c09be32829755f4be50864d50e84187",
+  "seen": "sha256:20f6bc3225a1708e52ec259724ed1510930e336fc54ebb1058d445287584c980",
+  "seen_address": "578a84d295ad84fa196874447387753f0047edd4",
+  "subject": "01a26b05-d45c-73a2-a23c-4f9dc1c13793",
+  "v": 1,
+  "verb": "approve"
+}

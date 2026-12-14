@@ -103,6 +103,7 @@ The manual says how to tighten the rules `qa-first` loosens at release, and `why
 | `stats` | How the work went, from the ledger and the documents |
 | `doctor` | The signs of what the shelf costs to keep |
 | `vocabulary` | The words of each vocabulary and how many documents hold each |
+| `related` | The approved documents a document or a draft is about, ranked |
 | `guide` | The guide: how the commands are used, in the order of the work |
 
 | `After a change` | |

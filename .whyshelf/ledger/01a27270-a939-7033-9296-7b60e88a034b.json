@@ -1,0 +1,328 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:045b2f86a23c160336af6603e269347f5d99e53a364ad7e9aa01c129d61cf68a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::a_base_whose_map_cannot_be_read_says_so_and_holds_a_change_of_the_map",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0b8cf22ad032f6b945842c2d39a546e2a2193d68709d5f233ac0a3fbfa6906ab",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::a_base_with_no_map_asks_nothing_even_of_the_change_that_adds_the_map",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c5c97582fad034ea0a9845cd485a42a988d76a531ad97879f5c685341c657ef5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::a_change_of_the_gitattributes_changes_no_map",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:06b1f9a40be77045aaa6e4b46e681a7bc9c650b2a6505ceee59be94a14695ffd",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::a_declaration_that_cannot_be_used_leaves_the_rule_of_the_map_as_it_is",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:862b3d421f0a29f150bb35d087eb98613e293e3ed4a3f00412bcd7bf64d5e47f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::a_file_of_the_ledger_that_cannot_be_read_cannot_be_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c947e77a033ff7f9dcb7bb28c16d185c08eabe65fa9e88c51943dd6e95c2617c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::a_mailmap_does_not_change_who_committed",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:afbc88c8392642712a42642e4d852e16fad30bc656435bdb402ee2bbb5877800",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::a_map_both_sides_changed_was_written_by_no_commit_until_the_pull_request_is_rebased",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f9561158b80413625487a9805aa829fa2ff0cd8f834856ef9eaa669777b241bf",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::a_map_read_through_a_link_cannot_be_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3d449240d5742a24b9d3f2b6b376a2715ee70c3f5a1b258f18540a3b82a8a434",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::a_new_identity_and_its_first_record_in_one_change_do_not_pass",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5936e6ab15fe9dd4fdbc03530982425f6ede130cd55027c3a5ae0f2c2ec600e8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::a_new_person_is_admitted_once_a_keeper_landed_their_identity_first",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:eb8fcabee7b0ab238182285863448145e3e8a74a31a3372eb2b9ab6ef50d00e5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::a_persons_own_approval_is_admitted",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6da32948e7642599f6d2ec10874c8e520d1d9be7e4e72ba4434f7084cede66bb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::a_record_deleted_by_its_keeper_is_admitted_and_still_lost",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:86a6abd2435d700fa861c788fb59f49e49d0f4e8ec67b59cbaa89d39846f110b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::a_record_in_the_index_is_not_committed_yet",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:95e3950458050c9d6edab0bf3e38cea6b3d8cff383cad06471bdc7386530bf4b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::a_record_read_through_a_link_cannot_be_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ce8de141367c9c8c77072af47ebe701b9974b5b00816775352a5d70bc37e06f8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::an_agent_may_write_for_a_person_only_the_kinds_the_map_lets_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:21f41886e705d2919fb4f7add4ad96ad8b962f10379eeae385567cc63f857938",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::an_agent_that_commits_a_persons_approval_is_refused_and_named",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1249a6cc072277ec2ed3229e460f24c893e3cf9f2b699fadcb214bdc0c4f4da8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::another_ran_by_and_an_author_with_no_email_are_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:237d4fbf8acc7eaee5e1ea96c4f592ceab736a26e747ef3c7722c9b0cdc2c5a1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::check_fails_while_version_control_leaves_the_map_out",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1f7319fac16909a168c358974d13ef82102a815dfbbcbaab7f7fae0888935009",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::check_names_each_problem_of_a_map_that_is_not_sound",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2562757c7d4b6b42b31c9e570a3031bbc44d44cf0091cc7ac8e010f16de56e04",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::check_says_both_a_declaration_and_a_map_that_cannot_be_used",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:710418307d8f65ae672de6096337d044ea5a6162b5c332d92c1731c840d28d48",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::check_says_once_that_the_map_is_read_through_a_link",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fc1e4cd4a6156f46e4d22a7093d46ab450bafa8302a59cd09c42334a13425ab6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::only_a_keeper_may_change_the_map",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9bbadfc34aa582c35b1eba27516f667997c253e7e5b158ebc41e5e43716d97d5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::the_gate_says_who_committed_what_when_the_ledger_is_kept_whole",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7b77deeb6acfb3b9c110aa5fbba327a55585ba9b7d3d6fbc0fafcb0728e2123b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast_committed.rs::the_merge_of_a_pull_request_is_judged_by_the_commits_of_each_side",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bbb565cf6ed419b069fc2089728a6e4d0af45e8deb3e95758d9073979dfcd3f2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/guide.rs::the_topic_commits_says_what_the_map_protects_and_names_no_word_of_a_reason",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797216177683,
+  "expires": null,
+  "frame": [
+    {
+      "address": "af2b6d0714de5e700d5af0302be8c44b1021f86a",
+      "hash": "sha256:a83c38771fe321945e81aaac6103175d108a0734eea6b11d6b468b377afd360c",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "138"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24bbb-6350-7465-81bf-e2ec93d746de"
+    },
+    {
+      "address": "e5a67cc82ff2f7fe21bed6bda3341bff8700a888",
+      "hash": "sha256:ca58734a078b9bfdb5404c94bdabd030f2cda9aaab9e217be80080acf437beae",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "139"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24bbb-6350-7465-81bf-e2ed85e95b80"
+    }
+  ],
+  "id": "01a27270-a939-7033-9296-7b60e88a034b",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of feat/323 (an AI agent other than the author, started from whyshelf) read the change: the shared test module common/mod.rs gains the row of related in RUNS and the tests it serves are otherwise as they were, V-235 now lists the errors of related the snapshot test holds, V-156 names the test that holds the options of the root help to the lines clap renders, and each test named still checks what its verification says; just rust-check passes",
+  "revision": "cdfe271b4c09be32829755f4be50864d50e84187",
+  "seen": "sha256:0a7f8cd07327d62f82460f946e7632cf238ecc9ebed968922dbac8c1d283970a",
+  "seen_address": "3f3cec5ac7a7271a64b475dcf1911675c802241e",
+  "subject": "01a24bbb-6350-7465-81bf-e2ef9fccc461",
+  "v": 1,
+  "verb": "approve"
+}

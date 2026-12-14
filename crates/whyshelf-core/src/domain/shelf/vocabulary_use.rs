@@ -23,9 +23,7 @@
 
 use super::build::Shelf;
 use super::doc::{Doc, Item};
-use super::schema::{
-    BookName, EntryName, FieldWord, ItemType, Reading, Vocabulary, VocabularyName,
-};
+use super::schema::{BookName, EntryName, FieldWord, Vocabulary, VocabularyName};
 
 /// The use of one vocabulary: each of its words, with how many documents hold it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -134,10 +132,8 @@ impl VocabularyUse {
     fn fields_naming<'s>(shelf: &'s Shelf, vocabulary: &Vocabulary) -> Vec<TagField<'s>> {
         let mut named = Vec::new();
         for book in shelf.schema().books().values() {
-            for (field, decl) in book.fields() {
-                if let Reading::Items(ItemType::Tag(tags)) = decl.ty.reading()
-                    && tags.name() == vocabulary.name()
-                {
+            for (field, tags) in book.tag_fields() {
+                if tags.name() == vocabulary.name() {
                     named.push(TagField {
                         book: book.name(),
                         field,

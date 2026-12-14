@@ -1,0 +1,69 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:331fe59dde3a6ebf2c949db3c5fca24d15f0556c1266a46d2f281866be3a9e1a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/ran_by.rs::every_judge_verb_takes_a_ran_by",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2231662085a544d8fe0c6f0b963d9bc54f0457f211089ec935bf9db98b9adcb4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reading.rs::reading_commands_create_and_change_no_file",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ef5f106fbae281178eb7c1036d92f688c444d6d19f91f3a2501e8f1ac50eb6f1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reading.rs::the_table_of_the_runs_names_commands_of_the_help_once_and_runs_every_group",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797216177683,
+  "expires": null,
+  "frame": [
+    {
+      "address": "d7a1e44574b94237c31bef483aedc446b11c1e54",
+      "hash": "sha256:ac19ff468d3a00003434a9db43bc3beeb33f83381dc8948179799631e01a1c63",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "164"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26aa4-209a-723a-b418-73b21e57169d"
+    }
+  ],
+  "id": "01a27271-172d-70e9-8095-0191188df04f",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of feat/323 (an AI agent other than the author, started from whyshelf) read the change: the shared test module common/mod.rs gains the row of related in RUNS and the tests it serves are otherwise as they were, V-235 now lists the errors of related the snapshot test holds, V-156 names the test that holds the options of the root help to the lines clap renders, and each test named still checks what its verification says; just rust-check passes",
+  "revision": "cdfe271b4c09be32829755f4be50864d50e84187",
+  "seen": "sha256:78dbf098610ef7e3ae73943a0763d9334adb798a9202c8a33019268c49c295a5",
+  "seen_address": "4c14377e0d4941f36a9a078e54722757e1a5a6ba",
+  "subject": "01a26aa4-8447-7357-9984-f902df87bdb2",
+  "v": 1,
+  "verb": "approve"
+}

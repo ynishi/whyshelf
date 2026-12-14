@@ -41,6 +41,7 @@ exit: 0
     "new --from": "[schema]",
     "reach": "[schema]",
     "rekey": "[schema]",
+    "related": "[schema]",
     "stale": "[schema]",
     "stats": "[schema]",
     "status": "[schema]",

@@ -1,0 +1,31 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf related N-1
+exit: 0
+--- stdout
+{
+  "counts": {
+    "shown": 0,
+    "total": 0
+  },
+  "health": {
+    "book_dirs": [],
+    "clean": true,
+    "cycles": [],
+    "invalid": [],
+    "ledger_problems": [],
+    "unreadable_records": []
+  },
+  "next": [],
+  "query": {
+    "doc": {
+      "id": "01a1c4f0-0000-7000-8000-000000000001",
+      "key": "note:N-1"
+    }
+  },
+  "related": [],
+  "version": 2
+}
+--- stderr
+--- end

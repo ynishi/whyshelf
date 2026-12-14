@@ -1,0 +1,36 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf related --help
+exit: 0
+--- stdout
+The approved documents a document or a draft is about, ranked.
+
+The approved documents a document or a draft is about, ranked by the tags, the words and the artifacts each shares with it, each with what it shares: of a document of any standing, or of a draft that is no document yet (its text, the words of its tags and the names of the artifacts it is about). A document is a candidate when an approval stands about it, at any freshness. The order only ranks: no number is given, and nothing is decided. Only the first are shown, with how many there are, and the command with `--all` when any is cut. It writes nothing.
+
+Usage: whyshelf related [OPTIONS] <REFERENCE|--draft <PATH>>
+
+Arguments:
+  [REFERENCE]
+          The document: a key (`REQ-1`, `requirement:REQ-1`), an identifier or a short identifier. Not with --tag, --artifact.
+
+Options:
+      --draft <PATH>
+          A draft that is no document yet: the text of this file, whole, a front matter in it read as text too (`-` is the standard input), its path from the directory the command runs in.
+
+      --root <DIR>
+          The project root (default: the current directory).
+
+      --tag <WORD>
+          A word of a tag of the draft, read in every vocabulary that has it (a word no vocabulary has is a request error); may be repeated. Not with <REFERENCE>.
+
+      --artifact <NAME>
+          An artifact the draft is about, by its name as a link writes it (in the space of files, its path under the root), taken in every space a document writes it in; may be repeated. Not with <REFERENCE>.
+
+      --all
+          Show every candidate, and every word each shares, not only the first
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

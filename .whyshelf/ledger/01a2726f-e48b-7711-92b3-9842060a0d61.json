@@ -1,0 +1,58 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:a18a3d5440926c4c632df3d714830ce96bb53da6f581924e16e1a77e8f28e328",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/decide.rs::a_fresh_approval_with_its_names_is_not_listed_as_awaiting_by_check",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fd07046f9c6f73bc9ab0eafaed8d736e85152c7b5558f48e8c803bec3c07c4c3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/decide.rs::with_two_names_asked_an_approval_awaits_the_second_and_again_once_the_first_lapses",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797216177683,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ee1fc4085175082ec0189b17f1f848c4731ec290",
+      "hash": "sha256:d759cbe3c0e25702ff14048bbbd0f9104a11c5801a9ece27e86d76f353b7ccc7",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "89"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f6a0-2c42-7a51-8c3e-5d2b9f1e0a74"
+    }
+  ],
+  "id": "01a2726f-e48b-7711-92b3-9842060a0d61",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of feat/323 (an AI agent other than the author, started from whyshelf) read the change: the shared test module common/mod.rs gains the row of related in RUNS and the tests it serves are otherwise as they were, V-235 now lists the errors of related the snapshot test holds, V-156 names the test that holds the options of the root help to the lines clap renders, and each test named still checks what its verification says; just rust-check passes",
+  "revision": "cdfe271b4c09be32829755f4be50864d50e84187",
+  "seen": "sha256:efa1472fa7db2ddfdd3ffd96842bd90680d0644f7cb65d9e7ccd4aa6eeda94fe",
+  "seen_address": "55780e5939ca68f7b9293b9d96a7bef7bbad0f13",
+  "subject": "01a1f6a0-2c42-7b6d-9e14-7c3a2f8d1b95",
+  "v": 1,
+  "verb": "approve"
+}

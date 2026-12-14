@@ -89,6 +89,20 @@ and this project adheres to
   gains the vocabularies of the declaration, with their words and no count, and
   each of its fields gains `vocabulary`, the vocabulary of a field of tags (null
   for any other type); the answers of the other commands are as they were.
+- `whyshelf related` (#323) writes nothing and answers the approved documents a
+  document or a draft is about, ranked by the tags, the words and the artifacts
+  each shares with it. It takes a document of any standing (`related REQ-1`), or
+  a draft that is no document yet (`--draft <PATH>`, `-` for the standard input,
+  with `--tag <WORD>` and `--artifact <NAME>`, each repeatable, for what it is
+  tagged with and about). A candidate is a document an approval stands about, at
+  any freshness, and is given with its standing and what it shares; no score is
+  given, and the order only ranks. The ranking is computed in integers only, so
+  the same shelf gives the same answer on every platform. The first ten are
+  shown, with how many there are and, when any is cut, the command with `--all`.
+  A word of `--tag` no vocabulary has and a reference to a document that is not
+  valid are request errors (exit 2), and a file of a draft that cannot be read
+  is a failed run (exit 3). The root help lists `related`, and the answer of
+  `schema` gains its answer.
 - `mise.toml` declares the tools the checks and the site recipes run besides the
   Rust toolchain, each at one version (#340): `mise install` at the root
   installs them, and CI installs the same set. `just tools-check [<tool>...]`

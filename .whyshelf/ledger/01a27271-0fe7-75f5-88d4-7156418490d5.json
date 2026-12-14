@@ -1,0 +1,69 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:052567e0db73f027626659364d1a8b94f4b6384891d12415cb9915988dda3d51",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/part_kinds.rs::a_part_tells_its_kinds_in_cover_and_check_at_the_strength_of_its_cover",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8d649fbfe393f4ad44db70cb55ff8a555e5575a35fa4f636d5ece027058bf884",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/part_kinds.rs::an_error_cover_whose_parts_are_lowered_to_warn_leaves_check_clean_and_says_so_on_stderr",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2104b47ecf6394be7ace094ae5fcc1ebbc347da26c02ad8fba47263b3e2a0ed9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/part_kinds.rs::parts_held_above_a_warn_cover_or_at_no_strength_are_refused_with_the_declaration",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797216177683,
+  "expires": null,
+  "frame": [
+    {
+      "address": "897d751de9041a22b0a1512c42883cdd25b21090",
+      "hash": "sha256:5bc46cc7daab30ab8d8cf76cf5bcd3ca79668a9970dcc381be0f73f5adc6e59d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "163"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a269b6-7fe4-7629-a065-b1c5be152017"
+    }
+  ],
+  "id": "01a27271-0fe7-75f5-88d4-7156418490d5",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of feat/323 (an AI agent other than the author, started from whyshelf) read the change: the shared test module common/mod.rs gains the row of related in RUNS and the tests it serves are otherwise as they were, V-235 now lists the errors of related the snapshot test holds, V-156 names the test that holds the options of the root help to the lines clap renders, and each test named still checks what its verification says; just rust-check passes",
+  "revision": "cdfe271b4c09be32829755f4be50864d50e84187",
+  "seen": "sha256:932ab22f5de9d735a91ef8b77945fc5ea529587168bb83559242b0581dac2afc",
+  "seen_address": "06acdd5072769e4c906b9182fb86a929b6496db5",
+  "subject": "01a269b7-0718-7401-9de5-5384a2250866",
+  "v": 1,
+  "verb": "approve"
+}

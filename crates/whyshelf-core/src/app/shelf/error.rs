@@ -29,6 +29,7 @@ use crate::domain::shelf::ledger::{
 use crate::domain::shelf::lookup::Reference;
 use crate::domain::shelf::order::NotPending;
 use crate::domain::shelf::rekey::{PlanDiffers, RekeyProblem};
+use crate::domain::shelf::related::NotATag;
 use crate::domain::shelf::schema::{BookName, EntryName, KeyProblem, SchemaProblem};
 use crate::domain::shelf::store::StoreRefusal;
 use crate::domain::words::{Join, Mark, listed};
@@ -402,6 +403,17 @@ pub enum ShelfError {
         /// The name, as typed.
         name: String,
     } => Request,
+    /// The reference names a document that has no text to rank by: it is not valid
+    /// now, or no file holds it ([`NoText`](crate::domain::shelf::related::NoText)).
+    #[error("`{reference}` names no valid document, so it has no text to rank by")]
+    NoText {
+        /// The reference.
+        reference: Reference,
+    } => Request,
+    /// A word given as a tag of a draft is a word of no vocabulary of the declaration,
+    /// or the declaration has none.
+    #[error(transparent)]
+    NotATag(#[from] NotATag) => Request,
     /// The reference writes a key that the book's grammar refuses.
     #[error("`{reference}` is not a key of the book `{book}`")]
     NotAKeyOf {
@@ -876,8 +888,11 @@ impl ShelfError {
             | Self::NotAKeyOf { reference, .. }
             | Self::NotAKeyOfAnyBook { reference } => Some(reference),
             Self::UnknownBook { reference, .. } => reference.as_ref(),
+            // A reference that names a document with no text names one, so it is not here.
             Self::Schema(_)
             | Self::UnknownVocabulary { .. }
+            | Self::NoText { .. }
+            | Self::NotATag(_)
             | Self::Filter(_)
             | Self::Drop(_)
             | Self::SaidTwice { .. }

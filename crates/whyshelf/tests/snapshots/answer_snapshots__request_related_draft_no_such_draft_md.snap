@@ -1,0 +1,20 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf related --draft no-such-draft.md
+exit: 3
+--- stdout
+{
+  "candidates": [],
+  "error": "failed",
+  "messages": [
+    "--draft no-such-draft.md: cannot read it",
+    "[os-error]"
+  ],
+  "problems": [],
+  "refused": [],
+  "version": 2
+}
+--- stderr
+error: --draft no-such-draft.md: cannot read it: [os-error]
+--- end
