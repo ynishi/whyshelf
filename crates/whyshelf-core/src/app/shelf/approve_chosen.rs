@@ -13,8 +13,8 @@
 //!        frame_approve refuses ─────────────────────────► left out (Refused)
 //!        would repeat the actor's own reading ──────────► left out (Repeats)
 //!        would be another actor's second reading ───────► left out (SecondReading)
-//!        the actor may not approve in its book ─────────► left out (NotAdmitted)
 //!        has not met a related approved document, at error ─► left out (Unmet)
+//!        the actor may not approve in its book ─────────► left out (NotAdmitted)
 //!        otherwise decided, on the ledger the ones before it left
 //!   every one decided ──► written, all together
 //! ```

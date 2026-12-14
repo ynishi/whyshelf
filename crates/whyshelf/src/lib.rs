@@ -821,8 +821,9 @@
 //! that names it is refused (class `refused`, nothing written): the list is under `unmet`
 //! of the error answer, and each way to meet a document in `problems`. With `--pending`
 //! the document is left out (reason `unmet`, the list under `unmet` of the entry), the
-//! others are approved, and what stands on it is held back as with any other document
-//! left out. A document approved earlier in the same run counts as one of the
+//! others are approved, and what stands on it is held back as with a document refused
+//! or not admitted. An item of the field that names no document never holds an approval
+//! back. A denied document is not pending, so it is not asked. A document approved earlier in the same run counts as one of the
 //! candidates of the next, as `check` would see it after the run. To approve it all the
 //! same, name the document in the field: the approval pins that content, and nothing
 //! else is recorded. Approving again a document that has an approval asks nothing.
