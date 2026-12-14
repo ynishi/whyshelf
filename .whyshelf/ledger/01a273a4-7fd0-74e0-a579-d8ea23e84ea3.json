@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797236474079,
+  "expires": null,
+  "frame": [],
+  "id": "01a273a4-7fd0-74e0-a579-d8ea23e84ea3",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "After the blind review of the four commits of #326: REQ-73 no longer says every answer is the same without a declaration, since that of schema gains the table and the fault kind, and DEC-87 lists the strength of a notice of check among what a project declares of its books, as DEC-172 says; what stands on them still holds",
+  "revision": "736566dfc67a6dbfd8f10e506f2f4a9e287c4ecf",
+  "seen": "sha256:452b39d884b58a0c70101ee6956735daee727c2648965bd991f37fb2afe20ec2",
+  "seen_address": "94dc37a2303050a95ce8cbbc53b6a693982e3c33",
+  "subject": "01a2736e-73ca-71b0-bae8-a0b8379a7ea6",
+  "v": 1,
+  "verb": "approve"
+}
