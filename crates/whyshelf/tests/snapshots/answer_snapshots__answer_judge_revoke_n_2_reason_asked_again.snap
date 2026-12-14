@@ -1,0 +1,33 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf judge revoke N-2 --reason "asked again"
+exit: 0
+--- stdout
+{
+  "judged": [
+    {
+      "absent": [],
+      "doc": {
+        "id": "01a1c4f0-0000-7000-8000-000000000002",
+        "key": "note:N-2"
+      },
+      "record": {
+        "actor": "tester",
+        "at": [millis],
+        "id": "[id-1]",
+        "kind": "revocation",
+        "reason": "asked again",
+        "targets": [
+          "[id-2]"
+        ],
+        "v": 1
+      },
+      "successors": []
+    }
+  ],
+  "left_out": [],
+  "version": 2
+}
+--- stderr
+--- end

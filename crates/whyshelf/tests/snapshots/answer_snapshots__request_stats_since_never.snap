@@ -1,0 +1,21 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf stats --since never
+exit: 2
+--- stdout
+{
+  "candidates": [],
+  "error": "request",
+  "messages": [
+    "invalid value 'never' for '--since <SINCE>': neither an RFC 3339 time with an offset or `Z` (`2026-12-31T00:00:00+09:00`, `2026-12-31T00:00:00Z`) nor a date `YYYY-MM-DD` (`2026-12-31`), the start of that day in UTC: failed to parse four digit integer as year: invalid digit, expected 0-9 but got n"
+  ],
+  "problems": [],
+  "refused": [],
+  "version": 2
+}
+--- stderr
+error: invalid value 'never' for '--since <SINCE>': neither an RFC 3339 time with an offset or `Z` (`2026-12-31T00:00:00+09:00`, `2026-12-31T00:00:00Z`) nor a date `YYYY-MM-DD` (`2026-12-31`), the start of that day in UTC: failed to parse four digit integer as year: invalid digit, expected 0-9 but got n
+
+For more information, try '--help'.
+--- end

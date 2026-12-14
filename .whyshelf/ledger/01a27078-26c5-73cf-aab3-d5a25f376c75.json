@@ -1,0 +1,106 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "37f3dd173d15a1e622bdf1045e06daa09fe47f63",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:18403075d88b4e9c3701c03d66b15807f364fee3198da371727b6ecd78ef2cc9",
+      "link": "tests",
+      "name": "Justfile",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "2e6a7ae89f53f2db3e30a5d90c1e33d1630dc01c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:03422283aa141eab163491b968ba4885cadc5bee53899d99578bfc9c8b41b7b3",
+      "link": "tests",
+      "name": "action.yml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "76468b9b3c20ebbf9c723ae8ad0a8774998c35b8",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d885fddac87aff2d659e6bee4f5787eae875a40daaf3ba6bc3677b92be202897",
+      "link": "tests",
+      "name": "crates/whyshelf/Cargo.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "35206b306bdb1bfba2f0568778eac8b727061f6d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:a7463643d4b3f2cfff165ab013a15a4a07c6688cee86593c80ad76f63e5b9664",
+      "link": "tests",
+      "name": "release-plz.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "8d63de67736d63a3a87663c28e4dd3da9f470227",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7c7433b19f9c423b941e5108ebf85483b50ca01ce172f43994289844cbb13eef",
+      "link": "tests",
+      "name": "site/hugo.yaml",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797183238159,
+  "expires": null,
+  "frame": [
+    {
+      "address": "22b2fda65ecc1072e872ed8cfdce4b33859ddef9",
+      "hash": "sha256:9e1187a194740d1c7e1c19072c053737a23547a5e7611ce6a1cd7f1cc12e60b4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "159"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a264dc-a04d-7053-a4a4-f323fe11541c"
+    }
+  ],
+  "id": "01a27078-26c5-73cf-aab3-d5a25f376c75",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of chore/417 read each against the change: the Justfile gains only INSTA_UPDATE=no on rust-test, crates/whyshelf/Cargo.toml only the dev-dependencies insta and regex, CONTRIBUTING.md only the subsection Snapshots of the answers; no sentence of V-209, V-215 or V-221 is made untrue",
+  "revision": "3a0dd4055694751af0532cb6a159d8b6425b9c5e",
+  "seen": "sha256:73d5a1d4586381c0003923cc1284e8eec2cdaecfe3732b488edafdfb11f934de",
+  "seen_address": "9f7dc660482c3c2f849ac6725f5f71e6c3d614e4",
+  "subject": "01a264dc-a04d-7053-a4a4-f326b2ee4c0e",
+  "v": 1,
+  "verb": "approve"
+}

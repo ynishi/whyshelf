@@ -1,0 +1,31 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf init
+exit: 0
+--- stdout
+{
+  "commit": [
+    ".whyshelf/books.toml",
+    "books/note/.gitkeep"
+  ],
+  "declaration": ".whyshelf/books.toml",
+  "documents": [],
+  "files": [
+    "books/note/.gitkeep"
+  ],
+  "ignored": {
+    "faults": [],
+    "state": "not_a_repository"
+  },
+  "ledger": ".whyshelf/ledger",
+  "next": [
+    "whyshelf --root=[root] check",
+    "whyshelf --root=[root] map",
+    "whyshelf --root=[root] new note --title \"A first note\"",
+    "whyshelf --root=[root] guide project"
+  ],
+  "version": 2
+}
+--- stderr
+--- end

@@ -1,0 +1,68 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf guide
+exit: 0
+--- stdout
+{
+  "commands": [
+    "whyshelf --root=[root] init --template sample",
+    "whyshelf --root=[root] check",
+    "whyshelf --root=[root] map",
+    "whyshelf --root=[root] trace '<doc>'",
+    "whyshelf --root=[root] judge approve --pending '<doc>' --reason '<why they hold>'",
+    "whyshelf --root=[root] status",
+    "whyshelf --root=[root] guide start",
+    "whyshelf --root=[root] guide adopt",
+    "whyshelf --root=[root] guide write",
+    "whyshelf --root=[root] guide before-change",
+    "whyshelf --root=[root] guide after-change",
+    "whyshelf --root=[root] guide wide",
+    "whyshelf --root=[root] guide tests",
+    "whyshelf --root=[root] guide commits",
+    "whyshelf --root=[root] guide project"
+  ],
+  "text": "START A PROJECT\n\nwhyshelf keeps documents of kinds a project declares (books), linked to one\nanother and to the files they stand on, and tells whether each decision about\nthem still holds. Every command answers in JSON; this guide is the `text` of\nthe answer of `guide`, and `commands` lists the commands it gives.\n\n1. Write a declaration and one pending document of each of its books, linked\n   in one chain (`init` writes over no file and approves nothing):\n\n     whyshelf --root=[root] init --template sample\n\n2. See that nothing is wrong, and what was declared:\n\n     whyshelf --root=[root] check\n     whyshelf --root=[root] map\n\n3. Read the documents, then approve the ones the `next` of `init` names: the\n   last of the chain takes the pending documents it stands on, upstream first,\n   and a document another one only grounds on (an informs link, which an\n   approval does not stand on) is named as well:\n\n     whyshelf --root=[root] trace '<doc>'\n     whyshelf --root=[root] judge approve --pending '<doc>' --reason '<why they hold>'\n     whyshelf --root=[root] status\n\nA word in <...> is for you to write: a document's key, a file's path, a\nreason. whyshelf runs none of these commands for you.\n\nThe topics, in the order of the work:\n\n  whyshelf --root=[root] guide start\n      Start a project, check it and approve its first documents\n  whyshelf --root=[root] guide adopt\n      Bring a project that already exists onto a shelf\n  whyshelf --root=[root] guide write\n      Write a document, link it, check it and approve it\n  whyshelf --root=[root] guide before-change\n      Before a change: what it reaches, and whether it stays inside\n  whyshelf --root=[root] guide after-change\n      After a change: what each command of stale does, and costs later\n  whyshelf --root=[root] guide wide\n      A change that makes many approvals stale\n  whyshelf --root=[root] guide tests\n      Test functions under cases, files under tests, and moving between them\n  whyshelf --root=[root] guide commits\n      Who may commit a record under which name, as the gate checks it\n  whyshelf --root=[root] guide project\n      A section for a project's own guide for contributors\n",
+  "topic": "start",
+  "topics": [
+    {
+      "about": "Start a project, check it and approve its first documents",
+      "name": "start"
+    },
+    {
+      "about": "Bring a project that already exists onto a shelf",
+      "name": "adopt"
+    },
+    {
+      "about": "Write a document, link it, check it and approve it",
+      "name": "write"
+    },
+    {
+      "about": "Before a change: what it reaches, and whether it stays inside",
+      "name": "before-change"
+    },
+    {
+      "about": "After a change: what each command of stale does, and costs later",
+      "name": "after-change"
+    },
+    {
+      "about": "A change that makes many approvals stale",
+      "name": "wide"
+    },
+    {
+      "about": "Test functions under cases, files under tests, and moving between them",
+      "name": "tests"
+    },
+    {
+      "about": "Who may commit a record under which name, as the gate checks it",
+      "name": "commits"
+    },
+    {
+      "about": "A section for a project's own guide for contributors",
+      "name": "project"
+    }
+  ],
+  "version": 2
+}
+--- stderr
+--- end

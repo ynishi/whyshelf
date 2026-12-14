@@ -1,0 +1,33 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf judge deprecate N-2
+exit: 0
+--- stdout
+{
+  "judged": [
+    {
+      "absent": [],
+      "doc": {
+        "id": "01a1c4f0-0000-7000-8000-000000000002",
+        "key": "note:N-2"
+      },
+      "record": {
+        "actor": "tester",
+        "at": [millis],
+        "id": "[id-1]",
+        "kind": "decision",
+        "reason": null,
+        "seen": "[sha256-1]",
+        "subject": "01a1c4f0-0000-7000-8000-000000000002",
+        "v": 1,
+        "verb": "deprecate"
+      },
+      "successors": []
+    }
+  ],
+  "left_out": [],
+  "version": 2
+}
+--- stderr
+--- end

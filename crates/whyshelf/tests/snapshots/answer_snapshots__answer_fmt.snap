@@ -1,0 +1,19 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf fmt
+exit: 0
+--- stdout
+{
+  "all_in_form": true,
+  "dropped": [],
+  "in_form": 1,
+  "left_alone": [],
+  "not_in_form": null,
+  "rewritten": [
+    "notes/N-1.md"
+  ],
+  "version": 2
+}
+--- stderr
+--- end

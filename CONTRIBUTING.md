@@ -148,6 +148,40 @@ an agent, and each is a recipe, so nobody picks the steps by hand:
 Report what was actually run. "I did not verify X" is a usable report; a green
 claim resting on a recipe nobody ran is not.
 
+### Snapshots of the answers
+
+What each command writes is held whole by snapshots (DEC-170): for every
+command, its help, its refusal of an option it does not know and an answer; and
+the errors of chosen requests; each as its exit status, its standard output and
+its standard error. They are the files under
+`crates/whyshelf/tests/snapshots/`, taken by
+`crates/whyshelf/tests/answer_snapshots.rs`, whose module docs say what each
+snapshot replaces because it is not the same from one run to the next.
+
+`just check` and `just rust-check` never write a snapshot: the recipe
+`rust-test` runs the tests with `INSTA_UPDATE=no` unless you set it, so a
+snapshot that differs, or one that is new, fails and the test prints the diff.
+A change that changes what a command writes therefore changes a snapshot in
+the same commit, or `just check`, and so CI, fails.
+
+To accept the snapshots of a change, write them and read what changed:
+
+```bash
+INSTA_UPDATE=always cargo test -p whyshelf --test answer_snapshots
+git diff -- crates/whyshelf/tests/snapshots/
+```
+
+([cargo-insta](https://crates.io/crates/cargo-insta)'s
+`cargo insta test --review -p whyshelf --test answer_snapshots` does the same one
+snapshot at a time; it is optional and not in `mise.toml`.)
+A snapshot of a command that is gone fails the test until its file is
+removed. Commit the snapshots with the change that made them.
+
+A review reads every changed snapshot as part of the diff. A snapshot that
+changes where the issue asked for no change of that command is a finding, as is
+one that holds something that would not be the same on another machine (a path,
+an identifier, a time).
+
 ## Commits
 
 ```text

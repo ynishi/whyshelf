@@ -1,0 +1,22 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf cover
+exit: 0
+--- stdout
+{
+  "health": {
+    "book_dirs": [],
+    "clean": true,
+    "cycles": [],
+    "invalid": [],
+    "ledger_problems": [],
+    "unreadable_records": []
+  },
+  "links": [],
+  "schema_problems": [],
+  "uncovered": [],
+  "version": 2
+}
+--- stderr
+--- end

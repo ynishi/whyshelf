@@ -1,0 +1,14 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf judge reinterpret --dry-run
+exit: 0
+--- stdout
+{
+  "kept_stale": [],
+  "mode": "dry_run",
+  "reinterpreted": [],
+  "version": 2
+}
+--- stderr
+--- end

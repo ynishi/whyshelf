@@ -1,0 +1,68 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf reach N-1
+exit: 0
+--- stdout
+{
+  "artifacts": [
+    {
+      "by": [
+        {
+          "id": "01a1c4f0-0000-7000-8000-000000000001",
+          "key": "note:N-1"
+        }
+      ],
+      "name": "src.txt",
+      "place": {
+        "files": [
+          "src.txt"
+        ],
+        "place": "only"
+      },
+      "space": "file"
+    }
+  ],
+  "docs": [
+    {
+      "doc": {
+        "id": "01a1c4f0-0000-7000-8000-000000000001",
+        "key": "note:N-1"
+      },
+      "files": [
+        "notes/N-1.md"
+      ],
+      "named": true,
+      "standing": "stale"
+    },
+    {
+      "doc": {
+        "id": "01a1c4f0-0000-7000-8000-000000000002",
+        "key": "note:N-2"
+      },
+      "files": [
+        "notes/N-2.md"
+      ],
+      "named": false,
+      "standing": "pending"
+    }
+  ],
+  "files": [
+    "notes/N-1.md",
+    "notes/N-2.md",
+    "src.txt"
+  ],
+  "gone": [],
+  "health": {
+    "book_dirs": [],
+    "clean": true,
+    "cycles": [],
+    "invalid": [],
+    "ledger_problems": [],
+    "unreadable_records": []
+  },
+  "unplaced": [],
+  "version": 2
+}
+--- stderr
+--- end

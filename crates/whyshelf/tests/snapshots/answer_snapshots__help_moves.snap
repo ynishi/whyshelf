@@ -1,0 +1,20 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf moves --help
+exit: 0
+--- stdout
+The pinned names with nothing behind them now, and where they may be.
+
+The names approvals pinned something at that have nothing behind them now (read through the moves declared), each with the documents that pin it and where its space's adapter suggests it moved (for files: the same content, then Git's renames since the approval); it declares nothing and writes nothing.
+
+Usage: whyshelf moves [OPTIONS]
+
+Options:
+      --root <DIR>
+          The project root (default: the current directory).
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

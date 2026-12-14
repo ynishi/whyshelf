@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797183164602,
+  "expires": null,
+  "frame": [],
+  "id": "01a27076-fc7f-725a-b422-ca3255873e23",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of chore/417 by a separate agent (round 1 found one false sentence in DEC-170 and four smaller points, all fixed; round 2 passed): the requirement, the decision and the verification are true of answer_snapshots.rs, the recipe rust-test and CONTRIBUTING.md",
+  "revision": "3a0dd4055694751af0532cb6a159d8b6425b9c5e",
+  "seen": "sha256:57bdfc640b4cc640861df60578c99fa6f4df92f369934b271fcf0cc84b9137e5",
+  "seen_address": "1361e0fb443d04b7525e937ced8d24a855e8daf1",
+  "subject": "01a27047-c13c-70d0-bfcd-a4105e30b0b6",
+  "v": 1,
+  "verb": "approve"
+}

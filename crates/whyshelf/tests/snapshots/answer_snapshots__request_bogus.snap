@@ -1,0 +1,23 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf bogus
+exit: 2
+--- stdout
+{
+  "candidates": [],
+  "error": "request",
+  "messages": [
+    "unrecognized subcommand 'bogus'"
+  ],
+  "problems": [],
+  "refused": [],
+  "version": 2
+}
+--- stderr
+error: unrecognized subcommand 'bogus'
+
+Usage: whyshelf [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+--- end

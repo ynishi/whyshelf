@@ -1,0 +1,55 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf schema
+exit: 0
+--- stdout
+{
+  "files": {
+    "declaration": "[schema]",
+    "front_matter": "[schema]",
+    "record": "[schema]"
+  },
+  "inputs": {
+    "new --from": "[schema]"
+  },
+  "outputs": {
+    "check": "[schema]",
+    "contrast": "[schema]",
+    "cover": "[schema]",
+    "diff": "[schema]",
+    "doctor": "[schema]",
+    "error": "[schema]",
+    "fmt": "[schema]",
+    "gate": "[schema]",
+    "get": "[schema]",
+    "get --approved": "[schema]",
+    "guide": "[schema]",
+    "impact": "[schema]",
+    "init": "[schema]",
+    "judge": "[schema]",
+    "judge approve --pending": "[schema]",
+    "judge approve --stale": "[schema]",
+    "judge moved": "[schema]",
+    "judge moved --prefix": "[schema]",
+    "judge reinterpret": "[schema]",
+    "judge same": "[schema]",
+    "judge withdraw": "[schema]",
+    "map": "[schema]",
+    "moves": "[schema]",
+    "new": "[schema]",
+    "new --from": "[schema]",
+    "reach": "[schema]",
+    "rekey": "[schema]",
+    "stale": "[schema]",
+    "stats": "[schema]",
+    "status": "[schema]",
+    "trace": "[schema]",
+    "units": "[schema]",
+    "unlinked": "[schema]",
+    "vocabulary": "[schema]"
+  },
+  "version": 2
+}
+--- stderr
+--- end

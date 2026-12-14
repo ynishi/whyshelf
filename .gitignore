@@ -1,6 +1,11 @@
 # Rust build artifact
 target
 
+# A snapshot insta writes beside the one it compares with, for a review
+# (CONTRIBUTING.md, "Snapshots of the answers"); only the accepted `.snap` is kept.
+*.snap.new
+*.pending-snap
+
 # Local git worktrees (`just worktree-new`)
 .worktrees
 

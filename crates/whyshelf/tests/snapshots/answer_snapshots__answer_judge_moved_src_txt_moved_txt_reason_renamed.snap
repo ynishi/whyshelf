@@ -1,0 +1,29 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf judge moved src.txt moved.txt --reason renamed
+exit: 0
+--- stdout
+{
+  "moved": [
+    {
+      "from": "src.txt",
+      "record": {
+        "actor": "tester",
+        "at": [millis],
+        "from": "src.txt",
+        "id": "[id-1]",
+        "kind": "moved",
+        "reason": "renamed",
+        "space": "file",
+        "to": "moved.txt",
+        "v": 1
+      },
+      "space": "file",
+      "to": "moved.txt"
+    }
+  ],
+  "version": 2
+}
+--- stderr
+--- end

@@ -1,0 +1,138 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf stale
+exit: 0
+--- stdout
+{
+  "guide": [
+    "whyshelf --root=[root] guide after-change"
+  ],
+  "health": {
+    "book_dirs": [],
+    "clean": true,
+    "cycles": [],
+    "invalid": [],
+    "ledger_problems": [],
+    "unreadable_records": []
+  },
+  "origins": [
+    {
+      "degraded": [
+        {
+          "id": "01a1c4f0-0000-7000-8000-000000000001",
+          "key": "note:N-1"
+        }
+      ],
+      "next": [
+        "whyshelf --root=[root] diff note:N-1",
+        "whyshelf --root=[root] judge same --artifact src.txt --reason '<why the meaning is kept>'",
+        "whyshelf --root=[root] judge approve --stale --reason '<why they hold>'"
+      ],
+      "start": {
+        "kind": "artifact",
+        "name": "src.txt",
+        "path": "src.txt",
+        "space": "file"
+      },
+      "steps": [
+        {
+          "command": "whyshelf --root=[root] diff note:N-1",
+          "effect": {
+            "expiry": "untouched",
+            "scope": "one_doc",
+            "writes": "nothing"
+          }
+        },
+        {
+          "command": "whyshelf --root=[root] judge same --artifact src.txt --reason '<why the meaning is kept>'",
+          "effect": {
+            "expiry": "untouched",
+            "scope": "one_artifact",
+            "writes": "same_meaning"
+          }
+        },
+        {
+          "command": "whyshelf --root=[root] judge approve --stale --reason '<why they hold>'",
+          "effect": {
+            "expiry": "dropped",
+            "scope": "every_stale",
+            "writes": "approvals"
+          }
+        }
+      ],
+      "withheld": []
+    }
+  ],
+  "passes": false,
+  "stale": [
+    {
+      "roots": [
+        {
+          "cause": {
+            "artifact": "src.txt",
+            "detail": "`src.txt` in `file` changed since the approval pinned it ([sha256-1] -> [sha256-2])",
+            "kind": "artifact_changed",
+            "link": "files",
+            "read_as": null,
+            "severity": "stale",
+            "space": "file",
+            "upstream": null
+          },
+          "path": [
+            {
+              "id": "01a1c4f0-0000-7000-8000-000000000001",
+              "key": "note:N-1"
+            }
+          ]
+        }
+      ],
+      "row": {
+        "causes": [
+          {
+            "artifact": "src.txt",
+            "detail": "`src.txt` in `file` changed since the approval pinned it ([sha256-1] -> [sha256-2])",
+            "kind": "artifact_changed",
+            "link": "files",
+            "read_as": null,
+            "severity": "stale",
+            "space": "file",
+            "upstream": null
+          }
+        ],
+        "decision": {
+          "actor": "tester",
+          "at": [millis],
+          "judgement": "[id-1]",
+          "ran_by": null,
+          "reason": null
+        },
+        "declared": "approved",
+        "doc": {
+          "id": "01a1c4f0-0000-7000-8000-000000000001",
+          "key": "note:N-1"
+        },
+        "expires": null,
+        "notices": [],
+        "presence": {
+          "file": "notes/N-1.md",
+          "hash": "[sha256-3]",
+          "state": "valid"
+        },
+        "readers": {
+          "count": "one",
+          "counted": [
+            "tester"
+          ],
+          "lapsed": []
+        },
+        "standing": "stale",
+        "successors": []
+      }
+    }
+  ],
+  "unknown": [],
+  "version": 2
+}
+--- stderr
+--- end

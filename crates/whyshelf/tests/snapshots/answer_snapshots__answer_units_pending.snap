@@ -1,0 +1,62 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf units --pending
+exit: 0
+--- stdout
+{
+  "health": {
+    "book_dirs": [],
+    "clean": true,
+    "cycles": [],
+    "invalid": [],
+    "ledger_problems": [],
+    "unreadable_records": []
+  },
+  "units": [
+    {
+      "artifacts": [
+        {
+          "documents": [
+            {
+              "id": "01a1c4f0-0000-7000-8000-000000000001",
+              "key": "note:N-1"
+            }
+          ],
+          "name": "src.txt",
+          "place": {
+            "files": [
+              "src.txt"
+            ],
+            "place": "only"
+          },
+          "space": "file"
+        }
+      ],
+      "documents": [
+        {
+          "doc": {
+            "id": "01a1c4f0-0000-7000-8000-000000000001",
+            "key": "note:N-1"
+          },
+          "standing": "stale"
+        },
+        {
+          "doc": {
+            "id": "01a1c4f0-0000-7000-8000-000000000002",
+            "key": "note:N-2"
+          },
+          "standing": "pending"
+        }
+      ],
+      "files": [
+        "src.txt"
+      ],
+      "waits_on": []
+    }
+  ],
+  "unplaced": [],
+  "version": 2
+}
+--- stderr
+--- end

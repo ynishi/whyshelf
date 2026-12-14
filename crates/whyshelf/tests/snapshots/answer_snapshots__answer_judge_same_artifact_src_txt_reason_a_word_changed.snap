@@ -1,0 +1,35 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf judge same --artifact src.txt --reason "a word changed"
+exit: 0
+--- stdout
+{
+  "declared": [
+    {
+      "artifact": "src.txt",
+      "doc": null,
+      "record": {
+        "actor": "tester",
+        "at": [millis],
+        "from": [
+          "[sha256-1]"
+        ],
+        "id": "[id-1]",
+        "kind": "same_meaning",
+        "reason": "a word changed",
+        "subject": {
+          "kind": "artifact",
+          "name": "src.txt",
+          "space": "file"
+        },
+        "to": "[sha256-2]",
+        "v": 1
+      },
+      "space": "file"
+    }
+  ],
+  "version": 2
+}
+--- stderr
+--- end

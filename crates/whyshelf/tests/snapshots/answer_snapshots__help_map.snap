@@ -1,0 +1,20 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf map --help
+exit: 0
+--- stdout
+What the declaration says: every book, every link and every vocabulary.
+
+What the declaration says: every book and every link, in the order the declaration writes them, with a drawing of them, and every vocabulary with its words (no count of use: that is `vocabulary`); it reads nothing else.
+
+Usage: whyshelf map [OPTIONS]
+
+Options:
+      --root <DIR>
+          The project root (default: the current directory).
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

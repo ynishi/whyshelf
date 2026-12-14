@@ -60,9 +60,11 @@ rust-clippy:
     cargo clippy --workspace --all-targets -- -D warnings
 
 # Arguments go to `cargo test` (`rust-check` passes `--no-fail-fast`); `check`
-# gives none.
+# gives none. The snapshots of the answers are compared and never written
+# (`INSTA_UPDATE=no` unless set): a snapshot that differs or is new fails, here
+# and in CI (CONTRIBUTING.md, "Snapshots of the answers").
 rust-test *args:
-    cargo test --workspace {{args}}
+    INSTA_UPDATE="${INSTA_UPDATE:-no}" cargo test --workspace {{args}}
 
 # The library of `whyshelf` builds without the command: with no feature, and with the
 # adapters alone. The tests run with the default features, and so does every other

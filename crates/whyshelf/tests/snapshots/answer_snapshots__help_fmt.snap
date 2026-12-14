@@ -1,0 +1,26 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf fmt --help
+exit: 0
+--- stdout
+Write every document's file in the one form `new` writes.
+
+Write every document's file in the one form `new` writes, when that changes no reading of it; a file it cannot write so is left as it is, and listed with why. With `--drop` it also takes entries out of the files, and says which names it took out of which file: the help of `--drop` says which entries.
+
+Usage: whyshelf fmt [OPTIONS]
+
+Options:
+      --check
+          Write nothing: list the files not in the form, those it would write and those it would leave alone apart, and exit 1 when there is any of either; with `--drop`, the names it would take out of each file too
+
+      --root <DIR>
+          The project root (default: the current directory).
+
+      --drop <NAME>
+          Take the entry of this name out of every file whose book does not declare it (a field, a link or a link to artifacts taken out of the declaration of the books); an entry of that name in a book that declares it stays. A name that is `id` or `key`, or that every book declares, or that is empty is a request error, and nothing is written. Repeat it for each name
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

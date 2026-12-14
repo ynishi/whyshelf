@@ -1,0 +1,20 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf new nobook
+exit: 2
+--- stdout
+{
+  "candidates": [],
+  "error": "request",
+  "messages": [
+    "no key for the new document",
+    "there is no book `nobook`"
+  ],
+  "problems": [],
+  "refused": [],
+  "version": 2
+}
+--- stderr
+error: no key for the new document: there is no book `nobook`
+--- end

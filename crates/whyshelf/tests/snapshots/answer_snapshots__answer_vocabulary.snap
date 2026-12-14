@@ -1,0 +1,42 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf vocabulary
+exit: 0
+--- stdout
+{
+  "health": {
+    "book_dirs": [],
+    "clean": true,
+    "cycles": [],
+    "invalid": [],
+    "ledger_problems": [],
+    "unreadable_records": []
+  },
+  "version": 2,
+  "vocabularies": [
+    {
+      "name": "topics",
+      "words": [
+        {
+          "documents": 1,
+          "fields": [
+            {
+              "book": "note",
+              "documents": 1,
+              "field": "about"
+            }
+          ],
+          "word": "answer"
+        },
+        {
+          "documents": 0,
+          "fields": [],
+          "word": "change"
+        }
+      ]
+    }
+  ]
+}
+--- stderr
+--- end

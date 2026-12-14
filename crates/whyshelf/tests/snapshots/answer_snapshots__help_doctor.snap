@@ -1,0 +1,23 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf doctor --help
+exit: 0
+--- stdout
+The signs of what the shelf costs to keep.
+
+The signs of what the shelf costs to keep, each a fact of the ledger, the declaration or a listing, with the commands to look further: a file named whole where another space lists names in it, a file no listing could be made of, a document or an artifact changed under approvals made again with no declaration naming it, an artifact several documents stand on, and a pinned name with nothing behind it now. Each kind is told the costliest first, and only the first of each kind are shown, with how many there are and how many are shown, and the command with `--all` when any is cut. It never says what an edit meant, and writes nothing.
+
+Usage: whyshelf doctor [OPTIONS]
+
+Options:
+      --all
+          Show every finding of every kind, not only the costliest of each
+
+      --root <DIR>
+          The project root (default: the current directory).
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

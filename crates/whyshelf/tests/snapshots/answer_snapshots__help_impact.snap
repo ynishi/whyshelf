@@ -1,0 +1,41 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf impact --help
+exit: 0
+--- stdout
+Whether a change makes approvals not hold.
+
+Whether a change makes approvals not hold: the project before and after it, read the same one way and each judged at one time, and for every document whether its approval held, holds, and whether the change adds a cause that makes it not hold, by the rule `stale` uses, with where it starts, or what cannot be told. The way is the flags': through Git (`--since`) or through two directories (`--before`); an end that cannot be opened as asked is a request error. With `--within`, it also answers for every document whether the change reaches it and, if so, whether it is inside the reach of the documents named as the project stood before the change. It writes nothing.
+
+Usage: whyshelf impact [OPTIONS] <--since <SINCE>|--before <BEFORE>>
+
+Options:
+      --root <DIR>
+          The project root (default: the current directory).
+
+      --since <SINCE>
+          The commit before the change: a revision Git reads. Each end read through Git is converted by its own `.gitattributes`, and no filter driver is run. Only the repository's attributes convert a file, not those of your own settings. Not with --before, --after.
+
+      --until <UNTIL>
+          The commit after the change (default `HEAD`). Needs --since. Not with --index, --before.
+
+      --index
+          The index after the change: what is staged. A path added with `git add -N` reads there as an empty file. Needs --since. Not with --until, --before.
+
+      --before <BEFORE>
+          The directory of the project before the change (whyshelf makes none: `git worktree add --detach <dir> <rev>` makes one). Not with --since, --until, --index.
+
+      --after <AFTER>
+          The directory of the project after the change (default the project root). Needs --before. Not with --since.
+
+      --within <REFERENCE>...
+          The documents the change is meant for, each a key (`REQ-1`, `requirement:REQ-1`), an identifier or a short identifier, each read at the end before the change, or at the end after when it names nothing before (a document the change adds). A key only the ledger knows before the change names the identity it had then; to name a document that took that key since, give its identifier. Their reach is the documents named and those that depend on them, transitively, on the shelf before the change. A reference that names no document, or several, is a request error.
+
+      --exit-code
+          Exit 1 when the gate on the documents named does not pass, otherwise 0. The verdicts and when the gate passes are on the page of the library's `domain::shelf::within`. Needs --within.
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

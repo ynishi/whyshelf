@@ -1,0 +1,39 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf new --help
+exit: 0
+--- stdout
+Create one new document, or every document of a file of JSON lines.
+
+Create one new document, valid for its book, at the file of its key (see `--key`; never in place of a file that is there), or with `--from` every document of a file of JSON lines, all or none.
+
+Usage: whyshelf new [OPTIONS] <BOOK|--from <PATH>> [ENTRIES]...
+
+Arguments:
+  [BOOK]
+          The book
+
+  [ENTRIES]...
+          More entries, `<entry>=<value>`. A list or tags field or a link takes `a,b`, or one item at a time with `<entry>+=<item>`, the `,` kept; a truth value `true` or `false`; a whole number its digits. Links are keys. Not with --from.
+
+Options:
+      --root <DIR>
+          The project root (default: the current directory).
+
+      --title <TITLE>
+          A shorthand for the entry `title=<text>`, for a book that declares a `title` field; a book declares whether a title is required. Not with --from.
+
+      --key <KEY>
+          The key (default: the book's next number; a book of slugs needs one). Without --key, a key whose file is already there is passed over for the next number, up to 64 keys. The file is `<book dir>/<key>.md`. Not with --from.
+
+      --body <BODY>
+          The body. Not with --from.
+
+      --from <PATH>
+          Write the documents of this file, one JSON object per line (`-` is the standard input); the shape of a line is `inputs."new --from"` of `schema`. An item of a link may be `{"as": "<name>"}`, the document of the line of that name. Every line is judged before any file is written, and any line refused writes nothing; the shelf is read once. Not with <ENTRIES>, --title, --key, --body.
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

@@ -1,0 +1,22 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf judge withdraw --reason "made by mistake" [id-1]
+exit: 0
+--- stdout
+{
+  "record": {
+    "actor": "tester",
+    "at": [millis],
+    "id": "[id-2]",
+    "kind": "revocation",
+    "reason": "made by mistake",
+    "targets": [
+      "[id-1]"
+    ],
+    "v": 1
+  },
+  "version": 2
+}
+--- stderr
+--- end

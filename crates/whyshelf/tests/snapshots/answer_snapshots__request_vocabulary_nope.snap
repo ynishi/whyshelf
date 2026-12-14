@@ -1,0 +1,19 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf vocabulary nope
+exit: 2
+--- stdout
+{
+  "candidates": [],
+  "error": "request",
+  "messages": [
+    "there is no vocabulary `nope`"
+  ],
+  "problems": [],
+  "refused": [],
+  "version": 2
+}
+--- stderr
+error: there is no vocabulary `nope`
+--- end

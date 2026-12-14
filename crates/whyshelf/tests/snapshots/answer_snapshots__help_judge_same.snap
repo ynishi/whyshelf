@@ -1,0 +1,39 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf judge same --help
+exit: 0
+--- stdout
+Declare that an edit keeps the meaning of what it changed.
+
+Declare that an edit keeps the meaning: the approvals that pinned the hash before it stay fresh, with a notice.
+
+Usage: whyshelf judge same [OPTIONS] --reason <REASON> [REFERENCES]...
+
+Arguments:
+  [REFERENCES]...
+          The documents edited, in order. Not needed with --artifact.
+
+Options:
+      --artifact <NAME>
+          An artifact, by its name as a link writes it (for the space `file`, its path under the root), in the one space the documents link it in; may be repeated
+
+      --root <DIR>
+          The project root (default: the current directory).
+
+      --from <HASH>
+          The earlier hash the edit was read from (`sha256:...`), for one document or file, when approvals pinned several that do not mean the same.
+
+      --reason <REASON>
+          Why the meaning is kept
+
+      --actor <ACTOR>
+          Who answers for what the command records (default: `WHYSHELF_ACTOR`, else Git's `user.name`).
+
+      --ran-by <NAME>
+          Who ran the command, when not the one who answers for it (default: `WHYSHELF_RAN_BY`, else no one).
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

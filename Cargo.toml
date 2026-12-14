@@ -27,6 +27,11 @@ serde_json = { version = "1.0", default-features = false, features = ["std"] }
 schemars = { version = "1.2", default-features = false, features = ["derive", "std"] }
 # Tests only: checks that the schemas of the files accept what the readers accept.
 jsonschema = { version = "0.65", default-features = false }
+# Tests only: the snapshots of the answers of the command line (crates/whyshelf/tests/answer_snapshots.rs).
+# Without its default feature `colors`, it brings no crate the workspace does not have but `similar`.
+insta = { version = "1.49", default-features = false }
+# Tests only: what the snapshots of the answers replace because it is not the same from run to run.
+regex = "1.13"
 serde_norway = "0.9"
 toml = { version = "1.2", default-features = false, features = ["parse", "serde", "std"] }
 jiff = { version = "0.2", default-features = false, features = ["std"] }

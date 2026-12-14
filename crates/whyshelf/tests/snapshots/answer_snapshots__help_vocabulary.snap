@@ -1,0 +1,24 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf vocabulary --help
+exit: 0
+--- stdout
+The words of each vocabulary and how many documents hold each.
+
+Each vocabulary of the declaration, in the order the declaration writes them (or only those named), with each of its words and how many valid documents hold it, by book and field; a word no document holds is listed with none. A document of any standing counts, once for each word it holds; one that is not valid does not. It writes nothing.
+
+Usage: whyshelf vocabulary [OPTIONS] [NAME]...
+
+Arguments:
+  [NAME]...
+          Only this vocabulary; repeat it for several. Without one, every vocabulary. A name that is no vocabulary of the declaration is a request error
+
+Options:
+      --root <DIR>
+          The project root (default: the current directory).
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

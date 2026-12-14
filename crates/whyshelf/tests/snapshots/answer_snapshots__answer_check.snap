@@ -1,0 +1,44 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf check
+exit: 0
+--- stdout
+{
+  "absent": [],
+  "artifact_cover": [],
+  "artifact_uncovered": [],
+  "books": [
+    {
+      "dir": "notes",
+      "invalid": 0,
+      "name": "note",
+      "skipped": 0,
+      "skipped_files": [],
+      "valid": 2
+    }
+  ],
+  "clean": true,
+  "commits_problems": [],
+  "faults": [],
+  "health": {
+    "book_dirs": [],
+    "clean": true,
+    "cycles": [],
+    "invalid": [],
+    "ledger_problems": [],
+    "unreadable_records": []
+  },
+  "ignored": {
+    "faults": [],
+    "state": "not_a_repository"
+  },
+  "moved": [],
+  "schema_problems": [],
+  "uncovered": [],
+  "unknown": [],
+  "unresolved": [],
+  "version": 2
+}
+--- stderr
+--- end

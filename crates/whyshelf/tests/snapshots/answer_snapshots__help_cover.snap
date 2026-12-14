@@ -1,0 +1,23 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf cover --help
+exit: 0
+--- stdout
+What the covering links to artifacts expect, and how each stands.
+
+What the covering links to artifacts expect, and how each stands: for each link that declares a `cover`, the selection of names it takes, whether every name it takes is listed, and which names are reached by a document or are a gap. A gap, a listing that is not the whole and a selection that takes nothing are told, not failed (`check` fails them).
+
+Usage: whyshelf cover [OPTIONS]
+
+Options:
+      --link <BOOK.LINK>
+          Only this link, as `<book>.<link>`: the book that declares it, and its name. One that is no link to artifacts with a `cover` is a request error.
+
+      --root <DIR>
+          The project root (default: the current directory).
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

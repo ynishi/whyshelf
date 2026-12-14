@@ -1,0 +1,23 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf stats --help
+exit: 0
+--- stdout
+How the work went, from the ledger and the documents.
+
+How the work went, from the ledger and the documents: approvals made again, the time documents stayed pending, the runs of `judge` (one that writes no decision, as `revoke`, `same` and `withdraw`, is no run here), and the documents and artifacts that changed under approvals made again; it writes nothing.
+
+Usage: whyshelf stats [OPTIONS]
+
+Options:
+      --root <DIR>
+          The project root (default: the current directory).
+
+      --since <SINCE>
+          Only the records at or after this time: an RFC 3339 time with an offset or `Z` (`2026-12-31T00:00:00+09:00`, `2026-12-31T00:00:00Z`), or a date `YYYY-MM-DD` (`2026-12-31`), the start of that day in UTC. A time with no offset is refused.
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

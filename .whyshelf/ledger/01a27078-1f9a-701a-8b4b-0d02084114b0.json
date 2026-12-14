@@ -1,0 +1,92 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "ed34c474548dc4c16e4d9f136105b678c5afdca0",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:3add073a90a9ecc631866e8cb31478100413c5511b93a883d0b64b0488fde2cd",
+      "link": "tests",
+      "name": ".github/workflows/check.yml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "aa75d1c4a8c40e367aac60b49903b2f8ce337870",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d14e914c0a5bbbcf66c5eb2109f343dfd41ebd4ae774d4d3321115a6ac9a0185",
+      "link": "tests",
+      "name": ".github/workflows/pages.yml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "37f3dd173d15a1e622bdf1045e06daa09fe47f63",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:18403075d88b4e9c3701c03d66b15807f364fee3198da371727b6ecd78ef2cc9",
+      "link": "tests",
+      "name": "Justfile",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "629a97894319f67a68e1e7f02cc5ec657d13b1a8",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:4829c3b9fd49043268aa9e036f5d79d60f131deb5d596bf555bb6e8e1f1b4ee8",
+      "link": "tests",
+      "name": "mise.toml",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797183238159,
+  "expires": null,
+  "frame": [
+    {
+      "address": "d868183d7a3821a5f6c6d0cb5e78faec1caedcab",
+      "hash": "sha256:8fb3384c1fd6e41f9c3cd5cb5065ea810879a375bfb267b41f4609f701197fcc",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "155"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25f1a-5355-709b-85e4-5de107842426"
+    }
+  ],
+  "id": "01a27078-1f9a-701a-8b4b-0d02084114b0",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of chore/417 read each against the change: the Justfile gains only INSTA_UPDATE=no on rust-test, crates/whyshelf/Cargo.toml only the dev-dependencies insta and regex, CONTRIBUTING.md only the subsection Snapshots of the answers; no sentence of V-209, V-215 or V-221 is made untrue",
+  "revision": "3a0dd4055694751af0532cb6a159d8b6425b9c5e",
+  "seen": "sha256:afe2b0c39102abca5ce9a216e77b659139b0ffde4923bf0e100485c05b9c77a5",
+  "seen_address": "8eacdef9c325feb30208f1ca1848199ad393c329",
+  "subject": "01a25f1a-5355-709b-85e4-5de2aa1cb66c",
+  "v": 1,
+  "verb": "approve"
+}

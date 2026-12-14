@@ -1,0 +1,22 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf judge deprecate --help
+exit: 0
+--- stdout
+The document is to be replaced
+
+Usage: whyshelf judge deprecate [OPTIONS] <REFERENCES>...
+
+Arguments:
+  <REFERENCES>...  The documents, each a key (`REQ-1`, `requirement:REQ-1`), an identifier or a short identifier. They are judged in the order written, each decided on the ledger as the ones before it left it, on one reading of the project, and all written together or none when one is refused; write an upstream before what stands on it.
+
+Options:
+      --root <DIR>             The project root (default: the current directory).
+      --successor <SUCCESSOR>  A document that replaces it (checked against its `replaces` links)
+      --reason <REASON>        Why
+      --actor <ACTOR>          Who answers for what the command records (default: `WHYSHELF_ACTOR`, else Git's `user.name`).
+      --ran-by <NAME>          Who ran the command, when not the one who answers for it (default: `WHYSHELF_RAN_BY`, else no one).
+  -h, --help                   Print help
+--- stderr
+--- end

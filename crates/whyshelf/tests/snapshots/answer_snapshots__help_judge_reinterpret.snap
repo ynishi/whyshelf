@@ -1,0 +1,33 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf judge reinterpret --help
+exit: 0
+--- stdout
+Raise the pins that read the same under this whyshelf's interpretation.
+
+Raise the pins whose hash is the same under this whyshelf's interpretation and was made under an older version of it, and those whose content, read under the version of its space they were made under (a space that keeps it), is unchanged: one declaration for each approval, with the record of the hashes when a space is raised; the approval is not written again (who approved, why, the expiry and the readers stay). With nothing to raise, nothing is written. `check` says how many pins there are.
+
+Usage: whyshelf judge reinterpret [OPTIONS] [REFERENCES]...
+
+Arguments:
+  [REFERENCES]...
+          The documents whose approvals' pins to raise; every approval that stands when none is named
+
+Options:
+      --actor <ACTOR>
+          Who answers for what the command records (default: `WHYSHELF_ACTOR`, else Git's `user.name`).
+
+      --root <DIR>
+          The project root (default: the current directory).
+
+      --ran-by <NAME>
+          Who ran the command, when not the one who answers for it (default: `WHYSHELF_RAN_BY`, else no one).
+
+      --dry-run
+          Make the records and write none: the answer shows the records a run that writes would write (their ids and time are this run's), and the pins left stale with why. Who acts is asked as for a run that writes
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

@@ -1,0 +1,34 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797183164602,
+  "expires": null,
+  "frame": [
+    {
+      "address": "1361e0fb443d04b7525e937ced8d24a855e8daf1",
+      "hash": "sha256:57bdfc640b4cc640861df60578c99fa6f4df92f369934b271fcf0cc84b9137e5",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "71"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a27047-c13c-70d0-bfcd-a4105e30b0b6"
+    }
+  ],
+  "id": "01a27076-ff96-730a-b5f6-168d5da80786",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of chore/417 by a separate agent (round 1 found one false sentence in DEC-170 and four smaller points, all fixed; round 2 passed): the requirement, the decision and the verification are true of answer_snapshots.rs, the recipe rust-test and CONTRIBUTING.md",
+  "revision": "3a0dd4055694751af0532cb6a159d8b6425b9c5e",
+  "seen": "sha256:8df15a76c9042f84c1faada768cbc7c81c2bb31fec94c88855e72682be169178",
+  "seen_address": "ab0f89f7fab134bc4de33b5ea3066bd0f8473ef7",
+  "subject": "01a27048-202a-740d-817f-c73019732f7b",
+  "v": 1,
+  "verb": "approve"
+}

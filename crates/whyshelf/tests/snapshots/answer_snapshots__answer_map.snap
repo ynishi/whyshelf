@@ -1,0 +1,89 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf map
+exit: 0
+--- stdout
+{
+  "books": [
+    {
+      "description": null,
+      "dir": "notes",
+      "exclude": null,
+      "fields": [
+        {
+          "name": "title",
+          "required": true,
+          "type": "text",
+          "vocabulary": null,
+          "words": []
+        },
+        {
+          "name": "about",
+          "required": false,
+          "type": "tags",
+          "vocabulary": "topics",
+          "words": []
+        }
+      ],
+      "include": null,
+      "key": {
+        "kind": "prefix",
+        "prefix": "N"
+      },
+      "name": "note",
+      "without_front_matter": null
+    }
+  ],
+  "diagram": "note  N-\n├─ on     depends  0..  ──► note (own book)\n└─ files  depends  0..  ──► artifact space=file  compare=bytes\n",
+  "links": [
+    {
+      "count": "many",
+      "cover": false,
+      "cover_severity": null,
+      "from": "note",
+      "means": "depends",
+      "name": "on",
+      "parts_whole": null,
+      "preset": null,
+      "preset_by_default": false,
+      "selection": null,
+      "target": {
+        "book": "note",
+        "kind": "book"
+      }
+    },
+    {
+      "count": "many",
+      "cover": false,
+      "cover_severity": null,
+      "from": "note",
+      "means": "depends",
+      "name": "files",
+      "parts_whole": null,
+      "preset": null,
+      "preset_by_default": false,
+      "selection": null,
+      "target": {
+        "compare": "bytes",
+        "ignore": [],
+        "kind": "artifact",
+        "space": "file"
+      }
+    }
+  ],
+  "schema_problems": [],
+  "version": 2,
+  "vocabularies": [
+    {
+      "name": "topics",
+      "words": [
+        "answer",
+        "change"
+      ]
+    }
+  ],
+  "vouch": {}
+}
+--- stderr
+--- end

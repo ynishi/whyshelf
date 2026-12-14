@@ -1,0 +1,35 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf guide --help
+exit: 0
+--- stdout
+The guide: how the commands are used, in the order of the work.
+
+One topic of the guide, as text, with the commands it gives, each made from this command line and carrying the `--root` the run had. It reads nothing of the project and writes nothing.
+
+Usage: whyshelf guide [OPTIONS] [TOPIC]
+
+Arguments:
+  [TOPIC]
+          The topic (default: `start`).
+
+          Possible values:
+          - start:         Start a project, check it and approve its first documents
+          - adopt:         Bring a project that already exists onto a shelf
+          - write:         Write a document, link it, check it and approve it
+          - before-change: Before a change: what it reaches, and whether it stays inside
+          - after-change:  After a change: what each command of stale does, and costs later
+          - wide:          A change that makes many approvals stale
+          - tests:         Test functions under cases, files under tests, and moving between them
+          - commits:       Who may commit a record under which name, as the gate checks it
+          - project:       A section for a project's own guide for contributors
+
+Options:
+      --root <DIR>
+          The project root (default: the current directory).
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

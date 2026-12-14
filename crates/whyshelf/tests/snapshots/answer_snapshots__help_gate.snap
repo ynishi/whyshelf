@@ -1,0 +1,38 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf gate --help
+exit: 0
+--- stdout
+The gate on a change: every part of it, in one answer.
+
+The gate on a change, in one answer: `check`, `fmt --check` and `stale` on the work tree, and, with a base (`--since` or `--before`, the flags of `impact`), whether the ledger before is kept whole after and who committed what the change wrote may write it (`contrast`) and, when the change names the documents it is meant for, whether it stays inside them (`impact --within`). Each part answers as its own command does; an end that cannot be opened is answered as `contrast` answers it. It writes nothing.
+
+Usage: whyshelf gate [OPTIONS]
+
+Options:
+      --root <DIR>
+          The project root (default: the current directory).
+
+      --since <SINCE>
+          The commit before the change: a revision Git reads. Each end read through Git is converted by its own `.gitattributes`, and no filter driver is run. Only the repository's attributes convert a file, not those of your own settings. Not with --before, --after.
+
+      --until <UNTIL>
+          The commit after the change (default `HEAD`). Needs --since. Not with --index, --before.
+
+      --index
+          The index after the change: what is staged. A path added with `git add -N` reads there as an empty file. Needs --since. Not with --until, --before.
+
+      --before <BEFORE>
+          The directory of the project before the change (whyshelf makes none: `git worktree add --detach <dir> <rev>` makes one). Not with --since, --until, --index.
+
+      --after <AFTER>
+          The directory of the project after the change (default the project root). Needs --before. Not with --since.
+
+      --within <REFERENCE>...
+          The documents the change is meant for, as for `impact --within`; without it, the values of the `Whyshelf-Within` trailers of the commits of the change are read (`--since` only). References are split at white space (new lines too) and at `,`, as the value of a trailer is. Needs one of --since, --before.
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

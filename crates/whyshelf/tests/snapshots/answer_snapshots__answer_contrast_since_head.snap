@@ -1,0 +1,75 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf contrast --since HEAD
+exit: 0
+--- stdout
+{
+  "books": [
+    {
+      "book": "note",
+      "sides": {
+        "after": {
+          "cannot_tell": 0,
+          "invalid": 0,
+          "standings": {
+            "fresh": 1,
+            "pending": 1
+          },
+          "valid": 2
+        },
+        "before": {
+          "cannot_tell": 0,
+          "invalid": 0,
+          "standings": {
+            "fresh": 1,
+            "pending": 1
+          },
+          "valid": 2
+        },
+        "on": "both"
+      }
+    }
+  ],
+  "committed": {
+    "base": "absent",
+    "unasked": [],
+    "units": [],
+    "verdict": "no_rule"
+  },
+  "declared_after": {
+    "declared": "sound"
+  },
+  "declared_before": {
+    "declared": "sound"
+  },
+  "docs": [],
+  "health_after": {
+    "book_dirs": [],
+    "clean": true,
+    "cycles": [],
+    "invalid": [],
+    "ledger_problems": [],
+    "unreadable_records": []
+  },
+  "health_before": {
+    "book_dirs": [],
+    "clean": true,
+    "cycles": [],
+    "invalid": [],
+    "ledger_problems": [],
+    "unreadable_records": []
+  },
+  "hidden": 2,
+  "ledger": {
+    "kept": "whole",
+    "lost": [],
+    "unreadable": []
+  },
+  "links": [],
+  "passes": true,
+  "version": 2,
+  "way": "git: HEAD -> HEAD"
+}
+--- stderr
+--- end
