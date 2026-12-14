@@ -178,8 +178,10 @@ and this project adheres to
   read and answered as before; a binary from before this release refuses a
   declaration that has one. The answer of `schema` gains the table and the
   fault kind, and the help of `check` says that such a name is then wrong.
-  The library gains `CheckRules`, `CheckDecl` and
-  `CheckedNotice`, the field `check` of `ShelfDecl`, `rules` of
+  The library gains `CheckRules` (with `read` and `absent`), `CheckDecl`,
+  `CheckedNotice` (with `ALL`, `word` and `Words`) and `Schema::check_rules`;
+  `FaultSeverity::ALL`, `FaultSeverity::word` and the impls of `Words` and
+  `DeclWord` for `FaultSeverity`; the field `check` of `ShelfDecl`, `rules` of
   `DeclarationCheck::Checked` and the variants `CheckFault::Absent`,
   `WordAt::Check` and `WordOf::Strength`.
 
