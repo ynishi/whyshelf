@@ -44,8 +44,8 @@ use crate::domain::shelf::placement::Placement;
 use crate::domain::shelf::reach::Unwalked;
 use crate::domain::shelf::related::{Related, RelatedQuery};
 use crate::domain::shelf::schema::{
-    Approvals, BookDir, BookName, CoverSeverity, EntryName, FaultSeverity, PartSeverity,
-    Propagation, SchemaProblem, Undeclared,
+    Approvals, BookDir, BookName, CheckRules, CoverSeverity, EntryName, FaultSeverity,
+    PartSeverity, Propagation, SchemaProblem, Undeclared,
 };
 use crate::domain::shelf::settle::{Settlement, Withheld};
 use crate::domain::shelf::sharing::{SharingCheck, Unshared};
@@ -244,9 +244,14 @@ pub enum DeclarationCheck {
         uncovered: Vec<Uncovered>,
         /// The names of pending and approved documents with nothing there (the
         /// [`Notice::ArtifactAbsent`](crate::domain::shelf::freshness::Notice::ArtifactAbsent)
-        /// notices of every document). They leave the check clean: a name may be of
-        /// evidence not written yet.
+        /// notices of every document). They leave the check clean, since a name may be
+        /// of evidence not written yet, unless `rules` says they count at
+        /// [`Error`](FaultSeverity::Error) ([`is_clean`](BooksCheck::is_clean)).
         absent: Vec<Absent>,
+        /// How strongly the notices of `check` count, as the declaration says
+        /// ([`Schema::check_rules`](crate::domain::shelf::schema::Schema::check_rules)):
+        /// one strength for each notice, for the whole project.
+        rules: CheckRules,
         /// The names of pending and approved documents their adapter cannot tell
         /// about now (the
         /// [`Notice::ArtifactUnknown`](crate::domain::shelf::freshness::Notice::ArtifactUnknown)
@@ -505,7 +510,8 @@ impl DeclarationCheck {
     /// strength. A document, a name or a part a link of strength
     /// [`Warn`](CoverSeverity::Warn) fails to reach is listed in `uncovered`
     /// (`artifacts.uncovered` for a name or a part) with its strength and leaves the
-    /// check clean, as `absent` and `unknown` do. So does a part an `error` cover
+    /// check clean, as `unknown` does, and `absent` unless the declaration says
+    /// otherwise (below). So does a part an `error` cover
     /// lowers to `warn` (`parts = { strength = "warn" }`), listed at `warn`, and so do
     /// a `warn` cover that selects nothing or whose listing is not assessed whole. A
     /// record of the kind exempt changes none of it: it has no effect since 0.6.0.
@@ -513,7 +519,11 @@ impl DeclarationCheck {
     /// Beside the cover, the check is not clean when the directory of a book is not
     /// there (`health.dirs`, DEC-130), nor when a link of a document that counts cannot
     /// be followed at strength [`Error`](FaultSeverity::Error) (`unresolved`, DEC-131).
-    /// A fault of a document decided against is listed and counts for nothing.
+    /// A fault of a document decided against is listed and counts for nothing. Nor is
+    /// it clean when a name of a pending or approved document has nothing there and the
+    /// declaration says such a name counts at [`Error`](FaultSeverity::Error)
+    /// (`[check] absent = "error"`, [`CheckRules::absent`]); by default it counts at
+    /// [`Warn`](FaultSeverity::Warn) and is only listed.
     ///
     /// Nor is it clean when the version control leaves out the declaration or the
     /// ledger (`sharing`, DEC-132): the gate would read what a clone does not have. A
@@ -533,7 +543,9 @@ impl DeclarationCheck {
     /// each, in this order: each problem of a declaration that is not sound; each part
     /// the version control leaves out; each fault of the health ([`Health::faults`]);
     /// each link that cannot be followed at strength [`Error`](FaultSeverity::Error);
-    /// each gap of a cover of strength [`Error`](CoverSeverity::Error); and each
+    /// each name with nothing there, when the declaration says it counts at
+    /// [`Error`](FaultSeverity::Error) ([`CheckRules::absent`]), in the order of
+    /// `absent`; each gap of a cover of strength [`Error`](CoverSeverity::Error); and each
     /// covering link to artifacts with a problem ([`LinkCover::problem`]) that fails the
     /// check: unsound at any strength, not whole or selecting nothing at strength
     /// `error`. The one place this part is told clean or not
@@ -548,6 +560,8 @@ impl DeclarationCheck {
                 health,
                 cover,
                 unresolved,
+                absent,
+                rules,
                 sharing,
                 ..
             } => {
@@ -562,6 +576,9 @@ impl DeclarationCheck {
                         })
                         .map(CheckFault::Unresolved),
                 );
+                if rules.absent() == FaultSeverity::Error {
+                    faults.extend(absent.iter().map(CheckFault::Absent));
+                }
                 faults.extend(
                     cover
                         .gaps()
@@ -600,6 +617,10 @@ pub enum CheckFault<'a> {
     /// A link of a document that counts that cannot be followed at strength
     /// [`Error`](FaultSeverity::Error).
     Unresolved(&'a ToldFault),
+    /// A name of a pending or approved document with nothing there, where the
+    /// declaration says such a name counts at [`Error`](FaultSeverity::Error)
+    /// ([`CheckRules::absent`]).
+    Absent(&'a Absent),
     /// A target a cover of strength [`Error`](CoverSeverity::Error) expects and
     /// nobody reaches.
     Gap(&'a CoverGap),

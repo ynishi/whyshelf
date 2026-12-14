@@ -1,0 +1,47 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:c11e3d7f92cafb7941323c1654a0bf590c570dc64b9a609d8f80b0aa02c8eb72",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/warn_cover.rs::a_warn_cover_lists_the_document_it_does_not_reach_and_leaves_check_clean",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797234467508,
+  "expires": null,
+  "frame": [
+    {
+      "address": "1915ee5ccb3e26052aa3d02302db1c93f31fc193",
+      "hash": "sha256:3e67f1c514593daf5bf022ccc8ff12c5bb103c765b4527ee089b5269df89a98d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "50"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c690-6834-77b2-8c4a-bd554e7eb233"
+    }
+  ],
+  "id": "01a27386-0c19-7510-accb-c7dc286e80a0",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of #326 by a separate agent (two rounds, pass): DEC-42, DEC-50 and DEC-131 were edited to say that a project may declare [check] absent = \"error\", and are true of the code; the other stale approvals stand on files and test functions #326 changed (the reader of the declaration and its schema, check and its faults, the literals of ShelfDecl and DeclarationCheck in tests, cargo fmt) whose meaning for what they verify is kept",
+  "revision": "d3859cd33983739abdc46112198247f6ce98f661",
+  "seen": "sha256:e4decfb45be28dba65ccb75a9d1f14bd3edaf1f14f6e96772d45fb9389562f3e",
+  "seen_address": "3887d6d5e2c6eb2f3c289df1db47d7409f56bacd",
+  "subject": "01a1c690-6a53-711f-a112-a6171d377d5f",
+  "v": 1,
+  "verb": "approve"
+}

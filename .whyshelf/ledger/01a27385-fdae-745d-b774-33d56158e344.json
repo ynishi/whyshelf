@@ -1,0 +1,69 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::BooksCheck::is_clean",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::schema::CoverSeverity",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797234467508,
+  "expires": null,
+  "frame": [
+    {
+      "address": "9656b23a1f253ac260c5b7a01e628093bb8af352",
+      "hash": "sha256:8f598cc6fb36efa1b200eb4204af69aafd928613db38e3371a50413f5121a2c9",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "12"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1c4d3-a2e6-7651-a588-ca95e98cfe67"
+    }
+  ],
+  "id": "01a27385-fdae-745d-b774-33d56158e344",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of #326 by a separate agent (two rounds, pass): DEC-42, DEC-50 and DEC-131 were edited to say that a project may declare [check] absent = \"error\", and are true of the code; the other stale approvals stand on files and test functions #326 changed (the reader of the declaration and its schema, check and its faults, the literals of ShelfDecl and DeclarationCheck in tests, cargo fmt) whose meaning for what they verify is kept",
+  "revision": "d3859cd33983739abdc46112198247f6ce98f661",
+  "seen": "sha256:3e67f1c514593daf5bf022ccc8ff12c5bb103c765b4527ee089b5269df89a98d",
+  "seen_address": "1915ee5ccb3e26052aa3d02302db1c93f31fc193",
+  "subject": "01a1c690-6834-77b2-8c4a-bd554e7eb233",
+  "v": 1,
+  "verb": "approve"
+}

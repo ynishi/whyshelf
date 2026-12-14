@@ -121,12 +121,43 @@ impl Propagation {
 /// How strongly a fault counts for the gate (`check`). It has the two strengths
 /// [`CoverSeverity`] has, and is a type of its own: what [`CoverSeverity`] says is about
 /// `cover`, and a fault is not a gap.
+///
+/// It is also how strongly a notice of `check` counts where the declaration says it
+/// ([`CheckRules`](super::CheckRules)), written as its word.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum FaultSeverity {
     /// The weaker strength: listed, and the check stays clean.
     Warn,
     /// The stronger strength: the check is not clean.
     Error,
+}
+
+impl FaultSeverity {
+    /// Every strength, in the order a problem lists their words.
+    pub const ALL: [Self; 2] = [Self::Warn, Self::Error];
+
+    /// The word of the strength in a declaration: `warn` or `error`, the words of a
+    /// cover's strength.
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Warn => "warn",
+            Self::Error => "error",
+        }
+    }
+}
+
+impl Words for FaultSeverity {
+    fn all() -> &'static [Self] {
+        &FaultSeverity::ALL
+    }
+
+    fn word(self) -> &'static str {
+        FaultSeverity::word(self)
+    }
+}
+
+impl DeclWord for FaultSeverity {
+    const OF: WordOf = WordOf::Strength;
 }
 
 impl Words for Cardinality {

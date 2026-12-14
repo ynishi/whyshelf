@@ -33,9 +33,9 @@ use crate::domain::nonempty::NonEmptyVec;
 
 use super::super::artifact::{Comparison, KnownSpaces, Space, SpaceStanding, Vouched};
 use super::{
-    ArtifactPropagation, BookSchemaDecl, Cardinality, CompareDecl, CoverDecl, DecideDecl,
-    LinkEntryDecl, LinkTargetDecl, NamePlace, NameProblem, PresetName, Propagation, SchemaProblem,
-    VocabularyDecl, WordAt, offered, read_word, report,
+    ArtifactPropagation, BookSchemaDecl, Cardinality, CheckDecl, CompareDecl, CoverDecl,
+    DecideDecl, LinkEntryDecl, LinkTargetDecl, NamePlace, NameProblem, PresetName, Propagation,
+    SchemaProblem, VocabularyDecl, WordAt, offered, read_word, report,
 };
 
 /// The values a preset gives a link to artifacts: each is given only when it is
@@ -169,8 +169,8 @@ impl From<LinkEntryDecl> for WrittenLinkDecl {
 pub type WrittenBookDecl = BookSchemaDecl<WrittenLinkDecl>;
 
 /// The declaration of a project as an adapter read it: the books, the vocabularies,
-/// the presets, the defaults, who may decide and the words of each space, nothing
-/// checked.
+/// the presets, the defaults, who may decide, the words of each space and how strongly
+/// the notices of `check` count, nothing checked.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ShelfDecl {
     /// The books.
@@ -189,6 +189,9 @@ pub struct ShelfDecl {
     /// written: [`Schema::declared`](super::Schema::declared) says whether the space is
     /// one an adapter offers and whether its adapter reads them.
     pub spaces: BTreeMap<String, Vouched>,
+    /// The table `[check]`, its words as written:
+    /// [`Schema::declared`](super::Schema::declared) reads them.
+    pub check: CheckDecl,
 }
 
 impl ShelfDecl {
@@ -212,6 +215,7 @@ impl ShelfDecl {
             defaults: DefaultsDecl::default(),
             decide: DecideDecl::default(),
             spaces: BTreeMap::new(),
+            check: CheckDecl::default(),
         }
     }
 

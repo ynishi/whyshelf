@@ -166,6 +166,24 @@ and this project adheres to
   `impact` and `outcome` of `gate` now say too, and the descriptions of some
   other fields that said the flag counts them now point to that field. No exit
   status and no line on stderr changes.
+- A project can declare that a name with nothing there fails `check` (#326): the
+  declaration takes a table `[check]` whose key `absent` is a strength, `"warn"`
+  (the default: the name is listed and the check stays clean, as before) or
+  `"error"`. At `error` each name a pending or approved document writes with
+  nothing there is also a fault of `check`, of the new kind `absent`, so `check`
+  and the gate fail; its entry of `absent` is the same and keeps the commands
+  that settle it, and the line on stderr that tells it at `warn` is not written.
+  The strength is one for the project and has no time. A word that is no
+  strength is a problem of the declaration. A declaration with no `[check]` is
+  read and answered as before; a binary from before this release refuses a
+  declaration that has one. The answer of `schema` gains the table and the
+  fault kind, and the help of `check` says that such a name is then wrong.
+  The library gains `CheckRules` (with `read` and `absent`), `CheckDecl`,
+  `CheckedNotice` (with `ALL`, `word` and `Words`) and `Schema::check_rules`;
+  `FaultSeverity::ALL`, `FaultSeverity::word` and the impls of `Words` and
+  `DeclWord` for `FaultSeverity`; the field `check` of `ShelfDecl`, `rules` of
+  `DeclarationCheck::Checked` and the variants `CheckFault::Absent`,
+  `WordAt::Check` and `WordOf::Strength`.
 
 ### Changed
 

@@ -61,6 +61,7 @@ fn check_of(unknown: Vec<Unknown>) -> BooksCheck {
             unresolved: Vec::new(),
             uncovered: Vec::new(),
             absent: Vec::new(),
+            rules: Default::default(),
             unknown,
             moved: Vec::new(),
             awaiting: Vec::new(),
@@ -300,6 +301,48 @@ fn the_lines_of_causes_stand_between_the_gaps_and_the_names_with_nothing_behind_
         lines[1].ends_with("which has nothing behind it"),
         "{lines:?}"
     );
+}
+
+#[test]
+fn a_name_with_nothing_there_that_counts_at_error_is_a_fault_with_the_sentence_and_no_line() {
+    use whyshelf_core::domain::shelf::schema::{CheckDecl, CheckRules};
+    let mut check = check_of(Vec::new());
+    let mut problems = Vec::new();
+    let error = CheckRules::read(
+        &CheckDecl {
+            absent: Some("error".to_owned()),
+        },
+        &mut problems,
+    );
+    assert!(problems.is_empty(), "{problems:?}");
+    if let DeclarationCheck::Checked { absent, rules, .. } = &mut check.declaration {
+        absent.push(Absent {
+            doc: docid(1),
+            key: key("one"),
+            link: EntryName::new("items").unwrap(),
+            artifact: artifact("rust-item", "demo::Missing"),
+            next: Vec::new(),
+        });
+        *rules = error;
+    }
+    assert!(!check.is_clean());
+    assert_eq!(check_warnings(&check), Vec::<String>::new());
+    let out = serde_json::to_value(books_check(&check, NextRoot::Current)).unwrap();
+    assert_eq!(out["clean"], false);
+    assert_eq!(
+        out["faults"],
+        serde_json::json!([{
+            "kind": "absent",
+            "doc": { "id": docid(1).to_string(), "key": "note:one" },
+            "link": "items",
+            "name": "demo::Missing",
+            "space": "rust-item",
+            "detail": "note:one names demo::Missing in rust-item, which has nothing behind it",
+        }])
+    );
+    // The entry of `absent` is as it is where the name counts at `warn`.
+    assert_eq!(out["absent"][0]["name"], "demo::Missing");
+    assert!(out["absent"][0].get("severity").is_none(), "{out}");
 }
 
 #[test]

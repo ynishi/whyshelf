@@ -256,6 +256,7 @@ fn a_link_to_artifacts_is_mapped_with_its_values_and_the_preset_it_came_from() {
         },
         decide: Default::default(),
         spaces: BTreeMap::new(),
+        check: Default::default(),
     };
     let declared = Schema::declared(
         decl,
