@@ -42,7 +42,9 @@
 //!    (`median`, `p90`, `max`), two spaces each, for it follows the width of the spans
 //!    drawn under them (`798h 5m`, `798h 39m`, `1000h 0m`);
 //! 7. the version of the package (`[version]`), so that a release does not change a
-//!    snapshot.
+//!    snapshot;
+//! 8. the text of an error of the system, with its number (`[os-error]`): the system
+//!    words it, and another system words the same error otherwise.
 //!
 //! `N` is the order of the first appearance of the value in the snapshot. The answer of
 //! `schema` is the JSON Schemas of every file and answer, which `file_shapes.rs` and the
@@ -431,6 +433,12 @@ static VERSION: LazyLock<Regex> = LazyLock::new(|| {
     .unwrap()
 });
 
+/// The text of an error of the system as Rust writes it: the words, then `(os error N)`.
+/// The words start after a quote, a colon and its space, or a line start, so the text
+/// before them stays.
+static OS_ERROR: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r#"[^"\n:\s][^"\n:]*\(os error -?\d+\)"#).unwrap());
+
 /// What is not the same from one run to the next, replaced in one snapshot: the one
 /// place that judges what varies and how it is shown.
 struct Redactor {
@@ -512,7 +520,8 @@ impl Redactor {
         text = SPAN_HEADS
             .replace_all(&text, "  median  p90  max")
             .into_owned();
-        VERSION.replace_all(&text, "[version]").into_owned()
+        text = VERSION.replace_all(&text, "[version]").into_owned();
+        OS_ERROR.replace_all(&text, "[os-error]").into_owned()
     }
 }
 
@@ -949,7 +958,9 @@ fn the_redactor_keeps_what_the_test_wrote_and_replaces_the_rest() {
          {commit}\n\
          1700000000000 version {version}\n\
          \"median_ms\": 2875143967 798h 39m < 1m 2m\n\
-         count   median      p90      max\n"
+         count   median      p90      max\n\
+         \"No such file or directory (os error 2)\"\n\
+         error: --draft a.md: cannot read it: The system cannot find the file specified. (os error 2)\n"
     );
     let mut redactor = Redactor::new(&project, &[NOTE_1, "a day, 2020-01-02"]);
     assert_eq!(
@@ -961,6 +972,8 @@ fn the_redactor_keeps_what_the_test_wrote_and_replaces_the_rest() {
          [commit-1]\n\
          [millis] version [version]\n\
          \"median_ms\": [span] [span] < 1m 2m\n\
-         count  median  p90  max\n"
+         count  median  p90  max\n\
+         \"[os-error]\"\n\
+         error: --draft a.md: cannot read it: [os-error]\n"
     );
 }
