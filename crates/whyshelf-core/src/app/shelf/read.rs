@@ -10,7 +10,7 @@
 //! | `books_check` | first the map of who commits under which name, read by its port, whether it can be used told by [`CommitsFile::state`], and whether the ledger is read through a link while the map is there; then [`Schema::declared`] (the declaration expanded, then checked), then [`Shelf::tally_by_book`] and [`assess`] for the faults around the documents and the approvals that await other names, and [`Ledger::same_meaning_short`]; and [`SharingCheck::of`] of what the version control leaves out of [`SharedPart::GATE`]; the reading of the covering links is [`cover_reading`](super::load::cover_reading)'s, and what can settle each name with nothing there is [`subjects`](crate::domain::shelf::notice::subjects) then [`settle_notice`](crate::domain::shelf::settle::settle_notice) |
 //! | `map` | [`Schema::declared`], then [`ShelfMap::of`]; nothing else is read |
 //! | `vocabulary` | [`load`](super::load), then [`VocabularyAsk::select`] of the shelf, which counts the use of each word with [`VocabularyUse::of`]; [`assess`] only for the health |
-//! | `related` | [`load`](super::load), then for a document [`resolve`] and [`RelatedQuery::of_doc`], for a draft [`RelatedQuery::draft`]; [`assess`] for the standings and the health; then [`rank`](crate::domain::shelf::related::rank). No port is asked besides those of the load |
+//! | `related` | [`load`](super::load), then the features of every valid document, made once (`Corpus`), then for a document [`resolve`] and its query from there, for a draft [`RelatedQuery::draft`]; [`assess`] for the standings and the health; then the ranking by the rules of [`rank`](crate::domain::shelf::related::rank). No port is asked besides those of the load |
 //! | `status` | [`assess`]: every identity's [`Standing`], with [`Ledger::status_of`] beside it; with a filter ([`status_filtered`](ShelfApp::status_filtered)), [`StatusFilter::new`] against the declaration and [`StatusFilter::admits`] per identity |
 //! | `get` | [`resolve`] for the reference, then the same as `status` for the one document, and [`Assessment::roots_of`] |
 //! | `book_links` | [`Shelf::book_of`] of each valid document, and [`Doc::links_named`] of those of the book (the artifacts alone), and [`Shelf::invalid_files_in`] |
@@ -41,7 +41,6 @@
 //! [`Foreseen::of`]: crate::domain::shelf::order::Foreseen::of
 //! [`settle_all`]: crate::domain::shelf::settle::settle_all
 //! [`resolve`]: crate::domain::shelf::lookup::resolve
-//! [`RelatedQuery::of_doc`]: crate::domain::shelf::related::RelatedQuery::of_doc
 //! [`RelatedQuery::draft`]: crate::domain::shelf::related::RelatedQuery::draft
 //! [domain_trace]: crate::domain::shelf::trace::trace
 //! [`ArtifactSource::places`]: super::ports::ArtifactSource::places
@@ -65,7 +64,7 @@ use crate::domain::shelf::map::ShelfMap;
 use crate::domain::shelf::notice::NoticeKey;
 use crate::domain::shelf::order::Foreseen;
 use crate::domain::shelf::reach::{Reach, walk};
-use crate::domain::shelf::related::{NoText, RelatedQuery, rank};
+use crate::domain::shelf::related::{Corpus, NoText, RelatedQuery};
 use crate::domain::shelf::schema::BookName;
 use crate::domain::shelf::settle::{origins_asked, settle_all};
 use crate::domain::shelf::sharing::{SharedPart, SharingCheck};
@@ -613,10 +612,13 @@ impl<P: ShelfRead> ShelfApp<P> {
     }
 
     /// The approved documents a document or a draft is about, ranked, each with the
-    /// tags, the words and the artifacts it shares with it. The query is the domain's
-    /// ([`RelatedQuery::of_doc`], [`RelatedQuery::draft`]), and so are the candidates,
-    /// what each shares and their order ([`rank`]); this reads the shelf and the
-    /// standings, hands them over, and shows each candidate as a row. Nothing is cut.
+    /// tags, the words and the artifacts it shares with it. The features of every
+    /// document are made once, by `Corpus`; the query of a document ([`RelatedQuery::of_doc`]
+    /// is its shorthand) and the ranking both read them from there. The query of a draft
+    /// ([`RelatedQuery::draft`]) is the domain's too, and so are the candidates, what
+    /// each shares and their order ([`rank`](crate::domain::shelf::related::rank)); this
+    /// reads the shelf and the standings, hands them over, and shows each candidate as a
+    /// row. Nothing is cut.
     ///
     /// A reference that names no document, or several, is the error it is for `get`;
     /// one that names a document with no text (not valid now, or held by no file) is
@@ -628,10 +630,11 @@ impl<P: ShelfRead> ShelfApp<P> {
             answer: loaded,
             notice,
         } = load(&self.ports).await?;
+        let corpus = Corpus::of(&loaded.shelf);
         let query = match ask {
             RelatedRequest::Doc(reference) => {
                 let id = identity(&loaded, reference)?;
-                RelatedQuery::of_doc(&loaded.shelf, id).map_err(|_: NoText| ShelfError::NoText {
+                corpus.query(id).map_err(|_: NoText| ShelfError::NoText {
                     reference: reference.clone(),
                 })?
             }
@@ -646,7 +649,8 @@ impl<P: ShelfRead> ShelfApp<P> {
             loaded: &loaded,
             assessment: &assessment,
         };
-        let related = rank(&loaded.shelf, assessment.standings(), &query)
+        let related = corpus
+            .rank(assessment.standings(), &query)
             .into_vec()
             .into_iter()
             .map(|related| RelatedRow {
