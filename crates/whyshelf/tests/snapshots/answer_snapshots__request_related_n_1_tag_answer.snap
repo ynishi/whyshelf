@@ -1,0 +1,23 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf related N-1 --tag answer
+exit: 2
+--- stdout
+{
+  "candidates": [],
+  "error": "request",
+  "messages": [
+    "the argument '[REFERENCE]' cannot be used with '--tag <WORD>'"
+  ],
+  "problems": [],
+  "refused": [],
+  "version": 2
+}
+--- stderr
+error: the argument '[REFERENCE]' cannot be used with '--tag <WORD>'
+
+Usage: whyshelf related <REFERENCE|--draft <PATH>>
+
+For more information, try '--help'.
+--- end

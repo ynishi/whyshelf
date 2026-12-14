@@ -435,8 +435,9 @@ pub(crate) const RUNS: &[Row] = &[
     Row {
         command: "related",
         run: Run::ReadsWith {
-            runs: &[&["N-1"], &["--draft", "-"]],
-            why: "takes a document or a draft (the run's standard input is closed: an empty draft)",
+            runs: &[&["N-1"], &["--draft", "-", "--artifact", "src.txt"]],
+            why: "takes a document or a draft (the run's standard input is closed: a draft of \
+                  no word, about a file)",
         },
     },
     Row {

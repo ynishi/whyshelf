@@ -231,7 +231,8 @@ const WRITES: &[Step] = &[
     }),
 ];
 
-/// The requests that fail for what they ask, beyond the options a command refuses.
+/// The requests that fail for what they ask, beyond the options a command refuses. The
+/// standard input of a run is closed, so `--draft -` is a draft of no word.
 const REQUESTS: &[Row] = &[
     Row {
         command: &["get"],
@@ -268,6 +269,26 @@ const REQUESTS: &[Row] = &[
     Row {
         command: &["new"],
         args: &["nobook"],
+    },
+    Row {
+        command: &["related"],
+        args: &[],
+    },
+    Row {
+        command: &["related"],
+        args: &["N-9"],
+    },
+    Row {
+        command: &["related"],
+        args: &["N-1", "--tag", "answer"],
+    },
+    Row {
+        command: &["related"],
+        args: &["--draft", "-", "--tag", "nope"],
+    },
+    Row {
+        command: &["related"],
+        args: &["--draft", "no-such-draft.md"],
     },
     Row {
         command: &["judge", "approve"],

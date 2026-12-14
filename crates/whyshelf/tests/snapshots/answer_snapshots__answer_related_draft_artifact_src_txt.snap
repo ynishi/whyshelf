@@ -1,0 +1,62 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf related --draft - --artifact src.txt
+exit: 0
+--- stdout
+{
+  "counts": {
+    "shown": 1,
+    "total": 1
+  },
+  "health": {
+    "book_dirs": [],
+    "clean": true,
+    "cycles": [],
+    "invalid": [],
+    "ledger_problems": [],
+    "unreadable_records": []
+  },
+  "next": [],
+  "query": {
+    "draft": {
+      "artifacts": [
+        {
+          "keys": [
+            {
+              "name": "src.txt",
+              "path": "src.txt",
+              "space": "file"
+            }
+          ],
+          "name": "src.txt"
+        }
+      ],
+      "tags": []
+    }
+  },
+  "related": [
+    {
+      "artifacts": [
+        {
+          "name": "src.txt",
+          "path": "src.txt",
+          "space": "file"
+        }
+      ],
+      "doc": {
+        "id": "01a1c4f0-0000-7000-8000-000000000001",
+        "key": "note:N-1"
+      },
+      "standing": "stale",
+      "tags": [],
+      "words": {
+        "count": 0,
+        "shared": []
+      }
+    }
+  ],
+  "version": 2
+}
+--- stderr
+--- end

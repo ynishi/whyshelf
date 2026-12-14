@@ -1,0 +1,20 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf related --draft no-such-draft.md
+exit: 3
+--- stdout
+{
+  "candidates": [],
+  "error": "failed",
+  "messages": [
+    "--draft no-such-draft.md: cannot read it",
+    "No such file or directory (os error 2)"
+  ],
+  "problems": [],
+  "refused": [],
+  "version": 2
+}
+--- stderr
+error: --draft no-such-draft.md: cannot read it: No such file or directory (os error 2)
+--- end

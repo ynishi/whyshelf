@@ -1,0 +1,24 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf related
+exit: 2
+--- stdout
+{
+  "candidates": [],
+  "error": "request",
+  "messages": [
+    "the following required arguments were not provided: <REFERENCE|--draft <PATH>>"
+  ],
+  "problems": [],
+  "refused": [],
+  "version": 2
+}
+--- stderr
+error: the following required arguments were not provided:
+  <REFERENCE|--draft <PATH>>
+
+Usage: whyshelf related <REFERENCE|--draft <PATH>>
+
+For more information, try '--help'.
+--- end
