@@ -184,6 +184,34 @@ and this project adheres to
   `DeclWord` for `FaultSeverity`; the field `check` of `ShelfDecl`, `rules` of
   `DeclarationCheck::Checked` and the variants `CheckFault::Absent`,
   `WordAt::Check` and `WordOf::Strength`.
+- A project can have `check` list, for each pending document, the related
+  approved documents it has not met (#324): `[check]` takes the key `unmet`, a
+  table of `candidates` (how many of the first documents of `related <doc>
+  --all` are looked at, at least one, no default), `field` (the field in which a
+  document names those it was read against and found unrelated, which each
+  book that takes part declares as an optional `list`) and `strength` (`"warn"`
+  by default, or `"error"`). A pending document has met a candidate when it
+  links to it, with any meaning, or names it in that field by its key, its book
+  and key, or its identity. The list is cut to `candidates` first and the
+  documents met are taken out after. `check` answers it under the new key
+  `unmet`: each pending document with the command that makes its ranking again,
+  each candidate not met with what it shares and the ways out in words
+  (`detail`), and the names of the field that name no document with why
+  (`names_nothing`), which fail nothing. At `error` each pending document with a
+  candidate not met is a fault of the new kind `unmet`, so `check` and the gate
+  fail; at `warn` it is a line on stderr. What the field names is left out of
+  the words `related` reads, in a project that declares it. A declaration with
+  no `unmet` is read and answered as before, with no key `unmet` and nothing
+  computed; a binary from before this release refuses a declaration that writes
+  it. The answer of `schema` gains the table, the list and the fault kind. The
+  library gains the module `domain::shelf::unmet` (`UnmetCheck`, `UnmetEntry`,
+  `UnmetPair`, `UnmetOf`, `Way`, `NamedItem` with `read`, `NameMiss`,
+  `NamedMiss` with `word`, `Met` and the function `met`), `UnmetDecl` and
+  `UnmetRule` (with `candidates`, `field` and `strength`); the field `unmet` of
+  `CheckDecl` and of `DeclarationCheck::Checked`, `CheckRules::unmet`, and the
+  variants `CheckedNotice::Unmet`, `CheckFault::Unmet`, `NamePlace::CheckUnmet`,
+  `SchemaProblem::UnmetCandidates`, `SchemaProblem::UnmetFieldUndeclared` and
+  `SchemaProblem::UnmetFieldType`. `CheckRules` is no longer `Copy`.
 
 ### Changed
 
