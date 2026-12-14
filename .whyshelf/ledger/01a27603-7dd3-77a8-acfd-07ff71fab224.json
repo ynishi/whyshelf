@@ -1,0 +1,50 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "df65ee6f71e6037add947196ed883bb4ebd555a4",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:99a5d01ed29842871b1d3129fdb5e27ccab9c6d92895cd5a83492a6c0650399d",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/app/shelf/error.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797276234878,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ecf9c763babc76c037f4f178c24dc043911212d2",
+      "hash": "sha256:4e64a4ffc4dffc012bb9269b30823525cb8f3b41ce2aeff8554e22890de5069d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "167"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26d81-d1bc-76e6-8c1a-d2bedd06fa86"
+    }
+  ],
+  "id": "01a27603-7dd3-77a8-acfd-07ff71fab224",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of the working tree of #425 by an agent other than the author: DEC-173 now says the list is told at approval (DEC-175), which is true of the code; the verifications went stale through test files #425 edited for the new parameter of error and the new tests, and their tests still pass under just rust-check",
+  "revision": "6c9687a27c4163a8bbf852ce98b15a64cad4a67a",
+  "seen": "sha256:d010659f72aaa0ff191ef463f4caf1344a2007441933e2dd7dcda7ec583d8d89",
+  "seen_address": "6e4920d640198b893029079831f5ef34b3f85f17",
+  "subject": "01a26d82-198a-71fe-ade0-d3bcb65e7405",
+  "v": 1,
+  "verb": "approve"
+}

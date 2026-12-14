@@ -1,0 +1,113 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:54eb4d45f4abdcbfd99853910a9822bc67884093d7c0d22ba642ca1e69df01bb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::a_declaration_that_is_not_sound_is_a_problem_of_the_declaration",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d1f955c7077cf7df38fc894e69dffa4070707d2cfb2f644c9708277d444117f8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::a_link_of_any_meaning_or_a_name_in_the_field_meets_the_document",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fb79a9c47ec80997ab5c4d67a270058fdb9ccb1c318c4fcc4cdd20902df57622",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::a_pending_document_that_has_not_met_a_related_approved_one_is_listed_with_the_ways_out",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b84009dd95090eb4e7174917edf073821e3efb5cb6d942c4206157ea8de9b2b2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::an_item_that_names_no_document_is_told_with_its_reason_and_fails_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f556bf5f3b960ea12b46620904e8aefba5673d1e83c4b6b4dcaf3222d16d9d16",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::at_warn_and_with_nothing_declared_it_fails_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bcf0cbb3fab8fa2e9c40b4d98208bada6538f8b2728cbe8a29ce71e778583601",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::declared_at_error_it_fails_check_and_the_gate",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d1bb5c78990b06205348041157ae3c77d72b1108b95f17a5ff5ffda701812584",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::declaring_unmet_changes_nothing_of_the_answer_of_check_but_the_key_unmet",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797276234878,
+  "expires": null,
+  "frame": [
+    {
+      "address": "8920126b2ef888c403b76cecf28fd3007e760636",
+      "hash": "sha256:221934752f0e8d8c81e49f33f58439916651ad69022eaaaded7318d7e7001071",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "173"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2750f-163c-73cc-9f7d-34c67993459f"
+    }
+  ],
+  "id": "01a27603-956b-75c2-b0de-94643d4f3744",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of the working tree of #425 by an agent other than the author: DEC-173 now says the list is told at approval (DEC-175), which is true of the code; the verifications went stale through test files #425 edited for the new parameter of error and the new tests, and their tests still pass under just rust-check",
+  "revision": "6c9687a27c4163a8bbf852ce98b15a64cad4a67a",
+  "seen": "sha256:036d24fb0055a032fd80a3293b1cb1b0c7051d9cff2b1009cae8efba205165f7",
+  "seen_address": "938e888e0c99628a02bba8a3de32bfe927169585",
+  "subject": "01a2750f-163c-73cc-9f7d-34c848e1d66f",
+  "v": 1,
+  "verb": "approve"
+}
