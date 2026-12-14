@@ -211,7 +211,9 @@ and this project adheres to
   `CheckDecl` and of `DeclarationCheck::Checked`, `CheckRules::unmet`, and the
   variants `CheckedNotice::Unmet`, `CheckFault::Unmet`, `NamePlace::CheckUnmet`,
   `SchemaProblem::UnmetCandidates`, `SchemaProblem::UnmetFieldUndeclared` and
-  `SchemaProblem::UnmetFieldType`. `CheckRules` is no longer `Copy`.
+  `SchemaProblem::UnmetFieldType`. `CheckedNotice::ALL` has two notices, its type
+  `[CheckedNotice; 2]` where it was `[CheckedNotice; 1]`. `CheckRules` is no
+  longer `Copy`.
 
 ### Changed
 
