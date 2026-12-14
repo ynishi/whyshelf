@@ -4,9 +4,14 @@
 //! neither links to nor names in its field of documents read and found unrelated, each
 //! with the ways it can still be met; at `error` that fails `check` and the gate, at
 //! `warn` it is a line on stderr; a project that declares nothing gets the answer it
-//! always got.
+//! always got. The approval of a pending document asks the same (#425): at `warn` it is
+//! made and tells the list, at `error` a named approval is refused and a run of
+//! `--pending` leaves the document out and holds back what stands on it; naming,
+//! linking to or replacing the approved document approves it all the same.
 
 mod common;
+
+use std::fs;
 
 use common::{BOOKS, Project, doc, json, stderr_lines};
 use serde_json::{Value, json};
@@ -243,6 +248,209 @@ fn an_item_that_names_no_document_is_told_with_its_reason_and_fails_nothing() {
             "warning: note:N-1 names `N-1` under `unrelated`, which names no document: it is the document itself",
         ]
     );
+}
+
+/// How many files the ledger holds.
+fn records(project: &Project) -> usize {
+    fs::read_dir(project.0.join(".whyshelf/ledger"))
+        .map(|dir| dir.count())
+        .unwrap_or(0)
+}
+
+/// The keys of the documents of `judged` in an answer of an approval.
+fn judged_keys(answer: &Value) -> Vec<String> {
+    answer["judged"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["doc"]["key"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+/// The entry of `left_out` of this document.
+fn left_out_of<'a>(answer: &'a Value, key: &str) -> &'a Value {
+    answer["left_out"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["doc"]["key"] == key)
+        .unwrap_or_else(|| panic!("{key} is not left out: {answer}"))
+}
+
+#[test]
+fn at_warn_approving_a_pending_document_tells_the_list_and_approves_it() {
+    let project = project("unmet-approve-warn", &unmet(Some("warn")));
+    let out = project.run(&["judge", "approve", "N-1"]);
+    assert_eq!(out.status.code(), Some(0), "{}", json(&out));
+    let answer = json(&out);
+    assert_eq!(judged_keys(&answer), ["note:N-1"]);
+    let told = &answer["judged"][0]["unmet"];
+    assert_eq!(told["doc"]["key"], "note:N-1");
+    assert_eq!(told["unmet"].as_array().unwrap().len(), 1, "{answer}");
+    assert_eq!(told["unmet"][0]["doc"]["key"], "note:N-2");
+    assert_eq!(
+        not_met_lines(&out),
+        [
+            "warning: note:N-1 has not met 1 related approved document: note:N-2 (see `unmet` in the answer)"
+        ]
+    );
+    // It is approved, so `check` no longer asks about it.
+    let check = json(&project.run(&["check"]));
+    assert_eq!(check["unmet"], json!([]), "{check}");
+}
+
+#[test]
+fn at_error_approving_a_pending_document_that_has_not_met_one_is_refused_and_writes_nothing() {
+    let project = project("unmet-approve-error", &unmet(Some("error")));
+    let before = records(&project);
+    let out = project.run(&["judge", "approve", "N-1"]);
+    assert_eq!(out.status.code(), Some(1), "{}", json(&out));
+    let answer = json(&out);
+    assert_eq!(answer["error"], "refused");
+    assert_eq!(answer["unmet"]["doc"]["key"], "note:N-1");
+    assert_eq!(answer["unmet"]["unmet"][0]["doc"]["key"], "note:N-2");
+    let problems = answer["problems"].as_array().unwrap();
+    assert_eq!(problems.len(), 1, "{answer}");
+    assert_eq!(problems[0], answer["unmet"]["unmet"][0]["detail"]);
+    assert_eq!(records(&project), before);
+    // The document is still pending: `check` still asks about it.
+    let check = json(&project.run(&["check"]));
+    assert_eq!(check["unmet"][0]["doc"]["key"], "note:N-1", "{check}");
+}
+
+#[test]
+fn at_error_a_pending_document_that_names_links_to_or_replaces_the_approved_one_is_approved() {
+    for (n, entries) in [
+        "unrelated: [\"N-2\"]\n",
+        "related: [\"N-2\"]\n",
+        "supersedes: [\"N-2\"]\n",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let project = project(&format!("unmet-approve-met-{n}"), &unmet(Some("error")));
+        write_documents(&project, entries);
+        let out = project.run(&["judge", "approve", "N-1"]);
+        assert_eq!(out.status.code(), Some(0), "{entries}: {}", json(&out));
+        let answer = json(&out);
+        assert_eq!(judged_keys(&answer), ["note:N-1"], "{entries}");
+        // Nothing is not met: nothing is told.
+        assert!(
+            answer["judged"][0].get("unmet").is_none(),
+            "{entries}: {answer}"
+        );
+        assert_eq!(not_met_lines(&out), Vec::<String>::new(), "{entries}");
+    }
+}
+
+#[test]
+fn with_nothing_declared_approving_a_pending_document_tells_nothing() {
+    let project = project("unmet-approve-undeclared", "");
+    let out = project.run(&["judge", "approve", "N-1"]);
+    assert_eq!(out.status.code(), Some(0), "{}", json(&out));
+    let answer = json(&out);
+    assert_eq!(judged_keys(&answer), ["note:N-1"]);
+    assert!(answer["judged"][0].get("unmet").is_none(), "{answer}");
+    assert_eq!(not_met_lines(&out), Vec::<String>::new());
+}
+
+#[test]
+fn at_error_a_run_of_pending_leaves_the_document_out_and_holds_back_what_stands_on_it() {
+    let project = project("unmet-pending-error", &unmet(Some("error")));
+    // N-4 stands on N-1 and is about something else.
+    project.write(
+        "notes/N-4.md",
+        doc("N", 0, 4, "Fourth", "base: [\"N-1\"]\n", "theta iota"),
+    );
+    let out = project.run(&["judge", "approve", "--pending", "--reason", "r"]);
+    assert_eq!(out.status.code(), Some(0), "{}", json(&out));
+    let answer = json(&out);
+    // N-3 has nothing not met and is approved; N-1 and N-4 are not.
+    assert_eq!(judged_keys(&answer), ["note:N-3"], "{answer}");
+    let unmet = left_out_of(&answer, "note:N-1");
+    assert_eq!(unmet["reason"], "unmet");
+    assert_eq!(unmet["rule"], "pending");
+    assert_eq!(unmet["unmet"]["doc"]["key"], "note:N-1");
+    assert_eq!(unmet["unmet"]["unmet"][0]["doc"]["key"], "note:N-2");
+    let held = left_out_of(&answer, "note:N-4");
+    assert_eq!(held["reason"], "stands_on");
+    assert_eq!(held["upstream"]["key"], "note:N-1");
+    assert_eq!(held["upstream_is"], "left_out");
+    assert_eq!(
+        answer["summary"]["left_out"],
+        json!({ "stands_on": 1, "unmet": 1 })
+    );
+    assert!(
+        stderr_lines(&out)
+            .iter()
+            .any(|line| line.starts_with("warning: note:N-1 was not approved: ")),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+#[test]
+fn in_a_run_of_pending_the_second_of_two_related_documents_sees_the_first_as_one_not_met() {
+    // At `warn` both are approved and the later one tells the first.
+    let project = declared("unmet-pending-pair-warn", &unmet(Some("warn")));
+    let out = project.run(&["judge", "approve", "--pending", "--reason", "r"]);
+    assert_eq!(out.status.code(), Some(0), "{}", json(&out));
+    let answer = json(&out);
+    assert_eq!(answer["left_out"], json!([]), "{answer}");
+    let judged = answer["judged"].as_array().unwrap();
+    assert_eq!(judged.len(), 3, "{answer}");
+    let told: Vec<&Value> = judged
+        .iter()
+        .filter(|entry| entry.get("unmet").is_some())
+        .collect();
+    assert_eq!(told.len(), 1, "{answer}");
+    let first = judged_keys(&answer)
+        .into_iter()
+        .find(|key| *key != told[0]["doc"]["key"] && key != "note:N-3")
+        .expect("the one approved first");
+    assert_eq!(told[0]["unmet"]["unmet"][0]["doc"]["key"], first.as_str());
+    assert_eq!(not_met_lines(&out).len(), 1);
+
+    // At `error` the later one is left out.
+    let project = declared("unmet-pending-pair-error", &unmet(Some("error")));
+    let out = project.run(&["judge", "approve", "--pending", "--reason", "r"]);
+    assert_eq!(out.status.code(), Some(0), "{}", json(&out));
+    let answer = json(&out);
+    let keys = judged_keys(&answer);
+    assert_eq!(keys.len(), 2, "{answer}");
+    assert!(keys.contains(&"note:N-3".to_owned()), "{answer}");
+    let left = answer["left_out"].as_array().unwrap();
+    assert_eq!(left.len(), 1, "{answer}");
+    assert_eq!(left[0]["reason"], "unmet");
+    let first = keys.iter().find(|key| *key != "note:N-3").unwrap();
+    assert_eq!(left[0]["unmet"]["unmet"][0]["doc"]["key"], first.as_str());
+}
+
+#[test]
+fn in_a_named_run_the_second_of_two_related_documents_sees_the_first_as_one_not_met() {
+    // At `warn` both are approved, in the order named, and N-1 tells N-2.
+    let project = declared("unmet-named-pair-warn", &unmet(Some("warn")));
+    let out = project.run(&["judge", "approve", "N-2", "N-1", "--reason", "r"]);
+    assert_eq!(out.status.code(), Some(0), "{}", json(&out));
+    let answer = json(&out);
+    assert_eq!(judged_keys(&answer), ["note:N-2", "note:N-1"], "{answer}");
+    assert!(answer["judged"][0].get("unmet").is_none(), "{answer}");
+    assert_eq!(
+        answer["judged"][1]["unmet"]["unmet"][0]["doc"]["key"], "note:N-2",
+        "{answer}"
+    );
+    assert_eq!(not_met_lines(&out).len(), 1);
+
+    // At `error` the run is refused at N-1 and writes nothing, N-2 included.
+    let project = declared("unmet-named-pair-error", &unmet(Some("error")));
+    let before = records(&project);
+    let out = project.run(&["judge", "approve", "N-2", "N-1", "--reason", "r"]);
+    assert_eq!(out.status.code(), Some(1), "{}", json(&out));
+    let answer = json(&out);
+    assert_eq!(answer["error"], "refused");
+    assert_eq!(answer["unmet"]["doc"]["key"], "note:N-1");
+    assert_eq!(answer["unmet"]["unmet"][0]["doc"]["key"], "note:N-2");
+    assert_eq!(records(&project), before);
 }
 
 #[test]

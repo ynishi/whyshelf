@@ -135,6 +135,8 @@ mod approve_pending_tests;
 #[cfg(test)]
 mod approve_stale_tests;
 #[cfg(test)]
+mod approve_unmet_tests;
+#[cfg(test)]
 mod artifact_cover_tests;
 #[cfg(test)]
 mod artifact_tests;

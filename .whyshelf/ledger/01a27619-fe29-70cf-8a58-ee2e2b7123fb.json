@@ -1,0 +1,124 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::Judged",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::LeftOutWhy",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::ShelfError",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::unmet",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::unmet::AtApproval",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::unmet::UnmetEntry::fails",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::unmet::UnmetTold",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797277723932,
+  "expires": null,
+  "frame": [
+    {
+      "address": "4387a250a833dcfccfe80575a3f8c61f2e1a752a",
+      "hash": "sha256:44c842db292b7e35309001b03046ac40513e9e6b3f75efd2f50cafd36399e829",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "75"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a275fb-3dd7-7284-b2c3-041804475e12"
+    }
+  ],
+  "id": "01a27619-fe29-70cf-8a58-ee2e2b7123fb",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "After the blind review of 6c9687a..3de8d78: DEC-175 now says a --pending run holds back what stands on a document left out as unmet as one refused or not admitted does (not as a repeat), says that a denied document is not asked (with revisit), and lists among the departures and in rejected that an item naming no document holds nothing back; REQ-75 says the last; the manual in lib.rs says the same and the diagram of approve_chosen.rs has Unmet before NotAdmitted, as the code decides. V-95, V-98 and V-117 name lib.rs, whose docs only changed; V-243 and V-244 check the same tests, unchanged",
+  "revision": "3de8d78717a0c7f194375c4ead55b211211e79c0",
+  "seen": "sha256:21923f41caa99220050f4af0a1cc88dd15899a3c5f9ddde199383b5ba633d6bc",
+  "seen_address": "dab762511924fe75a14649c3faf2634c77201f72",
+  "subject": "01a275fb-3dd7-7284-b2c3-041930157435",
+  "v": 1,
+  "verb": "approve"
+}

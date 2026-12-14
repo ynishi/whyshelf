@@ -14,12 +14,15 @@ use whyshelf_core::domain::shelf::ledger::{
     SpaceRaise,
 };
 use whyshelf_core::domain::shelf::order::{Hold, Rule};
+use whyshelf_core::domain::shelf::schema::FaultSeverity;
+use whyshelf_core::domain::shelf::unmet::UnmetTold;
 use whyshelf_infra::shelf::ledger::to_json;
 
 use super::cause::absent_detail;
 use super::stale::{StartOut, start_out};
+use super::unmet::{UnmetOut, miss_lines, pair_line, told_out, unmet_sentence};
 use super::words::{hold_word, left_out_word};
-use super::{CauseOut, DocRef, Namer};
+use super::{CauseOut, DocRef, Namer, NextRoot};
 
 /// The answer of `judge`: every record written, and every approval left out, each in
 /// the order the documents were named.
@@ -138,7 +141,10 @@ pub struct LeftOutOut {
     /// a run that chose the document by a rule does not make: name the document); of
     /// `--stale` and `--pending`, `not_admitted` (who may decide does not admit the
     /// actor to approve in the document's book: the run approves the others, and
-    /// what stands on it is held back as `left_out`).
+    /// what stands on it is held back as `left_out`); of `--pending`, `unmet` (the
+    /// pending document has not met a related approved document, and `[check] unmet`
+    /// counts that at `error`: the run approves the others, and what stands on it is
+    /// held back as `left_out`).
     pub reason: &'static str,
     /// A sentence for a person.
     pub detail: String,
@@ -160,6 +166,11 @@ pub struct LeftOutOut {
     pub kinds: Vec<&'static str>,
     /// For `broken`, why its approval does not hold; empty otherwise.
     pub causes: Vec<CauseOut>,
+    /// For `unmet`, the list of the document, as `check` gives it under `unmet`: the
+    /// related approved documents it has not met, each with the ways to meet it.
+    /// Absent for any other reason.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unmet: Option<UnmetOut>,
 }
 
 /// The answer of `judge same`: every declaration written, in the order the
@@ -457,6 +468,13 @@ pub struct JudgedOut {
     /// For an approval, the names of the document's links to artifacts with nothing
     /// there; a `depends` link pinned each as absent.
     pub absent: Vec<AbsentNameOut>,
+    /// For an approval of a pending document in a project whose `[check]` declares
+    /// `unmet`, when the document has something to say: the list, as `check` gives it
+    /// under `unmet`, told and not held against the approval (at `error` an approval of
+    /// a document with a related approved document not met is not made). Absent
+    /// otherwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unmet: Option<UnmetOut>,
 }
 
 /// A name of a link to artifacts with nothing there.
@@ -475,38 +493,64 @@ pub struct AbsentNameOut {
     pub detail: String,
 }
 
-/// The answer of `judge`.
-pub fn judged(all: &JudgedAll) -> JudgedAllOut {
+/// The answer of `judge`. `root` is the run's `--root`, for the command each list told
+/// gives.
+pub fn judged(all: &JudgedAll, root: NextRoot<'_>) -> JudgedAllOut {
     let names = Names::default();
     let namer = Namer(&names);
     JudgedAllOut {
         judged: all
             .judged
             .iter()
-            .map(|judged| namer.judged(judged))
+            .map(|judged| namer.judged(judged, root))
             .collect(),
         left_out: all
             .left_out
             .iter()
-            .map(|left| namer.left_out(left))
+            .map(|left| namer.left_out(left, root))
             .collect(),
     }
 }
 
 /// The lines `judge` writes on stderr: one per approval it left out, in the order of
-/// `left_out`, each with the flag that makes it anyway.
+/// `left_out`, each of a repeat with the flag that makes it anyway; then, for each
+/// approval that told the documents its document has not met, its lines.
 pub fn judged_warnings(all: &JudgedAll) -> Vec<String> {
     let names = Names::default();
     let namer = Namer(&names);
-    all.left_out
+    let left = all.left_out.iter().map(|left| {
+        let line = left_out_warning(&namer, left, true);
+        match left.why {
+            LeftOutWhy::Repeats { .. } => format!("{line}; pass --again to approve it anyway"),
+            _ => line,
+        }
+    });
+    let told = all
+        .judged
         .iter()
-        .map(|left| {
-            format!(
-                "{}; pass --again to approve it anyway",
-                left_out_warning(&namer, left, true)
-            )
-        })
+        .filter_map(|judged| judged.unmet.as_ref())
+        .flat_map(told_lines);
+    left.chain(told).collect()
+}
+
+/// The lines of a list told with an approval: its sentence for the documents not met,
+/// then one for each item of the field that names no document. A list told never fails
+/// (one that fails is held back, not told), so `Warn` is asked: the line is always said.
+fn told_lines(told: &UnmetTold) -> Vec<String> {
+    let names = Names::keyed(told.keys.clone());
+    let namer = Namer(&names);
+    pair_line(&namer, &told.entry, FaultSeverity::Warn)
+        .into_iter()
+        .chain(miss_lines(&namer, told.field.as_str(), &told.entry))
         .collect()
+}
+
+/// The lines of the items of the field that name no document, of a list a left-out
+/// approval carries: its sentence for the documents not met is the line of the
+/// approval left out.
+fn miss_lines_of(told: &UnmetTold) -> Vec<String> {
+    let names = Names::keyed(told.keys.clone());
+    miss_lines(&Namer(&names), told.field.as_str(), &told.entry)
 }
 
 /// The rule that took a document into a run of approvals, as the answer writes it.
@@ -517,15 +561,16 @@ fn rule_out(rule: Rule) -> RuleOut {
     }
 }
 
-/// The answer of `judge approve --stale` and `--pending`.
-pub fn chosen_approved(done: &ChosenApproved) -> ChosenApprovedOut {
+/// The answer of `judge approve --stale` and `--pending`. `root` is the run's `--root`,
+/// for the command each list told gives.
+pub fn chosen_approved(done: &ChosenApproved, root: NextRoot<'_>) -> ChosenApprovedOut {
     let namer = Namer(&done.names);
     ChosenApprovedOut {
         judged: done
             .judged
             .iter()
             .map(|one| ChosenJudgedOut {
-                judged: namer.judged(&one.judged),
+                judged: namer.judged(&one.judged, root),
                 rule: rule_out(one.rule()),
             })
             .collect(),
@@ -533,7 +578,7 @@ pub fn chosen_approved(done: &ChosenApproved) -> ChosenApprovedOut {
             .left_out
             .iter()
             .map(|one| ChosenLeftOutOut {
-                left: namer.left_out(&one.left),
+                left: namer.left_out(&one.left, root),
                 rule: rule_out(one.rule),
             })
             .collect(),
@@ -583,7 +628,8 @@ fn left_out_warning(namer: &Namer<'_>, left: &LeftOut, again: bool) -> String {
         | LeftOutWhy::StandsOn { .. }
         | LeftOutWhy::Repeats { .. }
         | LeftOutWhy::SecondReading { .. }
-        | LeftOutWhy::NotAdmitted(_) => {
+        | LeftOutWhy::NotAdmitted(_)
+        | LeftOutWhy::Unmet(_) => {
             format!(
                 "warning: {doc} was not {approved}: {}",
                 left_out_detail(namer, left)
@@ -593,14 +639,25 @@ fn left_out_warning(namer: &Namer<'_>, left: &LeftOut, again: bool) -> String {
 }
 
 /// The lines `judge approve --stale` and `--pending` write on stderr: one per
-/// document left out, in the order of `left_out`, then one per name with nothing
-/// there that an approval made pinned as absent, in the order of `judged`.
+/// document left out, in the order of `left_out` (one left out as `unmet` followed by
+/// the lines of the items of its field that name no document), then one per name with
+/// nothing there that an approval made pinned as absent, in the order of `judged`, and
+/// then, for each approval that told the documents its document has not met, its lines.
 pub fn chosen_approved_warnings(done: &ChosenApproved) -> Vec<String> {
     let namer = Namer(&done.names);
-    let left = done
-        .left_out
+    let left = done.left_out.iter().flat_map(|one| {
+        let line = left_out_warning(&namer, &one.left, one.rule == Rule::Stale);
+        let misses = match &one.left.why {
+            LeftOutWhy::Unmet(told) => miss_lines_of(told),
+            _ => Vec::new(),
+        };
+        std::iter::once(line).chain(misses)
+    });
+    let told = done
+        .judged
         .iter()
-        .map(|one| left_out_warning(&namer, &one.left, one.rule == Rule::Stale));
+        .filter_map(|one| one.judged.unmet.as_ref())
+        .flat_map(told_lines);
     let absent = done
         .judged
         .iter()
@@ -618,7 +675,7 @@ pub fn chosen_approved_warnings(done: &ChosenApproved) -> Vec<String> {
                 )
             })
         });
-    left.chain(absent).collect()
+    left.chain(absent).chain(told).collect()
 }
 
 /// The kinds of the causes of a broken approval left out, each once, in the order
@@ -652,6 +709,13 @@ fn left_out_detail(namer: &Namer<'_>, left: &LeftOut) -> String {
             "an approval now would pin what its approval {approval} pins, by one who has not approved it: a second reading is made by naming the document, with `judge approve`"
         ),
         LeftOutWhy::NotAdmitted(not) => not.why(),
+        LeftOutWhy::Unmet(told) => {
+            let names = Names::keyed(told.keys.clone());
+            format!(
+                "{}; `[check] unmet` counts that at error",
+                unmet_sentence(&Namer(&names), &told.entry)
+            )
+        }
         LeftOutWhy::StandsOn { held, key } => {
             let upstream = key
                 .as_ref()
@@ -677,7 +741,7 @@ fn left_out_detail(namer: &Namer<'_>, left: &LeftOut) -> String {
 }
 
 impl Namer<'_> {
-    fn left_out(&self, left: &LeftOut) -> LeftOutOut {
+    fn left_out(&self, left: &LeftOut, root: NextRoot<'_>) -> LeftOutOut {
         let (upstream, link, upstream_is) = match &left.why {
             LeftOutWhy::StandsOn { held, .. } => (
                 Some(self.doc(held.upstream)),
@@ -688,7 +752,8 @@ impl Namer<'_> {
             | LeftOutWhy::Refused(_)
             | LeftOutWhy::Repeats { .. }
             | LeftOutWhy::SecondReading { .. }
-            | LeftOutWhy::NotAdmitted(_) => (None, None, None),
+            | LeftOutWhy::NotAdmitted(_)
+            | LeftOutWhy::Unmet(_) => (None, None, None),
         };
         LeftOutOut {
             doc: DocRef {
@@ -707,7 +772,8 @@ impl Namer<'_> {
                 LeftOutWhy::Broken(_)
                 | LeftOutWhy::Refused(_)
                 | LeftOutWhy::StandsOn { .. }
-                | LeftOutWhy::NotAdmitted(_) => None,
+                | LeftOutWhy::NotAdmitted(_)
+                | LeftOutWhy::Unmet(_) => None,
             },
             kinds: left_out_kinds(self, left),
             causes: match &left.why {
@@ -718,12 +784,17 @@ impl Namer<'_> {
                 | LeftOutWhy::StandsOn { .. }
                 | LeftOutWhy::Repeats { .. }
                 | LeftOutWhy::SecondReading { .. }
-                | LeftOutWhy::NotAdmitted(_) => Vec::new(),
+                | LeftOutWhy::NotAdmitted(_)
+                | LeftOutWhy::Unmet(_) => Vec::new(),
+            },
+            unmet: match &left.why {
+                LeftOutWhy::Unmet(told) => Some(told_out(told, root)),
+                _ => None,
             },
         }
     }
 
-    fn judged(&self, judged: &Judged) -> JudgedOut {
+    fn judged(&self, judged: &Judged, root: NextRoot<'_>) -> JudgedOut {
         JudgedOut {
             doc: DocRef {
                 id: judged.subject.to_string(),
@@ -746,6 +817,7 @@ impl Namer<'_> {
                     detail: absent_detail(artifact),
                 })
                 .collect(),
+            unmet: judged.unmet.as_ref().map(|told| told_out(told, root)),
         }
     }
 }

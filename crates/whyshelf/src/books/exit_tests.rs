@@ -58,6 +58,7 @@ fn json_of(error: &ShelfError, messages: &[&str]) -> Value {
     serde_json::to_value(output::error(
         error,
         messages.iter().map(|m| (*m).to_owned()).collect(),
+        output::NextRoot::Current,
     ))
     .expect("an error is JSON")
 }

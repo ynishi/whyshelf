@@ -13,6 +13,7 @@
 //!        frame_approve refuses ─────────────────────────► left out (Refused)
 //!        would repeat the actor's own reading ──────────► left out (Repeats)
 //!        would be another actor's second reading ───────► left out (SecondReading)
+//!        has not met a related approved document, at error ─► left out (Unmet)
 //!        the actor may not approve in its book ─────────► left out (NotAdmitted)
 //!        otherwise decided, on the ledger the ones before it left
 //!   every one decided ──► written, all together
@@ -43,6 +44,10 @@
 //! who may decide do not admit for the actor in the document's book
 //! ([`Ledger::accept`]): the run still approves the others, and exits as it would
 //! (a named `judge approve` is refused instead), and what stands on it is held back.
+//! So is a pending document that has not met a related approved document when
+//! `[check] unmet` counts that at `error` ([`LeftOutWhy::Unmet`]); its list is made on
+//! the ledger the earlier ones of the run left, so a document approved earlier in the
+//! run is a candidate of the later ones.
 //! Each is left out with why, never
 //! passed over in silence. What neither rule takes is not touched: `--stale` alone
 //! touches no pending document, and `--pending` alone approves nothing again.
@@ -95,7 +100,9 @@ use crate::domain::shelf::order::{
 use super::ShelfApp;
 use super::attribution::AttributionAsk;
 use super::error::ShelfError;
-use super::judge::{Decided, JudgeRequest, Judgement, RunRevision, expires_after_now};
+use super::judge::{
+    Decided, JudgeRequest, Judgement, RunRevision, RunStandings, expires_after_now,
+};
 use super::load::load;
 use super::ports::ShelfWrite;
 use super::read::identity;
@@ -449,6 +456,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
                     },
                     by.clone(),
                     Taking::Chosen,
+                    RunStandings::Of(&now),
                     &mut revision,
                 )
                 .await;

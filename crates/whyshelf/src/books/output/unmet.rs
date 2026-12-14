@@ -1,6 +1,6 @@
 //! The related approved documents a pending document has not met, in the answer of
-//! `check` ([`UnmetOut`], the key `unmet`, there when `[check]` declares `unmet`) and on
-//! its stderr.
+//! `check` ([`UnmetOut`], the key `unmet`, there when `[check]` declares `unmet`), in
+//! the answer of an approval that told it or refused it, and on stderr.
 //!
 //! Which documents they are, and whether a document is met, are the model's
 //! (`whyshelf_core::domain::shelf::unmet`); this module writes them: each as a candidate
@@ -12,9 +12,9 @@
 use schemars::JsonSchema;
 use serde::Serialize;
 use whyshelf_core::app::shelf::Names;
-use whyshelf_core::domain::shelf::schema::EntryName;
+use whyshelf_core::domain::shelf::schema::{EntryName, FaultSeverity};
 use whyshelf_core::domain::shelf::unmet::{
-    NameMiss, NamedMiss, UnmetCheck, UnmetEntry, UnmetOf, Way,
+    NameMiss, NamedMiss, UnmetCheck, UnmetEntry, UnmetOf, UnmetTold, Way,
 };
 
 use super::next::{RelatedAgain, after_related_cut};
@@ -80,39 +80,79 @@ pub(super) fn unmet_out(
     check
         .entries
         .iter()
-        .map(|entry| {
-            let p = namer.label(entry.doc);
-            UnmetOut {
-                doc: namer.doc(entry.doc),
-                command: after_related_cut(
-                    RelatedAgain::Doc {
-                        id: entry.doc,
-                        key: names.key_of(entry.doc),
-                    },
-                    root,
-                )
-                .into_iter()
-                .next(),
-                unmet: entry
-                    .unmet
-                    .iter()
-                    .map(|pair| UnmetDocOut {
-                        candidate: related_doc(&pair.related, pair.standing, &namer, false).0,
-                        detail: unmet_detail(
-                            &p,
-                            &namer.label(pair.related.id()),
-                            &pair.of,
-                            field.as_str(),
-                        ),
-                    })
-                    .collect(),
-                names_nothing: entry
-                    .names_nothing
-                    .iter()
-                    .map(|miss| name_miss(&p, field.as_str(), miss))
-                    .collect(),
-            }
-        })
+        .map(|entry| unmet_entry_out(entry, field, &namer, root))
+        .collect()
+}
+
+/// The list of one pending document, as the answer writes it: the one writer of an
+/// entry, for `check`, for an approval that told it and for the error that refused it.
+fn unmet_entry_out(
+    entry: &UnmetEntry,
+    field: &EntryName,
+    namer: &Namer<'_>,
+    root: NextRoot<'_>,
+) -> UnmetOut {
+    let p = namer.label(entry.doc);
+    UnmetOut {
+        doc: namer.doc(entry.doc),
+        command: after_related_cut(
+            RelatedAgain::Doc {
+                id: entry.doc,
+                key: namer.0.key_of(entry.doc),
+            },
+            root,
+        )
+        .into_iter()
+        .next(),
+        unmet: entry
+            .unmet
+            .iter()
+            .map(|pair| UnmetDocOut {
+                candidate: related_doc(&pair.related, pair.standing, namer, false).0,
+                detail: unmet_detail(
+                    &p,
+                    &namer.label(pair.related.id()),
+                    &pair.of,
+                    field.as_str(),
+                ),
+            })
+            .collect(),
+        names_nothing: entry
+            .names_nothing
+            .iter()
+            .map(|miss| name_miss(&p, field.as_str(), miss))
+            .collect(),
+    }
+}
+
+/// The list of a pending document that is approved, as the answer writes it: named by
+/// the keys the list carries.
+pub(super) fn told_out(told: &UnmetTold, root: NextRoot<'_>) -> UnmetOut {
+    let names = Names::keyed(told.keys.clone());
+    unmet_entry_out(&told.entry, &told.field, &Namer(&names), root)
+}
+
+/// The line on stderr of a pending document with documents not met that does not fail at
+/// `strength`: `warning:` and its sentence. None when it has none not met, or when it
+/// fails: the sentence is then the fault's, or the refusal's.
+pub(super) fn pair_line(
+    namer: &Namer<'_>,
+    entry: &UnmetEntry,
+    strength: FaultSeverity,
+) -> Option<String> {
+    (!entry.unmet.is_empty() && !entry.fails(strength))
+        .then(|| format!("warning: {}", unmet_sentence(namer, entry)))
+}
+
+/// The lines on stderr of the items of a field that name no document, in the order
+/// written, whatever the strength: `warning:` and the sentence of each. `field` is the
+/// name `[check] unmet` gives the field.
+pub(super) fn miss_lines(namer: &Namer<'_>, field: &str, entry: &UnmetEntry) -> Vec<String> {
+    let p = namer.label(entry.doc);
+    entry
+        .names_nothing
+        .iter()
+        .map(|miss| format!("warning: {}", miss_sentence(&p, field, miss)))
         .collect()
 }
 
@@ -177,7 +217,7 @@ pub(super) fn unmet_sentence(namer: &Namer<'_>, entry: &UnmetEntry) -> String {
 /// The sentence of an item that names no document, with the document that writes it:
 /// the one place it is written, for the line of `check` on stderr and the `detail` of
 /// its entry.
-pub(super) fn miss_sentence(p: &str, field: &str, miss: &NameMiss) -> String {
+fn miss_sentence(p: &str, field: &str, miss: &NameMiss) -> String {
     let reason = match miss.why {
         NamedMiss::NoDocument => "no document has it",
         NamedMiss::Ambiguous => "more than one document has it",

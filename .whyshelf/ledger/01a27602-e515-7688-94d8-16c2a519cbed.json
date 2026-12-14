@@ -1,0 +1,113 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:bba98c87fbb1cbe42f1129ba586da9a850674e4feeca5d989aee7b774636e9b3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::at_error_a_pending_document_that_names_links_to_or_replaces_the_approved_one_is_approved",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:da93861f0930c9d101b770935a45c48153ca7fbc0b7b6edf30b7e368efde627c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::at_error_a_run_of_pending_leaves_the_document_out_and_holds_back_what_stands_on_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6f4ef1b2f5a9fcf8bd93977c6339659b80d71648c595a67fc0354446e8c1d61e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::at_error_approving_a_pending_document_that_has_not_met_one_is_refused_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:00051840aacf01ac67641bd73ce78893aacf958f258b5c450b03dbc8edb1eb06",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::at_warn_approving_a_pending_document_tells_the_list_and_approves_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:853479e451d49d5fe2b71858a8e0e57fcdf9807d1225b2ab5fbcd802198fe06a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::in_a_named_run_the_second_of_two_related_documents_sees_the_first_as_one_not_met",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6898ed693a229610b5ac56d5147e23aed7a58da5da9f02f0fba9d089d2feb91f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::in_a_run_of_pending_the_second_of_two_related_documents_sees_the_first_as_one_not_met",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b1682cd9451853b56c76160fb6ab06b3e18deae23d0dfa71dfff8d3afc921654",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::with_nothing_declared_approving_a_pending_document_tells_nothing",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797276215674,
+  "expires": null,
+  "frame": [
+    {
+      "address": "d10e261eceb8351e886ff8efa74b6a07f8633e8c",
+      "hash": "sha256:866414c629bf5ea4d9268544e59dce0f057245173b2241645df319aaeb9a4562",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "175"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a275fb-3dd7-7284-b2c3-041930157435"
+    }
+  ],
+  "id": "01a27602-e515-7688-94d8-16c2a519cbed",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of the working tree of #425 by an agent other than the author (Opus, from the issue and the branch): the five documents are true of the code, the issue's Done when holds, and its one should-fix (a test of a named run of two related documents) is fixed and named in V-244",
+  "revision": "6c9687a27c4163a8bbf852ce98b15a64cad4a67a",
+  "seen": "sha256:d3329a97f053f8192d4272b9f28921247882ec72d57dbd2ee0d7c796d1ff7d99",
+  "seen_address": "2df5d70d78b2842ca5651ab36d821680d73efe4e",
+  "subject": "01a275fb-3dd7-7284-b2c3-041bb6843813",
+  "v": 1,
+  "verb": "approve"
+}

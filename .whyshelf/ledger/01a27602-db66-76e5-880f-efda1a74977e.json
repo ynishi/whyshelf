@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797276215674,
+  "expires": null,
+  "frame": [],
+  "id": "01a27602-db66-76e5-880f-efda1a74977e",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of the working tree of #425 by an agent other than the author (Opus, from the issue and the branch): the five documents are true of the code, the issue's Done when holds, and its one should-fix (a test of a named run of two related documents) is fixed and named in V-244",
+  "revision": "6c9687a27c4163a8bbf852ce98b15a64cad4a67a",
+  "seen": "sha256:13ea26b907d4535e96344c34b45752cc8e0378c571ee15fef10e67eeb0cea458",
+  "seen_address": "c2ae625f3728844e0eb2c8102f5ab453e6ee6dc0",
+  "subject": "01a275fb-3dd7-7284-b2c3-041804475e12",
+  "v": 1,
+  "verb": "approve"
+}

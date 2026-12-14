@@ -320,6 +320,7 @@ pub(super) fn left_out_word(kind: LeftOutKind) -> &'static str {
         LeftOutKind::Repeats => "repeats",
         LeftOutKind::SecondReading => "second_reading",
         LeftOutKind::NotAdmitted => "not_admitted",
+        LeftOutKind::Unmet => "unmet",
     }
 }
 

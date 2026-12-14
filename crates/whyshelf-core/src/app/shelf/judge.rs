@@ -5,13 +5,19 @@
 //! [`new_doc`](super::ShelfApp::new_doc), which makes a document's file, and
 //! [`fmt`](super::ShelfApp::fmt), which writes documents' files over in the form).
 //!
-//! A judgement is made in six steps, and the application decides none of them:
+//! A judgement is made in seven steps, and the application decides none of them; it
+//! only answers what the model held back by how the run took the document (a named
+//! one refused, a chosen one left out):
 //!
 //! ```text
 //!   reference ---- resolve ----------------------> the document's identity
 //!   identity  ---- frame_approve / frame_present
 //!                  / frame_retire / status_of ----> the facts the decision stands on,
 //!                                                   or a FrameRefusal
+//!   a pending document's approval
+//!             ---- Unmet::at_approval -----------> its list told, or the approval held
+//!                                                   back (a named one is refused, a
+//!                                                   chosen one left out)
 //!   frame + time + actor + new id
 //!             ---- Decision::approve / deny /
 //!                  deprecate / retire,
@@ -60,6 +66,15 @@
 //! refusal). Another actor's approval of the same content is a second reading and is
 //! written.
 //!
+//! **The documents not met.** When `[check]` declares `unmet`, an approval of a pending
+//! document is asked, before its id and its addresses are, what it does with the list
+//! of the related approved documents it has not met ([`Unmet::at_approval`]): the list
+//! is told in the answer ([`Judged::unmet`]), or, when `[check] unmet` counts it at
+//! `error`, the approval is not made. A named approval is then refused
+//! ([`ShelfError::Unmet`]); a chosen one is left out ([`LeftOutWhy::Unmet`]). The list
+//! is made on the ledger the run has left, as `check` would see it after the run. A
+//! project that declares nothing asks nothing and assesses nothing more.
+//!
 //! **`revoke`.** A revocation withdraws a decision, not a document, so the reference
 //! names the document and the decision withdrawn is the one that stands about it now
 //! ([`Ledger::status_of`]).
@@ -70,13 +85,15 @@
 //! [`Ledger::kind_of`]: crate::domain::shelf::ledger::Ledger::kind_of
 //! [`Ledger::accept`]: crate::domain::shelf::ledger::Ledger::accept
 //! [`ApprovalKind::left_out`]: crate::domain::shelf::ledger::ApprovalKind::left_out
+//! [`Unmet::at_approval`]: crate::domain::shelf::unmet::Unmet::at_approval
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::domain::actor::Attribution;
 use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
+use crate::domain::shelf::artifact::Listings;
 use crate::domain::shelf::artifact::Revision;
-use crate::domain::shelf::freshness::Successors;
+use crate::domain::shelf::freshness::{Assessment, Successors};
 use crate::domain::shelf::ledger::{
     ApproveFrame, Asked, Before, Decision, DecisionProblem, DeclaredStatus, JudgedAt, JudgementId,
     PresentFrame, Record, RetireFrame, Revocation, Taking, frame_approve, frame_present,
@@ -84,6 +101,7 @@ use crate::domain::shelf::ledger::{
 };
 use crate::domain::shelf::lookup::Reference;
 use crate::domain::shelf::store::{Noticed, StoreAnswer, StoreNotice};
+use crate::domain::shelf::unmet::{AtApproval, Unmet};
 
 use super::ShelfApp;
 use super::attribution::{AttributionAsk, PortNames};
@@ -174,6 +192,15 @@ pub struct JudgeRequest {
     pub reference: Reference,
     /// Who judges, and who runs the command.
     pub by: AttributionAsk,
+}
+
+/// The standings of the ledger as the run has left it, which an approval asks of the
+/// documents it has not met ([`Unmet`]).
+pub(super) enum RunStandings<'a> {
+    /// Those a run that keeps its assessment up to date already has (the chosen run).
+    Of(&'a Assessment),
+    /// None kept: they are assessed, and only when the project declares `unmet`.
+    Ask,
 }
 
 /// One judgement decided: a record to write, or an approval left out.
@@ -269,7 +296,14 @@ impl<P: ShelfWrite> ShelfApp<P> {
         let mut revision = RunRevision::default();
         for (request, by) in requests.into_iter().zip(attributions) {
             match self
-                .decide(&loaded, request, by, Taking::Named, &mut revision)
+                .decide(
+                    &loaded,
+                    request,
+                    by,
+                    Taking::Named,
+                    RunStandings::Ask,
+                    &mut revision,
+                )
                 .await?
             {
                 Decided::Judged(one) => {
@@ -313,6 +347,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
         request: JudgeRequest,
         by: Attribution,
         taking: Taking,
+        standings: RunStandings<'_>,
         revision: &mut RunRevision,
     ) -> Result<Decided, ShelfError> {
         let subject = identity(&loaded.answer, &request.reference)?;
@@ -333,6 +368,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
             Revoke(NonEmptySet<JudgementId>, NonBlank),
         }
         let mut successors = None;
+        let mut unmet_told = None;
         let (plan, reason) = match request.judgement {
             Judgement::Approve {
                 until,
@@ -353,6 +389,32 @@ impl<P: ShelfWrite> ShelfApp<P> {
                         key,
                         why: LeftOutWhy::from(leave),
                     }));
+                }
+                // The documents not met, before the id and the addresses are asked:
+                // an approval held back asks nothing and writes nothing.
+                if let Some(unmet) = Unmet::declared(&loaded.answer.shelf) {
+                    let asked;
+                    let standings = match standings {
+                        RunStandings::Of(now) => now,
+                        RunStandings::Ask => {
+                            asked = loaded.answer.assess(&Listings::NotAsked);
+                            &asked
+                        }
+                    };
+                    match unmet.at_approval(&loaded.answer.ledger, standings.standings(), subject) {
+                        AtApproval::Silent => {}
+                        AtApproval::Told(told) => unmet_told = Some(told),
+                        AtApproval::HeldBack(told) => match taking {
+                            Taking::Named => return Err(ShelfError::Unmet(Box::new(told))),
+                            Taking::Chosen => {
+                                return Ok(Decided::LeftOut(LeftOut {
+                                    doc: subject,
+                                    key,
+                                    why: LeftOutWhy::Unmet(told),
+                                }));
+                            }
+                        },
+                    }
                 }
                 (Plan::Approve(frame, until), reason)
             }
@@ -444,6 +506,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
             key,
             successors,
             absent,
+            unmet: unmet_told,
         }))
     }
 

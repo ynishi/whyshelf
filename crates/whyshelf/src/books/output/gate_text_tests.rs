@@ -25,7 +25,7 @@ use super::step::{EffectOut, StepOut};
 use super::words::UntoldOut;
 use super::{
     ArtifactNamed, BooksCheckOut, CauseOut, ClassOut, ContrastOut, DocRef, FmtOut, HealthOut,
-    ImpactOut, RootOut, RowOut, StaleOut, UnknownOut, error,
+    ImpactOut, NextRoot, RootOut, RowOut, StaleOut, UnknownOut, error,
 };
 
 /// The text of an answer when the core gave the text no line and no detail.
@@ -384,7 +384,11 @@ fn failing(edit: impl FnOnce(&mut GateOut)) -> GateOut {
 }
 
 fn error_out(message: &str) -> super::ErrorOut {
-    error(&ShelfError::EmptyName, vec![message.to_owned()])
+    error(
+        &ShelfError::EmptyName,
+        vec![message.to_owned()],
+        NextRoot::Current,
+    )
 }
 
 #[test]
@@ -845,6 +849,7 @@ fn a_part_that_could_not_answer_lists_the_messages() {
             error: error(
                 &ShelfError::NoDeclaration { side: Side::After },
                 strings(&["the change declarations port failed", "git died"]),
+                NextRoot::Current,
             ),
         };
     });

@@ -4,12 +4,15 @@
 
 use schemars::JsonSchema;
 use serde::Serialize;
-use whyshelf_core::app::shelf::{ErrorClass, ShelfError};
+use whyshelf_core::app::shelf::{ErrorClass, Names, ShelfError};
 use whyshelf_core::domain::shelf::build::NewDocProblem;
 use whyshelf_core::domain::shelf::ledger::PrefixRefusal;
+use whyshelf_core::domain::shelf::unmet::UnmetTold;
 
 use super::rekey::rekey_problems;
+use super::unmet::{UnmetOut, told_out, unmet_detail};
 use super::words::schema_problem;
+use super::{Namer, NextRoot};
 use crate::books::own_error::OwnError;
 
 /// The class of an error: `request`, `refused` or `failed`; the manual says the exit
@@ -59,6 +62,14 @@ pub struct ErrorOut {
     /// For `judge moved --prefix`, each name under the prefix that cannot be moved,
     /// with why (every one is listed, and none is moved); empty for any other error.
     pub refused: Vec<RefusedNameOut>,
+    /// For an approval refused because the pending document has not met the related
+    /// approved documents `[check] unmet` lists and counts at `error`: the list, as
+    /// `check` gives it, and each way to meet a document under `problems`; absent for
+    /// any other error.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    // Boxed: an error answer is held inline by the answers of `gate`, and the list is
+    // large beside every other field; the answer is the same.
+    pub unmet: Option<Box<UnmetOut>>,
     /// The class of the error, which `error` writes as a word; not printed. The
     /// status of a command that answers this error is made from it; the status of
     /// `gate` comes from its report, not from the errors of its parts.
@@ -106,13 +117,35 @@ fn answered(
         candidates,
         problems,
         refused,
+        unmet: None,
         class,
     }
 }
 
-/// The answer of a command that gave none.
-pub fn error(error: &ShelfError, messages: Vec<String>) -> ErrorOut {
-    answered(
+/// One way out of each document not met, as `check` says it: the sentence of the pair,
+/// of the list a refused approval carries.
+fn unmet_problems(told: &UnmetTold) -> Vec<String> {
+    let names = Names::keyed(told.keys.clone());
+    let namer = Namer(&names);
+    let p = namer.label(told.entry.doc);
+    told.entry
+        .unmet
+        .iter()
+        .map(|pair| {
+            unmet_detail(
+                &p,
+                &namer.label(pair.related.id()),
+                &pair.of,
+                told.field.as_str(),
+            )
+        })
+        .collect()
+}
+
+/// The answer of a command that gave none. `root` is the run's `--root`, which only the
+/// error of a refused approval reads.
+pub fn error(error: &ShelfError, messages: Vec<String>, root: NextRoot<'_>) -> ErrorOut {
+    let out = answered(
         error.class(),
         messages,
         match error {
@@ -173,6 +206,7 @@ pub fn error(error: &ShelfError, messages: Vec<String>) -> ErrorOut {
                 .iter()
                 .map(|record| format!("{}: {}", record.file, record.why))
                 .collect(),
+            ShelfError::Unmet(told) => unmet_problems(told),
             _ => Vec::new(),
         },
         match error {
@@ -186,7 +220,14 @@ pub fn error(error: &ShelfError, messages: Vec<String>) -> ErrorOut {
                 .collect(),
             _ => Vec::new(),
         },
-    )
+    );
+    match error {
+        ShelfError::Unmet(told) => ErrorOut {
+            unmet: Some(Box::new(told_out(told, root))),
+            ..out
+        },
+        _ => out,
+    }
 }
 
 /// The answer to one of the command line's own refusals or failures: its messages and

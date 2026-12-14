@@ -220,6 +220,25 @@ and this project adheres to
   `SchemaProblem::UnmetFieldType`. `CheckedNotice::ALL` has two notices, its type
   `[CheckedNotice; 2]` where it was `[CheckedNotice; 1]`. `CheckRules` is no
   longer `Copy`.
+- `judge approve` tells the list `unmet` of a pending document it approves
+  (#425), in a project that declares `[check] unmet`, so that a project that
+  approves before it runs `check` sees it too. At `warn` the document is
+  approved, its judged entry has the key `unmet` (the same entry as `check`
+  writes) and stderr has the lines `check` writes of it. At `error` it is not
+  approved while it has a candidate not met: a named `judge approve` is refused
+  (class `refused`, the list under the new key `unmet` of the error answer and
+  each way out in `problems`) and writes nothing; `judge approve --pending`
+  leaves it out with the new reason `unmet` (the list under `unmet` of the
+  entry) and holds back what stands on it, and approves the others. The list
+  of each document is made on the ledger the run has left, so a document the
+  run approved first is a candidate of the ones after it. To approve the
+  document all the same, name the other in its field: nothing new is written to
+  the ledger. `--stale` asks nothing, and a project that declares no `unmet`
+  approves as before, with the same answers. The answer of `schema` gains the
+  keys and the word. The library gains `UnmetTold`, `AtApproval` and
+  `UnmetEntry::fails` in `domain::shelf::unmet`, `Names::keyed`, the field
+  `unmet` of `Judged`, and the variants `LeftOutWhy::Unmet`, `LeftOutKind::Unmet`
+  and `ShelfError::Unmet`.
 - Library (#339): whyshelf-core gains `FieldKind` (with `word`), the kind of a
   type of field without what it holds, which says the word of a type, and
   `FieldType::kind`. `FieldType::word` answers as before.

@@ -20,7 +20,8 @@ use super::schema::{
     ShelfDecl, UnmetDecl,
 };
 use super::unmet::{
-    Met, NameMiss, NamedItem, NamedMiss, UnmetCheck, UnmetEntry, UnmetPair, Way, met, of,
+    AtApproval, Met, NameMiss, NamedItem, NamedMiss, Unmet, UnmetCheck, UnmetEntry, UnmetPair,
+    UnmetTold, Way, met, of,
 };
 
 /// The declaration of the three books with `[check] unmet` asking for `candidates`
@@ -501,4 +502,173 @@ fn the_entries_are_in_the_order_of_the_keys_of_the_pending_documents() {
     let entries = entries(&shelf, &[3, 4]);
     let docs: Vec<DocId> = entries.iter().map(|entry| entry.doc).collect();
     assert_eq!(docs, [docid(2), docid(1)]);
+}
+
+/// The shelf of the main scenario, with `[check] unmet` at the strength `strength`.
+fn scenario_at(strength: &str, candidates: i64, more: &[(&str, RawValue)]) -> Shelf {
+    super::fixtures_tests::shelf_of(
+        &schema_of(decl(candidates, Some(strength))),
+        vec![
+            finding(1, "alpha beta gamma", more),
+            finding(2, "alpha beta gamma", &[]),
+            finding(3, "alpha beta", &[]),
+            finding(4, "zeta", &[]),
+        ],
+    )
+}
+
+/// The `Unmet` of a shelf that declares it, and the standings of the ledger in which
+/// `approved` are approved and no other document is.
+fn asked<'s>(
+    shelf: &'s Shelf,
+    approved: &[u128],
+) -> (Unmet<'s>, Ledger, BTreeMap<DocId, Standing>) {
+    let decided = ledger(approvals(shelf, approved));
+    let standings = standings(shelf, &decided);
+    (
+        Unmet::declared(shelf).expect("`[check] unmet` is declared"),
+        decided,
+        standings,
+    )
+}
+
+/// What an approval of FR-`n` does when `approved` are approved.
+fn at_approval(shelf: &Shelf, approved: &[u128], n: u128) -> AtApproval {
+    let (unmet, decided, standings) = asked(shelf, approved);
+    unmet.at_approval(&decided, &standings, docid(n))
+}
+
+#[test]
+fn nothing_is_asked_when_check_does_not_declare_unmet() {
+    let shelf = super::fixtures_tests::shelf(vec![finding(1, "alpha", &[])]);
+    assert!(Unmet::declared(&shelf).is_none());
+}
+
+#[test]
+fn only_a_valid_pending_document_of_a_book_that_declares_the_field_is_looked_at() {
+    let shelf = shelf_of(
+        3,
+        vec![
+            finding(1, "alpha beta gamma", &[]),
+            finding(2, "alpha beta gamma", &[]),
+            spec(3, "alpha beta gamma"),
+        ],
+    );
+    let (unmet, decided, standings) = asked(&shelf, &[2]);
+    // FR-1 is pending; FR-2 is approved; SP-3 is pending, and the book of the specs
+    // has no such field.
+    assert!(unmet.looks_at(&standings, doc(&shelf, 1)));
+    assert!(!unmet.looks_at(&standings, doc(&shelf, 2)));
+    assert!(!unmet.looks_at(&standings, doc(&shelf, 3)));
+    // A document the standings know nothing of is not looked at.
+    assert!(!unmet.looks_at(&BTreeMap::new(), doc(&shelf, 1)));
+    // A document that is not a document of the shelf has no list.
+    assert_eq!(unmet.entry(&decided, &standings, docid(99)), None);
+}
+
+#[test]
+fn the_entry_of_a_document_is_the_one_check_lists_for_it() {
+    let shelf = scenario(2, &[("tags", list(&["FR-99"]))]);
+    let (unmet, decided, standings) = asked(&shelf, &[2, 3, 4]);
+    let listed = entries(&shelf, &[2, 3, 4]);
+    assert_eq!(listed.len(), 1);
+    assert_eq!(
+        unmet.entry(&decided, &standings, docid(1)),
+        Some(listed[0].clone())
+    );
+    // An approved document is not looked at: it has no list.
+    assert_eq!(unmet.entry(&decided, &standings, docid(2)), None);
+}
+
+#[test]
+fn a_document_with_nothing_to_say_has_no_entry() {
+    let shelf = scenario(2, &[("base", list(&["FR-2"])), ("tags", list(&["FR-3"]))]);
+    let (unmet, decided, standings) = asked(&shelf, &[2, 3, 4]);
+    assert_eq!(unmet.entry(&decided, &standings, docid(1)), None);
+}
+
+#[test]
+fn a_list_fails_at_error_when_it_has_a_document_not_met_and_at_no_other_time() {
+    let shelf = scenario(2, &[]);
+    let with_pairs = &entries(&shelf, &[2, 3, 4])[0];
+    assert!(!with_pairs.unmet.is_empty());
+    assert!(with_pairs.fails(FaultSeverity::Error));
+    assert!(!with_pairs.fails(FaultSeverity::Warn));
+
+    // Items that name no document fail at no strength.
+    let shelf = scenario(1, &[("base", list(&["FR-2"])), ("tags", list(&["FR-99"]))]);
+    let only_misses = &entries(&shelf, &[2, 3, 4])[0];
+    assert!(only_misses.unmet.is_empty());
+    assert!(!only_misses.names_nothing.is_empty());
+    assert!(!only_misses.fails(FaultSeverity::Error));
+    assert!(!only_misses.fails(FaultSeverity::Warn));
+}
+
+#[test]
+fn an_approval_of_a_document_that_is_not_looked_at_or_has_nothing_to_say_is_silent() {
+    // FR-2 is approved already.
+    let shelf = scenario_at("error", 2, &[]);
+    assert_eq!(at_approval(&shelf, &[2, 3, 4], 2), AtApproval::Silent);
+    // FR-1 has met both of its candidates.
+    let shelf = scenario_at(
+        "error",
+        2,
+        &[("base", list(&["FR-2"])), ("tags", list(&["FR-3"]))],
+    );
+    assert_eq!(at_approval(&shelf, &[2, 3, 4], 1), AtApproval::Silent);
+}
+
+#[test]
+fn an_approval_at_warn_tells_the_list_whatever_it_has() {
+    let shelf = scenario_at("warn", 2, &[]);
+    let AtApproval::Told(told) = at_approval(&shelf, &[2, 3, 4], 1) else {
+        panic!("a list with documents not met is told at warn");
+    };
+    assert_eq!(told.entry, entries(&scenario(2, &[]), &[2, 3, 4])[0]);
+    assert_eq!(told.field.as_str(), "tags");
+}
+
+#[test]
+fn an_approval_at_error_tells_a_list_that_has_only_items_that_name_nothing() {
+    let shelf = scenario_at(
+        "error",
+        1,
+        &[("base", list(&["FR-2"])), ("tags", list(&["FR-99"]))],
+    );
+    let AtApproval::Told(told) = at_approval(&shelf, &[2, 3, 4], 1) else {
+        panic!("a list that cannot fail is told");
+    };
+    assert!(told.entry.unmet.is_empty());
+    assert_eq!(told.entry.names_nothing.len(), 1);
+}
+
+#[test]
+fn an_approval_at_error_is_held_back_by_a_document_not_met() {
+    let shelf = scenario_at("error", 2, &[]);
+    let AtApproval::HeldBack(told) = at_approval(&shelf, &[2, 3, 4], 1) else {
+        panic!("a document not met holds an approval back at error");
+    };
+    assert_eq!(told.entry.doc, docid(1));
+    assert_eq!(unmet_of(&told.entry), [docid(2), docid(3)]);
+}
+
+#[test]
+fn a_told_list_has_the_keys_of_the_pending_document_and_of_each_document_it_names() {
+    let shelf = scenario_at("error", 2, &[]);
+    let AtApproval::HeldBack(told) = at_approval(&shelf, &[2, 3, 4], 1) else {
+        panic!("a document not met holds an approval back at error");
+    };
+    let keys = BTreeMap::from([
+        (docid(1), doc(&shelf, 1).key().clone()),
+        (docid(2), doc(&shelf, 2).key().clone()),
+        (docid(3), doc(&shelf, 3).key().clone()),
+    ]);
+    assert_eq!(
+        told,
+        UnmetTold {
+            field: EntryName::new("tags").unwrap(),
+            entry: told.entry.clone(),
+            keys,
+        }
+    );
 }
