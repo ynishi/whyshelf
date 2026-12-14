@@ -22,6 +22,7 @@ use whyshelf_core::domain::shelf::schema::{CoverSeverity, FaultSeverity};
 use whyshelf_core::domain::shelf::sharing::{
     Asked, LinkLeads, Reached, Reason, SharedPart, SharingCheck, Unasked, Unshared,
 };
+use whyshelf_core::domain::shelf::unmet::UnmetEntry;
 use whyshelf_core::domain::shelf::untold::untold_causes;
 use whyshelf_core::domain::words::{Join, Mark, listed};
 
@@ -32,6 +33,7 @@ use super::cover::{
     problems_of, selects_nothing_sentence, uncovered_detail, warn_lines,
 };
 use super::next::next_and_steps;
+use super::unmet::{UnmetOut, miss_sentence, unmet_out, unmet_sentence};
 use super::untold::{CHECK_UNTOLD, untold_line};
 use super::words::{plural, schema_problem, untold_out};
 use super::{AbsentOut, DocRef, HealthOut, MovedNameOut, Namer, NextRoot, UnknownOut, standing};
@@ -111,6 +113,16 @@ pub struct BooksCheckOut {
     /// the check (`[check] absent = "error"`). Whether an entry keeps `clean` false is
     /// told by `faults`, which lists it then.
     pub absent: Vec<AbsentOut>,
+    /// The related approved documents the pending documents have not met, one entry
+    /// for each pending document that has one or whose field of documents read and
+    /// found unrelated names something that is no document. Only there when the
+    /// declaration writes `[check] unmet` (the key is left out otherwise, and nothing
+    /// was computed). Whether an entry keeps `clean` false is told by `faults`, which
+    /// lists it then: at the strength `error` each entry with a document not met does;
+    /// at `warn`, and for an item that names no document at any strength, it is said on
+    /// stderr only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unmet: Option<Vec<UnmetOut>>,
     /// The names of pending and approved documents their adapter cannot tell about
     /// now; they leave `clean` as it is, and no approval can be made on one.
     pub unknown: Vec<UnknownOut>,
@@ -251,6 +263,17 @@ pub enum CheckFaultOut {
         /// `warning: `, for such a name where it counts at `warn`.
         detail: String,
     },
+    /// A pending document that has not met a related approved document, where the
+    /// declaration says that fails the check (`[check] unmet`, strength `error`): an
+    /// entry of `unmet` that lists a document not met.
+    Unmet {
+        /// The pending document.
+        doc: DocRef,
+        /// A sentence for a person: the line `check` writes on stderr, after
+        /// `warning: `, for such a document where it counts at `warn`. The entry of
+        /// `unmet` says each document not met, and what meets it.
+        detail: String,
+    },
     /// A document a covering link of strength `error` does not reach: an entry of
     /// `uncovered`.
     Uncovered {
@@ -311,6 +334,7 @@ impl CheckFaultOut {
             | Self::UnreadableRecord { detail, .. }
             | Self::UnresolvedLink { detail, .. }
             | Self::Absent { detail, .. }
+            | Self::Unmet { detail, .. }
             | Self::Uncovered { detail, .. }
             | Self::ArtifactUncovered { detail, .. }
             | Self::CoverUnsound { detail, .. }
@@ -439,6 +463,10 @@ impl Namer<'_> {
                 name: absent.artifact.name().to_string(),
                 space: absent.artifact.space().to_string(),
                 detail: absent_sentence(absent),
+            },
+            CheckFault::Unmet(entry) => CheckFaultOut::Unmet {
+                doc: self.doc(entry.doc),
+                detail: unmet_sentence(self, entry),
             },
             CheckFault::Gap(gap) => {
                 let link = format!("{}.{}", gap.book(), gap.link());
@@ -952,6 +980,10 @@ pub struct UncoveredOut {
 /// keeps every name), then one per name with nothing
 /// there, in the order of `absent`, but none for a name that is a fault of the check
 /// ([`BooksCheck::faults`]: where the declaration says such a name counts at `error`),
+/// then one per pending document that has not met a related approved document, in the
+/// order of `unmet`, but none for one that is a fault of the check (where `[check] unmet`
+/// says it counts at `error`), then one per item of a field of documents read and found
+/// unrelated that names no document, whatever the strength, in the order of `unmet`,
 /// then one per name a link still writes
 /// that was declared moved since an approval pinned it, in the order of `moved`;
 /// and, for the covering links to artifacts, one per name a link of strength `warn`
@@ -975,6 +1007,8 @@ pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
         reinterpretable,
         reinterpretation_warnings,
         notice,
+        unmet,
+        rules,
         ..
     } = &check.declaration
     else {
@@ -1017,6 +1051,34 @@ pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
         .iter()
         .filter(|a| !failing.iter().any(|f| std::ptr::eq(*f, *a)))
         .map(|a| format!("warning: {}", absent_sentence(a)));
+    // A pending document with documents not met that fails the check is one of its faults
+    // (which ones do is `faults`'s alone), as a name with nothing there is: the answer is
+    // shown, and no line is said. A name of its field that names no document is said
+    // whatever the strength: it fails nothing.
+    let namer = Namer(names);
+    let failing_unmet: Vec<&UnmetEntry> = check
+        .faults()
+        .into_iter()
+        .filter_map(|fault| match fault {
+            CheckFault::Unmet(entry) => Some(entry),
+            _ => None,
+        })
+        .collect();
+    let entries = unmet.as_ref().map_or(&[][..], |unmet| &unmet.entries[..]);
+    let not_met = entries
+        .iter()
+        .filter(|entry| !entry.unmet.is_empty())
+        .filter(|entry| !failing_unmet.iter().any(|f| std::ptr::eq(*f, *entry)))
+        .map(|entry| format!("warning: {}", unmet_sentence(&namer, entry)));
+    let field = rules.unmet().map_or("", |rule| rule.field().as_str());
+    let names_nothing = entries.iter().flat_map(|entry| {
+        let p = namer.label(entry.doc);
+        entry
+            .names_nothing
+            .iter()
+            .map(|miss| format!("warning: {}", miss_sentence(&p, field, miss)))
+            .collect::<Vec<_>>()
+    });
     let moved_away = moved.iter().map(|m| {
         let doc = m
             .key
@@ -1050,6 +1112,8 @@ pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
         .chain(faults)
         .chain(untold)
         .chain(nothing)
+        .chain(not_met)
+        .chain(names_nothing)
         .chain(moved_away)
         .chain(artifact_gaps)
         .chain(reinterpret)
@@ -1189,6 +1253,7 @@ pub fn books_check(check: &BooksCheck, root: NextRoot<'_>) -> BooksCheckOut {
             unresolved: Vec::new(),
             uncovered: Vec::new(),
             absent: Vec::new(),
+            unmet: None,
             unknown: Vec::new(),
             moved: Vec::new(),
             awaiting: Vec::new(),
@@ -1218,8 +1283,10 @@ pub fn books_check(check: &BooksCheck, root: NextRoot<'_>) -> BooksCheckOut {
             // Said on stderr only (`check_warnings`, through `store_warnings`).
             notice: _,
             // Read by `faults` alone (an `absent` that fails is one of them); the entries
-            // of `absent` are the same whatever it says.
-            rules: _,
+            // of `absent` are the same whatever it says. The field `unmet` names is read
+            // from it, to say where a document may name the documents it read.
+            rules,
+            unmet,
         } => {
             let namer = Namer(names);
             BooksCheckOut {
@@ -1301,6 +1368,10 @@ pub fn books_check(check: &BooksCheck, root: NextRoot<'_>) -> BooksCheckOut {
                         }
                     })
                     .collect(),
+                unmet: unmet.as_ref().and_then(|unmet| {
+                    let rule = rules.unmet()?;
+                    Some(unmet_out(unmet, rule.field(), names, root))
+                }),
                 unknown: unknown
                     .iter()
                     .map(|u| UnknownOut {

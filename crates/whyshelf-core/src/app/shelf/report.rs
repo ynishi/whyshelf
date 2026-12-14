@@ -53,6 +53,7 @@ use crate::domain::shelf::snapshot::{ItemCompared, Retrieval, Snapshot, Snapshot
 use crate::domain::shelf::stats::Stats;
 use crate::domain::shelf::store::StoreNotice;
 use crate::domain::shelf::units::Units;
+use crate::domain::shelf::unmet::{UnmetCheck, UnmetEntry};
 use crate::domain::shelf::untold::UntoldName;
 use crate::domain::shelf::vocabulary_use::VocabularyUse;
 use crate::domain::shelf::within::Within;
@@ -252,6 +253,14 @@ pub enum DeclarationCheck {
         /// ([`Schema::check_rules`](crate::domain::shelf::schema::Schema::check_rules)):
         /// one strength for each notice, for the whole project.
         rules: CheckRules,
+        /// The related approved documents the pending documents have not met, as
+        /// `[check] unmet` asks for them ([`unmet::of`](crate::domain::shelf::unmet)):
+        /// none when the declaration does not write `unmet`, and then nothing was
+        /// computed. Each entry that has a document not met fails the check when its
+        /// strength ([`UnmetCheck::strength`]) is [`Error`](FaultSeverity::Error)
+        /// ([`is_clean`](BooksCheck::is_clean)); the names an entry lists that name
+        /// no document never fail it.
+        unmet: Option<UnmetCheck>,
         /// The names of pending and approved documents their adapter cannot tell
         /// about now (the
         /// [`Notice::ArtifactUnknown`](crate::domain::shelf::freshness::Notice::ArtifactUnknown)
@@ -523,7 +532,11 @@ impl DeclarationCheck {
     /// it clean when a name of a pending or approved document has nothing there and the
     /// declaration says such a name counts at [`Error`](FaultSeverity::Error)
     /// (`[check] absent = "error"`, [`CheckRules::absent`]); by default it counts at
-    /// [`Warn`](FaultSeverity::Warn) and is only listed.
+    /// [`Warn`](FaultSeverity::Warn) and is only listed. Nor is it clean when a pending
+    /// document has not met a related approved document and `[check] unmet` says such
+    /// a document counts at [`Error`](FaultSeverity::Error) (`unmet`,
+    /// [`UnmetCheck::strength`]); the names its field lists that name no document are
+    /// told and never fail the check.
     ///
     /// Nor is it clean when the version control leaves out the declaration or the
     /// ledger (`sharing`, DEC-132): the gate would read what a clone does not have. A
@@ -545,7 +558,10 @@ impl DeclarationCheck {
     /// each link that cannot be followed at strength [`Error`](FaultSeverity::Error);
     /// each name with nothing there, when the declaration says it counts at
     /// [`Error`](FaultSeverity::Error) ([`CheckRules::absent`]), in the order of
-    /// `absent`; each gap of a cover of strength [`Error`](CoverSeverity::Error); and each
+    /// `absent`; each entry of `unmet` that has a document not met, when the strength
+    /// of the declaration is [`Error`](FaultSeverity::Error) ([`UnmetCheck::strength`]),
+    /// in its order (an entry that has only names that name no document is no fault);
+    /// each gap of a cover of strength [`Error`](CoverSeverity::Error); and each
     /// covering link to artifacts with a problem ([`LinkCover::problem`]) that fails the
     /// check: unsound at any strength, not whole or selecting nothing at strength
     /// `error`. The one place this part is told clean or not
@@ -562,6 +578,7 @@ impl DeclarationCheck {
                 unresolved,
                 absent,
                 rules,
+                unmet,
                 sharing,
                 ..
             } => {
@@ -578,6 +595,18 @@ impl DeclarationCheck {
                 );
                 if rules.absent() == FaultSeverity::Error {
                     faults.extend(absent.iter().map(CheckFault::Absent));
+                }
+                if let Some(unmet) = unmet
+                    .as_ref()
+                    .filter(|u| u.strength == FaultSeverity::Error)
+                {
+                    faults.extend(
+                        unmet
+                            .entries
+                            .iter()
+                            .filter(|entry| !entry.unmet.is_empty())
+                            .map(CheckFault::Unmet),
+                    );
                 }
                 faults.extend(
                     cover
@@ -621,6 +650,10 @@ pub enum CheckFault<'a> {
     /// declaration says such a name counts at [`Error`](FaultSeverity::Error)
     /// ([`CheckRules::absent`]).
     Absent(&'a Absent),
+    /// A pending document that has not met a related approved document, where the
+    /// declaration says such a document counts at [`Error`](FaultSeverity::Error)
+    /// (`[check] unmet`, [`UnmetCheck::strength`]).
+    Unmet(&'a UnmetEntry),
     /// A target a cover of strength [`Error`](CoverSeverity::Error) expects and
     /// nobody reaches.
     Gap(&'a CoverGap),

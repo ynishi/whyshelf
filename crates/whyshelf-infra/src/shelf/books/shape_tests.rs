@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use whyshelf_core::domain::shelf::artifact::ComparisonKind;
 use whyshelf_core::domain::shelf::schema::{
     ArtifactPropagation, Cardinality, CheckedNotice, CoverSeverity, FaultSeverity, KeyWord,
-    Propagation, ScalarType, WithoutFrontMatter, Words,
+    Propagation, ScalarType, UnmetDecl, WithoutFrontMatter, Words,
 };
 
 use super::super::system::TimeError;
@@ -64,6 +64,7 @@ fn the_schema_is_of_draft_2020_12_and_names_no_type_of_this_module() {
         "Preset",
         "Rule",
         "SpaceSays",
+        "Unmet",
         "Vocabulary",
     ];
     let mut listed: Vec<&str> = defs.iter().map(|name| name.as_str()).collect();
@@ -138,6 +139,10 @@ fn the_words_of_a_field_are_the_words_of_the_type_the_domain_reads() {
         ),
         (
             "/$defs/Check/properties/absent/enum",
+            words::<FaultSeverity>(),
+        ),
+        (
+            "/$defs/Unmet/properties/strength/enum",
             words::<FaultSeverity>(),
         ),
     ];
@@ -223,6 +228,38 @@ fn the_strength_of_a_notice_of_check_is_read_as_written_and_another_key_is_refus
 }
 
 #[test]
+fn unmet_in_check_is_read_as_written_and_a_word_alone_or_another_key_is_refused() {
+    let read =
+        parse("[check]\nunmet = { candidates = 5, field = \"unrelated\", strength = \"error\" }\n")
+            .expect("a declaration");
+    assert_eq!(
+        read.check.unmet,
+        Some(UnmetDecl {
+            candidates: 5,
+            field: "unrelated".to_owned(),
+            strength: Some("error".to_owned()),
+        })
+    );
+    // A number below 1 and a name that is none reach the domain as written.
+    let read =
+        parse("[check]\nunmet = { candidates = 0, field = \"No Name\" }\n").expect("a declaration");
+    assert_eq!(
+        read.check.unmet,
+        Some(UnmetDecl {
+            candidates: 0,
+            field: "No Name".to_owned(),
+            strength: None,
+        })
+    );
+    assert_eq!(parse("[check]\n").expect("a declaration").check.unmet, None);
+    // A word alone is no table, and neither is a table that lacks a key or has another.
+    assert!(parse("[check]\nunmet = \"error\"\n").is_err());
+    assert!(parse("[check]\nunmet = { field = \"unrelated\" }\n").is_err());
+    assert!(parse("[check]\nunmet = { candidates = 5 }\n").is_err());
+    assert!(parse("[check]\nunmet = { candidates = 5, field = \"x\", more = 1 }\n").is_err());
+}
+
+#[test]
 fn the_keys_of_check_are_the_words_of_the_notices_the_domain_takes() {
     let schema = schema();
     let mut keys: Vec<String> = schema["$defs"]["Check"]["properties"]
@@ -243,6 +280,18 @@ fn a_number_of_approvals_is_a_whole_number_with_no_format() {
     let approvals = &schema["$defs"]["Rule"]["properties"]["approvals"];
     assert_eq!(approvals["type"], "integer");
     assert!(approvals.get("format").is_none(), "{approvals}");
+}
+
+#[test]
+fn the_number_of_candidates_of_unmet_is_a_whole_number_with_no_format() {
+    let schema = schema();
+    let candidates = &schema["$defs"]["Unmet"]["properties"]["candidates"];
+    assert_eq!(candidates["type"], "integer");
+    assert!(candidates.get("format").is_none(), "{candidates}");
+    let required = schema["$defs"]["Unmet"]["required"].as_array().unwrap();
+    assert!(required.contains(&json!("candidates")), "{required:?}");
+    assert!(required.contains(&json!("field")), "{required:?}");
+    assert!(!required.contains(&json!("strength")), "{required:?}");
 }
 
 /// Every `type` and every alternative the schema holds, as the text of a type.

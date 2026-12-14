@@ -363,6 +363,8 @@ pub enum NamePlace {
         /// The vocabulary, as written.
         vocabulary: String,
     },
+    /// The name of the field `unmet` of `[check]` names.
+    CheckUnmet,
 }
 
 /// Where a list of words was written, for a problem to say so: the words of an enum
@@ -454,6 +456,7 @@ impl fmt::Display for NamePlace {
             Self::VocabularyWord { vocabulary } => {
                 write!(f, "a word of the vocabulary `{vocabulary}`")
             }
+            Self::CheckUnmet => f.write_str("`[check]`: the field `unmet` names"),
         }
     }
 }
@@ -993,6 +996,31 @@ pub enum SchemaProblem {
         /// What the word says.
         of: WordOf,
     },
+    /// `unmet` in `[check]` that looks at fewer than one candidate.
+    #[error(
+        "`[check]`: `unmet` looks at {written} candidates, and it takes a whole number of 1 or more"
+    )]
+    UnmetCandidates {
+        /// The number, as written.
+        written: i64,
+    },
+    /// `unmet` in `[check]` names a field no book declares.
+    #[error("`[check]`: `unmet` names the field `{field}`, which no book declares")]
+    UnmetFieldUndeclared {
+        /// The field, as written.
+        field: EntryName,
+    },
+    /// `unmet` in `[check]` names a field a book declares as anything but an optional
+    /// `list`.
+    #[error(
+        "`[check]`: `unmet` names the field `{field}`, which book `{book}` declares as something other than an optional `list`"
+    )]
+    UnmetFieldType {
+        /// The book, as written.
+        book: BookName,
+        /// The field.
+        field: EntryName,
+    },
     /// Two groups of one name.
     #[error("the group `{name}` is declared twice")]
     DuplicateGroup {
@@ -1335,6 +1363,11 @@ impl Schema {
             (Ok(problems), Ok(_)) => Err(problems),
             (Ok(problems), Err(more)) => Err(problems.extended(more.into_vec())),
         };
+        // The field `unmet` names is held against the books once, and only when they
+        // are read and sound.
+        if let (Ok(schema), Some(unmet)) = (&checked, check_rules.unmet()) {
+            unmet.check_books(&schema.books, &mut ruled);
+        }
         match (checked, NonEmptyVec::from_vec(ruled)) {
             (Ok(schema), Err(_)) => Ok(Self {
                 authority,
@@ -1582,7 +1615,7 @@ pub use scope::{
     WithoutFrontMatter,
 };
 
-pub use check_rules::{CheckDecl, CheckRules, CheckedNotice};
+pub use check_rules::{CheckDecl, CheckRules, CheckedNotice, UnmetDecl, UnmetRule};
 use decide::read_authority;
 pub use decide::{
     Approvals, Authority, BookRuleDecl, DecideDecl, DecideKind, DecideRule, Group, GroupDecl,

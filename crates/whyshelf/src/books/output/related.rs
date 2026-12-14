@@ -9,8 +9,9 @@
 
 use schemars::JsonSchema;
 use serde::Serialize;
-use whyshelf_core::app::shelf::{RelatedReport, RelatedRow};
-use whyshelf_core::domain::shelf::related::{Asked, Draft, DraftArtifact, Tag};
+use whyshelf_core::app::shelf::RelatedReport;
+use whyshelf_core::domain::shelf::freshness::StandingKind;
+use whyshelf_core::domain::shelf::related::{Asked, Draft, DraftArtifact, Related, Tag};
 
 use super::doctor::KindCountOut;
 use super::next::{RelatedAgain, after_related_cut};
@@ -131,7 +132,7 @@ pub fn related(report: &RelatedReport, ask: &RelatedAsk, root: NextRoot<'_>) -> 
         .iter()
         .take(held)
         .map(|row| {
-            let (out, cut) = related_doc(row, &namer, all);
+            let (out, cut) = related_doc(&row.related, row.row.standing.kind(), &namer, all);
             words_cut |= cut;
             out
         })
@@ -182,26 +183,29 @@ fn tag_out(tag: &Tag) -> TagOut {
     }
 }
 
-/// One candidate in the words of the wire, and whether some of its words were cut.
-fn related_doc(row: &RelatedRow, namer: &Namer<'_>, all: bool) -> (RelatedDocOut, bool) {
-    let words = row.related.words();
+/// One candidate in the words of the wire, and whether some of its words were cut: the
+/// one place a candidate is written, for `related` and for the documents `check` lists
+/// as not met. `standing` is where its approval stands, and the first [`WORDS_SHOWN`]
+/// of its words are given unless `all`.
+pub(super) fn related_doc(
+    related: &Related,
+    standing_of: StandingKind,
+    namer: &Namer<'_>,
+    all: bool,
+) -> (RelatedDocOut, bool) {
+    let words = related.words();
     let held = if all { words.len() } else { WORDS_SHOWN };
     let shared: Vec<String> = words.iter().take(held).cloned().collect();
     let cut = shared.len() < words.len();
     let out = RelatedDocOut {
-        doc: namer.doc(row.row.id),
-        standing: standing(row.row.standing.kind()),
-        tags: row.related.tags().iter().map(tag_out).collect(),
+        doc: namer.doc(related.id()),
+        standing: standing(standing_of),
+        tags: related.tags().iter().map(tag_out).collect(),
         words: WordsOut {
             shared,
             count: words.len(),
         },
-        artifacts: row
-            .related
-            .artifacts()
-            .iter()
-            .map(ArtifactNamed::of)
-            .collect(),
+        artifacts: related.artifacts().iter().map(ArtifactNamed::of).collect(),
     };
     (out, cut)
 }

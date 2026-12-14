@@ -28,7 +28,10 @@
 //!
 //! - **Words.** The text of a document is its body and the values of its fields of
 //!   text, of one line and of lists of texts, the fields in the order of their names;
-//!   a whole number, a truth value, a word of an enum and tags are no text. A text is
+//!   a whole number, a truth value, a word of an enum and tags are no text; nor is the
+//!   field the declaration names under `[check] unmet` (the documents a document was
+//!   read against and found unrelated), which is left out of the words of every
+//!   document. A text is
 //!   cut into words at every character that is not alphabetic or numeric
 //!   ([`char::is_alphanumeric`]), each word in lower case ([`str::to_lowercase`]); a
 //!   word of fewer than two characters as written is dropped, and a word of digits is
@@ -72,7 +75,7 @@ use super::artifact::{ArtifactKey, ArtifactName};
 use super::build::Shelf;
 use super::doc::{Doc, DocKey, FieldValue, LinkNamed, NotInVocabulary};
 use super::freshness::{FreshnessLevel, Standing, StandingKind};
-use super::schema::{FieldWord, VocabularyName};
+use super::schema::{EntryName, FieldWord, UnmetRule, VocabularyName};
 
 /// How many bits of a fixed-point value are its fraction: a value `v` stands for
 /// `v / 2^16`.
@@ -218,10 +221,13 @@ impl Features {
     /// artifacts its links name ([`Doc::links_named`]).
     ///
     /// This is the one place a document is read for its features, and so the one place
-    /// that decides what of a document is counted or left out. Only `Corpus::of` calls
+    /// that decides what of a document is counted or left out: the field the
+    /// declaration names under `[check] unmet` ([`CheckRules::unmet`]) is left out of
+    /// the words, and nothing is left out when it names none. Only `Corpus::of` calls
     /// it.
     ///
     /// [`BookSchema::tag_fields`]: super::schema::BookSchema::tag_fields
+    /// [`CheckRules::unmet`]: super::schema::CheckRules::unmet
     fn of_doc(shelf: &Shelf, doc: &Doc) -> Self {
         let mut tags = BTreeSet::new();
         // A valid document's book is in the shelf's schema, so `None` cannot happen;
@@ -245,8 +251,9 @@ impl Features {
                 LinkNamed::Doc(_) | LinkNamed::Written(_) => None,
             })
             .collect();
+        let left_out = shelf.schema().check_rules().unmet().map(UnmetRule::field);
         Self {
-            words: tokens(&text_of(doc)),
+            words: tokens(&text_of(doc, left_out)),
             tags,
             artifacts,
         }
@@ -254,14 +261,18 @@ impl Features {
 }
 
 /// The text of a document: its body, then the value of each field of text, of one line
-/// and of a list of texts, in the order of the names of the fields, one per line.
-fn text_of(doc: &Doc) -> String {
+/// and of a list of texts, in the order of the names of the fields, one per line; the
+/// field `left_out`, when there is one, is not in it.
+fn text_of(doc: &Doc, left_out: Option<&EntryName>) -> String {
     let mut text = doc.body().to_owned();
     let mut add = |value: &str| {
         text.push('\n');
         text.push_str(value);
     };
-    for value in doc.fields().values() {
+    for (name, value) in doc.fields() {
+        if left_out == Some(name) {
+            continue;
+        }
         match value {
             FieldValue::Text(value) => add(value.as_str()),
             FieldValue::Line(value) => add(value.as_str()),

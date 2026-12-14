@@ -86,6 +86,10 @@
 //! [check]                          # optional: how strongly a notice of `check` counts
 //! absent = "error"                 # a name with nothing there fails the check;
 //!                                  # "warn" (default): listed, and the check stays clean
+//! unmet = { candidates = 5, field = "unrelated", strength = "error" }
+//!                                  # optional: the related approved documents a pending
+//!                                  # document has not met; a `list` field `unrelated`
+//!                                  # of a book holds the ones it read and found unrelated
 //! ```
 //!
 //! and, in a `[[book]]`, who may decide about its documents:
@@ -183,7 +187,7 @@ use whyshelf_core::domain::shelf::schema::{
     CoverDecl, CoverSeverity, DecideDecl, DecideKind, DefaultsDecl, FaultSeverity, FieldEntryDecl,
     FieldPresence, FieldTypeDecl, GroupDecl, KeyPatternDecl, KeyWord, LinkTargetDecl, MemberDecl,
     PartsDecl, PresetDecl, Propagation, RuleDecl, RuleTime, ScalarType, ScopeDecl, ShelfDecl,
-    VocabularyDecl, WithoutFrontMatter, Words, WrittenBookDecl, WrittenLinkDecl,
+    UnmetDecl, VocabularyDecl, WithoutFrontMatter, Words, WrittenBookDecl, WrittenLinkDecl,
     WrittenPresetValues,
 };
 
@@ -308,9 +312,9 @@ pub fn parse(text: &str) -> Result<ShelfDecl, toml::de::Error> {
             .into_iter()
             .map(|(space, says)| (space, Vouched::new(says.vouch)))
             .collect(),
-        check: CheckDecl {
-            absent: file.check.and_then(|check| check.absent),
-        },
+        check: file
+            .check
+            .map_or_else(CheckDecl::default, CheckDto::into_decl),
     })
 }
 
@@ -361,6 +365,54 @@ struct CheckDto {
     #[serde(default)]
     #[schemars(schema_with = "words::<FaultSeverity>")]
     absent: Option<String>,
+    /// The list of the related approved documents a pending document has not met, which
+    /// is computed only when this is written: a table of how many documents are looked
+    /// at, the field of a book that says a document was read and found unrelated, and a
+    /// strength.
+    #[serde(default)]
+    unmet: Option<UnmetDto>,
+}
+
+impl CheckDto {
+    fn into_decl(self) -> CheckDecl {
+        CheckDecl {
+            absent: self.absent,
+            unmet: self.unmet.map(UnmetDto::into_decl),
+        }
+    }
+}
+
+/// The related approved documents a pending document has not met: which documents are
+/// looked at, where a document says it read one and found it unrelated, and how
+/// strongly the list counts. Any other key is refused.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+#[schemars(rename = "Unmet")]
+struct UnmetDto {
+    /// How many of the related approved documents of a pending document are looked at,
+    /// the most related first: a whole number of 1 or more.
+    #[schemars(schema_with = "whole_number")]
+    candidates: i64,
+    /// The name of the field, a `list` that is not required in each book that declares
+    /// it, in which a document names the approved documents it read and found
+    /// unrelated (a key, `<book>:<key>` or a whole identifier; a short one is not
+    /// read). Only a pending document of a book that declares it is looked at.
+    field: String,
+    /// How strongly the list counts: `"error"` fails the check, `"warn"` (the default)
+    /// lists it and leaves the check clean.
+    #[serde(default)]
+    #[schemars(schema_with = "words::<FaultSeverity>")]
+    strength: Option<String>,
+}
+
+impl UnmetDto {
+    fn into_decl(self) -> UnmetDecl {
+        UnmetDecl {
+            candidates: self.candidates,
+            field: self.field,
+            strength: self.strength,
+        }
+    }
 }
 
 /// What the project says to the adapter of one space. Any other key is refused.

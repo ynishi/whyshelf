@@ -73,6 +73,7 @@ fn check_out(faults: Vec<CheckFaultOut>) -> BooksCheckOut {
         unresolved: Vec::new(),
         uncovered: Vec::new(),
         absent: Vec::new(),
+        unmet: None,
         unknown: Vec::new(),
         moved: Vec::new(),
         awaiting: Vec::new(),

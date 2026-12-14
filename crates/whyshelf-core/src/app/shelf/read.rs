@@ -7,7 +7,7 @@
 //!
 //! | use case | asks |
 //! |---|---|
-//! | `books_check` | first the map of who commits under which name, read by its port, whether it can be used told by [`CommitsFile::state`], and whether the ledger is read through a link while the map is there; then [`Schema::declared`] (the declaration expanded, then checked), then [`Shelf::tally_by_book`] and [`assess`] for the faults around the documents and the approvals that await other names, and [`Ledger::same_meaning_short`]; and [`SharingCheck::of`] of what the version control leaves out of [`SharedPart::GATE`]; the reading of the covering links is [`cover_reading`](super::load::cover_reading)'s, and what can settle each name with nothing there is [`subjects`](crate::domain::shelf::notice::subjects) then [`settle_notice`](crate::domain::shelf::settle::settle_notice) |
+//! | `books_check` | first the map of who commits under which name, read by its port, whether it can be used told by [`CommitsFile::state`], and whether the ledger is read through a link while the map is there; then [`Schema::declared`] (the declaration expanded, then checked), then [`Shelf::tally_by_book`] and [`assess`] for the faults around the documents and the approvals that await other names, and [`Ledger::same_meaning_short`]; and, when `[check]` declares `unmet`, the related approved documents the pending documents have not met (`unmet::of` of the shelf, the ledger and the standings of the assessment, which makes the features of every document once, `Corpus`); and [`SharingCheck::of`] of what the version control leaves out of [`SharedPart::GATE`]; the reading of the covering links is [`cover_reading`](super::load::cover_reading)'s, and what can settle each name with nothing there is [`subjects`](crate::domain::shelf::notice::subjects) then [`settle_notice`](crate::domain::shelf::settle::settle_notice) |
 //! | `map` | [`Schema::declared`], then [`ShelfMap::of`]; nothing else is read |
 //! | `vocabulary` | [`load`](super::load), then [`VocabularyAsk::select`] of the shelf, which counts the use of each word with [`VocabularyUse::of`]; [`assess`] only for the health |
 //! | `related` | [`load`](super::load), then the features of every valid document, made once (`Corpus`), then for a document [`resolve`] and its query from there, for a draft [`RelatedQuery::draft`]; [`assess`] for the standings and the health; then the ranking by the rules of [`rank`](crate::domain::shelf::related::rank). No port is asked besides those of the load |
@@ -72,6 +72,7 @@ use crate::domain::shelf::stats;
 use crate::domain::shelf::store::Noticed;
 use crate::domain::shelf::trace::{LinkEnd, trace};
 use crate::domain::shelf::units::{self, UnitsOf};
+use crate::domain::shelf::unmet;
 use crate::domain::shelf::vocabulary_use::VocabularyAsk;
 use crate::domain::shelf::within::End;
 
@@ -394,7 +395,8 @@ impl<P: ShelfSharing> ShelfApp<P> {
             unresolved: assessment.link_faults().to_vec(),
             uncovered,
             absent,
-            rules: *schema.check_rules(),
+            rules: schema.check_rules().clone(),
+            unmet: unmet::of(&loaded.shelf, &loaded.ledger, assessment.standings()),
             unknown,
             moved,
             awaiting,

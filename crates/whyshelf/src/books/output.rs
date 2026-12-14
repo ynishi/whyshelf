@@ -393,6 +393,7 @@ mod topic;
 mod trace;
 mod units;
 mod unlinked;
+mod unmet;
 mod untold;
 mod vocabulary;
 mod words;
@@ -483,6 +484,8 @@ mod stale_tests;
 mod stats_tests;
 #[cfg(test)]
 mod store_tests;
+#[cfg(test)]
+mod unmet_tests;
 #[cfg(test)]
 mod untold_tests;
 

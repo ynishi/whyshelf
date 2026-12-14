@@ -21,8 +21,8 @@ use super::related::{
     rank,
 };
 use super::schema::{
-    BuiltinPresets, Cardinality, FieldEntryDecl, FieldPresence, FieldTypeDecl, LinkEntryDecl,
-    LinkTargetDecl, Propagation, Schema, ShelfDecl, VocabularyDecl,
+    BuiltinPresets, Cardinality, CheckDecl, FieldEntryDecl, FieldPresence, FieldTypeDecl,
+    LinkEntryDecl, LinkTargetDecl, Propagation, Schema, ShelfDecl, UnmetDecl, VocabularyDecl,
 };
 use super::tags_fixtures_tests::{about, fr_about, tagged_shelf, topics};
 
@@ -637,5 +637,98 @@ fn a_document_and_a_draft_read_the_members_from_the_same_corpus() {
     assert_eq!(
         rank(&shelf, &standings, &draft(&shelf, "alpha beta")),
         plain.rank(&standings, &draft(&shelf, "alpha beta"))
+    );
+}
+
+/// The three books of the fixtures, whose findings have the field `tags` (a list of
+/// texts), with `[check] unmet` naming it (when `declared`) or nothing.
+fn shelf_naming_tags(declared: bool, readings: Vec<DocReading>) -> Shelf {
+    let check = CheckDecl {
+        unmet: declared.then(|| UnmetDecl {
+            candidates: 3,
+            field: "tags".to_owned(),
+            strength: None,
+        }),
+        ..CheckDecl::default()
+    };
+    let schema = Schema::declared(
+        ShelfDecl {
+            check,
+            ..ShelfDecl::of_books(decls())
+        },
+        &BuiltinPresets::new(),
+        &spaces(),
+        &Default::default(),
+        &Default::default(),
+    )
+    .unwrap();
+    shelf_of(&schema, readings)
+}
+
+/// A finding `FR-<n>` with a title and these items in `tags`.
+fn fr_tagged(n: u128, title: &str, tags: &[&str]) -> DocReading {
+    reading(
+        &format!("findings/fr-{n}.md"),
+        n,
+        &format!("FR-{n}"),
+        &[("title", text(title)), ("tags", list(tags))],
+    )
+}
+
+#[test]
+fn the_field_the_declaration_names_under_unmet_is_left_out_of_the_words_of_a_document() {
+    // FR-2 has `omega` in `tags` only; the draft has `omega`. Every member but FR-2
+    // has none, so it weighs something.
+    let readings = || {
+        vec![
+            fr_tagged(1, "alpha", &[]),
+            fr_tagged(2, "beta", &["omega"]),
+            fr_tagged(3, "gamma", &[]),
+        ]
+    };
+    let without = shelf_naming_tags(false, readings());
+    let ranking = ranked(&without, &[1, 2, 3], &draft(&without, "omega"));
+    assert_eq!(ids(&ranking), [docid(2)]);
+    assert_eq!(words(&ranking.related()[0]), ["omega"]);
+
+    let with = shelf_naming_tags(true, readings());
+    let ranking = ranked(&with, &[1, 2, 3], &draft(&with, "omega"));
+    assert!(ids(&ranking).is_empty(), "{ranking:?}");
+    // Its other words, and the body, are still the document's.
+    let ranking = ranked(&with, &[1, 2, 3], &draft(&with, "beta"));
+    assert_eq!(ids(&ranking), [docid(2)]);
+}
+
+#[test]
+fn the_query_of_a_document_and_its_member_have_the_same_features_with_the_field_left_out() {
+    // FR-1 has `omega` in `tags` only and FR-2 has it in its title: with the field left
+    // out of both ways a document is read, neither is about what the other is about.
+    // Left out of the query alone, or of the member alone, FR-1 and FR-2 would meet.
+    let readings = || {
+        vec![
+            fr_tagged(1, "alpha", &["omega"]),
+            fr_tagged(2, "omega", &[]),
+            fr_tagged(3, "gamma", &[]),
+        ]
+    };
+    let with = shelf_naming_tags(true, readings());
+    // The query of FR-1 against the member FR-2, and the query of FR-2 against the
+    // member FR-1.
+    assert!(ids(&ranked(&with, &[2], &of_doc(&with, 1))).is_empty());
+    assert!(ids(&ranked(&with, &[1], &of_doc(&with, 2))).is_empty());
+    // The query is the member's features, copied.
+    let corpus = Corpus::of(&with);
+    assert_eq!(corpus.query(docid(1)).unwrap(), of_doc(&with, 1));
+    assert_eq!(corpus.query(docid(2)).unwrap(), of_doc(&with, 2));
+
+    // Where the field is no one's to leave out, they meet.
+    let without = shelf_naming_tags(false, readings());
+    assert_eq!(
+        ids(&ranked(&without, &[2], &of_doc(&without, 1))),
+        [docid(2)]
+    );
+    assert_eq!(
+        ids(&ranked(&without, &[1], &of_doc(&without, 2))),
+        [docid(1)]
     );
 }
