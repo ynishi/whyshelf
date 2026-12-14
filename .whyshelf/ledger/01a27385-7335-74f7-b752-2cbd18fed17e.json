@@ -1,0 +1,80 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:479f6770ca3d41c4c57e0e920570be77faf1c7075034974dae09e79594902e68",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/absent_strength.rs::a_strength_that_is_no_word_of_one_is_a_problem_of_the_declaration",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bb8689dc34ffbfd38b4bda7b40310089ea63e7fba3df06e8075441927a3a42ac",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/absent_strength.rs::declared_at_error_a_name_with_nothing_there_fails_check_and_keeps_what_settles_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2b729ec81df12c4b20facf34398618e8fb20477d096192b455af6cfe54ec67d4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/absent_strength.rs::declared_at_error_a_name_with_nothing_there_fails_the_gate",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:86a43f7826729c50666c8b037d073fcb824908c6a7cee458f3c763ea331e59b7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/absent_strength.rs::with_no_strength_declared_or_warn_a_name_with_nothing_there_leaves_check_clean",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797234441017,
+  "expires": null,
+  "frame": [
+    {
+      "address": "3ebafed24397a3681e398ec2b2928e62fa31bdfe",
+      "hash": "sha256:95bb058eb31e644f7afdb3e99c9cdd7296828238676b073ff4c1e75c19974f4e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "172"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2736e-d680-7601-92a3-dc414ac9ef3e"
+    }
+  ],
+  "id": "01a27385-7335-74f7-b752-2cbd18fed17e",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of #326 by a separate agent (two rounds, last pass, no structural finding left): the finding, requirement, decision and the two verifications are true of the code; the verifications' cases exist and assert what they say",
+  "revision": "d3859cd33983739abdc46112198247f6ce98f661",
+  "seen": "sha256:6cf933a0ee607c024daa58382779219ceaef3545bdec2dcba513a6d6fb9f25e6",
+  "seen_address": "64769aeaaf35086672200e3d891347b6da89016a",
+  "subject": "01a27374-ebf6-72f4-9a51-21b5efdd8ea2",
+  "v": 1,
+  "verb": "approve"
+}

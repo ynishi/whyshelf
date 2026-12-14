@@ -1,0 +1,113 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::Absent",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::DeclarationCheck::faults",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::Judged",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::doc::Doc::absent_artifacts",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::freshness::Notice",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::schema::CheckRules",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797234467508,
+  "expires": null,
+  "frame": [
+    {
+      "address": "9656b23a1f253ac260c5b7a01e628093bb8af352",
+      "hash": "sha256:8f598cc6fb36efa1b200eb4204af69aafd928613db38e3371a50413f5121a2c9",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "12"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1c4d3-a2e6-7651-a588-ca95e98cfe67"
+    }
+  ],
+  "id": "01a27385-e827-75be-98a0-6f3c02196624",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of #326 by a separate agent (two rounds, pass): DEC-42, DEC-50 and DEC-131 were edited to say that a project may declare [check] absent = \"error\", and are true of the code; the other stale approvals stand on files and test functions #326 changed (the reader of the declaration and its schema, check and its faults, the literals of ShelfDecl and DeclarationCheck in tests, cargo fmt) whose meaning for what they verify is kept",
+  "revision": "d3859cd33983739abdc46112198247f6ce98f661",
+  "seen": "sha256:c2fbb9c402b41ec3b4750ffa88f43055982f522b96ae77b201757f4362dfc5e9",
+  "seen_address": "fef730835ee699bb49c1a85d8e1455a81edde367",
+  "subject": "01a1c5c5-778a-7288-ae20-3289a8a7a718",
+  "v": 1,
+  "verb": "approve"
+}

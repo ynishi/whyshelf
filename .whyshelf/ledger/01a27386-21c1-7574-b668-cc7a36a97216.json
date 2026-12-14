@@ -1,0 +1,171 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:4f464fa2c364a63c61a4ffa8e236d93d58665371bb0618dfc6dabf6fa2920d9a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::each_cause_is_a_line_in_the_order_it_first_appears",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e668a588dc13ab4cab7fe4c6a7dd3debb2041b1a638e5861b62c77fb0f0e98d9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::four_documents_show_three_keys_and_say_how_many_more",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9b2bfb1f2396b742ba0922d06175452cb3d95ed19fb89e8dc4ffdc0d1bcf800d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::four_names_show_three_and_say_how_many_more",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e2d3267b15ab302ef2f45c35f0b0c51886fa613c85f8501e4576e629efbb2a7b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::no_answer_reads_in_the_plural_form_too",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a5bbfd3e2c5e87107ab0428e677467bf0ecb0b5d32efc2de8fe351a6cef94d41",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::one_document_writing_one_name_by_two_links_is_the_singular_line",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:27622a98958c2e263dd8d0d41da11a3fafd08ebaa0ff1259eced3c4dc2b41544",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::one_name_in_two_documents_is_one_name_and_two_documents",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:44405ad2b92aa53dc6a08ee87ebe74888b93b6df23a54d2c3807febed1f1d27c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::one_pair_is_the_line_it_always_was",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:aefbe6918e425f6f4c20156e2f3b81d3d2e0ef57de42923f7a2402a55cd956a1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::stale_writes_a_cause_once_with_its_own_words",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c0ed1f60a2e90feba0013f40188d3e492e3a66ef1926b41a4b934bdeeb168058",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::the_lines_of_causes_stand_between_the_gaps_and_the_names_with_nothing_behind_them",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d8a4252e1ccc827c93bf7b9e6ffbc3385c1035854a73a54d109f6d6ae93e2461",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::two_documents_are_named_by_their_keys",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bdd040b2374fb00317a629f3bacc66a4ee7e5404b70483829abf513859315a90",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::two_names_of_one_document_are_one_line",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "5378974f0842e63034bcd91592df32e5fac61607",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:9793e5997369b263042565e5298647743dbf2a63ada0dfa23451d464d048a4c0",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/untold.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797234467508,
+  "expires": null,
+  "frame": [
+    {
+      "address": "363ee9588e686f4787b6d2a7ce9143d30d5ae599",
+      "hash": "sha256:88cb44bffb00b1517ba8f13e6daf2ce08cda2579989e5078d6595e4910c1588b",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "69"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1d9f7-a611-74b7-88a2-a58381f213dc"
+    }
+  ],
+  "id": "01a27386-21c1-7574-b668-cc7a36a97216",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of #326 by a separate agent (two rounds, pass): DEC-42, DEC-50 and DEC-131 were edited to say that a project may declare [check] absent = \"error\", and are true of the code; the other stale approvals stand on files and test functions #326 changed (the reader of the declaration and its schema, check and its faults, the literals of ShelfDecl and DeclarationCheck in tests, cargo fmt) whose meaning for what they verify is kept",
+  "revision": "d3859cd33983739abdc46112198247f6ce98f661",
+  "seen": "sha256:ebdc97821cc4014f565b4a55fb304e1e3533a14d84901ea119d99bcb0d0acc58",
+  "seen_address": "83a07ec25f1b205524db77f8b519e22434608eaf",
+  "subject": "01a1d9f7-b95d-734c-b32e-ff3280f1907c",
+  "v": 1,
+  "verb": "approve"
+}

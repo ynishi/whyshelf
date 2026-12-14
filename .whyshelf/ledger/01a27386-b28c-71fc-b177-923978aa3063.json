@@ -1,0 +1,91 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:4bd96f89173181b8d1c7ef160afad65c9c4071329623bd7c90e14434f513014a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/artifact_cover_tests.rs::a_part_lowered_to_warn_is_listed_at_warn_and_leaves_the_check_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7c760096aafe6b1b3b4ea947a70128d63489787b9eca33b2cbab06ae78fc954e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::the_strength_of_parts_is_the_covers_or_warn_under_an_error_cover_and_never_above_the_covers",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6fac45ac0e7529a7309959b138162a09f8e8b37a17df95083f756c585e7168ac",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::a_gap_at_warn_says_on_stderr_what_makes_it_a_warning",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4d2207a1fa216fae9de30a43a2533996c889318bca6030d2fbde20beb0601f25",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::a_part_tells_its_kinds_in_cover_and_check_and_a_name_leaves_them_null",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6806c4c120e1ff506f29bc9cc2a24abfc8af6fefe422b71cb42810df696ea290",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::the_kinds_of_a_part_are_said_in_one_set_of_words_in_one_order_and_unread_alone",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797234467508,
+  "expires": null,
+  "frame": [
+    {
+      "address": "897d751de9041a22b0a1512c42883cdd25b21090",
+      "hash": "sha256:5bc46cc7daab30ab8d8cf76cf5bcd3ca79668a9970dcc381be0f73f5adc6e59d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "163"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a269b6-7fe4-7629-a065-b1c5be152017"
+    }
+  ],
+  "id": "01a27386-b28c-71fc-b177-923978aa3063",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of #326 by a separate agent (two rounds, pass): DEC-42, DEC-50 and DEC-131 were edited to say that a project may declare [check] absent = \"error\", and are true of the code; the other stale approvals stand on files and test functions #326 changed (the reader of the declaration and its schema, check and its faults, the literals of ShelfDecl and DeclarationCheck in tests, cargo fmt) whose meaning for what they verify is kept",
+  "revision": "d3859cd33983739abdc46112198247f6ce98f661",
+  "seen": "sha256:ac400ff414a4329f94d478d9327037030bc18e78431bb0c8eef4befd1941bd4b",
+  "seen_address": "c7251afb243193a4d717cdf344ab9f939624d14a",
+  "subject": "01a269b6-acb4-7155-9ffc-74b33755f621",
+  "v": 1,
+  "verb": "approve"
+}

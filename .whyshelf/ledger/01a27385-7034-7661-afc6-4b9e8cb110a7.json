@@ -1,0 +1,135 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:be56c862625c22a9baead7e8f2b72d551b2ba3acdc82aedf97d983f03c2f30a0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::a_name_of_a_document_decided_against_fails_nothing_whatever_the_declaration_says",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:270f68059b186a0af733044e582058da8e6dacf3a412ecd656bdeb246e6eeb50",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::a_name_with_nothing_there_is_no_fault_unless_the_declaration_says_it_counts_at_error",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:50a645ba95a8ad822d3a866c7b5c593e5d560ccddcfdd55eb75668817bd5073d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::a_strength_of_check_that_is_no_word_of_one_makes_the_declaration_unsound",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b0f0957561721f8aa79de731f1c90e6a6d31fd7e8c339cafaff03c2a5e0d253a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/check_rules_tests.rs::a_table_that_says_nothing_keeps_the_default_warn",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cd1c4284b714f4ac410697cea25e8e4310458864a692f405fbda570a514281ad",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/check_rules_tests.rs::a_word_that_is_no_strength_is_a_problem_and_keeps_the_default",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:127b840ce20c43f62d9320497b06f74a5ae4377945ee045748fbd1690ba65a1a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/check_rules_tests.rs::each_word_of_a_strength_is_read",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d63171a26cd2e5d9bbb8d7258c3e4767c0a9e71e78301774ebe28d0c962d04bd",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/books/shape_tests.rs::the_keys_of_check_are_the_words_of_the_notices_the_domain_takes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6017a9ae69e1ccc4986f027f51248ece74514542f8c95eae5b45335dff8c5a0b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/books/shape_tests.rs::the_strength_of_a_notice_of_check_is_read_as_written_and_another_key_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8c05383c91c0cb27021588de15e8690a56ec89bbb238685d47136d13d9337ec5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::a_name_with_nothing_there_that_counts_at_error_is_a_fault_with_the_sentence_and_no_line",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797234441017,
+  "expires": null,
+  "frame": [
+    {
+      "address": "3ebafed24397a3681e398ec2b2928e62fa31bdfe",
+      "hash": "sha256:95bb058eb31e644f7afdb3e99c9cdd7296828238676b073ff4c1e75c19974f4e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "172"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2736e-d680-7601-92a3-dc414ac9ef3e"
+    }
+  ],
+  "id": "01a27385-7034-7661-afc6-4b9e8cb110a7",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of #326 by a separate agent (two rounds, last pass, no structural finding left): the finding, requirement, decision and the two verifications are true of the code; the verifications' cases exist and assert what they say",
+  "revision": "d3859cd33983739abdc46112198247f6ce98f661",
+  "seen": "sha256:6f209491764116b1883a4932c865ae0ec41c2324c8e4aca0c148c7e10422300f",
+  "seen_address": "4d38147c0860a181797e9fe1b061dcff9f3594c6",
+  "subject": "01a27374-ab6a-74fa-89b1-e2a1e9285c2c",
+  "v": 1,
+  "verb": "approve"
+}
