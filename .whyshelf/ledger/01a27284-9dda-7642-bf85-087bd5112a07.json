@@ -1,0 +1,102 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::RelatedReport",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::related",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::related::RelatedQuery",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::related::is_candidate",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::related::rank",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797217590197,
+  "expires": null,
+  "frame": [
+    {
+      "address": "81ca957d0e282bed476227f655a8170f5fb185ac",
+      "hash": "sha256:86a889e9873963d594065607b8047cb895884fa308afc98fa596608c36d1064c",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "72"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a27255-80dc-759d-8ffa-20d021f414c5"
+    }
+  ],
+  "id": "01a27284-9dda-7642-bf85-087bd5112a07",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "After the blind review of the four commits of feat/323: DEC-170 and V-235 now say that the snapshots replace the text of an error of the system with its number, which another system words otherwise, and the redactor test holds it; DEC-171 now decides itself that a tag is a vocabulary and a word together, no longer credits that to DEC-153, and says this is the revisit DEC-153 names and leaves it as it is; V-236 and V-237 check DEC-171 as before",
+  "revision": "d0fef58ee410d417858c6804a8fb3e6671a682fb",
+  "seen": "sha256:38601f7297c3de41650ece7efa6eefeb09526a79adb207711bd20eaad47c7765",
+  "seen_address": "f1e3549640af68907f2255305dd9c00d8a53de48",
+  "subject": "01a27255-cd58-7526-a88c-eed135aeac71",
+  "v": 1,
+  "verb": "approve"
+}

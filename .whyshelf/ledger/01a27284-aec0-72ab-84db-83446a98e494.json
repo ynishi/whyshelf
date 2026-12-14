@@ -1,0 +1,369 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:4c26477bcbceb1fb1817f525d51eeb861eea03da568747e21fe62feb240706a6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/related_tests.rs::a_document_is_answered_with_its_candidates_each_as_a_row_and_nothing_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ecf7eb5d448b94242718d068a48d9f6e35fabef8652a71b8fed75e4f5318a171",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/related_tests.rs::a_draft_is_answered_and_a_draft_of_nothing_has_no_candidate",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a4cd9bb46e5858fe44964d080a921812b4d3231b24fc7a59d9c716a1ad939b0e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/related_tests.rs::a_reference_to_a_document_with_no_text_is_a_request_of_no_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2beef7ebafa63993783e8d906faeaa3e3fb31248eafe9a17766601d1f630c13e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/related_tests.rs::a_tag_when_the_declaration_has_no_vocabulary_is_a_request_of_no_tag",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ccce2eeca28831383e1d0b0cf2658e0b4266e6ce89f6753218a7e30f1e774506",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::the_spaces_a_name_is_linked_in_are_each_once_and_none_for_a_name_no_link_writes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:266a7437c2589ff33fbf986824f37ebf79411b691896f7c93669fde358d01648",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/related_tests.rs::a_document_with_no_text_is_no_query",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:793ee37f11cc396a15b4c8af05781717079b713378ea08c8bc90cc0f2531c688",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/related_tests.rs::a_draft_of_nothing_has_no_candidate",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:522875c5ab6468a56cb339b41fca1ef5a6f3662aaa357ea7df0c42c2b454cd53",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/related_tests.rs::a_rarer_tag_weighs_more",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:79236cb289b683c571bc32d71ae9b5baa9faecbedb9d67761eb49c29ce3e02f2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/related_tests.rs::a_tag_of_a_draft_is_read_in_every_vocabulary_that_has_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:70e4b366b7e2b782f31dcff7a136a74f72a069a9576e786b44428a0e27ed646c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/related_tests.rs::a_word_no_vocabulary_has_is_no_tag_with_why_for_each_vocabulary",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7ce25dbacbf61c36d103bbb904a1191efed81a820e8a1db9b0903c1111314918",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/related_tests.rs::an_approval_that_awaits_other_names_is_a_candidate",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e9cee072955a7aa44127d69023ee2972fb8ef1716fd1dcc1f263b8bf51d61b03",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/related_tests.rs::an_artifact_is_shared_by_its_space_and_its_name",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a2e5b7c324b2ad6a0fe660004f3da83c5a178c09b2e0082a2632245e4d503413",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/related_tests.rs::every_valid_document_is_a_member_whatever_its_standing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7db6dcb1fa1a2791771ccd20974faf3ae84b4c27823bf2155cd689bc8421ee4e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/related_tests.rs::only_documents_an_approval_stands_about_are_candidates_and_never_the_one_asked",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:73b4d7039b357abcb31bb63b39660db0eb848a3706782800b2896e06ee710b04",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/related_tests.rs::the_cosines_of_fixed_shelves_are_these_thousandths",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a8ce4f30cf7ae77c98bea2c636e00ca2b57e6369b4885084fc103b914a9f8629",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/related_tests.rs::the_logarithms_are_exact_at_powers_of_two_and_near_elsewhere",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:373278742ebebaa43dfb35bacfa601555c5ba1c672dedd162638b01dda69879a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/related_tests.rs::the_logarithms_never_fall_and_do_not_overflow",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:02635e5c8a6495911bc2ea6f23ccddfb3ca0e6d6f7e5aae35eda377fcfdaa4b2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/related_tests.rs::the_ranking_does_not_depend_on_the_order_the_documents_were_read_in",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cd3e722aff14e847f9fe8ea9a8ef27103bf429a5f6d989c71a393064f5c4a45b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/related_tests.rs::the_text_of_a_document_is_its_body_and_its_fields_of_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:69ca17ceb86cf472733c02254a0f607ce15380b08cfd32a0abe61415269129ad",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/related_tests.rs::what_every_member_has_weighs_nothing_and_is_no_reason",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9fca5a28fbf47e1152bf17ddcdf1fc63e6ee9b05a241a8363b16be4379566501",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/related_tests.rs::words_are_cut_at_what_is_no_letter_or_digit_and_lowered_and_one_character_is_dropped",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2d540929e1f9de773499396741b6850105eb0d695c1ba642a30264aae7f9a6dd",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/tests.rs::the_fields_of_tags_of_a_book_are_those_that_read_a_word_of_a_vocabulary",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7647656b5e8a85d557fdb255519e82cfde621d6d79dbcd26420af569f7f66448",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/related_tests.rs::all_shows_every_candidate_and_every_word_and_gives_no_command",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:41adec31e5b81b2699a9daa6aeb2fa8988e976df116dbcd82780cd72342faed3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/related_tests.rs::no_command_is_given_for_a_draft_of_the_standard_input_nor_with_a_root_that_is_no_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b7afbbba5e3c818f6bc206bbb96ef680ba44dd040e64c070308c46e4be044b0a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/related_tests.rs::ten_candidates_and_ten_words_are_shown_with_how_many_there_are",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b044511644f21ff6c745860bfb1929b32444036d20c0b0e584d802e9c30ae465",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/related_tests.rs::the_command_of_a_cut_answer_asks_the_same_again_with_all",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e55b8c46084260aa3fca7bcd4db1cefdecf8d126dbb221f18c818434667745a6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/related_ask_tests.rs::a_document_or_a_draft_is_one_request_each",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0c18724ad8cc629f05e44604bc09e195117a4de1c561ffb63bf7be2b64615c93",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/related_ask_tests.rs::a_tag_or_an_artifact_goes_with_a_draft_only",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:53ea063424a2eed860f07fc22157d9a88713f85c848c20edcf75238cb34f54bd",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/related_ask_tests.rs::neither_or_both_of_a_document_and_a_draft_is_refused_by_the_parser",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "8ce99a944f8b27ff9a5b6ccece08faec0b7c63ba",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:a1747ac753455c43bf5a2cb1abde6519d8296e98460ed9680492abe9976f2ce1",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/related.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797217590197,
+  "expires": null,
+  "frame": [
+    {
+      "address": "f1e3549640af68907f2255305dd9c00d8a53de48",
+      "hash": "sha256:38601f7297c3de41650ece7efa6eefeb09526a79adb207711bd20eaad47c7765",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "171"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a27255-cd58-7526-a88c-eed135aeac71"
+    }
+  ],
+  "id": "01a27284-aec0-72ab-84db-83446a98e494",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "After the blind review of the four commits of feat/323: DEC-170 and V-235 now say that the snapshots replace the text of an error of the system with its number, which another system words otherwise, and the redactor test holds it; DEC-171 now decides itself that a tag is a vocabulary and a word together, no longer credits that to DEC-153, and says this is the revisit DEC-153 names and leaves it as it is; V-236 and V-237 check DEC-171 as before",
+  "revision": "d0fef58ee410d417858c6804a8fb3e6671a682fb",
+  "seen": "sha256:b704d93caa06499629922b91440b52b1feb1c02c9704a527f1df179bca2ca2da",
+  "seen_address": "9fbd740f46c6d4d8895b3b52a57ef0bf2bb175a7",
+  "subject": "01a27256-21eb-764b-a3ce-417d314ed408",
+  "v": 1,
+  "verb": "approve"
+}

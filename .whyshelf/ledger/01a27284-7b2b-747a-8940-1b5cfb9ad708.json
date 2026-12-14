@@ -1,0 +1,34 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797217590197,
+  "expires": null,
+  "frame": [
+    {
+      "address": "1361e0fb443d04b7525e937ced8d24a855e8daf1",
+      "hash": "sha256:57bdfc640b4cc640861df60578c99fa6f4df92f369934b271fcf0cc84b9137e5",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "71"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a27047-c13c-70d0-bfcd-a4105e30b0b6"
+    }
+  ],
+  "id": "01a27284-7b2b-747a-8940-1b5cfb9ad708",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "After the blind review of the four commits of feat/323: DEC-170 and V-235 now say that the snapshots replace the text of an error of the system with its number, which another system words otherwise, and the redactor test holds it; DEC-171 now decides itself that a tag is a vocabulary and a word together, no longer credits that to DEC-153, and says this is the revisit DEC-153 names and leaves it as it is; V-236 and V-237 check DEC-171 as before",
+  "revision": "d0fef58ee410d417858c6804a8fb3e6671a682fb",
+  "seen": "sha256:fce0a2776530ed35232b44d6db350640686268ab4213dfe3b16f5004f98a97b0",
+  "seen_address": "09249c5e4696ddec750aac59b58a89bba6e293ff",
+  "subject": "01a27048-202a-740d-817f-c73019732f7b",
+  "v": 1,
+  "verb": "approve"
+}
