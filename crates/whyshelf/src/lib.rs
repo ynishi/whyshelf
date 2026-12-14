@@ -2758,9 +2758,11 @@
 //! change of the library, before 1.0.
 //!
 //! The table `[check]` adds to the types of the library: `ShelfDecl` has `check`
-//! (`CheckDecl`), `DeclarationCheck::Checked` has `rules` (`CheckRules`, which
-//! `Schema::check_rules` gives), `CheckFault` has the variant `Absent`, `WordAt` the
-//! variant `Check` and `WordOf` the variant `Strength`. Code that writes a `ShelfDecl` or
+//! (`CheckDecl`), `DeclarationCheck::Checked` has `rules` (`CheckRules`, with `read`,
+//! `absent` and `Default`, which `Schema::check_rules` gives), `CheckedNotice` (with
+//! `ALL`, `word` and `Words`) is new, `FaultSeverity` has `ALL` and `word` and
+//! implements `Words` and `DeclWord`, `CheckFault` has the variant `Absent`, `WordAt`
+//! the variant `Check` and `WordOf` the variant `Strength`. Code that writes a `ShelfDecl` or
 //! a `DeclarationCheck::Checked` field by field, or that matches every variant of one of
 //! these enums, does not build until it is changed: a breaking change of the library,
 //! before 1.0.
