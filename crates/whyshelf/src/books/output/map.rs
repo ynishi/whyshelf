@@ -2,16 +2,17 @@
 //! keys and fields and its links with what they point at, the macros it vouches for,
 //! and the drawing of them.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
-use schemars::JsonSchema;
-use serde::Serialize;
+use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
+use serde::{Serialize, Serializer};
 use whyshelf_core::app::shelf::MapReport;
 use whyshelf_core::domain::shelf::artifact::Selection;
 use whyshelf_core::domain::shelf::map::MapTarget;
 use whyshelf_core::domain::shelf::schema::{
-    ArtifactCover, CoverSeverity, FieldPresence, FieldType, KeyPattern, PresetOrigin,
-    WithoutFrontMatter,
+    ArtifactCover, CoverSeverity, FieldKind, FieldPresence, FieldType, KeyPattern, PresetOrigin,
+    ScalarType, WithoutFrontMatter,
 };
 
 use super::words::schema_problem;
@@ -131,18 +132,160 @@ pub enum KeyGrammarOut {
 pub struct MapFieldOut {
     /// The name.
     pub name: String,
-    /// The type as the declaration writes it: `text`, `line`, `integer`, `bool`,
-    /// `list`, `enum` or `tags`.
-    #[serde(rename = "type")]
-    pub ty: &'static str,
-    /// The words of an `enum`, sorted, not in the order written: the model keeps
-    /// them as a set, as a pin's canon does. Empty for any other type; the words of
-    /// a `tags` field are those of its vocabulary, in `vocabularies`.
-    pub words: Vec<String>,
-    /// The vocabulary of a `tags` field; null for any other type.
-    pub vocabulary: Option<String>,
+    /// The type, with what that type carries.
+    #[serde(flatten)]
+    pub form: MapFieldFormOut,
     /// Whether a document must carry it.
     pub required: bool,
+}
+
+/// The type of a field of `map` and what it carries, told apart by `type`: an
+/// `enum` carries its `words`, a field of `tags` its `vocabulary`, any other type
+/// neither.
+///
+/// Why one form for each: a key that means something for one type alone would be
+/// there, empty, for every type, and a new type would add one more. Here each form
+/// holds the keys of its type alone, and `type` says which form it is: in the
+/// schema by the word of `type` (the words of the three forms are not the same) and
+/// by the keys each form requires.
+#[derive(Debug, Serialize, JsonSchema)]
+#[serde(untagged)]
+pub enum MapFieldFormOut {
+    /// A type that is one word: `text`, `line`, `integer`, `bool` or `list`.
+    Plain {
+        /// The type as the declaration writes it.
+        #[serde(rename = "type")]
+        ty: ScalarWord,
+    },
+    /// An `enum`.
+    Enum {
+        /// The type: `enum`.
+        #[serde(rename = "type")]
+        ty: EnumWord,
+        /// The words of the enum, sorted, not in the order written: the model keeps
+        /// them as a set, as a pin's canon does. Never empty.
+        #[schemars(length(min = 1))]
+        words: Vec<String>,
+    },
+    /// A field of `tags`.
+    Tags {
+        /// The type: `tags`.
+        #[serde(rename = "type")]
+        ty: TagsWord,
+        /// The vocabulary the field holds words of, which `vocabularies` lists with
+        /// its words.
+        vocabulary: String,
+    },
+}
+
+impl MapFieldFormOut {
+    /// The form of the type of a field: the one place a type is made into the form
+    /// of an answer.
+    pub(super) fn of(ty: &FieldType) -> Self {
+        match ty {
+            FieldType::Scalar(scalar) => Self::Plain {
+                ty: ScalarWord(*scalar),
+            },
+            FieldType::Enum(words) => Self::Enum {
+                ty: EnumWord,
+                words: words.iter().map(ToString::to_string).collect(),
+            },
+            FieldType::Tags(vocabulary) => Self::Tags {
+                ty: TagsWord,
+                vocabulary: vocabulary.name().to_string(),
+            },
+        }
+    }
+}
+
+/// The word of a scalar type, as [`ScalarType::word`] says it.
+///
+/// Why a type of its own: the word is core's, and a serde tag could only write it a
+/// second time. Its schema is a string that is one of the words of
+/// [`ScalarType::ALL`].
+#[derive(Debug, Clone, Copy)]
+pub struct ScalarWord(ScalarType);
+
+impl Serialize for ScalarWord {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.0.word())
+    }
+}
+
+impl JsonSchema for ScalarWord {
+    fn inline_schema() -> bool {
+        true
+    }
+
+    fn schema_name() -> Cow<'static, str> {
+        Cow::Borrowed("ScalarWord")
+    }
+
+    fn json_schema(_generator: &mut SchemaGenerator) -> Schema {
+        json_schema!({
+            "description": "The word of a type that is one word in a declaration.",
+            "type": "string",
+            "enum": ScalarType::ALL.map(ScalarType::word)
+        })
+    }
+}
+
+/// The word of an `enum`, as [`FieldKind::Enum`] says it. Its schema is that word
+/// alone.
+#[derive(Debug, Clone, Copy)]
+pub struct EnumWord;
+
+impl Serialize for EnumWord {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(FieldKind::Enum.word())
+    }
+}
+
+impl JsonSchema for EnumWord {
+    fn inline_schema() -> bool {
+        true
+    }
+
+    fn schema_name() -> Cow<'static, str> {
+        Cow::Borrowed("EnumWord")
+    }
+
+    fn json_schema(_generator: &mut SchemaGenerator) -> Schema {
+        json_schema!({
+            "description": "The word of an enum.",
+            "type": "string",
+            "const": FieldKind::Enum.word()
+        })
+    }
+}
+
+/// The word of a field of `tags`, as [`FieldKind::Tags`] says it. Its schema is
+/// that word alone.
+#[derive(Debug, Clone, Copy)]
+pub struct TagsWord;
+
+impl Serialize for TagsWord {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(FieldKind::Tags.word())
+    }
+}
+
+impl JsonSchema for TagsWord {
+    fn inline_schema() -> bool {
+        true
+    }
+
+    fn schema_name() -> Cow<'static, str> {
+        Cow::Borrowed("TagsWord")
+    }
+
+    fn json_schema(_generator: &mut SchemaGenerator) -> Schema {
+        json_schema!({
+            "description": "The word of a field of tags.",
+            "type": "string",
+            "const": FieldKind::Tags.word()
+        })
+    }
 }
 
 /// A link of `map`.
@@ -273,17 +416,7 @@ pub fn map(report: &MapReport) -> MapOut {
                     .iter()
                     .map(|(name, decl)| MapFieldOut {
                         name: name.to_string(),
-                        ty: decl.ty.word(),
-                        words: match &decl.ty {
-                            FieldType::Enum(words) => {
-                                words.iter().map(ToString::to_string).collect()
-                            }
-                            _ => Vec::new(),
-                        },
-                        vocabulary: match &decl.ty {
-                            FieldType::Tags(vocabulary) => Some(vocabulary.name().to_string()),
-                            _ => None,
-                        },
+                        form: MapFieldFormOut::of(&decl.ty),
                         required: decl.presence == FieldPresence::Required,
                     })
                     .collect(),

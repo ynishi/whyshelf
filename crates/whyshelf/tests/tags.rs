@@ -301,10 +301,17 @@ fn vocabulary_lists_each_word_with_its_count() {
         map["vocabularies"],
         value!([{"name": "topics", "words": ["gate", "ledger", "release"]}])
     );
-    let fields = map["books"][0]["fields"].as_array().unwrap();
-    let about = fields.iter().find(|f| f["name"] == "about").unwrap();
-    assert_eq!(about["type"], "tags");
-    assert_eq!(about["vocabulary"], "topics");
+    // Each field has the form of its type: the enum its words, sorted, the field of tags
+    // its vocabulary, and the others neither.
+    assert_eq!(
+        map["books"][0]["fields"],
+        value!([
+            {"name": "title", "required": true, "type": "text"},
+            {"name": "level", "required": false, "type": "enum", "words": ["high", "low"]},
+            {"name": "refs", "required": false, "type": "list"},
+            {"name": "about", "required": false, "type": "tags", "vocabulary": "topics"},
+        ])
+    );
 }
 
 #[test]
@@ -378,7 +385,10 @@ fn run_here(project: &Project, args: &[&str]) -> Output {
 /// of each notice, and raised `version`; those ([`REMOVED_BY_VERSION_2`]: the
 /// `version` of each answer, the six keys of `check` that told exemptions, and the
 /// `why` of each notice of `status`) are taken out of the kept answers before the
-/// comparison, so that the file stays what the binary before tags wrote.
+/// comparison. It also gave each field of `map` the form of its type (#339), so the
+/// `words` of a field that is no enum are taken out as well
+/// ([`to_the_form_of_its_type`]); the words of an enum are still compared. The file
+/// stays what the binary before tags wrote.
 fn missing_from(old: &Value, new: &Value, at: &str, missing: &mut Vec<String>) {
     match (old, new) {
         (Value::Object(old), Value::Object(new)) => {
@@ -408,6 +418,10 @@ fn missing_from(old: &Value, new: &Value, at: &str, missing: &mut Vec<String>) {
 /// under the command it answered, `[*]` for every item of an array: the `version`,
 /// which was raised (the new one is a key only the new answer has), the six keys of
 /// `check` that told exemptions, and the `why` of each notice of a document.
+///
+/// Version 2 also took the `words` out of each field of `map` that is no enum (#339).
+/// That depends on the `type` of the field, which a path cannot say:
+/// [`to_the_form_of_its_type`] does it.
 const REMOVED_BY_VERSION_2: [&str; 10] = [
     "check.version",
     "status.version",
@@ -442,6 +456,27 @@ fn take_out(value: &mut Value, steps: &[String]) {
     }
 }
 
+/// The kept answers as version 2 gives each field of `map` (#339): the form of its type,
+/// so a field that is no enum has no `words`. Only the fields of the books of `map` are
+/// read; the `words` of an enum stay, and are compared.
+fn to_the_form_of_its_type(kept: &mut Value) {
+    let Some(books) = kept.pointer_mut("/map/books").and_then(Value::as_array_mut) else {
+        return;
+    };
+    for book in books {
+        let Some(fields) = book.get_mut("fields").and_then(Value::as_array_mut) else {
+            continue;
+        };
+        for field in fields {
+            if field.get("type") != Some(&value!("enum"))
+                && let Some(field) = field.as_object_mut()
+            {
+                field.remove("words");
+            }
+        }
+    }
+}
+
 /// A project that declares no vocabulary and no field of tags, kept under
 /// `tags/no_tags`, is answered by `check`, `status` and `map` with at least what the
 /// binary before tags answered, which `tags/no_tags.json` holds. `vocabulary` answers
@@ -463,7 +498,10 @@ fn take_out(value: &mut Value, steps: &[String]) {
 /// of each notice, and raised `version`; those ([`REMOVED_BY_VERSION_2`]: the
 /// `version` of each answer, the six keys of `check` that told exemptions, and the
 /// `why` of each notice of `status`) are taken out of the kept answers before the
-/// comparison, so that the file stays what the binary before tags wrote.
+/// comparison. It also gave each field of `map` the form of its type (#339), so the
+/// `words` of a field that is no enum are taken out as well
+/// ([`to_the_form_of_its_type`]); the words of an enum are still compared. The file
+/// stays what the binary before tags wrote.
 #[test]
 fn a_project_with_no_tags_field_answers_at_least_what_it_answered_before() {
     let tags = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/tags");
@@ -483,6 +521,7 @@ fn a_project_with_no_tags_field_answers_at_least_what_it_answered_before() {
             .collect();
         take_out(&mut kept, &steps);
     }
+    to_the_form_of_its_type(&mut kept);
     let mut missing = Vec::new();
     for command in ["check", "status", "map"] {
         let output = run_here(&project, &[command]);

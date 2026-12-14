@@ -14,16 +14,13 @@ exit: 0
         {
           "name": "title",
           "required": true,
-          "type": "text",
-          "vocabulary": null,
-          "words": []
+          "type": "text"
         },
         {
           "name": "about",
           "required": false,
           "type": "tags",
-          "vocabulary": "topics",
-          "words": []
+          "vocabulary": "topics"
         }
       ],
       "include": null,

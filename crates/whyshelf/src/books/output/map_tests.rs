@@ -2,14 +2,18 @@
 
 use std::collections::BTreeSet;
 
+use serde_json::Value;
 use whyshelf_core::domain::nonempty::NonEmptyVec;
 use whyshelf_core::domain::shelf::artifact::{
     KnownSpaces, Selection, SelectionCheck, SelectionChecks, Space,
 };
 use whyshelf_core::domain::shelf::map::ShelfMap;
-use whyshelf_core::domain::shelf::schema::{Schema, SchemaProblem};
+use whyshelf_core::domain::shelf::schema::{
+    FieldDecl, FieldKind, FieldPresence, ScalarType, Schema, SchemaProblem,
+};
 use whyshelf_infra::shelf::books::parse;
 
+use super::map::MapFieldOut;
 use super::*;
 
 /// Three books, declared in an order that is not the one of their names: links of
@@ -183,8 +187,8 @@ fn the_json_holds_the_books_and_links_as_data() {
             "key": {"kind": "prefix", "prefix": "V"},
             "description": "how a decision is checked",
             "fields": [
-                {"name": "title", "type": "text", "words": [], "vocabulary": null, "required": true},
-                {"name": "method", "type": "enum", "words": ["e2e", "unit"], "vocabulary": null, "required": false},
+                {"name": "title", "type": "text", "required": true},
+                {"name": "method", "type": "enum", "words": ["e2e", "unit"], "required": false},
             ],
         })
     );
@@ -382,6 +386,186 @@ fn the_kind_of_a_slug_key_in_the_answer_is_the_word_of_the_declaration() {
         kind,
         whyshelf_core::domain::shelf::schema::KeyWord::Slug.word()
     );
+}
+
+/// A book with a field of each type: one of each scalar type (named by its word, in
+/// the plural), then an enum, then a field of tags of the one vocabulary.
+fn typed_books() -> String {
+    let mut books = "[[vocabulary]]\nname = \"topics\"\nwords = [\"release\", \"gate\"]\n\n\
+                     [[book]]\nname = \"note\"\ndir = \"notes\"\nkey = \"slug\"\n"
+        .to_owned();
+    for word in ScalarType::ALL.map(ScalarType::word) {
+        books += &format!("[[book.field]]\nname = \"{word}s\"\ntype = \"{word}\"\n");
+    }
+    books += "[[book.field]]\nname = \"level\"\ntype = { enum = [\"low\", \"high\"] }\n\
+              required = true\n\
+              [[book.field]]\nname = \"about\"\ntype = { tags = \"topics\" }\n";
+    books
+}
+
+/// Where the enum and the field of tags stand among the fields of `typed_books`.
+const ENUM_AT: usize = ScalarType::ALL.len();
+const TAGS_AT: usize = ENUM_AT + 1;
+
+/// Each field of `typed_books`, as the declaration holds it and as the answer says it.
+fn typed_fields() -> Vec<(FieldDecl, Value)> {
+    let shelf = ShelfMap::of(&schema_of(&typed_books()));
+    let decls: Vec<FieldDecl> = shelf.books[0]
+        .fields
+        .iter()
+        .map(|(_, decl)| decl.clone())
+        .collect();
+    let answer = serde_json::to_value(map(&MapReport::Mapped(shelf))).unwrap();
+    let fields = answer["books"][0]["fields"].as_array().unwrap().clone();
+    assert_eq!(fields.len(), TAGS_AT + 1);
+    decls.into_iter().zip(fields).collect()
+}
+
+#[test]
+fn a_field_says_its_name_its_type_and_whether_it_is_required_and_the_one_key_of_its_type() {
+    for (at, (decl, field)) in typed_fields().iter().enumerate() {
+        let keys: BTreeSet<&str> = field
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        // The type is the word of the declaration, and what it carries is the type's alone.
+        assert_eq!(field["type"], decl.ty.word(), "{at}");
+        assert_eq!(
+            field["required"],
+            decl.presence == FieldPresence::Required,
+            "{at}"
+        );
+        let own = match at {
+            ENUM_AT => Some("words"),
+            TAGS_AT => Some("vocabulary"),
+            _ => None,
+        };
+        let mut expected = BTreeSet::from(["name", "required", "type"]);
+        expected.extend(own);
+        assert_eq!(keys, expected, "{at}");
+    }
+    let fields = typed_fields();
+    assert_eq!(
+        fields[ENUM_AT].1["words"],
+        serde_json::json!(["high", "low"])
+    );
+    assert_eq!(fields[TAGS_AT].1["vocabulary"], "topics");
+}
+
+/// The schema of a field of `map`.
+fn field_schema() -> Value {
+    serde_json::to_value(schemars::schema_for!(MapFieldOut)).unwrap()
+}
+
+/// The branches of a schema of a field: one for each form of a type.
+fn branches(schema: &Value) -> &[Value] {
+    schema["anyOf"].as_array().unwrap()
+}
+
+/// The names a schema lists as required.
+fn required_of(schema: &Value) -> BTreeSet<&str> {
+    schema["required"]
+        .as_array()
+        .map(|names| names.iter().map(|name| name.as_str().unwrap()).collect())
+        .unwrap_or_default()
+}
+
+/// The names a schema gives properties to.
+fn properties_of(schema: &Value) -> BTreeSet<&str> {
+    schema["properties"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect()
+}
+
+/// The one branch whose `type` is `of`'s: a branch is told by it.
+fn branch_of_type(schema: &Value, of: impl Fn(&Value) -> bool) -> &Value {
+    let mut found = branches(schema)
+        .iter()
+        .filter(|branch| of(&branch["properties"]["type"]));
+    let branch = found.next().unwrap();
+    assert!(found.next().is_none());
+    branch
+}
+
+#[test]
+fn the_schema_of_a_field_has_a_branch_for_each_form_of_a_type_told_apart_by_type() {
+    let schema = field_schema();
+    assert_eq!(branches(&schema).len(), 3);
+    // The name and `required` are every field's, the type and what it carries a branch's.
+    assert!(properties_of(&schema).is_superset(&BTreeSet::from(["name", "required"])));
+    assert!(required_of(&schema).is_superset(&BTreeSet::from(["name", "required"])));
+
+    let plain = branch_of_type(&schema, |ty| ty.get("enum").is_some());
+    assert_eq!(
+        plain["properties"]["type"]["enum"],
+        serde_json::json!(ScalarType::ALL.map(ScalarType::word))
+    );
+    assert_eq!(properties_of(plain), BTreeSet::from(["type"]));
+    assert_eq!(required_of(plain), BTreeSet::from(["type"]));
+
+    let enum_word = FieldKind::Enum.word();
+    let with_words = branch_of_type(&schema, |ty| ty["const"] == enum_word);
+    assert_eq!(properties_of(with_words), BTreeSet::from(["type", "words"]));
+    assert_eq!(required_of(with_words), BTreeSet::from(["type", "words"]));
+
+    let tags_word = FieldKind::Tags.word();
+    let with_vocabulary = branch_of_type(&schema, |ty| ty["const"] == tags_word);
+    assert_eq!(
+        properties_of(with_vocabulary),
+        BTreeSet::from(["type", "vocabulary"])
+    );
+    assert_eq!(
+        required_of(with_vocabulary),
+        BTreeSet::from(["type", "vocabulary"])
+    );
+}
+
+/// Whether `instance` is valid against `schema`, read as the draft it is written in.
+fn is_valid(schema: &Value, instance: &Value) -> bool {
+    jsonschema::draft202012::is_valid(schema, instance)
+}
+
+/// A branch of `schema` as a schema of its own, with the definitions it may refer to.
+fn alone(schema: &Value, branch: &Value) -> Value {
+    let mut alone = branch.clone();
+    if let Some(definitions) = schema.get("$defs") {
+        alone["$defs"] = definitions.clone();
+    }
+    alone
+}
+
+#[test]
+fn each_field_of_the_answer_is_valid_against_the_schema_and_against_one_branch_of_it() {
+    let schema = field_schema();
+    for (at, (_, field)) in typed_fields().iter().enumerate() {
+        assert!(is_valid(&schema, field), "{at}: {field}");
+        let valid = branches(&schema)
+            .iter()
+            .filter(|branch| is_valid(&alone(&schema, branch), field))
+            .count();
+        assert_eq!(valid, 1, "{at}: {field}");
+    }
+}
+
+#[test]
+fn a_field_without_what_its_type_carries_is_not_valid_against_the_schema() {
+    let schema = field_schema();
+    let enum_word = FieldKind::Enum.word();
+    let tags_word = FieldKind::Tags.word();
+    for field in [
+        serde_json::json!({"name": "a", "required": false, "type": enum_word}),
+        serde_json::json!({"name": "a", "required": false, "type": enum_word, "words": []}),
+        serde_json::json!({"name": "a", "required": false, "type": tags_word}),
+        serde_json::json!({"name": "a", "required": false, "type": "other"}),
+        serde_json::json!({"name": "a", "type": ScalarType::Text.word()}),
+    ] {
+        assert!(!is_valid(&schema, &field), "{field}");
+    }
 }
 
 #[test]
