@@ -1,0 +1,102 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::RelatedReport",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::related",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::related::RelatedQuery",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::related::is_candidate",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::related::rank",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797253537169,
+  "expires": null,
+  "frame": [
+    {
+      "address": "81ca957d0e282bed476227f655a8170f5fb185ac",
+      "hash": "sha256:86a889e9873963d594065607b8047cb895884fa308afc98fa596608c36d1064c",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "72"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a27255-80dc-759d-8ffa-20d021f414c5"
+    }
+  ],
+  "id": "01a274a8-aca3-74b2-9782-bde12c77c003",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "#424: related makes the features of every document once, in one place (Corpus), and a query of a document takes its own from there; the answers do not change (the snapshots of related and its tests pass unchanged). DEC-171 says where the features are made; V-236 names the two tests that fail when a document's own features are made another way, and its other cases still hold; V-237's e2e tests and answer are unchanged. Reviewed blind by an agent, no must-fix.",
+  "revision": "45e53ba14bd4d01d45147a646a900b2a73bd03fa",
+  "seen": "sha256:9a1ea98d89fe5d48fc4ec411463c67f98a8ff5609ff385725a12bc4c788d9fee",
+  "seen_address": "24b1c9bedf0b38740eb69769faacc3da296c8c82",
+  "subject": "01a27255-cd58-7526-a88c-eed135aeac71",
+  "v": 1,
+  "verb": "approve"
+}
