@@ -1,0 +1,34 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797208685310,
+  "expires": null,
+  "frame": [
+    {
+      "address": "1361e0fb443d04b7525e937ced8d24a855e8daf1",
+      "hash": "sha256:57bdfc640b4cc640861df60578c99fa6f4df92f369934b271fcf0cc84b9137e5",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "71"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a27047-c13c-70d0-bfcd-a4105e30b0b6"
+    }
+  ],
+  "id": "01a271fc-69f7-733d-9fcc-35ab0e4c826f",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "After the blind review of commit 68742da: the titles of DEC-170 and V-235 now say that the errors are those of chosen requests, as their bodies and CONTRIBUTING.md say, and DEC-170 says which hashes are replaced (sha256: and 64 hex digits, and Git object ids of 40) as answer_snapshots.rs does; no rule changed",
+  "revision": "68742da497dd187674a15109a29742e7739472cd",
+  "seen": "sha256:356073c7d8e67c5bbecca59e3548f94ec4518d3a03f75053aee3f7d5d2bba4f2",
+  "seen_address": "e64792b049cbe0fc1becde9ac034d46c64628ad2",
+  "subject": "01a27048-202a-740d-817f-c73019732f7b",
+  "v": 1,
+  "verb": "approve"
+}
