@@ -1,0 +1,34 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797261798030,
+  "expires": null,
+  "frame": [
+    {
+      "address": "df8752b87526e0a8a83f09c7710fec7e4584a096",
+      "hash": "sha256:5df8ffc1f8ad20595bcf5134b819ed8932a9b02a5e72f0ab400ddba4c9241ee4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "87"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f4bf-5189-737a-a97c-8476d0a93246"
+    }
+  ],
+  "id": "01a27527-5403-76ab-86f3-d66ba7096585",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Made stale by #324: DEC-87, DEC-146, DEC-171 and DEC-172 were edited to name the key unmet of [check] and the field it leaves out of the words of related, which a blind review by an AI agent (Claude) read against the code and answered pass; the other documents stand on files and items this change edited (the check rules, the ranking, the answer of check and their tests), whose tests pass with just rust-check on this tree",
+  "revision": "938b2e60e57196c22e5b58546fe0fffacecc53bf",
+  "seen": "sha256:85cdfe9cce37b05215d43816227d750ea70e71053de061bda46e085d375c355e",
+  "seen_address": "89a79208b6840963bdf4e6a2e2b447ba6e11ed68",
+  "subject": "01a1f4c1-6506-7136-8b23-45b071dd81c5",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,91 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:4bd96f89173181b8d1c7ef160afad65c9c4071329623bd7c90e14434f513014a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/artifact_cover_tests.rs::a_part_lowered_to_warn_is_listed_at_warn_and_leaves_the_check_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7c760096aafe6b1b3b4ea947a70128d63489787b9eca33b2cbab06ae78fc954e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::the_strength_of_parts_is_the_covers_or_warn_under_an_error_cover_and_never_above_the_covers",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:766cf5d3f1d259d9a8dfca4e9cd2038fe721a8ccf0469eb00e621315ce057f3b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::a_gap_at_warn_says_on_stderr_what_makes_it_a_warning",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:09f7e0c72e19402dff3f43e101adc1a6956391fc1fba64657426e580d99034e1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::a_part_tells_its_kinds_in_cover_and_check_and_a_name_leaves_them_null",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:66578a6674612f690c1734149393a1bec4c4a8f5cd4e49c87016182802dfff7a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::the_kinds_of_a_part_are_said_in_one_set_of_words_in_one_order_and_unread_alone",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797261798030,
+  "expires": null,
+  "frame": [
+    {
+      "address": "897d751de9041a22b0a1512c42883cdd25b21090",
+      "hash": "sha256:5bc46cc7daab30ab8d8cf76cf5bcd3ca79668a9970dcc381be0f73f5adc6e59d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "163"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a269b6-7fe4-7629-a065-b1c5be152017"
+    }
+  ],
+  "id": "01a27527-f2ab-76a4-8290-abfdf24aa3e6",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Made stale by #324: DEC-87, DEC-146, DEC-171 and DEC-172 were edited to name the key unmet of [check] and the field it leaves out of the words of related, which a blind review by an AI agent (Claude) read against the code and answered pass; the other documents stand on files and items this change edited (the check rules, the ranking, the answer of check and their tests), whose tests pass with just rust-check on this tree",
+  "revision": "938b2e60e57196c22e5b58546fe0fffacecc53bf",
+  "seen": "sha256:ac400ff414a4329f94d478d9327037030bc18e78431bb0c8eef4befd1941bd4b",
+  "seen_address": "c7251afb243193a4d717cdf344ab9f939624d14a",
+  "subject": "01a269b6-acb4-7155-9ffc-74b33755f621",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,80 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:30fa928e05a354439a2645b4517096cca3f08705036ed3f04607f36ceb7d6dd0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/cover_tests.rs::a_name_with_nothing_there_is_settled_by_looking_for_where_it_went_only_when_it_was_pinned",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c40afad7eab41d4eb17c6dcf7dc498ef5a648ca8110fad1ed5da4d0e0f468e66",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::a_name_with_nothing_there_that_no_approval_pinned_has_nothing_to_settle_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:223e02b8aaf4c6a8e33f642f3c5ac26134ac1f98db9695254c25b8fc7b2c3fbf",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::what_a_gone_name_is_settled_by_is_what_a_gone_origin_is_settled_by",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:311ba900790e8016797cc5f9f162f7c5e3a1ba95bf9bc612805a42bc55d7415c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::the_detail_of_a_gap_says_what_settles_it_for_each_kind_and_strength",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797261798030,
+  "expires": null,
+  "frame": [
+    {
+      "address": "c4306a1f50588bf8b313c775d7417024cfdd8c91",
+      "hash": "sha256:3e21069555c9b07c1830efd46249d49bb94d22cc3b0833c8cb729661637b2cf3",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "146"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25628-43e5-7990-8ae3-03b5a0d7677f"
+    }
+  ],
+  "id": "01a27527-c7fa-7316-b1c5-04ee97da29dd",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Made stale by #324: DEC-87, DEC-146, DEC-171 and DEC-172 were edited to name the key unmet of [check] and the field it leaves out of the words of related, which a blind review by an AI agent (Claude) read against the code and answered pass; the other documents stand on files and items this change edited (the check rules, the ranking, the answer of check and their tests), whose tests pass with just rust-check on this tree",
+  "revision": "938b2e60e57196c22e5b58546fe0fffacecc53bf",
+  "seen": "sha256:43539ce71c37c823b9f08389fc92d987a6b9391b026530b22018452cf29b3b7b",
+  "seen_address": "7f6050c369a6a239a50f249afaf96b6f69a1a4ad",
+  "subject": "01a25628-4663-7222-a4c5-61821c8daa3d",
+  "v": 1,
+  "verb": "approve"
+}

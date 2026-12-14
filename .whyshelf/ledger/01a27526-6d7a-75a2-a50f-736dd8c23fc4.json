@@ -1,0 +1,113 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:0193d26557b552043ada072e3e245d558b1c6b63869b5b87d5b2d4e6deb7d668",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::a_declaration_that_is_not_sound_is_a_problem_of_the_declaration",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:dea43b2e2af8c94c2b84f141b453cabd47d99a9ff8b05bc4405efacf600e614c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::a_link_of_any_meaning_or_a_name_in_the_field_meets_the_document",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:93c170c3c798ba6ed322948b6f0011d95795b7380ded92eb859640f242a77e2a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::a_pending_document_that_has_not_met_a_related_approved_one_is_listed_with_the_ways_out",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:696d975230ef080ddecbc07629a58beec8c6ab9acc1b692a5bcdef8fe8204bbb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::an_item_that_names_no_document_is_told_with_its_reason_and_fails_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d9193ded69235af957cc8b8e4977933e615ff9e2e717373a85447c3b9bc8b5dc",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::at_warn_and_with_nothing_declared_it_fails_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c12612a8fa3b818a7b26c11baa21023631e6399ea6901a344829988b555cb6f5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::declared_at_error_it_fails_check_and_the_gate",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8d25c054d1bf0c9d85b86b2ac4950be09447be96106218ed2dd1325d84539691",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::declaring_unmet_changes_nothing_of_the_answer_of_check_but_the_key_unmet",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797261762094,
+  "expires": null,
+  "frame": [
+    {
+      "address": "90e49883a12d7128ace634328dcf225e99258ae3",
+      "hash": "sha256:1112a3a99822e81d99ff0489f2393d5b63041a7dacfb68ba5afc7e0bb34deafd",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "173"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2750f-163c-73cc-9f7d-34c67993459f"
+    }
+  ],
+  "id": "01a27526-6d7a-75a2-a50f-736dd8c23fc4",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Written for #324 against the code of this branch; a blind review by an AI agent (Claude) in a run other than the author's read each sentence against the code and the tests and answered pass, and its four non-blocking findings were fixed; just rust-check passed on this tree",
+  "revision": "938b2e60e57196c22e5b58546fe0fffacecc53bf",
+  "seen": "sha256:036d24fb0055a032fd80a3293b1cb1b0c7051d9cff2b1009cae8efba205165f7",
+  "seen_address": "938e888e0c99628a02bba8a3de32bfe927169585",
+  "subject": "01a2750f-163c-73cc-9f7d-34c848e1d66f",
+  "v": 1,
+  "verb": "approve"
+}
