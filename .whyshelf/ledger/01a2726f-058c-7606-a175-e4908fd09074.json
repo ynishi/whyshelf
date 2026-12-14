@@ -1,0 +1,58 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:9a5d88e7c39a3491c74676f37e8464d8af74f3fc6a844850c97ff706e279cec0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/fmt.rs::fmt_writes_a_crlf_file_and_a_body_with_trailing_white_space_normalized",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ddc6c607e4ac087bc40e7c250ed941d1c54249bc1dc9d72707147b0e9aef3350",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/fmt.rs::fmt_writes_an_approved_file_in_the_form_and_its_approval_holds",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797216177683,
+  "expires": null,
+  "frame": [
+    {
+      "address": "271354ed20dd4d085964373ad2e8117ef1c07319",
+      "hash": "sha256:d5f3488fc36397f67d725840ebc3f0bdd12c446740f964449e9eea21192bde72",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "52"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c7ac-f6cd-72dd-9c19-683d45100164"
+    }
+  ],
+  "id": "01a2726f-058c-7606-a175-e4908fd09074",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of feat/323 (an AI agent other than the author, started from whyshelf) read the change: the shared test module common/mod.rs gains the row of related in RUNS and the tests it serves are otherwise as they were, V-235 now lists the errors of related the snapshot test holds, V-156 names the test that holds the options of the root help to the lines clap renders, and each test named still checks what its verification says; just rust-check passes",
+  "revision": "cdfe271b4c09be32829755f4be50864d50e84187",
+  "seen": "sha256:63d12d81fd2c0463b8556a8ef48b5ad322a900889692c7fd937f76dfd9b7ca2d",
+  "seen_address": "f7f6f753175ed68769eaf12d05acdf6585a64a2a",
+  "subject": "01a1c7ad-0a7f-7355-b2db-c8107c1a1177",
+  "v": 1,
+  "verb": "approve"
+}

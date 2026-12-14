@@ -1,0 +1,80 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:6c6c9a4d809940fc894bad28d4e52b9c2c4c08c7bc4e1c510b4f905ee1b54d0c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast.rs::a_change_not_named_as_one_way_is_a_request_error",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2082ad8fde7faad4b3a73ada3c14e28628c069004fa12d9227e482dd585cbfd1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast.rs::a_root_with_no_declaration_still_stops_a_command_of_one_side",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:01121586251c2e4241c51ddc499f87382c9aa4d54a8eb01af64119a20129db2a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast.rs::two_branches_read_through_git_are_told_side_by_side",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0777c04fe096ad90bb5646c2cfefa77d49e70e32691d972b777b6a62416bc669",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/contrast.rs::two_directories_are_told_side_by_side",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797216177683,
+  "expires": null,
+  "frame": [
+    {
+      "address": "d0567894a40c4c197fa9b0fd081641c1e7d14f42",
+      "hash": "sha256:e6669e976c0e5f94dc59f5b8d6f258273282e0f092414c107651113890a0db9b",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "118"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a23b00-5c12-7115-9b18-4e1d3fa07b22"
+    }
+  ],
+  "id": "01a27270-84f4-74de-889e-24bbfbe11764",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of feat/323 (an AI agent other than the author, started from whyshelf) read the change: the shared test module common/mod.rs gains the row of related in RUNS and the tests it serves are otherwise as they were, V-235 now lists the errors of related the snapshot test holds, V-156 names the test that holds the options of the root help to the lines clap renders, and each test named still checks what its verification says; just rust-check passes",
+  "revision": "cdfe271b4c09be32829755f4be50864d50e84187",
+  "seen": "sha256:a1089039f5434c08f8cc7dc5ecccf1b92e02202aa0c431e59b2341f0ded76f78",
+  "seen_address": "690e82d18437cc2dab12aa3713cac9f621953ede",
+  "subject": "01a23b00-5c14-7115-b150-603f51c29d44",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,102 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:cc7f690b78ac84ab7bac0b477ae2768e465db659767e74b9aeb4d9c4888c3c79",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_ignored.rs::a_project_whose_gitignore_holds_whyshelf_fails_check_naming_path_and_rule_and_passes_once_the_rule_is_gone",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b77d68e3a9579b418bb98c118d29b693c66b281d8a9f2f6cd47c2efdc52d9003",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_ignored.rs::a_whyshelf_dir_linked_out_of_the_project_fails_check_with_beyond_link_and_one_linked_inside_passes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0d05e51b946791b7b18f7d33b81e47748a607fcd53c8a36691d66f81fd2aeef8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_ignored.rs::in_a_repository_git_cannot_read_judge_check_and_init_fail_the_run_and_write_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d733d0580fc0cbe57c6f92a7bdb607f633d4fa04cb8977e83ba704ce03e75e7b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_ignored.rs::init_in_a_repository_that_ignores_whyshelf_warns_and_answers_what_to_commit",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fa481b77e1c5e25840f5cb4a7043e35b64da2811aa87c2377b1e0da3837c4c91",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_ignored.rs::only_the_ledger_ignored_fails_check_with_the_ledger_alone",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:338fe89bb7edf8c600c0080e3ee4530868c929e584f4c74140478715df476c44",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/gate_ignored.rs::outside_git_check_passes_and_says_not_a_repository",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797216177683,
+  "expires": null,
+  "frame": [
+    {
+      "address": "87ad76d91a1aa63294967b7204a6d5a6486381a7",
+      "hash": "sha256:66d5b371be9eac10e1abc3c8ad87738dd6946a3060ebc73e6934601ef34c1c29",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "132"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2f248-0000-7000-8000-000000000132"
+    }
+  ],
+  "id": "01a27271-4317-7496-83a9-3308b133032c",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of feat/323 (an AI agent other than the author, started from whyshelf) read the change: the shared test module common/mod.rs gains the row of related in RUNS and the tests it serves are otherwise as they were, V-235 now lists the errors of related the snapshot test holds, V-156 names the test that holds the options of the root help to the lines clap renders, and each test named still checks what its verification says; just rust-check passes",
+  "revision": "cdfe271b4c09be32829755f4be50864d50e84187",
+  "seen": "sha256:4ec750d56f1a8410f6b233b24d7d70b7aa75cac36bc3cd72887bc4ee7cc80676",
+  "seen_address": "912e47f964c110f09b360847b0e461f2872994d0",
+  "subject": "01a2f248-0000-7000-8000-000000000178",
+  "v": 1,
+  "verb": "approve"
+}

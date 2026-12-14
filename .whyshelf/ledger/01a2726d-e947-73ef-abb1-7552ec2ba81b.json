@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797216123585,
+  "expires": null,
+  "frame": [],
+  "id": "01a2726d-e947-73ef-abb1-7552ec2ba81b",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of feat/323 (an AI agent other than the author, started from whyshelf) read each against the code: F-143 states the gap the issue found, REQ-72 what related must do, DEC-171 the ranking, the candidates, the draft and the cut as related.rs, read.rs, args.rs and output/related.rs make them, V-236 and V-237 the unit and end-to-end tests that hold them; its one wording nit on V-237 was mended, and just rust-check passes",
+  "revision": "cdfe271b4c09be32829755f4be50864d50e84187",
+  "seen": "sha256:86a889e9873963d594065607b8047cb895884fa308afc98fa596608c36d1064c",
+  "seen_address": "81ca957d0e282bed476227f655a8170f5fb185ac",
+  "subject": "01a27255-80dc-759d-8ffa-20d021f414c5",
+  "v": 1,
+  "verb": "approve"
+}

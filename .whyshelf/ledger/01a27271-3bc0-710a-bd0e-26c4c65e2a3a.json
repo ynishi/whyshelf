@@ -1,0 +1,135 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:11f8fa94f1d03c29506d24ed369e94055ec5d598d18878d7e3b3f8b5561ba94b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::an_unknown_option_of_every_command_is_refused_as_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0599dd4513722eed52ae79ca80d6d4cb576d178aa52f8eacc5d1e1deb910d6c8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::every_command_of_the_help_has_an_answer_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:594841e4353d60660f12b91fcb914be5243064609f013a18682068f459a38eeb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::no_snapshot_is_kept_that_no_test_takes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b903bb1a3fb897a8c7b396b292e9b1e30fe18ab668097f2229c37fc14174db59",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_answers_of_the_reading_commands_are_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c8ae8f958fbee5f8050d7cbcbe259c9ffdb370d7422bd900187ebb9b5f74ebc0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_answers_of_the_writing_commands_are_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:39827763bdcd6760b46bf7971e034d3ea134304c5d8f86e4bbee00f39eccea0d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_answers_over_two_revisions_are_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:92ff59f9f44f8b4d893a8a96611e71f2659ac428ff1faa38609f3e7c1952063c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_errors_of_requests_are_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:35725be09d8cb50978d86abbda88e5736a8f566f82b94714144631550d49b7d1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_help_of_the_root_and_of_every_command_is_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c935fb43f11c8567de8f2ab58c8250605f874a2e87abb5d25138c3987724d23b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_redactor_keeps_what_the_test_wrote_and_replaces_the_rest",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797216177683,
+  "expires": null,
+  "frame": [
+    {
+      "address": "e64792b049cbe0fc1becde9ac034d46c64628ad2",
+      "hash": "sha256:356073c7d8e67c5bbecca59e3548f94ec4518d3a03f75053aee3f7d5d2bba4f2",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "170"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a27048-202a-740d-817f-c73019732f7b"
+    }
+  ],
+  "id": "01a27271-3bc0-710a-bd0e-26c4c65e2a3a",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of feat/323 (an AI agent other than the author, started from whyshelf) read the change: the shared test module common/mod.rs gains the row of related in RUNS and the tests it serves are otherwise as they were, V-235 now lists the errors of related the snapshot test holds, V-156 names the test that holds the options of the root help to the lines clap renders, and each test named still checks what its verification says; just rust-check passes",
+  "revision": "cdfe271b4c09be32829755f4be50864d50e84187",
+  "seen": "sha256:5fdee0e161336c8a93afb21e173372d5be26ab2d49f0af6d4999dc7e7b158773",
+  "seen_address": "6cb2f7e119883310fc802602ce6981ac11f94bb3",
+  "subject": "01a27048-49bc-74c1-919d-63fdbc0f4a59",
+  "v": 1,
+  "verb": "approve"
+}
