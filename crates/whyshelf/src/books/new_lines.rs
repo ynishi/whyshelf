@@ -194,27 +194,65 @@ pub enum FromRefused {
 /// both.
 pub(crate) const STDIN_PATH: &str = "-";
 
-/// The whole text of the file `path` ([`STDIN_PATH`] is the standard input), or why it
-/// cannot be read, told as `said` (what was being read, as the person gave it): the one
-/// reading of a file a command names, for `new --from` and `related --draft`.
-pub(crate) async fn read_text(path: &str, said: String) -> Result<String, Unreadable> {
+/// Where a text a command names is read from: the standard input, or a file by its path
+/// as typed. [`TextSource::typed`] is the one place a path as typed is told apart from
+/// [`STDIN_PATH`]; what follows matches on the variant.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TextSource {
+    /// The standard input, which can be read once.
+    Stdin,
+    /// The file at this path, as typed (from the directory the command runs in).
+    File(String),
+}
+
+impl TextSource {
+    /// The source a path as typed names: [`STDIN_PATH`] is the standard input, any other
+    /// path a file.
+    pub fn typed(path: &str) -> Self {
+        if path == STDIN_PATH {
+            Self::Stdin
+        } else {
+            Self::File(path.to_owned())
+        }
+    }
+
+    /// The path as it is typed: [`STDIN_PATH`] for the standard input.
+    pub fn as_typed(&self) -> &str {
+        match self {
+            Self::Stdin => STDIN_PATH,
+            Self::File(path) => path,
+        }
+    }
+}
+
+impl std::fmt::Display for TextSource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_typed())
+    }
+}
+
+/// The whole text of `source`, or why it cannot be read, told as `said` (what was being
+/// read, as the person gave it): the one reading of a text a command names, for
+/// `new --from` and `related --draft`.
+pub(crate) async fn read_text(source: &TextSource, said: String) -> Result<String, Unreadable> {
     let unreadable = |source: std::io::Error| Unreadable { from: said, source };
-    if path == STDIN_PATH {
-        let mut text = String::new();
-        tokio::io::stdin()
-            .read_to_string(&mut text)
-            .await
-            .map_err(unreadable)?;
-        Ok(text)
-    } else {
-        tokio::fs::read_to_string(path).await.map_err(unreadable)
+    match source {
+        TextSource::Stdin => {
+            let mut text = String::new();
+            tokio::io::stdin()
+                .read_to_string(&mut text)
+                .await
+                .map_err(unreadable)?;
+            Ok(text)
+        }
+        TextSource::File(path) => tokio::fs::read_to_string(path).await.map_err(unreadable),
     }
 }
 
 /// The requests of the file `path` ([`STDIN_PATH`] is the standard input), one per line
 /// that is not blank, or why the file gives none.
 pub async fn requests_from(path: &str) -> Result<NonEmptyVec<NewDocRequest>, FromRefused> {
-    let text = read_text(path, format!("--from {path}"))
+    let text = read_text(&TextSource::typed(path), format!("--from {path}"))
         .await
         .map_err(FromRefused::Unreadable)?;
     let requests = requests_of(&text).map_err(|problems| {

@@ -34,6 +34,7 @@ use crate::args::Cli;
 use crate::args::decided::Decided;
 use crate::books::BooksCommand;
 use crate::books::args::{ReadCommand, RelatedAsk};
+use crate::books::new_lines::TextSource;
 
 /// The twelve words N-1 and N-2 hold, more than are shown of a candidate.
 const TWELVE: &str = "aa ab ac ad ae af ag ah ai aj ak al";
@@ -236,7 +237,7 @@ fn the_command_of_a_cut_answer_asks_the_same_again_with_all() {
         RelatedQuery::draft(&shelf, TWELVE, &[], &names).unwrap(),
     );
     let ask = |all| RelatedAsk::Draft {
-        path: "drafts/a draft.md".to_owned(),
+        source: TextSource::File("drafts/a draft.md".to_owned()),
         tags: vec![NonBlank::new("-gate").unwrap()],
         artifacts: names.clone(),
         all,
@@ -256,7 +257,7 @@ fn no_command_is_given_for_a_draft_of_the_standard_input_nor_with_a_root_that_is
         RelatedQuery::draft(&shelf, TWELVE, &[], &[]).unwrap(),
     );
     let stdin = RelatedAsk::Draft {
-        path: "-".to_owned(),
+        source: TextSource::Stdin,
         tags: Vec::new(),
         artifacts: Vec::new(),
         all: false,

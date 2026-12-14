@@ -6,6 +6,7 @@ use clap::Parser;
 use clap::error::ErrorKind;
 use whyshelf_core::domain::shelf::lookup::Reference;
 
+use super::new_lines::TextSource;
 use super::*;
 use crate::args::Cli;
 
@@ -52,7 +53,7 @@ fn a_document_or_a_draft_is_one_request_each() {
         ])
         .unwrap(),
         RelatedAsk::Draft {
-            path: "drafts/a.md".to_owned(),
+            source: TextSource::File("drafts/a.md".to_owned()),
             tags: vec![
                 NonBlank::new("gate").unwrap(),
                 NonBlank::new("ledger").unwrap()
@@ -61,11 +62,12 @@ fn a_document_or_a_draft_is_one_request_each() {
             all: true,
         }
     );
-    // The standard input is a path as typed; it is read by the dispatch.
+    // The mark of the standard input is told apart by the parse; it is read by the
+    // dispatch.
     assert_eq!(
         related(&["--draft", "-"]).unwrap(),
         RelatedAsk::Draft {
-            path: "-".to_owned(),
+            source: TextSource::Stdin,
             tags: Vec::new(),
             artifacts: Vec::new(),
             all: false,

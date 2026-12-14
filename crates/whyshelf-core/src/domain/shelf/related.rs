@@ -24,7 +24,8 @@
 //!   a whole number, a truth value, a word of an enum and tags are no text. A text is
 //!   cut into words at every character that is not alphabetic or numeric
 //!   ([`char::is_alphanumeric`]), each word in lower case ([`str::to_lowercase`]); a
-//!   word of fewer than two characters is dropped, and a word of digits is kept. There
+//!   word of fewer than two characters as written is dropped, and a word of digits is
+//!   kept. There
 //!   is no stemming and no list of words left out. The text of a draft is read the same
 //!   way, whole (a front matter in it is text too).
 //! - **Tags.** A tag is a word of a vocabulary in a field of tags: the vocabulary and
@@ -264,8 +265,8 @@ fn text_of(doc: &Doc) -> String {
 }
 
 /// The words of a text, each with how many times it has it: cut at every character
-/// that is not alphabetic or numeric, lowered, and those of fewer than [`WORD_CHARS`]
-/// characters dropped.
+/// that is not alphabetic or numeric, those of fewer than [`WORD_CHARS`] characters as
+/// written dropped (counted before lowering, which can change the count), and lowered.
 fn tokens(text: &str) -> BTreeMap<String, u64> {
     let mut counted: BTreeMap<String, u64> = BTreeMap::new();
     for piece in text.split(|c: char| !c.is_alphanumeric()) {

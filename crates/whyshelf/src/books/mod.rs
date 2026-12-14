@@ -695,19 +695,18 @@ fn book_arg(given: &str) -> Result<BookName, OwnError> {
 }
 
 /// What `related` asks the use case: the document as it is, or the draft with the whole
-/// text of its file ([`new_lines::read_text`]; the path as typed, [`new_lines::STDIN_PATH`]
-/// for the standard input), or the refusal [`OwnError::DraftUnreadable`] of a file that
-/// cannot be read.
+/// text of its source ([`new_lines::read_text`]: the standard input or a file), or the
+/// refusal [`OwnError::DraftUnreadable`] of a text that cannot be read.
 async fn related_request(ask: &RelatedAsk) -> Result<RelatedRequest, OwnError> {
     match ask {
         RelatedAsk::Doc { reference, .. } => Ok(RelatedRequest::Doc(reference.clone())),
         RelatedAsk::Draft {
-            path,
+            source,
             tags,
             artifacts,
             ..
         } => {
-            let text = new_lines::read_text(path, format!("--draft {path}"))
+            let text = new_lines::read_text(source, format!("--draft {source}"))
                 .await
                 .map_err(OwnError::DraftUnreadable)?;
             Ok(RelatedRequest::Draft {

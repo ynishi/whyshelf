@@ -16,7 +16,7 @@ use super::doctor::KindCountOut;
 use super::next::{RelatedAgain, after_related_cut};
 use super::{ArtifactNamed, DocRef, HealthOut, Namer, NextRoot, standing};
 use crate::books::args::RelatedAsk;
-use crate::books::new_lines::STDIN_PATH;
+use crate::books::new_lines::TextSource;
 
 /// How many candidates the answer shows, the most related first, unless asked for
 /// every one (`--all`). The model returns them all; this is where an answer is cut.
@@ -215,11 +215,17 @@ fn again<'a>(report: &'a RelatedReport, ask: &'a RelatedAsk) -> Option<RelatedAg
             id,
             key: report.names.key_of(id),
         }),
-        (Asked::Draft(_), RelatedAsk::Draft { path, .. }) if path == STDIN_PATH => None,
         (
             Asked::Draft(_),
             RelatedAsk::Draft {
-                path,
+                source: TextSource::Stdin,
+                ..
+            },
+        ) => None,
+        (
+            Asked::Draft(_),
+            RelatedAsk::Draft {
+                source: TextSource::File(path),
                 tags,
                 artifacts,
                 ..

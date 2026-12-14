@@ -40,7 +40,7 @@ use super::answers::{
     CommandAnswers, DeclaredAnswer, DeclaredAnswers, ERROR_KEY, FlagAnswer, FlagWithoutLong, Own,
     VerbAnswers, VerbOwn,
 };
-use super::new_lines::{NewLineIn, STDIN_PATH};
+use super::new_lines::{NewLineIn, STDIN_PATH, TextSource};
 use super::output::gate::GateOut;
 use super::output::{
     ApprovedOut, BooksCheckOut, ChosenApprovedOut, ContrastOut, CoverOut, CreatedOut,
@@ -1331,9 +1331,9 @@ pub struct RelatedArgs {
     all: bool,
 }
 
-/// How `related` is asked: a document, or a draft. The file of a draft is read by the
+/// How `related` is asked: a document, or a draft. The text of a draft is read by the
 /// dispatch (`new_lines::read_text`), an async read the parse does not do, so the value
-/// holds its path, as typed.
+/// holds where it is read from, told apart once here ([`TextSource::typed`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RelatedAsk {
     /// A document, of any standing.
@@ -1345,8 +1345,8 @@ pub enum RelatedAsk {
     },
     /// A draft.
     Draft {
-        /// The path of its file, as typed ([`STDIN_PATH`] is the standard input).
-        path: String,
+        /// Where its text is read from: the standard input or a file.
+        source: TextSource,
         /// The words of its tags, as given.
         tags: Vec<NonBlank>,
         /// The names of the artifacts it is about, as given.
@@ -2030,7 +2030,7 @@ impl Decide for RelatedArgs {
                 "tags conflicts_with reference, artifacts conflicts_with reference",
             )),
             (None, Some(path)) => Ok(RelatedAsk::Draft {
-                path,
+                source: TextSource::typed(&path),
                 tags,
                 artifacts,
                 all,

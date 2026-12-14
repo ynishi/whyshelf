@@ -412,7 +412,7 @@ pub enum ShelfError {
     } => Request,
     /// A word given as a tag of a draft is a word of no vocabulary of the declaration,
     /// or the declaration has none.
-    #[error("{0}")]
+    #[error(transparent)]
     NotATag(#[from] NotATag) => Request,
     /// The reference writes a key that the book's grammar refuses.
     #[error("`{reference}` is not a key of the book `{book}`")]

@@ -196,7 +196,9 @@ fn grouped_help(definition: &Command) -> String {
 /// own, so `--help` shows the short help and both read the same.
 ///
 /// The arguments are those of `definition` built, `--help` and `--version` with them,
-/// each name and help read from what clap holds; nothing here names an option.
+/// each name and help read from what clap holds; nothing here names an option. The
+/// lines go into a help template, where `{` starts a tag, so a brace of a help is left
+/// out, as it is from the about of each command.
 fn options_lines(definition: &Command) -> String {
     let mut built = definition.clone();
     built.build();
