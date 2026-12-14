@@ -1,0 +1,75 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::schema::FieldKind",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::schema::ScalarType",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797268586488,
+  "expires": null,
+  "frame": [
+    {
+      "address": "339d5eaea312d65f16ae236904b4a27bcb438345",
+      "hash": "sha256:23d8faf8289b871bbabbc81b45d2d523869fcbd6be264d3a500316cd623b195f",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "4"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1c332-38d9-72fc-8ee9-4bc78bdcca4c"
+    },
+    {
+      "address": "0aa033b6902b4350f8c4b183ccc6d61619f91246",
+      "hash": "sha256:591c1f7621fc629c3dbe4bf287d4ed649bdf68462650560d7287002090232253",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "16"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1c64b-b366-71e7-b2ca-bb80bda8da0c"
+    }
+  ],
+  "id": "01a2758e-7107-7740-8bf0-6849c7402ec7",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of #339 (an agent other than the author, from the issue and the branch): every sentence checked against the code and its tests; the false sentence of F-146 on the schema and a missing space of V-242 were fixed as it said. The form of each field of map, its schema, the word of a type in the core and the step of the no-tags test hold as written.",
+  "revision": "08ce68e9252b896674d5cfe492682099914e2438",
+  "seen": "sha256:0b1e9d7f4c6a1955a7e4d98fc31f7d921a58c1d7e79c674796fd800884bffe75",
+  "seen_address": "28531ed2739ae80be978eb05e4d20f532e9db9bf",
+  "subject": "01a27585-55e4-7727-aeeb-76924fea470c",
+  "v": 1,
+  "verb": "approve"
+}
