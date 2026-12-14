@@ -2,11 +2,18 @@
 //! the tags, the words and the artifacts they share with it, each with what it shares.
 //!
 //! ```text
-//!   RelatedQuery::of_doc(&Shelf, DocId)               ──► RelatedQuery   (a valid document)
-//!   RelatedQuery::draft(&Shelf, text, tags, names)    ──► RelatedQuery   (a text, no document yet)
-//!        │  its words, tags and artifacts are read once, here, and it holds them
+//!   Corpus::of(&Shelf)   the words, tags and artifacts of every valid document, made once
+//!        │
+//!        ├─ Corpus::query(DocId)                       ──► RelatedQuery   (a valid document)
+//!        │     its features are those of its member, copied
+//!        │
+//!        │  RelatedQuery::draft(&Shelf, text, tags, names) ──► RelatedQuery   (a text, no document yet)
+//!        │     its words, tags and artifacts are read once, here
 //!        ▼
-//!   rank(&Shelf, &standings, &RelatedQuery) ──► Ranking [Related { id, tags, words, artifacts }]
+//!   Corpus::rank(&standings, &RelatedQuery) ──► Ranking [Related { id, tags, words, artifacts }]
+//!
+//!   RelatedQuery::of_doc(&Shelf, DocId) and rank(&Shelf, &standings, &RelatedQuery) make a
+//!   Corpus and ask it once: the shorthand of a caller that asks once.
 //!
 //!   members   every valid document, whatever its standing, and the draft     N = how many
 //!   for each signal (words, tags, artifacts), for each feature t of it:
@@ -210,6 +217,10 @@ impl Features {
     /// the tags its fields of tags hold ([`BookSchema::tag_fields`] of its book), and the
     /// artifacts its links name ([`Doc::links_named`]).
     ///
+    /// This is the one place a document is read for its features, and so the one place
+    /// that decides what of a document is counted or left out. Only `Corpus::of` calls
+    /// it.
+    ///
     /// [`BookSchema::tag_fields`]: super::schema::BookSchema::tag_fields
     fn of_doc(shelf: &Shelf, doc: &Doc) -> Self {
         let mut tags = BTreeSet::new();
@@ -281,8 +292,10 @@ fn tokens(text: &str) -> BTreeMap<String, u64> {
 
 /// What a query asks about, with its features read once.
 ///
-/// Made only by [`RelatedQuery::of_doc`] and [`RelatedQuery::draft`], so a query of a
-/// document is always of a valid document of the shelf it was made from.
+/// The query of a document is made by `Corpus::query` (which [`RelatedQuery::of_doc`]
+/// calls) and holds the features of its member, copied; the query of a draft is made by
+/// [`RelatedQuery::draft`]. So a query of a document is always of a valid document of
+/// the shelf it was made from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RelatedQuery {
     subject: Subject,
@@ -341,15 +354,14 @@ impl fmt::Display for NotATag {
 impl std::error::Error for NotATag {}
 
 impl RelatedQuery {
-    /// The query of the document `id`: its features read from its valid document, or
-    /// [`NoText`] when `shelf` has no valid document of it (it is not valid now, or no
+    /// The query of the document `id`: its features taken from the `Corpus` of `shelf`,
+    /// or [`NoText`] when `shelf` has no valid document of it (it is not valid now, or no
     /// file holds it).
+    ///
+    /// It makes the features of every document of `shelf`: a caller in this crate that
+    /// also ranks makes one `Corpus` (crate-private) and takes both from it.
     pub fn of_doc(shelf: &Shelf, id: DocId) -> Result<Self, NoText> {
-        let doc = shelf.doc(id).ok_or(NoText)?;
-        Ok(Self {
-            subject: Subject::Doc(id),
-            features: Features::of_doc(shelf, doc),
-        })
+        Corpus::of(shelf).query(id)
     }
 
     /// The query of a draft: the words of `text`; each word of `tags` read as a word of
@@ -630,9 +642,13 @@ impl Ranking {
 /// The approved documents `query` is about, ranked: the one place the candidates, what
 /// each shares and their order are decided.
 ///
+/// It makes the features of every document of `shelf` (`Corpus`, crate-private): a
+/// caller in this crate that ranks several times makes one `Corpus` and ranks with it.
+///
 /// - **Members.** Every valid document of `shelf`, whatever its standing, and the
-///   query itself (a document asked is counted once, by the features the query holds);
-///   the frequencies of every feature are counted over them.
+///   query itself. The features of every document are those of the `Corpus` (made
+///   once), and a document asked is counted once, by the features its query took from
+///   there; the frequencies of every feature are counted over them.
 /// - **Candidates.** The valid documents but the one asked whose standing in
 ///   `standings` is an approval ([`is_candidate`]); a document `standings` does not
 ///   list is none.
@@ -647,45 +663,111 @@ impl Ranking {
 /// - **Order.** The score, the highest first; then the key of the document; then its
 ///   identity, since two documents can write one key.
 pub fn rank(shelf: &Shelf, standings: &BTreeMap<DocId, Standing>, query: &RelatedQuery) -> Ranking {
-    let asked = query.doc();
-    let others: Vec<(&Doc, Features)> = shelf
-        .docs()
-        .iter()
-        .filter(|(id, _)| Some(**id) != asked)
-        .map(|(_, doc)| (doc, Features::of_doc(shelf, doc)))
-        .collect();
-    let members = || {
-        others
+    Corpus::of(shelf).rank(standings, query)
+}
+
+/// The features of every valid document of a shelf, each made once: the one place a
+/// document is read for its features. What is counted of a document and what is left
+/// out is decided in `Features::of_doc`, which only `Corpus::of` calls. A caller that
+/// ranks several times makes one `Corpus` and asks it each time.
+#[derive(Debug)]
+pub(crate) struct Corpus<'s> {
+    members: BTreeMap<DocId, Member<'s>>,
+}
+
+/// A valid document of the corpus, with its features.
+#[derive(Debug)]
+struct Member<'s> {
+    doc: &'s Doc,
+    features: Features,
+}
+
+impl<'s> Corpus<'s> {
+    /// The corpus of `shelf`: every valid document of it ([`Shelf::docs`]), each with
+    /// its `Features::of_doc`.
+    pub(crate) fn of(shelf: &'s Shelf) -> Self {
+        let members = shelf
+            .docs()
             .iter()
-            .map(|(_, features)| features)
-            .chain(std::iter::once(&query.features))
-    };
-    let n = count(members().count());
-    let words = Signal::of(n, members().map(|member| member.words.keys()));
-    let tags = Signal::of(n, members().map(|member| member.tags.iter()));
-    let artifacts = Signal::of(n, members().map(|member| member.artifacts.iter()));
-    let query_words = bag_of_words(&query.features.words);
-    let query_tags = bag_of_set(&query.features.tags);
-    let query_artifacts = bag_of_set(&query.features.artifacts);
-    let mut ranked: Vec<(&DocKey, Related)> = others
-        .iter()
-        .filter(|(doc, _)| standings.get(&doc.id()).is_some_and(is_candidate))
-        .filter_map(|(doc, features)| {
-            let by_words = words.cosine(&query_words, &bag_of_words(&features.words));
-            let by_tags = tags.cosine(&query_tags, &bag_of_set(&features.tags));
-            let by_artifacts = artifacts.cosine(&query_artifacts, &bag_of_set(&features.artifacts));
-            let mut shared_words = by_words.shared;
-            shared_words.sort_by_key(|word| (words.df(word), *word));
-            let related = Related {
-                id: doc.id(),
-                tags: by_tags.shared.into_iter().cloned().collect(),
-                words: shared_words.into_iter().cloned().collect(),
-                artifacts: by_artifacts.shared.into_iter().cloned().collect(),
-                permilles: [by_words.permille, by_tags.permille, by_artifacts.permille],
-            };
-            (related.score() > 0).then_some((doc.key(), related))
+            .map(|(id, doc)| {
+                let features = Features::of_doc(shelf, doc);
+                (*id, Member { doc, features })
+            })
+            .collect();
+        Self { members }
+    }
+
+    /// The query of the document `id`: its features are those of its member, copied; or
+    /// [`NoText`] when the corpus holds no member of it (it is not valid now, or no file
+    /// holds it). The one place that decides whether a document asked has a text.
+    pub(crate) fn query(&self, id: DocId) -> Result<RelatedQuery, NoText> {
+        let member = self.members.get(&id).ok_or(NoText)?;
+        Ok(RelatedQuery {
+            subject: Subject::Doc(id),
+            features: member.features.clone(),
         })
-        .collect();
-    ranked.sort_by_key(|(key, related)| (Reverse(related.score()), *key, related.id));
-    Ranking(ranked.into_iter().map(|(_, related)| related).collect())
+    }
+
+    /// The ranking of `query`, by the rules of [`rank`]. The members are the members of
+    /// the corpus but the document asked, and the query by the features it holds.
+    pub(crate) fn rank(
+        &self,
+        standings: &BTreeMap<DocId, Standing>,
+        query: &RelatedQuery,
+    ) -> Ranking {
+        let asked = query.doc();
+        let others: Vec<(&Doc, &Features)> = self
+            .members
+            .iter()
+            .filter(|(id, _)| Some(**id) != asked)
+            .map(|(_, member)| (member.doc, &member.features))
+            .collect();
+        let members = || {
+            others
+                .iter()
+                .map(|(_, features)| *features)
+                .chain(std::iter::once(&query.features))
+        };
+        let n = count(members().count());
+        let words = Signal::of(n, members().map(|member| member.words.keys()));
+        let tags = Signal::of(n, members().map(|member| member.tags.iter()));
+        let artifacts = Signal::of(n, members().map(|member| member.artifacts.iter()));
+        let query_words = bag_of_words(&query.features.words);
+        let query_tags = bag_of_set(&query.features.tags);
+        let query_artifacts = bag_of_set(&query.features.artifacts);
+        let mut ranked: Vec<(&DocKey, Related)> = others
+            .iter()
+            .filter(|(doc, _)| standings.get(&doc.id()).is_some_and(is_candidate))
+            .filter_map(|(doc, features)| {
+                let by_words = words.cosine(&query_words, &bag_of_words(&features.words));
+                let by_tags = tags.cosine(&query_tags, &bag_of_set(&features.tags));
+                let by_artifacts =
+                    artifacts.cosine(&query_artifacts, &bag_of_set(&features.artifacts));
+                let mut shared_words = by_words.shared;
+                shared_words.sort_by_key(|word| (words.df(word), *word));
+                let related = Related {
+                    id: doc.id(),
+                    tags: by_tags.shared.into_iter().cloned().collect(),
+                    words: shared_words.into_iter().cloned().collect(),
+                    artifacts: by_artifacts.shared.into_iter().cloned().collect(),
+                    permilles: [by_words.permille, by_tags.permille, by_artifacts.permille],
+                };
+                (related.score() > 0).then_some((doc.key(), related))
+            })
+            .collect();
+        ranked.sort_by_key(|(key, related)| (Reverse(related.score()), *key, related.id));
+        Ranking(ranked.into_iter().map(|(_, related)| related).collect())
+    }
+
+    /// The corpus with the words of the member `id` replaced by those of `text`. It
+    /// exists only so that a test can break, on purpose, the invariant that the features
+    /// of a member are made from its document (to show that a query and a ranking read
+    /// them from the corpus).
+    #[cfg(test)]
+    pub(crate) fn with_words(mut self, id: DocId, text: &str) -> Self {
+        if let Some(member) = self.members.get_mut(&id) {
+            member.features.words = tokens(text);
+        }
+        self
+    }
 }

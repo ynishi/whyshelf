@@ -17,7 +17,8 @@ use super::fixtures_tests::{
 use super::freshness::{FreshnessLevel, Standing, StandingKind, assess_unasked};
 use super::ledger::{JudgedAt, Ledger, Record};
 use super::related::{
-    Asked, NoText, Ranking, Related, RelatedQuery, TagMiss, is_candidate, ln_q16, log2_q16, rank,
+    Asked, Corpus, NoText, Ranking, Related, RelatedQuery, TagMiss, is_candidate, ln_q16, log2_q16,
+    rank,
 };
 use super::schema::{
     BuiltinPresets, Cardinality, FieldEntryDecl, FieldPresence, FieldTypeDecl, LinkEntryDecl,
@@ -574,4 +575,67 @@ fn the_logarithms_never_fall_and_do_not_overflow() {
     // Zero has no logarithm, and is 0, not a panic.
     assert_eq!(log2_q16(0), 0);
     assert_eq!(ln_q16(0), 0);
+}
+
+// A document asked is ranked by the features its member holds in the corpus, counted
+// once, as the query.
+#[test]
+fn a_document_asked_is_ranked_by_its_features_in_the_corpus() {
+    // Each of the three has its title and `body`. The corpus holds `beta` as the only
+    // word of FR-1, which its text does not. Members: FR-2 {beta, body}, FR-3 {gamma,
+    // body} and the query {beta}; n = 3. df: beta 2, body 2, gamma 1; idf of beta and of
+    // body = ln(3/2), the same w. FR-2: cos = w² / (w · √(2w²)) = 1/√2 = 0.7071 → 707;
+    // FR-3 shares nothing. Tags and artifacts: none.
+    //
+    // Were the features of the document asked made from its text (`alpha` and `body`),
+    // it would share nothing with FR-2 but `body`, which every member has; were the
+    // document asked also counted as a member, n and the frequencies would differ and so
+    // would the cosine.
+    let shelf = shelf(vec![
+        fr_titled(1, "alpha", &[]),
+        fr_titled(2, "beta", &[]),
+        fr_titled(3, "gamma", &[]),
+    ]);
+    let standings = standings(&shelf, &ledger(approvals(&shelf, &[1, 2, 3])));
+    let corpus = Corpus::of(&shelf).with_words(docid(1), "beta");
+    let ranking = corpus.rank(&standings, &corpus.query(docid(1)).unwrap());
+    assert_eq!(ids(&ranking), [docid(2)]);
+    assert_eq!(words(&ranking.related()[0]), ["beta"]);
+    assert_eq!(ranking.related()[0].permilles(), (707, 0, 0));
+}
+
+// A document and a draft are ranked against the members of one corpus, and the
+// shorthands of the domain are that corpus asked once.
+#[test]
+fn a_document_and_a_draft_read_the_members_from_the_same_corpus() {
+    // The same shelf and corpus, the draft `beta`. Members: FR-1 {beta} (by the corpus,
+    // not by its text), FR-2 {beta, body}, FR-3 {gamma, body} and the draft {beta}; n =
+    // 4. df: beta 3, body 2, gamma 1; a = ln(4/3) = 0.287682 for beta, b = ln 2 =
+    // 0.693147 for body. FR-1 holds what the draft holds: 1000. FR-2: a / √(a² + b²) =
+    // 0.287682 / 0.750476 = 0.383339 → 383. FR-3 shares nothing. So FR-1 comes before
+    // FR-2, and FR-1 is listed only through the corpus: its text has no `beta`.
+    let shelf = shelf(vec![
+        fr_titled(1, "alpha", &[]),
+        fr_titled(2, "beta", &[]),
+        fr_titled(3, "gamma", &[]),
+    ]);
+    let standings = standings(&shelf, &ledger(approvals(&shelf, &[1, 2, 3])));
+    let corpus = Corpus::of(&shelf).with_words(docid(1), "beta");
+    let ranking = corpus.rank(&standings, &draft(&shelf, "beta"));
+    assert_eq!(ids(&ranking), [docid(1), docid(2)]);
+    assert_eq!(words(&ranking.related()[0]), ["beta"]);
+    assert_eq!(ranking.related()[0].permilles(), (1000, 0, 0));
+    assert_eq!(ranking.related()[1].permilles(), (383, 0, 0));
+
+    // With no member replaced, the shorthands are the corpus asked once.
+    let plain = Corpus::of(&shelf);
+    assert_eq!(of_doc(&shelf, 1), plain.query(docid(1)).unwrap());
+    assert_eq!(
+        rank(&shelf, &standings, &of_doc(&shelf, 1)),
+        plain.rank(&standings, &plain.query(docid(1)).unwrap())
+    );
+    assert_eq!(
+        rank(&shelf, &standings, &draft(&shelf, "alpha beta")),
+        plain.rank(&standings, &draft(&shelf, "alpha beta"))
+    );
 }
