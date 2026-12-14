@@ -455,9 +455,11 @@ pub(super) fn part_out<R, A>(
     }
 }
 
-/// An error as a command answers it.
+/// An error as a command answers it. The root is only read by the error of an approval
+/// that is refused for the documents it has not met ([`ShelfError::Unmet`]), which no
+/// part of the gate asks for, so none is carried here.
 fn error_out(failure: &ShelfError) -> ErrorOut {
-    error(failure, messages_of(failure))
+    error(failure, messages_of(failure), NextRoot::Current)
 }
 
 /// What the change wrote of itself that cannot be used.

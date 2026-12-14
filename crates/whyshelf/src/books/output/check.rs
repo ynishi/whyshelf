@@ -22,7 +22,6 @@ use whyshelf_core::domain::shelf::schema::{CoverSeverity, FaultSeverity};
 use whyshelf_core::domain::shelf::sharing::{
     Asked, LinkLeads, Reached, Reason, SharedPart, SharingCheck, Unasked, Unshared,
 };
-use whyshelf_core::domain::shelf::unmet::UnmetEntry;
 use whyshelf_core::domain::shelf::untold::untold_causes;
 use whyshelf_core::domain::words::{Join, Mark, listed};
 
@@ -33,7 +32,7 @@ use super::cover::{
     problems_of, selects_nothing_sentence, uncovered_detail, warn_lines,
 };
 use super::next::next_and_steps;
-use super::unmet::{UnmetOut, miss_sentence, unmet_out, unmet_sentence};
+use super::unmet::{UnmetOut, miss_lines, pair_line, unmet_out, unmet_sentence};
 use super::untold::{CHECK_UNTOLD, untold_line};
 use super::words::{plural, schema_problem, untold_out};
 use super::{AbsentOut, DocRef, HealthOut, MovedNameOut, Namer, NextRoot, UnknownOut, standing};
@@ -1056,29 +1055,18 @@ pub fn check_warnings(check: &BooksCheck) -> Vec<String> {
     // shown, and no line is said. A name of its field that names no document is said
     // whatever the strength: it fails nothing.
     let namer = Namer(names);
-    let failing_unmet: Vec<&UnmetEntry> = check
-        .faults()
-        .into_iter()
-        .filter_map(|fault| match fault {
-            CheckFault::Unmet(entry) => Some(entry),
-            _ => None,
-        })
-        .collect();
     let entries = unmet.as_ref().map_or(&[][..], |unmet| &unmet.entries[..]);
+    // With no entry the strength is never asked: `Warn` stands for it.
+    let strength = unmet
+        .as_ref()
+        .map_or(FaultSeverity::Warn, |unmet| unmet.strength);
     let not_met = entries
         .iter()
-        .filter(|entry| !entry.unmet.is_empty())
-        .filter(|entry| !failing_unmet.iter().any(|f| std::ptr::eq(*f, *entry)))
-        .map(|entry| format!("warning: {}", unmet_sentence(&namer, entry)));
+        .filter_map(|entry| pair_line(&namer, entry, strength));
     let field = rules.unmet().map_or("", |rule| rule.field().as_str());
-    let names_nothing = entries.iter().flat_map(|entry| {
-        let p = namer.label(entry.doc);
-        entry
-            .names_nothing
-            .iter()
-            .map(|miss| format!("warning: {}", miss_sentence(&p, field, miss)))
-            .collect::<Vec<_>>()
-    });
+    let names_nothing = entries
+        .iter()
+        .flat_map(|entry| miss_lines(&namer, field, entry));
     let moved_away = moved.iter().map(|m| {
         let doc = m
             .key

@@ -53,7 +53,7 @@ use crate::domain::shelf::snapshot::{ItemCompared, Retrieval, Snapshot, Snapshot
 use crate::domain::shelf::stats::Stats;
 use crate::domain::shelf::store::StoreNotice;
 use crate::domain::shelf::units::Units;
-use crate::domain::shelf::unmet::{UnmetCheck, UnmetEntry};
+use crate::domain::shelf::unmet::{UnmetCheck, UnmetEntry, UnmetTold};
 use crate::domain::shelf::untold::UntoldName;
 use crate::domain::shelf::vocabulary_use::VocabularyUse;
 use crate::domain::shelf::within::Within;
@@ -72,6 +72,16 @@ pub struct Names {
 }
 
 impl Names {
+    /// The names of the documents with these keys, and of no pinned upstream: for an
+    /// answer that names only the documents of one list it carries
+    /// ([`UnmetTold::keys`]).
+    pub fn keyed(keys: BTreeMap<DocId, DocKey>) -> Names {
+        Names {
+            keys,
+            pinned: BTreeMap::new(),
+        }
+    }
+
     /// The key of a valid document; none for one that is not valid or not there.
     pub fn key_of(&self, id: DocId) -> Option<&DocKey> {
         self.keys.get(&id)
@@ -596,15 +606,12 @@ impl DeclarationCheck {
                 if rules.absent() == FaultSeverity::Error {
                     faults.extend(absent.iter().map(CheckFault::Absent));
                 }
-                if let Some(unmet) = unmet
-                    .as_ref()
-                    .filter(|u| u.strength == FaultSeverity::Error)
-                {
+                if let Some(unmet) = unmet {
                     faults.extend(
                         unmet
                             .entries
                             .iter()
-                            .filter(|entry| !entry.unmet.is_empty())
+                            .filter(|entry| entry.fails(unmet.strength))
                             .map(CheckFault::Unmet),
                     );
                 }
@@ -1389,6 +1396,10 @@ pub struct Judged {
     /// there ([`Doc::absent_artifacts`]); a `depends` link pins each as absent.
     /// Empty otherwise.
     pub absent: Vec<(EntryName, ArtifactKey)>,
+    /// For the approval of a pending document, its list of the related approved
+    /// documents it has not met, when `[check] unmet` is declared and the list has
+    /// something to say. None otherwise.
+    pub unmet: Option<UnmetTold>,
 }
 
 /// What a run of `judge` wrote, and the approvals it left out.
@@ -1398,7 +1409,9 @@ pub struct JudgedAll {
     pub judged: Vec<Judged>,
     /// The approvals not made, in the order the documents were named: each would
     /// have repeated the reading of the one who approves ([`LeftOutWhy::Repeats`]).
-    /// Only an approval is left out; every other verb is judged or refused.
+    /// Only an approval is left out; every other verb is judged or refused. (A named
+    /// approval that [`LeftOutWhy::Unmet`] would leave out is refused instead:
+    /// [`ShelfError::Unmet`](super::ShelfError::Unmet).)
     pub left_out: Vec<LeftOut>,
 }
 
@@ -1451,6 +1464,11 @@ pub enum LeftOutWhy {
     /// holds back what stands on it; `judge approve <ref>` refuses such an approval
     /// instead ([`ShelfError::NotAdmitted`](super::ShelfError::NotAdmitted)).
     NotAdmitted(NotAdmitted),
+    /// Of `judge approve --pending`: `[check] unmet` counts at `error` and the document
+    /// has not met a related approved document. It is not approved, and holds back what
+    /// stands on it; `judge approve <ref>` refuses such an approval instead
+    /// ([`ShelfError::Unmet`](super::ShelfError::Unmet)).
+    Unmet(UnmetTold),
 }
 
 /// The kind of a [`LeftOutWhy`], without what it carries: the one place the kinds
@@ -1469,6 +1487,8 @@ pub enum LeftOutKind {
     SecondReading,
     /// [`LeftOutWhy::NotAdmitted`].
     NotAdmitted,
+    /// [`LeftOutWhy::Unmet`].
+    Unmet,
 }
 
 impl LeftOutWhy {
@@ -1481,6 +1501,7 @@ impl LeftOutWhy {
             Self::Repeats { .. } => LeftOutKind::Repeats,
             Self::SecondReading { .. } => LeftOutKind::SecondReading,
             Self::NotAdmitted(_) => LeftOutKind::NotAdmitted,
+            Self::Unmet(_) => LeftOutKind::Unmet,
         }
     }
 }

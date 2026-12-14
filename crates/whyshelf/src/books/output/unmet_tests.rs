@@ -6,7 +6,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use whyshelf_core::app::shelf::{BooksCheck, CheckFault, DeclarationCheck, Health, Names};
+use whyshelf_core::app::shelf::{
+    ApprovedCounts, BooksCheck, CheckFault, ChosenApproved, ChosenLeftOut, DeclarationCheck,
+    Health, Judged, JudgedAll, LeftOut, LeftOutKind, LeftOutWhy, Names, RunSummary, ShelfError,
+};
 use whyshelf_core::domain::actor::{Actor, Attribution};
 use whyshelf_core::domain::id::{DocId, EntityId};
 use whyshelf_core::domain::location::RelPath;
@@ -17,6 +20,7 @@ use whyshelf_core::domain::shelf::freshness::{FreshnessLevel, StandingKind, asse
 use whyshelf_core::domain::shelf::ledger::{
     Admit, Decision, JudgedAt, JudgementId, Ledger, Record, frame_approve,
 };
+use whyshelf_core::domain::shelf::order::Rule;
 use whyshelf_core::domain::shelf::related::{Related, RelatedQuery, rank};
 use whyshelf_core::domain::shelf::schema::{
     BookSchemaDecl, CheckDecl, CheckRules, EntryName, FaultSeverity, FieldEntryDecl, FieldPresence,
@@ -24,10 +28,10 @@ use whyshelf_core::domain::shelf::schema::{
 };
 use whyshelf_core::domain::shelf::sharing::SharingCheck;
 use whyshelf_core::domain::shelf::unmet::{
-    NameMiss, NamedMiss, UnmetCheck, UnmetEntry, UnmetOf, UnmetPair, Way,
+    NameMiss, NamedMiss, UnmetCheck, UnmetEntry, UnmetOf, UnmetPair, UnmetTold, Way,
 };
 
-use super::unmet::unmet_detail;
+use super::unmet::{miss_lines, pair_line, told_out, unmet_detail};
 use super::*;
 
 fn docid(n: u8) -> DocId {
@@ -366,4 +370,262 @@ fn an_entry_with_a_document_not_met_and_a_name_that_names_nothing_tells_both() {
     let lines = check_warnings(&check);
     assert_eq!(lines.len(), 1, "{lines:?}");
     assert!(lines[0].contains("names `DEC-999`"), "{lines:?}");
+}
+
+// What an approval tells or refuses: the list a pending document carries with its field
+// and its keys, written by the one writer `check` uses.
+
+/// The list of N-1 that has not met N-2, with the field it names and the keys of both.
+fn told(names_nothing: &[&str]) -> UnmetTold {
+    let shelf = shelf();
+    UnmetTold {
+        field: name("unrelated"),
+        entry: entry(link_ways(), names_nothing),
+        keys: [docid(1), docid(2)]
+            .into_iter()
+            .map(|id| (id, shelf.doc(id).unwrap().key().clone()))
+            .collect(),
+    }
+}
+
+/// An approval of N-2, as a record of the ledger.
+fn approval_record() -> Record {
+    let shelf = shelf();
+    let frame = frame_approve(
+        &shelf,
+        &Ledger::build(Vec::new(), &Admit::unruled()),
+        docid(2),
+    )
+    .unwrap();
+    let by = Attribution::one(Actor::new("tester").unwrap());
+    let judgement = JudgementId::new(
+        "01900000-0000-7000-8000-000000000199"
+            .parse::<EntityId>()
+            .unwrap(),
+    );
+    Record::Decision(
+        Decision::approve(judgement, frame, None, by, JudgedAt::new(10), None).unwrap(),
+    )
+}
+
+/// An approval made that told this list.
+fn judged_with(unmet: Option<UnmetTold>) -> Judged {
+    let shelf = shelf();
+    Judged {
+        record: approval_record(),
+        subject: docid(2),
+        key: Some(shelf.doc(docid(2)).unwrap().key().clone()),
+        successors: None,
+        absent: Vec::new(),
+        unmet,
+    }
+}
+
+fn left_out_unmet(told: UnmetTold) -> LeftOut {
+    LeftOut {
+        doc: docid(1),
+        key: told.keys.get(&docid(1)).cloned(),
+        why: LeftOutWhy::Unmet(told),
+    }
+}
+
+fn chosen_left_out(left: LeftOut) -> ChosenApproved {
+    ChosenApproved {
+        judged: Vec::new(),
+        left_out: vec![ChosenLeftOut {
+            rule: Rule::Pending,
+            left,
+        }],
+        names: Names::default(),
+        summary: RunSummary {
+            approved: ApprovedCounts::default(),
+            origins: Vec::new(),
+            left_out: BTreeMap::from([(LeftOutKind::Unmet, 1)]),
+        },
+    }
+}
+
+#[test]
+fn a_list_told_is_written_by_the_keys_it_carries() {
+    let out = serde_json::to_value(told_out(&told(&["DEC-999"]), NextRoot::Current)).unwrap();
+    assert_eq!(out["doc"]["key"], "note:N-1");
+    assert_eq!(out["unmet"][0]["doc"]["key"], "note:N-2");
+    let detail = out["unmet"][0]["detail"].as_str().unwrap();
+    assert!(
+        detail
+            .starts_with("note:N-1 has not met note:N-2: link to it from note:N-1 under `related`"),
+        "{detail}"
+    );
+    assert_eq!(out["names_nothing"][0]["written"], "DEC-999");
+    let command = out["command"].as_str().unwrap();
+    assert!(
+        command.starts_with("whyshelf related ") && command.ends_with(" --all"),
+        "{command}"
+    );
+}
+
+#[test]
+fn the_line_of_a_pair_is_said_only_where_the_list_does_not_fail() {
+    let told = told(&[]);
+    let names = Names::keyed(told.keys.clone());
+    let namer = Namer(&names);
+    assert_eq!(
+        pair_line(&namer, &told.entry, FaultSeverity::Warn).as_deref(),
+        Some(
+            "warning: note:N-1 has not met 1 related approved document: note:N-2 (see `unmet` in the answer)"
+        )
+    );
+    assert_eq!(pair_line(&namer, &told.entry, FaultSeverity::Error), None);
+    let mut nothing = told.entry.clone();
+    nothing.unmet.clear();
+    assert_eq!(pair_line(&namer, &nothing, FaultSeverity::Warn), None);
+}
+
+#[test]
+fn a_name_that_names_no_document_is_a_line_for_each_item_in_the_order_written() {
+    let told = told(&["DEC-999", "DEC-998"]);
+    let names = Names::keyed(told.keys.clone());
+    let lines = miss_lines(&Namer(&names), "unrelated", &told.entry);
+    assert_eq!(
+        lines,
+        [
+            "warning: note:N-1 names `DEC-999` under `unrelated`, which names no document: no document has it",
+            "warning: note:N-1 names `DEC-998` under `unrelated`, which names no document: no document has it",
+        ]
+    );
+}
+
+#[test]
+fn a_run_of_judge_says_the_suffix_of_again_only_for_a_repeat() {
+    let repeat = LeftOut {
+        doc: docid(2),
+        key: None,
+        why: LeftOutWhy::Repeats {
+            approval: JudgementId::new(
+                "01900000-0000-7000-8000-000000000198"
+                    .parse::<EntityId>()
+                    .unwrap(),
+            ),
+        },
+    };
+    let all = JudgedAll {
+        judged: Vec::new(),
+        left_out: vec![repeat, left_out_unmet(told(&[]))],
+    };
+    let lines = judged_warnings(&all);
+    assert_eq!(lines.len(), 2, "{lines:?}");
+    assert!(
+        lines[0].ends_with("; pass --again to approve it anyway"),
+        "{lines:?}"
+    );
+    assert!(
+        lines[1].starts_with("warning: note:N-1 was not approved again: "),
+        "{lines:?}"
+    );
+    assert!(!lines[1].contains("--again"), "{lines:?}");
+}
+
+#[test]
+fn an_approval_that_told_its_list_is_its_line_and_the_lines_of_its_names() {
+    let all = JudgedAll {
+        judged: vec![judged_with(Some(told(&["DEC-999"])))],
+        left_out: Vec::new(),
+    };
+    let lines = judged_warnings(&all);
+    assert_eq!(lines.len(), 2, "{lines:?}");
+    assert_eq!(
+        lines[0],
+        "warning: note:N-1 has not met 1 related approved document: note:N-2 (see `unmet` in the answer)"
+    );
+    assert!(
+        lines[1].contains("names `DEC-999` under `unrelated`"),
+        "{lines:?}"
+    );
+    // The answer carries the list under `unmet`, and an approval without one has no key.
+    let out = serde_json::to_value(judged(&all, NextRoot::Current)).unwrap();
+    assert_eq!(out["judged"][0]["unmet"]["doc"]["key"], "note:N-1");
+    let none = JudgedAll {
+        judged: vec![judged_with(None)],
+        left_out: Vec::new(),
+    };
+    let out = serde_json::to_value(judged(&none, NextRoot::Current)).unwrap();
+    assert!(out["judged"][0].get("unmet").is_none(), "{out}");
+    assert!(judged_warnings(&none).is_empty());
+}
+
+#[test]
+fn a_document_left_out_as_unmet_has_its_word_its_list_and_its_sentence() {
+    let done = chosen_left_out(left_out_unmet(told(&["DEC-999"])));
+    let out = serde_json::to_value(chosen_approved(&done, NextRoot::Current)).unwrap();
+    let left = &out["left_out"][0];
+    assert_eq!(left["reason"], "unmet");
+    assert_eq!(left["rule"], "pending");
+    assert_eq!(left["unmet"]["unmet"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        left["detail"],
+        "note:N-1 has not met 1 related approved document: note:N-2 (see `unmet` in the answer); `[check] unmet` counts that at error"
+    );
+    assert_eq!(
+        out["summary"]["left_out"],
+        serde_json::json!({ "unmet": 1 })
+    );
+    // The other reasons have no key.
+    let repeat = LeftOut {
+        doc: docid(2),
+        key: None,
+        why: LeftOutWhy::Repeats {
+            approval: JudgementId::new(
+                "01900000-0000-7000-8000-000000000198"
+                    .parse::<EntityId>()
+                    .unwrap(),
+            ),
+        },
+    };
+    let out =
+        serde_json::to_value(chosen_approved(&chosen_left_out(repeat), NextRoot::Current)).unwrap();
+    assert!(out["left_out"][0].get("unmet").is_none(), "{out}");
+}
+
+#[test]
+fn a_document_left_out_as_unmet_is_a_line_then_the_lines_of_its_names() {
+    let done = chosen_left_out(left_out_unmet(told(&["DEC-999"])));
+    let lines = chosen_approved_warnings(&done);
+    assert_eq!(lines.len(), 2, "{lines:?}");
+    assert_eq!(
+        lines[0],
+        "warning: note:N-1 was not approved: note:N-1 has not met 1 related approved document: note:N-2 (see `unmet` in the answer); `[check] unmet` counts that at error"
+    );
+    assert!(
+        lines[1].contains("names `DEC-999` under `unrelated`"),
+        "{lines:?}"
+    );
+}
+
+#[test]
+fn a_refused_approval_answers_the_list_and_each_way_out() {
+    let refusal = ShelfError::Unmet(Box::new(told(&[])));
+    let out = serde_json::to_value(super::error(
+        &refusal,
+        vec!["refused".to_owned()],
+        NextRoot::Current,
+    ))
+    .unwrap();
+    assert_eq!(out["error"], "refused");
+    assert_eq!(out["unmet"]["doc"]["key"], "note:N-1");
+    assert_eq!(out["unmet"]["unmet"].as_array().unwrap().len(), 1);
+    let problems = out["problems"].as_array().unwrap();
+    assert_eq!(problems.len(), 1);
+    assert_eq!(problems[0], out["unmet"]["unmet"][0]["detail"]);
+}
+
+#[test]
+fn another_error_has_no_list() {
+    let out = serde_json::to_value(super::error(
+        &ShelfError::EmptyName,
+        vec!["empty".to_owned()],
+        NextRoot::Current,
+    ))
+    .unwrap();
+    assert!(out.get("unmet").is_none(), "{out}");
+    assert_eq!(out["problems"], serde_json::json!([]));
 }

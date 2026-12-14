@@ -27,13 +27,19 @@
 //!        ▼
 //!   UnmetCheck { strength, entries: [UnmetEntry { doc, unmet, names_nothing }] }
 //!        entries only for a P with a pair or an item that names nothing
+//!
+//!   at an approval of P:  Unmet::looks_at(P)? ──► Unmet::entry(P) ──► at_approval(P)
+//!        │ not looked at, or nothing to say ─────► Silent
+//!        │ a pair, and the strength is error ────► HeldBack(UnmetTold)
+//!        └ otherwise ────────────────────────────► Told(UnmetTold)
 //! ```
 //!
 //! # Rules
 //!
 //! - **Which documents are looked at.** A valid document whose standing is pending
-//!   and whose book declares the field `unmet` names. The pending document is the
-//!   query; it is not a candidate.
+//!   and whose book declares the field `unmet` names (`Unmet::looks_at`, the one
+//!   place this is decided). The pending document is the query; it is not a
+//!   candidate.
 //! - **Candidates.** The order and the points of `related` ([`rank`](super::related::rank)),
 //!   book and all: the first N documents of `related <P> --all`. They are cut to N
 //!   first, and the documents met are taken out of those, so a document met does not
@@ -59,19 +65,39 @@
 //! - **Order of the answer.** The entries are in the order of the keys of the
 //!   documents, then their identities; the pairs of an entry, in the order of
 //!   `related`; the names that name nothing, in the order the field writes them.
+//!
+//! # At approval
+//!
+//! A pending document that is approved is asked the same question, on the ledger and
+//! the standings the approval is decided on (`Unmet::at_approval`, the one place
+//! what an approval does with the list is decided):
+//!
+//! - **[`AtApproval::Silent`].** The document is not looked at, or the list has
+//!   nothing to say.
+//! - **[`AtApproval::Told`].** The list has something to say, and does not fail at
+//!   the strength of the declaration ([`UnmetEntry::fails`]). The approval is made and
+//!   the list is told.
+//! - **[`AtApproval::HeldBack`].** The list has a document not met and the strength is
+//!   `error`. The approval is not made.
+//!
+//! The items of the field that name no document are told and never hold an approval
+//! back, at either strength. A told list carries the field it names and the keys of
+//! the documents it names ([`UnmetTold`]), so that it is written whole wherever it
+//! travels.
 
+use std::cell::OnceCell;
 use std::collections::BTreeMap;
 
 use crate::domain::id::DocId;
 use crate::domain::nonempty::NonBlank;
 
 use super::build::Shelf;
-use super::doc::{Doc, FieldValue, LinkNamed};
+use super::doc::{Doc, DocKey, FieldValue, LinkNamed};
 use super::freshness::{Standing, StandingKind};
 use super::ledger::Ledger;
 use super::lookup::{Reference, Resolution, resolve};
 use super::related::{Corpus, Related};
-use super::schema::{EntryName, FaultSeverity, Propagation};
+use super::schema::{EntryName, FaultSeverity, Propagation, UnmetRule};
 
 /// What `check` lists of the related approved documents the pending documents have not
 /// met: how strongly it counts, and each pending document with something to say.
@@ -94,6 +120,40 @@ pub struct UnmetEntry {
     pub unmet: Vec<UnmetPair>,
     /// The items of its field that name no document, in the order written.
     pub names_nothing: Vec<NameMiss>,
+}
+
+impl UnmetEntry {
+    /// Whether the list fails at `strength`: it counts at [`FaultSeverity::Error`] and
+    /// has a document not met. The items of the field that name no document never
+    /// fail it. The one place this is decided.
+    pub fn fails(&self, strength: FaultSeverity) -> bool {
+        strength == FaultSeverity::Error && !self.unmet.is_empty()
+    }
+}
+
+/// The list of a pending document that is approved, with the field it names and the
+/// keys of the documents it names.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnmetTold {
+    /// The field of `[check] unmet`, in which the document may name the documents it
+    /// read and found unrelated.
+    pub field: EntryName,
+    /// The list.
+    pub entry: UnmetEntry,
+    /// The key of the pending document and of each approved document the list names.
+    pub keys: BTreeMap<DocId, DocKey>,
+}
+
+/// What an approval of a pending document does with its list.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AtApproval {
+    /// The document is not looked at, or the list has nothing to say.
+    Silent,
+    /// The approval is made and the list is told.
+    Told(UnmetTold),
+    /// The approval is not made: the list has a document not met and `[check] unmet`
+    /// counts that at `error`.
+    HeldBack(UnmetTold),
 }
 
 /// An approved document a pending document has not met.
@@ -273,23 +333,13 @@ pub(crate) fn of(
     ledger: &Ledger,
     standings: &BTreeMap<DocId, Standing>,
 ) -> Option<UnmetCheck> {
-    let rule = shelf.schema().check_rules().unmet()?;
+    let unmet = Unmet::declared(shelf)?;
     let mut pending: Vec<&Doc> = shelf
         .docs()
         .values()
-        .filter(|doc| {
-            standings
-                .get(&doc.id())
-                .is_some_and(|standing| standing.kind() == StandingKind::Pending)
-        })
-        .filter(|doc| {
-            shelf
-                .schema()
-                .book(&doc.key().book)
-                .is_some_and(|book| book.fields().contains_key(rule.field()))
-        })
+        .filter(|doc| unmet.looks_at(standings, doc))
         .collect();
-    let strength = rule.strength();
+    let strength = unmet.strength();
     if pending.is_empty() {
         return Some(UnmetCheck {
             strength,
@@ -297,48 +347,137 @@ pub(crate) fn of(
         });
     }
     pending.sort_by(|a, b| (a.key(), a.id()).cmp(&(b.key(), b.id())));
-    let corpus = Corpus::of(shelf);
     let entries = pending
         .into_iter()
-        .filter_map(|p| {
-            let query = corpus.query(p.id()).ok()?;
-            let ranking = corpus.rank(standings, &query);
-            let items: Vec<NamedItem> = match p.fields().get(rule.field()) {
-                Some(FieldValue::TextList(items)) => items
-                    .iter()
-                    .map(|item| NamedItem::read(shelf, ledger, p, item))
-                    .collect(),
-                _ => Vec::new(),
-            };
-            let unmet: Vec<UnmetPair> = ranking
-                .related()
-                .iter()
-                .take(rule.candidates().get())
-                .filter(|related| met(p, &items, related.id()).is_none())
-                .filter_map(|related| {
-                    let a = shelf.doc(related.id())?;
-                    Some(UnmetPair {
-                        related: related.clone(),
-                        standing: standings.get(&a.id())?.kind(),
-                        of: ways(shelf, p, a),
-                    })
-                })
-                .collect();
-            let names_nothing: Vec<NameMiss> = items
-                .into_iter()
-                .filter_map(|item| match item {
-                    NamedItem::Miss(miss) => Some(miss),
-                    NamedItem::Doc { .. } => None,
-                })
-                .collect();
-            (!unmet.is_empty() || !names_nothing.is_empty()).then_some(UnmetEntry {
-                doc: p.id(),
-                unmet,
-                names_nothing,
-            })
-        })
+        .filter_map(|p| unmet.entry(ledger, standings, p.id()))
         .collect();
     Some(UnmetCheck { strength, entries })
+}
+
+/// The question of the related approved documents a pending document has not met, put
+/// to one reading of the shelf: what `[check] unmet` declares, and the features of the
+/// documents, made at the first list that needs them. The list of `check` ([`of`]) and
+/// of an approval ([`Unmet::at_approval`]) are both made by [`Unmet::entry`].
+pub(crate) struct Unmet<'s> {
+    shelf: &'s Shelf,
+    rule: &'s UnmetRule,
+    corpus: OnceCell<Corpus<'s>>,
+}
+
+impl<'s> Unmet<'s> {
+    /// The question `[check]` declares for `shelf`: none when it writes no `unmet`, and
+    /// then nothing is computed.
+    pub(crate) fn declared(shelf: &'s Shelf) -> Option<Self> {
+        let rule = shelf.schema().check_rules().unmet()?;
+        Some(Self {
+            shelf,
+            rule,
+            corpus: OnceCell::new(),
+        })
+    }
+
+    /// How strongly the list counts.
+    pub(crate) fn strength(&self) -> FaultSeverity {
+        self.rule.strength()
+    }
+
+    /// The field in which a document names the documents it read and found unrelated.
+    pub(crate) fn field(&self) -> &EntryName {
+        self.rule.field()
+    }
+
+    /// Whether the document `p` is looked at: it is valid (a document of the shelf), its
+    /// standing is pending, and its book declares the field. The one place this is
+    /// decided.
+    ///
+    /// `standings` are those of the assessment of the same `shelf` and ledger.
+    pub(crate) fn looks_at(&self, standings: &BTreeMap<DocId, Standing>, p: &Doc) -> bool {
+        standings
+            .get(&p.id())
+            .is_some_and(|standing| standing.kind() == StandingKind::Pending)
+            && self
+                .shelf
+                .schema()
+                .book(&p.key().book)
+                .is_some_and(|book| book.fields().contains_key(self.rule.field()))
+    }
+
+    /// The list of the pending document `p`: none when it is not looked at
+    /// ([`looks_at`](Self::looks_at)) or has nothing to say. The one place the list of
+    /// a document is made.
+    pub(crate) fn entry(
+        &self,
+        ledger: &Ledger,
+        standings: &BTreeMap<DocId, Standing>,
+        p: DocId,
+    ) -> Option<UnmetEntry> {
+        let shelf = self.shelf;
+        let p = shelf.doc(p).filter(|p| self.looks_at(standings, p))?;
+        let corpus = self.corpus.get_or_init(|| Corpus::of(shelf));
+        let query = corpus.query(p.id()).ok()?;
+        let ranking = corpus.rank(standings, &query);
+        let items: Vec<NamedItem> = match p.fields().get(self.rule.field()) {
+            Some(FieldValue::TextList(items)) => items
+                .iter()
+                .map(|item| NamedItem::read(shelf, ledger, p, item))
+                .collect(),
+            _ => Vec::new(),
+        };
+        let unmet: Vec<UnmetPair> = ranking
+            .related()
+            .iter()
+            .take(self.rule.candidates().get())
+            .filter(|related| met(p, &items, related.id()).is_none())
+            .filter_map(|related| {
+                let a = shelf.doc(related.id())?;
+                Some(UnmetPair {
+                    related: related.clone(),
+                    standing: standings.get(&a.id())?.kind(),
+                    of: ways(shelf, p, a),
+                })
+            })
+            .collect();
+        let names_nothing: Vec<NameMiss> = items
+            .into_iter()
+            .filter_map(|item| match item {
+                NamedItem::Miss(miss) => Some(miss),
+                NamedItem::Doc { .. } => None,
+            })
+            .collect();
+        (!unmet.is_empty() || !names_nothing.is_empty()).then_some(UnmetEntry {
+            doc: p.id(),
+            unmet,
+            names_nothing,
+        })
+    }
+
+    /// What an approval of the document `p` does with its list (the page of the module,
+    /// "At approval"). The one place it is decided.
+    pub(crate) fn at_approval(
+        &self,
+        ledger: &Ledger,
+        standings: &BTreeMap<DocId, Standing>,
+        p: DocId,
+    ) -> AtApproval {
+        let Some(entry) = self.entry(ledger, standings, p) else {
+            return AtApproval::Silent;
+        };
+        let fails = entry.fails(self.strength());
+        let keys: BTreeMap<DocId, DocKey> = std::iter::once(entry.doc)
+            .chain(entry.unmet.iter().map(|pair| pair.related.id()))
+            .filter_map(|id| Some((id, self.shelf.doc(id)?.key().clone())))
+            .collect();
+        let told = UnmetTold {
+            field: self.field().clone(),
+            entry,
+            keys,
+        };
+        if fails {
+            AtApproval::HeldBack(told)
+        } else {
+            AtApproval::Told(told)
+        }
+    }
 }
 
 /// The links `p` may still write to `a`: those its book declares to the book of `a`

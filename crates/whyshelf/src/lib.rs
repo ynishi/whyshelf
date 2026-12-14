@@ -814,6 +814,19 @@
 //! `related` reads. A declaration that writes no `unmet` gets no key `unmet` and nothing
 //! is computed for it.
 //!
+//! The list is also asked when a pending document is approved, so that one who approves
+//! first and checks after still sees it. When `judge approve` approves a pending
+//! document the list names, it tells the same list: the key `unmet` of the judged entry,
+//! and its lines on stderr. At `error` it does not approve the document. An approval
+//! that names it is refused (class `refused`, nothing written): the list is under `unmet`
+//! of the error answer, and each way to meet a document in `problems`. With `--pending`
+//! the document is left out (reason `unmet`, the list under `unmet` of the entry), the
+//! others are approved, and what stands on it is held back as with any other document
+//! left out. A document approved earlier in the same run counts as one of the
+//! candidates of the next, as `check` would see it after the run. To approve it all the
+//! same, name the document in the field: the approval pins that content, and nothing
+//! else is recorded. Approving again a document that has an approval asks nothing.
+//!
 //! A name added to or taken from the link since is `links_changed` (`stale`). An
 //! `informs` link to an artifact changes no freshness. The same name in two spaces is
 //! two artifacts. Every answer that names an artifact gives its `space` beside the
@@ -2277,7 +2290,9 @@
 //!   stands after the approvals made before it in the run, is left out as
 //!   `stands_on` (`upstream_is` `broken`, `pending`, `stale`, `awaiting` or `left_out`); an
 //!   upstream stale only through one the run approved holds nothing back. One whose
-//!   approval the model refuses is left out as `refused`. Each is told on stderr as
+//!   approval the model refuses is left out as `refused`, and, where `[check] unmet`
+//!   counts at `error`, one that has not met a related approved document as `unmet`
+//!   (with its list under `unmet`). Each is told on stderr as
 //!   `warning: <key> was not approved: <detail>`. A pending document has no approval
 //!   to repeat or read again, so `repeats` and `second_reading` come only from a
 //!   stale document in a run with `--stale`. With `--stale` too, both are one run on one
@@ -2719,6 +2734,14 @@
 //! answers it got, `related` included. A project that writes it gets the answers of
 //! `related` without the words of the field it names.
 //!
+//! An approval of a pending document tells its list, and at `error` is not made, when
+//! the project writes `unmet`. The key `unmet` is new in three places, each there only
+//! where the list is: an entry of `judged` (of `judge` and of `judge approve --stale`
+//! and `--pending`), an entry of `left_out` (for the reason `unmet`) and the error
+//! answer, which is then of the class `refused`. The reason `unmet` is a new word of
+//! `left_out`, and `summary.left_out` counts it under that word. A project that writes no
+//! `unmet` gets the answers it got, only `schema` says more.
+//!
 //! ## For implementers of the ports
 //!
 //! `ShelfRead` has a port more, `type Moves: MoveSource` with `fn moves()`, which
@@ -2817,6 +2840,17 @@
 //! that copies a `CheckRules`, writes a `CheckDecl` or a `DeclarationCheck::Checked`
 //! field by field, or matches every variant of one of these enums, does not build until
 //! it is changed: a breaking change of the library, before 1.0.
+//!
+//! That an approval of a pending document tells its list and, at `error`, is not made
+//! adds to the types of the library: `Judged` has `unmet` (`Option<UnmetTold>`),
+//! `LeftOutWhy` the variant `Unmet` and `LeftOutKind` the variant `Unmet`, `ShelfError`
+//! the variant `Unmet` (class `Refused`), `Names` the function `keyed` (the names of the
+//! documents of one list it carries, and of no pinned upstream) and `UnmetEntry` the
+//! function `fails`. `domain::shelf::unmet` gains `UnmetTold` (`field`, `entry`, `keys`)
+//! and `AtApproval` (`Silent`, `Told`, `HeldBack`); the function that asks it is
+//! crate-private. Code that writes a `Judged` field by field, or matches every variant of
+//! `LeftOutWhy`, `LeftOutKind` or `ShelfError`, does not build until it is changed: a
+//! breaking change of the library, before 1.0.
 //!
 //! ## Not yet in books
 //!

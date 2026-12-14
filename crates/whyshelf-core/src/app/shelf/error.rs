@@ -20,7 +20,7 @@ use crate::domain::shelf::build::{
     ClaimKeyProblem, DropProblem, NewDocProblem, NextKeyProblem, NoFreeKey, PlanProblem,
 };
 use crate::domain::shelf::cover::CoverMiss;
-use crate::domain::shelf::doc::DocKey;
+use crate::domain::shelf::doc::{DocKey, DocLabel};
 use crate::domain::shelf::filter::FilterProblem;
 use crate::domain::shelf::ledger::{
     DecisionProblem, FrameRefusal, MovedRefusal, NamedWhy, NotAdmitted, NotComparedWhy,
@@ -32,11 +32,18 @@ use crate::domain::shelf::rekey::{PlanDiffers, RekeyProblem};
 use crate::domain::shelf::related::NotATag;
 use crate::domain::shelf::schema::{BookName, EntryName, KeyProblem, SchemaProblem};
 use crate::domain::shelf::store::StoreRefusal;
+use crate::domain::shelf::unmet::UnmetTold;
 use crate::domain::words::{Join, Mark, listed};
 
 use super::fmt::LeftAloneWhy;
 use super::ports::{ShelfPort, UnreadableRecord};
 use super::state::Side;
+
+/// How an error names the pending document of a list: by its key when the list has it,
+/// else by its identity.
+fn told_subject(told: &UnmetTold) -> DocLabel {
+    DocLabel::new(told.entry.doc, told.keys.get(&told.entry.doc).cloned())
+}
 
 /// Where a side is, as an error says it.
 fn at_side(side: Side) -> &'static str {
@@ -501,6 +508,15 @@ pub enum ShelfError {
     /// was written.
     #[error("the record is not admitted by who may decide")]
     NotAdmitted(#[from] NotAdmitted) => Refused,
+    /// A pending document named to `judge approve` has not met a related approved
+    /// document, and `[check] unmet` counts that at `error`: it is not approved, and
+    /// nothing was written. The list is the error's, with the field it names and the
+    /// keys it names.
+    #[error(
+        "{} has not met the related approved documents `unmet` lists, and `[check] unmet` counts that at error: it is not approved",
+        told_subject(.0)
+    )]
+    Unmet(Box<UnmetTold>) => Refused,
     /// The ledger has a pin whose hash was made under a version of an interpretation
     /// newer than this whyshelf knows: a newer whyshelf made it, and this one cannot
     /// tell what the hash says. Nothing is answered.
@@ -924,6 +940,7 @@ impl ShelfError {
             | Self::Refused(_)
             | Self::Decision(_)
             | Self::NotAdmitted(_)
+            | Self::Unmet(_)
             | Self::SameMeaning(_)
             | Self::PlanDiffers(_)
             | Self::NotInForm { .. }

@@ -528,7 +528,8 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
         BooksCommand::Judge(JudgeCommand::Judge(verb)) => match judge_run(verb) {
             Ok(JudgeRun::Decide(requests) | JudgeRun::Approve(ApproveAsk::Named(requests))) => {
                 ShelfApp::new(project).judge_all(requests).await.map(|r| {
-                    let exit = respond::own::<judge::Judge>(&output::judged(&r));
+                    let next = next_root(&root);
+                    let exit = respond::own::<judge::Judge>(&output::judged(&r, next));
                     for warning in output::judged_warnings(&r) {
                         eprintln!("{warning}");
                     }
@@ -539,7 +540,9 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                 .approve_chosen(request)
                 .await
                 .map(|r| {
-                    let exit = respond::flagged::<verb::Approve>(&output::chosen_approved(&r));
+                    let next = next_root(&root);
+                    let exit =
+                        respond::flagged::<verb::Approve>(&output::chosen_approved(&r, next));
                     for warning in output::chosen_approved_warnings(&r) {
                         eprintln!("{warning}");
                     }
@@ -570,7 +573,7 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
     };
     let exit = match result {
         Ok(exit) => exit,
-        Err(error) => report(&error),
+        Err(error) => report(&error, next_root(&root)),
     };
     ExitCode::from(exit as u8)
 }
@@ -964,7 +967,7 @@ async fn contrast(
             }
             exit
         }
-        Err(error) => report(&error),
+        Err(error) => report(&error, next_root(root)),
     };
     ExitCode::from(exit as u8)
 }
@@ -992,7 +995,7 @@ async fn impact(environment: &Environment, root: &RootAsk, ask: ImpactAsk) -> Ex
                 }
                 exit
             }
-            Err(error) => report(&error),
+            Err(error) => report(&error, next_root(root)),
         },
         ImpactAsk::Within {
             references,
@@ -1010,17 +1013,19 @@ async fn impact(environment: &Environment, root: &RootAsk, ask: ImpactAsk) -> Ex
                 }
                 exit
             }
-            Err(error) => report(&error),
+            Err(error) => report(&error, next_root(root)),
         },
     };
     ExitCode::from(exit as u8)
 }
 
-/// Print an error as JSON on stdout and its chain on stderr, and give its exit.
-fn report(error: &ShelfError) -> Exit {
+/// Print an error as JSON on stdout and its chain on stderr, and give its exit. The
+/// root is the run's `--root`, which only the error of an approval refused for the
+/// documents it has not met reads (to write the command that shows them).
+fn report(error: &ShelfError, root: output::NextRoot<'_>) -> Exit {
     let chain = output::messages_of(error);
     eprintln!("error: {}", chain.join(": "));
-    respond::error(&output::error(error, chain))
+    respond::error(&output::error(error, chain, root))
 }
 
 /// The exit status of each class of error: the one place it is given.
