@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797263638552,
+  "expires": null,
+  "frame": [],
+  "id": "01a27542-f3b9-76e5-b41b-193b1a256a9b",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Approved again after the fixes of the blind review of #324: REQ-74 now says a day changes only the standing told of a listed document, not the list or whether check passes; V-240 says a strength that is no word keeps unmet at warn while a bad count or name drops it; DEC-173 says the one sentence of a pending document with no link to write; each was read against the code, and just rust-check passed on this tree",
+  "revision": "4620d74537a7c3101d25014d5177c0837139a381",
+  "seen": "sha256:424ca6123872a60d2fbe591cb194d625f07514eff97f719311117f8190f041bd",
+  "seen_address": "bc6d8ab4fd7e22c25744fe4f1d3169fa945bb827",
+  "subject": "01a2750f-163c-73cc-9f7d-34c52ebdaa81",
+  "v": 1,
+  "verb": "approve"
+}
