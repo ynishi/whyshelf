@@ -231,7 +231,7 @@ fn a_pending_document_with_no_link_to_write_is_told_no_link() {
             &UnmetOf { ways: Vec::new() },
             "unrelated"
         ),
-        "DEC-173 has not met DEC-87: edit DEC-87, approve it again and then name it under `unrelated` in DEC-173; or name it under `unrelated` in DEC-173; or deprecate DEC-87"
+        "DEC-173 has not met DEC-87: name it under `unrelated` in DEC-173, editing DEC-87 and approving it again first where it needs it; or deprecate DEC-87"
     );
 }
 

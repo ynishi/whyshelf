@@ -180,8 +180,10 @@ impl Default for CheckRules {
 impl CheckRules {
     /// The rules `decl` declares; each word that is no strength, a number of
     /// candidates below 1 and a name that breaks the grammar of names is a problem
-    /// pushed on `problems` ([`read_word`], said at [`WordAt::Check`]), and a notice
-    /// keeps the default (`unmet` that has a problem is not asked for).
+    /// pushed on `problems` ([`read_word`], said at [`WordAt::Check`]). A notice whose
+    /// strength is no word of one keeps the default, [`FaultSeverity::Warn`], `unmet`
+    /// included; `unmet` with fewer than one candidate or a name that breaks the
+    /// grammar is not asked for.
     pub fn read(decl: &CheckDecl, problems: &mut Vec<SchemaProblem>) -> Self {
         let absent = decl
             .absent

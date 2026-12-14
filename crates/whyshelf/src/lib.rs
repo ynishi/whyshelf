@@ -2802,8 +2802,9 @@
 //! `unmet` in `[check]` (the related approved documents a pending document has not met)
 //! adds to the types of the library: `CheckDecl` has `unmet` (`Option<UnmetDecl>`, a
 //! struct of `candidates`, `field` and `strength`, each as written), `CheckedNotice` the
-//! variant `Unmet` (and `ALL` has two), `CheckRules` has `unmet` (`Option<&UnmetRule>`,
-//! with `candidates`, `field` and `strength`) and is no longer `Copy` (`Clone`),
+//! variant `Unmet` (and `ALL` has two, its type `[CheckedNotice; 2]`), `CheckRules`
+//! has `unmet` (`Option<&UnmetRule>`, with `candidates`, `field` and `strength`) and
+//! is no longer `Copy` (`Clone`),
 //! `NamePlace` has the variant `CheckUnmet`, `SchemaProblem` the variants
 //! `UnmetCandidates`, `UnmetFieldUndeclared` and `UnmetFieldType`, `DeclarationCheck::Checked`
 //! has `unmet` (`Option<UnmetCheck>`) and `CheckFault` the variant `Unmet`. The module

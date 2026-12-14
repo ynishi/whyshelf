@@ -124,8 +124,9 @@ pub(super) fn unmet_out(
 /// replaces): a link of the pending document to the approved one, which `check` takes
 /// as met whatever it means; then to edit the approved document, approve it again and
 /// link or name it; then to name it in the field; then to deprecate it. A pending
-/// document whose book has no link to the approved one's has no link to write, and the
-/// sentence leaves that part out.
+/// document whose book has no link to the approved one's has no link to write: the
+/// field is then its one way, said once with the edit as what may come first, and
+/// then to deprecate it.
 pub(super) fn unmet_detail(p: &str, a: &str, of: &UnmetOf, field: &str) -> String {
     let links: Vec<String> = of
         .ways
@@ -138,16 +139,19 @@ pub(super) fn unmet_detail(p: &str, a: &str, of: &UnmetOf, field: &str) -> Strin
         })
         .collect();
     let mut ways = Vec::new();
-    if !links.is_empty() {
-        ways.push(format!("link to it from {p} {}", links.join(", or ")));
-    }
-    let then = if links.is_empty() {
-        format!("name it under `{field}` in {p}")
+    if links.is_empty() {
+        // Naming it in the field is then the one way to meet it, edited or not: said
+        // once, with the edit as what may come first.
+        ways.push(format!(
+            "name it under `{field}` in {p}, editing {a} and approving it again first where it needs it"
+        ));
     } else {
-        format!("link to it from {p} or name it under `{field}` in {p}")
-    };
-    ways.push(format!("edit {a}, approve it again and then {then}"));
-    ways.push(format!("name it under `{field}` in {p}"));
+        ways.push(format!("link to it from {p} {}", links.join(", or ")));
+        ways.push(format!(
+            "edit {a}, approve it again and then link to it from {p} or name it under `{field}` in {p}"
+        ));
+        ways.push(format!("name it under `{field}` in {p}"));
+    }
     ways.push(format!("deprecate {a}"));
     format!("{p} has not met {a}: {}", ways.join("; or "))
 }
