@@ -1,0 +1,17 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf new note --title "A new note"
+exit: 0
+--- stdout
+{
+  "doc": {
+    "id": "[id-1]",
+    "key": "note:N-8"
+  },
+  "file": "notes/N-8.md",
+  "unresolved_links": [],
+  "version": 2
+}
+--- stderr
+--- end

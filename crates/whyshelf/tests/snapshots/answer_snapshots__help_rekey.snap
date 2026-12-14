@@ -1,0 +1,39 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf rekey --help
+exit: 0
+--- stdout
+Give one document a new key, and rewrite the links that mean it.
+
+Give one document a new key, and rewrite the links that mean it: for two documents of one key after a merge, the one to renumber. The identity stays. Each document that writes the old key in a link is decided by the approval that stands about it (what it pinned) or by `--follow`, `--stay` or `--both`; one that is neither is refused with every such document listed, and nothing is written. The files are written all or none, and the ledger is not written.
+
+Usage: whyshelf rekey [OPTIONS] <REFERENCE>
+
+Arguments:
+  <REFERENCE>
+          The document that takes the new key: a key (`REQ-1`, `requirement:REQ-1`), an identifier or a short identifier; a key that two files write names two documents, so give its identifier.
+
+Options:
+      --key <KEY>
+          The new key (default: the book's next number); it must be free. The file is `<book dir>/<key>.md`.
+
+      --root <DIR>
+          The project root (default: the current directory).
+
+      --follow <REF>
+          A document whose link to the old key means the document that takes the new key: it is rewritten to the new key. Repeat it for each
+
+      --stay <REF>
+          A document whose link to the old key means the other document that writes it: it is left as it is. Repeat it for each
+
+      --both <REF>
+          A document whose link to the old key means both: it keeps the old key and gains the new one. Repeat it for each
+
+      --dry-run
+          Plan and check as before a write, and write nothing
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

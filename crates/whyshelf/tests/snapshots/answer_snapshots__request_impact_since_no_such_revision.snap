@@ -1,0 +1,19 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf impact --since no-such-revision
+exit: 2
+--- stdout
+{
+  "candidates": [],
+  "error": "request",
+  "messages": [
+    "`no-such-revision` names no commit of the repository"
+  ],
+  "problems": [],
+  "refused": [],
+  "version": 2
+}
+--- stderr
+error: `no-such-revision` names no commit of the repository
+--- end

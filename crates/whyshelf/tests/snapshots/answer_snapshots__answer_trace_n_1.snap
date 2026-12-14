@@ -1,0 +1,100 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf trace N-1
+exit: 0
+--- stdout
+{
+  "downstream": [
+    {
+      "depth": 1,
+      "from": {
+        "id": "01a1c4f0-0000-7000-8000-000000000002",
+        "key": "note:N-2"
+      },
+      "link": "on",
+      "means": "depends",
+      "standing": "pending",
+      "to": {
+        "doc": {
+          "id": "01a1c4f0-0000-7000-8000-000000000001",
+          "key": "note:N-1"
+        },
+        "state": "resolved"
+      }
+    }
+  ],
+  "health": {
+    "book_dirs": [],
+    "clean": true,
+    "cycles": [],
+    "invalid": [],
+    "ledger_problems": [],
+    "unreadable_records": []
+  },
+  "root": {
+    "causes": [
+      {
+        "artifact": "src.txt",
+        "detail": "`src.txt` in `file` changed since the approval pinned it ([sha256-1] -> [sha256-2])",
+        "kind": "artifact_changed",
+        "link": "files",
+        "read_as": null,
+        "severity": "stale",
+        "space": "file",
+        "upstream": null
+      }
+    ],
+    "decision": {
+      "actor": "tester",
+      "at": [millis],
+      "judgement": "[id-1]",
+      "ran_by": null,
+      "reason": null
+    },
+    "declared": "approved",
+    "doc": {
+      "id": "01a1c4f0-0000-7000-8000-000000000001",
+      "key": "note:N-1"
+    },
+    "expires": null,
+    "notices": [],
+    "presence": {
+      "file": "notes/N-1.md",
+      "hash": "[sha256-3]",
+      "state": "valid"
+    },
+    "readers": {
+      "count": "one",
+      "counted": [
+        "tester"
+      ],
+      "lapsed": []
+    },
+    "standing": "stale",
+    "successors": []
+  },
+  "upstream": [
+    {
+      "depth": 1,
+      "from": {
+        "id": "01a1c4f0-0000-7000-8000-000000000001",
+        "key": "note:N-1"
+      },
+      "link": "files",
+      "means": "depends",
+      "standing": null,
+      "to": {
+        "hash": "[sha256-2]",
+        "name": "src.txt",
+        "now": "present",
+        "path": "src.txt",
+        "space": "file",
+        "state": "artifact"
+      }
+    }
+  ],
+  "version": 2
+}
+--- stderr
+--- end

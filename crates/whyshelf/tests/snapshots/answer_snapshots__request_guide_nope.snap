@@ -1,0 +1,22 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf guide nope
+exit: 2
+--- stdout
+{
+  "candidates": [],
+  "error": "request",
+  "messages": [
+    "invalid value 'nope' for '[TOPIC]' [possible values: start, adopt, write, before-change, after-change, wide, tests, commits, project]"
+  ],
+  "problems": [],
+  "refused": [],
+  "version": 2
+}
+--- stderr
+error: invalid value 'nope' for '[TOPIC]'
+  [possible values: start, adopt, write, before-change, after-change, wide, tests, commits, project]
+
+For more information, try '--help'.
+--- end

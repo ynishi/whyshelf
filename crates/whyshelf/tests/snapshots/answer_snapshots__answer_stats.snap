@@ -1,0 +1,66 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf stats
+exit: 0
+--- stdout
+{
+  "approvals": {
+    "books": [
+      {
+        "again": 0,
+        "approvals": 1,
+        "book": "note",
+        "docs": 1,
+        "revoked": 0
+      }
+    ],
+    "docs": [
+      {
+        "again": 0,
+        "approvals": 1,
+        "doc": {
+          "id": "01a1c4f0-0000-7000-8000-000000000001",
+          "key": "note:N-1"
+        },
+        "revoked": 0
+      }
+    ]
+  },
+  "drawing": "Approvals per book\n  book  approvals  again  revoked  documents\n  note          1      0        0          1\n\nApproved again most often\n  no document approved again\n\nPending per book, from a document's identity to its first approval\n  book  count  median  p90  max\n  note      1  [span]  [span]  [span]\n\nRuns of judge\n  count  median  p90  max\n      1       1    1    1\n  largest\n    size  actor   at\n       1  tester  [time]\n\nOrigins under approvals made again\n  no origin under an approval made again\n",
+  "health": {
+    "book_dirs": [],
+    "clean": true,
+    "cycles": [],
+    "invalid": [],
+    "ledger_problems": [],
+    "unreadable_records": []
+  },
+  "origins": [],
+  "pending": [
+    {
+      "book": "note",
+      "count": 1,
+      "max_ms": [span],
+      "median_ms": [span],
+      "p90_ms": [span]
+    }
+  ],
+  "runs": {
+    "count": 1,
+    "largest": [
+      {
+        "actor": "tester",
+        "at": [millis],
+        "size": 1
+      }
+    ],
+    "max": 1,
+    "median": 1,
+    "p90": 1
+  },
+  "since": null,
+  "version": 2
+}
+--- stderr
+--- end

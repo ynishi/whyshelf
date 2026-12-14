@@ -1,0 +1,24 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf reach --help
+exit: 0
+--- stdout
+What depends on the documents named, and what they stand on.
+
+What depends on the documents named and what all of them stand on: every document whose `Depends` links reach one named, transitively, the artifacts each stands on (its links now and the pins of its approval) with where each lives, and the files of the project all of it is in; what may depend on them and could not be read is counted, with a warning on stderr.
+
+Usage: whyshelf reach [OPTIONS] <REFERENCE>...
+
+Arguments:
+  <REFERENCE>...
+          The documents, each a key (`REQ-1`, `requirement:REQ-1`), an identifier or a short identifier. A reference that names no document, or several, is a request error.
+
+Options:
+      --root <DIR>
+          The project root (default: the current directory).
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

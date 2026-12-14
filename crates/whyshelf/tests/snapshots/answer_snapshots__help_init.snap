@@ -1,0 +1,32 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf init --help
+exit: 0
+--- stdout
+Start a project: the declaration and the documents of a template.
+
+Write `.whyshelf/books.toml` and the documents of a template beside it, with the files they name, where no declaration is; it writes nothing when one of the files it would write is there already, and writes no approval.
+
+Usage: whyshelf init [OPTIONS]
+
+Options:
+      --root <DIR>
+          The project root (default: the current directory).
+
+      --template <NAME>
+          The template to write (default: `minimal`). Not with --sample.
+
+          Possible values:
+          - minimal:    one book of notes, with comments on how to add a field, a link and a link to files; no document
+          - sample:     four books, finding -> requirement -> decision -> verification, and one pending document of each, in one chain
+          - qa-first:   the four books of sample, with two rules loosened so checks can be written before the decisions they check; a finding, a requirement and a verification, no decision yet
+          - experiment: the four books of sample, for checks that are measurements planned before they are run: a decision names its code, and a plan and its result are two verifications; one chain ending in a plan, with its table of what is expected
+
+      --sample
+          A shorthand for `--template sample`. Not with --template.
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

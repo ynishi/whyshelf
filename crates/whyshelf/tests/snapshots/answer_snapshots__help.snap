@@ -1,0 +1,53 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf --help
+exit: 0
+--- stdout
+whyshelf: documents a project declares, linked to one another and to the files they stand on
+
+Usage: whyshelf [OPTIONS] <COMMAND>
+
+Start:
+  init        Start a project: the declaration and the documents of a template
+  new         Create one new document, or every document of a file of JSON lines
+  check       Check the declaration, the documents and the ledger
+  map         What the declaration says: every book, every link and every vocabulary
+  schema      The JSON Schema of the answer of every command, and of the files whyshelf reads
+
+Read:
+  status      The documents, what was decided about each and whether it holds
+  get         One document in full, with where its approval stops holding
+  trace       What a document links to and what links to it, transitively
+  reach       What depends on the documents named, and what they stand on
+  cover       What the covering links to artifacts expect, and how each stands
+  unlinked    The documents linked neither way
+  stats       How the work went, from the ledger and the documents
+  doctor      The signs of what the shelf costs to keep
+  vocabulary  The words of each vocabulary and how many documents hold each
+  guide       The guide: how the commands are used, in the order of the work
+
+After a change:
+  impact      Whether a change makes approvals not hold
+  contrast    Two revisions of the project side by side
+  gate        The gate on a change: every part of it, in one answer
+  stale       The approvals that no longer hold, with where each starts to fail
+  units       The approvals that no longer hold, in units of work that share nothing
+  diff        Each item of an approval, as approved and as it is now
+  moves       The pinned names with nothing behind them now, and where they may be
+
+Judge:
+  judge       Record a judgement or a declaration about a document
+
+Repair:
+  fmt         Write every document's file in the one form `new` writes
+  rekey       Give one document a new key, and rewrite the links that mean it
+
+Options:
+      --root <DIR>  The project root (default: the current directory).
+  -h, --help        Print help
+  -V, --version     Print version
+
+The guide, in the order of the work: whyshelf guide | jq -r .text
+--- stderr
+--- end

@@ -1,0 +1,21 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf judge withdraw --help
+exit: 0
+--- stdout
+Withdraw decisions or declarations by their record
+
+Usage: whyshelf judge withdraw [OPTIONS] --reason <REASON> <RECORD_ID>...
+
+Arguments:
+  <RECORD_ID>...  The ids of the records, as answers and notices show them
+
+Options:
+      --reason <REASON>  Why
+      --root <DIR>       The project root (default: the current directory).
+      --actor <ACTOR>    Who answers for what the command records (default: `WHYSHELF_ACTOR`, else Git's `user.name`).
+      --ran-by <NAME>    Who ran the command, when not the one who answers for it (default: `WHYSHELF_RAN_BY`, else no one).
+  -h, --help             Print help
+--- stderr
+--- end

@@ -1,0 +1,77 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf doctor
+exit: 0
+--- stdout
+{
+  "counts": {
+    "absent": {
+      "shown": 0,
+      "total": 0
+    },
+    "again_undeclared": {
+      "shown": 0,
+      "total": 0
+    },
+    "shared_artifact": {
+      "shown": 0,
+      "total": 0
+    },
+    "unlisted": {
+      "shown": 3,
+      "total": 3
+    },
+    "whole_files": {
+      "shown": 0,
+      "total": 0
+    }
+  },
+  "drawing": "unlisted: `md-section` could list nothing of src.txt: the files of the project cannot be listed: it is not in a Git repository, or no Git can be run\nunlisted: `py-test` could list nothing of src.txt: the files of the project cannot be listed: it is not in a Git repository, or no Git can be run\nunlisted: `rust-test` could list nothing of src.txt: the files of the project cannot be listed: it is not in a Git repository, or no Git can be run\nnot asked: js-test, rust-item\n",
+  "exemption_records": 0,
+  "findings": [
+    {
+      "file": "src.txt",
+      "kind": "unlisted",
+      "next": [
+        "whyshelf --root=[root] cover"
+      ],
+      "space": "md-section",
+      "why": "the files of the project cannot be listed: it is not in a Git repository, or no Git can be run"
+    },
+    {
+      "file": "src.txt",
+      "kind": "unlisted",
+      "next": [
+        "whyshelf --root=[root] cover"
+      ],
+      "space": "py-test",
+      "why": "the files of the project cannot be listed: it is not in a Git repository, or no Git can be run"
+    },
+    {
+      "file": "src.txt",
+      "kind": "unlisted",
+      "next": [
+        "whyshelf --root=[root] cover"
+      ],
+      "space": "rust-test",
+      "why": "the files of the project cannot be listed: it is not in a Git repository, or no Git can be run"
+    }
+  ],
+  "health": {
+    "book_dirs": [],
+    "clean": true,
+    "cycles": [],
+    "invalid": [],
+    "ledger_problems": [],
+    "unreadable_records": []
+  },
+  "next": [],
+  "not_asked_spaces": [
+    "js-test",
+    "rust-item"
+  ],
+  "version": 2
+}
+--- stderr
+--- end

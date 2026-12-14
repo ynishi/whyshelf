@@ -1,0 +1,107 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf get N-1 --approved
+exit: 0
+--- stdout
+{
+  "actor": "tester",
+  "at": [millis],
+  "health": {
+    "book_dirs": [],
+    "clean": true,
+    "cycles": [],
+    "invalid": [],
+    "ledger_problems": [],
+    "unreadable_records": []
+  },
+  "items": [
+    {
+      "item": {
+        "address": null,
+        "approved_hash": "[sha256-1]",
+        "doc": {
+          "id": "01a1c4f0-0000-7000-8000-000000000001",
+          "key": "note:N-1"
+        },
+        "link": null,
+        "name": null,
+        "path": null,
+        "read_as": null,
+        "role": "subject",
+        "space": null
+      },
+      "retrieval": {
+        "bytes": null,
+        "state": "no_address",
+        "text": null
+      }
+    },
+    {
+      "item": {
+        "address": null,
+        "approved_hash": "[sha256-2]",
+        "doc": null,
+        "link": "files",
+        "name": "src.txt",
+        "path": "src.txt",
+        "read_as": null,
+        "role": "artifact",
+        "space": "file"
+      },
+      "retrieval": {
+        "bytes": null,
+        "state": "no_address",
+        "text": null
+      }
+    }
+  ],
+  "judgement": "[id-1]",
+  "ran_by": null,
+  "revision": null,
+  "row": {
+    "causes": [
+      {
+        "artifact": "src.txt",
+        "detail": "`src.txt` in `file` changed since the approval pinned it ([sha256-2] -> [sha256-3])",
+        "kind": "artifact_changed",
+        "link": "files",
+        "read_as": null,
+        "severity": "stale",
+        "space": "file",
+        "upstream": null
+      }
+    ],
+    "decision": {
+      "actor": "tester",
+      "at": [millis],
+      "judgement": "[id-1]",
+      "ran_by": null,
+      "reason": null
+    },
+    "declared": "approved",
+    "doc": {
+      "id": "01a1c4f0-0000-7000-8000-000000000001",
+      "key": "note:N-1"
+    },
+    "expires": null,
+    "notices": [],
+    "presence": {
+      "file": "notes/N-1.md",
+      "hash": "[sha256-1]",
+      "state": "valid"
+    },
+    "readers": {
+      "count": "one",
+      "counted": [
+        "tester"
+      ],
+      "lapsed": []
+    },
+    "standing": "stale",
+    "successors": []
+  },
+  "version": 2
+}
+--- stderr
+--- end

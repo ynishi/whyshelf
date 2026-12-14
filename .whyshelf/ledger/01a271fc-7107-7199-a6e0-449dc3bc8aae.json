@@ -1,0 +1,135 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:2de7c8d2c0700e45e276f7d5a9687cd58a54ebe1115e8bf8ec5f6da67b248f25",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::an_unknown_option_of_every_command_is_refused_as_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:31a2dd0ef020935e22d611564117fc3a8bef8b8d8817e25fc5142b7830ddffd3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::every_command_of_the_help_has_an_answer_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:20f7fd94fdaf49f60708caf4a534e371cd50abb3baec0aa719f2a0eda33bbe49",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::no_snapshot_is_kept_that_no_test_takes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:13e30d4d9077e69973934d1ed1b775a940c25a201b936281851ddac02527eda5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_answers_of_the_reading_commands_are_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1da4c4507b1cc7d5602e5cd639641625f1431009cbe943e03d3ddda46a94939d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_answers_of_the_writing_commands_are_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4b6144dc1a34bd0fd9b488f36d618fd75e3973670f9fdf055327beb399db6bdf",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_answers_over_two_revisions_are_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:320d665da5c927b4a6815832d8bad9e8e368d553033dd67c0b853eb20bc11ecc",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_errors_of_requests_are_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a30da54e8d4800b1e13f4e5ede42736da6c8828f9fe40586cc050c5dbfe5c8c8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_help_of_the_root_and_of_every_command_is_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b8b2c8ffffd2c3435f373d52dd7c661d07ccdac1f93ae12954e78b7e0db5211c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_redactor_keeps_what_the_test_wrote_and_replaces_the_rest",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797208685310,
+  "expires": null,
+  "frame": [
+    {
+      "address": "e64792b049cbe0fc1becde9ac034d46c64628ad2",
+      "hash": "sha256:356073c7d8e67c5bbecca59e3548f94ec4518d3a03f75053aee3f7d5d2bba4f2",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "170"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a27048-202a-740d-817f-c73019732f7b"
+    }
+  ],
+  "id": "01a271fc-7107-7199-a6e0-449dc3bc8aae",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "After the blind review of commit 68742da: the titles of DEC-170 and V-235 now say that the errors are those of chosen requests, as their bodies and CONTRIBUTING.md say, and DEC-170 says which hashes are replaced (sha256: and 64 hex digits, and Git object ids of 40) as answer_snapshots.rs does; no rule changed",
+  "revision": "68742da497dd187674a15109a29742e7739472cd",
+  "seen": "sha256:ba971e57f02a3e0204cda4eb82d37894d32f6076f8c6d7f7768a13eb0a7593f3",
+  "seen_address": "ef4dd1df76457ace2f7a37c9015dc00b14b4bd19",
+  "subject": "01a27048-49bc-74c1-919d-63fdbc0f4a59",
+  "v": 1,
+  "verb": "approve"
+}

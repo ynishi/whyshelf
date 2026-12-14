@@ -1,0 +1,38 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf status --help
+exit: 0
+--- stdout
+The documents, what was decided about each and whether it holds.
+
+The documents, what was decided about each and whether it still holds; every document unless filtered. A document must pass every kind of filter given; what repeating a filter means is said by the help of each. The health is of the whole project, not of the documents listed.
+
+Usage: whyshelf status [OPTIONS]
+
+Options:
+      --book <NAME>
+          Only the documents of this book; repeat it for any of several books. A book that is not declared is a request error
+
+      --root <DIR>
+          The project root (default: the current directory).
+
+      --standing <WORD>
+          Only the documents at this standing, in the word an answer gives (a word that is none is a request error, told with the words there are); repeat it for any of several
+
+      --readers <WORD>
+          Only the approved documents read by this many names now, in the word an answer gives (a word that is none is a request error, told with the words there are); repeat it for any of several
+
+      --where <FIELD=VALUE>
+          Only the documents of a book that declares the field, with the value given: equal to it, or for a list or tags field holding it as an item; the text after the first `=` is the value. Repeat it for each condition a document must hold. A field no book declares, a value no book reads as the field's type, and a value left empty (`--where field=`) are request errors.
+
+      --without <FIELD>
+          Only the documents of a book that declares the field, which hold no value for it: they do not write it, or write it with nothing in it. Repeat it for each field a document must hold none of; it is one more condition beside the others, as `--where` is. A field no book declares, one that is also asked with `--where`, and one that every book that declares it requires are request errors
+
+      --with <FIELD>
+          Only the documents of a book that declares the field, which hold a value for it, whichever value: they write it with something in it. Repeat it for each field a document must hold; it is one more condition beside the others, as `--where` is, and may be given with `--where` on the same field. A field no book declares, and one that is also asked with `--without`, are request errors. It is for finding the documents that hold a field before the declaration of it is taken out
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

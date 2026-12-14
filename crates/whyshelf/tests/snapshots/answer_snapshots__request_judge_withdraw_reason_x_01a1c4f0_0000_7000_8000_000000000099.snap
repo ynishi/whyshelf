@@ -1,0 +1,20 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf judge withdraw --reason x 01a1c4f0-0000-7000-8000-000000000099
+exit: 2
+--- stdout
+{
+  "candidates": [],
+  "error": "request",
+  "messages": [
+    "the withdrawal is refused",
+    "01a1c4f0-0000-7000-8000-000000000099 is no decision or declaration of the ledger"
+  ],
+  "problems": [],
+  "refused": [],
+  "version": 2
+}
+--- stderr
+error: the withdrawal is refused: 01a1c4f0-0000-7000-8000-000000000099 is no decision or declaration of the ledger
+--- end

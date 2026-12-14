@@ -1,0 +1,19 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf get N-9
+exit: 2
+--- stdout
+{
+  "candidates": [],
+  "error": "request",
+  "messages": [
+    "`N-9` names no document"
+  ],
+  "problems": [],
+  "refused": [],
+  "version": 2
+}
+--- stderr
+error: `N-9` names no document
+--- end

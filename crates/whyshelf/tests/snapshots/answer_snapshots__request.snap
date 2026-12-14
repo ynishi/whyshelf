@@ -1,0 +1,24 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf
+exit: 2
+--- stdout
+{
+  "candidates": [],
+  "error": "request",
+  "messages": [
+    "'whyshelf' requires a subcommand but one was not provided [subcommands: init, new, check, map, schema, status, get, trace, reach, cover, unlinked, stats, doctor, vocabulary, guide, impact, contrast, gate, stale, units, diff, moves, judge, fmt, rekey]"
+  ],
+  "problems": [],
+  "refused": [],
+  "version": 2
+}
+--- stderr
+error: 'whyshelf' requires a subcommand but one was not provided
+  [subcommands: init, new, check, map, schema, status, get, trace, reach, cover, unlinked, stats, doctor, vocabulary, guide, impact, contrast, gate, stale, units, diff, moves, judge, fmt, rekey]
+
+Usage: whyshelf [OPTIONS] <COMMAND>
+
+For more information, try '--help'.
+--- end

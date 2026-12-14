@@ -1,0 +1,23 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf schema --help
+exit: 0
+--- stdout
+The JSON Schema of the answer of every command, and of the files whyshelf reads.
+
+The JSON Schema of the answer of every command, and of what the declaration, a document's front matter and a record of the ledger may hold. It reads no document and no record.
+
+Usage: whyshelf schema [OPTIONS]
+
+Options:
+      --front-matter
+          Also the schema of the front matter of the documents of each book, made from the declaration of this project
+
+      --root <DIR>
+          The project root (default: the current directory).
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

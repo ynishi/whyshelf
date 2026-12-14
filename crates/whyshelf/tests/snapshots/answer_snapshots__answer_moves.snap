@@ -1,0 +1,25 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf moves
+exit: 0
+--- stdout
+{
+  "absent": [],
+  "cannot_suggest": [],
+  "drawing": "no pinned name is gone\n",
+  "health": {
+    "book_dirs": [],
+    "clean": true,
+    "cycles": [],
+    "invalid": [],
+    "ledger_problems": [],
+    "unreadable_records": []
+  },
+  "prefixes": [],
+  "refused_prefixes": [],
+  "untried_prefixes": 0,
+  "version": 2
+}
+--- stderr
+--- end

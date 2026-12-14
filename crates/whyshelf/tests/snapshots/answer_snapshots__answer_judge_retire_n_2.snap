@@ -1,0 +1,36 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf judge retire N-2
+exit: 0
+--- stdout
+{
+  "judged": [
+    {
+      "absent": [],
+      "doc": {
+        "id": "01a1c4f0-0000-7000-8000-000000000002",
+        "key": "note:N-2"
+      },
+      "record": {
+        "actor": "tester",
+        "at": [millis],
+        "id": "[id-1]",
+        "kind": "decision",
+        "reason": null,
+        "seen": {
+          "hash": "[sha256-1]",
+          "state": "at"
+        },
+        "subject": "01a1c4f0-0000-7000-8000-000000000002",
+        "v": 1,
+        "verb": "retire"
+      },
+      "successors": []
+    }
+  ],
+  "left_out": [],
+  "version": 2
+}
+--- stderr
+--- end

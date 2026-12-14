@@ -1,0 +1,218 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf gate
+exit: 1
+--- stdout
+{
+  "again": {
+    "command": "whyshelf --root=[root] gate",
+    "is": "command"
+  },
+  "change": null,
+  "named": {
+    "by": "none"
+  },
+  "outcome": {
+    "outcome": "fails"
+  },
+  "parts": {
+    "approvals": {
+      "answer": {
+        "guide": [
+          "whyshelf --root=[root] guide after-change"
+        ],
+        "health": {
+          "book_dirs": [],
+          "clean": true,
+          "cycles": [],
+          "invalid": [],
+          "ledger_problems": [],
+          "unreadable_records": []
+        },
+        "origins": [
+          {
+            "degraded": [
+              {
+                "id": "01a1c4f0-0000-7000-8000-000000000001",
+                "key": "note:N-1"
+              }
+            ],
+            "next": [
+              "whyshelf --root=[root] diff note:N-1",
+              "whyshelf --root=[root] judge same --artifact src.txt --reason '<why the meaning is kept>'",
+              "whyshelf --root=[root] judge approve --stale --reason '<why they hold>'"
+            ],
+            "start": {
+              "kind": "artifact",
+              "name": "src.txt",
+              "path": "src.txt",
+              "space": "file"
+            },
+            "steps": [
+              {
+                "command": "whyshelf --root=[root] diff note:N-1",
+                "effect": {
+                  "expiry": "untouched",
+                  "scope": "one_doc",
+                  "writes": "nothing"
+                }
+              },
+              {
+                "command": "whyshelf --root=[root] judge same --artifact src.txt --reason '<why the meaning is kept>'",
+                "effect": {
+                  "expiry": "untouched",
+                  "scope": "one_artifact",
+                  "writes": "same_meaning"
+                }
+              },
+              {
+                "command": "whyshelf --root=[root] judge approve --stale --reason '<why they hold>'",
+                "effect": {
+                  "expiry": "dropped",
+                  "scope": "every_stale",
+                  "writes": "approvals"
+                }
+              }
+            ],
+            "withheld": []
+          }
+        ],
+        "passes": false,
+        "stale": [
+          {
+            "roots": [
+              {
+                "cause": {
+                  "artifact": "src.txt",
+                  "detail": "`src.txt` in `file` changed since the approval pinned it ([sha256-1] -> [sha256-2])",
+                  "kind": "artifact_changed",
+                  "link": "files",
+                  "read_as": null,
+                  "severity": "stale",
+                  "space": "file",
+                  "upstream": null
+                },
+                "path": [
+                  {
+                    "id": "01a1c4f0-0000-7000-8000-000000000001",
+                    "key": "note:N-1"
+                  }
+                ]
+              }
+            ],
+            "row": {
+              "causes": [
+                {
+                  "artifact": "src.txt",
+                  "detail": "`src.txt` in `file` changed since the approval pinned it ([sha256-1] -> [sha256-2])",
+                  "kind": "artifact_changed",
+                  "link": "files",
+                  "read_as": null,
+                  "severity": "stale",
+                  "space": "file",
+                  "upstream": null
+                }
+              ],
+              "decision": {
+                "actor": "tester",
+                "at": [millis],
+                "judgement": "[id-1]",
+                "ran_by": null,
+                "reason": null
+              },
+              "declared": "approved",
+              "doc": {
+                "id": "01a1c4f0-0000-7000-8000-000000000001",
+                "key": "note:N-1"
+              },
+              "expires": null,
+              "notices": [],
+              "presence": {
+                "file": "notes/N-1.md",
+                "hash": "[sha256-3]",
+                "state": "valid"
+              },
+              "readers": {
+                "count": "one",
+                "counted": [
+                  "tester"
+                ],
+                "lapsed": []
+              },
+              "standing": "stale",
+              "successors": []
+            }
+          }
+        ],
+        "unknown": []
+      },
+      "verdict": "fails"
+    },
+    "check": {
+      "answer": {
+        "absent": [],
+        "artifact_cover": [],
+        "artifact_uncovered": [],
+        "books": [
+          {
+            "dir": "notes",
+            "invalid": 0,
+            "name": "note",
+            "skipped": 0,
+            "skipped_files": [],
+            "valid": 2
+          }
+        ],
+        "clean": true,
+        "commits_problems": [],
+        "faults": [],
+        "health": {
+          "book_dirs": [],
+          "clean": true,
+          "cycles": [],
+          "invalid": [],
+          "ledger_problems": [],
+          "unreadable_records": []
+        },
+        "ignored": {
+          "faults": [],
+          "state": "not_a_repository"
+        },
+        "moved": [],
+        "schema_problems": [],
+        "uncovered": [],
+        "unknown": [],
+        "unresolved": []
+      },
+      "verdict": "passes"
+    },
+    "form": {
+      "answer": {
+        "all_in_form": false,
+        "dropped": [],
+        "in_form": 0,
+        "left_alone": [],
+        "not_in_form": [
+          "notes/N-1.md",
+          "notes/N-2.md"
+        ],
+        "rewritten": []
+      },
+      "verdict": "fails"
+    },
+    "ledger": {
+      "verdict": "skipped",
+      "why": "no_base"
+    },
+    "within": {
+      "verdict": "skipped",
+      "why": "no_base"
+    }
+  },
+  "passes": false,
+  "text": "## whyshelf gate: does not pass\n\nNo base was given: the ledger and the documents named were not asked about.\n\n| part | answer |\n|---|---|\n| check | passes |\n| form | does not pass: 2 files not in the form |\n| approvals | does not pass: 1 approval no longer holds, from 1 origin |\n| ledger | not asked: no base |\n| within | not asked: no base |\n\n### Files not in the form\n\n- `notes/N-1.md`\n- `notes/N-2.md`\n\n`whyshelf fmt` writes them in the form.\n\n### Approvals that no longer hold\n\n**`src.txt`** (artifact, space `file`): `src.txt` in `file` changed since the approval pinned it ([sha256-1] -> [sha256-2])\nIt makes these no longer hold: `note:N-1`.\nCommands that can settle it, in the order to try them (whyshelf runs none; replace each `<...>`):\n\n1. `whyshelf --root=[root] diff note:N-1` — `one_doc`, writes `nothing`, expiry `untouched`\n2. `whyshelf --root=[root] judge same --artifact src.txt --reason '<why the meaning is kept>'` — `one_artifact`, writes `same_meaning`, expiry `untouched`\n3. `whyshelf --root=[root] judge approve --stale --reason '<why they hold>'` — `every_stale`, writes `approvals`, expiry `dropped`\n\nWhether the ledger is kept whole and whether the change stays inside the documents it is meant for were not asked: no base was given (`--since` or `--before`).\n\n### Run it again\n\n```\nwhyshelf --root=[root] gate\n```\n",
+  "version": 2
+}
+--- stderr
+--- end

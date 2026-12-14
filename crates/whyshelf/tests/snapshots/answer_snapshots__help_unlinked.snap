@@ -1,0 +1,29 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf unlinked --help
+exit: 0
+--- stdout
+The documents linked neither way.
+
+The documents linked neither way (look there first), those no link reaches and those that hold none, those decided against apart.
+
+Usage: whyshelf unlinked [OPTIONS]
+
+Options:
+      --book <BOOK>
+          Only the documents of this book
+
+      --root <DIR>
+          The project root (default: the current directory).
+
+      --no-incoming
+          Of the two one-way lists, only the documents no link reaches. Not with --no-outgoing.
+
+      --no-outgoing
+          Of the two one-way lists, only the documents that hold no link. Not with --no-incoming.
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

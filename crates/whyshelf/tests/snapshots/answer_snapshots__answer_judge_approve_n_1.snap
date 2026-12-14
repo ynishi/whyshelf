@@ -1,0 +1,44 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf judge approve N-1
+exit: 0
+--- stdout
+{
+  "judged": [
+    {
+      "absent": [],
+      "doc": {
+        "id": "01a1c4f0-0000-7000-8000-000000000001",
+        "key": "note:N-1"
+      },
+      "record": {
+        "actor": "tester",
+        "artifacts": [
+          {
+            "hash": "[sha256-1]",
+            "link": "files",
+            "name": "src.txt",
+            "space": "file",
+            "state": "present"
+          }
+        ],
+        "at": [millis],
+        "expires": null,
+        "frame": [],
+        "id": "[id-1]",
+        "kind": "decision",
+        "reason": null,
+        "seen": "[sha256-2]",
+        "subject": "01a1c4f0-0000-7000-8000-000000000001",
+        "v": 1,
+        "verb": "approve"
+      },
+      "successors": []
+    }
+  ],
+  "left_out": [],
+  "version": 2
+}
+--- stderr
+--- end

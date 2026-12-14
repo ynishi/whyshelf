@@ -1,0 +1,19 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf get --help
+exit: 0
+--- stdout
+One document in full, with where its approval stops holding
+
+Usage: whyshelf get [OPTIONS] <REFERENCE>
+
+Arguments:
+  <REFERENCE>  The document: a key (`REQ-1`, `requirement:REQ-1`), an identifier or a short identifier.
+
+Options:
+      --approved    Show what the approval that stands saw instead: the document, the upstreams and the artifacts, each with its content as it was approved, or why that cannot be read back
+      --root <DIR>  The project root (default: the current directory).
+  -h, --help        Print help
+--- stderr
+--- end

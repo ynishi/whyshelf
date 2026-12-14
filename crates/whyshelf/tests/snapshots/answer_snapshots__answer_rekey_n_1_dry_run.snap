@@ -1,0 +1,44 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf rekey N-1 --dry-run
+exit: 0
+--- stdout
+{
+  "approvals": [],
+  "both": [],
+  "dry_run": true,
+  "mentions": [],
+  "moved": {
+    "doc": {
+      "id": "01a1c4f0-0000-7000-8000-000000000001",
+      "key": "note:N-3"
+    },
+    "from_file": "notes/N-1.md",
+    "from_key": "note:N-1",
+    "to_file": "notes/N-3.md",
+    "to_key": "note:N-3"
+  },
+  "rewritten": [
+    {
+      "detail": "nobody else writes the old key, so its links mean the document that took the new key",
+      "doc": {
+        "id": "01a1c4f0-0000-7000-8000-000000000002",
+        "key": "note:N-2"
+      },
+      "file": "notes/N-2.md",
+      "items": [
+        {
+          "link": "on",
+          "written": "N-1"
+        }
+      ],
+      "why": "only_writer"
+    }
+  ],
+  "stayed": [],
+  "version": 2,
+  "written": null
+}
+--- stderr
+--- end

@@ -1,0 +1,83 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf impact --since HEAD
+exit: 0
+--- stdout
+{
+  "docs": [
+    {
+      "after": {
+        "holding": "holds",
+        "level": "fresh",
+        "roots": [],
+        "untold": []
+      },
+      "before": {
+        "holding": "holds",
+        "level": "fresh",
+        "roots": [],
+        "untold": []
+      },
+      "changed": false,
+      "doc": {
+        "id": "01a1c4f0-0000-7000-8000-000000000001",
+        "key": "note:N-1"
+      },
+      "made": {
+        "certain": [],
+        "made": "no",
+        "side": null,
+        "uncertain": [],
+        "untold": []
+      }
+    },
+    {
+      "after": {
+        "holding": "pending",
+        "level": null,
+        "roots": [],
+        "untold": []
+      },
+      "before": {
+        "holding": "pending",
+        "level": null,
+        "roots": [],
+        "untold": []
+      },
+      "changed": false,
+      "doc": {
+        "id": "01a1c4f0-0000-7000-8000-000000000002",
+        "key": "note:N-2"
+      },
+      "made": {
+        "certain": [],
+        "made": "no",
+        "side": null,
+        "uncertain": [],
+        "untold": []
+      }
+    }
+  ],
+  "health_after": {
+    "book_dirs": [],
+    "clean": true,
+    "cycles": [],
+    "invalid": [],
+    "ledger_problems": [],
+    "unreadable_records": []
+  },
+  "health_before": {
+    "book_dirs": [],
+    "clean": true,
+    "cycles": [],
+    "invalid": [],
+    "ledger_problems": [],
+    "unreadable_records": []
+  },
+  "version": 2,
+  "way": "git: HEAD -> HEAD",
+  "within": null
+}
+--- stderr
+--- end

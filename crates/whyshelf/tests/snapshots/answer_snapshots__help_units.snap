@@ -1,0 +1,23 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf units --help
+exit: 0
+--- stdout
+The approvals that no longer hold, in units of work that share nothing.
+
+The approvals that no longer hold, divided into units of work that share nothing: no unit stands on an artifact that lives in a file another stands on, on a document of another, or on an upstream outside them that holds another back; each unit with its documents in the order `judge approve --stale` takes them, the files its artifacts live in, and the upstreams it waits on. It writes nothing.
+
+Usage: whyshelf units [OPTIONS]
+
+Options:
+      --pending
+          Divide the pending documents too
+
+      --root <DIR>
+          The project root (default: the current directory).
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

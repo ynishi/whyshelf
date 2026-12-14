@@ -1,0 +1,23 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf stale --help
+exit: 0
+--- stdout
+The approvals that no longer hold, with where each starts to fail.
+
+The approvals that no longer hold, strongest first, with where each starts to fail, and for each origin the commands that can settle it with what each does; `guide` opens the topic `after-change`.
+
+Usage: whyshelf stale [OPTIONS]
+
+Options:
+      --exit-code
+          Exit 1 when any approval does not hold (as `git diff --exit-code`), or stands on a name that cannot be told now, so a script or CI can fail on it; without it the exit is 0
+
+      --root <DIR>
+          The project root (default: the current directory).
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end
