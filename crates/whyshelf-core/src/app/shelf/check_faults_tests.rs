@@ -16,11 +16,13 @@ use crate::domain::shelf::build::{DirAbsent, DocReading, RawProblem, ReadId};
 use crate::domain::shelf::coverage::LinkProblem;
 use crate::domain::shelf::ledger::{JudgedAt, JudgementId, Record, Revocation};
 use crate::domain::shelf::schema::{
-    CheckDecl, CheckedNotice, CoverDecl, PartsDecl, SchemaProblem, ShelfDecl, WordAt, WordOf,
+    CheckDecl, CheckedNotice, CoverDecl, FaultSeverity, FieldEntryDecl, FieldPresence,
+    FieldTypeDecl, PartsDecl, SchemaProblem, ShelfDecl, UnmetDecl, WordAt, WordOf,
 };
 use crate::domain::shelf::sharing::{
     Asked, IgnoreRule, LeftOut, PathFound, PathReading, Reached, SharingReading,
 };
+use crate::domain::shelf::unmet::UnmetCheck;
 
 use super::fake_tests::{
     FakeShelf, aname, artifact, block_on, decls, eid, file, file_space, fr, other_space, path,
@@ -379,6 +381,7 @@ fn with_absent(absent: Option<&str>, denied: bool) -> BooksCheck {
     *fake.written.lock().unwrap() = Some(ShelfDecl {
         check: CheckDecl {
             absent: absent.map(str::to_owned),
+            ..CheckDecl::default()
         },
         ..ShelfDecl::of_books(decls())
     });
@@ -455,4 +458,127 @@ fn a_strength_of_check_that_is_no_word_of_one_makes_the_declaration_unsound() {
         }]
     );
     assert!(!checked.is_clean());
+}
+
+/// `check` of findings that declare the field `unrelated` (a list), `[check] unmet`
+/// asking for three candidates at `strength` (when `Some`); FR-2 is approved, FR-3 is
+/// about something else, and FR-1 and each of `also` (identities from 4) are pending,
+/// all about what FR-2 is about, each naming `unrelated` in its field.
+fn with_unmet(strength: Option<&str>, unrelated: &[&str], also: usize) -> BooksCheck {
+    let mut books = decls();
+    books[0].fields.push(FieldEntryDecl {
+        name: "unrelated".to_owned(),
+        ty: FieldTypeDecl::Word("list".to_owned()),
+        presence: FieldPresence::Optional,
+    });
+    let pending = |n: u128| {
+        file(
+            &format!("findings/fr-{n}.md"),
+            n,
+            &format!("FR-{n}"),
+            "alpha beta gamma",
+            &[("unrelated", unrelated)],
+        )
+    };
+    let mut files = vec![
+        pending(1),
+        fr(2, "alpha beta gamma", &[]),
+        fr(3, "zeta", &[]),
+    ];
+    files.extend((4..4 + also as u128).map(pending));
+    let fake = FakeShelf::new().with_files(files);
+    *fake.written.lock().unwrap() = Some(ShelfDecl {
+        check: CheckDecl {
+            unmet: Some(UnmetDecl {
+                candidates: 3,
+                field: "unrelated".to_owned(),
+                strength: strength.map(str::to_owned),
+            }),
+            ..CheckDecl::default()
+        },
+        ..ShelfDecl::of_books(books)
+    });
+    let mut app = ShelfApp::new(fake);
+    block_on(app.judge(JudgeRequest {
+        judgement: Judgement::Approve {
+            until: None,
+            reason: None,
+            again: false,
+        },
+        reference: "FR-2".parse().unwrap(),
+        by: Default::default(),
+    }))
+    .unwrap();
+    block_on(app.books_check()).unwrap()
+}
+
+/// What `check` lists of the documents not met.
+fn unmet_of(check: &BooksCheck) -> &UnmetCheck {
+    match &check.declaration {
+        DeclarationCheck::Checked { unmet, .. } => unmet.as_ref().expect("`unmet` is declared"),
+        DeclarationCheck::SchemaInvalid(problems) => {
+            panic!("the declaration is sound: {problems:?}")
+        }
+    }
+}
+
+#[test]
+fn a_document_not_met_is_no_fault_unless_the_declaration_says_it_counts_at_error() {
+    for said in [None, Some("warn")] {
+        let checked = with_unmet(said, &[], 0);
+        let unmet = unmet_of(&checked);
+        assert_eq!(unmet.strength, FaultSeverity::Warn, "{said:?}");
+        assert_eq!(unmet.entries.len(), 1, "{said:?}");
+        assert_eq!(unmet.entries[0].unmet.len(), 1, "{said:?}");
+        assert!(
+            checked.faults().is_empty(),
+            "{said:?}: {:?}",
+            checked.faults()
+        );
+        assert!(checked.is_clean(), "{said:?}");
+    }
+}
+
+#[test]
+fn at_error_each_pending_document_with_a_document_not_met_is_one_fault() {
+    let checked = with_unmet(Some("error"), &[], 1);
+    let unmet = unmet_of(&checked);
+    assert_eq!(unmet.strength, FaultSeverity::Error);
+    assert_eq!(unmet.entries.len(), 2);
+    assert_eq!(
+        checked.faults(),
+        [
+            CheckFault::Unmet(&unmet.entries[0]),
+            CheckFault::Unmet(&unmet.entries[1])
+        ]
+    );
+    assert!(!checked.is_clean());
+}
+
+#[test]
+fn a_document_met_is_no_fault_at_error() {
+    let checked = with_unmet(Some("error"), &["FR-2"], 0);
+    assert!(unmet_of(&checked).entries.is_empty());
+    assert!(checked.faults().is_empty());
+    assert!(checked.is_clean());
+}
+
+#[test]
+fn names_that_name_no_document_are_told_and_fail_nothing_at_error() {
+    let checked = with_unmet(Some("error"), &["FR-2", "FR-99"], 0);
+    let unmet = unmet_of(&checked);
+    assert_eq!(unmet.entries.len(), 1);
+    assert!(unmet.entries[0].unmet.is_empty());
+    assert_eq!(unmet.entries[0].names_nothing.len(), 1);
+    assert!(checked.faults().is_empty(), "{:?}", checked.faults());
+    assert!(checked.is_clean());
+}
+
+#[test]
+fn nothing_is_listed_when_the_declaration_does_not_write_unmet() {
+    let checked = with_absent(None, false);
+    assert!(matches!(
+        &checked.declaration,
+        DeclarationCheck::Checked { unmet: None, .. }
+    ));
 }

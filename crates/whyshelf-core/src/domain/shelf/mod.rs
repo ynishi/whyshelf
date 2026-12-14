@@ -101,6 +101,10 @@
 //!                                                        / draft ──► RelatedQuery; rank ──► Ranking
 //!                                                        (the approved documents a document or a
 //!                                                        draft is about, and what each shares)
+//!   unmet     ──► schema, doc, build, ledger,          of ──► UnmetCheck (the related approved
+//!                 freshness, lookup, related             documents a pending document has not met,
+//!                                                        and the items of its field that name no
+//!                                                        document); met ──► Met; NamedItem::read
 //!   filter    ──► schema, doc, build, freshness        StatusFilter::new ──► StatusFilter;
 //!                                                      StatusFilter::admits ──► whether a document
 //!                                                        passes
@@ -180,6 +184,7 @@
 //! | the spaces a link of a valid document writes a name with no space in | [`Shelf::spaces_linking`](build::Shelf::spaces_linking); `judge same` refuses none and several, a draft of [`related`] takes each | the spaces, each once |
 //! | what a query of `related` asks about, and its words, tags and artifacts | [`RelatedQuery::of_doc`](related::RelatedQuery::of_doc) and `Corpus::query` (a valid document of the shelf, its features copied from its member of the corpus, or [`NoText`](related::NoText)) and [`RelatedQuery::draft`](related::RelatedQuery::draft) (a text, its tags read by [`FieldValue::read_tag`](doc::FieldValue::read_tag) in every vocabulary, or [`NotATag`](related::NotATag)) | a [`RelatedQuery`](related::RelatedQuery) |
 //! | which approved documents a document or a draft is about, what each shares with it, and their order | [`related::rank`] and `Corpus::rank`, from the shelf or the corpus, the standings and the query, by the rules on the page of `rank`, in integers only | a [`Ranking`](related::Ranking) of [`Related`](related::Related) |
+//! | whether a pending document met an approved one (by a link of any meaning, or by naming it in the field `[check] unmet` names), and which of the first N related approved documents of a pending document it has not met | [`unmet::met`] and `unmet::of` (crate-private; the cut to N comes before the documents met are taken out), whose items of the field are read by [`NamedItem::read`](unmet::NamedItem::read) through [`resolve`](lookup::resolve) | an [`UnmetCheck`](unmet::UnmetCheck) of [`UnmetEntry`](unmet::UnmetEntry)s |
 //! | which files write a key, and whether that is every file that may | `KeyWriters` in `build/keys.rs` (private), made once by [`Shelf::build`] from every file that reads a key in its book's grammar, valid or not, identity read or not; asked through `Shelf::key_writers` (the files of the key's own book that could not be read at all may write it too, and are named when there are any) | the writers of the key (none, one, or a [`KeyCollision`](doc::KeyCollision)), and whether there may be more |
 //! | which keys two files write | [`Shelf::collisions`](build::Shelf::collisions), from the same reading; each file of one is invalid, with a [`DocProblem::DuplicateKey`](build::DocProblem::DuplicateKey) that names the others | the [`KeyCollision`](doc::KeyCollision)s, with every file and the identity of each that could be read |
 //! | which documents write a key in a link, and which places a link could not be read in | `Shelf::link_writers`, from every file read before any is judged (an invalid file's links are kept); the key of a link is read by the one reader `read_link_key` in `build.rs` (private), the same as the state of a link | the documents that write it, and the places that were not read ([`Unread`](build::Unread)) |
@@ -518,6 +523,7 @@ pub mod store;
 pub mod stored;
 pub mod trace;
 pub mod units;
+pub mod unmet;
 pub mod untold;
 pub mod vocabulary_use;
 pub mod within;
@@ -536,5 +542,7 @@ mod now_tests;
 mod related_tests;
 #[cfg(test)]
 mod tags_fixtures_tests;
+#[cfg(test)]
+mod unmet_tests;
 #[cfg(test)]
 mod vocabulary_use_tests;

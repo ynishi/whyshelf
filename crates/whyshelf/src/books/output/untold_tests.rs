@@ -62,6 +62,7 @@ fn check_of(unknown: Vec<Unknown>) -> BooksCheck {
             uncovered: Vec::new(),
             absent: Vec::new(),
             rules: Default::default(),
+            unmet: None,
             unknown,
             moved: Vec::new(),
             awaiting: Vec::new(),
@@ -311,6 +312,7 @@ fn a_name_with_nothing_there_that_counts_at_error_is_a_fault_with_the_sentence_a
     let error = CheckRules::read(
         &CheckDecl {
             absent: Some("error".to_owned()),
+            ..CheckDecl::default()
         },
         &mut problems,
     );

@@ -1,0 +1,124 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::CheckFault",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::DeclarationCheck::faults",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::schema::CheckRules",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::schema::UnmetRule",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::unmet",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::unmet::NamedItem::read",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::unmet::met",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797261762094,
+  "expires": null,
+  "frame": [
+    {
+      "address": "799f7ee9ace3a332ccc01ca7d652a25f94ca0a27",
+      "hash": "sha256:61858b6f132f4c96933a7f1bc250b85e18edb879eb8c2f8a2fbcc41793f138bb",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "74"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a2750f-163c-73cc-9f7d-34c52ebdaa81"
+    }
+  ],
+  "id": "01a27526-65f8-750c-b16c-56620e8471ff",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Written for #324 against the code of this branch; a blind review by an AI agent (Claude) in a run other than the author's read each sentence against the code and the tests and answered pass, and its four non-blocking findings were fixed; just rust-check passed on this tree",
+  "revision": "938b2e60e57196c22e5b58546fe0fffacecc53bf",
+  "seen": "sha256:1112a3a99822e81d99ff0489f2393d5b63041a7dacfb68ba5afc7e0bb34deafd",
+  "seen_address": "90e49883a12d7128ace634328dcf225e99258ae3",
+  "subject": "01a2750f-163c-73cc-9f7d-34c67993459f",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,92 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "ffbeca27c9c6527ba0e8732af2df4ff7ad819ac6",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6c8c0b3cc5735b3384dcba0afa59c6ffda90c4dfc14d552665cabb723972af9c",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test_list_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "5c1620c3614c3a843d093328d0c0c2ea46eaba81",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:67ec9eb6a34caae2befa5b5b23d03dec1224626f3d1c89a4e9b5d581a01c4ec4",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "bb44a73590f7d9bbb1f123490164dd40fb499fec",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:eba6c757a112534068dc016f5e4ae85ecf68c52ab6fac0e105c1062fc455e778",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/test_listing_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "7ca9a921d5772e78224f4b4b136f564f7727296e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:676440870b8781158bea8fe4efea3d0073b587a0e02a96cfe0a94f94c14d8cdb",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/books.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797261798030,
+  "expires": null,
+  "frame": [
+    {
+      "address": "897d751de9041a22b0a1512c42883cdd25b21090",
+      "hash": "sha256:5bc46cc7daab30ab8d8cf76cf5bcd3ca79668a9970dcc381be0f73f5adc6e59d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "163"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a269b6-7fe4-7629-a065-b1c5be152017"
+    }
+  ],
+  "id": "01a27527-fb06-71b5-b3db-eb1be417ce97",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Made stale by #324: DEC-87, DEC-146, DEC-171 and DEC-172 were edited to name the key unmet of [check] and the field it leaves out of the words of related, which a blind review by an AI agent (Claude) read against the code and answered pass; the other documents stand on files and items this change edited (the check rules, the ranking, the answer of check and their tests), whose tests pass with just rust-check on this tree",
+  "revision": "938b2e60e57196c22e5b58546fe0fffacecc53bf",
+  "seen": "sha256:d31175eea1465d7024f222379a6f467784676a7d3f420500e7af9e81477540c1",
+  "seen_address": "125dda5dcab0e79d4f300cc114aafe5440a2da5b",
+  "subject": "01a269b6-d9af-77b9-a691-e522d9776d9e",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,116 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:b1d026da5acbe9b51b84d8f88a81a0661cdd5f739a990b2de4e7b74faf371446",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/related.rs::a_document_lists_the_approved_documents_that_share_its_tags_words_or_artifacts",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d5c48517ad67ec58ee6d04d6c2bb46978f76f5410ec458dc461f26f0142a1a05",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/related.rs::a_draft_from_the_standard_input_or_a_file_lists_the_same",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cc917b15d2dab219608b028d56f69ea3a908b92013d7f0efd26bf64cef316d79",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/related.rs::an_invalid_document_is_no_candidate_and_the_health_tells_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d1396d420f5af8362fd4fc7f761597ef6f063845eb6f90cc8296bb252a512e18",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/related.rs::ten_are_shown_with_the_counts_and_the_command_that_shows_every_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:285e40d8bfe4a65c13e6d214687c159edec5aa063dfad1e6cf778487fd8b2f91",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/related.rs::the_errors_are_answered_with_their_class",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:27a17df5c3eb15f7ea234d9b6f6de98921b86dfaca741fa5c892bc7a4d42cba1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/related.rs::two_runs_give_the_same_bytes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "60c44ec51dadbf1735d95cb56152cc6668b05d81",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:4a517f2e93e80cd8fc4846a490a840f28d5d57e1488ea3cc9a1725ade8b3c1e9",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/output/related.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797261798030,
+  "expires": null,
+  "frame": [
+    {
+      "address": "2518ed897d7620a7e4be06d1b8d440e6eecffded",
+      "hash": "sha256:33474a04c1ebb4b1db302ed48b26425df2b23ffa70c4bb357d9d5ee08d0d6a10",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "171"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a27255-cd58-7526-a88c-eed135aeac71"
+    }
+  ],
+  "id": "01a27528-1de9-73fb-98a7-ca42305e5fab",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Made stale by #324: DEC-87, DEC-146, DEC-171 and DEC-172 were edited to name the key unmet of [check] and the field it leaves out of the words of related, which a blind review by an AI agent (Claude) read against the code and answered pass; the other documents stand on files and items this change edited (the check rules, the ranking, the answer of check and their tests), whose tests pass with just rust-check on this tree",
+  "revision": "938b2e60e57196c22e5b58546fe0fffacecc53bf",
+  "seen": "sha256:58cf0efc3e338d564cbc0bc1029331ee800e4c78b410610c03adf3ddd0a1aab7",
+  "seen_address": "bf2c8540f249d06cbcf71a096152a9802f56b22b",
+  "subject": "01a27256-5fa0-7742-90bf-33cbca3a8858",
+  "v": 1,
+  "verb": "approve"
+}

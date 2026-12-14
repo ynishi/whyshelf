@@ -8,7 +8,7 @@
 //!
 //! | use case | writes? | answer |
 //! |---|---|---|
-//! | [`books_check`](ShelfApp::books_check) | no | [`BooksCheck`]: the problems of the map of who commits under which name, read apart from the declaration; and the problems of the declaration, or the faults around the documents, and what the version control leaves out of the declaration, the ledger and the map ([`DeclarationCheck`]) |
+//! | [`books_check`](ShelfApp::books_check) | no | [`BooksCheck`]: the problems of the map of who commits under which name, read apart from the declaration; and the problems of the declaration, or the faults around the documents, and what the version control leaves out of the declaration, the ledger and the map ([`DeclarationCheck`]); when `[check]` declares `unmet`, also the related approved documents a pending document has not met, which fail the check at strength `error` |
 //! | [`map`](ShelfApp::map) | no | [`MapReport`]: the problems of the declaration, or its books and links (nothing else is read) |
 //! | [`front_matter_shapes`](ShelfApp::front_matter_shapes) | no | [`FrontMatterShapes`]: what the front matter of a document of each book may hold, made from the declaration alone; a declaration that is not sound is [`ShelfError::Schema`] |
 //! | [`status`](ShelfApp::status) | no | [`StatusReport`]: every document's declared status and standing |

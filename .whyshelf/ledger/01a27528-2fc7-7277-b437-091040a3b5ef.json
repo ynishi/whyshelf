@@ -1,0 +1,135 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:6115d031d3d0bc323d664733b626c1e3afe13c2ee973d4a559174f1fe6846b60",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::a_name_of_a_document_decided_against_fails_nothing_whatever_the_declaration_says",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1165725fc896447af3c30856d698708c0360a5109bec12079df6bac55d6ab67f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::a_name_with_nothing_there_is_no_fault_unless_the_declaration_says_it_counts_at_error",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1d96b1e86d8fe6c624d1268f2e7f728c03d4b79ea59e484639c6fb9c3a17d87b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::a_strength_of_check_that_is_no_word_of_one_makes_the_declaration_unsound",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a25165bbca66e62bea91b71d8bac0504032a17f9e1494d6cf19eaa25aa02db6d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/check_rules_tests.rs::a_table_that_says_nothing_keeps_the_default_warn",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1f3b54bb91dea7cd24d7f2cda5c8d103f9452c9fe9f7b0097e35eeced5c33e7a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/check_rules_tests.rs::a_word_that_is_no_strength_is_a_problem_and_keeps_the_default",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fb3a3bbafe979cef054ce0970c50b961498261b6ba4fe4ef19f43a05bd180ca3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/check_rules_tests.rs::each_word_of_a_strength_is_read",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:eb31a11651736376cd7e66fa261de7e317df96c3d95106cc8dd0ebfbd99e06ae",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/books/shape_tests.rs::the_keys_of_check_are_the_words_of_the_notices_the_domain_takes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c2f88a6400e25e813501aa2546c6efbac3a31275c343d930661cc5bd3b841e47",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/books/shape_tests.rs::the_strength_of_a_notice_of_check_is_read_as_written_and_another_key_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d9373f316fe1523ce00c3182824d4fafc58d938e4b9a3d195ed5002c27f938a5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::a_name_with_nothing_there_that_counts_at_error_is_a_fault_with_the_sentence_and_no_line",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797261798030,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ae3b87d5a6202c56524aef8dfacfe2b79c455fd3",
+      "hash": "sha256:e77783bb7885928faea92eaa6a9139ce9a8089ce3a6c4f53465acd46697b57a8",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "172"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2736e-d680-7601-92a3-dc414ac9ef3e"
+    }
+  ],
+  "id": "01a27528-2fc7-7277-b437-091040a3b5ef",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Made stale by #324: DEC-87, DEC-146, DEC-171 and DEC-172 were edited to name the key unmet of [check] and the field it leaves out of the words of related, which a blind review by an AI agent (Claude) read against the code and answered pass; the other documents stand on files and items this change edited (the check rules, the ranking, the answer of check and their tests), whose tests pass with just rust-check on this tree",
+  "revision": "938b2e60e57196c22e5b58546fe0fffacecc53bf",
+  "seen": "sha256:6f209491764116b1883a4932c865ae0ec41c2324c8e4aca0c148c7e10422300f",
+  "seen_address": "4d38147c0860a181797e9fe1b061dcff9f3594c6",
+  "subject": "01a27374-ab6a-74fa-89b1-e2a1e9285c2c",
+  "v": 1,
+  "verb": "approve"
+}

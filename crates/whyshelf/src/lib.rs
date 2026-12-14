@@ -788,6 +788,32 @@
 //! The strength is one for the whole project and has no time: the check gives the same
 //! answer on every day. A declaration that writes no `[check]` checks as before.
 //!
+//! A project may also have `check` ask whether each pending document met the approved
+//! documents it is most likely about, before it is approved:
+//!
+//! ```text
+//!   [check]
+//!   unmet = { candidates = 5, field = "unrelated", strength = "error" }   # strength: default "warn"
+//!
+//!   [[book.field]]           # in each book whose pending documents are asked
+//!   name = "unrelated"       # the documents read and found unrelated: keys, <book>:<key> or identities
+//!   type = "list"            # an optional list, and no other type
+//! ```
+//!
+//! For each pending document of a book that declares the field, `check` takes the first
+//! `candidates` documents of `related <doc> --all` and lists, under `unmet`, those it has
+//! not met: it neither links to them, with any meaning (`replaces` among them), nor
+//! names them in the field. Each comes with what it shares and, in `detail`, the ways
+//! out in words: link to it, replace it and deprecate it with the pending document as
+//! its successor, edit it and approve it again and then link to it or name it, name it
+//! in the field, or deprecate it. The documents met are taken out after the cut, so one
+//! settled does not bring the next in. A name in the field that names no document is
+//! listed with why (`names_nothing`) and fails nothing. At `error` each pending document
+//! with a document not met is a fault of `check` (kind `unmet`) and of the gate; at
+//! `warn` it is a line on stderr. What the field names is left out of the words
+//! `related` reads. A declaration that writes no `unmet` gets no key `unmet` and nothing
+//! is computed for it.
+//!
 //! A name added to or taken from the link since is `links_changed` (`stale`). An
 //! `informs` link to an artifact changes no freshness. The same name in two spaces is
 //! two artifacts. Every answer that names an artifact gives its `space` beside the
@@ -2687,6 +2713,12 @@
 //! kind; a project that writes no `[check]` gets the answers it got from every other
 //! command.
 //!
+//! The key `unmet` of `[check]` is refused, as a key the table does not have, by a
+//! whyshelf that only knows `absent`. The list `unmet` and the fault `unmet` of `check`
+//! are new in the answer and in `schema`; a project that writes no `unmet` gets the
+//! answers it got, `related` included. A project that writes it gets the answers of
+//! `related` without the words of the field it names.
+//!
 //! ## For implementers of the ports
 //!
 //! `ShelfRead` has a port more, `type Moves: MoveSource` with `fn moves()`, which
@@ -2766,6 +2798,25 @@
 //! a `DeclarationCheck::Checked` field by field, or that matches every variant of one of
 //! these enums, does not build until it is changed: a breaking change of the library,
 //! before 1.0.
+//!
+//! `unmet` in `[check]` (the related approved documents a pending document has not met)
+//! adds to the types of the library: `CheckDecl` has `unmet` (`Option<UnmetDecl>`, a
+//! struct of `candidates`, `field` and `strength`, each as written), `CheckedNotice` the
+//! variant `Unmet` (and `ALL` has two, its type `[CheckedNotice; 2]`), `CheckRules`
+//! has `unmet` (`Option<&UnmetRule>`, with `candidates`, `field` and `strength`) and
+//! is no longer `Copy` (`Clone`),
+//! `NamePlace` has the variant `CheckUnmet`, `SchemaProblem` the variants
+//! `UnmetCandidates`, `UnmetFieldUndeclared` and `UnmetFieldType`, `DeclarationCheck::Checked`
+//! has `unmet` (`Option<UnmetCheck>`) and `CheckFault` the variant `Unmet`. The module
+//! `domain::shelf::unmet` is new: `UnmetCheck` (`strength`, `entries`), `UnmetEntry`
+//! (`doc`, `unmet`, `names_nothing`), `UnmetPair` (`related`, `standing`, `of`), `UnmetOf`
+//! (`ways`), `Way` (`Link`, `Replace`), `NamedItem` (`Doc`, `Miss`, and `read`), `NameMiss`
+//! (`written`, `why`), `NamedMiss` (with `word`), `Met` (`Linked`, `Named`) and the
+//! function `met`; the function that makes the list is crate-private. The words of the
+//! field `unmet` names are left out of the words of every document for `related`. Code
+//! that copies a `CheckRules`, writes a `CheckDecl` or a `DeclarationCheck::Checked`
+//! field by field, or matches every variant of one of these enums, does not build until
+//! it is changed: a breaking change of the library, before 1.0.
 //!
 //! ## Not yet in books
 //!

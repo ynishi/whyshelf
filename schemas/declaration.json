@@ -79,6 +79,10 @@
             "error"
           ],
           "type": "string"
+        },
+        "unmet": {
+          "$ref": "#/$defs/Unmet",
+          "description": "The list of the related approved documents a pending document has not met, which\nis computed only when this is written: a table of how many documents are looked\nat, the field of a book that says a document was read and found unrelated, and a\nstrength."
         }
       },
       "type": "object"
@@ -606,6 +610,33 @@
           "type": "array"
         }
       },
+      "type": "object"
+    },
+    "Unmet": {
+      "additionalProperties": false,
+      "description": "The related approved documents a pending document has not met: which documents are\nlooked at, where a document says it read one and found it unrelated, and how\nstrongly the list counts. Any other key is refused.",
+      "properties": {
+        "candidates": {
+          "description": "How many of the related approved documents of a pending document are looked at,\nthe most related first: a whole number of 1 or more.",
+          "type": "integer"
+        },
+        "field": {
+          "description": "The name of the field, a `list` that is not required in each book that declares\nit, in which a document names the approved documents it read and found\nunrelated (a key, `<book>:<key>` or a whole identifier; a short one is not\nread). Only a pending document of a book that declares it is looked at.",
+          "type": "string"
+        },
+        "strength": {
+          "description": "How strongly the list counts: `\"error\"` fails the check, `\"warn\"` (the default)\nlists it and leaves the check clean.",
+          "enum": [
+            "warn",
+            "error"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "candidates",
+        "field"
+      ],
       "type": "object"
     },
     "Vocabulary": {
