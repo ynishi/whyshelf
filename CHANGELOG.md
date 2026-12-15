@@ -72,6 +72,26 @@ and this project adheres to
 
 ### Added
 
+- `status` and `related` take `--place <PATTERN>` (#420), a filter by where the
+  artifacts a document stands on live: only the documents with an artifact (a
+  `Depends` link to an artifact, or a pin of the approval that stands) that
+  lives, whole or in part, in a file a pattern takes. A pattern is in the grammar
+  of the paths a book's range is written in: a file is its path, an area is
+  written `src/**`; repeat `--place` for any of several. For `status` it is one
+  more condition beside the others. For `related` the ranking is made as
+  without it, and the place only leaves out the candidates that stand on nothing
+  there, so those that stay keep their order; the counts and the command with
+  `--all` are of those that stay, and the command carries every `--place`. A
+  place never ranks. With `--place`, both answers gain `places`: the patterns
+  asked, each document listed with the artifacts that put it there (their place
+  and the files of it in the place), and each artifact whose place cannot be
+  told, with why and the documents that stand on it, so that none is left out in
+  silence. Only the artifacts of the documents considered are placed, and none
+  when no place is asked. The `filters` of the answer of `status` gain `places`,
+  empty when none is asked; with no `--place` the documents listed are as
+  before. A text that is no pattern is a request error (exit 2). In the library,
+  `StatusFilterAsk` gains `places`, `ShelfApp::related` takes the place as a
+  second argument, and `StatusReport` and `RelatedReport` gain `places`.
 - `doctor` tells where to look first (#422), from the `Depends` links among the
   documents and the order of the approvals alone, in four kinds of finding after
   the signs of cost: `left_behind`, an approved document with documents below it
