@@ -260,7 +260,7 @@ impl Unplaced {
 mod tests {
     use crate::domain::shelf::artifact::ArtifactHash;
     use crate::domain::shelf::fixtures_tests::{
-        docid, file_artifact, fr, ledger, shelf_with, sp_testing,
+        approved, docid, file_artifact, fr, ledger, shelf, shelf_with, sp_testing,
     };
 
     use super::*;
@@ -512,5 +512,24 @@ mod tests {
         let in_place = plan.select(&placements);
         assert!(in_place.admits(docid(2)));
         assert!(!in_place.admits(docid(1)));
+    }
+
+    #[test]
+    fn a_document_stands_in_a_place_by_a_pin_of_its_approval_with_no_link_left() {
+        // Approved while it named `t/old.rs`; it names no artifact now.
+        let before = shelf(vec![fr(1, &[]), sp_testing(2, &["FR-1"], &["t/old.rs"])]);
+        let approvals = approved(&before, &[1, 2]);
+        let now = shelf(vec![fr(1, &[]), sp_testing(2, &["FR-1"], &[])]);
+        let old = place(&["t/old.rs"]);
+        let plan = PlacePlan::of(&old, [docid(1), docid(2)], &now, &approvals);
+        assert_eq!(plan.asks(), BTreeSet::from([file_artifact("t/old.rs")]));
+        let placements = BTreeMap::from([(file_artifact("t/old.rs"), only(&["t/old.rs"]))]);
+        let in_place = plan.select(&placements);
+        assert!(in_place.admits(docid(2)));
+        assert!(!in_place.admits(docid(1)));
+        assert_eq!(
+            in_place.docs()[&docid(2)].keys().collect::<Vec<_>>(),
+            [&file_artifact("t/old.rs")]
+        );
     }
 }
