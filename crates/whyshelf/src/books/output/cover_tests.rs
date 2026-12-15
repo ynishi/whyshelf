@@ -759,6 +759,7 @@ fn artifact_assessed(strength: &str, parts: bool, listing: NameListing) -> Cover
                 whole: "files".to_owned(),
                 strength: None,
             }),
+            where_: Vec::new(),
         }),
     )];
     if parts {

@@ -11,8 +11,8 @@ use whyshelf_core::app::shelf::MapReport;
 use whyshelf_core::domain::shelf::artifact::Selection;
 use whyshelf_core::domain::shelf::map::MapTarget;
 use whyshelf_core::domain::shelf::schema::{
-    ArtifactCover, CoverSeverity, FieldKind, FieldPresence, FieldType, KeyPattern, PresetOrigin,
-    ScalarType, WithoutFrontMatter,
+    ArtifactCover, BookCover, CoverSeverity, FieldKind, FieldPresence, FieldType, KeyPattern,
+    PresetOrigin, ScalarType, WithoutFrontMatter,
 };
 
 use super::words::schema_problem;
@@ -58,7 +58,10 @@ pub struct MapOut {
     ///
     /// A count is `1` (one), `0..1` (optional), `0..` (many) or `1..` (at least one).
     /// A covering link shows `cover` when its strength is `error` and `cover(warn)`
-    /// when it is `warn`; one to artifacts that covers also shows its selection after
+    /// when it is `warn`; one into a book that selects documents shows
+    /// ` where <field>=<value>` after it, the conditions joined by `,` in the order of
+    /// their fields' names;
+    /// one to artifacts that covers also shows its selection after
     /// the comparison, `include="..."` and then `exclude="..."` (each text quoted,
     /// `exclude` only when there is one). The column of `cover` is in every block when
     /// any link of the declaration covers, and in none when none does. A link to
@@ -304,8 +307,8 @@ pub struct MapLinkOut {
     pub count: &'static str,
     /// Whether the link is expected to reach what it covers, of either strength:
     /// every document of the target book that no decision went against (not denied,
-    /// deprecated or retired), or, for a link to artifacts, every name its
-    /// `selection` takes.
+    /// deprecated or retired) and that its `where` selects, or, for a link to
+    /// artifacts, every name its `selection` takes.
     pub cover: bool,
     /// How strongly it is expected, beside `cover`: `warn` or `error`; null when
     /// `cover` is false.
@@ -314,6 +317,11 @@ pub struct MapLinkOut {
     /// space that it expects to reach, as the declaration writes it; null for any
     /// other link.
     pub selection: Option<SelectionOut>,
+    /// For a link into a book whose `cover` has a `where`, its conditions in the order
+    /// of their fields' names, as the declaration is read (a table of TOML keeps no
+    /// order; the documents it expects are those that meet all of them);
+    /// null for any other link.
+    pub r#where: Option<Vec<MapWhereOut>>,
     /// For a link to artifacts whose `cover` declares `parts = { whole = "<link>" }`,
     /// that link of the book, through which each part of a listing is taken whole;
     /// null for any other link.
@@ -325,6 +333,16 @@ pub struct MapLinkOut {
     /// Whether `preset` is the default (`[defaults] artifact`), beside `preset`:
     /// false when the link names its preset, or has none.
     pub preset_by_default: bool,
+}
+
+/// A condition of the `where` of the `cover` of a link into a book: a field of the
+/// target book and the value it is wanted to hold, as the declaration writes it.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct MapWhereOut {
+    /// The field of the target book.
+    pub field: String,
+    /// The value, as written.
+    pub value: String,
 }
 
 /// The selection of the names a link to artifacts expects to reach, as the
@@ -427,7 +445,9 @@ pub fn map(report: &MapReport) -> MapOut {
             .iter()
             .map(|link| {
                 let (cover, preset, selection, parts_whole) = match &link.target {
-                    MapTarget::Book { cover, .. } => (*cover, None, None, None),
+                    MapTarget::Book { cover, .. } => {
+                        (cover.as_ref().map(BookCover::severity), None, None, None)
+                    }
                     MapTarget::Artifact { preset, cover, .. } => (
                         cover.as_ref().map(ArtifactCover::severity),
                         preset.as_ref(),
@@ -461,6 +481,21 @@ pub fn map(report: &MapReport) -> MapOut {
                     cover: cover.is_some(),
                     cover_severity: cover.map(CoverSeverity::word),
                     selection,
+                    r#where: match &link.target {
+                        MapTarget::Book {
+                            cover: Some(cover), ..
+                        } => cover.selection().map(|selection| {
+                            selection
+                                .conditions()
+                                .iter()
+                                .map(|c| MapWhereOut {
+                                    field: c.field().to_string(),
+                                    value: c.written().to_string(),
+                                })
+                                .collect()
+                        }),
+                        _ => None,
+                    },
                     parts_whole,
                     preset: preset.map(|p| p.name().to_string()),
                     preset_by_default: preset.is_some_and(PresetOrigin::is_default),

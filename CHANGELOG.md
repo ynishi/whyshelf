@@ -72,6 +72,30 @@ and this project adheres to
 
 ### Added
 
+- A covering link into a book can expect only the documents of its target book
+  that a field selects (#249): its `cover` may be a table of `strength` (`error`
+  when not written) and `where`, a table of fields of the target book, each with
+  a text, as `cover = { strength = "error", where = { needs = "integration" } }`.
+  A document is expected when it counts and meets every condition, each read as
+  `status --where <field>=<text>` reads it (a whole value is equal, a list or a
+  field of tags holds the text as an item); a document that does not write the
+  field is not selected, so a project that wants every document to say declares
+  the field `required`. A document the link does not select is no gap: it is not
+  in `uncovered`, has no notice and needs nothing in the ledger. The values of
+  `where` are texts (`"true"`, `"3"` for a bool or an integer field). A field the
+  target book does not declare, a blank value or one that is not of the field's
+  type, a `where` on a link to artifacts and `include`, `exclude` or `parts` on
+  a link into a book are problems of the declaration. The answer of `get` gains
+  `covering`: each covering link into the document's book with its strength and
+  how the document stands, `reached` (with `reached_by`), `gap` or
+  `not_selected`. The answer of `map` gains `where` on each link (the conditions
+  of a cover that selects, null otherwise), and the drawing of `map --diagram`
+  writes them after the word of the cover. A declaration with no such table is
+  read and answered as before; a binary from before this release refuses a
+  declaration whose `cover` of a link into a book is a table. An exception that a
+  single document is, with no exemption since this release, is settled by the
+  value of its field, or as before by lowering the cover to `warn` or by
+  deprecating or retiring the document.
 - `status` and `related` take `--place <PATTERN>` (#420), a filter by where the
   artifacts a document stands on live: only the documents with an artifact (a
   `Depends` link to an artifact, or a pin of the approval that stands) that
@@ -293,6 +317,19 @@ and this project adheres to
 
 ### Changed
 
+- Library (#249): `LinkKind::cover` is an `Option<BookCover>` (its strength is
+  `BookCover::severity`, its selection `BookCover::selection`, a `DocSelection` of
+  `WhereCondition`s), and so is the `cover` of `MapTarget::Book`;
+  `CoverDecl::Table` gains the field `where_` (a `Vec<WhereDecl>`, empty when not
+  written), so a struct literal of it names it; `SchemaProblem` gains
+  `WhereOnArtifactLink` and `BadWhere` (with `WhereMiss`), a match that names
+  every variant has to name them; `CoverAssessment::expected_of` is replaced by
+  `covers_of`, which gives each covering link into a document's book with how the
+  document stands (`DocCover`, `DocStands`); `GetReport` gains `covering`. The
+  module `domain::shelf::doc` gains `ValueWant` (the one reading of a text as the
+  value a condition wants of a field, which the filter of `status` now reads
+  through), `WantMiss` and `Doc::is_expected_by`. This changes the public API: the
+  release is a minor.
 - Library (#420): `ShelfApp::related` takes the place as a second argument
   (`Option<&Place>`, none for no place); `StatusFilterAsk` gains the field
   `places`, so a struct literal of it names it or ends in `..Default::default()`;

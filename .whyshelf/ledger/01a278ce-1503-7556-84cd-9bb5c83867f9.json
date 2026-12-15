@@ -1,0 +1,124 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:2d3275debc88b9d371c6d8a216e910e81ea4370ffc904ead9150070545294416",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/cover_where.rs::a_cover_with_no_where_expects_every_document_as_before",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6edb5928c266a09187036f5a02e47c13a8f14843ae419e038db0d4f24daf7b81",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/cover_where.rs::a_document_that_reaches_the_selected_one_leaves_check_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:74ec3ca9add155505c53c8c946e73e226cf36a676307d7a64fc3cf11037576ff",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/cover_where.rs::a_warn_cover_with_a_where_leaves_check_clean_and_warns_of_the_selected_gap_only",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:935312d325a4e13ad041ed724d4e5b974c17a94236a6ba6377ab6731ee547741",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/cover_where.rs::a_where_that_cannot_be_read_against_the_target_book_is_a_problem_of_the_declaration",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8a8d3d01a23fe623936929e0f7dd716d4b3efe5f3a9561c4ee9be6d3b31f4edb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/cover_where.rs::a_where_value_that_is_not_text_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:090cc19632e3725f53628ff6a1d3dcc997548cec760fcd99b6760319a96d98a4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/cover_where.rs::get_says_how_a_document_stands_with_each_covering_link_into_its_book",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:864e66806c96d633bacc8638e43ebf2b329c5b0251c5cb9c09ecce13369ca3a9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/cover_where.rs::map_says_the_conditions_of_a_where_and_null_for_a_link_with_none",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:182a45228397679adc3bad9880517bfa20f520381bd07363c5e92a799229105c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/cover_where.rs::only_the_documents_the_where_selects_are_expected",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797323088789,
+  "expires": null,
+  "frame": [
+    {
+      "address": "daf63589192a6d6306c21474a586fc7b2ee8e86d",
+      "hash": "sha256:bc33811c0480a35927c09351174f69ddf45fd24de37192d3d3ab44642b6856e3",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "178"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a27889-fdc5-72f5-b6d5-e176ba4b22dc"
+    }
+  ],
+  "id": "01a278ce-1503-7556-84cd-9bb5c83867f9",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Edited for #249: it now names and describes a new test of crates/whyshelf/tests/cover_where.rs, a warn cover with a where that leaves check clean and writes one warning line for the selected gap. The tests it already named were not edited; their hash changed because the file now imports stderr_lines; DEC-178, which it checks, was edited on the empty include, exclude and where. The tests of that file pass (cargo test -p whyshelf --test cover_where: 8 passed).",
+  "revision": "d0c4c570724faee75d03b602ce921919e3e5b22c",
+  "seen": "sha256:750837d6dffc13114d3e5a4f0316a56b93844b55391af15d421a0622228b542f",
+  "seen_address": "aa3b80fe9cc2b7e3e31b866cc6a80b554c10c71d",
+  "subject": "01a27889-fdc5-72f5-b6d5-e17859448841",
+  "v": 1,
+  "verb": "approve"
+}

@@ -172,13 +172,23 @@
 //! | `informs` | the target is worth reading: one that does not hold is a notice, never a staleness |
 //! | `replaces` | the document takes the place of the target, and is its successor when the target is deprecated |
 //!
-//! A link into a book may also say `cover`: every document of the target book that no
-//! decision went against ([`NotStanding`](domain::shelf::ledger::NotStanding)) is
-//! expected to be reached by it, from such a document. A project uses it to see a hole in its chain of reasons (a requirement
+//! A link into a book may also say `cover`: the documents of the target book that no
+//! decision went against ([`NotStanding`](domain::shelf::ledger::NotStanding)) and
+//! that its `where` selects (every one, without a `where`) are expected to be reached
+//! by it, from such a document. A project uses it to see a hole in its chain of reasons (a requirement
 //! no decision serves, a decision no verification checks). `cover` has a strength:
-//! `"error"` (or `true`) or `"warn"`; `false`, or no `cover`, expects nothing, and
-//! any other value is a problem of the declaration. A document no covering link
-//! reaches has a `not_covered` notice and is listed in `check`'s `uncovered`, each
+//! `"error"` (or `true`) or `"warn"`, alone or as the `strength` of a table; `false`,
+//! or no `cover`, expects nothing, and a word that is no strength is a problem of the
+//! declaration. A table `cover = { strength =
+//! "error", where = { needs = "integration" } }` expects only the documents of the
+//! target book that meet every condition of its `where`, each a field of that book and
+//! a text read as `status --where <field>=<text>` reads it; a document that does not
+//! write the field is not selected, and one not selected is no gap (the rule is
+//! [`BookCover`](domain::shelf::schema::BookCover)'s). `get` tells, for one document,
+//! how it stands with each covering link into its book (`covering`). A field the
+//! target book does not declare, or a value not of its type, is a problem of the
+//! declaration. A document a covering link expects and none reaches has a
+//! `not_covered` notice and is listed in `check`'s `uncovered`, each
 //! with the strength; one of `error` makes `check` not clean, and one of `warn`
 //! leaves it clean, for a hole that may stand a while, and is written by `check` as
 //! a line on stderr, `warning: <key> is reached by no <book>.<link> (cover =
@@ -199,8 +209,9 @@
 //! named by their path under the root, with `include` and `exclude` as globs over the
 //! path (`*` and `?` within a segment, `**` across segments); for `rust-test`, the
 //! test functions and the doc tests of the `.rs` files among those a selection of the
-//! same globs takes, and for `py-test` the tests of the `.py` files it takes. A `cover` on a link to a space whose adapter lists nothing, a strength alone (`cover = true`, `cover = "warn"`) and a table on
-//! a link into a book are problems of the declaration. It fails closed: a listing
+//! same globs takes, and for `py-test` the tests of the `.py` files it takes. A `cover` on a link to a space whose adapter lists nothing, a strength alone (`cover = true`, `cover = "warn"`), a `where`
+//! on a link to artifacts and `include`, `exclude` or `parts` on a link into a book are
+//! problems of the declaration. It fails closed: a listing
 //! that is not the whole (more names than the adapter lists, a name it cannot tell
 //! or cannot write, or no listing at all) proves no gap, so `check` of an `error`
 //! cover is not clean for it, and for a selection that takes no name; a `warn` cover

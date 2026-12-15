@@ -1,0 +1,245 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:fb47390a5f5d28629876e9a952392255a3e0b9b75f7029dc27e74af0700a72a9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::a_hold_the_runs_own_approval_makes_is_not_foreseen",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b2c9e08e496843d75c2651b2123f4c23c931d692fba34d303af1db4e5bede09d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::an_upstream_the_frame_refuses_does_not_end_the_search_for_one_that_holds_back",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:81818765016bae5f23e8c4fa3a4d9889d43301a48a1fcc48e1775c2dac841740",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::what_a_run_is_foreseen_to_approve_again_on_a_deprecated_upstream_is_what_it_approves",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9a5798d4aabebd0529134b692893fbb795d3d164767d691747186dd69dcd5b95",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_stale_tests.rs::what_a_run_is_foreseen_to_approve_again_on_an_artifact_not_told_is_what_it_approves",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5ac83f51d7644e3b09f7b8c8d9ab1e03fc074cefea8767b913b7a34447690cc6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/tests.rs::a_cycle_an_approval_would_close_among_the_frames_is_not_foreseen",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:354b1e0a4ff2b3d2d1bceb82f6b63a5670b56f6f8c3132cac5b9540db4a05001",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/tests.rs::a_new_approval_may_stand_on_an_upstream_unless_a_decision_against_it_stands",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:accd83a856a9bc8f25779bab34cd4b21f0ecc3ee621d7ad041da44f268993816",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/tests.rs::an_approval_on_a_pending_upstream_is_taken",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ec39f7f11dc1caa743d14fbbc75a048337aa6c7f07c369493a58d2a76c3bd79d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/tests.rs::what_the_shelf_and_the_declared_statuses_refuse_is_foreseen_as_the_frame_refuses_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:69e6664a101f2ed214f0ae4c0c6d028e74ae152b0dcce44c766a68534f9a451a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cause.rs::tests::each_way_an_upstream_does_not_stand_as_a_settled_approval_has_its_own_words",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "ebaae2c2f36e29bee97230f1ed0728d6298565a5",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:9f9b5082159b62f07cbb420d4ad3b9569fe89efdc1cb2f68398e7e5845158551",
+      "link": "tests",
+      "name": "arch-lint.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "f6ff3c6bada0c05b979f9c348a21e8049c28724e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:9804dbebd4eeecb4e2102f3bc655a67fd7ec23ead0a296e9dab31d5460aa61ad",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/upstream_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "8b99a24c503e1028adfcb99d0148edb9f1867707",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:ae4b36374241b48902c3366678259c3dfa5d524c82f2fa62cd5fe31a9804eb03",
+      "link": "tests",
+      "name": "crates/whyshelf-core/tests/architecture.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797321132915,
+  "expires": null,
+  "frame": [
+    {
+      "address": "46ee793d0f1b370f5729b2c607af443b4147bef1",
+      "hash": "sha256:1f7311e9569c39cf8bcae5e5d92d69b0e87aa89e2afa813136a7604cae680a92",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "5"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c333-d435-7f4d-abb6-036e89451d8b"
+    },
+    {
+      "address": "a472fc9ff0d89efd77597d2542fccd88c52fdc18",
+      "hash": "sha256:175cba43800edcaaf8d2cb957f6dba46aec4d5525b5c4692766bb15000d58acb",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "15"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c4ba-131c-70e3-ae5e-e8e75931bc90"
+    },
+    {
+      "address": "7fca41631c6b6a205a2beef6c2e828c44b389b7e",
+      "hash": "sha256:cae749d52c17c5b0f1272a8c62f9fffa475a719d29f79d6681359f3d7a80c68b",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "51"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c6a9-7880-7658-9fdc-915180d46b03"
+    },
+    {
+      "address": "3dbf9408dd9f84dc1485e9bb757490fede7b0eda",
+      "hash": "sha256:0536a604fee26c906aee580b8da30907653227654825ae489cf7485a3aecb5dd",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "71"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1db32-2c6f-7019-be31-9436bee5c856"
+    },
+    {
+      "address": "8ddf23cfbad119a6b98410c1782519419f3eff87",
+      "hash": "sha256:b54596b994eff0c19c3713b149615b2ceef4f68173b6873443d204b6c4ecffec",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "97"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2018b-8730-7780-ae0d-cbfe389fed66"
+    }
+  ],
+  "id": "01a278b0-7b01-707b-9f4b-98bac412d5c0",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale for #249 because files and tests they name were edited without changing what they check: struct literals of CoverDecl::Table gained the field where_, assertions read the strength of a cover through BookCover, test modules import CoverTarget themselves, the map answers gained the key where, the lists of split_modules gained the new names and edges of schema/link.rs and output/get.rs, and README, the site's file-formats page and schemas/declaration.json gained the where of a cover; some also stand on REQ-69, DEC-23, DEC-146 or DEC-165, edited only to add the where. Their tests pass under just rust-check, and a blind review by an AI agent (Claude) read the diff.",
+  "revision": "00b97b3ec2720fe7f7d717675c08db33c3f61008",
+  "seen": "sha256:7908f7ba44e3f7cfd7a600f7ca8d59e06fe229745563d8e2bd996f604965389c",
+  "seen_address": "2376b9acb42f798c43bc947461c1c4bb39ca17da",
+  "subject": "01a2018b-cea2-707b-891b-8a7e19cacd2e",
+  "v": 1,
+  "verb": "approve"
+}

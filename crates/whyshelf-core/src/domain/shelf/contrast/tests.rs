@@ -330,6 +330,7 @@ fn artifacts_covered(before: NameListing, after: NameListing) -> Contrast {
             include: vec!["tests/**".to_owned()],
             exclude: Vec::new(),
             parts: None,
+            where_: Vec::new(),
         },
     )]);
     let checks = SelectionChecks::from([((file_space(), selection.clone()), SelectionCheck::Ok)]);

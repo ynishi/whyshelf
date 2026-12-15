@@ -6,7 +6,7 @@ use whyshelf_core::app::shelf::{
     ShelfApp, ShelfError, ShelfRead, UpstreamEnd,
 };
 use whyshelf_core::domain::shelf::lookup::Reference;
-use whyshelf_core::domain::shelf::schema::{BookName, CoverSeverity, Schema};
+use whyshelf_core::domain::shelf::schema::{BookCover, BookName, CoverSeverity, Schema};
 
 use super::super::Project;
 use super::super::books::parse;
@@ -506,8 +506,14 @@ fn qa_first_loosens_two_rules_of_the_sample_and_keeps_its_books() {
             .unwrap()
             .clone()
     };
-    assert_eq!(serves(&sample).cover, Some(CoverSeverity::Error));
-    assert_eq!(serves(&qa_first).cover, Some(CoverSeverity::Warn));
+    assert_eq!(
+        serves(&sample).cover.as_ref().map(BookCover::severity),
+        Some(CoverSeverity::Error)
+    );
+    assert_eq!(
+        serves(&qa_first).cover.as_ref().map(BookCover::severity),
+        Some(CoverSeverity::Warn)
+    );
     let mut tightened = serves(&qa_first);
     tightened.cover = serves(&sample).cover;
     assert_eq!(tightened, serves(&sample));

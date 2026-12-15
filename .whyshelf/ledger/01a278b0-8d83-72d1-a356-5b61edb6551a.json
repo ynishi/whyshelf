@@ -1,0 +1,64 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "3041fb4acc8c06510d2566da15301c293207e88a",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:44bc526062fce254f1101a2fe968031c0333ba1022b8c51e7c7a22519d0d380a",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init/declaration/verification-tests.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "42352c0a74328b5ed876630758666a7d3fea8525",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:8d7efb459df6dad99197bb7007cf8619d0c42acb5e681ccc48a8f694f44b7aa6",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init/tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797321132915,
+  "expires": null,
+  "frame": [
+    {
+      "address": "f203c9821c8193e03deb0447ca3f30b447056cfe",
+      "hash": "sha256:ac39e20a9bf0c75d5db70e50ffca22ebd3a4840f4457bf530e5fcad866ced2ee",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "120"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24a10-2301-7230-9119-4b2e6f8a2302"
+    }
+  ],
+  "id": "01a278b0-8d83-72d1-a356-5b61edb6551a",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale for #249 because files and tests they name were edited without changing what they check: struct literals of CoverDecl::Table gained the field where_, assertions read the strength of a cover through BookCover, test modules import CoverTarget themselves, the map answers gained the key where, the lists of split_modules gained the new names and edges of schema/link.rs and output/get.rs, and README, the site's file-formats page and schemas/declaration.json gained the where of a cover; some also stand on REQ-69, DEC-23, DEC-146 or DEC-165, edited only to add the where. Their tests pass under just rust-check, and a blind review by an AI agent (Claude) read the diff.",
+  "revision": "00b97b3ec2720fe7f7d717675c08db33c3f61008",
+  "seen": "sha256:dec3c8a0eed929a1a67ef06adbbc6b0eccefc9d0b7e16440ad071593f79b0bee",
+  "seen_address": "4e77bc04675872abf52f8db61eb1920432ca01c2",
+  "subject": "01a24a10-2302-7230-a151-7d3c9e0b2303",
+  "v": 1,
+  "verb": "approve"
+}

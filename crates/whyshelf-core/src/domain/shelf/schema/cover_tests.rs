@@ -5,6 +5,7 @@
 
 use super::*;
 use crate::domain::shelf::artifact::SelectionCheck;
+use crate::domain::shelf::doc::{FieldValue, Item, ValueMiss, ValueWant, WantMiss, WordMiss};
 use crate::domain::shelf::fixtures_tests::{decls, file_space, spaces};
 
 fn link_decl<'d>(decls: &'d mut [BookSchemaDecl], book: &str, link: &str) -> &'d mut LinkEntryDecl {
@@ -22,7 +23,7 @@ fn cover_of(schema: &Schema, book: &str, link: &str) -> Option<CoverSeverity> {
         .links()
         .iter()
         .find(|(name, _)| name.as_str() == link)
-        .map(|(_, kind)| kind.cover)
+        .map(|(_, kind)| kind.cover.as_ref().map(BookCover::severity))
         .expect("the link")
 }
 
@@ -133,6 +134,7 @@ fn table(strength: Option<&str>, include: &[&str], exclude: &[&str]) -> Option<C
         include: include.iter().map(|t| (*t).to_owned()).collect(),
         exclude: exclude.iter().map(|t| (*t).to_owned()).collect(),
         parts: None,
+        where_: Vec::new(),
     })
 }
 
@@ -369,6 +371,7 @@ fn parts_through_at(
             whole: whole.to_owned(),
             strength: parts_strength.map(str::to_owned),
         }),
+        where_: Vec::new(),
     });
     let mut informed = tests.clone();
     informed.name = "informed".to_owned();
@@ -496,6 +499,197 @@ fn the_strength_of_parts_is_the_covers_or_warn_under_an_error_cover_and_never_ab
         cover.part_severity(),
         PartSeverity::AsCover(CoverSeverity::Warn)
     );
+}
+
+/// A table cover of the strength `strength` with these `where` conditions, as written.
+fn where_table(strength: Option<&str>, wheres: &[(&str, &str)]) -> Option<CoverDecl> {
+    Some(CoverDecl::Table {
+        strength: strength.map(str::to_owned),
+        include: Vec::new(),
+        exclude: Vec::new(),
+        parts: None,
+        where_: wheres
+            .iter()
+            .map(|(field, value)| WhereDecl {
+                field: (*field).to_owned(),
+                value: (*value).to_owned(),
+            })
+            .collect(),
+    })
+}
+
+/// The cover of `spec.grounds`, read.
+fn grounds_cover(schema: &Schema) -> BookCover {
+    schema
+        .book("spec")
+        .expect("the book")
+        .links()
+        .get("grounds")
+        .expect("the link")
+        .cover
+        .clone()
+        .expect("a cover")
+}
+
+#[test]
+fn a_where_on_a_link_into_a_book_is_read_to_a_selection_typed_by_the_target() {
+    let mut decls_ = decls();
+    link_decl(&mut decls_, "spec", "grounds").cover =
+        where_table(Some("warn"), &[("level", "high"), ("tags", "x")]);
+    let schema = Schema::validate(decls_, &spaces()).unwrap();
+    let cover = grounds_cover(&schema);
+    assert_eq!(cover.severity(), CoverSeverity::Warn);
+    let selection = cover.selection().expect("a selection");
+    let conditions: Vec<_> = selection
+        .conditions()
+        .iter()
+        .map(|condition| {
+            (
+                condition.field().as_str().to_owned(),
+                condition.written().as_str().to_owned(),
+                condition.want().clone(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        conditions,
+        [
+            (
+                "level".to_owned(),
+                "high".to_owned(),
+                ValueWant::Equal(FieldValue::Enum(FieldWord::new("high").unwrap()))
+            ),
+            (
+                "tags".to_owned(),
+                "x".to_owned(),
+                ValueWant::Item(Item::Text(NonBlank::new("x").unwrap()))
+            ),
+        ]
+    );
+}
+
+#[test]
+fn a_table_of_a_strength_alone_on_a_link_into_a_book_covers_the_whole_book() {
+    for (strength, severity) in [
+        (None, CoverSeverity::Error),
+        (Some("warn"), CoverSeverity::Warn),
+        (Some("error"), CoverSeverity::Error),
+    ] {
+        let mut decls_ = decls();
+        link_decl(&mut decls_, "spec", "grounds").cover = where_table(strength, &[]);
+        let schema = Schema::validate(decls_, &spaces()).unwrap();
+        let cover = grounds_cover(&schema);
+        assert_eq!(cover.severity(), severity, "{strength:?}");
+        assert_eq!(cover.selection(), None, "{strength:?}");
+    }
+}
+
+#[test]
+fn a_selection_of_names_on_a_link_into_a_book_is_refused() {
+    let cases: [(&[&str], &[&str]); 2] = [(&["a"], &[]), (&[], &["a"])];
+    for (include, exclude) in cases {
+        let mut decls_ = decls();
+        link_decl(&mut decls_, "spec", "grounds").cover = table(None, include, exclude);
+        let problems = Schema::validate(decls_, &spaces()).unwrap_err().into_vec();
+        assert!(
+            matches!(&problems[..], [SchemaProblem::SelectionOnBookLink { book, link }]
+                if book == "spec" && link.as_str() == "grounds"),
+            "{problems:?}"
+        );
+    }
+}
+
+#[test]
+fn a_where_on_a_link_to_artifacts_is_refused() {
+    let mut decls_ = decls();
+    link_decl(&mut decls_, "spec", "tests").cover = Some(CoverDecl::Table {
+        strength: None,
+        include: vec!["a".to_owned()],
+        exclude: Vec::new(),
+        parts: None,
+        where_: vec![WhereDecl {
+            field: "level".to_owned(),
+            value: "high".to_owned(),
+        }],
+    });
+    let problems = Schema::validate(decls_, &spaces()).unwrap_err().into_vec();
+    assert!(
+        matches!(&problems[..], [SchemaProblem::WhereOnArtifactLink { book, link }]
+            if book == "spec" && link.as_str() == "tests"),
+        "{problems:?}"
+    );
+}
+
+#[test]
+fn a_condition_that_cannot_be_read_against_the_target_is_a_problem_each() {
+    let mut decls_ = decls();
+    link_decl(&mut decls_, "spec", "grounds").cover = where_table(
+        None,
+        &[
+            ("nowhere", "x"),
+            ("level", "medium"),
+            ("note", "  "),
+            ("count", "many"),
+        ],
+    );
+    let problems = Schema::validate(decls_, &spaces()).unwrap_err().into_vec();
+    let found: Vec<_> = problems
+        .iter()
+        .map(|problem| match problem {
+            SchemaProblem::BadWhere {
+                book,
+                link,
+                target,
+                field,
+                why,
+                ..
+            } if book == "spec" && link.as_str() == "grounds" && target.as_str() == "finding" => {
+                (field.as_str(), why.clone())
+            }
+            other => panic!("{other:?}"),
+        })
+        .collect();
+    assert_eq!(
+        found,
+        [
+            ("nowhere", WhereMiss::NoSuchField),
+            (
+                "level",
+                WhereMiss::NotOfField(Box::new(WantMiss::Value(ValueMiss::NotInEnum(
+                    WordMiss::Outside
+                ))))
+            ),
+            ("note", WhereMiss::EmptyValue),
+            (
+                "count",
+                WhereMiss::NotOfField(Box::new(WantMiss::Value(ValueMiss::NotOfType)))
+            ),
+        ]
+    );
+}
+
+#[test]
+fn a_target_book_with_a_problem_of_its_own_gets_no_problem_of_a_where() {
+    let mut decls_ = decls();
+    link_decl(&mut decls_, "spec", "grounds").cover = where_table(None, &[("nowhere", "x")]);
+    decls_
+        .iter_mut()
+        .find(|b| b.name == "finding")
+        .expect("the fixtures declare it")
+        .fields
+        .push(FieldEntryDecl {
+            name: "broken".to_owned(),
+            ty: FieldTypeDecl::Word("nonsense".to_owned()),
+            presence: FieldPresence::Optional,
+        });
+    let problems = Schema::validate(decls_, &spaces()).unwrap_err().into_vec();
+    assert!(
+        !problems
+            .iter()
+            .any(|problem| matches!(problem, SchemaProblem::BadWhere { .. })),
+        "{problems:?}"
+    );
+    assert!(!problems.is_empty());
 }
 
 #[test]

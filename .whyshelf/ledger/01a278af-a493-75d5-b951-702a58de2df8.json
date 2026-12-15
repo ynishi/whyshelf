@@ -1,0 +1,124 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:73320272bb81294696f41f84c4d35a5ace8e033e090f1c174c3c2f6fbf3db75e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/artifact_cover.rs::a_cover_of_a_strength_alone_on_a_link_to_artifacts_is_a_problem_of_the_declaration",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e09d5e1c381abe54e00ba768c15543366e5fa74fd46d6b45d68bb5ffab656b27",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/artifact_cover.rs::a_cover_whose_names_cannot_be_listed_fails_instead_of_passing_unseen",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:720f94d9013eb21300345232eb0700a86f4552e6292e01b912e186b8ffcbf4a6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/artifact_cover.rs::a_selection_a_space_does_not_read_is_a_problem_of_the_declaration",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:33f8c7b61c372bad63a78093fb05a14f638dc4ac62a3259a08cc5d4bea51dda5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/artifact_cover.rs::a_selection_that_takes_no_file_fails_an_error_cover",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b6eee790f553b8e93c6795afd579f74e10886b06bb46b69c8824dca31c06470e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/artifact_cover.rs::a_warn_cover_lists_the_same_gap_and_check_exits_0",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2467c26faf3ee1b05e7a5ec42968921a84ba71c82954f29ac0076a6974974e8b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/artifact_cover.rs::an_error_cover_fails_check_while_a_file_is_reached_by_no_document_and_passes_once_one_links_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f99517c7d3b0ba637844302270fffe14f3208e3e976ba5ec0a16590cc261a9fc",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/artifact_cover.rs::cover_tells_each_name_per_link_and_fails_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f891d044aa52711ff2e4716be7e590b841cc70d93736397fc148b0cddad9d965",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/artifact_cover.rs::map_and_the_schema_show_the_selection_of_a_covering_link",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797321090807,
+  "expires": null,
+  "frame": [
+    {
+      "address": "0fb1b00f1ccecb182d11e6c1186ee4b87bf27468",
+      "hash": "sha256:682a43ba9e785e6989c45d48465915a347f11ffd80a60f42de122f9430483eb8",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "93"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1fbcb-f119-7232-9db9-1d7c146688c7"
+    }
+  ],
+  "id": "01a278af-a493-75d5-b951-702a58de2df8",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale for #249 only because a document they stand on was edited (REQ-69, DEC-87, DEC-93, DEC-146, DEC-165): their own text and artifacts are unchanged, and what the edits add (a cover with a where selects the documents it expects) does not contradict them, as the blind review by an AI agent (Claude) of the change read.",
+  "revision": "00b97b3ec2720fe7f7d717675c08db33c3f61008",
+  "seen": "sha256:e16dd0c71071ea986163036d5f5e4fee0033ccff1702e92fa60a2e20e0e5ca4d",
+  "seen_address": "026a0248960e8ef27003e9aef5097a7f2822066a",
+  "subject": "01a1fbcc-6c50-7638-b3dd-fdc86e5ff03c",
+  "v": 1,
+  "verb": "approve"
+}

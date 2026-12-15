@@ -103,10 +103,10 @@
         },
         {
           "$ref": "#/$defs/CoverSelection",
-          "description": "For a link to artifacts: a strength and a selection."
+          "description": "A strength and a selection: of the documents of the target book for a link into\na book, of the names of a space for a link to artifacts."
         }
       ],
-      "description": "How strongly every document of the target book is expected to be reached."
+      "description": "How strongly the link expects what it covers to be reached, and, as a table,\nwhich of it."
     },
     "CoverParts": {
       "additionalProperties": false,
@@ -132,7 +132,7 @@
     },
     "CoverSelection": {
       "additionalProperties": false,
-      "description": "The selection of the names of a space that a document is expected to reach.\n\nUnder a `warn` cover, the `parts` take only the strength `warn`: a part is never\nheld more strongly than its cover.",
+      "description": "The selection of what a covering link expects: `where` for a link into a book,\n`include`, `exclude` and `parts` for a link to artifacts.\n\nUnder a `warn` cover, the `parts` take only the strength `warn`: a part is never\nheld more strongly than its cover.",
       "if": {
         "properties": {
           "strength": {
@@ -146,7 +146,7 @@
       "properties": {
         "exclude": {
           "default": [],
-          "description": "Glob patterns: names left out of the selection.",
+          "description": "For a link to artifacts only: glob patterns, names left out of the selection.",
           "items": {
             "type": "string"
           },
@@ -154,7 +154,7 @@
         },
         "include": {
           "default": [],
-          "description": "Glob patterns: the names of the space the selection takes.",
+          "description": "For a link to artifacts only: glob patterns, the names of the space the\nselection takes.",
           "items": {
             "type": "string"
           },
@@ -162,7 +162,7 @@
         },
         "parts": {
           "$ref": "#/$defs/CoverParts",
-          "description": "Each part the listing cannot list whole is expected to be reached whole."
+          "description": "For a link to artifacts only: each part the listing cannot list whole is\nexpected to be reached whole."
         },
         "strength": {
           "description": "`error` (default) or `warn`.",
@@ -171,6 +171,14 @@
             "error"
           ],
           "type": "string"
+        },
+        "where": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "description": "For a link into a book only: the documents of the target book it expects, those\nwhose fields hold these values. Each key is a field of the target book and its\nvalue is text, read in the type of the field (`\"true\"` for a bool field, `\"3\"`\nfor an integer one).",
+          "type": "object"
         }
       },
       "then": {
@@ -365,7 +373,7 @@
         },
         "cover": {
           "$ref": "#/$defs/Cover",
-          "description": "For a link into a book: how strongly every document of the target book is\nexpected to be reached by it, a truth value or a word; for a link to\nartifacts, a table of a strength and a selection."
+          "description": "For a link into a book: how strongly the documents of the target book are\nexpected to be reached by it, a truth value or a word, or a table of a strength\nand a `where` that selects the documents expected; for a link to artifacts, a\ntable of a strength and a selection of names."
         },
         "ignore": {
           "description": "For `compare = \"lines\"`: the prefixes of the lines left out.",

@@ -120,8 +120,9 @@ pub struct LinkEntryDecl {
     /// leaves out. `None` is `bytes`.
     pub compare: Option<CompareDecl>,
     /// What the link is expected to reach, as written; `None` when not written. For
-    /// a link into a book, how strongly every document of the target book is
-    /// expected to be reached by it (a truth value or a word); for a link to
+    /// a link into a book, how strongly the documents of the target book are expected
+    /// to be reached by it (a truth value or a word), or a table of the strength and of
+    /// the `where` that selects the documents expected; for a link to
     /// artifacts, a table of the strength and of the selection of the names of its
     /// space that are expected to be reached. One that is not of the kind the link
     /// points at is refused.

@@ -7,11 +7,13 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use serde_json::Value;
 use whyshelf_core::app::shelf::GetReport;
+use whyshelf_core::domain::shelf::coverage::{DocCover, DocStands};
 use whyshelf_core::domain::shelf::doc::{Doc, FieldValue};
 use whyshelf_core::domain::shelf::ledger::SettledReinterpretation;
 
+use super::cause::SeverityOut;
 use super::doc::artifact_target;
-use super::{HealthOut, LinkOut, Namer, RootOut, RowOut};
+use super::{DocRef, HealthOut, LinkOut, Namer, RootOut, RowOut};
 
 /// A document's content.
 #[derive(Debug, Serialize, JsonSchema)]
@@ -33,6 +35,12 @@ pub struct GetOut {
     pub content: Option<DocOut>,
     /// Where the failure of its approval starts.
     pub roots: Vec<RootOut>,
+    /// Each covering link into the document's book, in the order the declaration
+    /// writes the books and links, with how the document stands with it; empty for a
+    /// document decided against and for a document of a book no covering link points
+    /// into. A link whose `where` does not select the document says `not_selected`:
+    /// the document is then no gap of it.
+    pub covering: Vec<CoveringOut>,
     /// What is wrong around the documents.
     pub health: HealthOut,
     /// The declarations of reinterpretations and the records of their hashes of its
@@ -40,6 +48,57 @@ pub struct GetOut {
     /// none. They stay in the ledger and ask for nothing.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub settled: Vec<SettledOut>,
+}
+
+/// How a document stands with one covering link into its book.
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct CoveringOut {
+    /// The book that declares the link.
+    pub book: String,
+    /// The covering link.
+    pub link: String,
+    /// How strongly the link expects the documents it selects to be reached: `warn`
+    /// or `error`.
+    pub severity: SeverityOut,
+    /// How the document stands with the link.
+    pub stands: StandsOut,
+    /// For `reached`, the documents that reach it through the link; empty for `gap`
+    /// and `not_selected`.
+    pub reached_by: Vec<DocRef>,
+}
+
+/// How a document stands with a covering link into its book.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum StandsOut {
+    /// The link expects the document and a document that counts reaches it.
+    Reached,
+    /// The link expects the document and nobody reaches it.
+    Gap,
+    /// The link does not expect the document: no gap.
+    NotSelected,
+}
+
+impl Namer<'_> {
+    /// The one place a [`DocCover`] is made into the form of an answer: the words of
+    /// how the document stands are all it decides.
+    fn covering(&self, cover: &DocCover) -> CoveringOut {
+        let (stands, reached_by) = match cover.stands() {
+            DocStands::Reached(from) => (
+                StandsOut::Reached,
+                from.iter().map(|id| self.doc(*id)).collect(),
+            ),
+            DocStands::Gap => (StandsOut::Gap, Vec::new()),
+            DocStands::NotSelected => (StandsOut::NotSelected, Vec::new()),
+        };
+        CoveringOut {
+            book: cover.link().book().to_string(),
+            link: cover.link().link().to_string(),
+            severity: cover.severity().into(),
+            stands,
+            reached_by,
+        }
+    }
 }
 
 /// A declaration or a hash record of a reinterpretation that is settled, by `how`.
@@ -131,6 +190,7 @@ pub fn get(report: &GetReport) -> GetOut {
         row: namer.row(&report.row),
         content: report.doc.as_ref().map(|d| namer.content(d)),
         roots: report.roots.iter().map(|r| namer.root(r)).collect(),
+        covering: report.covering.iter().map(|c| namer.covering(c)).collect(),
         health: namer.health(&report.health),
         settled: report.settled.iter().map(settled).collect(),
     }

@@ -1,0 +1,102 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:f26413c70acfd30cd5a2600f5b07fd104914662fd7bed99eb7f8509359615ce4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/word_tests.rs::the_word_of_a_field_type_is_the_word_of_its_kind",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:87f16d0ccc040e1fd434f072025c359f131b43eb504354d62cde8d802cbe1d89",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/map_tests.rs::a_field_says_its_name_its_type_and_whether_it_is_required_and_the_one_key_of_its_type",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cb878d8e4314603b3295119c3da2020cf38d295a1211e86c8e1c5ac8a4c003ab",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/map_tests.rs::a_field_without_what_its_type_carries_is_not_valid_against_the_schema",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a2cbe191c1d575997bd8009e1a07f3f25a0f8cb26996432c9b58dc589b3911e3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/map_tests.rs::each_field_of_the_answer_is_valid_against_the_schema_and_against_one_branch_of_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2a74e2c7ec2dd27d5399b69d39002b47725606739273ebe9553ef072e506877d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/map_tests.rs::the_json_holds_the_books_and_links_as_data",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:57c1530f7bfde45f743c495137bd739cdd39b571abef53830e0bf493f6e4c23b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/map_tests.rs::the_schema_of_a_field_has_a_branch_for_each_form_of_a_type_told_apart_by_type",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797321132915,
+  "expires": null,
+  "frame": [
+    {
+      "address": "28531ed2739ae80be978eb05e4d20f532e9db9bf",
+      "hash": "sha256:0b1e9d7f4c6a1955a7e4d98fc31f7d921a58c1d7e79c674796fd800884bffe75",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "174"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a27585-55e4-7727-aeeb-76924fea470c"
+    }
+  ],
+  "id": "01a278b0-ce50-724c-a9e9-180c2d019e41",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale for #249 because files and tests they name were edited without changing what they check: struct literals of CoverDecl::Table gained the field where_, assertions read the strength of a cover through BookCover, test modules import CoverTarget themselves, the map answers gained the key where, the lists of split_modules gained the new names and edges of schema/link.rs and output/get.rs, and README, the site's file-formats page and schemas/declaration.json gained the where of a cover; some also stand on REQ-69, DEC-23, DEC-146 or DEC-165, edited only to add the where. Their tests pass under just rust-check, and a blind review by an AI agent (Claude) read the diff.",
+  "revision": "00b97b3ec2720fe7f7d717675c08db33c3f61008",
+  "seen": "sha256:ede0739f8cfb32155616fbda583b2b2f7ecfc63fd5c525f6c7712fad404597eb",
+  "seen_address": "1d824094f78eb1752729884c75c3546046666868",
+  "subject": "01a27585-55e4-7727-aeeb-7693846fe552",
+  "v": 1,
+  "verb": "approve"
+}

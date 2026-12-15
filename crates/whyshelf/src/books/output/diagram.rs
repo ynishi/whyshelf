@@ -4,7 +4,7 @@
 
 use whyshelf_core::domain::shelf::map::{LinkMap, MapTarget, ShelfMap};
 use whyshelf_core::domain::shelf::schema::{
-    ArtifactCover, Cardinality, CoverSeverity, KeyPattern, KeyWord,
+    ArtifactCover, BookCover, Cardinality, CoverSeverity, KeyPattern, KeyWord,
 };
 
 /// Between two columns.
@@ -37,13 +37,31 @@ pub(super) fn draw(map: &ShelfMap) -> String {
         .iter()
         .map(|link| {
             let cover = match &link.target {
-                MapTarget::Book { cover, .. } => *cover,
+                MapTarget::Book { cover, .. } => cover.as_ref().map(BookCover::severity),
                 MapTarget::Artifact { cover, .. } => cover.as_ref().map(ArtifactCover::severity),
             };
             let cover = match cover {
                 Some(CoverSeverity::Error) => "cover",
                 Some(CoverSeverity::Warn) => "cover(warn)",
                 None => "",
+            };
+            // A link into a book with a selection says it after the word of the cover.
+            let cover = match &link.target {
+                MapTarget::Book {
+                    cover: Some(book_cover),
+                    ..
+                } => match book_cover.selection() {
+                    Some(selection) => {
+                        let conditions: Vec<String> = selection
+                            .conditions()
+                            .iter()
+                            .map(|c| format!("{}={}", c.field(), c.written()))
+                            .collect();
+                        format!("{cover} where {}", conditions.join(","))
+                    }
+                    None => cover.to_owned(),
+                },
+                _ => cover.to_owned(),
             };
             let preset = match &link.target {
                 MapTarget::Artifact {
@@ -59,7 +77,7 @@ pub(super) fn draw(map: &ShelfMap) -> String {
             [
                 link.name.to_string(),
                 link.propagation.word().to_owned(),
-                cover.to_owned(),
+                cover,
                 count(link.cardinality).to_owned(),
                 preset,
             ]

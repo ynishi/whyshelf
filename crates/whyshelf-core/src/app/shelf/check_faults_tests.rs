@@ -79,6 +79,7 @@ fn covering(strength: Option<&str>, listing: NameListing) -> BooksCheck {
         include: vec!["src/**".to_owned()],
         exclude: Vec::new(),
         parts: None,
+        where_: Vec::new(),
     });
     let fake = FakeShelf::new().with_files(vec![sp_tested(3, "cache", &[], &["a.rs"])]);
     *fake.decls.lock().unwrap() = books;
@@ -111,6 +112,7 @@ fn unsound(strength: Option<&str>) -> BooksCheck {
             whole: "tests".to_owned(),
             strength: None,
         }),
+        where_: Vec::new(),
     });
     spec.links.push(cases);
     let fake = FakeShelf::new().with_files(vec![file(

@@ -39,6 +39,7 @@ fn table(strength: Option<&str>) -> CoverDecl {
         include: vec!["src/**".to_owned()],
         exclude: Vec::new(),
         parts: None,
+        where_: Vec::new(),
     }
 }
 
@@ -76,6 +77,7 @@ fn app_parts_at(
             whole: "tests".to_owned(),
             strength: parts_strength.map(str::to_owned),
         }),
+        where_: Vec::new(),
     });
     let mut seen = tests;
     seen.name = "seen".to_owned();

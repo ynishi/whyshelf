@@ -33,8 +33,9 @@ use super::artifact::{
     Artifact, ArtifactKey, ArtifactSeen, ArtifactState, Comparison, InterpretationVersion, Untold,
 };
 use super::schema::{
-    ArtifactLinkKind, ArtifactPropagation, BookDir, BookName, EntryName, FieldWord, ItemType,
-    KeyForm, KeyProblem, LinkKind, Propagation, Vocabulary, WholeType,
+    ArtifactLinkKind, ArtifactPropagation, BookCover, BookDir, BookName, EntryName, FieldType,
+    FieldWord, ItemType, KeyForm, KeyProblem, LinkKind, Propagation, Reading, Vocabulary,
+    WholeType,
 };
 
 /// The key of a document: its book, and its key in the grammar of that book.
@@ -119,7 +120,7 @@ pub enum FieldValue {
     Tags(NonEmptySet<FieldWord>),
 }
 
-pub use super::read_miss::{ItemMiss, NotInVocabulary, ValueMiss, WordMiss};
+pub use super::read_miss::{ItemMiss, NotInVocabulary, ValueMiss, WantMiss, WordMiss};
 
 /// A text read as an item of a list ([`FieldValue::read_item`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -128,6 +129,50 @@ pub enum Item {
     Text(NonBlank),
     /// A word of a vocabulary: an item of a set of tags.
     Word(FieldWord),
+}
+
+/// What a condition `<field> = "<text>"` wants of the value a document writes for the
+/// field: the text, read in the type the field is declared with.
+///
+/// A field read as a whole value is wanted equal to it, and a list or tags field is
+/// wanted to hold it as an item ([`FieldValue::holds`]). A document that writes nothing
+/// for the field meets neither. The one reading of a text as a wanted value
+/// ([`read`](Self::read)) and the one test of it ([`is_met_by`](Self::is_met_by)), for
+/// the `--where` of `status` and for the `where` of a cover
+/// ([`BookCover`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ValueWant {
+    /// The field is read as a whole value: it is equal to this value.
+    Equal(FieldValue),
+    /// The field is a list or a set of tags: it holds this item.
+    Item(Item),
+}
+
+impl ValueWant {
+    /// The text read as the value wanted of a field of the type `ty`, or why it is none
+    /// ([`FieldType::reading`] says which way the type reads it, and
+    /// [`FieldValue::read_value`] and [`FieldValue::read_item`] read it).
+    pub fn read(ty: &FieldType, text: &NonBlank) -> Result<Self, WantMiss> {
+        match ty.reading() {
+            Reading::Whole(whole) => FieldValue::read_value(whole, text)
+                .map(Self::Equal)
+                .map_err(WantMiss::Value),
+            Reading::Items(item) => FieldValue::read_item(item, text)
+                .map(Self::Item)
+                .map_err(WantMiss::Item),
+        }
+    }
+
+    /// Whether what a document wrote of the field (none when it holds no value, as
+    /// [`Doc::fields`] has it) is what is wanted: equal to it, or holding it as an item.
+    /// A document with no value meets no want.
+    pub fn is_met_by(&self, value: Option<&FieldValue>) -> bool {
+        match (self, value) {
+            (Self::Item(item), Some(value)) => value.holds(item),
+            (Self::Equal(want), Some(value)) => want == value,
+            (Self::Item(_) | Self::Equal(_), None) => false,
+        }
+    }
 }
 
 /// A text as a word of a set of words: the word, or why it is none.
@@ -1116,6 +1161,22 @@ impl Doc {
             }
         }
         DependsNow { names }
+    }
+
+    /// Whether a covering link into this document's book with this `cover` expects
+    /// the document, as far as the cover's selection goes: true when the cover selects
+    /// none, otherwise when the document meets every condition of it
+    /// ([`ValueWant::is_met_by`] on what it wrote of the field). Which documents a
+    /// link expects besides is [`BookCover`]'s to say. The one place a document is
+    /// held to a cover's selection.
+    pub fn is_expected_by(&self, cover: &BookCover) -> bool {
+        cover.selection().is_none_or(|selection| {
+            selection.conditions().iter().all(|condition| {
+                condition
+                    .want()
+                    .is_met_by(self.fields.get(condition.field()))
+            })
+        })
     }
 
     /// The body, as the adapter normalized it.

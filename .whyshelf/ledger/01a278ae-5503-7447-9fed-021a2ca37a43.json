@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797321007696,
+  "expires": null,
+  "frame": [],
+  "id": "01a278ae-5503-7447-9fed-021a2ca37a43",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "New for #249: the finding, requirement, decision and two verifications of a covering link that selects the documents of its target book by a where. A blind review by an AI agent (Claude) read them against the code from whyshelf and found them true of it but for wording elsewhere, which was fixed and reviewed again (pass); the tests they name pass under just rust-check.",
+  "revision": "00b97b3ec2720fe7f7d717675c08db33c3f61008",
+  "seen": "sha256:9ed4a50146a19f242d6a43841f02b7984f489e96615b9613a7353f8515dd465d",
+  "seen_address": "c186ec3485d0720128dcc8b67e2b096f704eaa3c",
+  "subject": "01a27889-fdc5-72f5-b6d5-e174f726c857",
+  "v": 1,
+  "verb": "approve"
+}

@@ -12,7 +12,7 @@
 
 use super::artifact::{Comparison, Space, VouchedSpaces};
 use super::schema::{
-    ArtifactCover, BookDescription, BookDir, BookName, BookScope, Cardinality, CoverSeverity,
+    ArtifactCover, BookCover, BookDescription, BookDir, BookName, BookScope, Cardinality,
     DeclaredLink, EntryName, FieldDecl, KeyPattern, PresetOrigin, Propagation, Schema, Vocabulary,
 };
 
@@ -75,10 +75,9 @@ pub enum MapTarget {
     Book {
         /// The book.
         book: BookName,
-        /// How strongly every document of it that no decision went against
-        /// ([`NotStanding`](super::ledger::NotStanding)) is expected to be reached, or
+        /// How strongly, and which, of its documents are expected to be reached, or
         /// `None` ([`LinkKind::cover`](super::schema::LinkKind::cover)).
-        cover: Option<CoverSeverity>,
+        cover: Option<BookCover>,
     },
     /// Artifacts, by name in a space.
     Artifact {
@@ -125,7 +124,7 @@ impl ShelfMap {
                         DeclaredLink::Book(kind) => (
                             MapTarget::Book {
                                 book: kind.target.clone(),
-                                cover: kind.cover,
+                                cover: kind.cover.clone(),
                             },
                             kind.propagation,
                             kind.cardinality,

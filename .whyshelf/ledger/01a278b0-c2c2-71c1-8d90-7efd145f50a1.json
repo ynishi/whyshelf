@@ -1,0 +1,78 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "8fbe42108770ea21259ed70801e8f5d8c4f67399",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:4516ccaaae1cdb01be88eb892d1c78c6bbe71ac59c0737b62412d9069bed4d03",
+      "link": "tests",
+      "name": "README.md",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "d6e6fa4cd432cc17acd652d860b863a057885855",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:8f5bcf7b70e1ff6f855fd57e36ee34ff8b527c439ba737d7a9562b95b41c34e4",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/respond.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "47f8a808c22bafaa3e2eb5b72be3cde0dbabf1e3",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:1c022d8e213402f28963dc85b3146e8d9d9d4fcc2269d9988f54d166bb8b94c4",
+      "link": "tests",
+      "name": "crates/whyshelf/src/lib.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797321132915,
+  "expires": null,
+  "frame": [
+    {
+      "address": "07aba6ba4eb8925fa50475bba09e925d42d7e9d5",
+      "hash": "sha256:f8d99e3b18e1cb26ca69c97deeff9af088acc438921d4eb3c2e685d6f4eed146",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "169"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26f29-164c-7103-b775-57139c400d9f"
+    }
+  ],
+  "id": "01a278b0-c2c2-71c1-8d90-7efd145f50a1",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale for #249 because files and tests they name were edited without changing what they check: struct literals of CoverDecl::Table gained the field where_, assertions read the strength of a cover through BookCover, test modules import CoverTarget themselves, the map answers gained the key where, the lists of split_modules gained the new names and edges of schema/link.rs and output/get.rs, and README, the site's file-formats page and schemas/declaration.json gained the where of a cover; some also stand on REQ-69, DEC-23, DEC-146 or DEC-165, edited only to add the where. Their tests pass under just rust-check, and a blind review by an AI agent (Claude) read the diff.",
+  "revision": "00b97b3ec2720fe7f7d717675c08db33c3f61008",
+  "seen": "sha256:43340d80d32ae7b532ef3638aedc098e5414c7aef1c817c5b4ee42c7e408532d",
+  "seen_address": "aedb5445032547b3dab56fa3f06ba82919284cb7",
+  "subject": "01a26f2a-a951-73d4-bbf4-994333f414f0",
+  "v": 1,
+  "verb": "approve"
+}

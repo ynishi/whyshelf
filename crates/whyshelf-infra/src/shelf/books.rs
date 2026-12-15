@@ -187,8 +187,8 @@ use whyshelf_core::domain::shelf::schema::{
     CoverDecl, CoverSeverity, DecideDecl, DecideKind, DefaultsDecl, FaultSeverity, FieldEntryDecl,
     FieldPresence, FieldTypeDecl, GroupDecl, KeyPatternDecl, KeyWord, LinkTargetDecl, MemberDecl,
     PartsDecl, PresetDecl, Propagation, RuleDecl, RuleTime, ScalarType, ScopeDecl, ShelfDecl,
-    UnmetDecl, VocabularyDecl, WithoutFrontMatter, Words, WrittenBookDecl, WrittenLinkDecl,
-    WrittenPresetValues,
+    UnmetDecl, VocabularyDecl, WhereDecl, WithoutFrontMatter, Words, WrittenBookDecl,
+    WrittenLinkDecl, WrittenPresetValues,
 };
 
 /// Why the declaration of the books could not be read.
@@ -877,9 +877,10 @@ struct LinkDto {
     compare: Option<String>,
     /// For `compare = "lines"`: the prefixes of the lines left out.
     ignore: Option<Vec<String>>,
-    /// For a link into a book: how strongly every document of the target book is
-    /// expected to be reached by it, a truth value or a word; for a link to
-    /// artifacts, a table of a strength and a selection.
+    /// For a link into a book: how strongly the documents of the target book are
+    /// expected to be reached by it, a truth value or a word, or a table of a strength
+    /// and a `where` that selects the documents expected; for a link to artifacts, a
+    /// table of a strength and a selection of names.
     cover: Option<CoverDto>,
 }
 
@@ -903,11 +904,12 @@ fn artifact_link_means(schema: &mut Schema) {
     );
 }
 
-/// How strongly every document of the target book is expected to be reached.
+/// How strongly the link expects what it covers to be reached, and, as a table,
+/// which of it.
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(
     untagged,
-    expecting = "`cover` takes true, false, \"error\" or \"warn\" (for a link to artifacts, a table of `strength`, `include`, `exclude` and `parts`)"
+    expecting = "`cover` takes true, false, \"error\" or \"warn\"; for a link into a book also a table of `strength` and `where` (whose values are text, as `\"true\"` or `\"3\"`); for a link to artifacts a table of `strength`, `include`, `exclude` and `parts`"
 )]
 #[schemars(rename = "Cover")]
 enum CoverDto {
@@ -915,11 +917,12 @@ enum CoverDto {
     Truth(bool),
     /// The strength: `error` or `warn`.
     Word(#[schemars(schema_with = "words::<CoverSeverity>")] String),
-    /// For a link to artifacts: a strength and a selection.
+    /// A strength and a selection: of the documents of the target book for a link into
+    /// a book, of the names of a space for a link to artifacts.
     Table(#[schemars(with = "CoverFieldsDto")] CoverTableDto),
 }
 
-/// The `cover` of a link to artifacts: a strength (`error` when it is left out) and a
+/// The `cover` of a link as a table: a strength (`error` when it is left out) and a
 /// selection, as written; the domain checks them. Only a table is one: a derived
 /// reader would take an array as the fields in order, which is no table.
 #[derive(Debug)]
@@ -928,9 +931,11 @@ struct CoverTableDto {
     include: Vec<String>,
     exclude: Vec<String>,
     parts: Option<PartsDto>,
+    where_: BTreeMap<String, String>,
 }
 
-/// The selection of the names of a space that a document is expected to reach.
+/// The selection of what a covering link expects: `where` for a link into a book,
+/// `include`, `exclude` and `parts` for a link to artifacts.
 ///
 /// Under a `warn` cover, the `parts` take only the strength `warn`: a part is never
 /// held more strongly than its cover.
@@ -942,14 +947,22 @@ struct CoverFieldsDto {
     #[serde(default)]
     #[schemars(schema_with = "words::<CoverSeverity>")]
     strength: Option<String>,
-    /// Glob patterns: the names of the space the selection takes.
+    /// For a link to artifacts only: glob patterns, the names of the space the
+    /// selection takes.
     #[serde(default)]
     include: Vec<String>,
-    /// Glob patterns: names left out of the selection.
+    /// For a link to artifacts only: glob patterns, names left out of the selection.
     #[serde(default)]
     exclude: Vec<String>,
-    /// Each part the listing cannot list whole is expected to be reached whole.
+    /// For a link to artifacts only: each part the listing cannot list whole is
+    /// expected to be reached whole.
     parts: Option<PartsDto>,
+    /// For a link into a book only: the documents of the target book it expects, those
+    /// whose fields hold these values. Each key is a field of the target book and its
+    /// value is text, read in the type of the field (`"true"` for a bool field, `"3"`
+    /// for an integer one).
+    #[serde(default, rename = "where")]
+    where_: BTreeMap<String, String>,
 }
 
 /// A `warn` cover takes `parts` of the strength `warn` alone: when `strength` is
@@ -1011,12 +1024,14 @@ impl<'de> Deserialize<'de> for CoverTableDto {
             include,
             exclude,
             parts,
+            where_,
         } = deserializer.deserialize_map(OfAMap)?;
         Ok(Self {
             strength,
             include,
             exclude,
             parts,
+            where_,
         })
     }
 }
@@ -1077,12 +1092,17 @@ impl BookDto {
                             include,
                             exclude,
                             parts,
+                            where_,
                         }) => CoverDecl::Table {
                             strength,
                             include,
                             exclude,
                             parts: parts
                                 .map(|PartsDto { whole, strength }| PartsDecl { whole, strength }),
+                            where_: where_
+                                .into_iter()
+                                .map(|(field, value)| WhereDecl { field, value })
+                                .collect(),
                         },
                     }),
                 })
@@ -1479,7 +1499,11 @@ means = "informs"
                 .iter()
                 .find(|(name, _)| name.as_str() == "up")
                 .unwrap();
-            assert_eq!(kind.cover.map(|c| c.word()), strength, "{text}");
+            assert_eq!(
+                kind.cover.as_ref().map(|c| c.severity().word()),
+                strength,
+                "{text}"
+            );
         }
     }
 
@@ -1496,6 +1520,7 @@ means = "informs"
                 include: vec!["src/**/*.rs".to_owned()],
                 exclude: vec!["src/gen/**".to_owned()],
                 parts: None,
+                where_: Vec::new(),
             })
         );
         // The strength and the exclusions left out are not written, for the domain to
@@ -1508,6 +1533,7 @@ means = "informs"
                 include: vec!["a".to_owned()],
                 exclude: Vec::new(),
                 parts: None,
+                where_: Vec::new(),
             })
         );
         // `parts` names the link each part is taken whole through, as written.
@@ -1525,6 +1551,7 @@ means = "informs"
                     whole: "tests".to_owned(),
                     strength: None,
                 }),
+                where_: Vec::new(),
             })
         );
         // The strength of `parts` is read as written, for the domain to judge against
@@ -1544,6 +1571,7 @@ means = "informs"
                         whole: "tests".to_owned(),
                         strength: Some(word.to_owned()),
                     }),
+                    where_: Vec::new(),
                 }),
                 "{word}"
             );
@@ -1558,6 +1586,41 @@ means = "informs"
             ))
             .is_err()
         );
+    }
+
+    #[test]
+    fn a_where_is_read_as_text_onto_the_cover_table_of_a_link_into_a_book() {
+        let decls = parse(&book_link(
+            "cover = { strength = 'warn', where = { needs = 'integration', done = 'true' } }\n",
+        ))
+        .unwrap();
+        assert_eq!(
+            decls.books[0].links[0].cover,
+            Some(CoverDecl::Table {
+                strength: Some("warn".to_owned()),
+                include: Vec::new(),
+                exclude: Vec::new(),
+                parts: None,
+                where_: vec![
+                    WhereDecl {
+                        field: "done".to_owned(),
+                        value: "true".to_owned(),
+                    },
+                    WhereDecl {
+                        field: "needs".to_owned(),
+                        value: "integration".to_owned(),
+                    },
+                ],
+            })
+        );
+        // A value that is not text is refused, as is a `where` that is not a table.
+        for text in [
+            "cover = { where = { size = 3 } }\n",
+            "cover = { where = { done = true } }\n",
+            "cover = { where = 'needs' }\n",
+        ] {
+            assert!(parse(&book_link(text)).is_err(), "{text}");
+        }
     }
 
     #[test]

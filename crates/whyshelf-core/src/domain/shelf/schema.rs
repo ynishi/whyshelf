@@ -739,16 +739,47 @@ pub enum SchemaProblem {
         /// The link.
         link: EntryName,
     },
-    /// `cover` as a table of a selection on a link into a book: only a link to
-    /// artifacts takes a selection, and a book is covered whole.
+    /// `cover` as a table with a selection of names (`include`, `exclude` or `parts`) on
+    /// a link into a book: only a link to artifacts takes one, and a link into a book
+    /// selects documents by `where` ([`BookCover`]).
     #[error(
-        "book `{book}`: the link `{link}` points into a book, and only a link to artifacts takes a selection in its `cover` (a link into a book takes true, false, \"error\" or \"warn\")"
+        "book `{book}`: the link `{link}` points into a book, and only a link to artifacts takes a selection of names in its `cover` (a link into a book takes true, false, \"error\", \"warn\" or a table of `strength` and `where`)"
     )]
     SelectionOnBookLink {
         /// The book, as written.
         book: String,
         /// The link.
         link: EntryName,
+    },
+    /// `where` in the `cover` of a link to artifacts: only a link into a book selects
+    /// documents by their fields ([`BookCover`]).
+    #[error(
+        "book `{book}`: the link `{link}` points at artifacts, and only a link into a book takes `where` in its `cover`"
+    )]
+    WhereOnArtifactLink {
+        /// The book, as written.
+        book: String,
+        /// The link.
+        link: EntryName,
+    },
+    /// A condition of the `where` of the `cover` of a link into a book that cannot be
+    /// read against the fields of the target book ([`WhereMiss`]).
+    #[error(
+        "book `{book}`: the `where` of the `cover` of the link `{link}` into `{target}`, `{field} = \"{value}\"`: {why}"
+    )]
+    BadWhere {
+        /// The book, as written.
+        book: String,
+        /// The link.
+        link: EntryName,
+        /// The book the link points into.
+        target: BookName,
+        /// The field, as written.
+        field: String,
+        /// The value, as written.
+        value: String,
+        /// Why the condition cannot be read.
+        why: WhereMiss,
     },
     /// The selection of a `cover` on a link to artifacts that cannot be made: none to
     /// include, or an empty text.
@@ -823,7 +854,7 @@ pub enum SchemaProblem {
     },
     /// A `cover` that is no strength ([`CoverSeverity::read`]).
     #[error(
-        "book `{book}`: the `cover` of the link `{link}` is \"{value}\", and it takes true, false, \"error\" or \"warn\""
+        "book `{book}`: the `cover` of the link `{link}` is \"{value}\", and it takes true, false, \"error\" or \"warn\" (the `strength` of a table, \"error\" or \"warn\")"
     )]
     BadCover {
         /// The book, as written.
@@ -1444,6 +1475,7 @@ impl Schema {
 
         let declared = declared_names(&drafts, &mut problems);
         check_links(&drafts, &declared, &mut problems);
+        let selections = resolve_wheres(&drafts, &mut problems);
         check_prefixes(&drafts, &mut problems);
         check_dirs(&drafts, &mut problems);
 
@@ -1457,7 +1489,7 @@ impl Schema {
         let mut books = Declared::default();
         for book in drafts
             .into_iter()
-            .filter_map(|draft| draft.into_schema(&key_of))
+            .filter_map(|draft| draft.into_schema(&key_of, &selections))
         {
             books.insert(book.name.clone(), book);
         }
@@ -1638,9 +1670,9 @@ pub use field::{
 pub(super) use key::parse_tail;
 pub use key::{KeyForm, KeyName, KeyPattern, KeyPrefix, KeyProblem, KeyTail, KeyWord, Slug};
 pub use link::{
-    ARTIFACT_TARGET, ArtifactCover, ArtifactLinkKind, ArtifactPropagation, Cardinality, CoverDecl,
-    CoverSeverity, DeclaredLink, FaultSeverity, LinkKind, PartSeverity, PartsDecl, PartsProblem,
-    Propagation,
+    ARTIFACT_TARGET, ArtifactCover, ArtifactLinkKind, ArtifactPropagation, BookCover, Cardinality,
+    CoverDecl, CoverSeverity, DeclaredLink, DocSelection, FaultSeverity, LinkKind, PartSeverity,
+    PartsDecl, PartsProblem, Propagation, WhereCondition, WhereDecl, WhereMiss, WhereRefusal,
 };
 pub use name::{
     BookDescription, BookDir, BookName, DescriptionProblem, EntryName, FieldWord, GroupName,
@@ -1649,7 +1681,7 @@ pub use name::{
 pub(super) use name::{ID_ENTRY, KEY_ENTRY};
 use validate::{
     Draft, asked_selections, check_dirs, check_links, check_prefixes, declared_names,
-    read_vocabularies,
+    read_vocabularies, resolve_wheres,
 };
 pub use vocabulary::Vocabulary;
 pub(in crate::domain::shelf) use word::find_word;

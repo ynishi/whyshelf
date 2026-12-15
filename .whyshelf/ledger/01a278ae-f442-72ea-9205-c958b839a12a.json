@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797321048384,
+  "expires": null,
+  "frame": [],
+  "id": "01a278ae-f442-72ea-9205-c958b839a12a",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Edited for #249: REQ-69, DEC-23 and DEC-93 now say that a covering link into a book expects only the documents its where selects and that a where or a selection of names on the wrong kind of link is a problem of the declaration, and DEC-87 names that choice in the place of the declaration. A blind review by an AI agent (Claude) read them against the code; its finding on the wording of DEC-23 was fixed and reviewed again (pass).",
+  "revision": "00b97b3ec2720fe7f7d717675c08db33c3f61008",
+  "seen": "sha256:82cd326be251dd4cffe1ad5ef7217465568c0a8b3885f2a1d09e55f713ffa134",
+  "seen_address": "e0eaea9529527d9fae58a3e132f6a4e0f05853a1",
+  "subject": "01a26b05-59f2-74da-ba9c-88dda17b2883",
+  "v": 1,
+  "verb": "approve"
+}

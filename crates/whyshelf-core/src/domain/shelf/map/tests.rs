@@ -6,8 +6,8 @@ use super::*;
 use crate::domain::shelf::artifact::LinePrefix;
 use crate::domain::shelf::fixtures_tests::spaces;
 use crate::domain::shelf::schema::{
-    BookSchemaDecl, CompareDecl, CoverDecl, FieldEntryDecl, FieldPresence, FieldType,
-    FieldTypeDecl, KeyPatternDecl, LinkEntryDecl, LinkTargetDecl, ScalarType,
+    BookSchemaDecl, CompareDecl, CoverDecl, CoverSeverity, FieldEntryDecl, FieldPresence,
+    FieldType, FieldTypeDecl, KeyPatternDecl, LinkEntryDecl, LinkTargetDecl, ScalarType,
 };
 
 fn link(name: &str, target: &str, count: Cardinality, means: Propagation) -> LinkEntryDecl {
@@ -164,12 +164,17 @@ fn the_links_are_mapped_as_declared_with_every_count() {
             ("decision", "main", Propagation::Informs, Cardinality::One),
         ]
     );
+    let MapTarget::Book {
+        book: target,
+        cover,
+    } = &map.links[0].target
+    else {
+        panic!("a link into a book");
+    };
+    assert_eq!(*target, book("requirement"));
     assert_eq!(
-        map.links[0].target,
-        MapTarget::Book {
-            book: book("requirement"),
-            cover: Some(CoverSeverity::Warn)
-        }
+        cover.as_ref().map(BookCover::severity),
+        Some(CoverSeverity::Warn)
     );
     // A link into its own book names that book; the map adds nothing to say so.
     assert_eq!(

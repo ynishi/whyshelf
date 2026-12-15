@@ -1,12 +1,17 @@
 //! The links a book declares: how many a document holds ([`Cardinality`]), what they
 //! mean for freshness ([`Propagation`], [`ArtifactPropagation`]), a link into a book
 //! ([`LinkKind`]) or to artifacts ([`ArtifactLinkKind`]), whether it is expected to
-//! cover its target ([`CoverSeverity`], [`CoverDecl`]), and the two in one
+//! cover its target ([`CoverSeverity`], [`CoverDecl`]), which documents of its book a
+//! link into a book expects ([`BookCover`], [`DocSelection`]), and the two in one
 //! ([`DeclaredLink`]).
 
+use thiserror::Error;
+
 use super::super::artifact::{Comparison, Selection, SelectionProblem, Space};
+use super::super::doc::{ValueWant, WantMiss};
 use super::word::find_word;
-use super::{BookName, DeclWord, EntryName, KeyPattern, WordOf, Words};
+use super::{BookName, DeclWord, Declared, EntryName, FieldDecl, KeyPattern, WordOf, Words};
+use crate::domain::nonempty::{NonBlank, NonEmptyVec};
 
 /// How many links of a kind a document holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -413,20 +418,20 @@ pub struct LinkKind {
     pub cardinality: Cardinality,
     /// What the link means for freshness.
     pub propagation: Propagation,
-    /// How strongly every document of the target book that no decision went against
-    /// ([`NotStanding`](super::super::ledger::NotStanding)) is expected to be reached
-    /// by this link from such a document; `None` when it is not expected
-    /// ([`CoverSeverity::read`] says how `cover` is read). One that is not reached is a
+    /// How strongly, and which, of the documents of the target book are expected to be
+    /// reached by this link from a document that counts ([`BookCover`] says which);
+    /// `None` when none is expected ([`CoverDecl`] says how `cover` is written). One that
+    /// is expected and not reached is a
     /// [`Notice::NotCovered`](super::super::freshness::Notice::NotCovered) on it, with the
     /// strength, and is listed by a check of the books; its freshness is unchanged. A
     /// link into its own book is met only by another document of that book, so the
     /// first of a chain of `depends` links within one book can never be reached.
-    pub cover: Option<CoverSeverity>,
+    pub cover: Option<BookCover>,
 }
 
-/// How strongly a covering link expects to reach every document of its target
-/// book. What each strength does to a check of the books is stated on
-/// [`BooksCheck::is_clean`](crate::app::shelf::BooksCheck::is_clean).
+/// How strongly a covering link expects to reach the documents it expects of its
+/// target book ([`BookCover`]). What each strength does to a check of the books is
+/// stated on [`BooksCheck::is_clean`](crate::app::shelf::BooksCheck::is_clean).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum CoverSeverity {
     /// The weaker strength.
@@ -444,7 +449,7 @@ impl CoverSeverity {
     /// | `true` or `"error"` | [`Error`](Self::Error) |
     /// | `"warn"` | [`Warn`](Self::Warn) |
     /// | any other word | refused: the word, as written |
-    /// | a table of a selection | refused here: only a link to artifacts takes one, and the reader of a link's `cover` reads it |
+    /// | a table | refused here: this reads a truth value or a word, and the reader of a link's `cover` reads a table |
     pub fn read(decl: &CoverDecl) -> Result<Option<Self>, String> {
         match decl {
             CoverDecl::Truth(false) => Ok(None),
@@ -490,8 +495,8 @@ pub enum CoverDecl {
     Truth(bool),
     /// A word, as written.
     Word(String),
-    /// A table of a strength and a selection, for a link to artifacts: `{ strength,
-    /// include, exclude, parts }`, as written.
+    /// A table: `{ strength, include, exclude, parts }` for a link to artifacts, `{
+    /// strength, where }` for a link into a book, as written.
     Table {
         /// The strength, as a word, when written (a strength not written is `error`).
         strength: Option<String>,
@@ -501,6 +506,9 @@ pub enum CoverDecl {
         exclude: Vec<String>,
         /// How the parts a listing could not list whole are taken, when written.
         parts: Option<PartsDecl>,
+        /// The conditions of `where`, each field and text as written, in the order the
+        /// reader of the file gives them; none when it is not written.
+        where_: Vec<WhereDecl>,
     },
 }
 
@@ -521,7 +529,7 @@ pub struct PartsDecl {
 /// What a link points at, as the reader of its `cover` needs to know it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum CoverTo {
-    /// A book: `cover` is a strength.
+    /// A book: `cover` is a strength, or a table of a strength and a `where`.
     Book,
     /// Artifacts: `cover` is a table of a selection, with a strength when it is not
     /// `error`.
@@ -533,10 +541,22 @@ pub(super) enum CoverTo {
 pub(super) enum ReadCover {
     /// Not written, or `false`: nothing is expected.
     Nothing,
-    /// A strength: every document of the book the link points into is expected.
-    Book(CoverSeverity),
+    /// A strength, and the conditions of a `where` as written: the documents of the
+    /// book the link points into that [`BookCover`] says are expected. The conditions
+    /// are read against the fields of that book once the books are known together.
+    Book(DraftCover),
     /// A strength and a selection: the names the selection takes are expected.
     Artifacts(ArtifactCover),
+}
+
+/// The `cover` of a link into a book as far as it can be read before the target book
+/// is: its strength, and the conditions of its `where` as written, if it has one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct DraftCover {
+    /// How strongly the link expects the documents it takes.
+    pub(super) severity: CoverSeverity,
+    /// The conditions of `where`; none when it is not written.
+    pub(super) r#where: Option<NonEmptyVec<WhereDecl>>,
 }
 
 /// Why a `cover` is refused.
@@ -544,8 +564,10 @@ pub(super) enum ReadCover {
 pub(super) enum CoverRefusal {
     /// A word that is no strength, as written.
     Word(String),
-    /// A table of a selection on a link into a book.
+    /// A table with `include`, `exclude` or `parts` on a link into a book.
     SelectionOnBookLink,
+    /// A table with a `where` on a link to artifacts.
+    WhereOnArtifactLink,
     /// `true` or a strength alone on a link to artifacts, which takes a selection.
     NeedsSelection,
     /// A selection that cannot be made.
@@ -646,8 +668,10 @@ fn parts_whole(
 /// | `to` | `cover` | read as |
 /// |---|---|---|
 /// | any | not written, or `false` | [`ReadCover::Nothing`] |
-/// | a book | `true`, `"error"` or `"warn"` | [`ReadCover::Book`] ([`CoverSeverity::read`]) |
-/// | a book | a table | refused ([`CoverRefusal::SelectionOnBookLink`]) |
+/// | a book | `true`, `"error"` or `"warn"` | [`ReadCover::Book`] ([`CoverSeverity::read`]), the whole book ([`BookCover`]) |
+/// | a book | a table of `strength` (`error` when not written) and `where`; an empty `include` or `exclude`, and an empty `where`, are read as not written | [`ReadCover::Book`], taking the documents `where` selects ([`BookCover`]) |
+/// | a book | a table with `include`, `exclude` or `parts` | refused ([`CoverRefusal::SelectionOnBookLink`]) |
+/// | artifacts | a table with a `where` that is not empty | refused ([`CoverRefusal::WhereOnArtifactLink`]) |
 /// | artifacts | a table (`strength` `error` when not written, `include`, `exclude`) | [`ReadCover::Artifacts`] |
 /// | artifacts | `true`, `"error"` or `"warn"` | refused ([`CoverRefusal::NeedsSelection`]) |
 /// | any | a word that is no strength, as the strength of a table or alone | refused ([`CoverRefusal::Word`]) |
@@ -673,10 +697,38 @@ pub(super) fn read_cover(
     };
     match (to, decl) {
         (_, CoverDecl::Truth(false)) => Ok(ReadCover::Nothing),
-        (CoverTo::Book, CoverDecl::Table { .. }) => Err(CoverRefusal::SelectionOnBookLink),
+        (
+            CoverTo::Book,
+            CoverDecl::Table {
+                strength,
+                include,
+                exclude,
+                parts,
+                where_,
+            },
+        ) => {
+            if !include.is_empty() || !exclude.is_empty() || parts.is_some() {
+                return Err(CoverRefusal::SelectionOnBookLink);
+            }
+            let severity = match strength {
+                None => CoverSeverity::Error,
+                Some(word) => {
+                    CoverSeverity::of_word(word).ok_or_else(|| CoverRefusal::Word(word.clone()))?
+                }
+            };
+            Ok(ReadCover::Book(DraftCover {
+                severity,
+                r#where: NonEmptyVec::from_vec(where_.clone()).ok(),
+            }))
+        }
         (CoverTo::Book, decl) => Ok(CoverSeverity::read(decl)
             .map_err(CoverRefusal::Word)?
-            .map_or(ReadCover::Nothing, ReadCover::Book)),
+            .map_or(ReadCover::Nothing, |severity| {
+                ReadCover::Book(DraftCover {
+                    severity,
+                    r#where: None,
+                })
+            })),
         (CoverTo::Artifacts, CoverDecl::Truth(true)) => Err(CoverRefusal::NeedsSelection),
         (CoverTo::Artifacts, CoverDecl::Word(word)) => match CoverSeverity::of_word(word) {
             Some(_) => Err(CoverRefusal::NeedsSelection),
@@ -689,8 +741,12 @@ pub(super) fn read_cover(
                 include,
                 exclude,
                 parts,
+                where_,
             },
         ) => {
+            if !where_.is_empty() {
+                return Err(CoverRefusal::WhereOnArtifactLink);
+            }
             let severity = match strength {
                 None => CoverSeverity::Error,
                 Some(word) => {
@@ -744,4 +800,192 @@ impl DeclaredLink {
             Self::Book(_) => None,
         }
     }
+}
+
+/// The `cover` of a link into a book: how strongly the link expects the documents of
+/// its target book to be reached, and which of them.
+///
+/// **Which documents a covering link into a book expects** (the one statement of the
+/// rule; what else says it links here): a document of the target book that counts and
+/// that the cover's selection takes.
+///
+/// - A document **counts** when no decision went against it
+///   ([`NotStanding`](super::super::ledger::NotStanding)).
+/// - The **selection** is the cover's `where`, written
+///   `cover = { strength = "error", where = { <field> = "<text>" } }`. A cover without
+///   one takes every document of the book. A document meets a selection when it meets
+///   every one of its conditions (they combine by AND), and a condition is read as
+///   `status --where <field>=<text>` is: the text is read in the type the target book
+///   declares for the field, and the document's value must equal it, or, for a list or
+///   tags, hold it as an item ([`ValueWant`]). A document that does not write the field
+///   is not selected.
+///
+/// A document the link expects that no document that counts reaches through it is a gap
+/// ([`CoverGap`](super::super::coverage::CoverGap)), with the strength of the cover. A
+/// document the link does not expect is no gap and has no notice. Whether a document is
+/// expected is told by [`Doc::is_expected_by`](super::super::doc::Doc::is_expected_by)
+/// alone, and how it stands with the link by
+/// [`assess`](super::super::coverage::assess).
+///
+/// It is made by [`Schema::validate`](super::Schema::validate), which reads the
+/// selection against the fields the target book declares, so that no cover holds a
+/// condition on a field the book does not declare.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BookCover {
+    severity: CoverSeverity,
+    selection: Option<DocSelection>,
+}
+
+impl BookCover {
+    /// A cover with this strength, taking the documents `selection` takes, or every
+    /// document of the book when it is none.
+    pub(super) fn new(severity: CoverSeverity, selection: Option<DocSelection>) -> Self {
+        Self {
+            severity,
+            selection,
+        }
+    }
+
+    /// How strongly the link expects the documents it takes to be reached.
+    pub fn severity(&self) -> CoverSeverity {
+        self.severity
+    }
+
+    /// The documents of the book the cover takes, when it takes only some; none when
+    /// it takes every document of the book.
+    pub fn selection(&self) -> Option<&DocSelection> {
+        self.selection.as_ref()
+    }
+}
+
+/// The documents a cover takes: those that meet every condition of its `where`.
+///
+/// Each condition holds a [`ValueWant`], a type of [`doc`](super::super::doc): the
+/// reading of a text as a value of a field belongs to the document, and the declaration
+/// borrows it rather than copying it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DocSelection {
+    conditions: NonEmptyVec<WhereCondition>,
+}
+
+impl DocSelection {
+    /// The conditions `decls` write, each read against the fields the target book
+    /// declares (`target_fields`), or every one that cannot be read, each with the
+    /// problem it has. The one reading of a `where`.
+    pub(super) fn read(
+        target_fields: &Declared<EntryName, FieldDecl>,
+        decls: &NonEmptyVec<WhereDecl>,
+    ) -> Result<Self, NonEmptyVec<WhereRefusal>> {
+        let read = |decl: &WhereDecl| {
+            WhereCondition::read(target_fields, decl).map_err(|why| WhereRefusal {
+                field: decl.field.clone(),
+                value: decl.value.clone(),
+                why,
+            })
+        };
+        let mut conditions = Vec::new();
+        let mut refusals = Vec::new();
+        for result in decls.iter().skip(1).map(&read) {
+            match result {
+                Ok(condition) => conditions.push(condition),
+                Err(refusal) => refusals.push(refusal),
+            }
+        }
+        match read(decls.first()) {
+            Err(first) => Err(NonEmptyVec::new(first, refusals)),
+            Ok(first) => {
+                let mut refusals = refusals.into_iter();
+                match refusals.next() {
+                    Some(head) => Err(NonEmptyVec::new(head, refusals.collect())),
+                    None => Ok(Self {
+                        conditions: NonEmptyVec::new(first, conditions),
+                    }),
+                }
+            }
+        }
+    }
+
+    /// The conditions, in the order the declaration was read in ([`CoverDecl::Table`]:
+    /// the reader of the file gives them in the order of their fields' names).
+    pub fn conditions(&self) -> &NonEmptyVec<WhereCondition> {
+        &self.conditions
+    }
+}
+
+/// One condition of a `where`: a field of the target book, and the value it is wanted
+/// to hold.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WhereCondition {
+    field: EntryName,
+    written: NonBlank,
+    want: ValueWant,
+}
+
+impl WhereCondition {
+    fn read(
+        target_fields: &Declared<EntryName, FieldDecl>,
+        decl: &WhereDecl,
+    ) -> Result<Self, WhereMiss> {
+        let field = EntryName::new(&decl.field).map_err(|_| WhereMiss::NoSuchField)?;
+        let declared = target_fields.get(&field).ok_or(WhereMiss::NoSuchField)?;
+        let written = NonBlank::new(decl.value.as_str()).map_err(|_| WhereMiss::EmptyValue)?;
+        let want = ValueWant::read(&declared.ty, &written)
+            .map_err(|miss| WhereMiss::NotOfField(Box::new(miss)))?;
+        Ok(Self {
+            field,
+            written,
+            want,
+        })
+    }
+
+    /// The field of the target book.
+    pub fn field(&self) -> &EntryName {
+        &self.field
+    }
+
+    /// The value, as written, for an answer to say.
+    pub fn written(&self) -> &NonBlank {
+        &self.written
+    }
+
+    /// What the field is wanted to hold, read in its type.
+    pub fn want(&self) -> &ValueWant {
+        &self.want
+    }
+}
+
+/// One condition of a `where`, as written: the field and the text, both as the
+/// declaration has them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WhereDecl {
+    /// The field of the target book, as written.
+    pub field: String,
+    /// The value, as written.
+    pub value: String,
+}
+
+/// A condition of a `where` that cannot be read, as written, with why.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WhereRefusal {
+    /// The field, as written.
+    pub field: String,
+    /// The value, as written.
+    pub value: String,
+    /// Why the condition cannot be read.
+    pub why: WhereMiss,
+}
+
+/// Why a condition of a `where` cannot be read against the target book.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+pub enum WhereMiss {
+    /// The field is no name of a field, or the target book declares no field of that
+    /// name.
+    #[error("the book declares no such field")]
+    NoSuchField,
+    /// The value is empty or blank: a condition names the value a field holds.
+    #[error("the value is empty: a condition names the value a field holds")]
+    EmptyValue,
+    /// The value is no value of the field in the type the book declares for it.
+    #[error("it is no value of the field: {0}")]
+    NotOfField(Box<WantMiss>),
 }

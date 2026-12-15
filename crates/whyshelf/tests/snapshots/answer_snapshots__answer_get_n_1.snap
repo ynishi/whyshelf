@@ -33,6 +33,7 @@ exit: 0
       }
     ]
   },
+  "covering": [],
   "health": {
     "book_dirs": [],
     "clean": true,

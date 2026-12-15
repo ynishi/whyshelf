@@ -139,8 +139,9 @@ pub struct WrittenLinkDecl {
     /// written.
     pub ignore: Option<Vec<String>>,
     /// What the link is expected to reach, when written: for a link into a book, how
-    /// strongly every document of the target book is expected to be reached by it;
-    /// for a link to artifacts, a table of a strength and a selection.
+    /// strongly the documents of the target book are expected to be reached by it,
+    /// with the `where` that selects them when it is a table; for a link to artifacts,
+    /// a table of a strength and a selection.
     pub cover: Option<CoverDecl>,
 }
 

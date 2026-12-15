@@ -10,16 +10,16 @@ use super::super::artifact::{
     Comparison, ComparisonProblem, KnownSpaces, Selection, SelectionCheck, SelectionChecks, Space,
     SpaceStanding,
 };
-use super::link::{CoverRefusal, CoverTo, PartsLink, ReadCover, read_cover};
+use super::link::{CoverRefusal, CoverTo, DraftCover, PartsLink, ReadCover, read_cover};
 use super::vocabulary::{Found, Vocabularies};
 use super::{
-    ARTIFACT_TARGET, ArtifactCover, ArtifactLinkKind, ArtifactPropagation, BookDescription,
-    BookDir, BookName, BookRange, BookSchema, BookSchemaDecl, BookScope, Cardinality, CompareDecl,
-    CoverSeverity, Declared, DeclaredLink, EntryName, FieldDecl, FieldEntryDecl, FieldType,
-    FieldTypeDecl, FieldWord, KeyPattern, KeyPatternDecl, KeyPrefix, KeyWord, LinkEntryDecl,
-    LinkKind, LinkTargetDecl, NamePlace, Origins, PresetOrigin, Propagation, SchemaProblem,
-    Vocabulary, VocabularyDecl, VocabularyName, WordAt, WordsAt, offered, read_book_word,
-    read_scope, read_word, report,
+    ARTIFACT_TARGET, ArtifactCover, ArtifactLinkKind, ArtifactPropagation, BookCover,
+    BookDescription, BookDir, BookName, BookRange, BookSchema, BookSchemaDecl, BookScope,
+    Cardinality, CompareDecl, Declared, DeclaredLink, DocSelection, EntryName, FieldDecl,
+    FieldEntryDecl, FieldType, FieldTypeDecl, FieldWord, KeyPattern, KeyPatternDecl, KeyPrefix,
+    KeyWord, LinkEntryDecl, LinkKind, LinkTargetDecl, NamePlace, Origins, PresetOrigin,
+    Propagation, SchemaProblem, Vocabulary, VocabularyDecl, VocabularyName, WordAt, WordsAt,
+    offered, read_book_word, read_scope, read_word, report,
 };
 
 /// What [`Schema::validate`](super::Schema::validate) learns of one declaration before it can be judged
@@ -51,7 +51,7 @@ struct DraftLink {
     target: BookName,
     cardinality: Cardinality,
     propagation: Propagation,
-    cover: Option<CoverSeverity>,
+    cover: Option<DraftCover>,
 }
 
 impl Draft {
@@ -102,11 +102,18 @@ impl Draft {
     /// The book, when the declaration had no problem of its own. `key_of` gives the
     /// grammar of the keys of every book whose name and key were read; a link into
     /// a book that is not there was refused before, so a clean draft finds its
-    /// targets.
-    pub(super) fn into_schema(self, key_of: &BTreeMap<BookName, KeyPattern>) -> Option<BookSchema> {
+    /// targets. `selections` are the conditions of the `where` of each link, read
+    /// against the fields of its target ([`resolve_wheres`]), by the book that declares
+    /// the link and its name.
+    pub(super) fn into_schema(
+        self,
+        key_of: &BTreeMap<BookName, KeyPattern>,
+        selections: &BTreeMap<(BookName, EntryName), DocSelection>,
+    ) -> Option<BookSchema> {
         if !self.clean {
             return None;
         }
+        let own = self.name.clone()?;
         let mut links = Declared::default();
         for (name, entry) in self.links.into_entries() {
             let link = match entry {
@@ -116,7 +123,12 @@ impl Draft {
                     target: link.target,
                     cardinality: link.cardinality,
                     propagation: link.propagation,
-                    cover: link.cover,
+                    cover: link.cover.map(|cover| {
+                        BookCover::new(
+                            cover.severity,
+                            selections.get(&(own.clone(), name.clone())).cloned(),
+                        )
+                    }),
                 }),
             };
             links.insert(name, link);
@@ -470,7 +482,7 @@ fn read_links(
         match target {
             Some(target) => {
                 let cover = match cover {
-                    ReadCover::Book(severity) => Some(severity),
+                    ReadCover::Book(cover) => Some(cover),
                     ReadCover::Nothing | ReadCover::Artifacts(_) => None,
                 };
                 if entry.compare.is_some() {
@@ -575,6 +587,7 @@ fn cover_problem(book: &str, link: EntryName, refusal: CoverRefusal) -> SchemaPr
     match refusal {
         CoverRefusal::Word(value) => SchemaProblem::BadCover { book, link, value },
         CoverRefusal::SelectionOnBookLink => SchemaProblem::SelectionOnBookLink { book, link },
+        CoverRefusal::WhereOnArtifactLink => SchemaProblem::WhereOnArtifactLink { book, link },
         CoverRefusal::NeedsSelection => SchemaProblem::CoverNeedsSelection { book, link },
         CoverRefusal::Selection(why) => SchemaProblem::BadSelection { book, link, why },
         CoverRefusal::Parts { whole, why } => SchemaProblem::BadParts {
@@ -760,6 +773,52 @@ pub(super) fn check_links(
             }
         }
     }
+}
+
+/// The selection of each link into a book that writes a `where`, read against the
+/// fields of its target book, by the book that declares the link and its name. A
+/// condition that cannot be read is a problem, each told. A link whose target is not a
+/// book of the declaration, or whose target book has a problem of its own, is left
+/// out: that problem is told already, and no second one is made of it.
+pub(super) fn resolve_wheres(
+    drafts: &[Draft],
+    problems: &mut Vec<SchemaProblem>,
+) -> BTreeMap<(BookName, EntryName), DocSelection> {
+    let mut selections = BTreeMap::new();
+    for draft in drafts {
+        let Some(own) = &draft.name else {
+            continue;
+        };
+        for (link, kind) in draft.book_links() {
+            let Some(decls) = kind.cover.as_ref().and_then(|cover| cover.r#where.as_ref()) else {
+                continue;
+            };
+            let Some(target) = drafts
+                .iter()
+                .find(|other| other.name.as_ref() == Some(&kind.target) && other.clean)
+            else {
+                continue;
+            };
+            match DocSelection::read(&target.fields, decls) {
+                Ok(selection) => {
+                    selections.insert((own.clone(), link.clone()), selection);
+                }
+                Err(refusals) => {
+                    for refusal in refusals.iter() {
+                        problems.push(SchemaProblem::BadWhere {
+                            book: draft.label.clone(),
+                            link: link.clone(),
+                            target: kind.target.clone(),
+                            field: refusal.field.clone(),
+                            value: refusal.value.clone(),
+                            why: refusal.why.clone(),
+                        });
+                    }
+                }
+            }
+        }
+    }
+    selections
 }
 
 /// Two or more books that use one key prefix.

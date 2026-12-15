@@ -61,6 +61,7 @@ fn decls_with_cases(parts: bool) -> Vec<BookSchemaDecl> {
                 whole: "tests".to_owned(),
                 strength: None,
             }),
+            where_: Vec::new(),
         }),
         ..tests.clone()
     };

@@ -536,6 +536,7 @@ impl<P: ShelfRead> ShelfApp<P> {
             row: view.row(id),
             doc: loaded.shelf.doc(id).cloned(),
             roots: assessment.roots_of(id),
+            covering: assessment.cover().covers_of(id).to_vec(),
             names: loaded.names(),
             health: view.health(),
             notice,
