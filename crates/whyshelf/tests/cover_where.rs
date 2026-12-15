@@ -9,7 +9,7 @@
 
 mod common;
 
-use common::{Project, doc, json};
+use common::{Project, doc, json, stderr_lines};
 
 /// The declaration: `requirement` (field `needs`, optional) and `verification`,
 /// whose link `checks` covers the requirements that `cover` says, and `extra` after
@@ -103,6 +103,37 @@ fn only_the_documents_the_where_selects_are_expected() {
         "{answer}"
     );
     assert_eq!(answer["faults"].as_array().unwrap().len(), 1, "{answer}");
+}
+
+#[test]
+fn a_warn_cover_with_a_where_leaves_check_clean_and_warns_of_the_selected_gap_only() {
+    let project = project(
+        "cover-where-warn",
+        &books(
+            r#"{ strength = "warn", where = { needs = "integration" } }"#,
+            "",
+        ),
+    );
+    let out = project.run(&["check"]);
+    assert_eq!(out.status.code(), Some(0), "{}", json(&out));
+    let answer = json(&out);
+    assert_eq!(answer["clean"], true, "{answer}");
+    assert_eq!(answer["faults"], serde_json::json!([]), "{answer}");
+    assert_eq!(
+        uncovered(&answer),
+        [("requirement:R-1".to_owned(), "checks".to_owned())],
+        "{answer}"
+    );
+    assert_eq!(answer["uncovered"][0]["severity"], "warn", "{answer}");
+    let warnings: Vec<String> = stderr_lines(&out)
+        .into_iter()
+        .filter(|line| line.contains("is reached by no"))
+        .collect();
+    assert_eq!(
+        warnings,
+        ["warning: requirement:R-1 is reached by no verification.checks (cover = \"warn\")"],
+        "{warnings:?}"
+    );
 }
 
 #[test]

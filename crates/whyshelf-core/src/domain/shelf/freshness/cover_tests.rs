@@ -233,6 +233,12 @@ fn each_notice_carries_the_strength_its_link_declares() {
 /// The fixtures' schema where `spec.grounds` covers the findings that write `field` as
 /// `value`.
 fn schema_selecting(field: &str, value: &str) -> Schema {
+    schema_selecting_all(&[(field, value)])
+}
+
+/// The fixtures' schema where `spec.grounds` covers the findings that meet every one of
+/// these conditions, as (field, value).
+fn schema_selecting_all(conditions: &[(&str, &str)]) -> Schema {
     schema_covering_as(&[(
         "spec",
         "grounds",
@@ -241,10 +247,13 @@ fn schema_selecting(field: &str, value: &str) -> Schema {
             include: Vec::new(),
             exclude: Vec::new(),
             parts: None,
-            where_: vec![WhereDecl {
-                field: field.to_owned(),
-                value: value.to_owned(),
-            }],
+            where_: conditions
+                .iter()
+                .map(|(field, value)| WhereDecl {
+                    field: (*field).to_owned(),
+                    value: (*value).to_owned(),
+                })
+                .collect(),
         },
     )])
 }
@@ -334,6 +343,60 @@ fn a_where_on_a_list_selects_the_documents_that_hold_the_item() {
             [DocStands::NotSelected],
             "FR-{n}"
         );
+    }
+}
+
+#[test]
+fn several_conditions_of_a_where_select_only_the_documents_that_meet_them_all() {
+    let schema = schema_selecting_all(&[("level", "high"), ("tags", "x")]);
+    let shelf = shelf_of(
+        &schema,
+        vec![
+            fr_with(1, &[("level", text("high")), ("tags", list(&["x"]))]),
+            fr_with(2, &[("level", text("high")), ("tags", list(&["y"]))]),
+            fr_with(3, &[("level", text("low")), ("tags", list(&["x"]))]),
+            fr_with(4, &[("level", text("high"))]),
+        ],
+    );
+    let none = ledger(vec![]);
+    assert_eq!(stands_of(&shelf, &none, 1), [DocStands::Gap]);
+    assert_eq!(not_covered(&shelf, &none, 1), grounds());
+    // Meeting one condition of two is not enough.
+    for n in [2, 3, 4] {
+        assert_eq!(
+            stands_of(&shelf, &none, n),
+            [DocStands::NotSelected],
+            "FR-{n}"
+        );
+        assert!(not_covered(&shelf, &none, n).is_empty(), "FR-{n}");
+    }
+}
+
+#[test]
+fn a_where_on_a_bool_or_an_integer_field_reads_its_text_in_the_type_of_the_field() {
+    let none = ledger(vec![]);
+    for (field, value, selected, other) in [
+        ("flag", "true", RawValue::Bool(true), RawValue::Bool(false)),
+        ("count", "3", RawValue::Integer(3), RawValue::Integer(4)),
+    ] {
+        let schema = schema_selecting(field, value);
+        let shelf = shelf_of(
+            &schema,
+            vec![
+                fr_with(1, &[(field, selected.clone())]),
+                fr_with(2, &[(field, other.clone())]),
+                fr_with(3, &[]),
+            ],
+        );
+        assert_eq!(stands_of(&shelf, &none, 1), [DocStands::Gap], "{field}");
+        assert_eq!(not_covered(&shelf, &none, 1), grounds(), "{field}");
+        for n in [2, 3] {
+            assert_eq!(
+                stands_of(&shelf, &none, n),
+                [DocStands::NotSelected],
+                "{field}: FR-{n}"
+            );
+        }
     }
 }
 
