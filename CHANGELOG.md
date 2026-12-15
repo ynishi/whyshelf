@@ -84,8 +84,9 @@ and this project adheres to
   content that stands now, and approvals are only compared with each other:
   nothing is read from the clock, so the same shelf gives the same answer on any
   day. No kind has a threshold or a score, and none fails `check`; a shelf where
-  one valid document names another always has some. Each entry carries `rank`, its competition rank in the order of its kind, which
-  no key, book or file decides: entries equal in the order share a rank, and the
+  one valid document names another valid document always has some. Each entry
+  carries `rank`, its competition rank in the order of its kind, which no key,
+  book or file decides: entries equal in the order share a rank, and the
   answer cuts these kinds by rank, so a tie at the cut is shown whole and `shown`
   in `counts` may be more than twenty. The `next` of each names its document
   (`reach`, `trace`, `get`). The answer of `doctor` only grows: its `counts` gain
