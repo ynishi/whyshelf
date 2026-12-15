@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797327960397,
+  "expires": null,
+  "frame": [],
+  "id": "01a27918-6683-72d1-95b5-22a912c8a7e0",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "New findings of #327, the survey and the table of the study of #303. The table was taken from the schema and the help of the binary built from b555680 and from settle.rs, next.rs, cause.rs and freshness.rs; a script assigned every enum of the answer schemas. A blind review by another agent found 8 blocking and 7 minor errors (sentences no answer prints, situations missing, claims beyond their sources); all were corrected, and its second round passed with 3 minor wording points, applied as it worded them.",
+  "revision": "b55568051a2ba9b587806911f4907b6ef0f7017b",
+  "seen": "sha256:880e29e1e5b49f0c1b860efc0d0465940dc9bfb99b5acc8eff4e38d3dbc3717b",
+  "seen_address": "8eac5a33edb26dab4833d45e79d5d1a3716cbd93",
+  "subject": "01a2790b-54c1-711f-b122-fdbc23ed6fa8",
+  "v": 1,
+  "verb": "approve"
+}
