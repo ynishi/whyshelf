@@ -1,0 +1,267 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:c8cd68f8ed33416f4ebefab803ad49db967f6584e51148b6cbb0ee71c4e47468",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/amendment_tests.rs::a_deprecation_within_the_amendment_is_told_deprecated",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9e4921939bf6f230496fc87f01b7dfa6498a9129cd16e38d6bbaafdfe1838bc8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/amendment_tests.rs::a_judgement_within_an_amendment_of_a_document_it_does_not_reach_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7c8c72d4b54cda2542f3d1b353665a751e23e6dcacea15b2ebdf557e2a623fa4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/amendment_tests.rs::an_amendment_is_one_record_and_answers_the_documents_it_reaches",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5ddd0acf47c65d8cfeec847b10d31e3b11a98f6ca53ffb833ccb5e99c52a9ec4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/amendment_tests.rs::an_amendment_of_a_pending_document_is_refused_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:de962b2301792dc48d4f9a3ea365885f5b0dd093097f9217e0c885ea8a5a5aa6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/amendment_tests.rs::an_amendment_that_is_none_is_a_request_to_mend",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:74205cd40ad6c97f24574f383958331220653130ec4141fb925cc5dd92a8787e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/amendment_tests.rs::an_approval_within_the_amendment_settles_a_stale_member_and_is_told_within",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cc12d4d2ca44ecbca735fd726ce1ec8a72b62d05bc31fd6b654210b7e2acde1a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/amendment_tests.rs::a_deprecation_within_a_member_unlinked_since_and_a_walk_that_cannot_follow_all",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:10e2f860222f0ce36338bcacd29fecde7d1c652c6dac749036178091b50c9c40",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/amendment_tests.rs::a_member_is_within_only_while_the_decision_that_stands_names_the_amendment",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b981e00f7acac17d8d7f8b90f6233b49d6c37e86aa3b7683db67197f6f6ba64d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/amendment_tests.rs::the_members_are_the_named_and_what_depends_on_them_upstream_first_each_open",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5f7017f01e7db08230fb12ad26342d9ebdfa00d3a182b13bc475699a0910e5de",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/amendment_tests.rs::the_text_since_is_compared_with_what_the_decision_before_saw",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b935d22a02116cf9cfe37dd602dcba0cc4b610245c7bfbb8c7f356e6be3ebb08",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/admit_tests.rs::an_amendment_not_named_by_a_rule_takes_the_groups_of_approve_then_the_default",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f296278a23c5ea7e4d08cc335cd3c4ff10173684b25435f8666d6acb9bb9195f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/amendment_tests.rs::a_denial_that_names_an_amendment_is_no_record",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:75d88ac675e509c13dfa30a276fb2d33565d5612394178eaf8a66247d09f4bc4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/amendment_tests.rs::an_amendment_and_a_decision_within_it_read_back_as_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e51e95ab3355896ee4a0d1fb77cd1525918dd9c57732436fc79fe15ae91fa5b8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/amendment_tests.rs::an_amendment_names_only_documents_that_are_valid_and_approved",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b2304d1893f3787f9923a568392cdc92e962dd8c3c41fbe23cc166012b5964e7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/amendment_tests.rs::an_amendment_needs_a_reason_and_one_or_more_documents_none_twice",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:eb9386aafd9dffd23edc1db98c6e7f28d13e38ca98d4d1374ee46471b794c9fd",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/amendment_tests.rs::the_decision_that_stood_just_before_an_amendment_is_chosen_by_its_order",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9ddbe926c5ffc5b5ce3ac4d3277d1df17cd5e2133e75c34234cfbac0190b1d91",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/readers_tests.rs::an_approval_within_an_amendment_the_standing_one_is_not_made_within_renews_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a766c34d973b1d32b8c7e206d40eb597e2fe76443e80b59e3980ac46ce258c14",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/record_form_order_tests.rs::a_denial_that_names_an_amendment_is_told_not_to",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f77d95a2acc7141ca7844befc5bfd40177dbab1017d614fa0d50c6127b3ed5df",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::a_judgement_within_an_amendment_names_its_record_and_a_chosen_run_cannot",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:881d31fa7199aa07a9e0ae90ba1b2aef3a7a6f41e845e337bc53e445bb236747",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::amend_asks_the_documents_named_with_a_reason_and_amendments_reads_ids",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3697900b511d618cbec62c52b91acbf4683a28e8ae9df29727ded44d33475480",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/next.rs::tests::the_commands_of_a_member_of_an_amendment_parse_as_the_judgements_within_it",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797340222902,
+  "expires": null,
+  "frame": [
+    {
+      "address": "bccb626163a666cbd095bb5f9cb5ac01abc797d2",
+      "hash": "sha256:94c579908de65323a1003b44ecec558f9778bd5bc82419013d9695b6c79076a8",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "179"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2797b-f32e-710c-9e6d-ebc70dd65bc3"
+    }
+  ],
+  "id": "01a279d3-8ac0-77a1-aeb5-264f7b08e171",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale only because REQ-79 and DEC-179, which they are for and check, were edited after the second blind review of #355; their tests and texts are unchanged and the tests pass.",
+  "revision": "7db47024aac56596ff7e8dd14f29be1923768742",
+  "seen": "sha256:538a4048b8118d55b4387f184102e5abe7b3272caea70247fc8c78d90a407732",
+  "seen_address": "6d37310d9e0004c1cfc4329e47b7c7743186b0cb",
+  "subject": "01a27998-393e-7425-84a9-ad6c04013d7e",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,80 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:d6ed80db132a32ae1f31241ee5112887183f9e07597f6b31dca76f767235c874",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/amendment.rs::a_fresh_member_approved_by_its_own_reader_within_the_amendment_is_judged_within",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ea4050e8eb521892d3b85ad6da05e36b319a3cbaf61cba1185e59e6e45e47b9f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/amendment.rs::a_judgement_within_an_amendment_that_cannot_be_made_is_refused_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f242892d96d64722626bdd026411df54a397bfb19a2603566792ccec74581ba2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/amendment.rs::a_project_with_no_amendment_answers_none_and_no_decision_names_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b369ce711795974eac0093df53eb48cec92a05c2ea2546fe5644b7d3600c77a8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/amendment.rs::an_amendment_lists_what_it_reaches_and_each_is_judged_within_it_on_its_own",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797340222902,
+  "expires": null,
+  "frame": [
+    {
+      "address": "bccb626163a666cbd095bb5f9cb5ac01abc797d2",
+      "hash": "sha256:94c579908de65323a1003b44ecec558f9778bd5bc82419013d9695b6c79076a8",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "179"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2797b-f32e-710c-9e6d-ebc70dd65bc3"
+    }
+  ],
+  "id": "01a279d3-8729-7041-b16e-bf5c8b72fbd7",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale only because REQ-79 and DEC-179, which they are for and check, were edited after the second blind review of #355; their tests and texts are unchanged and the tests pass.",
+  "revision": "7db47024aac56596ff7e8dd14f29be1923768742",
+  "seen": "sha256:a433e992eccd1d83d25a807913c3313384543f0a956bb6cea28d8dd88ff9cb00",
+  "seen_address": "191dd46f09df4d17d03fc54a4159a542092cca73",
+  "subject": "01a27997-b54f-70cc-a021-ef78485e9904",
+  "v": 1,
+  "verb": "approve"
+}
