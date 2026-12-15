@@ -5,16 +5,18 @@
 //! declaration names under `[check] unmet`, unless a test says otherwise. A finding is
 //! about what its title says, so two findings with words in common are related.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::domain::id::DocId;
-use crate::domain::nonempty::NonBlank;
+use crate::domain::nonempty::{NonBlank, NonEmptySet};
 
 use super::build::{DocReading, RawValue, Shelf};
 use super::doc::Doc;
-use super::fixtures_tests::{approve, decls, docid, ledger, list, reading, sided, spaces, text};
+use super::fixtures_tests::{
+    approve, by, decls, deny, docid, jid, ledger, list, reading, sided, spaces, text,
+};
 use super::freshness::{FreshnessLevel, Standing, StandingKind, assess_unasked};
-use super::ledger::{JudgedAt, Ledger, Record};
+use super::ledger::{JudgedAt, Ledger, Record, Revocation};
 use super::schema::{
     BuiltinPresets, Cardinality, CheckDecl, EntryName, FaultSeverity, Propagation, Schema,
     ShelfDecl, UnmetDecl,
@@ -650,6 +652,133 @@ fn an_approval_at_error_is_held_back_by_a_document_not_met() {
     };
     assert_eq!(told.entry.doc, docid(1));
     assert_eq!(unmet_of(&told.entry), [docid(2), docid(3)]);
+}
+
+/// A revocation `judgement` of the record `target`, made at `at`.
+fn revoke(judgement: u128, target: u128, at: i64) -> Record {
+    Record::Revocation(Revocation::new(
+        jid(judgement),
+        NonEmptySet::from_set(BTreeSet::from([jid(target)])).unwrap(),
+        by(),
+        JudgedAt::new(at),
+        NonBlank::new("withdrawn").unwrap(),
+    ))
+}
+
+/// The ledger in which FR-2, FR-3 and FR-4 are approved at time 10, followed by what
+/// `then` makes of it for FR-1, with the `Unmet` of `shelf` and the standings.
+fn after<'s>(
+    shelf: &'s Shelf,
+    then: impl FnOnce(&Ledger) -> Vec<Record>,
+) -> (Unmet<'s>, Ledger, BTreeMap<DocId, Standing>) {
+    let mut records = approvals(shelf, &[2, 3, 4]);
+    records.extend(then(&ledger(records.clone())));
+    let decided = ledger(records);
+    let standings = standings(shelf, &decided);
+    (
+        Unmet::declared(shelf).expect("`[check] unmet` is declared"),
+        decided,
+        standings,
+    )
+}
+
+#[test]
+fn an_approval_of_a_denied_document_never_approved_is_asked_and_check_does_not_list_it() {
+    let shelf = scenario_at("error", 2, &[]);
+    let (unmet, decided, standings) = after(&shelf, |_| vec![deny(&shelf, 1, 2001, 20)]);
+    assert_eq!(standings[&docid(1)].kind(), StandingKind::Denied);
+    assert!(!unmet.looks_at(&standings, doc(&shelf, 1)));
+    assert!(unmet.asks_at_approval(&decided, &standings, doc(&shelf, 1)));
+    let AtApproval::HeldBack(told) = unmet.at_approval(&decided, &standings, docid(1)) else {
+        panic!("a denied document never approved is held back at error");
+    };
+    assert_eq!(told.entry.doc, docid(1));
+    assert_eq!(unmet_of(&told.entry), [docid(2), docid(3)]);
+    // `check` looks only at pending documents: it lists nothing for FR-1.
+    let check = of(&shelf, &decided, &standings).expect("`[check] unmet` is declared");
+    assert_eq!(check.entries, Vec::new());
+}
+
+#[test]
+fn an_approval_of_a_document_approved_before_and_then_denied_asks_nothing() {
+    let shelf = scenario_at("error", 2, &[]);
+    let (unmet, decided, standings) = after(&shelf, |so_far| {
+        vec![
+            approve(&shelf, so_far, 1, 2001, 15, None),
+            deny(&shelf, 1, 2002, 20),
+        ]
+    });
+    assert_eq!(standings[&docid(1)].kind(), StandingKind::Denied);
+    assert!(!unmet.asks_at_approval(&decided, &standings, doc(&shelf, 1)));
+    assert_eq!(
+        unmet.at_approval(&decided, &standings, docid(1)),
+        AtApproval::Silent
+    );
+}
+
+#[test]
+fn a_revoked_approval_counts_as_never_made() {
+    let shelf = scenario_at("error", 2, &[]);
+    // Approved, the approval revoked, then denied: asked.
+    let (unmet, decided, standings) = after(&shelf, |so_far| {
+        vec![
+            approve(&shelf, so_far, 1, 2001, 15, None),
+            revoke(3001, 2001, 18),
+            deny(&shelf, 1, 2002, 20),
+        ]
+    });
+    assert_eq!(standings[&docid(1)].kind(), StandingKind::Denied);
+    assert!(matches!(
+        unmet.at_approval(&decided, &standings, docid(1)),
+        AtApproval::HeldBack(_)
+    ));
+    // Approved and the approval revoked: pending, looked at by `check` and asked.
+    let (unmet, decided, standings) = after(&shelf, |so_far| {
+        vec![
+            approve(&shelf, so_far, 1, 2001, 15, None),
+            revoke(3001, 2001, 18),
+        ]
+    });
+    assert_eq!(standings[&docid(1)].kind(), StandingKind::Pending);
+    assert!(unmet.looks_at(&standings, doc(&shelf, 1)));
+    assert!(unmet.asks_at_approval(&decided, &standings, doc(&shelf, 1)));
+}
+
+#[test]
+fn every_document_check_looks_at_is_asked_at_its_approval() {
+    let shelf = shelf_of(
+        3,
+        vec![
+            finding(1, "alpha beta gamma", &[]),
+            finding(2, "alpha beta gamma", &[]),
+            finding(3, "alpha beta gamma", &[]),
+            spec(4, "alpha beta gamma"),
+            finding(5, "zeta", &[]),
+            finding(6, "alpha beta gamma", &[]),
+        ],
+    );
+    // FR-1 pending, FR-2 and FR-5 approved, FR-3 denied, SP-4 of a book without the
+    // field, FR-6 deprecated; neither FR-3 nor FR-6 was ever approved.
+    let mut records = approvals(&shelf, &[2, 5]);
+    records.push(deny(&shelf, 3, 2003, 20));
+    records.push(super::fixtures_tests::deprecate(&shelf, 6, 2006, 20));
+    let decided = ledger(records);
+    let standings = standings(&shelf, &decided);
+    let unmet = Unmet::declared(&shelf).expect("`[check] unmet` is declared");
+    let looked: Vec<DocId> = shelf
+        .docs()
+        .values()
+        .filter(|p| unmet.looks_at(&standings, p))
+        .map(Doc::id)
+        .collect();
+    let asked: Vec<DocId> = shelf
+        .docs()
+        .values()
+        .filter(|p| unmet.asks_at_approval(&decided, &standings, p))
+        .map(Doc::id)
+        .collect();
+    assert_eq!(looked, [docid(1)]);
+    assert_eq!(asked, [docid(1), docid(3), docid(6)]);
 }
 
 #[test]

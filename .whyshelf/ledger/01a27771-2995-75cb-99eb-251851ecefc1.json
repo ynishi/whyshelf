@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797300222140,
+  "expires": null,
+  "frame": [],
+  "id": "01a27771-2995-75cb-99eb-251851ecefc1",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of #430 (an agent other than the author, read-only): F-149 says what the code before the change did: Unmet::at_approval asked only a document whose standing was pending, so judge deny and then judge approve of a document never approved was approved at error without the list; DEC-175 had named the case under revisit",
+  "revision": "2410bdab2697631cef07ca5a07bc58131f67e53b",
+  "seen": "sha256:443c38285948c2d61e1dd9b06cede531c113cf3ee481b08ddf71d0b1923ed303",
+  "seen_address": "3810173e8d5472d2908ca4b7255f25836cf72401",
+  "subject": "01a2776f-cff2-73f8-8fab-06a3eb26d01b",
+  "v": 1,
+  "verb": "approve"
+}

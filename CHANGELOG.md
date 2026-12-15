@@ -256,7 +256,13 @@ and this project adheres to
   of each document is made on the ledger the run has left, so a document the
   run approved first is a candidate of the ones after it. To approve the
   document all the same, name the other in its field: nothing new is written to
-  the ledger. `--stale` asks nothing, and a project that declares no `unmet`
+  the ledger. A document is asked when it was never approved (an approval
+  withdrawn with `judge revoke` counts as never made), whatever its standing:
+  `judge deny` and then `judge approve` of a document never approved asks it
+  too (#430), and
+  `check`, which still lists only pending documents, does not list a denied one.
+  A document approved before is not asked again, whatever stands about it now,
+  so `--stale` asks nothing, and a project that declares no `unmet`
   approves as before, with the same answers. The answer of `schema` gains the
   keys and the word. The library gains `UnmetTold`, `AtApproval` and
   `UnmetEntry::fails` in `domain::shelf::unmet`, `Names::keyed`, the field

@@ -1314,6 +1314,15 @@ impl Ledger {
             .filter_map(|decision| ApprovalView::of(self, decision).ok())
     }
 
+    /// Whether the document `id` was ever approved: some approval of it is in the
+    /// ledger and no revocation withdraws it, whatever decision stands about it now
+    /// (a denial after it, a deprecation). A revoked approval counts as never made, so
+    /// a document no decision stands about (pending) was never approved.
+    pub(crate) fn was_approved(&self, id: DocId) -> bool {
+        self.decisions_of(id, Before::Now)
+            .any(|decision| ApprovalView::of(self, decision).is_ok())
+    }
+
     /// The upstreams every approval of the ledger pinned, revoked or not, each once.
     pub(crate) fn upstreams_pinned(&self) -> BTreeSet<DocId> {
         self.approvals()

@@ -7,7 +7,9 @@
 //! always got. The approval of a pending document asks the same (#425): at `warn` it is
 //! made and tells the list, at `error` a named approval is refused and a run of
 //! `--pending` leaves the document out and holds back what stands on it; naming,
-//! linking to or replacing the approved document approves it all the same.
+//! linking to or replacing the approved document approves it all the same. A denied
+//! document never approved is asked at its approval as a pending one is, and `check`
+//! does not list it; one approved before and then denied is not asked (#430).
 
 mod common;
 
@@ -451,6 +453,58 @@ fn in_a_named_run_the_second_of_two_related_documents_sees_the_first_as_one_not_
     assert_eq!(answer["unmet"]["doc"]["key"], "note:N-1");
     assert_eq!(answer["unmet"]["unmet"][0]["doc"]["key"], "note:N-2");
     assert_eq!(records(&project), before);
+}
+
+#[test]
+fn at_error_a_denied_document_never_approved_is_refused_until_it_meets_the_approved_one() {
+    let project = project("unmet-denied-error", &unmet(Some("error")));
+    let denied = project.run(&["judge", "deny", "N-1", "--reason", "not yet"]);
+    assert_eq!(denied.status.code(), Some(0), "{}", json(&denied));
+    // `check` looks only at pending documents: it lists nothing for N-1 and passes.
+    let check = project.run(&["check"]);
+    assert_eq!(check.status.code(), Some(0), "{}", json(&check));
+    assert_eq!(json(&check)["unmet"], json!([]));
+
+    let before = records(&project);
+    let out = project.run(&["judge", "approve", "N-1"]);
+    assert_eq!(out.status.code(), Some(1), "{}", json(&out));
+    let answer = json(&out);
+    assert_eq!(answer["error"], "refused");
+    assert_eq!(answer["unmet"]["doc"]["key"], "note:N-1");
+    assert_eq!(answer["unmet"]["unmet"][0]["doc"]["key"], "note:N-2");
+    let problems = answer["problems"].as_array().unwrap();
+    assert_eq!(problems.len(), 1, "{answer}");
+    assert_eq!(problems[0], answer["unmet"]["unmet"][0]["detail"]);
+    assert_eq!(records(&project), before);
+
+    // Once N-1 names N-2 in the field, it is approved.
+    write_documents(&project, "unrelated: [\"N-2\"]\n");
+    let out = project.run(&["judge", "approve", "N-1"]);
+    assert_eq!(out.status.code(), Some(0), "{}", json(&out));
+    let answer = json(&out);
+    assert_eq!(judged_keys(&answer), ["note:N-1"]);
+    assert!(answer["judged"][0].get("unmet").is_none(), "{answer}");
+}
+
+#[test]
+fn approving_a_document_approved_before_and_then_denied_asks_nothing() {
+    // N-1 is approved and denied while nothing is declared; then the list counts at
+    // `error`.
+    let project = project("unmet-approved-denied", "");
+    for args in [
+        &["judge", "approve", "N-1"][..],
+        &["judge", "deny", "N-1", "--reason", "on second thought"][..],
+    ] {
+        let out = project.run(args);
+        assert_eq!(out.status.code(), Some(0), "{args:?}: {}", json(&out));
+    }
+    project.write(".whyshelf/books.toml", books(&unmet(Some("error"))));
+    let out = project.run(&["judge", "approve", "N-1"]);
+    assert_eq!(out.status.code(), Some(0), "{}", json(&out));
+    let answer = json(&out);
+    assert_eq!(judged_keys(&answer), ["note:N-1"]);
+    assert!(answer["judged"][0].get("unmet").is_none(), "{answer}");
+    assert_eq!(not_met_lines(&out), Vec::<String>::new());
 }
 
 #[test]

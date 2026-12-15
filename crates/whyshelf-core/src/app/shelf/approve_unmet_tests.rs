@@ -2,7 +2,8 @@
 //! document has not met, over the in-memory fake: a named approval at `error` is
 //! refused and writes nothing, one at `warn` is written and carries the list, a run of
 //! `--pending` at `error` leaves the document out and holds back what stands on it,
-//! and a project that declares nothing is told nothing.
+//! and a project that declares nothing is told nothing. A denied document never
+//! approved is asked as a pending one is; one approved before and then denied is not.
 //!
 //! The findings declare the field `unrelated` (a list) that `[check] unmet` names. FR-2
 //! is approved, FR-3 is about something else, and FR-1, pending, is about what FR-2 is
@@ -28,6 +29,14 @@ fn approve(reference: &str) -> JudgeRequest {
             reason: None,
             again: false,
         },
+        reference: reference.parse().unwrap(),
+        by: Default::default(),
+    }
+}
+
+fn deny(reference: &str) -> JudgeRequest {
+    JudgeRequest {
+        judgement: Judgement::Deny { reason: None },
         reference: reference.parse().unwrap(),
         by: Default::default(),
     }
@@ -174,6 +183,45 @@ fn a_pending_run_at_error_leaves_out_the_document_not_met_and_holds_back_what_st
     assert_eq!(app.ports().record_count(), before + 1);
     assert_eq!(done.summary.left_out.get(&LeftOutKind::Unmet), Some(&1));
     assert_eq!(done.summary.left_out.get(&LeftOutKind::StandsOn), Some(&1));
+}
+
+#[test]
+fn a_denied_document_never_approved_is_refused_at_error_and_writes_nothing() {
+    let mut app = app(Some("error"), Vec::new());
+    block_on(app.judge(deny("FR-1"))).unwrap();
+    let before = app.ports().record_count();
+
+    let err = block_on(app.judge(approve("FR-1"))).unwrap_err();
+
+    let ShelfError::Unmet(told) = &err else {
+        panic!("a denied document never approved is asked, not {err:?}");
+    };
+    assert_eq!(told.entry.doc, docid(1));
+    assert_eq!(told.entry.unmet[0].related.id(), docid(2));
+    assert_eq!(app.ports().record_count(), before);
+}
+
+#[test]
+fn a_document_approved_before_and_then_denied_is_approved_at_error_and_tells_nothing() {
+    // FR-1 is approved and denied while the project declares no `unmet`; then the
+    // declaration counts the list at `error`.
+    let declared = app(Some("error"), Vec::new())
+        .ports()
+        .written
+        .lock()
+        .unwrap()
+        .clone();
+    let mut shelf = app(None, Vec::new());
+    block_on(shelf.judge(approve("FR-1"))).unwrap();
+    block_on(shelf.judge(deny("FR-1"))).unwrap();
+    *shelf.ports().written.lock().unwrap() = declared;
+    let before = shelf.ports().record_count();
+
+    let done = block_on(shelf.judge(approve("FR-1"))).unwrap();
+
+    assert_eq!(done.judged.len(), 1);
+    assert_eq!(done.judged[0].unmet, None);
+    assert_eq!(shelf.ports().record_count(), before + 1);
 }
 
 #[test]

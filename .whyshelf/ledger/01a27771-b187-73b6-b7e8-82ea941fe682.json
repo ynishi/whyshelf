@@ -1,0 +1,124 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::Judged",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::LeftOutWhy",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::ShelfError",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::unmet",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::unmet::AtApproval",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::unmet::UnmetEntry::fails",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::unmet::UnmetTold",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797300244917,
+  "expires": null,
+  "frame": [
+    {
+      "address": "e9aff9c1caccf1b4b43bdc1c5703c70cbf508db5",
+      "hash": "sha256:7217c0f375f9368bde14555b8b9284f9e6ec24376acedb21c66fa14f36c4f5a1",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "75"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a275fb-3dd7-7284-b2c3-041804475e12"
+    }
+  ],
+  "id": "01a27771-b187-73b6-b7e8-82ea941fe682",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of #430 (an agent other than the author, read-only), then just rust-check green: REQ-75 and DEC-175 say that an approval asks the list unmet of a document never approved (no approval that a revocation has not withdrawn), whatever its standing, that a document approved before is not asked again, that check lists only pending documents and why, and settle the two Open points of #430 with their rejected forms, as Unmet::asks_at_approval, Unmet::takes_part and Ledger::was_approved do; V-243 and V-244 name and describe the new tests, which pass; V-240, V-95, V-98 and V-117 are stale only because a file that holds their tests or that their tests read changed (new tests and imports in unmet_tests.rs; doc comments of judge.rs, error.rs and report.rs), and what they check holds and their tests pass",
+  "revision": "2410bdab2697631cef07ca5a07bc58131f67e53b",
+  "seen": "sha256:335497ae42f4668a69f856f1bde7bc820fa8a48038911c5e2f117ae3ba767a6a",
+  "seen_address": "dac77624bf8815429ef9e95adbafd07b538c346e",
+  "subject": "01a275fb-3dd7-7284-b2c3-041930157435",
+  "v": 1,
+  "verb": "approve"
+}

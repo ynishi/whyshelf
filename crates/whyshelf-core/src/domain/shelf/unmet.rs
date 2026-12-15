@@ -10,6 +10,11 @@
 //! tells that a document was looked at, and never that the documents are unrelated or
 //! that they agree.
 //!
+//! The same list is made for a document that is approved when it was never approved
+//! (below, "At approval"), whatever its standing. Where the docs of this module say "the
+//! pending document", they name the document whose list is made: a pending one for
+//! `check`, one never approved at its approval.
+//!
 //! ```text
 //!   [check] unmet = { candidates = N, field = F, strength = S }
 //!        │
@@ -28,8 +33,8 @@
 //!   UnmetCheck { strength, entries: [UnmetEntry { doc, unmet, names_nothing }] }
 //!        entries only for a P with a pair or an item that names nothing
 //!
-//!   at an approval of P:  Unmet::looks_at(P)? ──► Unmet::entry(P) ──► at_approval(P)
-//!        │ not looked at, or nothing to say ─────► Silent
+//!   at an approval of P:  Unmet::asks_at_approval(P)? ──► the list of P ──► at_approval(P)
+//!        │ not asked, or nothing to say ─────────► Silent
 //!        │ a pair, and the strength is error ────► HeldBack(UnmetTold)
 //!        └ otherwise ────────────────────────────► Told(UnmetTold)
 //! ```
@@ -39,7 +44,10 @@
 //! - **Which documents are looked at.** A valid document whose standing is pending
 //!   and whose book declares the field `unmet` names (`Unmet::looks_at`, the one
 //!   place this is decided). The pending document is the query; it is not a
-//!   candidate.
+//!   candidate. A denied document is not looked at: at `error` each document listed
+//!   with a document not met is a fault of `check` and of the gate, and a denied
+//!   document may stay denied for good, so the gate would fail for a document nobody
+//!   means to approve. Its list is asked when it is approved (below).
 //! - **Candidates.** The order and the points of `related` ([`rank`](super::related::rank)),
 //!   book and all: the first N documents of `related <P> --all`. They are cut to N
 //!   first, and the documents met are taken out of those, so a document met does not
@@ -68,12 +76,18 @@
 //!
 //! # At approval
 //!
-//! A pending document that is approved is asked the same question, on the ledger and
-//! the standings the approval is decided on (`Unmet::at_approval`, the one place
-//! what an approval does with the list is decided):
+//! A document never approved is asked the same question when it is approved, on the ledger
+//! and the standings the approval is decided on: one that is valid, of a book that
+//! declares the field, and never approved, whatever its standing
+//! (`Unmet::asks_at_approval`, the one place this is decided). A revoked approval
+//! counts as never made, so every pending document is asked, and so is a denied one
+//! that was never approved; a document approved before is not asked again, whatever
+//! stands about it now, since an approval of it pinned what it met.
+//! What an approval does with the list (`Unmet::at_approval`, the one place it is
+//! decided):
 //!
-//! - **[`AtApproval::Silent`].** The document is not looked at, or the list has
-//!   nothing to say.
+//! - **[`AtApproval::Silent`].** The document is not asked, or the list has nothing
+//!   to say.
 //! - **[`AtApproval::Told`].** The list has something to say, and does not fail at
 //!   the strength of the declaration ([`UnmetEntry::fails`]). The approval is made and
 //!   the list is told.
@@ -131,8 +145,8 @@ impl UnmetEntry {
     }
 }
 
-/// The list of a pending document that is approved, with the field it names and the
-/// keys of the documents it names.
+/// The list of a document never approved that is approved, with the field it names
+/// and the keys of the documents it names.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnmetTold {
     /// The field of `[check] unmet`, in which the document may name the documents it
@@ -144,10 +158,11 @@ pub struct UnmetTold {
     pub keys: BTreeMap<DocId, DocKey>,
 }
 
-/// What an approval of a pending document does with its list.
+/// What an approval of a document never approved does with its list.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AtApproval {
-    /// The document is not looked at, or the list has nothing to say.
+    /// The document is not asked (it is not valid, it was approved before, or its book
+    /// does not declare the field), or the list has nothing to say.
     Silent,
     /// The approval is made and the list is told.
     Told(UnmetTold),
@@ -324,8 +339,8 @@ pub fn met(p: &Doc, items: &[NamedItem], a: DocId) -> Option<Met> {
 
 /// The related approved documents the pending documents have not met, as `[check]`
 /// declares it (`shelf.schema().check_rules().unmet()`): none when nothing is declared,
-/// and then nothing is computed. The one place the list is made; the page of the
-/// module has its rules.
+/// and then nothing is computed. The one place the list of `check` is made (each
+/// document's by [`Unmet::entry`]); the page of the module has its rules.
 ///
 /// `standings` are those of the assessment of the same `shelf` and `ledger`.
 pub(crate) fn of(
@@ -357,7 +372,8 @@ pub(crate) fn of(
 /// The question of the related approved documents a pending document has not met, put
 /// to one reading of the shelf: what `[check] unmet` declares, and the features of the
 /// documents, made at the first list that needs them. The list of `check` ([`of`]) and
-/// of an approval ([`Unmet::at_approval`]) are both made by [`Unmet::entry`].
+/// of an approval ([`Unmet::at_approval`]) are both made by `Unmet::list`, each after
+/// its own question of which documents are asked.
 pub(crate) struct Unmet<'s> {
     shelf: &'s Shelf,
     rule: &'s UnmetRule,
@@ -386,15 +402,41 @@ impl<'s> Unmet<'s> {
         self.rule.field()
     }
 
-    /// Whether the document `p` is looked at: it is valid (a document of the shelf), its
-    /// standing is pending, and its book declares the field. The one place this is
-    /// decided.
+    /// Whether the document `p` is looked at by `check`: it may take part
+    /// ([`takes_part`](Self::takes_part)) and its standing is pending. The one place
+    /// this is decided.
     ///
     /// `standings` are those of the assessment of the same `shelf` and ledger.
     pub(crate) fn looks_at(&self, standings: &BTreeMap<DocId, Standing>, p: &Doc) -> bool {
-        standings
-            .get(&p.id())
-            .is_some_and(|standing| standing.kind() == StandingKind::Pending)
+        self.takes_part(standings, p)
+            && standings
+                .get(&p.id())
+                .is_some_and(|standing| standing.kind() == StandingKind::Pending)
+    }
+
+    /// Whether an approval of the document `p` is asked its list: it may take part
+    /// ([`takes_part`](Self::takes_part)) and it was never approved
+    /// ([`Ledger::was_approved`]: no approval of it that a revocation has not
+    /// withdrawn), whatever its standing. The one place this is decided.
+    ///
+    /// A pending document was never approved, so every document `check` looks at
+    /// ([`looks_at`](Self::looks_at)) is asked at its approval; so is a denied one that
+    /// was never approved, which `check` does not look at. A document approved before
+    /// is not asked again, whatever stands about it now: that approval was asked.
+    pub(crate) fn asks_at_approval(
+        &self,
+        ledger: &Ledger,
+        standings: &BTreeMap<DocId, Standing>,
+        p: &Doc,
+    ) -> bool {
+        self.takes_part(standings, p) && !ledger.was_approved(p.id())
+    }
+
+    /// Whether the document `p` may take part at all: it is valid (a document of the
+    /// shelf the standings know) and its book declares the field. The one place this
+    /// is decided, for `check` and the approval alike.
+    fn takes_part(&self, standings: &BTreeMap<DocId, Standing>, p: &Doc) -> bool {
+        standings.contains_key(&p.id())
             && self
                 .shelf
                 .schema()
@@ -402,17 +444,29 @@ impl<'s> Unmet<'s> {
                 .is_some_and(|book| book.fields().contains_key(self.rule.field()))
     }
 
-    /// The list of the pending document `p`: none when it is not looked at
-    /// ([`looks_at`](Self::looks_at)) or has nothing to say. The one place the list of
-    /// a document is made.
+    /// The list of the pending document `p` that `check` makes: none when it is not
+    /// looked at ([`looks_at`](Self::looks_at)) or has nothing to say.
     pub(crate) fn entry(
         &self,
         ledger: &Ledger,
         standings: &BTreeMap<DocId, Standing>,
         p: DocId,
     ) -> Option<UnmetEntry> {
+        let p = self.shelf.doc(p).filter(|p| self.looks_at(standings, p))?;
+        self.list(ledger, standings, p)
+    }
+
+    /// The list of the document `p`: none when it has nothing to say. The one place the
+    /// list of a document is made. It asks nothing of whether `p` is asked: each caller
+    /// has decided that first, `check` with [`looks_at`](Self::looks_at) and the
+    /// approval with [`asks_at_approval`](Self::asks_at_approval).
+    fn list(
+        &self,
+        ledger: &Ledger,
+        standings: &BTreeMap<DocId, Standing>,
+        p: &Doc,
+    ) -> Option<UnmetEntry> {
         let shelf = self.shelf;
-        let p = shelf.doc(p).filter(|p| self.looks_at(standings, p))?;
         let corpus = self.corpus.get_or_init(|| Corpus::of(shelf));
         let query = corpus.query(p.id()).ok()?;
         let ranking = corpus.rank(standings, &query);
@@ -459,7 +513,12 @@ impl<'s> Unmet<'s> {
         standings: &BTreeMap<DocId, Standing>,
         p: DocId,
     ) -> AtApproval {
-        let Some(entry) = self.entry(ledger, standings, p) else {
+        let Some(entry) = self
+            .shelf
+            .doc(p)
+            .filter(|p| self.asks_at_approval(ledger, standings, p))
+            .and_then(|p| self.list(ledger, standings, p))
+        else {
             return AtApproval::Silent;
         };
         let fails = entry.fails(self.strength());

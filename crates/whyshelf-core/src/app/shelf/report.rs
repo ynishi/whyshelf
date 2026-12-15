@@ -1396,7 +1396,7 @@ pub struct Judged {
     /// there ([`Doc::absent_artifacts`]); a `depends` link pins each as absent.
     /// Empty otherwise.
     pub absent: Vec<(EntryName, ArtifactKey)>,
-    /// For the approval of a pending document, its list of the related approved
+    /// For the approval of a document never approved, its list of the related approved
     /// documents it has not met, when `[check] unmet` is declared and the list has
     /// something to say. None otherwise.
     pub unmet: Option<UnmetTold>,

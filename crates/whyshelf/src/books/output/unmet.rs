@@ -8,6 +8,10 @@
 //! that says the ways it can still be met ([`unmet_detail`], the one place those
 //! sentences are written), and the command that shows every candidate of the pending
 //! document.
+//!
+//! "The pending document" here names the document whose list is made, as in the model:
+//! a pending one for `check`, one never approved (a denied one included) at its
+//! approval.
 
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -125,7 +129,7 @@ fn unmet_entry_out(
     }
 }
 
-/// The list of a pending document that is approved, as the answer writes it: named by
+/// The list of a document never approved that is approved, as the answer writes it: named by
 /// the keys the list carries.
 pub(super) fn told_out(told: &UnmetTold, root: NextRoot<'_>) -> UnmetOut {
     let names = Names::keyed(told.keys.clone());

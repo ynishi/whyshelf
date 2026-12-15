@@ -814,19 +814,24 @@
 //! `related` reads. A declaration that writes no `unmet` gets no key `unmet` and nothing
 //! is computed for it.
 //!
-//! The list is also asked when a pending document is approved, so that one who approves
-//! first and checks after still sees it. When `judge approve` approves a pending
-//! document the list names, it tells the same list: the key `unmet` of the judged entry,
-//! and its lines on stderr. At `error` it does not approve the document. An approval
+//! The list is also asked when a document never approved is approved, so that one who
+//! approves first and checks after still sees it. When `judge approve` approves a
+//! document never approved, whatever its standing (a denied one included), that the
+//! list names, it tells the same list: the key `unmet` of the judged entry, and its
+//! lines on stderr. At `error` it does not approve the document. An approval
 //! that names it is refused (class `refused`, nothing written): the list is under `unmet`
 //! of the error answer, and each way to meet a document in `problems`. With `--pending`
 //! the document is left out (reason `unmet`, the list under `unmet` of the entry), the
 //! others are approved, and what stands on it is held back as with a document refused
 //! or not admitted. An item of the field that names no document never holds an approval
-//! back. A denied document is not pending, so it is not asked. A document approved earlier in the same run counts as one of the
-//! candidates of the next, as `check` would see it after the run. To approve it all the
-//! same, name the document in the field: the approval pins that content, and nothing
-//! else is recorded. Approving again a document that has an approval asks nothing.
+//! back. A document approved earlier in the same run counts as one of the candidates of
+//! the next, as `check` would see it after the run. To approve it all the same, name the
+//! document in the field: the approval pins that content, and nothing else is recorded.
+//! Approving again a document that was approved before asks nothing, whatever stands
+//! about it now (a denial after the approval included); an approval withdrawn with
+//! `judge revoke` counts as never made. `check` does not list a denied document: at
+//! `error` that would fail the gate for a document nobody may mean to approve, so its
+//! list is told when it is approved.
 //!
 //! A name added to or taken from the link since is `links_changed` (`stale`). An
 //! `informs` link to an artifact changes no freshness. The same name in two spaces is
@@ -2742,9 +2747,9 @@
 //! answers it got, `related` included. A project that writes it gets the answers of
 //! `related` without the words of the field it names.
 //!
-//! An approval of a pending document tells its list, and at `error` is not made, when
-//! the project writes `unmet`. The key `unmet` is new in three places, each there only
-//! where the list is: an entry of `judged` (of `judge` and of `judge approve --stale`
+//! An approval of a document never approved, whatever its standing, tells its list,
+//! and at `error` is not made, when the project writes `unmet`. The key `unmet` is new
+//! in three places, each there only where the list is: an entry of `judged` (of `judge` and of `judge approve --stale`
 //! and `--pending`), an entry of `left_out` (for the reason `unmet`) and the error
 //! answer, which is then of the class `refused`. The reason `unmet` is a new word of
 //! `left_out`, and `summary.left_out` counts it under that word. A project that writes no
