@@ -1593,7 +1593,8 @@ pub struct ApproveArgs {
     /// (same pins, same expiry, by one who approved that content), for a person
     /// who read it again; without it, such a document is left out, with a
     /// warning on stderr. Another actor's approval of the same content is
-    /// written without it.
+    /// written without it, and so is one within an amendment (--amendment) that the
+    /// approval that stands is not made within: neither is a repeat.
     #[arg(long, conflicts_with_all = ["stale", "pending"])]
     again: bool,
     /// Why.

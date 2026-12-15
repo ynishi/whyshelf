@@ -301,14 +301,16 @@ impl<'l> ApprovalView<'l> {
 /// |---|---|---|
 /// | none, or of other content | anyone | [`New`](ApprovalKind::New) |
 /// | of the same content, the approval that stands lapsed, lapsing at another time than the new one would, with a pin read through a move, or not made within the amendment the new one is made within | anyone | [`Renewal`](ApprovalKind::Renewal) |
-/// | of the same content, the approval that stands not lapsed and lapsing when the new one would | no reader | [`SecondReading`](ApprovalKind::SecondReading) |
+/// | of the same content, the approval that stands not lapsed, lapsing when the new one would, and made within the amendment the new one is made within, or the new one within none | no reader | [`SecondReading`](ApprovalKind::SecondReading) |
 /// | the same | a reader whose latest reading lapses when the new one would | [`Repeat`](ApprovalKind::Repeat) |
 /// | the same | a reader otherwise | [`Renewal`](ApprovalKind::Renewal) |
 ///
 /// Freshness reads the approval that stands (the latest), with its expiry and its
 /// pins through the moves since it, so an approval that would approve a lapsed one
 /// again, move when the document lapses, or end a move's reading, is a renewal,
-/// whoever makes it. Of the others, which change nothing freshness reads, a repeat
+/// whoever makes it. So is one within an amendment that the approval that stands is
+/// not made within, whoever makes it: an amendment reads the decision that stands,
+/// so the new one judges the document within it, and is never a repeat. Of the others, which change nothing freshness reads, a repeat
 /// would change nothing at all; a reader's with another expiry than their own latest
 /// reading renews that reading, which a reader keeps whoever's approval stands; and a
 /// second reading adds a reader: a reading of its own in every project, whether or
@@ -330,7 +332,8 @@ pub enum ApprovalKind {
     },
     /// Of the content that stands, whose approval that stands has not lapsed, by a
     /// reader whose latest reading and the approval that stands both lapse when the
-    /// new one would: it adds nothing.
+    /// new one would, the new one made within no amendment or within the one the
+    /// approval that stands is made within: it adds nothing.
     Repeat {
         /// The approval that stands.
         standing: JudgementId,
