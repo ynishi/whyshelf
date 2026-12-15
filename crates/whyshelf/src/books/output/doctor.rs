@@ -33,9 +33,9 @@ const COSTLIEST_ABOVE: &str = "the costliest are above";
 /// What the text says of the findings above a cut, for a kind whose entries are ranked.
 const FIRST_ABOVE: &str = "the first in its order are above, a tie shown whole";
 
-/// The answer of `doctor`: the signs of what the shelf costs to keep, each a fact of
-/// the ledger, the declaration or a listing. It writes nothing, and nothing it finds
-/// is an error.
+/// The answer of `doctor`: the signs of what the shelf costs to keep and of where to
+/// look first, each a fact of the ledger, the declaration, a listing or the links
+/// among the documents. It writes nothing, and nothing it finds is an error.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct DoctorOut {
     /// The findings: `whole_files`, then `unlisted`, then `again_undeclared`, then
