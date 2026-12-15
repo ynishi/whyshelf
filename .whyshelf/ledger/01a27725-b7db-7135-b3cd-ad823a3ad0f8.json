@@ -1,0 +1,138 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:8de4334489275c98aa3f4eaf2faa17f555f7f2dd76a84d72e89aaa3590bf4cef",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::a_blank_reason_and_a_name_that_is_none_are_refused_by_the_parser",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:49fbd626ca0deb8ead99d74dbeab1597a096fbf8a2d41b95bb1e339e3ae2907c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::approve_asks_named_documents_or_a_run_the_rules_choose",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:41c941c70ff2a3ce8e5fe4ad07bcdc529888305f7b86909dcd3832cc463f3ce2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::every_verb_has_one_help_for_who_acts",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a27592a79340b001373d34cc5b540e05f14f6b07bf218ef78a1661bb565a17c9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::new_asks_a_file_of_lines_or_one_document",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:736a88a1e526b5925183cc13c5d2643e0dbd2f31efc8ababc607b24a455e57cb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::revoke_takes_a_reason_and_the_other_decisions_may_have_none",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:350e3b875886837b34d7b5cf66893d84a14c946b57c3ae5a2e375c00fdc73641",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::the_ends_of_a_change_are_one_value_and_gate_names_its_documents_once",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:76b1f9db239cdd8e872b9f42fa71f45f427797b48eae63e24c131f2a435416a8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/ask_tests.rs::withdraw_asks_records_as_a_set",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:efb6f39d5ea8a036c81b5b27838cd26fb0376f9b276c7a3b41a3fb09be0178e8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/next.rs::tests::the_placeholders_the_parse_reads_are_written_as_they_are",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "ce13739a5a726d987a7383e2555b60374462f5f3",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:2f727daac51b3b885282ff4d176a8ec945fcf2d9d6b175b36212b9e598448ea6",
+      "link": "tests",
+      "name": "crates/whyshelf/src/args/decided.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797295271719,
+  "expires": null,
+  "frame": [
+    {
+      "address": "96bcbe91a7a757d1d301c39584711173e4f5c9f5",
+      "hash": "sha256:3db05a914f88b43c3b858c44a8d1b7b0df71b335de8a51ff47b1dfe2e64f5d00",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "158"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2644a-ae6d-77b4-946a-134842bdbd01"
+    }
+  ],
+  "id": "01a27725-b7db-7135-b3cd-ad823a3ad0f8",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Their pinned tests went stale because the modules they sit in gained code for #422, not because a test of theirs changed: ledger/readers_tests.rs gained the helper earliest and a test of Readers::earliest (V-52, V-117, V-119, V-158), and the tests module of output/next.rs gained an import of NonZeroUsize and the cases of the four new kinds of doctor in the test of the commands of each finding (V-58, V-79, V-155, V-158, V-184, V-212, V-220). The bodies of the tests these verifications name and the helpers they call are unchanged, so what each checks is unchanged; they pass under just rust-check",
+  "revision": "cec8c6e5899361d3208b4f48fc9c82a090b66c8c",
+  "seen": "sha256:2827ce55aa1ba3d230b509db0cf24255ffaf5b2059199551f340655512d0e451",
+  "seen_address": "66604e405068fe945e2b5acd34ee113e99aaabc5",
+  "subject": "01a2644a-ae6d-77b4-946a-13494037285e",
+  "v": 1,
+  "verb": "approve"
+}

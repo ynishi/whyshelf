@@ -1,0 +1,105 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:7b454e7f5d240af9eccc2d6692ddf50f3fb0e4514d6e98c43b655fc8eacd45cc",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/readers_tests.rs::another_actor_asking_another_expiry_than_the_approval_that_stands_renews_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:42a493733967b6d185c607f5be9764018913320121a5af17ca1050221b05c873",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::each_settlement_has_the_effect_of_the_table",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e894e794b7b35bff3a28249fc8fbd0827e1a646258556076d19fc32e2a579d02",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/next.rs::tests::each_settlement_is_one_command_with_what_a_person_writes_in_angle_brackets",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a9eaf3cad2b96f2e6c8a399210172e14fc571b5aaaeade4c0503b1bc41a55a9c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/next.rs::tests::each_step_is_its_command_with_the_words_of_its_effect",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:acf963316c591b427e9ce04454ff8a0d14cdc930bbfd28e16e9f0d6eceea5796",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/next.rs::tests::stale_gives_each_origin_its_commands_and_none_when_the_root_is_no_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "5d1647dcb1b413cba39dff1ee663cf6dea8f42e7",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:59dec8468f92d5f3114940650a24f3f0b9f681b6a9d08190f8d22cfc04b7c121",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/output/step.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797295271719,
+  "expires": null,
+  "frame": [
+    {
+      "address": "074fc29d44b33a3c79f8c980081de89cfccbc61c",
+      "hash": "sha256:bcb78012b31a5c0ebf8bf1dfccc5fdf201bb865fc1ecad3c7f74106e5cbae5e2",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "123"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2324-7232-8a05-5c1d2e3f4a05"
+    }
+  ],
+  "id": "01a27725-a796-73b7-85ab-878671bd4887",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Their pinned tests went stale because the modules they sit in gained code for #422, not because a test of theirs changed: ledger/readers_tests.rs gained the helper earliest and a test of Readers::earliest (V-52, V-117, V-119, V-158), and the tests module of output/next.rs gained an import of NonZeroUsize and the cases of the four new kinds of doctor in the test of the commands of each finding (V-58, V-79, V-155, V-158, V-184, V-212, V-220). The bodies of the tests these verifications name and the helpers they call are unchanged, so what each checks is unchanged; they pass under just rust-check",
+  "revision": "cec8c6e5899361d3208b4f48fc9c82a090b66c8c",
+  "seen": "sha256:a161ff6b19349779167ad6679fc24e3db46fa7fd19b2f1ae9e3865ed5de082de",
+  "seen_address": "0bdeaa5531f2ad10c892dc500f8a5776325b013b",
+  "subject": "01a24b20-2328-7232-8a09-5c1d2e3f4a09",
+  "v": 1,
+  "verb": "approve"
+}
