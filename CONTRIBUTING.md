@@ -431,7 +431,12 @@ pull request and publishing each take two operations, the start of the workflow
    versions of the dependencies between the crates, and the lock file. The
    subsection Interpretations is written as the next section says. The section
    of the version is the body of the GitHub Release, so shorten it before the
-   release when it is longer than 100,000 characters.
+   release when it is longer than 100,000 characters. Name the version in the
+   CI step of the README, in `ynishi/whyshelf@v<version>` and in its input
+   `version`: release-plz does not. The documents that pin the README are then
+   stale, and that edit keeps their meaning: declare it with
+   `whyshelf judge same --artifact README.md`, with a reason. The checks of
+   the release pull request fail until that record is on its branch.
 3. Merge the release pull request with a merge commit, so that the commits of
    its branch stay in the history, and do not rename the branch release-plz
    gave it (`release-plz-…`): the job `plan` knows a release pull request by
