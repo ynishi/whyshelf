@@ -1,0 +1,135 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:a5e2c4cf8e536d412c125d87a1dd728df9194b07831b702f8b5c3ab4c7123b47",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::a_name_of_a_document_decided_against_fails_nothing_whatever_the_declaration_says",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:81c9a6ecdd5743804e90a6be55a913482b28ce161e80b7178c1bfb69f148586d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::a_name_with_nothing_there_is_no_fault_unless_the_declaration_says_it_counts_at_error",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3dd7d45bd0b2a10b7702bb50df257626af073766a100ed95b2b90dce108a878e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/check_faults_tests.rs::a_strength_of_check_that_is_no_word_of_one_makes_the_declaration_unsound",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0b7ff6d696ffc4419812cbdf0752811b549a60a8c8eec0fc62b26b60c511c292",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/check_rules_tests.rs::a_table_that_says_nothing_keeps_the_default_warn",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a73a3fe8a149a5e90499223c324fff8c87a5382b58032ab3b4c662f8fe1ceebd",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/check_rules_tests.rs::a_word_that_is_no_strength_is_a_problem_and_keeps_the_default",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0d7b746c711ca3f76334d8fece6850d720e1fa408136c61639fadce9e0a2c791",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/check_rules_tests.rs::each_word_of_a_strength_is_read",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:eb31a11651736376cd7e66fa261de7e317df96c3d95106cc8dd0ebfbd99e06ae",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/books/shape_tests.rs::the_keys_of_check_are_the_words_of_the_notices_the_domain_takes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c2f88a6400e25e813501aa2546c6efbac3a31275c343d930661cc5bd3b841e47",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/books/shape_tests.rs::the_strength_of_a_notice_of_check_is_read_as_written_and_another_key_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d9373f316fe1523ce00c3182824d4fafc58d938e4b9a3d195ed5002c27f938a5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/untold_tests.rs::a_name_with_nothing_there_that_counts_at_error_is_a_fault_with_the_sentence_and_no_line",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797338757638,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ae3b87d5a6202c56524aef8dfacfe2b79c455fd3",
+      "hash": "sha256:e77783bb7885928faea92eaa6a9139ce9a8089ce3a6c4f53465acd46697b57a8",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "172"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2736e-d680-7601-92a3-dc414ac9ef3e"
+    }
+  ],
+  "id": "01a279be-2173-7557-a640-c478d3b2fbfb",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale only because test code it pins changed by the field amendment that the decision verbs and the judgements of approve, deprecate and retire gained in #355: each test, or a helper it calls, now writes amendment: None or passes None, or a match over the records gained the arm of the new kind; no assertion changed, and the tests pass in just rust-check.",
+  "revision": "dba43c225873e84e7380bdf51c4cc89d00d5c81b",
+  "seen": "sha256:6f209491764116b1883a4932c865ae0ec41c2324c8e4aca0c148c7e10422300f",
+  "seen_address": "4d38147c0860a181797e9fe1b061dcff9f3594c6",
+  "subject": "01a27374-ab6a-74fa-89b1-e2a1e9285c2c",
+  "v": 1,
+  "verb": "approve"
+}

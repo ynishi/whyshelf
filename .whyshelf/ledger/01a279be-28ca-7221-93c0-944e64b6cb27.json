@@ -1,0 +1,102 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:a4a236446ac8729b3db37a7ba28d6240b90ea7a7c01d72924259c890774baa30",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/word_tests.rs::the_word_of_a_field_type_is_the_word_of_its_kind",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:87f16d0ccc040e1fd434f072025c359f131b43eb504354d62cde8d802cbe1d89",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/map_tests.rs::a_field_says_its_name_its_type_and_whether_it_is_required_and_the_one_key_of_its_type",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cb878d8e4314603b3295119c3da2020cf38d295a1211e86c8e1c5ac8a4c003ab",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/map_tests.rs::a_field_without_what_its_type_carries_is_not_valid_against_the_schema",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a2cbe191c1d575997bd8009e1a07f3f25a0f8cb26996432c9b58dc589b3911e3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/map_tests.rs::each_field_of_the_answer_is_valid_against_the_schema_and_against_one_branch_of_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2a74e2c7ec2dd27d5399b69d39002b47725606739273ebe9553ef072e506877d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/map_tests.rs::the_json_holds_the_books_and_links_as_data",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:57c1530f7bfde45f743c495137bd739cdd39b571abef53830e0bf493f6e4c23b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/map_tests.rs::the_schema_of_a_field_has_a_branch_for_each_form_of_a_type_told_apart_by_type",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797338757638,
+  "expires": null,
+  "frame": [
+    {
+      "address": "28531ed2739ae80be978eb05e4d20f532e9db9bf",
+      "hash": "sha256:0b1e9d7f4c6a1955a7e4d98fc31f7d921a58c1d7e79c674796fd800884bffe75",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "174"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a27585-55e4-7727-aeeb-76924fea470c"
+    }
+  ],
+  "id": "01a279be-28ca-7221-93c0-944e64b6cb27",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale only because test code it pins changed by the field amendment that the decision verbs and the judgements of approve, deprecate and retire gained in #355: each test, or a helper it calls, now writes amendment: None or passes None, or a match over the records gained the arm of the new kind; no assertion changed, and the tests pass in just rust-check.",
+  "revision": "dba43c225873e84e7380bdf51c4cc89d00d5c81b",
+  "seen": "sha256:ede0739f8cfb32155616fbda583b2b2f7ecfc63fd5c525f6c7712fad404597eb",
+  "seen_address": "1d824094f78eb1752729884c75c3546046666868",
+  "subject": "01a27585-55e4-7727-aeeb-7693846fe552",
+  "v": 1,
+  "verb": "approve"
+}

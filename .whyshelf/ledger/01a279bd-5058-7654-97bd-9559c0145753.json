@@ -1,0 +1,80 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:ea98f7c996847b584356bfebacfae6469cb97bbd2232e13a6af0d6ad4e3656e3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/trace.rs::tests::a_chain_is_followed_both_ways_with_depths",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c0dd80243668b401b5da76db9a4bc1d5aceacc6121522f4aa1976cfc2c5d813e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/trace.rs::tests::a_diamond_expands_each_document_once_and_lists_each_edge_once",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:549dc7baba2c4969521295be4fb9ce08cb945850b68ae688d3f557fee3323e56",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/trace.rs::tests::a_link_that_cannot_be_followed_is_an_edge_upstream",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:14045043d8499f05bea264c6f023f6b111671192a6d73e73d4da64477673bb6a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/trace.rs::tests::a_link_to_an_artifact_is_an_edge_upstream_that_ends_there",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797338757638,
+  "expires": null,
+  "frame": [
+    {
+      "address": "eacd3c79f39295b33ce4c2cdff7c948b248a549c",
+      "hash": "sha256:8aee5691a1dd639ad6441d502df647c72c3bd68684b854869e09970c313ec030",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "18"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c4ba-1413-758c-a10a-55cdcaa23432"
+    }
+  ],
+  "id": "01a279bd-5058-7654-97bd-9559c0145753",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale only because test code it pins changed by the field amendment that the decision verbs and the judgements of approve, deprecate and retire gained in #355: each test, or a helper it calls, now writes amendment: None or passes None, or a match over the records gained the arm of the new kind; no assertion changed, and the tests pass in just rust-check.",
+  "revision": "dba43c225873e84e7380bdf51c4cc89d00d5c81b",
+  "seen": "sha256:2a7d24c71536f0c5aa6ef9c2c54e077ede1e5cac6f9c3c25922071f47fa31cd3",
+  "seen_address": "37bdfef56f82c82f0fb3b8975ad76417fcb7f896",
+  "subject": "01a1c4ba-18f0-70ab-a304-3682b6758c3c",
+  "v": 1,
+  "verb": "approve"
+}

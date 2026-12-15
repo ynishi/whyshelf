@@ -1,0 +1,366 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:9c9a8cbeaffe9c77320c7da9cee75f4a37f60117836cfb3c7b9cb18ad960ba3e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_unmet_tests.rs::a_denied_document_never_approved_is_refused_at_error_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:728ee71b499a5b7303decf1ecf4e8dafcc7d4d31058eafbcbfa59c6f8e160eee",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_unmet_tests.rs::a_document_approved_before_and_then_denied_is_approved_at_error_and_tells_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:84b27ed579323d9da03af69871bbae0b485d43fbad966087ac0eb81b60397301",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_unmet_tests.rs::a_document_with_nothing_to_say_is_approved_at_error_and_tells_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:949d1a545b1436b745d6a39328e17a7bec0756b0b65c58ce49588d719e3268bc",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_unmet_tests.rs::a_named_approval_at_error_is_refused_with_the_list_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d4760d15219765325f874dbf7b3c24b1edc4b0b983b36bc31d6b35ad222ff11c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_unmet_tests.rs::a_pending_run_at_error_leaves_out_the_document_not_met_and_holds_back_what_stands_on_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a27301ffc0c49e2e13abc8a8bcc946099a3e997b667ce68541ac9fb028ba704e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_unmet_tests.rs::an_approval_at_warn_is_written_and_carries_the_list",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:49e4ce3741d393a09037f6b4b87d90d363902c23548d9a45d2bae79b3e8075f8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/approve_unmet_tests.rs::nothing_is_told_when_the_project_declares_no_unmet",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6c3ab2024e911d8c176859037f159abbe86a74aec86992151874f7b412a3d871",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/unmet_tests.rs::a_document_with_nothing_to_say_has_no_entry",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0f38ba2c8401a3b7fe917b739baab547bfc7b8c1940a073002dbc9c843d89c40",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/unmet_tests.rs::a_list_fails_at_error_when_it_has_a_document_not_met_and_at_no_other_time",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f9ba9566f650dd4d816ecaf126151850049eac8e6a43108637f0ea36e85c1b59",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/unmet_tests.rs::a_revoked_approval_counts_as_never_made",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4c16f0a34804c8226a61fa931a8124569330b6f85eb0f9899f96b94098a78d06",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/unmet_tests.rs::a_told_list_has_the_keys_of_the_pending_document_and_of_each_document_it_names",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:14574f135acb82e1e822b5c15b556f533ec7acafa89decf07daeb1b49fcd37d1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/unmet_tests.rs::an_approval_at_error_is_held_back_by_a_document_not_met",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:789958f367fda9f5bbf8ecdbc7550a08ca76f8dc97614ecbb3dee10e1ca13360",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/unmet_tests.rs::an_approval_at_error_tells_a_list_that_has_only_items_that_name_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0c9d1e6b53ded73e2eafe25c764f610ec85f2119883e2897540c27aa607f68eb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/unmet_tests.rs::an_approval_at_warn_tells_the_list_whatever_it_has",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:58120bc6cccbeab8be7cfbb429f2057f9aff13b948a44dd7b81b7334869ec367",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/unmet_tests.rs::an_approval_of_a_denied_document_never_approved_is_asked_and_check_does_not_list_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b8a8e62d9195cd2de350e14b55a454544d9e209a80ba0d75c1cf13e22b885250",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/unmet_tests.rs::an_approval_of_a_document_approved_before_and_then_denied_asks_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:16123d757b1cb17c746c4825826fa914be8c3b39115bd747be040d06168ebfed",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/unmet_tests.rs::an_approval_of_a_document_that_is_not_looked_at_or_has_nothing_to_say_is_silent",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7a52d1688264142ab56a9916e0f8671b15b160693655332be7a42301a9a69fa6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/unmet_tests.rs::every_document_check_looks_at_is_asked_at_its_approval",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:423c93d91418b759d3d685c46705b6fb4c3b3acc22e19ad4f3d6c2cb79853af4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/unmet_tests.rs::nothing_is_asked_when_check_does_not_declare_unmet",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d08ff34fb68bba72b70277b08f7fa18c9159c84d44eb5a8fb3b09bd2a6706bb0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/unmet_tests.rs::only_a_valid_pending_document_of_a_book_that_declares_the_field_is_looked_at",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:246f11743c3b0e6cbf46e365b7eda01efed431c1454f4a32391821e49cd500ba",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/unmet_tests.rs::the_entry_of_a_document_is_the_one_check_lists_for_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bd243ffbaf0a6b0f45f1689caada4c98bd24198f9a47314195573a59101072dc",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/unmet_tests.rs::a_document_left_out_as_unmet_has_its_word_its_list_and_its_sentence",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a61ff10fafa74eb22ca8785bc28d44045f2f5732862a5ae5a942a6abeacb3e4b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/unmet_tests.rs::a_document_left_out_as_unmet_is_a_line_then_the_lines_of_its_names",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c8c126fe196df143c6bd0e0b51ab0fc7c1f8748800017631d242e6c1b72164b0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/unmet_tests.rs::a_list_told_is_written_by_the_keys_it_carries",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c889cc612ca16afcda0463aced3d7334f271ce55a77c7f5445afcdca4b05f1c5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/unmet_tests.rs::a_name_that_names_no_document_is_a_line_for_each_item_in_the_order_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:80641c1b5f4223d0e26d105d5793cadad913568e75874718d90774d88d48e147",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/unmet_tests.rs::a_refused_approval_answers_the_list_and_each_way_out",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ec4d0288d3ffff82f21dfd202302421fe3dc9e95e8179c3c3bf6d88b59e4da42",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/unmet_tests.rs::a_run_of_judge_says_the_suffix_of_again_only_for_a_repeat",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4c3b2d2a91e16824c8d12efa6ee2089f991a98cf5f8903743288087a30b247da",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/unmet_tests.rs::an_approval_that_told_its_list_is_its_line_and_the_lines_of_its_names",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b5cbcdb5e44b8c5b31081fa823331fb4aa64a2856ec25fb12023426d7357028e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/unmet_tests.rs::another_error_has_no_list",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ab1162b7f62604ba97e93b2f51117f909d46761bfa6ba14e581ac9dfa01d9f70",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/unmet_tests.rs::the_line_of_a_pair_is_said_only_where_the_list_does_not_fail",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797338757638,
+  "expires": null,
+  "frame": [
+    {
+      "address": "1f60c1ec25305a1936316ed34d89cb474ed4b320",
+      "hash": "sha256:1c0bea08bb11ad728b1633b6d1a0fbd8f47e1f3f83c7a3c919548253dcf13ccc",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "175"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a275fb-3dd7-7284-b2c3-041930157435"
+    }
+  ],
+  "id": "01a279be-2c75-71e2-8032-385f9173eb75",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale only because test code it pins changed by the field amendment that the decision verbs and the judgements of approve, deprecate and retire gained in #355: each test, or a helper it calls, now writes amendment: None or passes None, or a match over the records gained the arm of the new kind; no assertion changed, and the tests pass in just rust-check.",
+  "revision": "dba43c225873e84e7380bdf51c4cc89d00d5c81b",
+  "seen": "sha256:a9bafd02c441d4be3743344329ff006a77db81dd59e142b76dcece4824e310be",
+  "seen_address": "769009c10efa6b4741449d728d06955c0aa7f6de",
+  "subject": "01a275fb-3dd7-7284-b2c3-041a802926dd",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,124 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:03bcd03ef6d2c1e3d1cdbc6377562a3d6dfeeb710818915d07f6c7daafd2d377",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::a_pending_upstream_the_frame_refuses_is_withheld_whatever_the_refusal",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7fef0b5c0f0aa735e77e7475dde5177931ecbb849c51f53666a9d4589839c4a6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::an_approval_the_frame_takes_is_listed_and_nothing_is_withheld",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2ff1b27559ba5670c84c0ef5c24aec62a819cb0a3d92cbd83552d60fe02afa02",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::by_name_is_the_approval_of_each_kind_and_none_of_the_other_settlements",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:db387c148907f27766f241ae711bb67930614b0600c3e8d64a21a06785a4e639",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::two_approvals_of_one_document_the_frame_refuses_are_two_withheld_in_the_order_of_the_list",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f3069f6cb4073ebdf1a96f19ccbeabcf76352cf410edf961a63292c49e0f89a2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/stale_tests.rs::each_approval_the_frame_refuses_is_told_with_its_document_kind_and_sentence",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:16fc0bd533c5034fa2470e0b0ea6538c7da6885621933d8dc77f7ef5ef61f32d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/stale_tests.rs::each_withheld_approval_is_one_line_with_its_kind_and_the_same_document_twice_is_two_lines",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:79c6d8f31760df8b584c972dc42ef12056b46b48c97c20f3033533342dd7b7eb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/stale_tests.rs::nothing_withheld_is_no_line",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0fe6fad7d960cd8f5b46342f8a577a8c2d86b8f161117125adcba31986514990",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/stale_tests.rs::what_is_withheld_is_told_when_the_root_is_no_text_and_no_command_is_written",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797338757638,
+  "expires": null,
+  "frame": [
+    {
+      "address": "fd1ce78359f207bfec8c895cbc9f0633f1fa43ac",
+      "hash": "sha256:7255207af3e8c9ee7dfdd72e200c26a1b0e0e91029bc9f882a7e90f6db8e9708",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "114"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a21d4b-86b5-7116-a322-e10c714d1c2d"
+    }
+  ],
+  "id": "01a279bd-dfa5-752c-a94e-5616cd131209",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale only because test code it pins changed by the field amendment that the decision verbs and the judgements of approve, deprecate and retire gained in #355: each test, or a helper it calls, now writes amendment: None or passes None, or a match over the records gained the arm of the new kind; no assertion changed, and the tests pass in just rust-check.",
+  "revision": "dba43c225873e84e7380bdf51c4cc89d00d5c81b",
+  "seen": "sha256:538a3959e554c08c9ff019bf8569f708ffba1150696aa8100c9382051eebbc79",
+  "seen_address": "9c7ec8f31e343247288c94ba34862a75f67b42a1",
+  "subject": "01a21d4b-9962-772f-a34b-385acaeb1c07",
+  "v": 1,
+  "verb": "approve"
+}

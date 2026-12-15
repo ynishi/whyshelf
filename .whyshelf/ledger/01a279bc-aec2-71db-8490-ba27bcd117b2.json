@@ -1,0 +1,80 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:1b8a7bc7a145d1d6c8d70d25fd993581432f0307a55ef7f71dacc3bc8dbcb809",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/decide.rs::a_project_that_declares_no_rule_takes_any_name",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4d70695f519100ad6f55021cef0785fde2e85b1078b325648e28771fa3122825",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/decide.rs::a_record_written_by_hand_under_that_name_fails_check_until_an_admitted_name_withdraws_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ceefa172887d38db833b8da890b3295ef9ca8c20cb637995f74792233a48f680",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/decide.rs::an_approval_by_a_name_the_rule_does_not_admit_is_refused_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f5c299e4e863be4cde0b8da0f40d467351c0dcd3ad8929fc434ea73bd7719327",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/decide.rs::approve_stale_leaves_out_what_the_actor_may_not_approve",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797338725880,
+  "expires": null,
+  "frame": [
+    {
+      "address": "dd1c13d8840387898c69757cf1ddbd7ac662a7ce",
+      "hash": "sha256:7f13edf4cb5330e8c5098c2a6681644c8391f3c07ee109762f571750026371c8",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "88"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f6a0-2c41-7b18-8d07-3f9a5e2b6c40"
+    }
+  ],
+  "id": "01a279bc-aec2-71db-8490-ba27bcd117b2",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale only because DEC-88, which it checks, was edited for #355 to add the kind amend; what it states of a group that may approve and revoke the requirements is unchanged, and its tests pass in just rust-check.",
+  "revision": "dba43c225873e84e7380bdf51c4cc89d00d5c81b",
+  "seen": "sha256:f7cde4ba49a9a7995d8a45e467492d50641e4f5a5590d19be124117404f83678",
+  "seen_address": "d2cad3f4b075ecdc71bd13fc5c94b44b2de2fbe8",
+  "subject": "01a1f6a0-2c41-7c62-a4e9-1b7d8c3f0e52",
+  "v": 1,
+  "verb": "approve"
+}

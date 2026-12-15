@@ -1,0 +1,91 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:ca2c7852348e83d168c4d2377fd9e59489a65bfe7a37d7f2a0b519013a23dabd",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/artifact_cover_tests.rs::a_part_lowered_to_warn_is_listed_at_warn_and_leaves_the_check_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9132aec2b9e73e522921666f641326f8a14aa160e397cc4600ecd45f5aae912f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::the_strength_of_parts_is_the_covers_or_warn_under_an_error_cover_and_never_above_the_covers",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1706e165d14b9bf7c02dba287e0e362d074013b472a10d5d5d2c57f13e9c5182",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::a_gap_at_warn_says_on_stderr_what_makes_it_a_warning",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ee6796d65dbcd2d42e922c4f689f9ac3936c95288930a0ce05a9a8486d3c8e54",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::a_part_tells_its_kinds_in_cover_and_check_and_a_name_leaves_them_null",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f1ad1a54b9e3467caa9b39c483b3d654a3aed7633bddd47baf2fd9dc08251364",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::the_kinds_of_a_part_are_said_in_one_set_of_words_in_one_order_and_unread_alone",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797338757638,
+  "expires": null,
+  "frame": [
+    {
+      "address": "897d751de9041a22b0a1512c42883cdd25b21090",
+      "hash": "sha256:5bc46cc7daab30ab8d8cf76cf5bcd3ca79668a9970dcc381be0f73f5adc6e59d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "163"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a269b6-7fe4-7629-a065-b1c5be152017"
+    }
+  ],
+  "id": "01a279be-1670-77fd-bf75-9fba48f189f9",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale only because test code it pins changed by the field amendment that the decision verbs and the judgements of approve, deprecate and retire gained in #355: each test, or a helper it calls, now writes amendment: None or passes None, or a match over the records gained the arm of the new kind; no assertion changed, and the tests pass in just rust-check.",
+  "revision": "dba43c225873e84e7380bdf51c4cc89d00d5c81b",
+  "seen": "sha256:ac400ff414a4329f94d478d9327037030bc18e78431bb0c8eef4befd1941bd4b",
+  "seen_address": "c7251afb243193a4d717cdf344ab9f939624d14a",
+  "subject": "01a269b6-acb4-7155-9ffc-74b33755f621",
+  "v": 1,
+  "verb": "approve"
+}
