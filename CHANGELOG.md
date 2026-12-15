@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-15
+
 ### Breaking
 
 - Exemptions are removed (#377, #371). `judge exempt` and `judge withdraw
