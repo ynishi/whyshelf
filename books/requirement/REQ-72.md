@@ -4,7 +4,7 @@ key: "REQ-72"
 about: ["reading", "answer", "document"]
 grounds: ["F-143"]
 issues: ["#323", "#420"]
-title: "Given a document or a draft that is no document yet, the approved documents it is most likely about are listed, ranked by the tags, the words and the artifacts each shares with it, each with what it shares; the order only ranks, the same shelf gives the same answer, and nothing is written"
+title: "Given a document or a draft that is no document yet, the approved documents it is most likely about are listed, ranked by the tags, the words and the artifacts each shares with it, each with what it shares; the order only ranks, the same shelf gives the same ranking, a place asked only leaves candidates out, and nothing is written"
 ---
 A person or an agent about to write or change a document asks which approved documents it is about: from the document itself, of any standing, or from a draft that is no document yet, given as its text with the words of the tags it would hold and the names of the artifacts it would be about. The answer lists the documents an approval stands about, ranked by what each shares with what was asked: tags, the words of its text, and artifacts its links name. Each is given with what it shares, so that the reason can be read.
 

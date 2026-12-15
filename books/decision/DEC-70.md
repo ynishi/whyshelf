@@ -3,7 +3,7 @@ id: "01a1da61-c4da-7651-9e22-b50a80e5726b"
 key: "DEC-70"
 about: ["reading"]
 issues: ["#101", "#105", "#420"]
-rejected: ["Filter the rows in the command line: the rule of what passes and the check against the declaration would sit in a surface", "A query language: a grammar and its manual for what three kinds of condition already say", "Fold unlinked --book into the same filter now: unlinked answers lists per book, another shape, and can be moved onto it later"]
+rejected: ["Filter the rows in the command line: the rule of what passes and the check against the declaration would sit in a surface", "A query language: a grammar and its manual for what its kinds of condition already say (three when this was decided, five since the readers and the place)", "Fold unlinked --book into the same filter now: unlinked answers lists per book, another shape, and can be moved onto it later"]
 related: ["DEC-45"]
 revisit: "When another command needs the same filter, or a condition other than equality is asked for"
 rustdoc: ["whyshelf_core::domain::shelf::filter::StatusFilter", "whyshelf_core::domain::shelf::filter::StatusFilterAsk", "whyshelf_core::domain::shelf::filter::FilterProblem", "whyshelf_core::domain::shelf::doc::FieldValue::read_value", "whyshelf_core::domain::shelf::doc::FieldValue::read_item", "whyshelf_core::domain::shelf::doc::FieldValue::holds", "whyshelf_core::domain::shelf::schema::FieldType::reading", "whyshelf"]
