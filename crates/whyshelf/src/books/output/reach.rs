@@ -8,11 +8,9 @@ use std::fmt;
 use schemars::JsonSchema;
 use serde::Serialize;
 use whyshelf_core::app::shelf::{ReachReport, ReachedArtifact, ReachedDoc};
-use whyshelf_core::domain::location::RelPath;
-use whyshelf_core::domain::nonempty::NonEmptySet;
-use whyshelf_core::domain::shelf::placement::Placement;
 use whyshelf_core::domain::shelf::reach::Unwalked;
 
+use super::place::PlaceOut;
 use super::words::unread;
 use super::{DocRef, HealthOut, Namer, standing};
 
@@ -29,29 +27,6 @@ pub struct ReachDocOut {
     /// whose identity cannot be read when it may be in any of them; none when it is
     /// gone.
     pub files: Vec<String>,
-}
-
-/// Where an artifact lives in the files of the project, as the adapter of its space
-/// says.
-#[derive(Debug, Serialize, JsonSchema)]
-#[serde(tag = "place", rename_all = "snake_case")]
-pub enum PlaceOut {
-    /// The thing it names is these files, whole.
-    Only {
-        /// The files, as paths of the project.
-        files: Vec<String>,
-    },
-    /// These files hold part of the thing it names; the rest is outside the files of
-    /// the project (the docs of a Rust item are made by the build).
-    Partly {
-        /// The files, as paths of the project.
-        files: Vec<String>,
-    },
-    /// The adapter cannot say where it lives.
-    Unplaced {
-        /// Why.
-        why: String,
-    },
 }
 
 /// One artifact the documents reached stand on.
@@ -132,20 +107,6 @@ impl Namer<'_> {
             name: reached.artifact.name().to_string(),
             by: reached.by.iter().map(|id| self.doc(*id)).collect(),
             place: PlaceOut::from(&reached.placement),
-        }
-    }
-}
-
-impl From<&Placement> for PlaceOut {
-    /// Where an artifact lives, as every answer that says so writes it.
-    fn from(placement: &Placement) -> Self {
-        let files = |files: &NonEmptySet<RelPath>| files.iter().map(ToString::to_string).collect();
-        match placement {
-            Placement::Only(only) => Self::Only { files: files(only) },
-            Placement::Partly(part) => Self::Partly { files: files(part) },
-            Placement::Unplaced(why) => Self::Unplaced {
-                why: why.as_str().to_owned(),
-            },
         }
     }
 }

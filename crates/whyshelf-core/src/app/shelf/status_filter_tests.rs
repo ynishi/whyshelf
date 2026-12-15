@@ -151,6 +151,7 @@ fn the_kinds_of_filter_combine() {
         .into(),
         readers: BTreeSet::new(),
         fields: vec![where_topic("#42")],
+        places: Vec::new(),
     };
     let report = block_on(app().status_filtered(&ask)).unwrap();
     assert_eq!(ids(&report), set(&[2]));

@@ -1,0 +1,102 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::app::shelf::RelatedReport",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::related",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::related::RelatedQuery",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::related::is_candidate",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::related::rank",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797312790004,
+  "expires": null,
+  "frame": [
+    {
+      "address": "6041c0f74c9308e29145562c31deb963a428c4a3",
+      "hash": "sha256:5ae4ddd5a1abf2bacee11b008f9b8cca8f7e6b392a6b147929ceab80716cbe7e",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "72"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a27255-80dc-759d-8ffa-20d021f414c5"
+    }
+  ],
+  "id": "01a27830-f4fc-7401-b28f-4602750de483",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale only because the title of REQ-72, which it stands on, was edited to say what its body already said; nothing it says or checks changed",
+  "revision": "b38404184e81b5306557b649f2cab41d59fd3f25",
+  "seen": "sha256:d7292f7569c0c0ed3d1b95f14c3ca14d3e2ba893ba1f102c300748e21a8bfe7d",
+  "seen_address": "e214e116e7e30f817a1df757e6a94ae0f428d14d",
+  "subject": "01a27255-cd58-7526-a88c-eed135aeac71",
+  "v": 1,
+  "verb": "approve"
+}

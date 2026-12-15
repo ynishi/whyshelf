@@ -21,7 +21,7 @@ use whyshelf_core::domain::shelf::unmet::{
     NameMiss, NamedMiss, UnmetCheck, UnmetEntry, UnmetOf, UnmetTold, Way,
 };
 
-use super::next::{RelatedAgain, after_related_cut};
+use super::next::{RelatedAgain, RelatedAgainAsk, after_related_cut};
 use super::related::{RelatedDocOut, related_doc};
 use super::words::plural;
 use super::{DocRef, Namer, NextRoot};
@@ -100,9 +100,12 @@ fn unmet_entry_out(
     UnmetOut {
         doc: namer.doc(entry.doc),
         command: after_related_cut(
-            RelatedAgain::Doc {
-                id: entry.doc,
-                key: namer.0.key_of(entry.doc),
+            RelatedAgainAsk {
+                what: RelatedAgain::Doc {
+                    id: entry.doc,
+                    key: namer.0.key_of(entry.doc),
+                },
+                places: &[],
             },
             root,
         )

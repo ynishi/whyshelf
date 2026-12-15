@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797311495813,
+  "expires": null,
+  "frame": [],
+  "id": "01a2781d-3212-75f1-ac77-c87b53917908",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Written for #420 against the code of this branch; a blind review by another agent, in two rounds, read it against the code and the tests and found it true; just rust-check passed on this tree",
+  "revision": "ea8b63cad871238fb8fa178df974f3b0c8765184",
+  "seen": "sha256:2d09200a28914f87143c742c934010b931b326e39d1fbabf4e4c526e857428a9",
+  "seen_address": "140142dc53d10b88d14299a9dd2dcc444c678148",
+  "subject": "01a277d6-f273-731f-ab11-eea5465d78ea",
+  "v": 1,
+  "verb": "approve"
+}

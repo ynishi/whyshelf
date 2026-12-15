@@ -10,8 +10,8 @@
 //! | `books_check` | first the map of who commits under which name, read by its port, whether it can be used told by [`CommitsFile::state`], and whether the ledger is read through a link while the map is there; then [`Schema::declared`] (the declaration expanded, then checked), then [`Shelf::tally_by_book`] and [`assess`] for the faults around the documents and the approvals that await other names, and [`Ledger::same_meaning_short`]; and, when `[check]` declares `unmet`, the related approved documents the pending documents have not met (`unmet::of` of the shelf, the ledger and the standings of the assessment, which makes the features of every document once, `Corpus`); and [`SharingCheck::of`] of what the version control leaves out of [`SharedPart::GATE`]; the reading of the covering links is [`cover_reading`](super::load::cover_reading)'s, and what can settle each name with nothing there is [`subjects`](crate::domain::shelf::notice::subjects) then [`settle_notice`](crate::domain::shelf::settle::settle_notice) |
 //! | `map` | [`Schema::declared`], then [`ShelfMap::of`]; nothing else is read |
 //! | `vocabulary` | [`load`](super::load), then [`VocabularyAsk::select`] of the shelf, which counts the use of each word with [`VocabularyUse::of`]; [`assess`] only for the health |
-//! | `related` | [`load`](super::load), then the features of every valid document, made once (`Corpus`), then for a document [`resolve`] and its query from there, for a draft [`RelatedQuery::draft`]; [`assess`] for the standings and the health; then the ranking by the rules of [`rank`](crate::domain::shelf::related::rank). No port is asked besides those of the load |
-//! | `status` | [`assess`]: every identity's [`Standing`], with [`Ledger::status_of`] beside it; with a filter ([`status_filtered`](ShelfApp::status_filtered)), [`StatusFilter::new`] against the declaration and [`StatusFilter::admits`] per identity |
+//! | `related` | [`load`](super::load), then the features of every valid document, made once (`Corpus`), then for a document [`resolve`] and its query from there, for a draft [`RelatedQuery::draft`]; [`assess`] for the standings and the health; then the ranking by the rules of [`rank`](crate::domain::shelf::related::rank). No port is asked besides those of the load, unless a place is asked: then the artifacts every candidate stands on are placed once ([`ArtifactSource::places`]), and the place leaves out the candidates that do not stand in it, after the ranking and with no change to its order |
+//! | `status` | [`assess`]: every identity's [`Standing`], with [`Ledger::status_of`] beside it; with a filter ([`status_filtered`](ShelfApp::status_filtered)), [`StatusFilter::new`] against the declaration, then `StatusFilter::plan` (each identity [`StatusFilter::admits`], and what a place asks of them), where the artifacts a place asks about live ([`ArtifactSource::places`], asked once, and not at all when no place is asked), and `StatusPlan::admit` |
 //! | `get` | [`resolve`] for the reference, then the same as `status` for the one document, and [`Assessment::roots_of`] |
 //! | `book_links` | [`Shelf::book_of`] of each valid document, and [`Doc::links_named`] of those of the book (the artifacts alone), and [`Shelf::invalid_files_in`] |
 //! | `trace` | [`resolve`], then [`trace`](domain_trace), and the same as `status` for every document it reaches |
@@ -63,6 +63,8 @@ use crate::domain::shelf::lookup::{Reference, Resolution, resolve};
 use crate::domain::shelf::map::ShelfMap;
 use crate::domain::shelf::notice::NoticeKey;
 use crate::domain::shelf::order::Foreseen;
+use crate::domain::shelf::place::{Place, PlacePlan};
+use crate::domain::shelf::placement::Placement;
 use crate::domain::shelf::reach::{Reach, walk};
 use crate::domain::shelf::related::{Corpus, NoText, RelatedQuery};
 use crate::domain::shelf::schema::BookName;
@@ -457,16 +459,20 @@ impl<P: ShelfRead> ShelfApp<P> {
         self.status_filtered(&StatusFilterAsk::default()).await
     }
 
-    /// The documents that pass a filter by book, standing and field, each with what
-    /// was decided about it and whether the decision still holds.
+    /// The documents that pass a filter by book, standing, field and place, each with
+    /// what was decided about it and whether the decision still holds.
     ///
     /// Whether the filter fits the declaration, and whether a document passes it, are
     /// [`StatusFilter`]'s (its page says the rule); this reads the declaration, asks
-    /// the first, loads, and keeps the rows the second admits. A declaration that is
-    /// not sound is [`ShelfError::Schema`], as for [`status`](Self::status), and a
-    /// filter that does not fit it is [`ShelfError::Filter`] with every problem; the
-    /// documents are not read then. The answer carries the filter as given, and its
-    /// `health` and `names` are of the whole project, not of the rows.
+    /// the first, loads, plans the page, and keeps the rows the plan admits. A place
+    /// needs where artifacts live: the adapters are asked once for the artifacts of
+    /// the documents the other kinds admit, and not at all when no place is asked or
+    /// none of them stands on an artifact. A declaration that is not sound is
+    /// [`ShelfError::Schema`], as for [`status`](Self::status), and a filter that does
+    /// not fit it is [`ShelfError::Filter`] with every problem; the documents are not
+    /// read then. The answer carries the filter as given, what the place selected
+    /// (`places`, when one was asked), and its `health` and `names` are of the whole
+    /// project, not of the rows.
     pub async fn status_filtered(&self, ask: &StatusFilterAsk) -> Result<StatusReport, ShelfError> {
         let schema = schema_of(&self.ports, Side::After)
             .await?
@@ -481,19 +487,36 @@ impl<P: ShelfRead> ShelfApp<P> {
             loaded: &loaded,
             assessment: &assessment,
         };
-        let rows = assessment
-            .standings()
-            .iter()
-            .filter(|(id, standing)| filter.admits(&loaded.shelf, **id, standing))
-            .map(|(id, _)| view.row(*id))
-            .collect();
+        let plan = filter.plan(&loaded.shelf, assessment.standings(), &loaded.ledger);
+        let placements = self.placements(&plan.asks()).await?;
+        let page = plan.admit(&placements);
+        let rows = page.ids.iter().map(|id| view.row(*id)).collect();
         Ok(StatusReport {
             rows,
             filters: filter.ask().clone(),
+            places: page.places,
             names: loaded.names(),
             health: view.health(),
             notice,
         })
+    }
+
+    /// Where the artifacts asked live at the side after, by the adapter of each space
+    /// ([`ArtifactSource::places`]), asked once. None asked, none is asked of the
+    /// adapters, and the answer is empty. What a name with no answer is, is the
+    /// domain's (`Placement::unanswered`).
+    async fn placements(
+        &self,
+        asked: &BTreeSet<ArtifactKey>,
+    ) -> Result<BTreeMap<ArtifactKey, Placement>, ShelfError> {
+        if asked.is_empty() {
+            return Ok(BTreeMap::new());
+        }
+        self.ports
+            .artifacts()
+            .places(Side::After, asked)
+            .await
+            .map_err(port(ShelfPort::Artifacts))
     }
 
     /// One document: what the reference names, with its standing, its notices and
@@ -620,14 +643,25 @@ impl<P: ShelfRead> ShelfApp<P> {
     /// ([`RelatedQuery::draft`]) is the domain's too, and so are the candidates, what
     /// each shares and their order ([`rank`](crate::domain::shelf::related::rank)); this
     /// reads the shelf and the standings, hands them over, and shows each candidate as a
-    /// row. Nothing is cut.
+    /// row. Nothing is cut but by a place.
+    ///
+    /// A place is a filter and no signal: the ranking is made as it is with none, and
+    /// the place only leaves out the candidates that do not stand on an artifact living
+    /// in it (`PlacePlan`, the domain's), so the order of those left is the order
+    /// without it. The adapters are asked once where the artifacts of every candidate
+    /// live, which can be most of the shelf; with no place, none is asked, and
+    /// `places` is none.
     ///
     /// A reference that names no document, or several, is the error it is for `get`;
     /// one that names a document with no text (not valid now, or held by no file) is
     /// [`ShelfError::NoText`]; a word of a tag no vocabulary has is
     /// [`ShelfError::NotATag`]. A file that is no valid document is no candidate, and
     /// the `health` tells it.
-    pub async fn related(&self, ask: &RelatedRequest) -> Result<RelatedReport, ShelfError> {
+    pub async fn related(
+        &self,
+        ask: &RelatedRequest,
+        place: Option<&Place>,
+    ) -> Result<RelatedReport, ShelfError> {
         let Noticed {
             answer: loaded,
             notice,
@@ -651,9 +685,26 @@ impl<P: ShelfRead> ShelfApp<P> {
             loaded: &loaded,
             assessment: &assessment,
         };
-        let related = corpus
-            .rank(assessment.standings(), &query)
-            .into_vec()
+        let ranked = corpus.rank(assessment.standings(), &query).into_vec();
+        let (ranked, places) = match place {
+            None => (ranked, None),
+            Some(place) => {
+                let plan = PlacePlan::of(
+                    place,
+                    ranked.iter().map(|related| related.id()),
+                    &loaded.shelf,
+                    &loaded.ledger,
+                );
+                let placements = self.placements(&plan.asks()).await?;
+                let in_place = plan.select(&placements);
+                let kept = ranked
+                    .into_iter()
+                    .filter(|related| in_place.admits(related.id()))
+                    .collect();
+                (kept, Some(in_place))
+            }
+        };
+        let related = ranked
             .into_iter()
             .map(|related| RelatedRow {
                 row: view.row(related.id()),
@@ -663,6 +714,7 @@ impl<P: ShelfRead> ShelfApp<P> {
         Ok(RelatedReport {
             query,
             related,
+            places,
             names: loaded.names(),
             health: view.health(),
             notice,

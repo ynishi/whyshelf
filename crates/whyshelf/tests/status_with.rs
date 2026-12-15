@@ -150,6 +150,7 @@ fn with_answers_the_documents_that_hold_a_value_and_the_filters_say_it() {
             "where": [],
             "without": [],
             "with": ["size", "level"],
+            "places": [],
         })
     );
 }

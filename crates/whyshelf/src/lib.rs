@@ -1577,6 +1577,13 @@
 //!           book declares, and one that is also asked with `--without`, are request
 //!           errors. It is for finding the documents that hold a field before the
 //!           declaration of it is taken out
+//!       --place <PATTERN>
+//!           Only the documents that stand on an artifact (a Depends link to an artifact,
+//!           or a pin of their approval) that lives, whole or in part, in a file the
+//!           pattern takes. A file is its path; an area is written as `src/**` (a pattern
+//!           is matched whole, so `src` alone takes only a file of that exact path). A
+//!           pattern that is none is a request error. Repeat it for any of several; it is
+//!           one more condition beside the others
 //!
 //!   whyshelf get [OPTIONS] <REFERENCE>
 //!
@@ -1723,6 +1730,12 @@
 //!           An artifact the draft is about, by its name as a link writes it (in the space
 //!           of files, its path under the root), taken in every space a document writes it
 //!           in; may be repeated. Not with <REFERENCE>.
+//!       --place <PATTERN>
+//!           Leave out the candidates that stand on no artifact living, whole or in part,
+//!           in a file the pattern takes (a file is its path, an area is written as
+//!           `src/**`, as for `status --place`); the order of the others is the order
+//!           without it. Repeat it for any of several. A pattern that is none is a request
+//!           error
 //!       --all
 //!           Show every candidate, and every word each shares, not only the first
 //!
@@ -2653,6 +2666,7 @@
 //! - `WhereField` (`request`): The field of a `--where` of `status`, what is before its first `=`, is no name of a field.
 //! - `Without` (`request`): A `--without` of `status` is no name of a field.
 //! - `With` (`request`): A `--with` of `status` is no name of a field.
+//! - `Place` (`request`): A `--place` of `status` or `related` is no pattern of paths.
 //! - `DropName` (`request`): A `--drop` of `fmt` is empty, or white space only.
 //! - `NoLine` (`request`): The file of `new --from` has no line to write: it is empty, or its lines are blank. Nothing is written.
 //! - `Lines` (`request`): A line of the file of `new --from` is no JSON object of the shape of `schema`'s `inputs."new --from"`: each such line is in `problems`, with its number, and nothing is written.

@@ -20,6 +20,7 @@ use std::fmt;
 
 use whyshelf_core::app::shelf::{DispatchError, ErrorClass};
 use whyshelf_core::domain::error::ValueError;
+use whyshelf_core::domain::location::GlobProblem;
 use whyshelf_core::domain::shelf::artifact::{ArtifactNameProblem, PrefixMoveProblem};
 use whyshelf_core::domain::shelf::freshness::StandingKind;
 use whyshelf_core::domain::shelf::ledger::ReaderCount;
@@ -107,6 +108,8 @@ own_errors! {
             "A `--without` of `status` is no name of a field.";
         With { given: String, problem: NameProblem } => Request,
             "A `--with` of `status` is no name of a field.";
+        Place { given: String, problem: GlobProblem } => Request,
+            "A `--place` of `status` or `related` is no pattern of paths.";
         DropName { given: String } => Request,
             "A `--drop` of `fmt` is empty, or white space only.";
         NoLine { path: String } => Request,
@@ -225,6 +228,7 @@ impl fmt::Display for OwnError {
                 write!(f, "--without `{given}`: not a field: {problem}")
             }
             Self::With { given, problem } => write!(f, "--with `{given}`: not a field: {problem}"),
+            Self::Place { given, problem } => write!(f, "--place `{given}`: {problem}"),
             Self::DropName { given } => write!(
                 f,
                 "--drop `{given}`: expected the name of an entry, not an empty one"
@@ -278,6 +282,7 @@ impl Error for OwnError {
             | Self::WhereField { .. }
             | Self::Without { .. }
             | Self::With { .. }
+            | Self::Place { .. }
             | Self::DropName { .. }
             | Self::NoLine { .. }
             | Self::Lines(_)

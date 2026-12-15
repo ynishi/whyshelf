@@ -17,7 +17,7 @@ fn strings(items: &[&str]) -> Vec<String> {
 #[test]
 fn nothing_given_asks_nothing() {
     assert_eq!(
-        status_ask(&[], &[], &[], &[], &[], &[]).unwrap(),
+        status_ask(&[], &[], &[], &[], &[], &[], &[]).unwrap(),
         StatusFilterAsk::default()
     );
 }
@@ -29,6 +29,7 @@ fn books_standings_and_conditions_are_read_as_given() {
         &strings(&["stale", "pending"]),
         &strings(&["one", "nobody", "one"]),
         &strings(&["issues=#41", "title=a=b", "note="]),
+        &[],
         &[],
         &[],
     )
@@ -65,7 +66,7 @@ fn books_standings_and_conditions_are_read_as_given() {
 
 #[test]
 fn a_book_that_is_no_name_is_told() {
-    let error = status_ask(&strings(&["Not A Book"]), &[], &[], &[], &[], &[])
+    let error = status_ask(&strings(&["Not A Book"]), &[], &[], &[], &[], &[], &[])
         .unwrap_err()
         .to_string();
     assert!(error.starts_with("--book `Not A Book`: "), "{error}");
@@ -73,7 +74,7 @@ fn a_book_that_is_no_name_is_told() {
 
 #[test]
 fn a_word_that_is_no_standing_is_told_with_the_words_there_are() {
-    let error = status_ask(&[], &strings(&["soon"]), &[], &[], &[], &[])
+    let error = status_ask(&[], &strings(&["soon"]), &[], &[], &[], &[], &[])
         .unwrap_err()
         .to_string();
     assert!(error.starts_with("--standing `soon`: "), "{error}");
@@ -83,7 +84,7 @@ fn a_word_that_is_no_standing_is_told_with_the_words_there_are() {
     // A word is exact: no case, no part.
     for word in ["Fresh", "fre", ""] {
         assert!(
-            status_ask(&[], &strings(&[word]), &[], &[], &[], &[]).is_err(),
+            status_ask(&[], &strings(&[word]), &[], &[], &[], &[], &[]).is_err(),
             "{word:?}"
         );
     }
@@ -91,7 +92,7 @@ fn a_word_that_is_no_standing_is_told_with_the_words_there_are() {
 
 #[test]
 fn a_word_that_is_no_count_of_readers_is_told_with_the_words_there_are() {
-    let error = status_ask(&[], &[], &strings(&["two"]), &[], &[], &[])
+    let error = status_ask(&[], &[], &strings(&["two"]), &[], &[], &[], &[])
         .unwrap_err()
         .to_string();
     assert!(error.starts_with("--readers `two`: "), "{error}");
@@ -100,7 +101,7 @@ fn a_word_that_is_no_count_of_readers_is_told_with_the_words_there_are() {
     }
     for word in ["One", "on", "", "none"] {
         assert!(
-            status_ask(&[], &[], &strings(&[word]), &[], &[], &[]).is_err(),
+            status_ask(&[], &[], &strings(&[word]), &[], &[], &[], &[]).is_err(),
             "{word:?}"
         );
     }
@@ -112,19 +113,19 @@ fn every_count_of_readers_has_one_word_that_reads_back_as_it() {
     assert_eq!(words.len(), ReaderCount::ALL.len(), "a word once");
     for count in ReaderCount::ALL {
         let word = output::readers(count);
-        let ask = status_ask(&[], &[], &strings(&[word]), &[], &[], &[]).unwrap();
+        let ask = status_ask(&[], &[], &strings(&[word]), &[], &[], &[], &[]).unwrap();
         assert_eq!(ask.readers, BTreeSet::from([count]), "{word}");
     }
 }
 
 #[test]
 fn a_condition_with_no_equals_or_a_field_that_is_no_name_is_told() {
-    let error = status_ask(&[], &[], &[], &strings(&["issues"]), &[], &[])
+    let error = status_ask(&[], &[], &[], &strings(&["issues"]), &[], &[], &[])
         .unwrap_err()
         .to_string();
     assert!(error.starts_with("--where `issues`: "), "{error}");
     for given in ["Issues=1", "=1", "id=1", "two words=1"] {
-        let error = status_ask(&[], &[], &[], &strings(&[given]), &[], &[])
+        let error = status_ask(&[], &[], &[], &strings(&[given]), &[], &[], &[])
             .unwrap_err()
             .to_string();
         assert!(
@@ -143,6 +144,7 @@ fn the_first_error_is_the_one_told() {
         &strings(&["x"]),
         &strings(&["Bad Field"]),
         &strings(&["Bad Field"]),
+        &strings(&["/abs"]),
     )
     .unwrap_err()
     .to_string();
@@ -176,6 +178,10 @@ fn the_arguments_of_status_are_repeatable() {
         "u",
         "--with",
         "v",
+        "--place",
+        "src/a.rs",
+        "--place",
+        "docs/**",
     ])
     .unwrap();
     let BooksCommand::Read(ReadCommand::Status {
@@ -185,6 +191,7 @@ fn the_arguments_of_status_are_repeatable() {
         wheres,
         withouts,
         withs,
+        places,
     }) = cli.command
     else {
         panic!("not a status command");
@@ -195,6 +202,7 @@ fn the_arguments_of_status_are_repeatable() {
     assert_eq!(wheres, strings(&["x=1", "y=2"]));
     assert_eq!(withouts, strings(&["z", "w"]));
     assert_eq!(withs, strings(&["u", "v"]));
+    assert_eq!(places, strings(&["src/a.rs", "docs/**"]));
 }
 
 #[test]
@@ -206,6 +214,7 @@ fn each_with_is_a_condition_of_any_value_after_the_withouts() {
         &strings(&["issues=#41"]),
         &strings(&["source"]),
         &strings(&["tags", "note"]),
+        &[],
     )
     .unwrap();
     let fields: Vec<(&str, FieldWant)> = ask
@@ -227,11 +236,56 @@ fn each_with_is_a_condition_of_any_value_after_the_withouts() {
 #[test]
 fn a_with_that_is_no_field_name_is_told() {
     for given in ["Source", "", "two words", "id"] {
-        let error = status_ask(&[], &[], &[], &[], &[], &strings(&[given]))
+        let error = status_ask(&[], &[], &[], &[], &[], &strings(&[given]), &[])
             .unwrap_err()
             .to_string();
         assert!(error.starts_with(&format!("--with `{given}`: ")), "{error}");
     }
+}
+
+#[test]
+fn each_place_is_a_pattern_read_as_given_in_order() {
+    let ask = status_ask(
+        &[],
+        &[],
+        &[],
+        &[],
+        &[],
+        &[],
+        &strings(&["src/a.rs", "crates/*/src/**", "src/a.rs"]),
+    )
+    .unwrap();
+    // As given and in order, a pattern asked twice included.
+    let places: Vec<&str> = ask.places.iter().map(PathGlob::as_str).collect();
+    assert_eq!(places, vec!["src/a.rs", "crates/*/src/**", "src/a.rs"]);
+    // No other kind of condition is made of a place.
+    assert!(ask.books.is_empty() && ask.fields.is_empty());
+}
+
+#[test]
+fn a_place_that_is_no_pattern_of_paths_is_told() {
+    for given in ["a/../b", "/abs", ""] {
+        let error = status_ask(&[], &[], &[], &[], &[], &[], &strings(&[given]))
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.starts_with(&format!("--place `{given}`: ")),
+            "{error}"
+        );
+    }
+    // The first that is none is the one told, whatever follows it.
+    let error = status_ask(
+        &[],
+        &[],
+        &[],
+        &[],
+        &[],
+        &[],
+        &strings(&["src/**", "/abs", ""]),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(error.starts_with("--place `/abs`: "), "{error}");
 }
 
 #[test]
@@ -268,6 +322,7 @@ fn each_without_is_a_condition_of_no_value_after_the_wheres() {
         &strings(&["issues=#41", "note="]),
         &strings(&["source", "tags"]),
         &[],
+        &[],
     )
     .unwrap();
     let fields: Vec<(&str, FieldWant)> = ask
@@ -291,7 +346,7 @@ fn each_without_is_a_condition_of_no_value_after_the_wheres() {
 #[test]
 fn a_without_that_is_no_field_name_is_told() {
     for given in ["Source", "", "two words", "id"] {
-        let error = status_ask(&[], &[], &[], &[], &strings(&[given]), &[])
+        let error = status_ask(&[], &[], &[], &[], &strings(&[given]), &[], &[])
             .unwrap_err()
             .to_string();
         assert!(
@@ -313,7 +368,7 @@ fn every_standing_has_one_word_that_reads_back_as_it() {
     for kind in StandingKind::ALL {
         // What an answer prints is what `--standing` reads back.
         let word = output::standing(kind);
-        let ask = status_ask(&[], &strings(&[word]), &[], &[], &[], &[]).unwrap();
+        let ask = status_ask(&[], &strings(&[word]), &[], &[], &[], &[], &[]).unwrap();
         assert_eq!(ask.standings, BTreeSet::from([kind]), "{word}");
     }
 }

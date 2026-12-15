@@ -143,13 +143,20 @@ fn report(shelf: &Shelf, query: RelatedQuery) -> RelatedReport {
         names: Names::default(),
         health: Health::default(),
         notice: StoreNotice::Quiet,
+        places: None,
     }
 }
 
 /// The ask of the document N-1, by its identity.
 fn doc_ask(all: bool) -> RelatedAsk {
+    doc_ask_in(&[], all)
+}
+
+/// The ask of the document N-1, by its identity, in the places given.
+fn doc_ask_in(places: &[&str], all: bool) -> RelatedAsk {
     RelatedAsk::Doc {
         reference: docid(1).to_string().parse::<Reference>().unwrap(),
+        places: places.iter().map(|place| (*place).to_owned()).collect(),
         all,
     }
 }
@@ -240,6 +247,7 @@ fn the_command_of_a_cut_answer_asks_the_same_again_with_all() {
         source: TextSource::File("drafts/a draft.md".to_owned()),
         tags: vec![NonBlank::new("-gate").unwrap()],
         artifacts: names.clone(),
+        places: Vec::new(),
         all,
     };
     let out = related(&of_draft, &ask(false), NextRoot::Current);
@@ -247,6 +255,54 @@ fn the_command_of_a_cut_answer_asks_the_same_again_with_all() {
         panic!("one command: {:?}", out.next);
     };
     assert_eq!(asked_by(command), ask(true));
+}
+
+#[test]
+fn the_command_of_a_cut_answer_carries_every_place_asked() {
+    let shelf = shelf();
+    // Patterns a shell reads (`*`) or that start with `-` are one word each, after `=`,
+    // in the order given, after the query and before `--all`.
+    let places = ["src/**", "-odd/a b.rs", "src/a.rs"];
+
+    let of_doc = report(&shelf, RelatedQuery::of_doc(&shelf, docid(1)).unwrap());
+    let out = related(&of_doc, &doc_ask_in(&places, false), NextRoot::Current);
+    let [command] = out.next.as_slice() else {
+        panic!("one command: {:?}", out.next);
+    };
+    assert!(
+        command.ends_with(" --place='src/**' --place='-odd/a b.rs' --place=src/a.rs --all"),
+        "{command}"
+    );
+    assert_eq!(asked_by(command), doc_ask_in(&places, true));
+
+    let names = vec![ArtifactName::new("src/b.rs").unwrap()];
+    let of_draft = report(
+        &shelf,
+        RelatedQuery::draft(&shelf, TWELVE, &[], &names).unwrap(),
+    );
+    let ask = |all| RelatedAsk::Draft {
+        source: TextSource::File("drafts/a.md".to_owned()),
+        tags: Vec::new(),
+        artifacts: names.clone(),
+        places: places.iter().map(|place| (*place).to_owned()).collect(),
+        all,
+    };
+    let out = related(&of_draft, &ask(false), NextRoot::Current);
+    let [command] = out.next.as_slice() else {
+        panic!("one command: {:?}", out.next);
+    };
+    assert_eq!(asked_by(command), ask(true));
+}
+
+#[test]
+fn the_places_of_an_answer_are_there_only_when_a_place_was_asked() {
+    let shelf = shelf();
+    let report = report(&shelf, RelatedQuery::of_doc(&shelf, docid(1)).unwrap());
+    let out = related(&report, &doc_ask(false), NextRoot::Current);
+    assert!(out.places.is_none());
+    // No key at all, so that an answer with no place is what it was.
+    let json = serde_json::to_value(&out).unwrap();
+    assert!(json.get("places").is_none(), "{json}");
 }
 
 #[test]
@@ -260,6 +316,7 @@ fn no_command_is_given_for_a_draft_of_the_standard_input_nor_with_a_root_that_is
         source: TextSource::Stdin,
         tags: Vec::new(),
         artifacts: Vec::new(),
+        places: Vec::new(),
         all: false,
     };
     let out = related(&of_draft, &stdin, NextRoot::Current);

@@ -80,12 +80,14 @@ use whyshelf_core::app::shelf::{
     RelatedRequest, SameMeaningRun, ShelfApp, ShelfError, UnlinkedAsk, UnlinkedFilter,
     UnlinkedReport, WithdrawRequest,
 };
+use whyshelf_core::domain::location::PathGlob;
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec};
 use whyshelf_core::domain::shelf::artifact::{ArtifactName, NamePrefix, PrefixMove};
 use whyshelf_core::domain::shelf::build::DropAsk;
 use whyshelf_core::domain::shelf::filter::{FieldAsk, FieldWant, StatusFilterAsk};
 use whyshelf_core::domain::shelf::freshness::StandingKind;
 use whyshelf_core::domain::shelf::ledger::ReaderCount;
+use whyshelf_core::domain::shelf::place::Place;
 use whyshelf_core::domain::shelf::schema::{BookName, EntryName};
 use whyshelf_core::domain::shelf::units::UnitsOf;
 use whyshelf_core::domain::shelf::vocabulary_use::VocabularyAsk;
@@ -285,7 +287,10 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
             wheres,
             withouts,
             withs,
-        }) => match status_ask(&books, &standings, &readers, &wheres, &withouts, &withs) {
+            places,
+        }) => match status_ask(
+            &books, &standings, &readers, &wheres, &withouts, &withs, &places,
+        ) {
             Ok(ask) => ShelfApp::new(project).status_filtered(&ask).await.map(|r| {
                 let exit = respond::own::<read::Status>(&output::status(&r));
                 for warning in output::store_warnings(&r.notice) {
@@ -436,11 +441,20 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
         // The file of a draft is read here, as part of the run: a file that cannot be read
         // is the command line's own failure, before the project is read.
         BooksCommand::Read(ReadCommand::Related(Decided(ask))) => {
+            // The patterns are read before the file of a draft: a refusal of the
+            // arguments comes before a failure of the run.
+            let place = match related_place(ask.places()) {
+                Ok(place) => place,
+                Err(error) => return refuse(error).into(),
+            };
             let request = match related_request(&ask).await {
                 Ok(request) => request,
                 Err(error) => return refuse(error).into(),
             };
-            ShelfApp::new(project).related(&request).await.map(|r| {
+            let related = ShelfApp::new(project)
+                .related(&request, place.as_ref())
+                .await;
+            related.map(|r| {
                 let next = next_root(&root);
                 let exit = respond::own::<read::Related>(&output::related(&r, &ask, next));
                 warn_no_next(next, &root);
@@ -697,6 +711,25 @@ fn book_arg(given: &str) -> Result<BookName, OwnError> {
     })
 }
 
+/// A `--place` argument as a pattern of paths, or the refusal [`OwnError::Place`]: the
+/// one refusal of the mistake for the two commands that take one.
+fn place_arg(given: &str) -> Result<PathGlob, OwnError> {
+    PathGlob::new(given).map_err(|problem| OwnError::Place {
+        given: given.to_owned(),
+        problem,
+    })
+}
+
+/// The places `related` is asked for: none when no `--place` is given, else every
+/// pattern read ([`place_arg`]) and held as one [`Place`].
+fn related_place(given: &[String]) -> Result<Option<Place>, OwnError> {
+    let patterns = given
+        .iter()
+        .map(|pattern| place_arg(pattern))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(NonEmptyVec::from_vec(patterns).ok().map(Place::new))
+}
+
 /// What `related` asks the use case: the document as it is, or the draft with the whole
 /// text of its source ([`new_lines::read_text`]: the standard input or a file), or the
 /// refusal [`OwnError::DraftUnreadable`] of a text that cannot be read.
@@ -741,7 +774,8 @@ fn unlinked_filter(
 /// that is no request: the books as names, the standings by the words
 /// [`output::standing`] prints, the counts of readers by the words [`output::readers`]
 /// prints, and each `--where` split at its first `=` into a field and a value, and each
-/// `--without` and `--with` a field. Whether the filter fits the declaration is the model's to say
+/// `--without` and `--with` a field, and each `--place` a pattern of paths
+/// ([`place_arg`]). Whether the filter fits the declaration is the model's to say
 /// ([`StatusFilter::new`](whyshelf_core::domain::shelf::filter::StatusFilter::new));
 /// here only the shape of each argument is read.
 fn status_ask(
@@ -751,6 +785,7 @@ fn status_ask(
     wheres: &[String],
     withouts: &[String],
     withs: &[String],
+    places: &[String],
 ) -> Result<StatusFilterAsk, OwnError> {
     let books = books
         .iter()
@@ -809,11 +844,16 @@ fn status_ask(
             value: FieldWant::AnyValue,
         });
     }
+    let places = places
+        .iter()
+        .map(|given| place_arg(given))
+        .collect::<Result<_, _>>()?;
     Ok(StatusFilterAsk {
         books,
         standings,
         readers,
         fields,
+        places,
     })
 }
 

@@ -119,7 +119,7 @@ fn no_filter_is_every_document_and_the_filters_are_empty() {
     );
     assert_eq!(
         answer["filters"],
-        value!({"books": [], "standings": [], "readers": [], "where": [], "without": [], "with": []})
+        value!({"books": [], "standings": [], "readers": [], "where": [], "without": [], "with": [], "places": []})
     );
     // The same as naming every book: the rows are what `status` always answered.
     let both = answered(&project, &["--book", "decision", "--book", "note"]);
@@ -141,6 +141,7 @@ fn a_book_and_a_field_answer_the_decisions_that_name_the_issue() {
             "where": [{"field": "issues", "value": "#41"}],
             "without": [],
             "with": [],
+            "places": [],
         })
     );
     // The book alone, and the field alone (only a decision declares it).
@@ -261,6 +262,7 @@ fn the_answer_carries_the_filters_as_given_with_the_standings_in_a_fixed_order()
             ],
             "without": [],
             "with": [],
+            "places": [],
         })
     );
 }
@@ -312,6 +314,7 @@ fn without_answers_the_documents_that_hold_no_value_and_the_filters_say_it() {
             "where": [],
             "without": ["size", "level"],
             "with": [],
+            "places": [],
         })
     );
 }

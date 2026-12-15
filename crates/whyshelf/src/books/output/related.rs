@@ -1,7 +1,8 @@
 //! The answer of `related` ([`RelatedOut`]): what was asked, and the approved documents
 //! it is about, in the order of the ranking, each with what it shares with it; the
 //! first [`SHOWN`] of them, and the first [`WORDS_SHOWN`] words of each, unless every
-//! one is asked for (`--all`).
+//! one is asked for (`--all`). With a place (`--place`), only the candidates the place
+//! admits, in the same order, and what the place selected.
 //!
 //! The candidates, what each shares and their order are the model's
 //! (`whyshelf_core::domain::shelf::related`); this module cuts and writes them, and the
@@ -14,7 +15,8 @@ use whyshelf_core::domain::shelf::freshness::StandingKind;
 use whyshelf_core::domain::shelf::related::{Asked, Draft, DraftArtifact, Related, Tag};
 
 use super::doctor::KindCountOut;
-use super::next::{RelatedAgain, after_related_cut};
+use super::next::{RelatedAgain, RelatedAgainAsk, after_related_cut};
+use super::place::PlacesOut;
 use super::{ArtifactNamed, DocRef, HealthOut, Namer, NextRoot, standing};
 use crate::books::args::RelatedAsk;
 use crate::books::new_lines::TextSource;
@@ -48,6 +50,13 @@ pub struct RelatedOut {
     /// nothing is cut, for a draft read from the standard input (which cannot be read
     /// again), and when the root is no text.
     pub next: Vec<String>,
+    /// What the places asked selected: the artifacts that put each candidate in them,
+    /// and those whose place cannot be told, of every candidate the ranking made, not
+    /// only those shown. Only when a place was asked (`--place`); then `related`
+    /// holds the candidates it admits, in the order the ranking gave, and `counts`
+    /// counts them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub places: Option<PlacesOut>,
     /// What is wrong around the documents of the whole project: a file that is no valid
     /// document is no candidate, and is told here.
     pub health: HealthOut,
@@ -150,6 +159,10 @@ pub fn related(report: &RelatedReport, ask: &RelatedAsk, root: NextRoot<'_>) -> 
         related,
         counts,
         next,
+        places: report
+            .places
+            .as_ref()
+            .map(|in_place| namer.places(in_place)),
         health: namer.health(&report.health),
     }
 }
@@ -213,11 +226,16 @@ pub(super) fn related_doc(
 /// What was asked, as the command that asks it again writes it: the document of the
 /// answer by its identity and key, or the draft of the file, with its words and names.
 /// None for a draft read from the standard input, which cannot be read again.
-fn again<'a>(report: &'a RelatedReport, ask: &'a RelatedAsk) -> Option<RelatedAgain<'a>> {
+/// The places asked go with either, in the order given.
+fn again<'a>(report: &'a RelatedReport, ask: &'a RelatedAsk) -> Option<RelatedAgainAsk<'a>> {
+    let places = ask.places();
     match (report.query.asked(), ask) {
-        (Asked::Doc(id), RelatedAsk::Doc { .. }) => Some(RelatedAgain::Doc {
-            id,
-            key: report.names.key_of(id),
+        (Asked::Doc(id), RelatedAsk::Doc { .. }) => Some(RelatedAgainAsk {
+            what: RelatedAgain::Doc {
+                id,
+                key: report.names.key_of(id),
+            },
+            places,
         }),
         (
             Asked::Draft(_),
@@ -234,10 +252,13 @@ fn again<'a>(report: &'a RelatedReport, ask: &'a RelatedAsk) -> Option<RelatedAg
                 artifacts,
                 ..
             },
-        ) => Some(RelatedAgain::DraftFile {
-            path,
-            tags,
-            artifacts,
+        ) => Some(RelatedAgainAsk {
+            what: RelatedAgain::DraftFile {
+                path,
+                tags,
+                artifacts,
+            },
+            places,
         }),
         // Cannot happen: the dispatch makes the request from this ask, and the use case
         // answers a document for a document and a draft for a draft. Were the two of

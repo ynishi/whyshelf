@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797312726601,
+  "expires": null,
+  "frame": [],
+  "id": "01a2782f-f4bd-73d2-997a-d1d0fbd0b96d",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Its title is edited to say what its body already says since #420: the same shelf gives the same ranking, and a place asked only leaves candidates out; the body is unchanged",
+  "revision": "b38404184e81b5306557b649f2cab41d59fd3f25",
+  "seen": "sha256:5ae4ddd5a1abf2bacee11b008f9b8cca8f7e6b392a6b147929ceab80716cbe7e",
+  "seen_address": "6041c0f74c9308e29145562c31deb963a428c4a3",
+  "subject": "01a27255-80dc-759d-8ffa-20d021f414c5",
+  "v": 1,
+  "verb": "approve"
+}

@@ -32,6 +32,9 @@ Options:
       --with <FIELD>
           Only the documents of a book that declares the field, which hold a value for it, whichever value: they write it with something in it. Repeat it for each field a document must hold; it is one more condition beside the others, as `--where` is, and may be given with `--where` on the same field. A field no book declares, and one that is also asked with `--without`, are request errors. It is for finding the documents that hold a field before the declaration of it is taken out
 
+      --place <PATTERN>
+          Only the documents that stand on an artifact (a Depends link to an artifact, or a pin of their approval) that lives, whole or in part, in a file the pattern takes. A file is its path; an area is written as `src/**` (a pattern is matched whole, so `src` alone takes only a file of that exact path). A pattern that is none is a request error. Repeat it for any of several; it is one more condition beside the others
+
   -h, --help
           Print help (see a summary with '-h')
 --- stderr
