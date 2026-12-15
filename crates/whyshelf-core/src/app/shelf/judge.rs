@@ -74,7 +74,8 @@
 //! is told in the answer ([`Judged::unmet`]), or, when `[check] unmet` counts it at
 //! `error`, the approval is not made. A named approval is then refused
 //! ([`ShelfError::Unmet`]); a chosen one is left out ([`LeftOutWhy::Unmet`]). The list
-//! is made on the ledger the run has left, as `check` would see it after the run. A
+//! is made on the ledger the run has left, as `check` would make it for a pending
+//! document after the run (`check` lists no other). A
 //! project that declares nothing asks nothing and assesses nothing more.
 //!
 //! **`revoke`.** A revocation withdraws a decision, not a document, so the reference
