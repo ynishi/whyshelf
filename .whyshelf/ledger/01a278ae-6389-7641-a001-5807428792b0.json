@@ -1,0 +1,113 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:2de8d2eb8ce249401c6dd3f93400ffb5c18f6a8eababae08121eae45bd99d4f4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/cover_where.rs::a_cover_with_no_where_expects_every_document_as_before",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e92d593d22be47821bedbc1b1f0b1e22093d253c2429b60ba67601dfa2d2a38b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/cover_where.rs::a_document_that_reaches_the_selected_one_leaves_check_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9a3c813c552b1dbf0ebf17b728f8d35e24e21f11611904d8496564cbc26d95ab",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/cover_where.rs::a_where_that_cannot_be_read_against_the_target_book_is_a_problem_of_the_declaration",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fb3f39f833773ff6075f51f9767e58f50a64e0248f82e4c745de5302c90a5a28",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/cover_where.rs::a_where_value_that_is_not_text_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b94cb1c676f583e0893fecc4367a6c5b6109306850de3f0c1adada7346809c16",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/cover_where.rs::get_says_how_a_document_stands_with_each_covering_link_into_its_book",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:eee06102d8ec6ba0554b326fbf92a03425021e253e6d6d03aa33ef4073e00cc5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/cover_where.rs::map_says_the_conditions_of_a_where_and_null_for_a_link_with_none",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5b9040e878ee68e9b3af627d309e5743d5e1b623173b1282d96f068baf209800",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/cover_where.rs::only_the_documents_the_where_selects_are_expected",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797321007696,
+  "expires": null,
+  "frame": [
+    {
+      "address": "48784b17d1e3f30bcf9eebb0b0577082af0d6e0a",
+      "hash": "sha256:e72b475a3d58c7b59dd4130afda6a2a80b7cfdfbef666109e14cda6c9964b02e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "178"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a27889-fdc5-72f5-b6d5-e176ba4b22dc"
+    }
+  ],
+  "id": "01a278ae-6389-7641-a001-5807428792b0",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "New for #249: the finding, requirement, decision and two verifications of a covering link that selects the documents of its target book by a where. A blind review by an AI agent (Claude) read them against the code from whyshelf and found them true of it but for wording elsewhere, which was fixed and reviewed again (pass); the tests they name pass under just rust-check.",
+  "revision": "00b97b3ec2720fe7f7d717675c08db33c3f61008",
+  "seen": "sha256:f4e0c467a665decb0914b0b4b28eba327d419eb9e8bc4304ff5e36578b10fdfe",
+  "seen_address": "751ed395413c9951d6858bfb7d5aa4458200b624",
+  "subject": "01a27889-fdc5-72f5-b6d5-e17859448841",
+  "v": 1,
+  "verb": "approve"
+}

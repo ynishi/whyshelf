@@ -1,0 +1,215 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:53455ebef87c3ccf13bb035a2dface1ff70bf4d6183707eb7c1ab40fc40b17e6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/cover_tests.rs::a_warn_gap_is_listed_with_its_strength_and_leaves_the_check_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d0da4e3defcf7ba4dbe630bcfed64bd1ab4b72d4ad7e25a98f371c879c80590f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/cover_tests.rs::an_error_gap_fails_the_check",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:927188bc17b0ec74b56077b70d2e5506fc0c2e42db2fb56b5af5a8b52e5d9246",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/cover_tests.rs::books_check_lists_an_uncovered_document_and_is_not_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0d1fc89ab963023ad71d275e182427edf75b1e7807e095977f20df3484343a29",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/cover_tests.rs::each_notice_carries_the_strength_its_link_declares",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c38967431b83790c3eac315efed2cbc17c06eb2a54b670a9db83454380d01737",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::a_cover_word_that_is_no_strength_is_refused_and_named",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1a4037cca6a08d16582879fa61ce5757a1cb4aa7f8129ed892003650635d9bf1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::an_unknown_cover_word_on_a_link_to_artifacts_is_refused_and_named",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5f9a03a4dd0ebda575a9af9f1498ef60e5940e76f6c00eac3b1671d4bf1abc54",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::cover_is_none_unless_declared",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:58023f6289f18e68a80fcf957965d5f1477fd5006efed23ad40ddd6e5f9b5c28",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::each_accepted_cover_is_read_to_its_strength",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:62f7bef64399fbc4022e5969b98c242f3c59a212a43cc2cb2f20154da512adc4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::a_not_covered_notice_serializes_with_its_kind_link_and_severity",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1be217749c4ba32bbf831e7cf874c9f0dd56ea31fcf2ab655269a94113bcec85",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::a_notice_of_another_kind_has_no_severity",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3cb971e550f65c4667e79f46af80fcf97edcefbdbac26de799aa6f3f7face44c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::a_warn_gap_is_listed_and_the_check_is_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7f800ef644ab965b029ffb4e865cd746ad018ea8c4be9e881d2bdffecdac1aff",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::an_uncovered_document_is_listed_and_the_check_is_not_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ac600c51bce35dfa36e312fc8e6805b00944214963cc51c2ff0f40cb0de5c135",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::only_a_warn_gap_is_a_warning_line",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8b486c59aff45247dd90d651b760ac41719791f301989835ff6665728ad07af6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/map_tests.rs::a_link_to_artifacts_that_covers_shows_its_selection_in_the_json_and_the_drawing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2a74e2c7ec2dd27d5399b69d39002b47725606739273ebe9553ef072e506877d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/map_tests.rs::the_json_holds_the_books_and_links_as_data",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "2078e4b7e34801ac1771d0571a78f8bd4e8198e1",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5ba59165f5878d38a40558660dbaa28eee315e7355490a10eee7d208a8fc09b0",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/books.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797321132915,
+  "expires": null,
+  "frame": [
+    {
+      "address": "1915ee5ccb3e26052aa3d02302db1c93f31fc193",
+      "hash": "sha256:3e67f1c514593daf5bf022ccc8ff12c5bb103c765b4527ee089b5269df89a98d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "50"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c690-6834-77b2-8c4a-bd554e7eb233"
+    }
+  ],
+  "id": "01a278b0-4bd9-744d-9ec9-1b008d5d463a",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale for #249 because files and tests they name were edited without changing what they check: struct literals of CoverDecl::Table gained the field where_, assertions read the strength of a cover through BookCover, test modules import CoverTarget themselves, the map answers gained the key where, the lists of split_modules gained the new names and edges of schema/link.rs and output/get.rs, and README, the site's file-formats page and schemas/declaration.json gained the where of a cover; some also stand on REQ-69, DEC-23, DEC-146 or DEC-165, edited only to add the where. Their tests pass under just rust-check, and a blind review by an AI agent (Claude) read the diff.",
+  "revision": "00b97b3ec2720fe7f7d717675c08db33c3f61008",
+  "seen": "sha256:b19f15118eb521cdb2bda9a472dcded6103faa244512f79c08e8c953640965e8",
+  "seen_address": "a61cb59bfcc181b25e648a805b0bde96b3e3112c",
+  "subject": "01a1c690-6934-715f-b849-9529ca617d8a",
+  "v": 1,
+  "verb": "approve"
+}

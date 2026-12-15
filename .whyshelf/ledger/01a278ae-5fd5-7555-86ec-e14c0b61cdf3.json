@@ -1,0 +1,149 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:632f635ccf2dd2fec849c3ac598858ac1926844fb4da595ac7c3779e6f5c3b1f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/cover_tests.rs::a_document_the_where_does_not_select_is_no_gap_and_gets_no_notice",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:249b9b6a22b8e3631b5cb729034cd655079d6b3c961b979a6e03718ed9dc858a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/cover_tests.rs::a_selected_document_that_a_document_reaches_stands_reached_by_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4688fd0756d0c73ddd6e36c248cbef6c4ba56b2631cec1d019d111ca4547944c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/cover_tests.rs::a_where_on_a_list_selects_the_documents_that_hold_the_item",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b30a458e24c39168e248a80328f255b8d0d9bf3300dcc846b20c775fe7a06a1d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::a_condition_that_cannot_be_read_against_the_target_is_a_problem_each",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:10e618aeacfbe3d6c9b3993a8ec94d84d59cceb84998848fe93e6c75eafff3e9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::a_selection_of_names_on_a_link_into_a_book_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bc43830f0cc387f19b56bae34da041e765d7631e8ec3fbc64e1c58cc52cf8ea2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::a_table_of_a_strength_alone_on_a_link_into_a_book_covers_the_whole_book",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d98d6ffe1a9c98b7692ce53d8f20cc6e5a8fe0ec1e5708bffd87df42ddbf3b22",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::a_target_book_with_a_problem_of_its_own_gets_no_problem_of_a_where",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3d0e349bb53322f54b727695153c302fd2aac308734f137d817d154bad71cf79",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::a_where_on_a_link_into_a_book_is_read_to_a_selection_typed_by_the_target",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1665ad84728a07885450233765163ce6eb589e64369be22ac6952468cfd60d9e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::a_where_on_a_link_to_artifacts_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "2078e4b7e34801ac1771d0571a78f8bd4e8198e1",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5ba59165f5878d38a40558660dbaa28eee315e7355490a10eee7d208a8fc09b0",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/books.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797321007696,
+  "expires": null,
+  "frame": [
+    {
+      "address": "48784b17d1e3f30bcf9eebb0b0577082af0d6e0a",
+      "hash": "sha256:e72b475a3d58c7b59dd4130afda6a2a80b7cfdfbef666109e14cda6c9964b02e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "178"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a27889-fdc5-72f5-b6d5-e176ba4b22dc"
+    }
+  ],
+  "id": "01a278ae-5fd5-7555-86ec-e14c0b61cdf3",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "New for #249: the finding, requirement, decision and two verifications of a covering link that selects the documents of its target book by a where. A blind review by an AI agent (Claude) read them against the code from whyshelf and found them true of it but for wording elsewhere, which was fixed and reviewed again (pass); the tests they name pass under just rust-check.",
+  "revision": "00b97b3ec2720fe7f7d717675c08db33c3f61008",
+  "seen": "sha256:eab76a200cc806d1e3f61063a435c8ffeff708c5d46898b329deac35bf512f47",
+  "seen_address": "7230337d7f5a1fb7b362050e86710eed4d2cf6c4",
+  "subject": "01a27889-fdc5-72f5-b6d5-e177a0ed550f",
+  "v": 1,
+  "verb": "approve"
+}

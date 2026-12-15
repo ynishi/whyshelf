@@ -1,0 +1,91 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:ca2c7852348e83d168c4d2377fd9e59489a65bfe7a37d7f2a0b519013a23dabd",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/artifact_cover_tests.rs::a_part_lowered_to_warn_is_listed_at_warn_and_leaves_the_check_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:04da5966e4342f2bc33765707bd18f1353aa5a3108d5eff7740065bcde6ed1de",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::the_strength_of_parts_is_the_covers_or_warn_under_an_error_cover_and_never_above_the_covers",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7534b3c69f913a77530202c1792b927214e1ff51be53ba36f2c16981838bd832",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::a_gap_at_warn_says_on_stderr_what_makes_it_a_warning",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2905d23f6502ed7e79a33bc724a662834b34351651a22852049fe0ee6cb12c65",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::a_part_tells_its_kinds_in_cover_and_check_and_a_name_leaves_them_null",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:623c7196ddd40df01af4b928e38a29d3a18d29d27fc7ff20256efe91c80ae4db",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::the_kinds_of_a_part_are_said_in_one_set_of_words_in_one_order_and_unread_alone",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797321132915,
+  "expires": null,
+  "frame": [
+    {
+      "address": "897d751de9041a22b0a1512c42883cdd25b21090",
+      "hash": "sha256:5bc46cc7daab30ab8d8cf76cf5bcd3ca79668a9970dcc381be0f73f5adc6e59d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "163"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a269b6-7fe4-7629-a065-b1c5be152017"
+    }
+  ],
+  "id": "01a278b0-b739-7148-9fc8-52996dee1958",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale for #249 because files and tests they name were edited without changing what they check: struct literals of CoverDecl::Table gained the field where_, assertions read the strength of a cover through BookCover, test modules import CoverTarget themselves, the map answers gained the key where, the lists of split_modules gained the new names and edges of schema/link.rs and output/get.rs, and README, the site's file-formats page and schemas/declaration.json gained the where of a cover; some also stand on REQ-69, DEC-23, DEC-146 or DEC-165, edited only to add the where. Their tests pass under just rust-check, and a blind review by an AI agent (Claude) read the diff.",
+  "revision": "00b97b3ec2720fe7f7d717675c08db33c3f61008",
+  "seen": "sha256:ac400ff414a4329f94d478d9327037030bc18e78431bb0c8eef4befd1941bd4b",
+  "seen_address": "c7251afb243193a4d717cdf344ab9f939624d14a",
+  "subject": "01a269b6-acb4-7155-9ffc-74b33755f621",
+  "v": 1,
+  "verb": "approve"
+}

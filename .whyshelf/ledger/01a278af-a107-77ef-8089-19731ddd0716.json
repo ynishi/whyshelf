@@ -1,0 +1,34 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797321090807,
+  "expires": null,
+  "frame": [
+    {
+      "address": "107d15165c8666919d1bf61bc50b9455b7ba3926",
+      "hash": "sha256:9de79d8acd4868dcffe55421728f63b414edcba8923fe2da26ec54c45d16c471",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "87"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f4bf-5189-737a-a97c-8476d0a93246"
+    }
+  ],
+  "id": "01a278af-a107-77ef-8089-19731ddd0716",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale for #249 only because a document they stand on was edited (REQ-69, DEC-87, DEC-93, DEC-146, DEC-165): their own text and artifacts are unchanged, and what the edits add (a cover with a where selects the documents it expects) does not contradict them, as the blind review by an AI agent (Claude) of the change read.",
+  "revision": "00b97b3ec2720fe7f7d717675c08db33c3f61008",
+  "seen": "sha256:85cdfe9cce37b05215d43816227d750ea70e71053de061bda46e085d375c355e",
+  "seen_address": "89a79208b6840963bdf4e6a2e2b447ba6e11ed68",
+  "subject": "01a1f4c1-6506-7136-8b23-45b071dd81c5",
+  "v": 1,
+  "verb": "approve"
+}

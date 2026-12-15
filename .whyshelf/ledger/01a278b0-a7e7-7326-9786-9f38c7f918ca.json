@@ -1,0 +1,64 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "9ad0fe5f8750542a293baee98fddedc787057415",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:3c770fdac4abde3cf8d6825de827567df8e18cb435cde8d5022f28169ed1169f",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "42352c0a74328b5ed876630758666a7d3fea8525",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:8d7efb459df6dad99197bb7007cf8619d0c42acb5e681ccc48a8f694f44b7aa6",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/init/tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797321132915,
+  "expires": null,
+  "frame": [
+    {
+      "address": "4566a056c915080d0aac22b9d411047c9faa922f",
+      "hash": "sha256:7e7c186acd58d06daf1df2ce12c135334d460b40cee3faa824374a310652af76",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "152"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25cab-02aa-7133-ab47-4a0821413834"
+    }
+  ],
+  "id": "01a278b0-a7e7-7326-9786-9f38c7f918ca",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale for #249 because files and tests they name were edited without changing what they check: struct literals of CoverDecl::Table gained the field where_, assertions read the strength of a cover through BookCover, test modules import CoverTarget themselves, the map answers gained the key where, the lists of split_modules gained the new names and edges of schema/link.rs and output/get.rs, and README, the site's file-formats page and schemas/declaration.json gained the where of a cover; some also stand on REQ-69, DEC-23, DEC-146 or DEC-165, edited only to add the where. Their tests pass under just rust-check, and a blind review by an AI agent (Claude) read the diff.",
+  "revision": "00b97b3ec2720fe7f7d717675c08db33c3f61008",
+  "seen": "sha256:a9670647a9d449279c01a6707ac909085a7471786cef1f52a79920815a1b87f2",
+  "seen_address": "c8bd0e27a2b3fc6d4bc01180ab929da67e236352",
+  "subject": "01a25cab-02aa-7133-ab47-4a0902f5091f",
+  "v": 1,
+  "verb": "approve"
+}

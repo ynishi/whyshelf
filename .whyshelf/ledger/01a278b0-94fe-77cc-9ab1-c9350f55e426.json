@@ -1,0 +1,171 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:b32a77eb5230c47e69e4aa30cf99c8b0be89a7b9117a6987c49d7ee6599142b2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/doctor_tests.rs::a_part_the_cover_lists_and_takes_whole_through_the_link_that_names_it_is_not_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a6b8fd9c49824d00bbac31cc108175d4943912ae87616f9aa098905271d3e369",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/doctor_tests.rs::a_shelf_held_at_a_cost_tells_each_sign_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:500a44816f62248c28d641a723336a469293f99a45cb80dfc7e7102d159119db",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/doctor_tests.rs::a_shelf_that_names_its_tests_by_function_tells_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ed455de535108652200b73b559c491eb569a7412cb6be256bc506c097530b0a3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/doctor_tests.rs::a_space_that_reads_no_selection_is_named_and_asked_about_no_file",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b523693518473e5d72206b0a2bd61dd8c24f234e20bf6a76783fb2b1217efd04",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/doctor_tests.rs::a_file_named_whole_that_never_changed_under_an_approval_made_again_is_told_without_the_cost",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e91d5c99a8da8f399c8bdc7e39a295a462f3897b9c89ceac47f9ba7e8a18280b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/doctor_tests.rs::a_kind_of_exactly_twenty_is_not_cut_and_a_root_that_is_no_text_gives_no_command",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5c0b2de76a786dafb4ce18ba31715eae3a34890d190777a1eb4f7ffb6f042b93",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/doctor_tests.rs::all_shows_every_finding_and_cuts_none",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0387972d997d09fd60c54c4807defd970ac604a75a0da1e0f388ab32a7525ada",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/doctor_tests.rs::the_text_says_what_was_cut_of_each_kind_by_the_word_of_its_tag",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f66889d1e150f940ded3d679d4330c5b11dfad82fca61eb2ee508276cf4faab1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/doctor_tests.rs::the_word_of_each_kind_is_the_kind_its_finding_is_written_with",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ec91e7991f3bdfa476125e1fcf6f134bcb7c2c5ff34138a117d45b2b8717b162",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/doctor_tests.rs::twenty_one_findings_of_a_kind_show_twenty_with_a_total_of_twenty_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cefefe05737d193ae5dcbaa69a67587ab106eab6e91d9646949af17aad406063",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/next.rs::tests::the_commands_of_each_finding_of_doctor_parse_and_none_when_the_root_is_no_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "cc82eb616cd0e7433e9059c11309bf541594e1dc",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:0e1aff687bed4598a90317b0570b2fbc40dca1b81fc28a15784fddf9ed3685db",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/output/doctor.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797321132915,
+  "expires": null,
+  "frame": [
+    {
+      "address": "03f444cbdcb6ef2ec399a05d4042f8ef2677505d",
+      "hash": "sha256:fb96194256afd9638439627d91ae4655f4d1dda3249e1d3cd567f21ba8e469e0",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "126"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b30-4102-7232-8b03-6d2e3f4a5b03"
+    }
+  ],
+  "id": "01a278b0-94fe-77cc-9ab1-c9350f55e426",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale for #249 because files and tests they name were edited without changing what they check: struct literals of CoverDecl::Table gained the field where_, assertions read the strength of a cover through BookCover, test modules import CoverTarget themselves, the map answers gained the key where, the lists of split_modules gained the new names and edges of schema/link.rs and output/get.rs, and README, the site's file-formats page and schemas/declaration.json gained the where of a cover; some also stand on REQ-69, DEC-23, DEC-146 or DEC-165, edited only to add the where. Their tests pass under just rust-check, and a blind review by an AI agent (Claude) read the diff.",
+  "revision": "00b97b3ec2720fe7f7d717675c08db33c3f61008",
+  "seen": "sha256:849fbd55f3e82e7a709092a9ae53b0edfcbff18db6f6969a2ef9fed762d480ba",
+  "seen_address": "f11043739fc4de3da67c59ec44fddf4bef416340",
+  "subject": "01a24b30-4104-7232-8b05-6d2e3f4a5b05",
+  "v": 1,
+  "verb": "approve"
+}

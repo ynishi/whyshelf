@@ -1,0 +1,218 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "7463807e699540c8caf629931189193b00dadd65",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:2171161d3d2d12b4faf829e8db3c0b10bbe3909c5473cb601319eefa7cb928d6",
+      "link": "tests",
+      "name": "CONTRIBUTING.md",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "8fbe42108770ea21259ed70801e8f5d8c4f67399",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:4516ccaaae1cdb01be88eb892d1c78c6bbe71ac59c0737b62412d9069bed4d03",
+      "link": "tests",
+      "name": "README.md",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "31a2d2ec0446e928eb60b130855b6821b43306df",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:0f8f13a1881a59a0a23ab0157a08444c0c9a966d74eef10bbf37d9c9b5778fa9",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/app/shelf/judge.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "71e7d05381c61da3c2de2a7066c4abe0e757afc3",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:1aa447289656d8bbc6a1d798062dea80751e0b0d78336905b2f784d8b330ac0c",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/new.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "81586695e0ec222112e994ceedd52a6f5dadb055",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:ff19a06b9b1d7a232f59c8e8569523685e21a5629d12a183ff32bab464712b62",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/change_gate.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "bbf23783c6d61e736df5c6713f3a86593b6421aa",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:dc6f1d2518dc90af01717b516b2899b17e8922190cf2414488382b085e4b4bbc",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/domain/shelf/lookup.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "c70020fe53f58b20d7add6533b42ffe305aa6c6e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:b66e269c29621501ef422419f1196becc76494cdf4afeb46f07082394cb91e0f",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/mod.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "68e645250fc7183f6a711fd9b0314bfe2bce44fb",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:b4405de42a13bb64ad028747cb0d5ae7f99ad64e00aed89386da8d8576e6757a",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/state/git.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "5fd3877e1f4e5399dfc65c981d2cc5db123dea75",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:c1c2bbcd3223e05f703562ae99cf23a857fabc7cfb1454f6f28d0df83c7b82bb",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/system.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "f7dc91aca0edd653ef6dc9b38a1c47b0f00e0849",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7019ff6b283d02025b8748e86e8704b5a510c3138efd20f8e4bd6cbf807aae81",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/args.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "47f8a808c22bafaa3e2eb5b72be3cde0dbabf1e3",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:1c022d8e213402f28963dc85b3146e8d9d9d4fcc2269d9988f54d166bb8b94c4",
+      "link": "tests",
+      "name": "crates/whyshelf/src/lib.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "1e1a94c53eed4d611f5484ea4a53a222dda4acf1",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d817cd1248f2717317176121300da5aaa08355c6de49e8aa565772fbb1fa1730",
+      "link": "tests",
+      "name": "site/content/docs/file-formats.md",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "0957ef99fb32c54022f23315f477cb425be1ca9d",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d62a89d643d401615a5c106e1bfdd630b867c175ef86fc926808ecb4f4346ef4",
+      "link": "tests",
+      "name": "site/content/docs/getting-started/quickstart.md",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797321132915,
+  "expires": null,
+  "frame": [
+    {
+      "address": "36512eb6ed9025d946cd30854bd8cb98dc1146e0",
+      "hash": "sha256:5cb94ee92b243a3350f2786e315811d9527e6a7a28d7ade4e630187389961125",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "162"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a269a6-56d6-74fa-862c-592da1bcda45"
+    }
+  ],
+  "id": "01a278b0-b366-73e7-bab5-20cc0f269c3d",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale for #249 because files and tests they name were edited without changing what they check: struct literals of CoverDecl::Table gained the field where_, assertions read the strength of a cover through BookCover, test modules import CoverTarget themselves, the map answers gained the key where, the lists of split_modules gained the new names and edges of schema/link.rs and output/get.rs, and README, the site's file-formats page and schemas/declaration.json gained the where of a cover; some also stand on REQ-69, DEC-23, DEC-146 or DEC-165, edited only to add the where. Their tests pass under just rust-check, and a blind review by an AI agent (Claude) read the diff.",
+  "revision": "00b97b3ec2720fe7f7d717675c08db33c3f61008",
+  "seen": "sha256:4ae34e54a20b2df4508a7f2eb1b73d6e67af8d685763590621ad4bf00965f7d7",
+  "seen_address": "c25cb566fd0284b36afd6d3eb5d150a9750892e0",
+  "subject": "01a269a6-b33a-7564-93ec-5fd56d0aef0c",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,80 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:30fa928e05a354439a2645b4517096cca3f08705036ed3f04607f36ceb7d6dd0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/cover_tests.rs::a_name_with_nothing_there_is_settled_by_looking_for_where_it_went_only_when_it_was_pinned",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c40afad7eab41d4eb17c6dcf7dc498ef5a648ca8110fad1ed5da4d0e0f468e66",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::a_name_with_nothing_there_that_no_approval_pinned_has_nothing_to_settle_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:223e02b8aaf4c6a8e33f642f3c5ac26134ac1f98db9695254c25b8fc7b2c3fbf",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/settle.rs::tests::what_a_gone_name_is_settled_by_is_what_a_gone_origin_is_settled_by",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c6f6e1eeec1b9eea28e4b354d2a41c0c8f365743d71f245e04c684ff514afa2b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::the_detail_of_a_gap_says_what_settles_it_for_each_kind_and_strength",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797321132915,
+  "expires": null,
+  "frame": [
+    {
+      "address": "c4306a1f50588bf8b313c775d7417024cfdd8c91",
+      "hash": "sha256:3e21069555c9b07c1830efd46249d49bb94d22cc3b0833c8cb729661637b2cf3",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "146"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25628-43e5-7990-8ae3-03b5a0d7677f"
+    }
+  ],
+  "id": "01a278b0-a05c-744c-905b-caafc749acac",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale for #249 because files and tests they name were edited without changing what they check: struct literals of CoverDecl::Table gained the field where_, assertions read the strength of a cover through BookCover, test modules import CoverTarget themselves, the map answers gained the key where, the lists of split_modules gained the new names and edges of schema/link.rs and output/get.rs, and README, the site's file-formats page and schemas/declaration.json gained the where of a cover; some also stand on REQ-69, DEC-23, DEC-146 or DEC-165, edited only to add the where. Their tests pass under just rust-check, and a blind review by an AI agent (Claude) read the diff.",
+  "revision": "00b97b3ec2720fe7f7d717675c08db33c3f61008",
+  "seen": "sha256:43539ce71c37c823b9f08389fc92d987a6b9391b026530b22018452cf29b3b7b",
+  "seen_address": "7f6050c369a6a239a50f249afaf96b6f69a1a4ad",
+  "subject": "01a25628-4663-7222-a4c5-61821c8daa3d",
+  "v": 1,
+  "verb": "approve"
+}

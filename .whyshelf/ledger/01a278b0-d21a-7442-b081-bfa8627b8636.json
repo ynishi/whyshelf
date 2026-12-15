@@ -1,0 +1,300 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:a52c48a3a662ef82eb063056239b133d49009a22b0cb8a3ab80221602a558d02",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/doctor_tests.rs::documents_approved_over_three_runs_tell_the_signs_of_the_links_the_same_on_any_day",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ad70a1e53bd3947ecbc303cc81b19cb5502d0b5c135d82a3a3916de64cc8c05c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/build/tests.rs::what_documents_stand_on_is_the_resolved_links_less_the_links_to_themselves",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:56b956a6895a67ba48e0c6aedd09346c0d889d9ad6ffe725fd011c5e0e762d15",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/shape/tests.rs::a_chain_is_listed_by_its_top_with_the_end_of_a_longest_chain",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cdd96e59bbc31276fb00876faaa19cdaa7b4a4f2eef2d2c935cfc0db997039c1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/shape/tests.rs::a_cycle_is_one_level_and_a_chain_down_from_it_is_measured_from_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:533d15d3c175006c536881d455b07db5895d413b0e3348136ce11c45c6245b25",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/shape/tests.rs::a_dependant_not_approved_or_approved_before_the_content_that_stands_is_not_after",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f5c9298d16f873d4d925f3da95b15712ed6b31fe915326b87b4c9c8092ec85c0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/shape/tests.rs::a_document_with_no_approval_standing_is_not_left_behind",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:40872ea5e8747351aa24ce901b891926565c6d25ce1a262369ed8dfecf6e2c67",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/shape/tests.rs::a_shelf_whose_links_name_only_the_document_itself_or_one_not_valid_tells_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:967e8c5968df333ec00db776c56bb487ede54bbd6b75207a2dc88a1e42afaf16",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/shape/tests.rs::a_shelf_with_no_link_tells_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f229594b1eed3b95523ca78bedbaee8a14bc0ced1765ce0f98959788efa0a031",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/shape/tests.rs::an_approval_made_again_of_the_same_content_keeps_the_earliest_time",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:dda7eb86e157fc19d41d42af1576bc3958dc55924184cd1531937b9df2b17578",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/shape/tests.rs::below_is_transitive_and_dependants_are_direct",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1f2242fc39c30eb2beb0f888e4ee023de41c3e114113a9824d00aa9625c143b6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/shape/tests.rs::chains_are_ordered_by_depth_then_by_the_earliest_approval_of_the_top_none_last",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:30a8ad8bdb6c7479bfd608ff0a16df3d4417caa89fa90324483f06be6dd431e2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/shape/tests.rs::documents_approved_in_the_same_run_are_not_after_one_another",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:61f21423e84becb12a6eebbe47ef983ec1681ebcaea728894a81efeba47667a7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/shape/tests.rs::entries_equal_in_their_order_share_a_rank_whatever_their_keys",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8e390327415f3fd9e6858b639c0fa6bd23c455b65d2f47f32e44993519c03a7a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/shape/tests.rs::old_top_lists_only_approved_documents_with_documents_below",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e24822d8ab0aeeea23f8975e9485d8cc37684decebd3c6f5e8a91c507505d14f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/shape/tests.rs::old_top_places_a_document_among_the_deepest_the_widest_and_the_oldest",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b7bf58baaa4ba5daff48d32eef11edb02b7487752bbb00787385fbfffc981c8b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/shape/tests.rs::shifting_the_time_of_every_approval_changes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:aa3c08f82d0dcfd2d33a23ac6495c5812152c301cf3cb6726afa1ff71997fa71",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/shape/tests.rs::the_order_of_a_chain_from_a_cycle_does_not_depend_on_which_member_names_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:88c42070e061415cbcf89b4c934853cb170ce3677762427e1deae064f3bc7200",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/shape/tests.rs::wide_shares_a_rank_between_equal_entries_and_the_next_takes_the_place_after",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5254b81c0d3f6b99db0b1a78c153e3fc0fbb2e50cc8ef74bc5dfab8ba2c9dbdf",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/shape/tests.rs::wide_tells_the_direct_dependants_and_all_below",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5e6526011b64990f3f65298b7a297a33cf2b96f4d6dfaf651bcbaa02e19b5381",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/readers_tests.rs::the_earliest_approval_is_kept_by_a_repeat_and_moved_by_other_content",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1ea7783854bcc5a497c79fe4250ad588439913ce5ebc39fabbc32e9890a09e49",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/reach.rs::tests::a_document_that_is_not_valid_is_named_by_its_dependants_and_stood_on_by_none",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:26d3927ba5be441b88dda24e9b555090f7d45f141b7f0cd1dcd2a896e977e603",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/reach.rs::tests::dependants_are_held_both_ways_from_one_reading",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:506a773299a734c64ac80f4ee0c318cb41a895f9846bb0b005b3aa1150aeb315",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/doctor_tests.rs::a_tie_that_reaches_the_cut_is_shown_whole_and_the_ranks_after_it_are_cut",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0d7d8e4c1d7c42d82c18c3c568cb1690631b04023047e6fc5e242dddf1a61077",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/doctor_tests.rs::the_drawing_of_each_kind_of_the_links_says_what_it_found_and_its_commands_name_the_document",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797321132915,
+  "expires": null,
+  "frame": [
+    {
+      "address": "4801faed44c646e4f37a2b36cddc44b9b09463cc",
+      "hash": "sha256:1eb294109e7e9ecdf1621413b9360e8e9a987f56d3a033a089369cc75d5501fb",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "176"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2770f-ce16-7652-9f9c-9ec93fcaf453"
+    }
+  ],
+  "id": "01a278b0-d21a-7442-b081-bfa8627b8636",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale for #249 because files and tests they name were edited without changing what they check: struct literals of CoverDecl::Table gained the field where_, assertions read the strength of a cover through BookCover, test modules import CoverTarget themselves, the map answers gained the key where, the lists of split_modules gained the new names and edges of schema/link.rs and output/get.rs, and README, the site's file-formats page and schemas/declaration.json gained the where of a cover; some also stand on REQ-69, DEC-23, DEC-146 or DEC-165, edited only to add the where. Their tests pass under just rust-check, and a blind review by an AI agent (Claude) read the diff.",
+  "revision": "00b97b3ec2720fe7f7d717675c08db33c3f61008",
+  "seen": "sha256:5c59adff7e9d5d68a5a37fa4af54e26ff01f0ddfa5a79cc2413e9de0bc1ce6dd",
+  "seen_address": "b777dd04848d383528cdc68a3388e50d305e0692",
+  "subject": "01a2770f-ce16-7652-9f9c-9eca2dbabc84",
+  "v": 1,
+  "verb": "approve"
+}

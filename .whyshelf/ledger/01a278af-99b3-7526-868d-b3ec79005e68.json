@@ -1,0 +1,81 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::settle::settle_notice",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797321090807,
+  "expires": null,
+  "frame": [
+    {
+      "address": "c74c65e6b31f0acaabc6fe6c86c4765acb0c75d4",
+      "hash": "sha256:1c5538d721663a881332ad24d68b62dad24ddcec7094603960a26de0b870eabf",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "31"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1db32-29d7-737d-bea9-8794eb43f223"
+    },
+    {
+      "address": "785fcc7544a7a7453a2b1b70fcbcc20ef31b43fa",
+      "hash": "sha256:188fa45d32ba92f2f7fe83d60d4b738b0244ea56eeacc7c2023ef4819792080b",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "49"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a24b20-2321-7232-8a02-5c1d2e3f4a02"
+    },
+    {
+      "address": "e0eaea9529527d9fae58a3e132f6a4e0f05853a1",
+      "hash": "sha256:82cd326be251dd4cffe1ad5ef7217465568c0a8b3885f2a1d09e55f713ffa134",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "69"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a26b05-59f2-74da-ba9c-88dda17b2883"
+    }
+  ],
+  "id": "01a278af-99b3-7526-868d-b3ec79005e68",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale for #249 only because a document they stand on was edited (REQ-69, DEC-87, DEC-93, DEC-146, DEC-165): their own text and artifacts are unchanged, and what the edits add (a cover with a where selects the documents it expects) does not contradict them, as the blind review by an AI agent (Claude) of the change read.",
+  "revision": "00b97b3ec2720fe7f7d717675c08db33c3f61008",
+  "seen": "sha256:3e21069555c9b07c1830efd46249d49bb94d22cc3b0833c8cb729661637b2cf3",
+  "seen_address": "c4306a1f50588bf8b313c775d7417024cfdd8c91",
+  "subject": "01a25628-43e5-7990-8ae3-03b5a0d7677f",
+  "v": 1,
+  "verb": "approve"
+}
