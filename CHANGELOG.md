@@ -652,6 +652,11 @@ and this project adheres to
   development dependencies of the crate `whyshelf` only. CONTRIBUTING.md has a
   section, "Snapshots of the answers", on how a snapshot is accepted and read in
   a review.
+- The guide for contributors says that the release pull request also names the
+  version in the CI step of the README, and how the approvals that edit makes
+  stale are kept (#310).
+- The lock file leaves `serde` 1.0.229, which was yanked, for 1.0.230, with
+  `serde_core` and `serde_derive` (#310).
 
 ### Removed
 
