@@ -1,0 +1,135 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:eb093ba8faf99298e6fadd8d3b73639168c539552d7b830f5db24d9dc292d3f4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::approving_a_document_approved_before_and_then_denied_asks_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:48e62bd1a71db01d4a4c6d6d62c91cdde73ef07cec635e6edd62ed284015da2e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::at_error_a_denied_document_never_approved_is_refused_until_it_meets_the_approved_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bba98c87fbb1cbe42f1129ba586da9a850674e4feeca5d989aee7b774636e9b3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::at_error_a_pending_document_that_names_links_to_or_replaces_the_approved_one_is_approved",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:da93861f0930c9d101b770935a45c48153ca7fbc0b7b6edf30b7e368efde627c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::at_error_a_run_of_pending_leaves_the_document_out_and_holds_back_what_stands_on_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6f4ef1b2f5a9fcf8bd93977c6339659b80d71648c595a67fc0354446e8c1d61e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::at_error_approving_a_pending_document_that_has_not_met_one_is_refused_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:00051840aacf01ac67641bd73ce78893aacf958f258b5c450b03dbc8edb1eb06",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::at_warn_approving_a_pending_document_tells_the_list_and_approves_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:853479e451d49d5fe2b71858a8e0e57fcdf9807d1225b2ab5fbcd802198fe06a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::in_a_named_run_the_second_of_two_related_documents_sees_the_first_as_one_not_met",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6898ed693a229610b5ac56d5147e23aed7a58da5da9f02f0fba9d089d2feb91f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::in_a_run_of_pending_the_second_of_two_related_documents_sees_the_first_as_one_not_met",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b1682cd9451853b56c76160fb6ab06b3e18deae23d0dfa71dfff8d3afc921654",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/unmet.rs::with_nothing_declared_approving_a_pending_document_tells_nothing",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797301402953,
+  "expires": null,
+  "frame": [
+    {
+      "address": "1f60c1ec25305a1936316ed34d89cb474ed4b320",
+      "hash": "sha256:1c0bea08bb11ad728b1633b6d1a0fbd8f47e1f3f83c7a3c919548253dcf13ccc",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "175"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a275fb-3dd7-7284-b2c3-041930157435"
+    }
+  ],
+  "id": "01a27783-3538-7229-af10-949613cb543b",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Edited after the blind review of #430 to say what the code does: the titles name every standing a document never approved may have (the code asks one deprecated or retired too, as DEC-175 says) and V-243 and V-244 name the standings their tests take; REQ-75 says the list is the one check gives a pending document, since check never lists a denied one; DEC-175 says --again asks nothing only of a document approved before, since --again only makes a repeat and an approval of a document never approved is asked",
+  "revision": "dd0b7e3805a9112a6e46fcd7000e9ad39e682cf2",
+  "seen": "sha256:7a113a77d7654f5823ec77c85dab9bd79f9760853f6614a7ff58f59af6e2fee1",
+  "seen_address": "d8e1f5b467e7d2b953c9d4cf6e8c4f7c86481a6d",
+  "subject": "01a275fb-3dd7-7284-b2c3-041bb6843813",
+  "v": 1,
+  "verb": "approve"
+}

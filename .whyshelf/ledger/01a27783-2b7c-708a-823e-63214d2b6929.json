@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797301402953,
+  "expires": null,
+  "frame": [],
+  "id": "01a27783-2b7c-708a-823e-63214d2b6929",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Edited after the blind review of #430 to say what the code does: the titles name every standing a document never approved may have (the code asks one deprecated or retired too, as DEC-175 says) and V-243 and V-244 name the standings their tests take; REQ-75 says the list is the one check gives a pending document, since check never lists a denied one; DEC-175 says --again asks nothing only of a document approved before, since --again only makes a repeat and an approval of a document never approved is asked",
+  "revision": "dd0b7e3805a9112a6e46fcd7000e9ad39e682cf2",
+  "seen": "sha256:ec09ccdd42b35a2be199cd38b6970955172d29a3f6d710d37a698e80e8bb56c4",
+  "seen_address": "eaf28a497ebf385a206b181a4283abb5f8896f6a",
+  "subject": "01a275fb-3dd7-7284-b2c3-041804475e12",
+  "v": 1,
+  "verb": "approve"
+}
