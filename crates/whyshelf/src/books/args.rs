@@ -924,6 +924,14 @@ pub enum ReadCommand in read {
         /// the declaration of it is taken out.
         #[arg(long = "with", value_name = "FIELD")]
         withs: Vec<String>,
+        /// Only the documents that stand on an artifact (a Depends link to an artifact,
+        /// or a pin of their approval) that lives, whole or in part, in a file the
+        /// pattern takes. A file is its path; an area is written as `src/**` (a pattern
+        /// is matched whole, so `src` alone takes only a file of that exact path). A
+        /// pattern that is none is a request error. Repeat it for any of several; it
+        /// is one more condition beside the others.
+        #[arg(long = "place", value_name = "PATTERN")]
+        places: Vec<String>,
     } => own(StatusOut),
     /// One document in full, with where its approval stops holding.
     Get {
@@ -1334,6 +1342,12 @@ pub struct RelatedArgs {
     /// may be repeated.
     #[arg(long = "artifact", value_name = "NAME", conflicts_with = "reference")]
     artifacts: Vec<ArtifactName>,
+    /// Leave out the candidates that stand on no artifact living, whole or in part,
+    /// in a file the pattern takes (a file is its path, an area is written as `src/**`, as
+    /// for `status --place`); the order of the others is the order without it. Repeat
+    /// it for any of several. A pattern that is none is a request error.
+    #[arg(long = "place", value_name = "PATTERN")]
+    places: Vec<String>,
     /// Show every candidate, and every word each shares, not only the first.
     #[arg(long)]
     all: bool,
@@ -1348,6 +1362,9 @@ pub enum RelatedAsk {
     Doc {
         /// The reference.
         reference: Reference,
+        /// The patterns of the places, as given (`--place`), in order; the dispatch
+        /// reads each, as it reads a `--book`.
+        places: Vec<String>,
         /// Whether every candidate and every word is shown (`--all`).
         all: bool,
     },
@@ -1359,6 +1376,8 @@ pub enum RelatedAsk {
         tags: Vec<NonBlank>,
         /// The names of the artifacts it is about, as given.
         artifacts: Vec<ArtifactName>,
+        /// The patterns of the places, as given (`--place`), in order.
+        places: Vec<String>,
         /// Whether every candidate and every word is shown (`--all`).
         all: bool,
     },
@@ -1369,6 +1388,14 @@ impl RelatedAsk {
     pub fn all(&self) -> bool {
         match self {
             Self::Doc { all, .. } | Self::Draft { all, .. } => *all,
+        }
+    }
+
+    /// The patterns of the places, as given (`--place`), in order; none when no place
+    /// is asked.
+    pub fn places(&self) -> &[String] {
+        match self {
+            Self::Doc { places, .. } | Self::Draft { places, .. } => places,
         }
     }
 }
@@ -2027,11 +2054,16 @@ impl Decide for RelatedArgs {
             draft,
             tags,
             artifacts,
+            places,
             all,
         } = self;
         match (reference, draft) {
             (Some(reference), None) if tags.is_empty() && artifacts.is_empty() => {
-                Ok(RelatedAsk::Doc { reference, all })
+                Ok(RelatedAsk::Doc {
+                    reference,
+                    places,
+                    all,
+                })
             }
             // `tags` and `artifacts` each conflict with `reference`.
             (Some(_), None) => Err(held_by_parser(
@@ -2041,6 +2073,7 @@ impl Decide for RelatedArgs {
                 source: TextSource::typed(&path),
                 tags,
                 artifacts,
+                places,
                 all,
             }),
             // The group `query`: exactly one of the document and `--draft`.

@@ -56,8 +56,9 @@ fn doc(reference: &str) -> RelatedRequest {
 fn a_document_is_answered_with_its_candidates_each_as_a_row_and_nothing_is_written() {
     let app = approved();
     let records = app.ports().record_count();
-    let report = block_on(app.related(&doc("FR-1"))).unwrap();
+    let report = block_on(app.related(&doc("FR-1"), None)).unwrap();
     assert_eq!(report.query.asked(), Asked::Doc(docid(1)));
+    assert_eq!(report.places, None, "no place asked");
     // FR-2 shares `alpha`; FR-3 shares nothing.
     let [only] = report.related.as_slice() else {
         panic!("one candidate: {report:?}");
@@ -75,8 +76,11 @@ fn a_document_is_answered_with_its_candidates_each_as_a_row_and_nothing_is_writt
 #[test]
 fn a_draft_is_answered_and_a_draft_of_nothing_has_no_candidate() {
     let app = approved();
-    let report =
-        block_on(app.related(&draft("gamma", Vec::new(), vec![aname("src/none.rs")]))).unwrap();
+    let report = block_on(app.related(
+        &draft("gamma", Vec::new(), vec![aname("src/none.rs")]),
+        None,
+    ))
+    .unwrap();
     let Asked::Draft(asked) = report.query.asked() else {
         panic!("a draft: {report:?}");
     };
@@ -86,7 +90,7 @@ fn a_draft_is_answered_and_a_draft_of_nothing_has_no_candidate() {
     let ids: Vec<_> = report.related.iter().map(|row| row.row.id).collect();
     assert_eq!(ids, [docid(2)]);
 
-    let nothing = block_on(app.related(&draft("", Vec::new(), Vec::new()))).unwrap();
+    let nothing = block_on(app.related(&draft("", Vec::new(), Vec::new()), None)).unwrap();
     assert!(nothing.related.is_empty(), "{nothing:?}");
 }
 
@@ -94,7 +98,7 @@ fn a_draft_is_answered_and_a_draft_of_nothing_has_no_candidate() {
 fn a_reference_to_a_document_with_no_text_is_a_request_of_no_text() {
     // FR-2 writes no title, which its book requires: it is no valid document.
     let app = ShelfApp::new(FakeShelf::new().with_files(vec![fr(1, "alpha", &[]), fr(2, "", &[])]));
-    let refused = block_on(app.related(&doc("FR-2"))).unwrap_err();
+    let refused = block_on(app.related(&doc("FR-2"), None)).unwrap_err();
     assert!(
         matches!(&refused, ShelfError::NoText { reference } if reference.to_string() == "FR-2"),
         "{refused:?}"
@@ -103,7 +107,7 @@ fn a_reference_to_a_document_with_no_text_is_a_request_of_no_text() {
     assert_eq!(refused.reference(), None);
 
     // A reference that names nothing is the error it is for `get`.
-    let missing = block_on(app.related(&doc("FR-9"))).unwrap_err();
+    let missing = block_on(app.related(&doc("FR-9"), None)).unwrap_err();
     assert!(
         matches!(missing, ShelfError::NotFound { .. }),
         "{missing:?}"
@@ -114,7 +118,7 @@ fn a_reference_to_a_document_with_no_text_is_a_request_of_no_text() {
 fn a_tag_when_the_declaration_has_no_vocabulary_is_a_request_of_no_tag() {
     let app = approved();
     let tags = vec![NonBlank::new("gate").unwrap()];
-    let refused = block_on(app.related(&draft("alpha", tags, Vec::new()))).unwrap_err();
+    let refused = block_on(app.related(&draft("alpha", tags, Vec::new()), None)).unwrap_err();
     assert!(
         matches!(&refused, ShelfError::NotATag(not) if not.why == TagMiss::NoVocabulary),
         "{refused:?}"

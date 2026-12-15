@@ -80,7 +80,7 @@ fn the_command_makes_one_corpus_and_takes_the_query_and_the_ranking_from_it() {
     let read = squashed("app/shelf/read.rs");
     let related = body(
         &read,
-        "pubasyncfnrelated(&self,ask:&RelatedRequest)",
+        "pubasyncfnrelated(&self,ask:&RelatedRequest,",
         &["pubasyncfn", "pubfn"],
     );
     assert_eq!(

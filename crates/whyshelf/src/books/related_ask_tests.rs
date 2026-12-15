@@ -29,6 +29,7 @@ fn a_document_or_a_draft_is_one_request_each() {
         related(&["N-1"]).unwrap(),
         RelatedAsk::Doc {
             reference: reference("N-1"),
+            places: Vec::new(),
             all: false
         }
     );
@@ -36,6 +37,7 @@ fn a_document_or_a_draft_is_one_request_each() {
         related(&["note:N-1", "--all"]).unwrap(),
         RelatedAsk::Doc {
             reference: reference("note:N-1"),
+            places: Vec::new(),
             all: true
         }
     );
@@ -59,6 +61,7 @@ fn a_document_or_a_draft_is_one_request_each() {
                 NonBlank::new("ledger").unwrap()
             ],
             artifacts: vec![ArtifactName::new("src/a.rs").unwrap()],
+            places: Vec::new(),
             all: true,
         }
     );
@@ -70,9 +73,78 @@ fn a_document_or_a_draft_is_one_request_each() {
             source: TextSource::Stdin,
             tags: Vec::new(),
             artifacts: Vec::new(),
+            places: Vec::new(),
             all: false,
         }
     );
+}
+
+#[test]
+fn a_place_goes_with_a_document_and_with_a_draft_as_given() {
+    let places = ["src/a.rs".to_owned(), "docs/**".to_owned()];
+    let ask = related(&["N-1", "--place", "src/a.rs", "--place", "docs/**"]).unwrap();
+    assert_eq!(
+        ask,
+        RelatedAsk::Doc {
+            reference: reference("N-1"),
+            places: places.to_vec(),
+            all: false,
+        }
+    );
+    assert_eq!(ask.places(), places);
+
+    let ask = related(&[
+        "--draft",
+        "drafts/a.md",
+        "--tag",
+        "gate",
+        "--place",
+        "src/a.rs",
+        "--place",
+        "docs/**",
+    ])
+    .unwrap();
+    assert_eq!(ask.places(), places);
+    assert!(matches!(ask, RelatedAsk::Draft { .. }));
+
+    // None given: none asked.
+    assert!(related(&["N-1"]).unwrap().places().is_empty());
+}
+
+#[test]
+fn a_place_alone_is_no_query() {
+    // The group `query` still wants a document or a draft.
+    assert_eq!(
+        related(&["--place", "src/a.rs"]).unwrap_err().kind(),
+        ErrorKind::MissingRequiredArgument
+    );
+}
+
+#[test]
+fn the_places_are_read_into_one_place_or_refused_in_the_words_of_status() {
+    // No place given: no condition at all, not an empty one.
+    assert!(related_place(&[]).unwrap().is_none());
+
+    let place = related_place(&["src/a.rs".to_owned(), "docs/**".to_owned()])
+        .unwrap()
+        .unwrap();
+    let patterns: Vec<&str> = place.patterns().iter().map(PathGlob::as_str).collect();
+    assert_eq!(patterns, vec!["src/a.rs", "docs/**"]);
+
+    // A pattern that is none is the refusal `status` makes of it, in the same words.
+    for given in ["a/../b", "/abs"] {
+        let error = related_place(&["src/a.rs".to_owned(), given.to_owned()])
+            .unwrap_err()
+            .to_string();
+        let status = status_ask(&[], &[], &[], &[], &[], &[], &[given.to_owned()])
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.starts_with(&format!("--place `{given}`: ")),
+            "{error}"
+        );
+        assert_eq!(error, status);
+    }
 }
 
 #[test]

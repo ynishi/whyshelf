@@ -1,33 +1,54 @@
-//! Which documents `status` shows: a filter by book, by standing and by field, and
-//! the one rule of whether a document passes it.
+//! Which documents `status` shows: a filter by book, by standing, by field and by
+//! place, and the one rule of whether a document passes it.
 //!
 //! The people who read `status` want a page of it, not all of it. What they ask is a
 //! [`StatusFilterAsk`]; [`StatusFilter::new`] checks it against the declaration and
 //! answers a [`StatusFilter`] or every way it does not fit ([`FilterProblem`]);
-//! [`StatusFilter::admits`] then says, per document, whether it passes. A caller
-//! reads arguments into an ask and drops the rows that are not admitted; it decides
-//! neither.
+//! [`StatusFilter::admits`] then says, per document, whether it passes every kind but
+//! the place. A caller reads arguments into an ask and drops the rows that are not
+//! admitted; it decides neither.
+//!
+//! The place needs where artifacts live, which only the adapters answer, so a page is
+//! made in two steps, both here: `StatusFilter::plan` keeps the documents that pass
+//! the kinds that need no adapter and, when a place is asked, reads what they stand on
+//! (what to ask the adapters); `StatusPlan::admit` takes the answers and decides the
+//! place, through `PlacePlan::select` ([`place`](super::place)).
 //!
 //! ```text
 //!   StatusFilterAsk ──► StatusFilter::new(&Schema) ──► StatusFilter
 //!    (books, standings,        │                          │
-//!     readers, field=value,    └─► every FilterProblem    └─► admits(&Shelf, id, &Standing)
-//!     as given)                                                 ──► whether a document passes
+//!     readers, field=value,    └─► every FilterProblem    ├─► admits(&Shelf, id, &Standing)
+//!     places, as given)                                     │     ──► whether a document passes
+//!                                                           │         every kind but the place
+//!                                                           └─► plan(&Shelf, standings, &Ledger)
+//!                                                                 ──► StatusPlan { ids, PlacePlan }
+//!                                                                      │ asks() ──► the artifacts to
+//!                                                                      │            place (the adapters)
+//!                                                                      └ admit(placements)
+//!                                                                         ──► StatusPage { ids, InPlace }
 //!
 //!   admits:  Shelf::state_of ──► DocState (valid, invalid, gone, unknown)
 //!            Schema::membership ──► the book of a file, through one private function
 //!            FieldType::reading ──► FieldValue::read_value / read_item
 //!                                   ──► what a condition wants, read once per declaring book
+//!   admit:   PlacePlan::select ──► InPlace (the documents that stand on a file the place takes)
 //! ```
 //!
 //! # The rule
 //!
 //! - **Kinds of condition combine by AND, a kind repeated by OR.** A document passes
 //!   when it is in one of the books asked (if any), stands as one of the standings
-//!   asked (if any), is read by one of the counts asked (if any), and holds every
-//!   field condition. A kind with nothing asked is no condition, so an empty ask
-//!   admits every document. `--book a --book b --standing stale` is the stale
-//!   documents of the books `a` and `b`; each `--where` is a condition of its own.
+//!   asked (if any), is read by one of the counts asked (if any), holds every
+//!   field condition, and stands in the place asked (if any). A kind with nothing
+//!   asked is no condition, so an empty ask admits every document. `--book a --book b
+//!   --standing stale` is the stale documents of the books `a` and `b`; each `--where`
+//!   is a condition of its own.
+//! - **The place** is the patterns of [`StatusFilterAsk::places`], any of which may
+//!   take a file ([`Place`]). A document passes it when an artifact it stands on
+//!   (`Footing::artifacts`) lives, whole or in part, in a file the place takes; the
+//!   page of [`place`](super::place) says the rule. It is decided by
+//!   `StatusPlan::admit` among the documents the other kinds admit, and by no other
+//!   function: [`StatusFilter::admits`] holds every kind but this one.
 //! - **The book of a file is the one `Schema::membership` puts it in, valid or
 //!   not** (the rule [`Shelf::tally_by_book`] counts by). A file under no book's
 //!   directory has no book, so it passes no book condition and no field condition.
@@ -92,13 +113,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use thiserror::Error;
 
 use crate::domain::id::DocId;
-use crate::domain::location::RelPath;
+use crate::domain::location::{PathGlob, RelPath};
 use crate::domain::nonempty::{NonBlank, NonEmptyVec};
 
+use super::artifact::ArtifactKey;
 use super::build::{DocState, Shelf};
 use super::doc::{Doc, FieldValue, Item};
 use super::freshness::{Standing, StandingKind};
-use super::ledger::ReaderCount;
+use super::ledger::{Ledger, ReaderCount};
+use super::place::{InPlace, Place, PlacePlan};
+use super::placement::Placement;
 use super::schema::{BookName, BookSchema, EntryName, FieldPresence, Reading, Schema};
 
 /// What a person asked `status` to show, as given and before it is checked against
@@ -119,6 +143,9 @@ pub struct StatusFilterAsk {
     /// The field conditions, each of which a document must hold, in the order given.
     /// Empty: no field condition.
     pub fields: Vec<FieldAsk>,
+    /// The patterns of the place, as given, in order; a document that stands on an
+    /// artifact living in a file any of them takes passes. Empty: no condition.
+    pub places: Vec<PathGlob>,
 }
 
 /// One condition on a field, as given: a value stays a text until the declaration
@@ -152,6 +179,8 @@ pub struct StatusFilter {
     ask: StatusFilterAsk,
     /// One per field condition of the ask, in its order.
     conditions: Vec<Condition>,
+    /// The patterns of the ask as a place; none when none is asked.
+    place: Option<Place>,
 }
 
 /// A field condition, with the value it wants read once for each book that declares
@@ -347,7 +376,17 @@ impl StatusFilter {
         }
         match NonEmptyVec::from_vec(problems) {
             Ok(problems) => Err(problems),
-            Err(_) => Ok(Self { ask, conditions }),
+            Err(_) => {
+                // A pattern is checked when it is made, so none is a problem here.
+                let place = NonEmptyVec::from_vec(ask.places.clone())
+                    .ok()
+                    .map(Place::new);
+                Ok(Self {
+                    ask,
+                    conditions,
+                    place,
+                })
+            }
         }
     }
 
@@ -356,8 +395,10 @@ impl StatusFilter {
         &self.ask
     }
 
-    /// Whether the document of this identity passes every condition, read from the
-    /// shelf the filter was checked against (the page says the rule).
+    /// Whether the document of this identity passes every kind of condition but the
+    /// place, read from the shelf the filter was checked against (the page says the
+    /// rule). The place needs where artifacts live and is decided by
+    /// `StatusPlan::admit`, from `StatusFilter::plan`.
     ///
     /// The shelf is the one place that knows whether the identity is valid, invalid,
     /// gone or unknown, and which files it has, so the caller does not pass that in;
@@ -399,6 +440,29 @@ impl StatusFilter {
             .all(|condition| condition.holds(book, doc))
     }
 
+    /// The page, planned: every document of `standings` that passes the kinds that
+    /// need no adapter ([`admits`](Self::admits)), in the order of `standings`, and,
+    /// when a place is asked, what the place asks of them (what each stands on in
+    /// `shelf` and `ledger`). The application asks the adapters for
+    /// [`StatusPlan::asks`] and hands the answers to [`StatusPlan::admit`].
+    pub(crate) fn plan<'a>(
+        &'a self,
+        shelf: &Shelf,
+        standings: &BTreeMap<DocId, Standing>,
+        ledger: &Ledger,
+    ) -> StatusPlan<'a> {
+        let ids: Vec<DocId> = standings
+            .iter()
+            .filter(|(id, standing)| self.admits(shelf, **id, standing))
+            .map(|(id, _)| *id)
+            .collect();
+        let place = self
+            .place
+            .as_ref()
+            .map(|place| PlacePlan::of(place, ids.iter().copied(), shelf, ledger));
+        StatusPlan { ids, place }
+    }
+
     /// Whether a file of the document is in a book asked.
     fn is_in_asked_book(&self, schema: &Schema, state: &DocState<'_>) -> bool {
         let in_asked = |origin: &RelPath| {
@@ -413,6 +477,61 @@ impl StatusFilter {
             }
         }
     }
+}
+
+/// A page planned by [`StatusFilter::plan`]: the documents that pass the kinds that
+/// need no adapter, and what the place asks of them when one is asked.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct StatusPlan<'a> {
+    /// The documents that pass the kinds that need no adapter, in the order of the
+    /// standings.
+    ids: Vec<DocId>,
+    /// What the place asks of them; none when no place is asked.
+    place: Option<PlacePlan<'a>>,
+}
+
+impl StatusPlan<'_> {
+    /// The artifacts to place: what the documents stand on, when a place is asked;
+    /// none otherwise, and then no adapter need be asked.
+    pub(crate) fn asks(&self) -> BTreeSet<ArtifactKey> {
+        self.place.as_ref().map(PlacePlan::asks).unwrap_or_default()
+    }
+
+    /// The page, given where the artifacts live (`placements`, as
+    /// `PlacePlan::select` reads them): every document planned when no place is
+    /// asked; with one, those the place admits (`PlacePlan::select`, the one place a
+    /// document is held to it), in the same order, and what it selected.
+    pub(crate) fn admit(self, placements: &BTreeMap<ArtifactKey, Placement>) -> StatusPage {
+        match self.place {
+            None => StatusPage {
+                ids: self.ids,
+                places: None,
+            },
+            Some(plan) => {
+                let in_place = plan.select(placements);
+                let ids = self
+                    .ids
+                    .into_iter()
+                    .filter(|id| in_place.admits(*id))
+                    .collect();
+                StatusPage {
+                    ids,
+                    places: Some(in_place),
+                }
+            }
+        }
+    }
+}
+
+/// The documents `status` shows, in order, and, when a place was asked, what the place
+/// selected.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct StatusPage {
+    /// The documents that pass every kind of condition, in the order of the standings.
+    pub(crate) ids: Vec<DocId>,
+    /// What the place selected among the documents the other kinds admit; none when
+    /// no place was asked.
+    pub(crate) places: Option<InPlace>,
 }
 
 impl Condition {
@@ -439,7 +558,7 @@ mod tests {
     use super::*;
     use crate::domain::actor::Actor;
     use crate::domain::shelf::build::{DocReading, RawProblem, RawValue, ReadId};
-    use crate::domain::shelf::fixtures_tests::{actor, docid, list, path, reading, text};
+    use crate::domain::shelf::fixtures_tests::{actor, docid, ledger, list, path, reading, text};
     use crate::domain::shelf::freshness::{Against, Cause, Freshness, FreshnessLevel};
     use crate::domain::shelf::ledger::{Quorum, ReadBy};
     use crate::domain::shelf::schema::{
@@ -781,6 +900,7 @@ mod tests {
             standings: [STALE].into(),
             readers: BTreeSet::new(),
             fields: vec![field_ask("topic", "#41")],
+            places: Vec::new(),
         });
         assert!(admits(&all_three, &shelf, 1, STALE));
         assert!(!admits(&all_three, &shelf, 1, FRESH), "the standing");
@@ -993,6 +1113,44 @@ mod tests {
         }
     }
 
+    fn standings_of(kinds: &[(u128, StandingKind)]) -> BTreeMap<DocId, Standing> {
+        kinds
+            .iter()
+            .map(|(n, kind)| (docid(*n), standing_of(*kind)))
+            .collect()
+    }
+
+    #[test]
+    fn with_no_place_the_page_is_what_the_other_kinds_admit_and_nothing_is_asked() {
+        let shelf = shelf_of(vec![dec(1, &[]), dec(2, &[]), note(3, &[])]);
+        let standings = standings_of(&[(1, FRESH), (2, STALE), (3, FRESH)]);
+        let fresh = filter(StatusFilterAsk {
+            standings: [FRESH].into(),
+            ..ask()
+        });
+        let plan = fresh.plan(&shelf, &standings, &ledger(vec![]));
+        assert!(plan.asks().is_empty());
+        let page = plan.admit(&BTreeMap::new());
+        assert_eq!(page.ids, vec![docid(1), docid(3)]);
+        assert_eq!(page.places, None);
+    }
+
+    #[test]
+    fn a_place_over_documents_that_stand_on_no_artifact_asks_nothing_and_admits_none() {
+        let shelf = shelf_of(vec![dec(1, &[]), note(2, &[])]);
+        let standings = standings_of(&[(1, FRESH), (2, FRESH)]);
+        let in_src = filter(StatusFilterAsk {
+            places: vec![PathGlob::new("src/**").expect("a pattern")],
+            ..ask()
+        });
+        let plan = in_src.plan(&shelf, &standings, &ledger(vec![]));
+        assert!(plan.asks().is_empty());
+        let page = plan.admit(&BTreeMap::new());
+        assert!(page.ids.is_empty());
+        let places = page.places.expect("a place was asked");
+        assert!(places.docs().is_empty() && places.unplaced().is_empty());
+    }
+
     #[test]
     fn the_ask_is_kept_as_given() {
         let given = StatusFilterAsk {
@@ -1000,6 +1158,7 @@ mod tests {
             standings: [STALE].into(),
             readers: [ReaderCount::Nobody, ReaderCount::One].into(),
             fields: vec![field_ask("topic", "x"), field_ask("count", "1")],
+            places: vec![PathGlob::new("src/**").expect("a pattern")],
         };
         assert_eq!(filter(given.clone()).ask(), &given);
     }
@@ -1205,6 +1364,7 @@ mod tests {
             standings: [STALE].into(),
             readers: BTreeSet::new(),
             fields: vec![without("flag")],
+            places: Vec::new(),
         });
         assert!(admits(&in_books, &shelf, 1, STALE));
         assert!(!admits(&in_books, &shelf, 1, FRESH));
@@ -1285,6 +1445,7 @@ mod tests {
             standings: [STALE].into(),
             readers: BTreeSet::new(),
             fields: vec![with("topic")],
+            places: Vec::new(),
         });
         assert!(admits(&in_books, &shelf, 1, STALE));
         assert!(!admits(&in_books, &shelf, 1, FRESH));
@@ -1553,6 +1714,7 @@ mod tests {
                 field_ask("count", "many"),
                 field_ask("topic", "fine"),
             ],
+            places: Vec::new(),
         });
         assert_eq!(
             all,

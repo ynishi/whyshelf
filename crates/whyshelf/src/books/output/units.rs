@@ -9,7 +9,7 @@ use whyshelf_core::domain::id::DocId;
 use whyshelf_core::domain::shelf::freshness::StandingKind;
 use whyshelf_core::domain::shelf::units::{Unit, UnitArtifact, UnitDoc, UnplacedArtifact, Waits};
 
-use super::reach::PlaceOut;
+use super::place::PlaceOut;
 use super::words::{hold_word, unfollowed, unread};
 use super::{DocRef, HealthOut, Namer, standing};
 

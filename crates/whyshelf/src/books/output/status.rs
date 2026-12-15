@@ -1,11 +1,13 @@
 //! The answer of `status` ([`StatusOut`]): the documents that pass the filters, the
-//! filters as given, and what is wrong around the documents of the whole project.
+//! filters as given, what a place selected when one was asked, and what is wrong
+//! around the documents of the whole project.
 
 use schemars::JsonSchema;
 use serde::Serialize;
 use whyshelf_core::app::shelf::StatusReport;
 use whyshelf_core::domain::shelf::filter::FieldWant;
 
+use super::place::PlacesOut;
 use super::{HealthOut, Namer, RowOut, readers, standing};
 
 /// The answer of `status`.
@@ -15,6 +17,11 @@ pub struct StatusOut {
     pub docs: Vec<RowOut>,
     /// The filters as given: what the documents were chosen by.
     pub filters: FiltersOut,
+    /// What the places asked selected: the artifacts that put each document in them,
+    /// and those whose place cannot be told. Only when a place was asked
+    /// (`--place`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub places: Option<PlacesOut>,
     /// What is wrong around the documents of the whole project, not only those listed.
     pub health: HealthOut,
 }
@@ -41,6 +48,9 @@ pub struct FiltersOut {
     /// The fields asked to hold a value, whichever (`--with`), in the order given; a
     /// document holds every one.
     pub with: Vec<String>,
+    /// The patterns of the places asked (`--place`), as given and in the order given;
+    /// a document that stands on an artifact living in any of them passes.
+    pub places: Vec<String>,
 }
 
 /// One `--where <field>=<value>` condition as given.
@@ -102,7 +112,17 @@ pub fn status(report: &StatusReport) -> StatusOut {
                 .filter(|ask| ask.value == FieldWant::AnyValue)
                 .map(|ask| ask.field.to_string())
                 .collect(),
+            places: report
+                .filters
+                .places
+                .iter()
+                .map(ToString::to_string)
+                .collect(),
         },
+        places: report
+            .places
+            .as_ref()
+            .map(|in_place| namer.places(in_place)),
         health: namer.health(&report.health),
     }
 }

@@ -590,33 +590,45 @@ pub(super) enum RelatedAgain<'a> {
     },
 }
 
-/// `related --all` of what was asked. Each value of a draft is written after its
-/// argument and `=`, one shell word, so that a value that starts with `-` is read as
-/// the value it is.
-fn related_all_command(program: &str, asked: &RelatedAgain<'_>) -> String {
-    let what = match asked {
+/// What `related` was asked as a command that asks it again writes it: the query
+/// ([`RelatedAgain`]) and the patterns of the places asked (`--place`), which any query
+/// carries.
+pub(super) struct RelatedAgainAsk<'a> {
+    /// The document or the draft.
+    pub(super) what: RelatedAgain<'a>,
+    /// The patterns of the places, as given, in order; none when no place was asked.
+    pub(super) places: &'a [String],
+}
+
+/// `related --all` of what was asked. Each value of a draft and each place is written
+/// after its argument and `=`, one shell word, so that a value that starts with `-` is
+/// read as the value it is; the places come after the query and before `--all`.
+fn related_all_command(program: &str, asked: &RelatedAgainAsk<'_>) -> String {
+    let valued =
+        |id: &str, value: &str| format!("{}={}", word(&RELATED, Some(id)), shell_word(value));
+    let what = match &asked.what {
         RelatedAgain::Doc { id, key } => document(*id, *key),
         RelatedAgain::DraftFile {
             path,
             tags,
             artifacts,
-        } => {
-            let valued = |id: &str, value: &str| {
-                format!("{}={}", word(&RELATED, Some(id)), shell_word(value))
-            };
-            std::iter::once(valued("draft", path))
-                .chain(tags.iter().map(|tag| valued("tags", tag.as_str())))
-                .chain(
-                    artifacts
-                        .iter()
-                        .map(|name| valued("artifacts", name.as_str())),
-                )
-                .collect::<Vec<_>>()
-                .join(" ")
-        }
+        } => std::iter::once(valued("draft", path))
+            .chain(tags.iter().map(|tag| valued("tags", tag.as_str())))
+            .chain(
+                artifacts
+                    .iter()
+                    .map(|name| valued("artifacts", name.as_str())),
+            )
+            .collect::<Vec<_>>()
+            .join(" "),
     };
+    let places: String = asked
+        .places
+        .iter()
+        .map(|pattern| format!(" {}", valued("places", pattern)))
+        .collect();
     format!(
-        "{program} {} {what} {}",
+        "{program} {} {what}{places} {}",
         word(&RELATED, None),
         word(&RELATED, Some("all"))
     )
@@ -625,7 +637,7 @@ fn related_all_command(program: &str, asked: &RelatedAgain<'_>) -> String {
 /// The command that shows every candidate of `related` and every word each shares, for
 /// an answer that cut some: one, asking again what was asked, with the `--root` the run
 /// had, or none when that root is no text.
-pub(super) fn after_related_cut(asked: RelatedAgain<'_>, root: NextRoot<'_>) -> Vec<String> {
+pub(super) fn after_related_cut(asked: RelatedAgainAsk<'_>, root: NextRoot<'_>) -> Vec<String> {
     invocation(root)
         .map(|program| related_all_command(&program, &asked))
         .into_iter()

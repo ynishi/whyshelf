@@ -382,6 +382,7 @@ mod moves;
 mod named;
 mod new;
 mod next;
+mod place;
 mod reach;
 mod rekey;
 mod related;

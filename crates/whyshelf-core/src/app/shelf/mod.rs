@@ -12,11 +12,11 @@
 //! | [`map`](ShelfApp::map) | no | [`MapReport`]: the problems of the declaration, or its books and links (nothing else is read) |
 //! | [`front_matter_shapes`](ShelfApp::front_matter_shapes) | no | [`FrontMatterShapes`]: what the front matter of a document of each book may hold, made from the declaration alone; a declaration that is not sound is [`ShelfError::Schema`] |
 //! | [`status`](ShelfApp::status) | no | [`StatusReport`]: every document's declared status and standing |
-//! | [`status_filtered`](ShelfApp::status_filtered) | no | [`StatusReport`]: the documents that pass a filter by book, standing and field, with the filter as given; a filter that does not fit the declaration is [`ShelfError::Filter`] |
+//! | [`status_filtered`](ShelfApp::status_filtered) | no | [`StatusReport`]: the documents that pass a filter by book, standing, field and place, with the filter as given and, for a place, what it selected; a filter that does not fit the declaration is [`ShelfError::Filter`] |
 //! | [`get`](ShelfApp::get) | no | [`GetReport`]: one document, its standing, notices and root causes |
 //! | [`book_links`](ShelfApp::book_links) | no | [`BookLinksReport`]: what each valid document of one book names in its links to artifacts, and the files of the book that are no valid document; a book not declared is [`ShelfError::UnknownBook`] |
 //! | [`vocabulary`](ShelfApp::vocabulary) | no | [`VocabularyReport`]: each vocabulary of the declaration, in its order, with how many valid documents hold each of its words, by book and field ([`VocabularyUse`](crate::domain::shelf::vocabulary_use::VocabularyUse)); a name asked that is no vocabulary is [`ShelfError::UnknownVocabulary`] |
-//! | [`related`](ShelfApp::related) | no | [`RelatedReport`]: the approved documents a document or a draft is about, ranked, each with the tags, the words and the artifacts it shares with it ([`rank`](crate::domain::shelf::related::rank)); a reference to a document with no text is [`ShelfError::NoText`], and a word of a tag no vocabulary has [`ShelfError::NotATag`] |
+//! | [`related`](ShelfApp::related) | no | [`RelatedReport`]: the approved documents a document or a draft is about, ranked, each with the tags, the words and the artifacts it shares with it ([`rank`](crate::domain::shelf::related::rank)), less those a place leaves out, in the same order; a reference to a document with no text is [`ShelfError::NoText`], and a word of a tag no vocabulary has [`ShelfError::NotATag`] |
 //! | [`trace`](ShelfApp::trace) | no | [`TraceReport`]: links up and down, each node with its standing |
 //! | [`reach`](ShelfApp::reach) | no | [`ReachReport`]: the named documents and every document that depends on one of them, the artifacts all of them stand on with where each lives, the files of the project all of it is in, and what may depend on them that could not be read |
 //! | [`impact`](ShelfApp::impact) | no | [`ImpactReport`]: the two ends of a change, read the one way the run names, and for every document whether its approval held, holds, and whether the change adds a cause that makes it not hold; with [`impact_within`](ShelfApp::impact_within), [`ImpactWithin`]: that, and whether the change stays inside the reach of named documents before it, a verdict per document |
@@ -176,6 +176,8 @@ mod moves_tests;
 mod new_doc_tests;
 #[cfg(test)]
 mod new_many_tests;
+#[cfg(test)]
+mod place_tests;
 #[cfg(test)]
 mod prefix_trial_tests;
 #[cfg(test)]

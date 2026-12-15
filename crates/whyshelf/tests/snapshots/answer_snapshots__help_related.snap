@@ -27,6 +27,9 @@ Options:
       --artifact <NAME>
           An artifact the draft is about, by its name as a link writes it (in the space of files, its path under the root), taken in every space a document writes it in; may be repeated. Not with <REFERENCE>.
 
+      --place <PATTERN>
+          Leave out the candidates that stand on no artifact living, whole or in part, in a file the pattern takes (a file is its path, an area is written as `src/**`, as for `status --place`); the order of the others is the order without it. Repeat it for any of several. A pattern that is none is a request error
+
       --all
           Show every candidate, and every word each shares, not only the first
 

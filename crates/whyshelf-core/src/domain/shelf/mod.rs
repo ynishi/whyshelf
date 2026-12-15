@@ -96,6 +96,11 @@
 //!                                                        cannot be told, by cause)
 //!   placement ──► (none)                               Placement (where a name of a space lives
 //!                                                        in the files of the project)
+//!   place     ──► artifact, build, footing, ledger,    PlacePlan::of ──► PlacePlan (what the
+//!                 placement                              documents stand on); select ──► InPlace
+//!                                                        (the documents that stand on a file a
+//!                                                        place takes, and the names that could
+//!                                                        not be placed)
 //!   related   ──► schema, artifact, doc, build,        Corpus (the features of every valid
 //!                 freshness                              document, made once); RelatedQuery::of_doc
 //!                                                        / draft ──► RelatedQuery; rank ──► Ranking
@@ -105,9 +110,11 @@
 //!                 freshness, lookup, related             documents a pending document has not met,
 //!                                                        and the items of its field that name no
 //!                                                        document); met ──► Met; NamedItem::read
-//!   filter    ──► schema, doc, build, freshness        StatusFilter::new ──► StatusFilter;
-//!                                                      StatusFilter::admits ──► whether a document
-//!                                                        passes
+//!   filter    ──► schema, doc, build, freshness,       StatusFilter::new ──► StatusFilter;
+//!                 place                                StatusFilter::admits ──► whether a document
+//!                                                        passes every kind but the place;
+//!                                                      StatusFilter::plan ──► StatusPlan, then
+//!                                                        admit ──► StatusPage (the place decided)
 //!   rekey     ──► schema, doc, build, ledger           rekey::plan ──► RekeyPlan, or every
 //!                                                        RekeyProblem (a document takes a new key;
 //!                                                        what its old key's links mean)
@@ -177,7 +184,7 @@
 //! | a link | [`Shelf::build`], once: the written key read in the target book's grammar and looked up in the index `Shelf::find_key` reads | a [`LinkState`]: a [`ResolvedLink`] with the target's id, key and hash, or an [`UnresolvedLink`] with the target book and the key it read as |
 //! | what an identity is now | [`Shelf::state_of`], and [`DocState::valid_or_failure`] / [`DocState::presence`] into an owned form | a [`DocState`], a [`DocFailure`] (the one "not valid", carried by refusals and causes; its [`FailureTag`] kept by a retirement), a [`DocPresence`] |
 //! | how many files each book holds | [`Shelf::tally_by_book`] (through `Schema::membership`) | a [`BookTally`] per book |
-//! | whether a filter of `status` fits the declaration, and which documents it admits | [`StatusFilter::new`](filter::StatusFilter::new) against the [`Schema`], then [`StatusFilter::admits`](filter::StatusFilter::admits) per document, read from the [`Shelf`](build::Shelf) | a [`StatusFilter`](filter::StatusFilter), or every [`FilterProblem`](filter::FilterProblem) (a field asked with a value, or any, and with no value, and no value asked of a field every declaring book requires, among them); whether one document passes, a condition of no value ([`FieldWant::NoValue`](filter::FieldWant::NoValue)) held where a value is not, and a condition of any value ([`FieldWant::AnyValue`](filter::FieldWant::AnyValue)) held where one is |
+//! | whether a filter of `status` fits the declaration, and which documents it admits | [`StatusFilter::new`](filter::StatusFilter::new) against the [`Schema`], then [`StatusFilter::admits`](filter::StatusFilter::admits) per document, read from the [`Shelf`](build::Shelf) | a [`StatusFilter`](filter::StatusFilter), or every [`FilterProblem`](filter::FilterProblem) (a field asked with a value, or any, and with no value, and no value asked of a field every declaring book requires, among them); whether one document passes, a condition of no value ([`FieldWant::NoValue`](filter::FieldWant::NoValue)) held where a value is not, and a condition of any value ([`FieldWant::AnyValue`](filter::FieldWant::AnyValue)) held where one is; the place, which needs where artifacts live, by `StatusFilter::plan` and `StatusPlan::admit` (visible to the crate only), through [`place`] |
 //! | how many valid documents hold each word of a vocabulary, by book and field | [`VocabularyUse::of`](vocabulary_use::VocabularyUse::of), a pure function of the [`Shelf`](build::Shelf): the vocabularies from its declaration, the documents it holds, whatever their standing, and [`FieldValue::holds`](doc::FieldValue::holds) | a [`VocabularyUse`](vocabulary_use::VocabularyUse) per vocabulary, in the order declared, each [`WordUse`](vocabulary_use::WordUse) with its count (none for a word no document holds) |
 //! | the fields of a book that hold tags, each with its vocabulary | [`BookSchema::tag_fields`](schema::BookSchema::tag_fields), which [`VocabularyUse::of`](vocabulary_use::VocabularyUse::of) and the features of [`related`] read | the fields, in the order of the declaration |
 //! | the features of every valid document for `related` (its words, tags and artifacts), and what of a document is counted | `Features::of_doc` in `related.rs` (private), the one place a document is read for its features, called by `Corpus::of` alone, which makes them once for each corpus (`related` makes one for a run) | a `Corpus` (crate-private) of every valid document, each with its features |
@@ -271,6 +278,7 @@
 //! | the verdict of a unit, and of who committed what | [`UnitCommitted::verdict`](committed::UnitCommitted::verdict), [`Committed::verdict`](committed::Committed::verdict) (`passes` reads it) | a [`UnitVerdict`](committed::UnitVerdict), a [`CommittedVerdict`](committed::CommittedVerdict) |
 //! | whether the gate of `contrast` passes | [`ContrastGate::of`](contrast::ContrastGate::of), from whether the ledger is kept whole and whether who committed it passes | a [`ContrastGate`](contrast::ContrastGate) |
 //! | where a name of a space lives in the files of the project | the adapter of the space, through the port of the application | a [`Placement`](placement::Placement): only these files, partly these files, or cannot say (why) |
+//! | which of some documents stand on an artifact that lives in a file a place takes, and the artifacts of them that cannot be placed | `PlacePlan::of` (what each stands on, by its `Footing`) and `PlacePlan::select` (the files a [`Place`](place::Place) takes of each placement, by [`PathGlob::matches`](crate::domain::location::PathGlob::matches)), the one place a place is held to a document | an [`InPlace`](place::InPlace): each document admitted with the artifacts that put it there, and each artifact unplaced with why and the documents that stand on it |
 //! | which names that cannot be told now share a cause, whether a cause holds back one (document, name) or many, and whether one document or many writes the names of such a cause | [`untold_causes`](untold::untold_causes), by the space and the [`Untold`](artifact::Untold) (`Eq`), once | [`UntoldCause`](untold::UntoldCause) with its [`Held`](untold::Held) and [`Writers`](untold::Writers) |
 //! | which parts of a project a clone must have for the gate to read what this tree reads, and what the version control leaving one out comes to | [`SharedPart::GATE`](sharing::SharedPart::GATE); [`SharingCheck::of`](sharing::SharingCheck::of), from what the adapter of the version control asked and found, with how a rule reached each ask as the adapter said it | a [`SharingCheck`](sharing::SharingCheck): why nothing was asked, or each part left out for one reason ([`Unshared`](sharing::Unshared)) |
 //! | which notice a run tells of the store of content by address (one that cannot be read, an address held back, or nothing) | [`StoreNotice::merge`](store::StoreNotice::merge): the stronger, and of two as strong, the first read; every answer that tells something is folded into one by it | a [`StoreNotice`](store::StoreNotice), carried beside the answer in a [`Noticed`](store::Noticed) |
@@ -508,6 +516,7 @@ pub mod lookup;
 pub mod map;
 pub mod notice;
 pub mod order;
+pub mod place;
 pub mod placement;
 pub mod reach;
 mod read_miss;

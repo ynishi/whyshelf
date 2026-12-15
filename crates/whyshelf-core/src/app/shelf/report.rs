@@ -40,6 +40,7 @@ use crate::domain::shelf::ledger::{
 use crate::domain::shelf::lookup::Reference;
 use crate::domain::shelf::map::ShelfMap;
 use crate::domain::shelf::order::HeldBack;
+use crate::domain::shelf::place::InPlace;
 use crate::domain::shelf::placement::Placement;
 use crate::domain::shelf::reach::Unwalked;
 use crate::domain::shelf::related::{Related, RelatedQuery};
@@ -797,6 +798,9 @@ pub struct StatusReport {
     /// The filter as it was given, so that the rows are read with what they were
     /// chosen by.
     pub filters: StatusFilterAsk,
+    /// Present when a place was asked: each document admitted, with the artifacts
+    /// that put it there, and the artifacts that could not be placed, with why.
+    pub places: Option<InPlace>,
     /// The keys of the valid documents, of the whole project.
     pub names: Names,
     /// What is wrong around the documents, of the whole project and not of the rows.
@@ -893,13 +897,17 @@ pub enum RelatedRequest {
 }
 
 /// The result of `related`: what was asked, and every approved document it is about,
-/// ranked ([`rank`](crate::domain::shelf::related::rank)). Nothing is cut.
+/// ranked ([`rank`](crate::domain::shelf::related::rank)). Nothing is cut, but by a
+/// place, which leaves candidates out and changes no order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RelatedReport {
     /// What was asked, with the tags and the artifacts a draft was read as.
     pub query: RelatedQuery,
     /// Every candidate listed, in the order of the ranking, each with its row.
     pub related: Vec<RelatedRow>,
+    /// Present when a place was asked: each candidate admitted, with the artifacts
+    /// that put it there, and the artifacts that could not be placed, with why.
+    pub places: Option<InPlace>,
     /// The keys of the valid documents, for the documents `related` and `health` name.
     pub names: Names,
     /// What is wrong around the documents, of the whole project: a file that is no
