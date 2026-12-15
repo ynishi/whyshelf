@@ -18,6 +18,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::domain::shelf::artifact::ArtifactReadings;
 use crate::domain::shelf::build::DocReading;
 use crate::domain::shelf::cover::{counts, decided_of};
+use crate::domain::shelf::coverage::CoverTarget;
 use crate::domain::shelf::fixtures_tests::{
     admitted, approve, approve_as, approved, asking, decls, deny, deprecate, docid, fr, fr_titled,
     ledger, list, reading, retire, ruled_shelf, shelf, spaces, text,

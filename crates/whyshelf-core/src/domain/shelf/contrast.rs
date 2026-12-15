@@ -402,9 +402,9 @@ impl<'a> Read<'a> {
         let mut links = BTreeMap::new();
         for book in self.shelf.schema().books().values() {
             for (link, kind) in book.links().iter() {
-                if let Some(severity) = kind.cover {
+                if let Some(cover) = &kind.cover {
                     let side = LinkSide {
-                        severity,
+                        severity: cover.severity(),
                         gaps: gaps(book.name(), link),
                         listing: CoverListing::Docs,
                     };

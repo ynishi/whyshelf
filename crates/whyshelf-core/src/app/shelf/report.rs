@@ -21,7 +21,7 @@ use crate::domain::shelf::build::{BookTally, DocPresence, InvalidDoc, NowNamed, 
 use crate::domain::shelf::commits::BaseUnusable;
 use crate::domain::shelf::committed::Committed;
 use crate::domain::shelf::contrast::{BookContrast, ContrastGate, ContrastRow, LinkContrast};
-use crate::domain::shelf::coverage::{CoverAssessment, CoverGap, LinkCover, LinkProblem};
+use crate::domain::shelf::coverage::{CoverAssessment, CoverGap, DocCover, LinkCover, LinkProblem};
 use crate::domain::shelf::doc::{Doc, DocKey, KeyCollision, UnresolvedLink};
 use crate::domain::shelf::doctor::Findings;
 use crate::domain::shelf::filter::StatusFilterAsk;
@@ -819,6 +819,10 @@ pub struct GetReport {
     pub doc: Option<Doc>,
     /// Where the degradation of an approval starts.
     pub roots: Vec<RootCause>,
+    /// How the document stands with each covering link into its book, in the order of
+    /// the declaration ([`CoverAssessment::covers_of`]); none when it does not count
+    /// or no link covers its book.
+    pub covering: Vec<DocCover>,
     /// The keys of the valid documents.
     pub names: Names,
     /// What is wrong around them.

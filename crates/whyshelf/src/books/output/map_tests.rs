@@ -214,6 +214,7 @@ fn the_json_holds_the_books_and_links_as_data() {
             "parts_whole": null,
             "preset": null,
             "preset_by_default": false,
+            "where": null,
         })
     );
     assert_eq!(
@@ -230,6 +231,7 @@ fn the_json_holds_the_books_and_links_as_data() {
             "parts_whole": null,
             "preset": null,
             "preset_by_default": false,
+            "where": null,
         })
     );
     // `cover` is true for either strength, and the strength stands beside it.
@@ -309,6 +311,7 @@ fn the_json_tells_the_expanded_values_and_the_preset_of_each_link() {
             "parts_whole": null,
             "preset": "file",
             "preset_by_default": true,
+            "where": null,
         })
     );
     assert_eq!(

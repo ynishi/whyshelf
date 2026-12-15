@@ -288,6 +288,7 @@ fn app_covered(specs: Vec<DocReading>, whole: bool) -> ShelfApp<FakeShelf> {
                 whole: "tests".to_owned(),
                 strength: None,
             }),
+            where_: Vec::new(),
         });
     }
     app.ports().list_names(

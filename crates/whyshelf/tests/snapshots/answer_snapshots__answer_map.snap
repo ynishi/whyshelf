@@ -48,7 +48,8 @@ exit: 0
       "target": {
         "book": "note",
         "kind": "book"
-      }
+      },
+      "where": null
     },
     {
       "count": "many",
@@ -66,7 +67,8 @@ exit: 0
         "ignore": [],
         "kind": "artifact",
         "space": "file"
-      }
+      },
+      "where": null
     }
   ],
   "schema_problems": [],

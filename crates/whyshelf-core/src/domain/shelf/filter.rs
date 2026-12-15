@@ -118,12 +118,12 @@ use crate::domain::nonempty::{NonBlank, NonEmptyVec};
 
 use super::artifact::ArtifactKey;
 use super::build::{DocState, Shelf};
-use super::doc::{Doc, FieldValue, Item};
+use super::doc::{Doc, FieldValue, ValueWant};
 use super::freshness::{Standing, StandingKind};
 use super::ledger::{Ledger, ReaderCount};
 use super::place::{InPlace, Place, PlacePlan};
 use super::placement::Placement;
-use super::schema::{BookName, BookSchema, EntryName, FieldPresence, Reading, Schema};
+use super::schema::{BookName, BookSchema, EntryName, FieldPresence, Schema};
 
 /// What a person asked `status` to show, as given and before it is checked against
 /// the declaration. A caller that reads arguments makes this and nothing more, so the
@@ -196,11 +196,8 @@ struct Condition {
 /// What a book that declares a field wants of its value.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Wanted {
-    /// The field is a list or a set of tags: it holds this item
-    /// ([`FieldValue::holds`]).
-    Item(Item),
-    /// The field is of another type: it is equal to this value.
-    Equal(FieldValue),
+    /// The field holds this value, or holds this item ([`ValueWant`]).
+    Value(ValueWant),
     /// The field holds no value.
     NoValue,
     /// The field holds a value, whichever it is.
@@ -211,12 +208,10 @@ impl Wanted {
     /// Whether what a document wrote of the field (none when it holds no value, as
     /// [`Doc::fields`] has it) is what is wanted.
     fn is_met_by(&self, value: Option<&FieldValue>) -> bool {
-        match (self, value) {
-            (Self::NoValue, value) => value.is_none(),
-            (Self::AnyValue, value) => value.is_some(),
-            (Self::Item(item), Some(value)) => value.holds(item),
-            (Self::Equal(want), Some(value)) => want == value,
-            (Self::Item(_) | Self::Equal(_), None) => false,
+        match self {
+            Self::NoValue => value.is_none(),
+            Self::AnyValue => value.is_some(),
+            Self::Value(want) => want.is_met_by(value),
         }
     }
 }
@@ -314,14 +309,9 @@ impl StatusFilter {
                     (FieldWant::NoValue, _) => Some(Wanted::NoValue),
                     (FieldWant::AnyValue, _) => Some(Wanted::AnyValue),
                     (_, None | Some((_, Err(_)))) => None,
-                    (_, Some((_, Ok(value)))) => match decl.ty.reading() {
-                        Reading::Whole(whole) => {
-                            FieldValue::read_value(whole, value).ok().map(Wanted::Equal)
-                        }
-                        Reading::Items(item) => {
-                            FieldValue::read_item(item, value).ok().map(Wanted::Item)
-                        }
-                    },
+                    (_, Some((_, Ok(value)))) => {
+                        ValueWant::read(&decl.ty, value).ok().map(Wanted::Value)
+                    }
                 };
                 if let Some(read) = read {
                     wanted.insert(book.name().clone(), read);

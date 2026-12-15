@@ -133,7 +133,7 @@ use super::artifact::{
 };
 use super::build::{DirFault, DocFailure, FailureTag, InvalidDoc, Shelf};
 use super::cover::{Counted, Decided, counts, decided_of};
-use super::coverage::{CoverAssessment, CoverTarget, assess as assess_cover};
+use super::coverage::{CoverAssessment, DocStands, assess as assess_cover};
 use super::doc::{DependsNow, Doc, DocHash, LinkState, UnresolvedLink, UnresolvedWhy};
 use super::drift::{
     ArtifactChange, ArtifactDrift, ArtifactReinterpretation, DocDrift, Edit, Interpretations,
@@ -2233,16 +2233,12 @@ fn collect_notices(
     for doc in cx.shelf.docs().values() {
         let mut notices = same_meaning.remove(&doc.id()).unwrap_or_default();
         if counted(standings, doc.id()) {
-            for expecting in cover.expected_of(doc.id()) {
-                if let Some(gap) = cover.gap_of(
-                    &CoverTarget::Doc(doc.id()),
-                    expecting.book(),
-                    expecting.link(),
-                ) {
+            for covering in cover.covers_of(doc.id()) {
+                if *covering.stands() == DocStands::Gap {
                     notices.push(Notice::NotCovered {
-                        book: gap.book().clone(),
-                        link: gap.link().clone(),
-                        severity: gap.severity(),
+                        book: covering.link().book().clone(),
+                        link: covering.link().link().clone(),
+                        severity: covering.severity(),
                     });
                 }
             }

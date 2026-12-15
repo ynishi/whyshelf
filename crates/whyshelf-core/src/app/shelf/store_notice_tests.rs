@@ -163,6 +163,7 @@ fn app_covering() -> ShelfApp<FakeShelf> {
         include: vec!["src/**".to_owned()],
         exclude: Vec::new(),
         parts: None,
+        where_: Vec::new(),
     });
     spec.links.push(cases);
     let fake = FakeShelf::new().with_files(vec![file("specs/sp-3.md", 3, "SP-3", "t", &[])]);

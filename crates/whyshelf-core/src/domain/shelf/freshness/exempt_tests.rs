@@ -4,6 +4,7 @@
 use crate::domain::nonempty::NonBlank;
 use crate::domain::shelf::artifact::ArtifactReadings;
 use crate::domain::shelf::build::DocReading;
+use crate::domain::shelf::coverage::CoverTarget;
 use crate::domain::shelf::fixtures_tests::{
     by, decls, deny, docid, fr, jid, ledger, list, reading, spaces, text,
 };

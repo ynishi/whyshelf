@@ -2,15 +2,17 @@
 //! for documents and for artifacts alike.
 //!
 //! A link declared with `cover` expects its targets to be reached by a document that
-//! counts: every document of the book a link into a book points into that no
-//! decision went against ([`LinkKind::cover`]), and every name its selection takes in
-//! the space of a link to artifacts ([`ArtifactLinkKind::cover`]). [`assess`] is the
-//! one place that
+//! counts: the documents of the book a link into a book points into that
+//! [`BookCover`] says it expects ([`LinkKind::cover`]), and every name its selection
+//! takes in the space of a link to artifacts ([`ArtifactLinkKind::cover`]). [`assess`]
+//! is the one place that
 //! says which of them nobody reaches and how complete each listing of names is:
 //!
 //! ```text
 //!   cover      covering_reach ──► Reached { docs, artifacts }
 //!   coverage   assess(shelf, ledger, &Listings) ──► CoverAssessment
+//!                ├─ by_doc        each document that counts, with each covering link into its
+//!                │                book: reached, a gap, or not selected (DocCover)
 //!                ├─ gaps          target, link, strength: expected and not reached
 //!                ├─ links         each covering link to artifacts: how complete its listing
 //!                │                is, and what it is assessed as (Assessed: whole, with
@@ -27,11 +29,11 @@
 //!   through that link. Nothing else takes a target out: a record of the kind exempt,
 //!   which a release before 0.6.0 wrote, is not read here, so what it names is a gap
 //!   as if it were not there; what a selection leaves out (its `exclude`) is no
-//!   target at all. A document is a target of every link into
-//!   its book when it counts (no decision was made against it, as the module `cover`
-//!   reads it); a name is a target of a link to artifacts
-//!   when the listing of its selection is the whole ([`Completeness::All`]) and
-//!   holds it. A listing that is not the whole proves no gap and no absence of one:
+//!   target at all. Which documents are targets of a link into a book is
+//!   [`BookCover`]'s to say; a document that counts and that a link does not expect
+//!   is no gap of it ([`DocStands::NotSelected`]). A name is a target of a link to
+//!   artifacts when the listing of its selection is the whole ([`Completeness::All`])
+//!   and holds it. A listing that is not the whole proves no gap and no absence of one:
 //!   it is told as its [`Completeness`], and a gate on it is the report's.
 //! - **Part.** A cover that declares `parts = { whole = "<link>" }`
 //!   ([`ArtifactCover::parts_whole`]) reads a listing in parts
@@ -57,6 +59,7 @@
 //! and never a gap of an artifact. Nothing here reads a listing but through
 //! [`ListedNames::of`].
 //!
+//! [`BookCover`]: super::schema::BookCover
 //! [`LinkKind::cover`]: super::schema::LinkKind::cover
 //! [`ArtifactLinkKind::cover`]: super::schema::ArtifactLinkKind::cover
 //! [`ArtifactCover::parts_whole`]: super::schema::ArtifactCover::parts_whole
@@ -67,7 +70,7 @@
 use std::collections::BTreeMap;
 
 use crate::domain::id::DocId;
-use crate::domain::nonempty::NonEmptyVec;
+use crate::domain::nonempty::{NonEmptySet, NonEmptyVec};
 
 use super::artifact::{
     ArtifactKey, ArtifactName, Completeness, ListedNames, ListingPart, Listings, Selection, Space,
@@ -78,7 +81,7 @@ use super::cover::{
     ListingRead, counts, covering_reach, decided_of, part_reach, read_listing, whole_space_of,
 };
 use super::ledger::Ledger;
-use super::schema::{ArtifactCover, BookName, CoverSeverity, EntryName, PartSeverity};
+use super::schema::{ArtifactCover, BookCover, BookName, CoverSeverity, EntryName, PartSeverity};
 
 /// What a covering link expects to be reached: a document, a name of an artifact, or
 /// a part its listing could not list whole.
@@ -144,6 +147,50 @@ impl CoverLink {
     pub fn link(&self) -> &EntryName {
         &self.link
     }
+}
+
+/// How a document that counts stands with one covering link into its book: the
+/// link, and how the document stands with it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DocCover {
+    link: CoverLink,
+    severity: CoverSeverity,
+    stands: DocStands,
+}
+
+impl DocCover {
+    /// The covering link.
+    pub fn link(&self) -> &CoverLink {
+        &self.link
+    }
+
+    /// How strongly the link expects the documents it selects to be reached, whether
+    /// or not this document stands in a gap of it.
+    pub fn severity(&self) -> CoverSeverity {
+        self.severity
+    }
+
+    /// How the document stands with the link.
+    pub fn stands(&self) -> &DocStands {
+        &self.stands
+    }
+}
+
+/// How a document that counts stands with a covering link into its book
+/// ([`DocCover`]): decided by [`assess`] alone, and the gap of the document is made
+/// from the same decision.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DocStands {
+    /// The link expects the document, and these documents that count reach it.
+    Reached(NonEmptySet<DocId>),
+    /// The link expects the document and nobody reaches it: a gap, of the strength of
+    /// the link ([`DocCover::severity`]).
+    Gap,
+    /// The link does not expect the document ([`BookCover`] says which it expects):
+    /// no gap, and no notice.
+    ///
+    /// [`BookCover`]: super::schema::BookCover
+    NotSelected,
 }
 
 /// How a name that a selection takes stands with the covering link that expects it.
@@ -322,8 +369,8 @@ pub enum LinkProblem {
 /// complete each listing of names is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CoverAssessment {
-    /// The covering links into a book that expect each document that counts.
-    expected: BTreeMap<DocId, Vec<CoverLink>>,
+    /// How each document that counts stands with each covering link into its book.
+    by_doc: BTreeMap<DocId, Vec<DocCover>>,
     gaps: BTreeMap<(CoverTarget, BookName, EntryName), CoverGap>,
     links: Vec<LinkCover>,
     listed: ListedNames,
@@ -334,7 +381,7 @@ impl Default for CoverAssessment {
     /// nothing is a gap, and no listing was asked.
     fn default() -> Self {
         Self {
-            expected: BTreeMap::new(),
+            by_doc: BTreeMap::new(),
             gaps: BTreeMap::new(),
             links: Vec::new(),
             listed: ListedNames::of(&Listings::NotAsked),
@@ -359,11 +406,11 @@ impl CoverAssessment {
         self.gaps.get(&(target.clone(), book.clone(), link.clone()))
     }
 
-    /// The covering links into a book that expect the document `id`, in the order the
-    /// declaration writes the books and their links; none when the document does not
-    /// count or none expects it.
-    pub fn expected_of(&self, id: DocId) -> &[CoverLink] {
-        self.expected.get(&id).map_or(&[], Vec::as_slice)
+    /// How the document `id` stands with each covering link into its book, in the
+    /// order the declaration writes the books and their links; none when the document
+    /// does not count or no link covers its book.
+    pub fn covers_of(&self, id: DocId) -> &[DocCover] {
+        self.by_doc.get(&id).map_or(&[], Vec::as_slice)
     }
 
     /// Every covering link to artifacts, in the order the declaration writes the
@@ -394,31 +441,35 @@ pub fn assess(shelf: &Shelf, ledger: &Ledger, listings: &Listings) -> CoverAsses
 
     let mut gaps = BTreeMap::new();
 
-    // The documents: each that counts is expected by every covering link into its
-    // book.
-    let mut covering: BTreeMap<&BookName, Vec<(&BookName, &EntryName, CoverSeverity)>> =
+    // The documents: each that counts stands with every covering link into its book as
+    // the link's cover says (`BookCover`): not selected, reached, or a gap. The gap is
+    // made in the branch that decides it.
+    let mut covering: BTreeMap<&BookName, Vec<(&BookName, &EntryName, &BookCover)>> =
         BTreeMap::new();
     for (book, schema) in shelf.schema().books() {
         for (name, kind) in schema.links() {
-            if let Some(severity) = kind.cover {
+            if let Some(cover) = &kind.cover {
                 covering
                     .entry(&kind.target)
                     .or_default()
-                    .push((book, name, severity));
+                    .push((book, name, cover));
             }
         }
     }
-    let mut expected: BTreeMap<DocId, Vec<CoverLink>> = BTreeMap::new();
+    let mut by_doc: BTreeMap<DocId, Vec<DocCover>> = BTreeMap::new();
     for doc in shelf.docs().values() {
         if !counts(decided(doc.id())) {
             continue;
         }
-        for (book, link, severity) in covering.get(&doc.key().book).into_iter().flatten() {
-            expected.entry(doc.id()).or_default().push(CoverLink {
-                book: (*book).clone(),
-                link: (*link).clone(),
-            });
-            if reached.doc_from(doc.id(), book, link).is_none() {
+        for (book, link, cover) in covering.get(&doc.key().book).into_iter().flatten() {
+            let stands = if !doc.is_expected_by(cover) {
+                DocStands::NotSelected
+            } else if let Some(from) = reached
+                .doc_from(doc.id(), book, link)
+                .and_then(|from| NonEmptySet::from_set(from.clone()).ok())
+            {
+                DocStands::Reached(from)
+            } else {
                 let target = CoverTarget::Doc(doc.id());
                 gaps.insert(
                     (target.clone(), (*book).clone(), (*link).clone()),
@@ -426,10 +477,19 @@ pub fn assess(shelf: &Shelf, ledger: &Ledger, listings: &Listings) -> CoverAsses
                         target,
                         book: (*book).clone(),
                         link: (*link).clone(),
-                        severity: *severity,
+                        severity: cover.severity(),
                     },
                 );
-            }
+                DocStands::Gap
+            };
+            by_doc.entry(doc.id()).or_default().push(DocCover {
+                link: CoverLink {
+                    book: (*book).clone(),
+                    link: (*link).clone(),
+                },
+                severity: cover.severity(),
+                stands,
+            });
         }
     }
 
@@ -537,7 +597,7 @@ pub fn assess(shelf: &Shelf, ledger: &Ledger, listings: &Listings) -> CoverAsses
     }
 
     CoverAssessment {
-        expected,
+        by_doc,
         gaps,
         links,
         listed,

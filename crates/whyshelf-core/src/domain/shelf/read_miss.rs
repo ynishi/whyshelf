@@ -59,6 +59,19 @@ pub enum ItemMiss {
     NotInVocabulary(NotInVocabulary),
 }
 
+/// Why a text is no value a document's field can be wanted to hold
+/// ([`ValueWant::read`](super::doc::ValueWant::read)): the miss of the way the type of
+/// the field reads it, as a whole value or as an item.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+pub enum WantMiss {
+    /// The text is no value of a field read as a whole.
+    #[error("{0}")]
+    Value(ValueMiss),
+    /// The text is no item of a field that is a list or tags.
+    #[error("{0}")]
+    Item(ItemMiss),
+}
+
 /// A text that is no word of a vocabulary: which vocabulary, what was written, and why
 /// it is not one of its words.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
