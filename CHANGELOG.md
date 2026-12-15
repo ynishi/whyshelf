@@ -72,6 +72,35 @@ and this project adheres to
 
 ### Added
 
+- A change to approved documents that others stand on can be declared as one
+  unit, an amendment, with a judgement for each document below it (#355).
+  `judge amend <REFERENCE>... --reason <REASON>` writes one record of a new kind,
+  `amendment`, naming the documents to change, each of which must stand
+  approved; it approves nothing. Its answer, and that of the new reading command
+  `amendments [RECORD_ID]...`, lists the members of each amendment, read again on
+  every run: the documents named and those that depend on them through
+  `Depends` links, transitively (the reach of `reach` and `impact --within`),
+  upstream first, and the documents judged within it that no longer depend on
+  them (`left`). For each member it gives its row, whether the decision that
+  stands about it was made within the amendment (`judgement`: `approved`, with
+  whether its text is the `same` as before the amendment or `edited`,
+  `deprecated` or `retired`), and, while it is not, the commands that judge it
+  within the amendment (`next`); `progress` says whether every member is judged
+  (`all`, `open`, or `untold` while the walk could not read everything). Each
+  document is judged on its own with `--amendment <RECORD_ID>` on `judge
+  approve`, `judge deprecate` (with `--successor` as before) and `judge retire`,
+  which records the id in the decision's key `amendment` (an approval within an
+  amendment is written where it would otherwise only repeat its actor's own,
+  unless the approval that stands is already within it); a document the
+  amendment does not reach is refused (exit 1), and `--amendment` is not taken
+  with `--stale` or `--pending`. An amendment settles nothing by itself: a
+  member with no judgement stays stale. The `decision` of a document's row gains
+  `amendment` when it was made within one, and is as before otherwise. Who may
+  declare one is the kind `amend` of `[decide]`; not named, it takes the groups
+  of `approve`. `judge withdraw` takes an amendment's id. A ledger with no
+  amendment reads and answers as before; a binary from before this release
+  refuses to write to a ledger that holds a record of the kind `amendment` or a
+  decision with the key `amendment`.
 - A covering link into a book can expect only the documents of its target book
   that a field selects (#249): its `cover` may be a table of `strength` (`error`
   when not written) and `where`, a table of fields of the target book, each with
