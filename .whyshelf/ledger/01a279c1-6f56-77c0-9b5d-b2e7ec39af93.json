@@ -1,0 +1,50 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "fc8be6b8829e9250901e4e44106417dd6dd7d30f",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:b5b134d62ea7d44aa559db2358a05716cf7c6f3f9d350f20d0d6be56388d4df1",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/app/shelf/error.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797339036993,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ecf9c763babc76c037f4f178c24dc043911212d2",
+      "hash": "sha256:4e64a4ffc4dffc012bb9269b30823525cb8f3b41ce2aeff8554e22890de5069d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "167"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26d81-d1bc-76e6-8c1a-d2bedd06fa86"
+    }
+  ],
+  "id": "01a279c1-6f56-77c0-9b5d-b2e7ec39af93",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "crates/whyshelf-core/src/app/shelf/error.rs gains four variants for #355, each declaring its class beside it (Amend refused, NoAmendment request, NotInAmendment refused, AmendmentUntold refused) with a fixed message, and an arm in reference(); no existing variant or class changed. Read for this re-approval and in the blind review of #355.",
+  "revision": "dba43c225873e84e7380bdf51c4cc89d00d5c81b",
+  "seen": "sha256:d010659f72aaa0ff191ef463f4caf1344a2007441933e2dd7dcda7ec583d8d89",
+  "seen_address": "6e4920d640198b893029079831f5ef34b3f85f17",
+  "subject": "01a26d82-198a-71fe-ade0-d3bcb65e7405",
+  "v": 1,
+  "verb": "approve"
+}

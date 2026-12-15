@@ -1,0 +1,179 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:6d20708a2f77287a719c755df5714ab5178fdc630edc7dea85fccce4b5196544",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::a_declaration_names_an_artifact_by_the_name_it_is_read_as_now",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:42309dd1800e6d6a0541bdc1011d4e717a92a73ad17fb44de435cefe708295bd",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::a_file_named_whole_whose_names_another_space_lists_and_none_named_is_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5ddc1577ec4ca8ead20c09a9e67fc22822c17ae361895a59e15d68f5f71ac366",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::a_file_one_of_whose_names_is_named_or_in_which_nothing_is_listed_is_not_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d088cbbc6e1f2618a3e68b016b1d8845d9ddd9b936d487ab38ffef67e1ab2b23",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::a_listing_less_than_the_whole_that_found_no_name_is_unlisted_never_a_file_with_no_name",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e4f89a2c2f00e09ad16fc01412d0b873d66a85cd59ce3ac4059054afd7b6cda3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::a_listing_that_cannot_be_made_is_unlisted_and_a_space_that_reads_no_selection_is_not_asked",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e3111ef0bed5800ee7da69f88749ce5c1c34744790aaaeb2062a8886f36169a0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::a_part_no_name_can_be_told_of_is_unlisted_unless_a_cover_takes_it_whole",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8dc19b218ba7d0590fa8dda2075e994501e382f60bcd8308f080bb223d4854ed",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::a_part_taken_whole_through_the_link_that_names_it_is_not_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ca4fee8927ee0ace5aa239dd39c22b2eda1ac60b0eb35d567e092116cc2395dd",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::a_pinned_name_with_nothing_behind_it_now_is_told_with_the_documents_that_pin_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0cdc4e751a4537b283aee12eb9219741f4878d402c244cc8d5a967dea4a43716",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::a_space_told_not_asked_keeps_nothing_it_listed_before",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d5eadbbc2652869cb354df01b207cc4fe520caa004c8bd0547d2aab2e1d77970",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::an_artifact_several_documents_stand_on_that_changed_under_approvals_made_again_is_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:24cd81432ea1a04725b7e631c285df4d0c28c861ed724d0fe2ad3eb66c6e0cdd",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::an_origin_made_again_with_no_declaration_is_told_and_one_declaration_quiets_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8c7fdac6652a27861fa17c52214de2b5aaf0dbc9da8439e04fd51706cf90c1ef",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::each_kind_is_told_the_costliest_first_and_a_tie_by_its_key",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c9e2ec7286f6e9fa1a988fbcc0e0b383baa8e12215d06261e92caaa8596a5151",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/doctor/tests.rs::the_files_asked_are_those_a_depends_link_to_the_files_names_put_to_every_other_space",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797338757638,
+  "expires": null,
+  "frame": [
+    {
+      "address": "03f444cbdcb6ef2ec399a05d4042f8ef2677505d",
+      "hash": "sha256:fb96194256afd9638439627d91ae4655f4d1dda3249e1d3cd567f21ba8e469e0",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "126"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b30-4102-7232-8b03-6d2e3f4a5b03"
+    }
+  ],
+  "id": "01a279bd-f1e5-77ea-84e0-63782a154da4",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale only because test code it pins changed by the field amendment that the decision verbs and the judgements of approve, deprecate and retire gained in #355: each test, or a helper it calls, now writes amendment: None or passes None, or a match over the records gained the arm of the new kind; no assertion changed, and the tests pass in just rust-check.",
+  "revision": "dba43c225873e84e7380bdf51c4cc89d00d5c81b",
+  "seen": "sha256:e9e5b13373538803c5a7be16ca784d4ff35c9fb3037a2f50e9694dc085509316",
+  "seen_address": "5af76ec114f5679065b4faf79ec58cb9a5e489a6",
+  "subject": "01a24b30-4103-7232-8b04-6d2e3f4a5b04",
+  "v": 1,
+  "verb": "approve"
+}

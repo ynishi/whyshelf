@@ -16,6 +16,7 @@ Commands:
   deprecate    The document is to be replaced
   retire       The document is no longer kept
   revoke       Withdraw the decision that stands about the document
+  amend        Declare a change to approved documents as one unit, and list the documents it reaches
   same         Declare that an edit keeps the meaning of what it changed
   moved        Declare that an artifact moved from one name to another
   withdraw     Withdraw decisions or declarations by their record

@@ -47,8 +47,9 @@
 //!   rule.
 //! - A rule names, for each kind of judgement ([`DecideKind`]), the groups whose
 //!   members may write it, and a `default` for the kinds it does not name. Every group
-//!   it names is declared. `same` not named takes the groups of `approve`, then the
-//!   default, since a declaration of the same meaning keeps an approval standing.
+//!   it names is declared. `same`, `reinterpret` and `amend` not named take the groups
+//!   of `approve`, then the default, since each is a declaration about approvals that
+//!   judges no content.
 //! - A book with no rule is unruled: any name may write any record about its
 //!   documents, as before rules existed. A kind a rule neither names nor covers with a
 //!   default is open: any name may write it.
@@ -175,11 +176,14 @@ pub enum DecideKind {
     /// A declaration that the hashes of an approval's pins hold under a later version
     /// of the interpretation.
     Reinterpret,
+    /// A declaration of an amendment of approved documents, which the judgements of the
+    /// documents it reaches name.
+    Amend,
 }
 
 impl DecideKind {
     /// Every kind, in the order a declaration lists them.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::Approve,
         Self::Deny,
         Self::Deprecate,
@@ -189,6 +193,7 @@ impl DecideKind {
         Self::Exempt,
         Self::Moved,
         Self::Reinterpret,
+        Self::Amend,
     ];
 
     /// The word a declaration writes for it, the key of the rule.
@@ -203,6 +208,7 @@ impl DecideKind {
             Self::Exempt => "exempt",
             Self::Moved => "moved",
             Self::Reinterpret => "reinterpret",
+            Self::Amend => "amend",
         }
     }
 
@@ -219,6 +225,7 @@ impl DecideKind {
             Self::Exempt => "exempt",
             Self::Moved => "declare a move",
             Self::Reinterpret => "declare a reinterpretation",
+            Self::Amend => "declare an amendment",
         }
     }
 }
@@ -313,14 +320,16 @@ impl DecideRule {
         self.since
     }
 
-    /// The groups whose members may write `kind`: those named for it; for `same` and
-    /// `reinterpret` not named (declarations that judge no content), those of
-    /// `approve`; else the default. None is open.
+    /// The groups whose members may write `kind`: those named for it; for `same`,
+    /// `reinterpret` and `amend` not named (declarations that judge no content), those
+    /// of `approve`; else the default. None is open.
     fn groups_of(&self, kind: DecideKind) -> Option<&NonEmptySet<GroupName>> {
         self.kinds
             .get(&kind)
             .or_else(|| match kind {
-                DecideKind::Same | DecideKind::Reinterpret => self.kinds.get(&DecideKind::Approve),
+                DecideKind::Same | DecideKind::Reinterpret | DecideKind::Amend => {
+                    self.kinds.get(&DecideKind::Approve)
+                }
                 _ => None,
             })
             .or(self.default.as_ref())

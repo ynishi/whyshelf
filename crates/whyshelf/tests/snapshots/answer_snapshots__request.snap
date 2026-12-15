@@ -8,7 +8,7 @@ exit: 2
   "candidates": [],
   "error": "request",
   "messages": [
-    "'whyshelf' requires a subcommand but one was not provided [subcommands: init, new, check, map, schema, status, get, trace, reach, cover, unlinked, stats, doctor, vocabulary, related, guide, impact, contrast, gate, stale, units, diff, moves, judge, fmt, rekey]"
+    "'whyshelf' requires a subcommand but one was not provided [subcommands: init, new, check, map, schema, status, get, trace, reach, amendments, cover, unlinked, stats, doctor, vocabulary, related, guide, impact, contrast, gate, stale, units, diff, moves, judge, fmt, rekey]"
   ],
   "problems": [],
   "refused": [],
@@ -16,7 +16,7 @@ exit: 2
 }
 --- stderr
 error: 'whyshelf' requires a subcommand but one was not provided
-  [subcommands: init, new, check, map, schema, status, get, trace, reach, cover, unlinked, stats, doctor, vocabulary, related, guide, impact, contrast, gate, stale, units, diff, moves, judge, fmt, rekey]
+  [subcommands: init, new, check, map, schema, status, get, trace, reach, amendments, cover, unlinked, stats, doctor, vocabulary, related, guide, impact, contrast, gate, stale, units, diff, moves, judge, fmt, rekey]
 
 Usage: whyshelf [OPTIONS] <COMMAND>
 

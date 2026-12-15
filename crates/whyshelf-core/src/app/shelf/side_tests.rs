@@ -66,6 +66,7 @@ fn impact_reads_both_sides_at_one_time_and_answers_each_document() {
             until: None,
             reason: None,
             again: false,
+            amendment: None,
         },
         reference: reference.parse::<Reference>().unwrap(),
         by: Default::default(),

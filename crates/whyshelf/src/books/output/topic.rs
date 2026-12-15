@@ -117,6 +117,12 @@ guide_commands! {
     Stats,
     /// `cover`.
     Cover,
+    /// `judge amend <doc> --reason ...`.
+    Amend,
+    /// `judge approve --amendment <amendment> <doc> --reason ...`.
+    ApproveWithin,
+    /// `amendments`.
+    Amendments,
     /// `gate --since <rev>`.
     Gate,
 }

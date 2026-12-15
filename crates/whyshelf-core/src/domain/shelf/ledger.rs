@@ -4,8 +4,12 @@
 //! retire), a [`SameMeaning`] (a declaration that an edit of a document or a file
 //! keeps the meaning; see its page), a [`Moved`] (a declaration that an artifact moved
 //! from one name to another; see its page), an [`Exempt`] (written by a release before
-//! 0.6.0, and of no effect on any cover; see its page), or a
-//! [`Revocation`] of decisions and declarations. The domain holds a record as a value
+//! 0.6.0, and of no effect on any cover; see its page), a [`Reinterpreted`] with its
+//! [`ReinterpretedHashes`] (a declaration that the pins of an approval hold under a later
+//! version of the interpretation; see its page), an [`Amendment`] (a declaration that a
+//! change of approved documents was meant, which the decisions about the documents it
+//! reaches name; see its page), or a [`Revocation`] of decisions and declarations. The
+//! domain holds a record as a value
 //! with no wire format: [`Record::to_canon`] and [`Record::from_canon`] are the two
 //! ends of its canonical form, and an adapter turns that form into JSON and back.
 //! [`Record::from_canon`] is strict (a version it does not know, a key too many or
@@ -194,6 +198,7 @@ impl<'l> ApprovalView<'l> {
                 expires,
                 seen_address,
                 revision,
+                amendment: _,
             } => Ok(Self {
                 ledger,
                 decision,
@@ -479,6 +484,7 @@ struct Grouped {
     exempts: BTreeSet<JudgementId>,
     reinterpreteds: BTreeMap<JudgementId, Reinterpreted>,
     reinterpreted_hashes: BTreeMap<JudgementId, ReinterpretedHashes>,
+    amendments: BTreeMap<JudgementId, Amendment>,
     conflicted: BTreeSet<JudgementId>,
     /// The book each record but a revocation is read with by who may decide.
     books: BTreeMap<JudgementId, RecordBook>,
@@ -509,6 +515,7 @@ impl Grouped {
             exempts: BTreeSet::new(),
             reinterpreteds: BTreeMap::new(),
             reinterpreted_hashes: BTreeMap::new(),
+            amendments: BTreeMap::new(),
             conflicted: BTreeSet::new(),
             books: BTreeMap::new(),
             not_admitted: BTreeMap::new(),
@@ -549,6 +556,9 @@ impl Grouped {
                 }
                 Count::One(Record::ReinterpretedHashes(h)) => {
                     grouped.reinterpreted_hashes.insert(id, h);
+                }
+                Count::One(Record::Amendment(a)) => {
+                    grouped.amendments.insert(id, a);
                 }
                 Count::Many(records) => {
                     grouped.conflicted.insert(id);
@@ -663,6 +673,7 @@ fn revoked_by(
         moveds,
         exempts,
         reinterpreteds,
+        amendments,
         conflicted,
         books,
         ..
@@ -686,6 +697,7 @@ fn revoked_by(
                 || moveds.contains_key(&target)
                 || exempts.contains(&target)
                 || reinterpreteds.contains_key(&target)
+                || amendments.contains_key(&target)
             {
                 match admit.revocation(revocation, target, &target_book(books, target)) {
                     Ok(()) => {
@@ -730,6 +742,8 @@ pub struct Ledger {
     reinterpreted_by_approval: BTreeMap<JudgementId, Vec<JudgementId>>,
     /// The records of the hashes of reinterpretations, admitted by the rules.
     reinterpreted_hashes: BTreeMap<JudgementId, ReinterpretedHashes>,
+    /// The declarations of amendments that are not revoked, admitted by the rules.
+    amendments: BTreeMap<JudgementId, Amendment>,
     /// What each step that raises an artifact pin's space comes to, with what is
     /// settled and what is warned of: made once, by the build.
     raised: RaisedSteps,
@@ -768,6 +782,7 @@ impl Ledger {
             mut exempts,
             mut reinterpreteds,
             mut reinterpreted_hashes,
+            mut amendments,
             books,
             not_admitted,
             ..
@@ -784,6 +799,7 @@ impl Ledger {
         moveds.retain(|id, _| !revoked.contains(id) && !set_aside.contains(id));
         exempts.retain(|id| !revoked.contains(id) && !set_aside.contains(id));
         reinterpreteds.retain(|id, _| !revoked.contains(id) && !set_aside.contains(id));
+        amendments.retain(|id, _| !revoked.contains(id) && !set_aside.contains(id));
         // A record of hashes is not withdrawn (a revocation of one names no record it
         // withdraws): it is used while its declaration stands.
         reinterpreted_hashes.retain(|id, _| !set_aside.contains(id));
@@ -807,6 +823,7 @@ impl Ledger {
             reinterpreteds,
             reinterpreted_by_approval,
             reinterpreted_hashes,
+            amendments,
             // Made below, from the ledger built.
             raised: RaisedSteps::default(),
             revoked,
@@ -1238,6 +1255,7 @@ impl Ledger {
             || self.moveds.contains_key(&id)
             || self.exempts.contains(&id)
             || self.reinterpreteds.contains_key(&id)
+            || self.amendments.contains_key(&id)
             || self.set_aside.contains(&id)
         {
             Ok(())
@@ -1271,14 +1289,34 @@ impl Ledger {
         self.declared(id).to_status()
     }
 
-    /// The decision that stands about a document: the latest of those about it that
-    /// are not revoked, by time and then by the larger id (the order of the records). A
-    /// revocation is never a candidate, because only decisions are kept as such. The
-    /// one place it is chosen: what [`Ledger::declared`] says is read from it, and so
-    /// is every other answer that names the decision about a document.
+    /// The decision that stands about a document now: [`Ledger::standing`] of the
+    /// whole ledger ([`Before::Now`]).
     pub fn standing_decision(&self, id: DocId) -> Option<&Decision> {
+        self.standing(id, Before::Now)
+    }
+
+    /// The decision that stands about a document among the records `before` keeps: the
+    /// latest of those about it that are not revoked, by time and then by the larger id
+    /// (the order of the records). A revocation is never a candidate, because only
+    /// decisions are kept as such. The one place it is chosen: what
+    /// [`Ledger::declared`] says is read from it, and so is every other answer that
+    /// names the decision about a document, now or just before a record.
+    pub fn standing(&self, id: DocId, before: Before) -> Option<&Decision> {
         // The first of `decisions_latest_first`, taken without sorting the rest.
-        self.decisions_of(id, Before::Now).max_by_key(|d| d.order())
+        self.decisions_of(id, before).max_by_key(|d| d.order())
+    }
+
+    /// A declaration of an amendment that is not revoked, by its identity.
+    pub fn amendment(&self, id: JudgementId) -> Option<&Amendment> {
+        self.amendments.get(&id)
+    }
+
+    /// The declarations of amendments that are not revoked, in the order of the
+    /// records.
+    pub fn amendments(&self) -> impl Iterator<Item = &Amendment> {
+        let mut amendments: Vec<&Amendment> = self.amendments.values().collect();
+        amendments.sort_by_key(|a| a.order());
+        amendments.into_iter()
     }
 
     /// The decisions about `id` that are not revoked and that `before` keeps, the
@@ -1292,7 +1330,11 @@ impl Ledger {
 
     /// The decisions about `id` that are not revoked and that `before` keeps, by
     /// identity.
-    fn decisions_of(&self, id: DocId, before: Before) -> impl Iterator<Item = &Decision> {
+    pub(in crate::domain::shelf) fn decisions_of(
+        &self,
+        id: DocId,
+        before: Before,
+    ) -> impl Iterator<Item = &Decision> {
         self.decisions.values().filter(move |d| {
             d.subject() == id && !self.revoked.contains(&d.id()) && before.keeps(d)
         })
@@ -1436,6 +1478,7 @@ pub enum WithdrawRefusal {
 }
 
 mod admit;
+mod amendment;
 mod canon;
 pub mod changes;
 mod compared;
@@ -1765,12 +1808,13 @@ pub use same_meaning::{
 };
 
 pub use admit::{Admit, AdmittedRecord, NotAdmitted, RecordBook};
+pub use amendment::Amendment;
 pub use canon::{RecordForm, RecordProblem, record_shape};
 pub(in crate::domain::shelf) use compared::{ApprovalPins, PinNow, SubjectPins};
 pub use decision::{Decision, DecisionProblem, DecisionVerb, RecordOrder};
 pub use frame::{
-    ApproveFrame, FrameRefusal, PresentFrame, RetireFrame, frame_approve, frame_present,
-    frame_retire,
+    AmendFrame, AmendRefusal, ApproveFrame, FrameRefusal, PresentFrame, RetireFrame, frame_amend,
+    frame_approve, frame_present, frame_retire,
 };
 pub use judgement::{JudgedAt, JudgementId};
 pub use pin::{ArtifactPin, FramePin, PATH_ONLY_SPACE, PinName, PinnedArtifact, Seen};
@@ -1797,6 +1841,8 @@ use crate::domain::nonempty::{NonBlank, NonEmptySet};
 
 #[cfg(test)]
 mod admit_tests;
+#[cfg(test)]
+mod amendment_tests;
 #[cfg(test)]
 mod artifact_tests;
 #[cfg(test)]

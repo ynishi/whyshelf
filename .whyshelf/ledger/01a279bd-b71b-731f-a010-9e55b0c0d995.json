@@ -1,0 +1,339 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:cf61999bea23f2224d1023a9dd03c50197553d8cb9131b406e9eb54cb8dc0c7d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/actor_tests.rs::a_ran_by_named_in_the_request_wins_over_the_ports",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bbdbc81b18829d6e67f2b29c3ad927b8ef8afcfd361b38fca85c7605553a33bc",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/actor_tests.rs::a_ran_by_that_is_the_actor_is_one_name_whoever_gave_either",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f282118c02dd9989dc3034862b6893336792ce81d188e13f843c161c6027b6f5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/actor_tests.rs::an_actor_named_in_the_request_does_not_ask_the_port",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:217b25955ebcb9f567febcf1633a295986d1811f76210c30ff8b495a3737cf64",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/actor_tests.rs::an_actor_named_in_the_request_wins_over_the_ports",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7b89b6dcc7d7102987beb36bc13f7e2d494f529fa28dedb4686a84e5f052c3d3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/actor_tests.rs::names_the_request_gives_do_not_ask_the_port",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:548d7eb36654864b3e286a7242a596daab4b42b1e847844d7efc8f4045fe9825",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/actor_tests.rs::no_one_ran_it_when_neither_the_request_nor_the_port_names_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4c775bd1186b40903c979a34c902d5ccb8df986b66c90b44a4bd93e000c58d55",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/actor_tests.rs::the_port_is_asked_once_for_a_run_of_several_judgements",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1956ff96fd5944489a6626d6afbffbd7ff1873e98e10af6abc6f536b6504ab87",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/actor_tests.rs::the_port_is_asked_once_for_each_name_when_the_requests_ask_otherwise",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:38ade385b57f1fcddae6676208559fcf1dcade4ca9d434e66202b9a97adcacff",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/actor_tests.rs::with_no_actor_in_the_request_the_ports_is_used",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e6e23fac0c02ef8c43a4cd6e0c7a074764c3e78a03abfdabf7ce476d522a8960",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/actor_tests.rs::with_no_ran_by_in_the_request_the_ports_is_used",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9246de930e6e4ba493dc1d72f98a7930a4f1a5d13fef3a6b1469e55a01692d67",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/ledger_run_tests.rs::a_record_names_no_one_who_ran_it_when_the_port_names_none",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c7d383b5d760739c8d93c99903b23b432034c7fae4124b10468f7f5f4f1904e2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/ledger_run_tests.rs::every_use_case_writes_who_ran_the_command_as_the_port_names_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8811318c92cb7cc6a0e59d368e325e5f5e35cd17d65528faba68e80c8346c3df",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/actor.rs::tests::another_who_ran_the_command_is_kept_beside_the_actor",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8404713a0b2c00fcd786bd98e1c6e3a4e96b49e1bf809478e2d951afb608297b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/actor.rs::tests::names_are_compared_trimmed",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:df629982bd5207656d5523502fc5894f70fca239b8f666f50ce8f1db1866a440",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/actor.rs::tests::the_same_name_is_one_name",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8f580979215f0c9e8e5d9ef1aa6ca8bb333d67a457a9f7dc14d1b18d1f36cb68",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/admit_tests.rs::who_ran_the_command_is_not_read_by_who_may_decide",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:572549ffaff05f11360c14a8de7a8d08ba178aa3a7041afeb2a34b8a998df7dc",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/attribution_tests.rs::a_declaration_reads_back_with_who_ran_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:881dced7c1984f4a1c3ef2f0564c65479d086c0b69ab60b6e9e1fad1884fe146",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/attribution_tests.rs::a_ran_by_of_every_kind_is_read_and_written_back_as_it_is_and_tells_its_hash",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:449113d6fe2d930f1d379721c2d33c4839207b98b5bab294ac3c1a8b375149b8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/attribution_tests.rs::a_ran_by_that_is_no_name_or_no_text_is_no_record",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c895fc401b504c8eae5bf8a097c3ca946e7ae45fa53df70c58ac2fb3a9529259",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/attribution_tests.rs::a_ran_by_that_is_the_actor_is_no_record_of_any_kind",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e391e14a688945efc9409892fec30555af3487547afe3cd3738762e26b733f68",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/attribution_tests.rs::a_record_made_here_writes_ran_by_only_when_it_is_not_the_actor",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:55276ad6c38304c6abfa86b6480cc9e3ad6cfadf0a9fe685de2587f057b009b6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/attribution_tests.rs::a_record_with_no_ran_by_is_read_and_written_back_as_it_was_with_the_hash_it_had",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a680f12e1878da1be7fcfc2c4d4bfbf61381620e75bab4efb8f665a82d23f533",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/attribution_tests.rs::no_judgement_reads_ran_by",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:dcc36ec8083cc63302877169197ecd103eb92a170cd526f33f4183de70d58de4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/attribution_tests.rs::two_records_of_one_id_that_differ_only_in_ran_by_conflict",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3f0072d5d7ff9413acc490bc1ed581a5db9c952dd689ac77b5eb499047f1f12d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/attribution_tests.rs::who_ran_the_command_is_no_name_that_declared_the_edit",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "5b8cc62bc2e9f7d383f21ec5e946bc5c6534c30f",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:05f400689815a0ed19a000b0345f2287febc375436c2eb7df57c7037256af161",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/ledger.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "5fd3877e1f4e5399dfc65c981d2cc5db123dea75",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:c1c2bbcd3223e05f703562ae99cf23a857fabc7cfb1454f6f28d0df83c7b82bb",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/system.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797338757638,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ea8ebefd06d1d8ef1fd0c2747f70883cf39da940",
+      "hash": "sha256:1fe8febf66d7acf2bd2da040a7956a550a657ec28140be426f8001b15c513697",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "91"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f9a4-bea7-7778-ac4a-a68538d58570"
+    }
+  ],
+  "id": "01a279bd-b71b-731f-a010-9e55b0c0d995",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale only because test code it pins changed by the field amendment that the decision verbs and the judgements of approve, deprecate and retire gained in #355: each test, or a helper it calls, now writes amendment: None or passes None, or a match over the records gained the arm of the new kind; no assertion changed, and the tests pass in just rust-check.",
+  "revision": "dba43c225873e84e7380bdf51c4cc89d00d5c81b",
+  "seen": "sha256:cc19090d27b07cb708363824b4df307ed6e348df04c3f7e755d751980e2422c6",
+  "seen_address": "cdb0485b4d7142eaf7be952a46f0f01e8c411ecf",
+  "subject": "01a1f9a4-fe48-72ea-aeb6-1d9056f1690b",
+  "v": 1,
+  "verb": "approve"
+}

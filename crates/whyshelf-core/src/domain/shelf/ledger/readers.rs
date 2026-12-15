@@ -240,10 +240,12 @@ pub struct Asked<'a> {
     by: &'a Actor,
     until: Option<JudgedAt>,
     at: JudgedAt,
+    amendment: Option<JudgementId>,
 }
 
 impl<'a> Asked<'a> {
-    /// An approval to be made on `frame` by `by` at `at`, lapsing at `until`.
+    /// An approval to be made on `frame` by `by` at `at`, lapsing at `until`, within no
+    /// amendment.
     pub fn frame(
         frame: &'a ApproveFrame,
         by: &'a Actor,
@@ -258,7 +260,13 @@ impl<'a> Asked<'a> {
             by,
             until,
             at,
+            amendment: None,
         }
+    }
+
+    /// The same approval, made within the amendment `amendment` when it names one.
+    pub fn within(self, amendment: Option<JudgementId>) -> Self {
+        Self { amendment, ..self }
     }
 }
 
@@ -273,6 +281,7 @@ impl<'l> ApprovalView<'l> {
             by: self.actor(),
             until: self.expires,
             at: self.at(),
+            amendment: self.decision.amendment(),
         }
     }
 
@@ -291,15 +300,17 @@ impl<'l> ApprovalView<'l> {
 /// | the readers | the one who approves | kind |
 /// |---|---|---|
 /// | none, or of other content | anyone | [`New`](ApprovalKind::New) |
-/// | of the same content, the approval that stands lapsed, lapsing at another time than the new one would, or with a pin read through a move | anyone | [`Renewal`](ApprovalKind::Renewal) |
-/// | of the same content, the approval that stands not lapsed and lapsing when the new one would | no reader | [`SecondReading`](ApprovalKind::SecondReading) |
+/// | of the same content, the approval that stands lapsed, lapsing at another time than the new one would, with a pin read through a move, or not made within the amendment the new one is made within | anyone | [`Renewal`](ApprovalKind::Renewal) |
+/// | of the same content, the approval that stands not lapsed, lapsing when the new one would, and made within the amendment the new one is made within, or the new one within none | no reader | [`SecondReading`](ApprovalKind::SecondReading) |
 /// | the same | a reader whose latest reading lapses when the new one would | [`Repeat`](ApprovalKind::Repeat) |
 /// | the same | a reader otherwise | [`Renewal`](ApprovalKind::Renewal) |
 ///
 /// Freshness reads the approval that stands (the latest), with its expiry and its
 /// pins through the moves since it, so an approval that would approve a lapsed one
 /// again, move when the document lapses, or end a move's reading, is a renewal,
-/// whoever makes it. Of the others, which change nothing freshness reads, a repeat
+/// whoever makes it. So is one within an amendment that the approval that stands is
+/// not made within, whoever makes it: an amendment reads the decision that stands,
+/// so the new one judges the document within it, and is never a repeat. Of the others, which change nothing freshness reads, a repeat
 /// would change nothing at all; a reader's with another expiry than their own latest
 /// reading renews that reading, which a reader keeps whoever's approval stands; and a
 /// second reading adds a reader: a reading of its own in every project, whether or
@@ -321,7 +332,8 @@ pub enum ApprovalKind {
     },
     /// Of the content that stands, whose approval that stands has not lapsed, by a
     /// reader whose latest reading and the approval that stands both lapse when the
-    /// new one would: it adds nothing.
+    /// new one would, the new one made within no amendment or within the one the
+    /// approval that stands is made within: it adds nothing.
     Repeat {
         /// The approval that stands.
         standing: JudgementId,
@@ -329,8 +341,11 @@ pub enum ApprovalKind {
     /// Of the content that stands, by anyone once the approval that stands lapsed,
     /// when it lapses at another time than the new one would, or while a pin of it is
     /// read through a move (freshness reads them, so the new one approves the
-    /// document again, moves when it lapses, or ends the move's reading), or by a
-    /// reader asking for another expiry than their own latest reading has.
+    /// document again, moves when it lapses, or ends the move's reading), when the new
+    /// one is made within an amendment the approval that stands is not made within (an
+    /// amendment reads the decision that stands, so the new one judges the document
+    /// within it), or by a reader asking for another expiry than their own latest
+    /// reading has.
     Renewal,
 }
 
@@ -478,9 +493,15 @@ impl Ledger {
         // pins what it finds, read through none, so it would change what freshness
         // reads even where its pins are the same values.
         let standing_expires = standing.expires();
+        // An approval within an amendment the approval that stands is not made within
+        // records a judgement the ledger does not hold yet: what an amendment reads of
+        // its member is the decision that stands, so the new one is never a repeat.
+        let within_another =
+            asked.amendment.is_some() && asked.amendment != standing.decision.amendment();
         if standing_expires.is_some_and(|e| e.lapsed_by(asked.at))
             || standing_expires != asked.until
             || standing.read_through_a_move(before)
+            || within_another
         {
             return ApprovalKind::Renewal;
         }

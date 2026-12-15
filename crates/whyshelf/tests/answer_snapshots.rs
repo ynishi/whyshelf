@@ -188,6 +188,10 @@ const WRITES: &[Step] = &[
         command: &["judge", "approve"],
         args: &["N-1"],
     }),
+    Step::Run(Row {
+        command: &["judge", "amend"],
+        args: &["N-1", "--reason", "a word changes"],
+    }),
     Step::Write("src.txt", SRC_EDITED),
     Step::Run(Row {
         command: &["judge", "same"],
@@ -299,6 +303,18 @@ const REQUESTS: &[Row] = &[
     Row {
         command: &["judge", "withdraw"],
         args: &["--reason", "x", NO_RECORD],
+    },
+    Row {
+        command: &["judge", "approve"],
+        args: &["--amendment", NO_RECORD, "N-1"],
+    },
+    Row {
+        command: &["judge", "amend"],
+        args: &["N-2", "--reason", "x"],
+    },
+    Row {
+        command: &["amendments"],
+        args: &[NO_RECORD],
     },
     Row {
         command: &[],

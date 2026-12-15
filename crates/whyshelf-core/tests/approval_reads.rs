@@ -23,7 +23,9 @@ use common::source::{code, is_ident, sources};
 use whyshelf_test_support::{packages, read, workspace};
 
 /// The files that may name `DecisionVerb`, with how many times each does: where a
-/// decision is made and its type defined, written in and read from its canonical form,
+/// decision is made and its type defined (with what a decision says beside its verb: the
+/// amendment it is made within, and the text it saw or approved), written in and read
+/// from its canonical form,
 /// and the kind a record is of (`Record::kind`, which the rules of who may decide and
 /// the gate of who committed read); and the ledger, which re-exports it
 /// once and matches it in the view of an approval, one arm for each verb.
@@ -32,7 +34,7 @@ const NAMED: [(&str, usize); 4] = [
     ("crates/whyshelf-core/src/domain/shelf/ledger/canon.rs", 14),
     (
         "crates/whyshelf-core/src/domain/shelf/ledger/decision.rs",
-        9,
+        19,
     ),
     ("crates/whyshelf-core/src/domain/shelf/ledger/record.rs", 5),
 ];

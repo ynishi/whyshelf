@@ -361,6 +361,7 @@ pub enum NextRoot<'a> {
     NotText,
 }
 
+mod amendment;
 mod cause;
 mod check;
 mod contrast;
@@ -402,6 +403,9 @@ mod untold;
 mod vocabulary;
 mod words;
 
+pub use amendment::{
+    AmendedOut, AmendmentsOut, amended, amended_warnings, amendments, amendments_warnings,
+};
 pub use cause::{AbsentOut, CauseOut, MovedNameOut, NoticeOut, UnknownOut};
 pub use check::{BooksCheckOut, books_check, check_notes, check_warnings};
 pub use contrast::{ContrastOut, contrast};

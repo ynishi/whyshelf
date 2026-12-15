@@ -1,0 +1,91 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:deda59bd8aec7dc89c29354fd4744bcc4a7a7df6859e86abea13e0f48403e0ec",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::a_denial_and_a_retirement_are_recorded_with_their_reasons",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:699fe442311c88ce3593b26a8556fcfc9cb05c9178f95d6e443b43b8ad785603",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::a_failing_port_is_an_error_of_the_run_not_an_answer",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8738deae32108938382cf89a86d1fe93b68f19172b939c96487c3bdf10eff1d9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::a_row_carries_the_decision_that_stands_with_who_when_and_why",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:941d3d56da37835913ab337ee6996e8bcdd3e69cf0fee50234a941f78b739274",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::revoke_withdraws_the_standing_decision_and_needs_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ad263effb59c0207a39bcf780e79e6e76a61e100c02d80912b9b770a1c629065",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/tests.rs::status_lists_every_document_pending_before_any_decision",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797338757638,
+  "expires": null,
+  "frame": [
+    {
+      "address": "438e5750cc9fc8c9a8178be9244bd369059f9555",
+      "hash": "sha256:ea08b8907328ba921c97f51fcd0aec68bc33b2d5f11a0b9db5bce798dee8b279",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "40"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c577-33e1-735e-b992-19f40a27438a"
+    }
+  ],
+  "id": "01a279bd-5ac9-7270-9f71-d70ee6404bb3",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale only because test code it pins changed by the field amendment that the decision verbs and the judgements of approve, deprecate and retire gained in #355: each test, or a helper it calls, now writes amendment: None or passes None, or a match over the records gained the arm of the new kind; no assertion changed, and the tests pass in just rust-check.",
+  "revision": "dba43c225873e84e7380bdf51c4cc89d00d5c81b",
+  "seen": "sha256:74cbd62c2efb61fd253a32b3fa34e0d90acc8f898a188cada7cee6a3196f94d8",
+  "seen_address": "2a3e8f2a91ca356e390c87b795c795f96676177a",
+  "subject": "01a1c577-367b-725d-b911-25170a16cfd6",
+  "v": 1,
+  "verb": "approve"
+}

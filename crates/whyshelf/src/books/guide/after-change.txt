@@ -51,6 +51,21 @@ AFTER A CHANGE
 
        {{approve-stale}}
 
+Before changing an approved document others stand on, declare the change as
+one unit, with its reason. It writes no approval. Its answer lists the
+documents it reaches (those named and what depends on them), and for each the
+commands that read it and judge it within the amendment:
+
+  {{amend}}
+
+Then edit, and judge each document listed on its own, with `--amendment` and
+the id the answer gave (`judge deprecate` and `judge retire` take it too).
+`amendments` shows how each was judged within it; one no decision within it
+judged is listed open, fresh or not:
+
+  {{approve-within}}
+  {{amendments}}
+
 What each costs later, as the ledger and `stats` read it:
 
 - An approval made after an edit is counted by `stats` as an approval made

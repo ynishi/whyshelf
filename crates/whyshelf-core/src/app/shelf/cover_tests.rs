@@ -110,6 +110,7 @@ fn a_name_with_nothing_there_is_settled_by_looking_for_where_it_went_only_when_i
             until: None,
             reason: None,
             again: false,
+            amendment: None,
         },
         reference: reference.parse::<Reference>().unwrap(),
         by: Default::default(),

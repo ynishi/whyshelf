@@ -21,7 +21,8 @@ use super::{
 ///
 /// Each verb holds what only it can have: an approval stands on a frame and may
 /// expire, a retirement may have seen a document that is no longer valid, the others
-/// saw one hash.
+/// saw one hash. An approval, a deprecation and a retirement may be made within an
+/// amendment and name it; a denial cannot.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DecisionVerb {
     /// The document is sound as it was seen.
@@ -44,6 +45,8 @@ pub enum DecisionVerb {
         /// The point of the project's history the approval was made at, as a hint
         /// (rule A5).
         revision: Option<Revision>,
+        /// The amendment the approval is made within, if any (its key `amendment`).
+        amendment: Option<JudgementId>,
     },
     /// The document is refused as it was seen.
     Deny {
@@ -54,11 +57,15 @@ pub enum DecisionVerb {
     Deprecate {
         /// The hash that was read.
         seen: DocHash,
+        /// The amendment the deprecation is made within, if any (its key `amendment`).
+        amendment: Option<JudgementId>,
     },
     /// The document is no longer kept.
     Retire {
         /// What was seen of it.
         seen: Seen,
+        /// The amendment the retirement is made within, if any (its key `amendment`).
+        amendment: Option<JudgementId>,
     },
 }
 
@@ -126,13 +133,14 @@ pub struct Decision {
 }
 
 impl Decision {
-    /// An approval.
+    /// An approval, within the amendment `amendment` when one is given.
     ///
     /// `expires` must be after `at`.
     pub fn approve(
         id: JudgementId,
         frame: ApproveFrame,
         expires: Option<JudgedAt>,
+        amendment: Option<JudgementId>,
         by: Attribution,
         at: JudgedAt,
         reason: Option<NonBlank>,
@@ -145,6 +153,7 @@ impl Decision {
             expires,
             seen_address: frame.seen_address,
             revision: frame.revision,
+            amendment,
         };
         Self::assemble(id, frame.subject, verb, by, at, reason, frame.book)
     }
@@ -161,27 +170,35 @@ impl Decision {
         Self::assemble(id, frame.subject, verb, by, at, reason, frame.book)
     }
 
-    /// A deprecation.
+    /// A deprecation, within the amendment `amendment` when one is given.
     pub fn deprecate(
         id: JudgementId,
         frame: PresentFrame,
+        amendment: Option<JudgementId>,
         by: Attribution,
         at: JudgedAt,
         reason: Option<NonBlank>,
     ) -> Result<Self, DecisionProblem> {
-        let verb = DecisionVerb::Deprecate { seen: frame.seen };
+        let verb = DecisionVerb::Deprecate {
+            seen: frame.seen,
+            amendment,
+        };
         Self::assemble(id, frame.subject, verb, by, at, reason, frame.book)
     }
 
-    /// A retirement.
+    /// A retirement, within the amendment `amendment` when one is given.
     pub fn retire(
         id: JudgementId,
         frame: RetireFrame,
+        amendment: Option<JudgementId>,
         by: Attribution,
         at: JudgedAt,
         reason: Option<NonBlank>,
     ) -> Result<Self, DecisionProblem> {
-        let verb = DecisionVerb::Retire { seen: frame.seen };
+        let verb = DecisionVerb::Retire {
+            seen: frame.seen,
+            amendment,
+        };
         Self::assemble(id, frame.subject, verb, by, at, reason, frame.book)
     }
 
@@ -277,6 +294,55 @@ impl Decision {
     /// Why, as it was given, if it was.
     pub fn reason(&self) -> Option<&NonBlank> {
         self.reason.as_ref()
+    }
+
+    /// The amendment it is made within, as the record names it (its key
+    /// `amendment`): none for a denial, and for a decision made within none. Whether the
+    /// ledger holds that amendment is not asked here.
+    pub fn amendment(&self) -> Option<JudgementId> {
+        match &self.verb {
+            DecisionVerb::Approve { amendment, .. }
+            | DecisionVerb::Deprecate { amendment, .. }
+            | DecisionVerb::Retire { amendment, .. } => *amendment,
+            DecisionVerb::Deny { .. } => None,
+        }
+    }
+
+    /// The text of its document an approval approved: the hash it saw, with the version
+    /// of a document's interpretation its record wrote for it. None for a decision that
+    /// is no approval.
+    pub fn approved_text(&self) -> Option<(&DocHash, InterpretationVersion)> {
+        match &self.verb {
+            DecisionVerb::Approve {
+                seen,
+                interpretation,
+                ..
+            } => Some((seen, *interpretation)),
+            _ => None,
+        }
+    }
+
+    /// The text of its document the decision saw: the hash, with the version of a
+    /// document's interpretation it was read under. A denial, a deprecation and a
+    /// retirement keep no version: their hash is read as made under the first. None for
+    /// a retirement that saw no valid document.
+    pub fn seen_text(&self) -> Option<(&DocHash, InterpretationVersion)> {
+        match &self.verb {
+            DecisionVerb::Approve {
+                seen,
+                interpretation,
+                ..
+            } => Some((seen, *interpretation)),
+            DecisionVerb::Deny { seen }
+            | DecisionVerb::Deprecate { seen, .. }
+            | DecisionVerb::Retire {
+                seen: Seen::At(seen),
+                ..
+            } => Some((seen, InterpretationVersion::FIRST)),
+            DecisionVerb::Retire {
+                seen: Seen::Not(_), ..
+            } => None,
+        }
     }
 
     /// The book its document was in when it was made, as the record names it (its

@@ -168,7 +168,16 @@ fn records(shelf: &Shelf, now: &Shelf, targets: Vec<SameMeaningTarget>) -> Vec<R
         )
         .unwrap();
         records.push(Record::Decision(
-            Decision::approve(jid(10 + n), frame, None, actor(), JudgedAt::new(10), None).unwrap(),
+            Decision::approve(
+                jid(10 + n),
+                frame,
+                None,
+                None,
+                actor(),
+                JudgedAt::new(10),
+                None,
+            )
+            .unwrap(),
         ));
     }
     for (i, target) in targets.into_iter().enumerate() {

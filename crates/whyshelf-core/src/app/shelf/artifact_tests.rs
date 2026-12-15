@@ -25,6 +25,7 @@ fn approve(reference: &str) -> JudgeRequest {
             until: None,
             reason: None,
             again: false,
+            amendment: None,
         },
         reference: r(reference),
         by: Default::default(),
@@ -51,7 +52,8 @@ fn approval_of(record: &Record) -> &DecisionVerb {
         | Record::Moved(_)
         | Record::Exempt(_)
         | Record::Reinterpreted(_)
-        | Record::ReinterpretedHashes(_) => panic!("a decision"),
+        | Record::ReinterpretedHashes(_)
+        | Record::Amendment(_) => panic!("a decision"),
     }
 }
 

@@ -1,0 +1,102 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::build::Shelf::book_of",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::ledger::Admit",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::ledger::AdmittedRecord",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::ledger::Ledger::accept",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::schema::Authority",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::schema::Authority::permission",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797338662850,
+  "expires": null,
+  "frame": [
+    {
+      "address": "abe893d13ccb0a7fdea249123f5fb98df5f0e3d8",
+      "hash": "sha256:29b2df7be4af7dde2fcd7bb4df454511176740bac17e57251beed0d6db1aa44f",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "37"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1f6a0-2c41-7a3e-9b52-6e0d4f1c8a21"
+    }
+  ],
+  "id": "01a279bb-bb2d-7144-b95d-f9e3d74f232c",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Edited for #355. DEC-87: the records of a person's declaration gain the amendment, and a decision within an amendment names the amendment's id (DEC-179). DEC-88: the kinds a rule names gain amend, which, not named, takes the groups of approve as same and reinterpret do, and an amendment is read with [decide] like a move, as decide.rs and admit.rs now say. The rest of each is unchanged. Read in the blind review of #355 (two rounds, the second a pass).",
+  "revision": "dba43c225873e84e7380bdf51c4cc89d00d5c81b",
+  "seen": "sha256:7f13edf4cb5330e8c5098c2a6681644c8391f3c07ee109762f571750026371c8",
+  "seen_address": "dd1c13d8840387898c69757cf1ddbd7ac662a7ce",
+  "subject": "01a1f6a0-2c41-7b18-8d07-3f9a5e2b6c40",
+  "v": 1,
+  "verb": "approve"
+}

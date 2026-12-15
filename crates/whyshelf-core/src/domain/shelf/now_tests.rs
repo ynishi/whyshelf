@@ -193,7 +193,7 @@ fn a_retirement_keeps_the_tag_of_a_document_that_cannot_be_told() {
         let Record::Decision(decision) = retire(&s, id_of(row), 1001, 10) else {
             panic!("a retirement is a decision");
         };
-        let DecisionVerb::Retire { seen } = decision.verb() else {
+        let DecisionVerb::Retire { seen, .. } = decision.verb() else {
             panic!("a retirement retires");
         };
         let expected = match row {
@@ -250,7 +250,8 @@ fn beside_a_conflict_every_reader_tells_a_document_no_side_shows_as_gone_and_one
         assert_eq!(
             decision.verb(),
             &DecisionVerb::Retire {
-                seen: Seen::Not(tag)
+                seen: Seen::Not(tag),
+                amendment: None,
             },
             "{n}"
         );

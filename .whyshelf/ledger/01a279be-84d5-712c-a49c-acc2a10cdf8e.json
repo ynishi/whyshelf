@@ -1,0 +1,204 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:927188bc17b0ec74b56077b70d2e5506fc0c2e42db2fb56b5af5a8b52e5d9246",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/cover_tests.rs::books_check_lists_an_uncovered_document_and_is_not_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:70b042ace3b59b353ff4901984eafc3dd6c4da1d4f1e54826470444939bc1db1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/cover_tests.rs::books_check_of_covered_documents_is_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d162ce9cdf6288c21efc797c8e5d66aa5c5f42b3d056a54da3c9a1fb2c89011c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/cover_tests.rs::a_covered_document_gets_no_notice",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:37da6684d9e5bf9658b003543c06426046aa4ebf10770fbb7731ee3829be36e8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/cover_tests.rs::a_link_that_cannot_be_followed_does_not_count",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:935fe4f2c0782dfb13979450cdeaaabe68a28d40545b6bab2e6f60ae31a49e2c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/cover_tests.rs::a_link_without_cover_expects_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:34906b0a9e01f2115ea641a73012505face3ac2fd34ce588acd6612f1ff60ed9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/cover_tests.rs::a_source_that_is_denied_retired_or_deprecated_does_not_count",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:54a89cf3dae90b3bcbda6d3a4b75d0c4c1a44d9d350c575c55884095d35ab6c2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/cover_tests.rs::a_target_that_is_denied_retired_or_deprecated_is_not_expected",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:25a4e37e39bcd7e5931ed4ac173dc64311460a678079771006610aa34635fd26",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/cover_tests.rs::an_uncovered_approved_document_gets_the_notice_and_stays_fresh",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:64e22f9abed7ea9626b9bace8f958408315c637d2acade68acf258b11602ae0e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/cover_tests.rs::an_uncovered_pending_document_gets_the_notice",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:803fa9789077e0a23fd15ab3b53ccce9698532be3839a5141ff256d26d874c25",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/cover_tests.rs::two_covering_links_into_one_book_are_each_expected",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:18370dbc717c32813184533c16c03f5a23c91a79cf2bfe451e669aeee1d5fc7b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::a_cover_word_that_is_no_strength_is_refused_and_named",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d412e4c20481701ba2384e058f2fe9597d391274ffb5fa49ffe424842d109969",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::a_strength_alone_on_a_link_to_artifacts_is_refused_for_it_needs_a_selection",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5035678a940cc8305e22969f3162ba00e93654d1eeb200aa7231dccbb607004c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::an_uncovered_document_is_listed_and_the_check_is_not_clean",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c30f70a3aa6b48d2ddda4271a5214179caa129057495b864b2171c49616d96f9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/books/output/cover_tests.rs::the_check_schema_has_the_uncovered_documents",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "4f7de4f08626d90d5669e3f12b8d878305e29109",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7f9ff9c4bb0cd49f3c9fb6c60e47cc5609c304d607d7035c527d08c0ae1910a5",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/books.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797338844047,
+  "expires": null,
+  "frame": [
+    {
+      "address": "0fcb0a54d9954bf5a35017296834bbc1e89a71cc",
+      "hash": "sha256:bafb3238ed95eef8e3af15204efd5bb03834ca0af588376fc56c3cf962557c7d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "23"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c4d3-a3a0-7506-8312-b5aef92e4742"
+    }
+  ],
+  "id": "01a279be-84d5-712c-a49c-acc2a10cdf8e",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "crates/whyshelf-infra/src/shelf/books.rs, which each names whole, gained only the word amend of a rule of who may decide (#355), read as DecideKind::Amend; the other tests each pins changed only by the field amendment that the decision verbs and the judgements gained (amendment: None, or None passed), directly or through a helper. Nothing each states changed, and the tests pass in just rust-check.",
+  "revision": "dba43c225873e84e7380bdf51c4cc89d00d5c81b",
+  "seen": "sha256:74390e9343c33a0b0ec8e343fa5ce2fb199d6545018f73c4be73c55c79c5a722",
+  "seen_address": "460b0b3f112266a448b232a5956c085ac80fe0b8",
+  "subject": "01a1c4d3-a447-7273-a614-51ab620651af",
+  "v": 1,
+  "verb": "approve"
+}

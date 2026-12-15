@@ -65,13 +65,14 @@ fn the_forms_are_told_apart_by_the_kind_and_for_a_decision_by_the_verb() {
         let kind = words_of(table, "kind").unwrap_or_else(|| panic!("{}", table.about));
         told.push((kind, words_of(table, "verb")));
     }
-    // A decision has three forms, told apart by their verbs: no verb is in two forms.
+    // A decision has four forms, told apart by their verbs: no verb is in two forms. (A
+    // denial has a form of its own: it names no amendment.)
     let decisions: Vec<&Vec<&str>> = told
         .iter()
         .filter(|(kind, _)| kind == &["decision"])
         .filter_map(|(_, verb)| verb.as_ref())
         .collect();
-    assert_eq!(decisions.len(), 3);
+    assert_eq!(decisions.len(), 4);
     let mut verbs: Vec<&str> = decisions.iter().flat_map(|v| v.iter().copied()).collect();
     verbs.sort_unstable();
     let before = verbs.len();
@@ -90,6 +91,7 @@ fn the_forms_are_told_apart_by_the_kind_and_for_a_decision_by_the_verb() {
         "exempt",
         "reinterpreted",
         "reinterpreted_hashes",
+        "amendment",
     ] {
         let forms = told.iter().filter(|(listed, _)| listed == &[kind]).count();
         assert_eq!(forms, 1, "{kind}");
@@ -134,6 +136,7 @@ fn every_form_that_refuses_a_key_says_why_and_does_not_hold_it() {
         &SAME_MEANING_ARTIFACT,
         &RAISED_ENTRY_PINNED,
         &RAISED_ENTRY_PINNED_PATH,
+        &DECISION_DENY,
     ] {
         let Shape::Table(table) = narrowed.shape() else {
             panic!("a form is a table");

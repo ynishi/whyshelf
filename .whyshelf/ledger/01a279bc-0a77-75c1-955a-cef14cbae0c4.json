@@ -1,0 +1,80 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:d6ed80db132a32ae1f31241ee5112887183f9e07597f6b31dca76f767235c874",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/amendment.rs::a_fresh_member_approved_by_its_own_reader_within_the_amendment_is_judged_within",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ea4050e8eb521892d3b85ad6da05e36b319a3cbaf61cba1185e59e6e45e47b9f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/amendment.rs::a_judgement_within_an_amendment_that_cannot_be_made_is_refused_and_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f242892d96d64722626bdd026411df54a397bfb19a2603566792ccec74581ba2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/amendment.rs::a_project_with_no_amendment_answers_none_and_no_decision_names_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b369ce711795974eac0093df53eb48cec92a05c2ea2546fe5644b7d3600c77a8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/amendment.rs::an_amendment_lists_what_it_reaches_and_each_is_judged_within_it_on_its_own",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797338681303,
+  "expires": null,
+  "frame": [
+    {
+      "address": "55c6b7495023f2bca2c74d80cadb8c7bfe1b5da2",
+      "hash": "sha256:6f289c4e15d9ee3af5b0379b3549b89bcfe8dfe9db208c5c5447178d16794382",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "179"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2797b-f32e-710c-9e6d-ebc70dd65bc3"
+    }
+  ],
+  "id": "01a279bc-0a77-75c1-955a-cef14cbae0c4",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "New for #355. F-154 records the problem and the survey of the issue; REQ-79 and DEC-179 are written against the code of the amendment (judge amend, --amendment on approve, deprecate and retire, amendments) and were read in the blind review of #355 (two rounds, the second a pass, after an approval within an amendment was made never a repeat of one made within none); V-251 and V-252 name the tests that hold it, which pass in just rust-check.",
+  "revision": "dba43c225873e84e7380bdf51c4cc89d00d5c81b",
+  "seen": "sha256:a433e992eccd1d83d25a807913c3313384543f0a956bb6cea28d8dd88ff9cb00",
+  "seen_address": "191dd46f09df4d17d03fc54a4159a542092cca73",
+  "subject": "01a27997-b54f-70cc-a021-ef78485e9904",
+  "v": 1,
+  "verb": "approve"
+}

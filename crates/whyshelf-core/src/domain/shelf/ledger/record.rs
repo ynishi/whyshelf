@@ -1,6 +1,8 @@
 //! A record of the ledger: [`Record`], one of the kinds of judgement, with its
-//! identity, the [`Revocation`] that withdraws others, and the [`RecordHash`] that
-//! tells two records of one identity apart. Their canonical form is `canon.rs`'s.
+//! identity, what it is about ([`RecordAbout`]), the [`Revocation`] that withdraws
+//! others, and the [`RecordHash`] that tells two records of one identity apart. Each
+//! method of a record reads every kind in one match, so a new kind is told in each.
+//! Their canonical form is `canon.rs`'s.
 
 use crate::domain::actor::Attribution;
 use crate::domain::hash::ContentHash;
@@ -10,7 +12,7 @@ use crate::domain::id::DocId;
 
 use super::super::schema::DecideKind;
 use super::{
-    Decision, DecisionVerb, Exempt, JudgedAt, JudgementId, Moved, Reinterpreted,
+    Amendment, Decision, DecisionVerb, Exempt, JudgedAt, JudgementId, Moved, Reinterpreted,
     ReinterpretedHashes, SameMeaning, SameMeaningOf,
 };
 
@@ -65,6 +67,9 @@ pub enum Record {
     /// What the hashes of the pins a declaration of a reinterpretation raises the space
     /// of are under the version raised to, written in the same run as the declaration.
     ReinterpretedHashes(ReinterpretedHashes),
+    /// A declaration that a change of approved documents was meant, which the
+    /// judgements of the documents it reaches name.
+    Amendment(Amendment),
 }
 
 /// The hash of a record's canonical form, which tells two records of one id apart.
@@ -86,6 +91,8 @@ pub enum RecordAbout<'a> {
     /// One document: a decision's subject, the document a declaration of the same
     /// meaning or an exemption is about.
     Doc(DocId),
+    /// The documents it names: an amendment, about the documents it changed.
+    Docs(&'a NonEmptySet<DocId>),
     /// The records it withdraws (a revocation).
     Records(&'a NonEmptySet<JudgementId>),
     /// An artifact alone: a move, a declaration of the same meaning or an exemption of
@@ -107,6 +114,7 @@ impl Record {
             Self::Exempt(e) => e.id,
             Self::Reinterpreted(r) => r.id,
             Self::ReinterpretedHashes(h) => h.id,
+            Self::Amendment(a) => a.id,
         }
     }
 
@@ -123,6 +131,7 @@ impl Record {
             Self::Exempt(e) => e.of().doc().map_or(RecordAbout::Artifact, RecordAbout::Doc),
             Self::Reinterpreted(r) => RecordAbout::Approval(r.approval),
             Self::ReinterpretedHashes(h) => RecordAbout::Approval(h.approval),
+            Self::Amendment(a) => RecordAbout::Docs(&a.docs),
         }
     }
 
@@ -137,6 +146,7 @@ impl Record {
             Self::Exempt(e) => e.attribution(),
             Self::Reinterpreted(r) => r.attribution(),
             Self::ReinterpretedHashes(h) => h.attribution(),
+            Self::Amendment(a) => a.attribution(),
         }
     }
 
@@ -156,6 +166,7 @@ impl Record {
             Self::Exempt(_) => DecideKind::Exempt,
             // Written with its declaration, by whoever may declare it.
             Self::Reinterpreted(_) | Self::ReinterpretedHashes(_) => DecideKind::Reinterpret,
+            Self::Amendment(_) => DecideKind::Amend,
         }
     }
 
@@ -169,6 +180,7 @@ impl Record {
             Self::Exempt(e) => e.at(),
             Self::Reinterpreted(r) => r.at(),
             Self::ReinterpretedHashes(h) => h.at(),
+            Self::Amendment(a) => a.at,
         }
     }
 }

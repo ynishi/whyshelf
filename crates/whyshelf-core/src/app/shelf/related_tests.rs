@@ -18,6 +18,7 @@ fn approve(reference: &str) -> JudgeRequest {
             until: None,
             reason: None,
             again: false,
+            amendment: None,
         },
         reference: reference.parse::<Reference>().unwrap(),
         by: Default::default(),

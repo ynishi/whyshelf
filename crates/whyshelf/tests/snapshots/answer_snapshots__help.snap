@@ -20,6 +20,7 @@ Read:
   get         One document in full, with where its approval stops holding
   trace       What a document links to and what links to it, transitively
   reach       What depends on the documents named, and what they stand on
+  amendments  The amendments declared, with what each reaches and how each was judged
   cover       What the covering links to artifacts expect, and how each stands
   unlinked    The documents linked neither way
   stats       How the work went, from the ledger and the documents

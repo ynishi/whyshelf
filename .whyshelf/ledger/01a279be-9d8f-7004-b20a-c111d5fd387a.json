@@ -1,0 +1,218 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:d8c19382c8da21e5b285d72e9671818a30ceb05ea3d0f7aeac3b6e36a63a832f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::a_book_and_a_covering_link_one_side_declares_are_on_that_side_only",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b924de2aebcb02bf97a4fff9a9d8e444a1937aa928b832266017d9292c6622b4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::a_cover_of_artifacts_carries_how_complete_each_sides_listing_is",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ef1546e1180ba47241a903a19c8a7215f7ee1cdf1abd76891d9a35f9d5cd9c03",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::a_document_a_side_of_a_merge_conflict_shows_is_on_that_side_and_cannot_be_compared",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:dcf226091095abb7cc34c9e4dc12f825f29e1b279b5528476212ceb26fb57ee6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::a_document_invalid_at_one_side_is_there_and_its_content_cannot_be_compared",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8c1ae436461861433fed8933c984ebd36c79a9070fff0f98da5c5f3e5355f13c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::a_document_on_a_name_that_cannot_be_told_cannot_be_told_and_is_counted",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:34d475bb8cf59918931d4b79c3a0893f7c4c5c087a9ac92c3b2a2626b4f0bf87",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::a_document_on_one_side_only_is_on_that_side_and_has_no_content_to_compare",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1994516984b0a2aec6a7b61bc902268fac10a54a6da204ac1782784a0a747ef3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::a_document_renamed_or_moved_with_the_same_content_is_not_the_same_at_both_sides",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:656569ece72d1dd35152459cc823778c1e37569e8aa24c5e3b025f7a94c6ea17",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::a_document_that_does_not_hold_on_a_name_that_cannot_be_told_is_not_counted_as_untold",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a9efbb37ff9e5649b90fb50f9be1fa30d744bcd59ff0a5f0282273276bc784b9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::a_document_valid_at_both_sides_has_the_same_content_or_a_different_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ddb0e17a0f1b6e164ccc32a8128cf6385329926ef9341fef276845da33453ee9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::a_side_whose_declaration_cannot_be_used_has_no_row_book_or_link",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fc1d38bebde99d021a55ecd7263dd5f55d9db5582fc793819c543a41012e42b3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::an_identity_gone_at_a_side_is_not_on_it_and_one_gone_at_both_is_no_row",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:81b5aa1d104c345ba01714d2542925253846495b872c4cac7186dee703abbf9d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::each_side_stands_by_its_own_ledger_and_its_book_counts_the_kinds",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:64ccb54b00a32ffc0404d4f316e98e34cfb196e247ce544e78a9fb9beaaf1a17",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::the_gaps_at_one_side_only_are_told_for_a_link_both_sides_declare",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c6f4bec165a63750d71fff1d10e5967516e31ce5945f0b2af73e38e377fdc948",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/contrast/tests.rs::the_gaps_of_a_cover_of_artifacts_are_compared_only_when_both_sides_list_every_name",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "4f7de4f08626d90d5669e3f12b8d878305e29109",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7f9ff9c4bb0cd49f3c9fb6c60e47cc5609c304d607d7035c527d08c0ae1910a5",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/books.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "58591ac350d3502a8cc83c7ace3dbea21d9ba34a",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:10e4d3ec89510aaf93b7a716a2735345196a9fa6770af9a46a9f4d4c59c0d9ad",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/readers_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797338844047,
+  "expires": null,
+  "frame": [
+    {
+      "address": "d0567894a40c4c197fa9b0fd081641c1e7d14f42",
+      "hash": "sha256:e6669e976c0e5f94dc59f5b8d6f258273282e0f092414c107651113890a0db9b",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "118"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a23b00-5c12-7115-9b18-4e1d3fa07b22"
+    }
+  ],
+  "id": "01a279be-9d8f-7004-b20a-c111d5fd387a",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "crates/whyshelf-infra/src/shelf/books.rs, which each names whole, gained only the word amend of a rule of who may decide (#355), read as DecideKind::Amend; the other tests each pins changed only by the field amendment that the decision verbs and the judgements gained (amendment: None, or None passed), directly or through a helper. Nothing each states changed, and the tests pass in just rust-check.",
+  "revision": "dba43c225873e84e7380bdf51c4cc89d00d5c81b",
+  "seen": "sha256:77613d6cfc93ae727268af22dda4d9f3d568b0a1575e1f9f0873a4935d74c283",
+  "seen_address": "dc0d6cfbf21e9509d53d6e1b5f0a7d3cdb65eb3c",
+  "subject": "01a23b00-5c13-7115-a149-5f2e40b18c33",
+  "v": 1,
+  "verb": "approve"
+}

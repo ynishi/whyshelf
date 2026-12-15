@@ -542,6 +542,7 @@ mod tests {
                         until: None,
                         reason: None,
                         again: false,
+                        amendment: None,
                     },
                     reference: "N-1".parse().unwrap(),
                     by: Default::default(),

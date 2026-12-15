@@ -604,6 +604,7 @@ mod tests {
                 crate::domain::shelf::fixtures_tests::jid(1001),
                 frame,
                 None,
+                None,
                 crate::domain::shelf::fixtures_tests::by(),
                 JudgedAt::new(10),
                 None,

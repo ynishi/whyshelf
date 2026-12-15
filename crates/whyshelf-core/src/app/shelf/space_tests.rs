@@ -25,6 +25,7 @@ fn approve(reference: &str) -> JudgeRequest {
             until: None,
             reason: None,
             again: false,
+            amendment: None,
         },
         reference: r(reference),
         by: Default::default(),

@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797340196124,
+  "expires": null,
+  "frame": [],
+  "id": "01a279d3-1dbf-7232-8770-db867e9c4813",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Edited after the second blind review of #355: it now says what the code compares, the text approved against the text the decision that stood just before the amendment saw (Since::of), so a document named after it was already edited is told edited; the rest unchanged.",
+  "revision": "7db47024aac56596ff7e8dd14f29be1923768742",
+  "seen": "sha256:ca8bc0aaf7dc7314c87ac8a756a16dbe92d073f341f419f759bb44cc61a004e9",
+  "seen_address": "9642f8e4cccfcb7d562bdcf3369855fa0f71719b",
+  "subject": "01a2795f-0f4a-7230-ad58-98aeb19e5628",
+  "v": 1,
+  "verb": "approve"
+}

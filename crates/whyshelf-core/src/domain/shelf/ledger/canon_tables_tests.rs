@@ -57,7 +57,12 @@ impl Read {
 fn read_of(name: &str, path: &[&str]) -> Read {
     match (name, path) {
         ("approve", []) => Read::by(&DECISION_APPROVE),
-        ("deny" | "deprecate", []) => Read::by(&DECISION_DENY_OR_DEPRECATE),
+        ("deny", []) => Read {
+            narrowed: Some(&DECISION_DENY),
+            ..Read::by(&DECISION_DENY_OR_DEPRECATE)
+        },
+        ("deprecate", []) => Read::by(&DECISION_DENY_OR_DEPRECATE),
+        ("amendment", []) => Read::by(&AMENDMENT),
         ("retire", []) => Read::by(&DECISION_RETIRE),
         ("revocation", []) => Read::by(&REVOCATION),
         ("same_meaning_doc", []) => Read::by(&SAME_MEANING),
@@ -279,6 +284,7 @@ fn a_key_a_narrowed_form_does_not_allow_is_one_its_form_may_leave_out() {
         (&SAME_MEANING_ARTIFACT, &SAME_MEANING),
         (&RAISED_ENTRY_PINNED, &RAISED_ENTRY_SPACED),
         (&RAISED_ENTRY_PINNED, &RAISED_ENTRY_PATH),
+        (&DECISION_DENY, &DECISION_DENY_OR_DEPRECATE),
     ];
     for (narrowed, form) in narrowed {
         let (_, may) = Read::by(form).keys();

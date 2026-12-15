@@ -582,6 +582,8 @@ struct RuleDto {
     exempt: Option<Vec<String>>,
     /// The groups that may say a document moved.
     moved: Option<Vec<String>>,
+    /// The groups that may declare an amendment of approved documents.
+    amend: Option<Vec<String>>,
     /// The groups for the kinds that are not named.
     default: Option<Vec<String>>,
     /// The records made from this time on are the ones the rule reads.
@@ -604,6 +606,7 @@ impl RuleDto {
             (DecideKind::Same, self.same),
             (DecideKind::Exempt, self.exempt),
             (DecideKind::Moved, self.moved),
+            (DecideKind::Amend, self.amend),
         ];
         RuleDecl {
             kinds: kinds

@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797338681303,
+  "expires": null,
+  "frame": [],
+  "id": "01a279bc-03a5-7274-ae81-0f3aba4a67fb",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "New for #355. F-154 records the problem and the survey of the issue; REQ-79 and DEC-179 are written against the code of the amendment (judge amend, --amendment on approve, deprecate and retire, amendments) and were read in the blind review of #355 (two rounds, the second a pass, after an approval within an amendment was made never a repeat of one made within none); V-251 and V-252 name the tests that hold it, which pass in just rust-check.",
+  "revision": "dba43c225873e84e7380bdf51c4cc89d00d5c81b",
+  "seen": "sha256:faacfc40f195f690919548e9dec45cd75c00534c9446f1cbb14618bd96a15ad0",
+  "seen_address": "a6147c3afa6dcae2528836a9717d7b6dd8dcc3ed",
+  "subject": "01a2795f-0f4a-7230-ad58-98aeb19e5628",
+  "v": 1,
+  "verb": "approve"
+}

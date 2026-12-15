@@ -11,9 +11,9 @@ use clap::{Args, Subcommand};
 use schemars::{JsonSchema, schema_for};
 use serde::{Serialize, Serializer};
 use whyshelf_core::app::shelf::{
-    ApproveChosenRequest, AttributionAsk, ChangeAsk, Choose, EntryInput, FilesAfter, GitAfter,
-    JudgeRequest, Judgement, LIST_MARK, NewDocRequest, PendingScope, RUN_ORDER, SameMeaningAbout,
-    SameMeaningRun, SameSubjects, WithdrawRequest,
+    AmendRequest, ApproveChosenRequest, AttributionAsk, ChangeAsk, Choose, EntryInput, FilesAfter,
+    GitAfter, JudgeRequest, Judgement, LIST_MARK, NewDocRequest, PendingScope, RUN_ORDER,
+    SameMeaningAbout, SameMeaningRun, SameSubjects, WithdrawRequest,
 };
 use whyshelf_core::domain::actor::Actor;
 use whyshelf_core::domain::hash::{ContentHash, SCHEME};
@@ -43,11 +43,11 @@ use super::answers::{
 use super::new_lines::{NewLineIn, STDIN_PATH, TextSource};
 use super::output::gate::GateOut;
 use super::output::{
-    ApprovedOut, BooksCheckOut, ChosenApprovedOut, ContrastOut, CoverOut, CreatedOut,
-    DeclaredAllOut, DiffOut, DoctorOut, ErrorOut, FmtOut, GetOut, GuideOut, GuideTopic, ImpactOut,
-    InitOut, JudgedAllOut, MapOut, MovedAllOut, MovedPrefixOut, MovesOut, NewManyOut, ReachOut,
-    ReinterpretedAllOut, RekeyOut, RelatedOut, SchemasOut, StaleOut, StatsOut, StatusOut, TraceOut,
-    UnitsOut, UnlinkedOut, VocabularyOut, WithdrawnOut,
+    AmendedOut, AmendmentsOut, ApprovedOut, BooksCheckOut, ChosenApprovedOut, ContrastOut,
+    CoverOut, CreatedOut, DeclaredAllOut, DiffOut, DoctorOut, ErrorOut, FmtOut, GetOut, GuideOut,
+    GuideTopic, ImpactOut, InitOut, JudgedAllOut, MapOut, MovedAllOut, MovedPrefixOut, MovesOut,
+    NewManyOut, ReachOut, ReinterpretedAllOut, RekeyOut, RelatedOut, SchemasOut, StaleOut,
+    StatsOut, StatusOut, TraceOut, UnitsOut, UnlinkedOut, VocabularyOut, WithdrawnOut,
 };
 use crate::args::decided::{Decide, Decided, held_by_parser};
 use crate::args::relations::{WithRelations, relations};
@@ -218,6 +218,21 @@ fn approve_documents_help() -> String {
          --pending takes its documents {UPSTREAM_FIRST}.",
         documents_each()
     )
+}
+
+/// The help of the documents `judge amend` takes, as `--help` shows it.
+fn amend_documents_help() -> String {
+    format!(
+        "The approved documents the change is of, each {}. A reference that names no \
+         document, or several, is a request error.",
+        reference_forms()
+    )
+}
+
+/// The help of `--amendment` of the verbs that may judge within an amendment, as
+/// `--help` shows it: the one wording for each.
+fn amendment_help() -> String {
+    "Judge the document within this amendment (`judge amend`), which must reach it.".to_owned()
 }
 
 /// The help of the document `rekey` gives a new key, as `--help` shows it.
@@ -962,6 +977,21 @@ pub enum ReadCommand in read {
         #[arg(required = true, value_name = "REFERENCE", help = reach_help())]
         references: Vec<Reference>,
     } => own(ReachOut),
+    /// The amendments declared, with what each reaches and how each was judged
+    ///
+    /// The amendments declared with `judge amend` that stand, in the order of the
+    /// ledger, or only those named: each with the documents it names, the documents it
+    /// reaches now (those named and every document whose `Depends` links reach one of
+    /// them, transitively), each with its row, how it was judged within the amendment
+    /// and, while it was not, the commands that can judge it; and whether every one
+    /// was. It writes nothing.
+    Amendments {
+        /// Only the amendments of these records, by the id `judge amend` answers; every
+        /// amendment that stands when none is named. An id that is no amendment that
+        /// stands is a request error.
+        #[arg(value_name = "RECORD_ID", value_parser = record_id_value)]
+        records: Vec<JudgementId>,
+    } => own(AmendmentsOut),
     /// What the covering links to artifacts expect, and how each stands.
     ///
     /// What the covering links to artifacts expect, and how each stands: for each
@@ -1563,7 +1593,8 @@ pub struct ApproveArgs {
     /// (same pins, same expiry, by one who approved that content), for a person
     /// who read it again; without it, such a document is left out, with a
     /// warning on stderr. Another actor's approval of the same content is
-    /// written without it.
+    /// written without it, and so is one within an amendment (--amendment) that the
+    /// approval that stands is not made within: neither is a repeat.
     #[arg(long, conflicts_with_all = ["stale", "pending"])]
     again: bool,
     /// Why.
@@ -1576,6 +1607,38 @@ pub struct ApproveArgs {
     /// `approve_until_help`.
     #[arg(long, help = approve_until_help())]
     until: Option<TimeArg>,
+    /// The amendment the documents are judged within; its help, as `--help` shows it,
+    /// is `amendment_help`.
+    #[arg(
+        long,
+        value_name = "RECORD_ID",
+        value_parser = record_id_value,
+        conflicts_with_all = ["stale", "pending"],
+        help = amendment_help()
+    )]
+    amendment: Option<JudgementId>,
+}
+
+/// The arguments of `judge amend`.
+#[derive(Debug, Args)]
+#[group(skip)]
+pub struct AmendArgs {
+    /// The documents changed; their help, as `--help` shows it, is
+    /// `amend_documents_help`.
+    // Required by the parser: `AmendArgs::decide` relies on it.
+    #[arg(
+        required = true,
+        num_args = 1..,
+        value_name = "REFERENCE",
+        help = amend_documents_help()
+    )]
+    references: Vec<Reference>,
+    /// Why they change.
+    #[arg(long)]
+    reason: NonBlank,
+    /// Who declares it, and who ran the command.
+    #[command(flatten)]
+    by: AttributionArgs,
 }
 
 /// What `--stale` without `--pending` does not take, said once: the help of `--stale`
@@ -1714,6 +1777,15 @@ pub enum Verb in verb, parent JudgedAllOut {
         /// Who judges, and who ran the command.
         #[command(flatten)]
         by: AttributionArgs,
+        /// The amendment the documents are judged within; its help, as `--help`
+        /// shows it, is `amendment_help`.
+        #[arg(
+            long,
+            value_name = "RECORD_ID",
+            value_parser = record_id_value,
+            help = amendment_help()
+        )]
+        amendment: Option<JudgementId>,
     } => parent,
     /// The document is no longer kept.
     Retire {
@@ -1726,6 +1798,15 @@ pub enum Verb in verb, parent JudgedAllOut {
         /// Who judges, and who ran the command.
         #[command(flatten)]
         by: AttributionArgs,
+        /// The amendment the documents are judged within; its help, as `--help`
+        /// shows it, is `amendment_help`.
+        #[arg(
+            long,
+            value_name = "RECORD_ID",
+            value_parser = record_id_value,
+            help = amendment_help()
+        )]
+        amendment: Option<JudgementId>,
     } => parent,
     /// Withdraw the decision that stands about the document.
     Revoke {
@@ -1739,6 +1820,18 @@ pub enum Verb in verb, parent JudgedAllOut {
         #[command(flatten)]
         by: AttributionArgs,
     } => parent,
+    /// Declare a change to approved documents as one unit, and list the documents it
+    /// reaches.
+    ///
+    /// Declare that a change of the approved documents named is meant, as one unit
+    /// with its reason, and list the documents it reaches: those named and every
+    /// document whose `Depends` links reach one of them, transitively, each with its
+    /// row and the commands that can judge it within the amendment. It writes one
+    /// record and no approval, so no approval holds or fails by it. Each document it
+    /// reaches is then judged on its own, by `judge approve`, `judge deprecate` or
+    /// `judge retire` with `--amendment` and the id it answers; `amendments` shows how
+    /// each was judged.
+    Amend(Decided<AmendArgs>) => own(AmendedOut),
     /// Declare that an edit keeps the meaning of what it changed.
     ///
     /// Declare that an edit keeps the meaning: the approvals that pinned the hash
@@ -1850,6 +1943,7 @@ impl Decide for ApproveArgs {
             reason,
             by,
             until,
+            amendment,
         } = self;
         let until = until.as_ref().map(TimeArg::at);
         let by = AttributionAsk::from(by);
@@ -1867,6 +1961,7 @@ impl Decide for ApproveArgs {
                         until,
                         reason: reason.clone(),
                         again,
+                        amendment,
                     },
                     reference: reference.clone(),
                     by: by.clone(),
@@ -1885,6 +1980,13 @@ impl Decide for ApproveArgs {
             (false, true, documents) => Choose::Pending(scope_of(documents)),
             (true, true, documents) => Choose::StaleAndPending(scope_of(documents)),
         };
+        // `amendment` conflicts with `stale` and `pending`: a run the rules choose
+        // judges nothing within an amendment.
+        if amendment.is_some() {
+            return Err(held_by_parser(
+                "amendment conflicts_with_all [stale, pending]",
+            ));
+        }
         // The rows `stale => needs reason` and `pending => needs reason`.
         let Some(reason) = reason else {
             return Err(held_by_parser(
@@ -1954,14 +2056,36 @@ impl Decide for SameArgs {
 
 /// The id of a record, as the answers and notices show it.
 fn record_id(text: &str) -> Result<JudgementId, clap::Error> {
+    record_id_value(text).map_err(|message| clap::Error::raw(ErrorKind::ValueValidation, message))
+}
+
+/// The id of a record, as the answers and notices show it, read by clap as the value of
+/// an argument (`--amendment`, the records of `amendments`): the one place the words of
+/// its refusal are written.
+fn record_id_value(text: &str) -> Result<JudgementId, String> {
     text.parse::<EntityId>()
         .map(JudgementId::new)
-        .map_err(|error| {
-            clap::Error::raw(
-                ErrorKind::ValueValidation,
-                format!("`{text}` is not the id of a record: {error}"),
-            )
+        .map_err(|error| format!("`{text}` is not the id of a record: {error}"))
+}
+
+impl Decide for AmendArgs {
+    type Ask = AmendRequest;
+
+    fn decide(self) -> Result<AmendRequest, clap::Error> {
+        let Self {
+            references,
+            reason,
+            by,
+        } = self;
+        // The references are required by the parser.
+        let refs =
+            NonEmptyVec::from_vec(references).map_err(|_| held_by_parser("required references"))?;
+        Ok(AmendRequest {
+            refs,
+            reason,
+            by: AttributionAsk::from(by),
         })
+    }
 }
 
 impl Decide for WithdrawArgs {

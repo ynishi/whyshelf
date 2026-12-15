@@ -1,0 +1,24 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf amendments --help
+exit: 0
+--- stdout
+The amendments declared, with what each reaches and how each was judged
+
+The amendments declared with `judge amend` that stand, in the order of the ledger, or only those named: each with the documents it names, the documents it reaches now (those named and every document whose `Depends` links reach one of them, transitively), each with its row, how it was judged within the amendment and, while it was not, the commands that can judge it; and whether every one was. It writes nothing.
+
+Usage: whyshelf amendments [OPTIONS] [RECORD_ID]...
+
+Arguments:
+  [RECORD_ID]...
+          Only the amendments of these records, by the id `judge amend` answers; every amendment that stands when none is named. An id that is no amendment that stands is a request error
+
+Options:
+      --root <DIR>
+          The project root (default: the current directory).
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

@@ -17,6 +17,7 @@ Options:
       --reason <REASON>        Why
       --actor <ACTOR>          Who answers for what the command records (default: `WHYSHELF_ACTOR`, else Git's `user.name`).
       --ran-by <NAME>          Who ran the command, when not the one who answers for it (default: `WHYSHELF_RAN_BY`, else no one).
+      --amendment <RECORD_ID>  Judge the document within this amendment (`judge amend`), which must reach it.
   -h, --help                   Print help
 --- stderr
 --- end

@@ -21,6 +21,7 @@ fn approve(reference: &str, until: Option<JudgedAt>) -> JudgeRequest {
             until,
             reason: None,
             again: false,
+            amendment: None,
         },
         reference: reference.parse::<Reference>().unwrap(),
         by: Default::default(),

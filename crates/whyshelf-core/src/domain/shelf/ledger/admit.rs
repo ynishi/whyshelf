@@ -15,7 +15,7 @@
 //! | the same, naming a book not declared now | `[decide]` |
 //! | the same, naming none (made before records named one, or of a document whose book could not be told) | the book the shelf tells its document is in now, else `[decide]` |
 //! | an exemption (written by a release before 0.6.0, of no effect on any cover) | the book of its link, else (not declared now) `[decide]` |
-//! | a declaration of a move, of the same meaning of an artifact, of a reinterpretation | `[decide]` |
+//! | a declaration of a move, of the same meaning of an artifact, of a reinterpretation, of an amendment | `[decide]` |
 //! | a revocation | for each record it names, that record's book, with the kind `revoke` |
 //!
 //! A record the rules do not admit is not used: it makes no decision stand, reads no
@@ -116,7 +116,8 @@ impl Admit {
             Record::Moved(_)
             | Record::Revocation(_)
             | Record::Reinterpreted(_)
-            | Record::ReinterpretedHashes(_) => RecordBook::Shelf,
+            | Record::ReinterpretedHashes(_)
+            | Record::Amendment(_) => RecordBook::Shelf,
         }
     }
 
@@ -320,7 +321,8 @@ impl Ledger {
             | Record::Moved(_)
             | Record::Exempt(_)
             | Record::Reinterpreted(_)
-            | Record::ReinterpretedHashes(_) => {
+            | Record::ReinterpretedHashes(_)
+            | Record::Amendment(_) => {
                 self.admit
                     .admission(&record, None, &self.admit.book_of(&record))?;
             }

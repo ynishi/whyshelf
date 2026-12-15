@@ -111,7 +111,7 @@ fn approved(shelf: &Shelf) -> Ledger {
         .unwrap();
         let by = Attribution::one(Actor::new("tester").unwrap());
         records.push(Record::Decision(
-            Decision::approve(judgement, frame, None, by, JudgedAt::new(10), None).unwrap(),
+            Decision::approve(judgement, frame, None, None, by, JudgedAt::new(10), None).unwrap(),
         ));
     }
     Ledger::build(records, &Admit::unruled())

@@ -523,6 +523,13 @@
       "additionalProperties": false,
       "description": "A rule of who may decide: the groups of each kind of judgement it names, of the\nkinds it does not, and from when it reads records. A key that names no kind is\nrefused here.",
       "properties": {
+        "amend": {
+          "description": "The groups that may declare an amendment of approved documents.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "approvals": {
           "description": "How many different names must approve the same content.",
           "type": "integer"

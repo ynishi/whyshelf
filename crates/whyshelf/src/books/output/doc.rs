@@ -63,6 +63,10 @@ pub struct DecisionOut {
     pub at: i64,
     /// Why, as it was given; none when no reason was given.
     pub reason: Option<String>,
+    /// The record id of the amendment (`judge amend`) the decision was made within;
+    /// left out when it was made within none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub amendment: Option<String>,
 }
 
 /// A document as every answer shows it.
@@ -312,6 +316,7 @@ impl Namer<'_> {
                 ran_by: ran_by(d.attribution()),
                 at: d.at().millis(),
                 reason: d.reason().map(|r| r.as_str().to_owned()),
+                amendment: d.amendment().map(|id| id.to_string()),
             }),
             expires,
             standing: standing(row.standing.kind()),

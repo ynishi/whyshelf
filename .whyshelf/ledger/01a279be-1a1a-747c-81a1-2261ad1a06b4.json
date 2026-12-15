@@ -1,0 +1,135 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:baaa543703598f2b6d4ea8b0c84ea3171c34ed41e77a30335e0b57c3daca126f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::an_unknown_option_of_every_command_is_refused_as_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:626810007a86d6c0937062ede08a4a6705c66f3316063c81be6acdaed1b337d5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::every_command_of_the_help_has_an_answer_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0a9e9b00c179846082b828b339d8c5a490157bc76f757c9dd01125138a0df1eb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::no_snapshot_is_kept_that_no_test_takes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4179a68560f5ce156b990f6f5d1d5bc04f282601cca597e57a244b07e30371fd",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_answers_of_the_reading_commands_are_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:559e66149839103a8663a7b1fd6aab3f6655a80f06c4dabebad498dfc80e2866",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_answers_of_the_writing_commands_are_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e25159ffd14f486abc24f0b86072676a8601c1d96ba9864261a3a55d0afabdc0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_answers_over_two_revisions_are_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ba3e1abad7e37a4058d9d301d444b629c1bcbcb91211d8a17960777bd34f0153",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_errors_of_requests_are_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9add2306cd9d2edaba51d6dcd12c14f369991e3bc2d9409693e28a713d929a95",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_help_of_the_root_and_of_every_command_is_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:421e1a482acea44f53cd32dbc80dd48dd0d44ed1be5dd191585bb7a50b3eedca",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_redactor_keeps_what_the_test_wrote_and_replaces_the_rest",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797338757638,
+  "expires": null,
+  "frame": [
+    {
+      "address": "09249c5e4696ddec750aac59b58a89bba6e293ff",
+      "hash": "sha256:fce0a2776530ed35232b44d6db350640686268ab4213dfe3b16f5004f98a97b0",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "170"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a27048-202a-740d-817f-c73019732f7b"
+    }
+  ],
+  "id": "01a279be-1a1a-747c-81a1-2261ad1a06b4",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale only because test code it pins changed by the field amendment that the decision verbs and the judgements of approve, deprecate and retire gained in #355: each test, or a helper it calls, now writes amendment: None or passes None, or a match over the records gained the arm of the new kind; no assertion changed, and the tests pass in just rust-check.",
+  "revision": "dba43c225873e84e7380bdf51c4cc89d00d5c81b",
+  "seen": "sha256:e1da893a4826117f8e3cfa5fc46ed4206e6ad8bd7d373a5044dc6c18b343f149",
+  "seen_address": "c8192187847fe736b9713d372fe89cb70bf1f22b",
+  "subject": "01a27048-49bc-74c1-919d-63fdbc0f4a59",
+  "v": 1,
+  "verb": "approve"
+}
