@@ -1,0 +1,102 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::doctor",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::doctor::Finding",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::doctor::Finding::rank",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::doctor::Rank",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::doctor::findings",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::ledger::Readers::earliest",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797295215327,
+  "expires": null,
+  "frame": [
+    {
+      "address": "6e5ce450c5ac5180793922b28f7c5d61692a7986",
+      "hash": "sha256:e20acb74b1890e7ac437e1d3a1a941b756a2b9713bbaecd4c4087db849b95d14",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "76"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a2770f-ce16-7652-9f9c-9ec84354551d"
+    }
+  ],
+  "id": "01a27724-c8ac-77d6-bff4-ce1a993621bc",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Written for #422 after the code and read against it; a blind review of the branch feat/422 (two rounds, its findings fixed: the claim that any shelf with links has signs narrowed to one valid document naming another, the role of a key limited to presentation inside a tie, the top of a chain from a cycle) found every sentence true of shape.rs, reach.rs, Readers::earliest, the cut by rank in the answer and the tests named, and just rust-check passed with these tests",
+  "revision": "cec8c6e5899361d3208b4f48fc9c82a090b66c8c",
+  "seen": "sha256:a9537bfe2d6e20db9a4f2d02ae33667620a239d8624f154ca74a80fa336b75ba",
+  "seen_address": "b6451e43014eb492ab168c9e5a4a222ddeeb81cf",
+  "subject": "01a2770f-ce16-7652-9f9c-9ec93fcaf453",
+  "v": 1,
+  "verb": "approve"
+}

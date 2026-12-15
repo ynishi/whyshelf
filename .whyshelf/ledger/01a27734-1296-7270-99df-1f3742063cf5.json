@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797296218740,
+  "expires": null,
+  "frame": [],
+  "id": "01a27734-1296-7270-99df-1f3742063cf5",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Wording corrected after the blind review of cec8c6e..0f6145d, meaning unchanged in what the code does: REQ-76's title says no file, book or key decides an order instead of 'no place' (within is a place in an order), and its body says the cut is by rank with a tie shown whole, as the answer's cut by Rank::Tied does; DEC-176 says a shelf where one valid document names another valid document always has some signs, which is what shape.rs lists (a link to a document that is not valid, or to itself, gives none, as the test of V-245 shows)",
+  "revision": "0f6145d3341a775c1185fb748101e84ca929c10c",
+  "seen": "sha256:a2c2216f6f6d0ed97b69713fb518a0392ee926a7a658e296ce5e03a5059a3ec2",
+  "seen_address": "36fe5875edda0132e2b15b981a45d10f9b963a79",
+  "subject": "01a2770f-ce16-7652-9f9c-9ec84354551d",
+  "v": 1,
+  "verb": "approve"
+}

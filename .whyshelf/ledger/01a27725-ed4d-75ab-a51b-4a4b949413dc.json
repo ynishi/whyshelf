@@ -1,0 +1,193 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:1c682973841a4deed4613b60071a2e74aa57f4d484785f0b6195f769bf10880d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/artifact_cover_tests.rs::an_exemption_record_of_a_name_or_a_part_leaves_its_gap",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f4d29a2b68ce3866ab434cd8f2b999b0442d4385a92fd967bc7b2f5200f31672",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/doctor_tests.rs::doctor_counts_the_exemption_records_that_stand",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c66508e52644309e7f52d604ff95fcd4caae063888adb8d48e4a9d1f94d14f46",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/exempt_tests.rs::an_exemption_record_leaves_the_gap_of_a_document_and_tells_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:831936306063d2343e30172ccdec1cc56801e9afda79fae9b7493743866176db",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/exempt_tests.rs::an_exemption_record_of_a_document_no_link_expects_tells_nothing_either",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:22483a6d342c40861a8bb454b5ff406e37d44b12b112bb1509e3220ae3126c45",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/admit_tests.rs::an_exemption_record_is_admitted_as_before_by_the_book_of_its_link_or_else_by_decide",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:234b1f8a0c54a682c0776fb2a01f985cbb05594c1bd14e3384f71ad69645586d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/exempt_tests.rs::a_canonical_form_of_an_exemption_with_a_bad_value_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ec507ea17d4fc3762a22f31127d38f78483a8e9d4645c49fcf9ec3c0b571440b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/exempt_tests.rs::a_canonical_form_of_an_exemption_with_a_key_too_many_or_too_few_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6d1b2523de7c351d54d674bb97a2119738eb45a5533e99c6e7bdabe01338209d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/exempt_tests.rs::a_subject_that_is_neither_a_document_nor_an_artifact_in_a_space_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2dfc413a152023c30700ae85d2d19750f897b17141875586f785a85ea81554e1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/exempt_tests.rs::an_exemption_is_withdrawn_by_its_identity_and_then_no_longer_stands",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2f33cd5b545b137403906e3254ab509b0efea681428bb691703fc0a02717da6d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/exempt_tests.rs::an_exemption_of_an_artifact_survives_its_canonical_form_with_its_space_and_name",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bde3d3dc5c4426f93831e04b78389e2b5f9088c0c90b415379388ed23935fdf6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/exempt_tests.rs::an_exemption_survives_its_canonical_form_with_exact_keys",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d033b92b3dc421a6c48d8a9d1c059ec4cd36ea31a34d750dc9088ce8b3a98490",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/exempt_tests.rs::the_bytes_of_an_exemption_of_a_document_are_what_they_were_before_artifacts_could_be_exempt",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1ef0971218aa64a9a63bc38d9126300abb8fdb15fe467a22fc9c3e53106a4698",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/ledger/exempt_tests.rs::the_records_of_the_other_kinds_read_as_they_did",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "7ca9a921d5772e78224f4b4b136f564f7727296e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:676440870b8781158bea8fe4efea3d0073b587a0e02a96cfe0a94f94c14d8cdb",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/books.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797295292107,
+  "expires": null,
+  "frame": [
+    {
+      "address": "5cec2ac7cb8d0217738e9de7a9e1952185ad808e",
+      "hash": "sha256:453cdfc21caee2162c08c8dce6df745bd91f6f187be391857deb9b6bbcec6ef4",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "165"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26b05-82ce-7463-823e-644f365d3b3a"
+    }
+  ],
+  "id": "01a27725-ed4d-75ab-a51b-4a4b949413dc",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Its pinned test doctor_counts_the_exemption_records_that_stand went stale because app/shelf/doctor_tests.rs gained, for #422, the helper approve_at, the arms of the four new kinds in the helper kind, and a test of them; the test this verification names is unchanged and still shows doctor counts the records of the kind exempt that stand, passing under just rust-check",
+  "revision": "cec8c6e5899361d3208b4f48fc9c82a090b66c8c",
+  "seen": "sha256:1acc7fd0191ab721c45f6449dd1ee82ce4d69e53d23d9e879fa28597b8d6c084",
+  "seen_address": "8046aa699851c849c296d23bc3eda97f4b79a8e8",
+  "subject": "01a26b05-ab72-73df-96a3-ba675e6cca65",
+  "v": 1,
+  "verb": "approve"
+}

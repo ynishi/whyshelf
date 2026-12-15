@@ -14,6 +14,18 @@ exit: 0
       "shown": 0,
       "total": 0
     },
+    "deep_chain": {
+      "shown": 1,
+      "total": 1
+    },
+    "left_behind": {
+      "shown": 0,
+      "total": 0
+    },
+    "old_top": {
+      "shown": 1,
+      "total": 1
+    },
     "shared_artifact": {
       "shown": 0,
       "total": 0
@@ -25,9 +37,13 @@ exit: 0
     "whole_files": {
       "shown": 0,
       "total": 0
+    },
+    "wide": {
+      "shown": 1,
+      "total": 1
     }
   },
-  "drawing": "unlisted: `md-section` could list nothing of src.txt: the files of the project cannot be listed: it is not in a Git repository, or no Git can be run\nunlisted: `py-test` could list nothing of src.txt: the files of the project cannot be listed: it is not in a Git repository, or no Git can be run\nunlisted: `rust-test` could list nothing of src.txt: the files of the project cannot be listed: it is not in a Git repository, or no Git can be run\nnot asked: js-test, rust-item\n",
+  "drawing": "unlisted: `md-section` could list nothing of src.txt: the files of the project cannot be listed: it is not in a Git repository, or no Git can be run\nunlisted: `py-test` could list nothing of src.txt: the files of the project cannot be listed: it is not in a Git repository, or no Git can be run\nunlisted: `rust-test` could list nothing of src.txt: the files of the project cannot be listed: it is not in a Git repository, or no Git can be run\ndeep chain: note:N-1 heads a chain of 1 link, down to note:N-2\nwide: note:N-1 is named by 1 document directly, 1 below it\nread first: note:N-1 is first of the deepest (1 link), the widest (1 below) and the oldest approved\nnot asked: js-test, rust-item\n",
   "exemption_records": 0,
   "findings": [
     {
@@ -56,6 +72,51 @@ exit: 0
       ],
       "space": "rust-test",
       "why": "the files of the project cannot be listed: it is not in a Git repository, or no Git can be run"
+    },
+    {
+      "bottom": {
+        "id": "01a1c4f0-0000-7000-8000-000000000002",
+        "key": "note:N-2"
+      },
+      "depth": 1,
+      "kind": "deep_chain",
+      "next": [
+        "whyshelf --root=[root] trace note:N-2",
+        "whyshelf --root=[root] reach note:N-1"
+      ],
+      "rank": 1,
+      "top": {
+        "id": "01a1c4f0-0000-7000-8000-000000000001",
+        "key": "note:N-1"
+      }
+    },
+    {
+      "below": 1,
+      "dependants": 1,
+      "doc": {
+        "id": "01a1c4f0-0000-7000-8000-000000000001",
+        "key": "note:N-1"
+      },
+      "kind": "wide",
+      "next": [
+        "whyshelf --root=[root] reach note:N-1"
+      ],
+      "rank": 1
+    },
+    {
+      "below": 1,
+      "depth": 1,
+      "doc": {
+        "id": "01a1c4f0-0000-7000-8000-000000000001",
+        "key": "note:N-1"
+      },
+      "kind": "old_top",
+      "next": [
+        "whyshelf --root=[root] reach note:N-1",
+        "whyshelf --root=[root] get note:N-1"
+      ],
+      "rank": 1,
+      "within": 1
     }
   ],
   "health": {

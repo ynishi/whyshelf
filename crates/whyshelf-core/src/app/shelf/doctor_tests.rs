@@ -4,6 +4,7 @@
 //! of the kind exempt that stand are counted, and nothing is written.
 
 use std::collections::BTreeSet;
+use std::num::NonZeroUsize;
 
 use crate::domain::actor::{Actor, Attribution};
 use crate::domain::nonempty::{NonBlank, NonEmptySet, NonEmptyVec};
@@ -72,7 +73,99 @@ fn kind(finding: &Finding) -> &'static str {
         Finding::AgainUndeclared { .. } => "again_undeclared",
         Finding::SharedArtifact { .. } => "shared_artifact",
         Finding::Absent { .. } => "absent",
+        Finding::LeftBehind { .. } => "left_behind",
+        Finding::DeepChain { .. } => "deep_chain",
+        Finding::Wide { .. } => "wide",
+        Finding::OldTop { .. } => "old_top",
     }
+}
+
+/// Approve `reference` at the time `at`.
+fn approve_at(app: &mut ShelfApp<FakeShelf>, reference: &str, at: i64) {
+    app.ports().set_now(at);
+    block_on(app.judge_all(NonEmptyVec::new(approve(reference), Vec::new()))).unwrap();
+}
+
+#[test]
+fn documents_approved_over_three_runs_tell_the_signs_of_the_links_the_same_on_any_day() {
+    // FR-2 stands on FR-1, and SP-3 on FR-2; each approved in a run of its own.
+    let mut app = app_of(vec![
+        fr(1, "one", &[]),
+        fr(2, "two", &["FR-1"]),
+        sp(3, "three", &["FR-2"]),
+    ]);
+    approve_at(&mut app, "FR-1", 10);
+    approve_at(&mut app, "FR-2", 20);
+    approve_at(&mut app, "SP-3", 30);
+    let checked = block_on(app.books_check()).unwrap();
+    assert!(checked.is_clean(), "{checked:?}");
+    let appends = app.ports().append_count();
+
+    app.ports().set_now(40);
+    let report = block_on(app.doctor()).unwrap();
+
+    let found = &report.findings.findings;
+    let kinds: BTreeSet<&str> = found.iter().map(kind).collect();
+    assert_eq!(
+        kinds,
+        BTreeSet::from(["left_behind", "deep_chain", "wide", "old_top"])
+    );
+    let rank = |n| NonZeroUsize::new(n).unwrap();
+    let expected = [
+        // FR-1 was approved before both of the documents below it; FR-2 before SP-3.
+        Finding::LeftBehind {
+            doc: docid(1),
+            after: 2,
+            below: 2,
+            rank: rank(1),
+        },
+        Finding::LeftBehind {
+            doc: docid(2),
+            after: 1,
+            below: 1,
+            rank: rank(2),
+        },
+        Finding::DeepChain {
+            top: docid(1),
+            depth: 2,
+            bottom: docid(3),
+            rank: rank(1),
+        },
+        Finding::Wide {
+            doc: docid(1),
+            dependants: 1,
+            below: 2,
+            rank: rank(1),
+        },
+        Finding::Wide {
+            doc: docid(2),
+            dependants: 1,
+            below: 1,
+            rank: rank(2),
+        },
+        Finding::OldTop {
+            doc: docid(1),
+            within: 1,
+            depth: 2,
+            below: 2,
+            rank: rank(1),
+        },
+        Finding::OldTop {
+            doc: docid(2),
+            within: 2,
+            depth: 1,
+            below: 1,
+            rank: rank(2),
+        },
+    ];
+    assert_eq!(*found, expected);
+
+    // Another day tells the same, and neither doctor nor the day changes the check.
+    app.ports().set_now(9_000_000_000_000);
+    let later = block_on(app.doctor()).unwrap();
+    assert_eq!(later.findings, report.findings);
+    assert_eq!(block_on(app.books_check()).unwrap(), checked);
+    assert_eq!(app.ports().append_count(), appends);
 }
 
 #[test]

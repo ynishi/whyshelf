@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797295215327,
+  "expires": null,
+  "frame": [],
+  "id": "01a27724-c56e-70d4-9133-8861e4c6d8ee",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Written for #422 after the code and read against it; a blind review of the branch feat/422 (two rounds, its findings fixed: the claim that any shelf with links has signs narrowed to one valid document naming another, the role of a key limited to presentation inside a tie, the top of a chain from a cycle) found every sentence true of shape.rs, reach.rs, Readers::earliest, the cut by rank in the answer and the tests named, and just rust-check passed with these tests",
+  "revision": "cec8c6e5899361d3208b4f48fc9c82a090b66c8c",
+  "seen": "sha256:e20acb74b1890e7ac437e1d3a1a941b756a2b9713bbaecd4c4087db849b95d14",
+  "seen_address": "6e5ce450c5ac5180793922b28f7c5d61692a7986",
+  "subject": "01a2770f-ce16-7652-9f9c-9ec84354551d",
+  "v": 1,
+  "verb": "approve"
+}

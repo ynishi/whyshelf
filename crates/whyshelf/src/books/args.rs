@@ -1002,16 +1002,23 @@ pub enum ReadCommand in read {
     /// The signs of what the shelf costs to keep.
     ///
     /// The signs of what the shelf costs to keep, each a fact of the ledger, the
-    /// declaration or a listing, with the commands to look further: a file named
-    /// whole where another space lists names in it, a file no listing could be made
-    /// of, a document or an artifact changed under approvals made again with no
-    /// declaration naming it, an artifact several documents stand on, and a pinned
-    /// name with nothing behind it now. Each kind is told the costliest first, and
-    /// only the first of each kind are shown, with how many there are and how many
-    /// are shown, and the command with `--all` when any is cut. It never says what an
-    /// edit meant, and writes nothing.
+    /// declaration, a listing or the links among the documents, with the commands to
+    /// look further: a file named whole where another space lists names in it, a file
+    /// no listing could be made of, a document or an artifact changed under approvals
+    /// made again with no declaration naming it, an artifact several documents stand
+    /// on, and a pinned name with nothing behind it now. Besides, from the links and
+    /// the order of the approvals alone (no threshold, and no clock), where to look
+    /// first: a base left behind (documents below it approved after it), the deepest
+    /// chains, the documents with the most dependants, and the old tops of deep, wide
+    /// parts of the shelf. A shelf where one valid document names another valid
+    /// document always has some of them. Each kind is told in its own order: the
+    /// costliest first for the signs of cost, and for those of the links, the first in
+    /// the order of each, entries equal in it sharing a rank. Only the first of each
+    /// kind are shown, with how many there are and how many are shown, a tie at the cut
+    /// shown whole with no upper bound, and the command with `--all` when any is cut.
+    /// It never says what an edit meant, and writes nothing.
     Doctor {
-        /// Show every finding of every kind, not only the costliest of each.
+        /// Show every finding of every kind, not only the first of each.
         #[arg(long)]
         all: bool,
     } => own(DoctorOut),

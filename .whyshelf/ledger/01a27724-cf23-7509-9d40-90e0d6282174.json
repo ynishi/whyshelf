@@ -1,0 +1,47 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:69aed071654fca671318a9df205732b5a48f54c36bbde4fd9d2742248cd70b5d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/doctor_shape.rs::doctor_tells_where_to_look_first_from_the_links_and_the_order_of_the_approvals",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797295215327,
+  "expires": null,
+  "frame": [
+    {
+      "address": "b6451e43014eb492ab168c9e5a4a222ddeeb81cf",
+      "hash": "sha256:a9537bfe2d6e20db9a4f2d02ae33667620a239d8624f154ca74a80fa336b75ba",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "176"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2770f-ce16-7652-9f9c-9ec93fcaf453"
+    }
+  ],
+  "id": "01a27724-cf23-7509-9d40-90e0d6282174",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Written for #422 after the code and read against it; a blind review of the branch feat/422 (two rounds, its findings fixed: the claim that any shelf with links has signs narrowed to one valid document naming another, the role of a key limited to presentation inside a tie, the top of a chain from a cycle) found every sentence true of shape.rs, reach.rs, Readers::earliest, the cut by rank in the answer and the tests named, and just rust-check passed with these tests",
+  "revision": "cec8c6e5899361d3208b4f48fc9c82a090b66c8c",
+  "seen": "sha256:c5bd324cc553a907eee881d25c8aea50bab6af349cef559535494ff3158be5a7",
+  "seen_address": "987bdf7b34afa9bfe13c78bf6e9858614018c760",
+  "subject": "01a2770f-ce16-7652-9f9c-9ecbdf43ea85",
+  "v": 1,
+  "verb": "approve"
+}

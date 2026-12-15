@@ -12,7 +12,8 @@
 //!
 //! | rule | what | the one place |
 //! |---|---|---|
-//! | R1 | the documents reached: the named and what depends on them, and what the walk could not follow | `walk` |
+//! | R0 | the graph of the `Depends` links of the valid documents, both ways, read once: what a link names, and what a document stands on | `Dependants::of` |
+//! | R1 | the documents reached: the named and what depends on them (`Dependants::reached`), and what the walk could not follow | `walk` |
 //! | R2 | the artifacts they stand on, by space: each reached document's `Footing::artifacts` (its links to artifacts now and the pins of its approval), outside the walk | `Reach::of` |
 //! | R3 | the files: every file a reached document may be in (`DocState::may_be_in`) and every file of the placement of an artifact ([`Placement`], its adapter's answer), with the artifacts whose place cannot be told and the documents that are gone apart | `Reach::files` |
 
@@ -27,6 +28,80 @@ use super::build::{DocState, Shelf};
 use super::footing::Footing;
 use super::ledger::Ledger;
 use super::placement::Placement;
+
+/// The `Depends` links among the documents of a shelf, read once (R0) from the valid
+/// documents and what `Doc::depends_names` says each one's links name, and held both
+/// ways: what each document a link names is named by, and what each document stands
+/// on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Dependants {
+    /// For every document a link names, the valid documents whose links name it. The
+    /// documents a link names that are not valid (one whose files cannot be read, and
+    /// each of the documents a key two files write may mean) are keys of it too, so
+    /// what depends on them is found.
+    named_by: BTreeMap<DocId, BTreeSet<DocId>>,
+    /// For each valid document that stands on another valid document, the valid
+    /// documents its links name, a link to itself left out. It equals the resolved
+    /// links among valid documents that `Shelf::build` reads for cycles
+    /// (`build::depends_edges`) less the links to the document itself, and a valid
+    /// document that stands on no other has no entry.
+    stands_on: BTreeMap<DocId, BTreeSet<DocId>>,
+}
+
+impl Dependants {
+    /// The links of `shelf`, read in one loop over its valid documents.
+    pub(crate) fn of(shelf: &Shelf) -> Self {
+        let mut named_by: BTreeMap<DocId, BTreeSet<DocId>> = BTreeMap::new();
+        let mut stands_on: BTreeMap<DocId, BTreeSet<DocId>> = BTreeMap::new();
+        for (id, doc) in shelf.docs() {
+            for on in doc.depends_names() {
+                named_by.entry(on).or_default().insert(*id);
+                if on != *id && shelf.docs().contains_key(&on) {
+                    stands_on.entry(*id).or_default().insert(on);
+                }
+            }
+        }
+        Self {
+            named_by,
+            stands_on,
+        }
+    }
+
+    /// The valid documents whose links name `id`, `id` itself left out: those that
+    /// stand on it directly.
+    pub(crate) fn direct(&self, id: DocId) -> BTreeSet<DocId> {
+        self.named_by
+            .get(&id)
+            .into_iter()
+            .flatten()
+            .copied()
+            .filter(|dependant| *dependant != id)
+            .collect()
+    }
+
+    /// The named, and every valid document that depends on one of them, transitively:
+    /// down from the named, through the links as the documents hold them now. A named
+    /// document that is not valid is followed as a valid one is.
+    pub(crate) fn reached(&self, named: &NonEmptySet<DocId>) -> BTreeSet<DocId> {
+        let mut reached: BTreeSet<DocId> = named.as_set().clone();
+        let mut next: Vec<DocId> = reached.iter().copied().collect();
+        while let Some(on) = next.pop() {
+            for id in self.named_by.get(&on).into_iter().flatten() {
+                if reached.insert(*id) {
+                    next.push(*id);
+                }
+            }
+        }
+        reached
+    }
+
+    /// What each valid document stands on among the valid documents, as a map from a
+    /// document to what it stands on, a link to itself left out: the graph that
+    /// `graph::components` takes apart.
+    pub(crate) fn stands_on(&self) -> &BTreeMap<DocId, BTreeSet<DocId>> {
+        &self.stands_on
+    }
+}
 
 /// What a walk down from the named reached, and what it could not follow.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -94,23 +169,7 @@ impl Unwalked {
 /// - Not counted: a file with no `id:` (it is no document and has no approval), and
 ///   a document that is gone (it has no file, and so no link now).
 pub(crate) fn walk(named: &NonEmptySet<DocId>, shelf: &Shelf) -> Walked {
-    let mut reached: BTreeSet<DocId> = named.as_set().clone();
-    // What each document a link names is named by: the valid documents whose links
-    // name it, read once.
-    let mut named_by: BTreeMap<DocId, Vec<DocId>> = BTreeMap::new();
-    for (id, doc) in shelf.docs() {
-        for on in doc.depends_names() {
-            named_by.entry(on).or_default().push(*id);
-        }
-    }
-    let mut next: Vec<DocId> = reached.iter().copied().collect();
-    while let Some(on) = next.pop() {
-        for id in named_by.get(&on).into_iter().flatten() {
-            if reached.insert(*id) {
-                next.push(*id);
-            }
-        }
-    }
+    let reached = Dependants::of(shelf).reached(named);
     let invalid = shelf
         .invalid()
         .keys()
@@ -278,6 +337,58 @@ mod tests {
             entries: entries(&[("key", text("FR-50")), ("title", text("t"))]),
             body: "body\n".to_owned(),
         }
+    }
+
+    #[test]
+    fn dependants_are_held_both_ways_from_one_reading() {
+        // 2 and 3 stand on 1, 4 on both of them, 5 on nothing, 6 on itself.
+        let s = shelf(vec![
+            fr(1, &[]),
+            fr(2, &["FR-1"]),
+            fr(3, &["FR-1"]),
+            fr(4, &["FR-2", "FR-3"]),
+            fr(5, &[]),
+            fr(6, &["FR-6"]),
+        ]);
+        let dependants = Dependants::of(&s);
+        assert_eq!(dependants.direct(docid(1)), ids(&[2, 3]));
+        assert_eq!(dependants.direct(docid(2)), ids(&[4]));
+        assert_eq!(dependants.direct(docid(4)), ids(&[]));
+        assert_eq!(dependants.direct(docid(5)), ids(&[]));
+        // A link to itself names the document, and it is not its own dependant.
+        assert_eq!(dependants.direct(docid(6)), ids(&[]));
+        assert_eq!(dependants.reached(&named(&[1])), ids(&[1, 2, 3, 4]));
+        assert_eq!(dependants.reached(&named(&[2, 3])), ids(&[2, 3, 4]));
+        assert_eq!(dependants.reached(&named(&[6])), ids(&[6]));
+        assert_eq!(
+            dependants.stands_on(),
+            &BTreeMap::from([
+                (docid(2), ids(&[1])),
+                (docid(3), ids(&[1])),
+                (docid(4), ids(&[2, 3])),
+            ])
+        );
+    }
+
+    #[test]
+    fn a_document_that_is_not_valid_is_named_by_its_dependants_and_stood_on_by_none() {
+        let s = shelf(vec![invalid(9), fr(2, &["FR-9"]), fr(3, &["FR-2"])]);
+        let dependants = Dependants::of(&s);
+        assert_eq!(dependants.direct(docid(9)), ids(&[2]));
+        assert_eq!(dependants.reached(&named(&[9])), ids(&[9, 2, 3]));
+        assert_eq!(
+            dependants.stands_on(),
+            &BTreeMap::from([(docid(3), ids(&[2]))])
+        );
+        // A key two files write is named by the documents that link to it, and no
+        // valid document is stood on through it.
+        let one = reading("findings/a.md", 5, "FR-5", &[("title", text("t"))]);
+        let two = reading("findings/b.md", 6, "FR-5", &[("title", text("t"))]);
+        let s = shelf(vec![one, two, fr(2, &["FR-5"])]);
+        let dependants = Dependants::of(&s);
+        assert_eq!(dependants.direct(docid(5)), ids(&[2]));
+        assert_eq!(dependants.direct(docid(6)), ids(&[2]));
+        assert!(dependants.stands_on().is_empty());
     }
 
     #[test]

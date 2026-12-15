@@ -72,6 +72,29 @@ and this project adheres to
 
 ### Added
 
+- `doctor` tells where to look first (#422), from the `Depends` links among the
+  documents and the order of the approvals alone, in four kinds of finding after
+  the signs of cost: `left_behind`, an approved document with documents below it
+  approved after its own approval (`after`, of `below`); `deep_chain`, a chain of
+  links down from a document that stands on no valid document outside itself
+  (`top`, `depth`, and a `bottom`); `wide`, a document the links of others name
+  (`dependants` directly, `below` in all); and `old_top`, an approved document
+  with documents below it, placed among the deepest, the widest and the oldest
+  approved (`within`). An approval counts from the earliest approval of the
+  content that stands now, and approvals are only compared with each other:
+  nothing is read from the clock, so the same shelf gives the same answer on any
+  day. No kind has a threshold or a score, and none fails `check`; a shelf where
+  one valid document names another valid document always has some. Each entry
+  carries `rank`, its competition rank in the order of its kind, which no key,
+  book or file decides: entries equal in the order share a rank, and the
+  answer cuts these kinds by rank, so a tie at the cut is shown whole and `shown`
+  in `counts` may be more than twenty. The `next` of each names its document
+  (`reach`, `trace`, `get`). The answer of `doctor` only grows: its `counts` gain
+  the four kinds. In the library, `domain::shelf::doctor::Finding` gains the four
+  variants (a match on it that names every variant has to name them),
+  `Finding::rank` tells how a finding places (`Rank`), and
+  `domain::shelf::ledger::Readers::earliest` gives the earliest approval of the
+  content that stands.
 - Tags (#322): a field that holds a set of words from a vocabulary the shelf
   declares once. A declaration names a vocabulary with a table
   `[[vocabulary]]` (`name`, `words`; a word written twice in one is refused, and

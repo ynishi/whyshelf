@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797295235000,
+  "expires": null,
+  "frame": [],
+  "id": "01a27725-0f37-70d4-82f0-b96755fbd31f",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Edited for #422 to point at the signs of the shape of the links: REQ-51 gains one sentence that doctor also tells where to look first (REQ-76), and DEC-126's title, its order paragraph and its commands paragraph now say they are of its five kinds of cost, with the four new kinds' inputs, order, ranks and cut left to DEC-176. What they say of the five kinds is unchanged and true of doctor.rs, whose rustdoc pinned by DEC-126 gained the section on the shape of the links; checked by the blind review of feat/422",
+  "revision": "cec8c6e5899361d3208b4f48fc9c82a090b66c8c",
+  "seen": "sha256:58dc4ca7c39c41a98812e4e9070a43bbb38d0bfecb60ab202847670ce856e106",
+  "seen_address": "40cd2194a7f14daee3c90dc9f17ae12dad80c7cf",
+  "subject": "01a24b30-4101-7232-8b02-6d2e3f4a5b02",
+  "v": 1,
+  "verb": "approve"
+}

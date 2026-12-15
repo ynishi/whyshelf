@@ -1,0 +1,47 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:69aed071654fca671318a9df205732b5a48f54c36bbde4fd9d2742248cd70b5d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/doctor_shape.rs::doctor_tells_where_to_look_first_from_the_links_and_the_order_of_the_approvals",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797296232681,
+  "expires": null,
+  "frame": [
+    {
+      "address": "4801faed44c646e4f37a2b36cddc44b9b09463cc",
+      "hash": "sha256:1eb294109e7e9ecdf1621413b9360e8e9a987f56d3a033a089369cc75d5501fb",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "176"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2770f-ce16-7652-9f9c-9ec93fcaf453"
+    }
+  ],
+  "id": "01a27734-4b54-7423-afd0-a79084f20aa7",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale only through the wording of REQ-76 and DEC-176 they check and serve, corrected for the cut by rank, the role of a key and the shelf that always has signs; neither their text nor the tests they name changed, and those tests still show what each says",
+  "revision": "0f6145d3341a775c1185fb748101e84ca929c10c",
+  "seen": "sha256:c5bd324cc553a907eee881d25c8aea50bab6af349cef559535494ff3158be5a7",
+  "seen_address": "987bdf7b34afa9bfe13c78bf6e9858614018c760",
+  "subject": "01a2770f-ce16-7652-9f9c-9ecbdf43ea85",
+  "v": 1,
+  "verb": "approve"
+}
