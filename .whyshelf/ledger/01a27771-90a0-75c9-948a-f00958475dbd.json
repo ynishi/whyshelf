@@ -1,0 +1,105 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:b66e8b1a36234015311c1d9cbb9a86636921f84c37b32d754da4741474df8c0b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/ledger_run_tests.rs::a_write_that_fails_before_any_record_was_written_is_its_own_error",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a8fc5157d0002baa0e7164c33c85aa4ddf8d079062e16e72254a1740da7c77f1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/ledger_run_tests.rs::a_write_that_fails_part_way_is_told_as_the_records_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5a4c29619533a9cfb0e765e9ca4cdaee46f72917cfc6da52effd325705c14474",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/ledger_run_tests.rs::every_use_case_puts_its_records_on_disk_once_with_the_path_of_each",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c36c703572bbb011c0a3ad44d490419878c2f45802359dc8c028b30ad0d622ee",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/ledger_run_tests.rs::no_module_but_run_writes_appends_a_record",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5ab0bc69e7fbcc7ae72f52b452204ed548e7dd60139eb769e7101671ee2a457f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/app/shelf/ledger_run_tests.rs::records_all_written_and_not_put_on_disk_are_not_durable_and_are_named",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "5b8cc62bc2e9f7d383f21ec5e946bc5c6534c30f",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:05f400689815a0ed19a000b0345f2287febc375436c2eb7df57c7037256af161",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/ledger.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797300244917,
+  "expires": null,
+  "frame": [
+    {
+      "address": "b724855ab9b8aca702fd9f1eed36324cc4065432",
+      "hash": "sha256:c429569acf6b9573d749e3f3a01a616950f8c99850d1f8151b4e5e6964cf4cfc",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "81"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f0ce-5b0a-7405-b5a1-fb50213d286a"
+    }
+  ],
+  "id": "01a27771-90a0-75c9-948a-f00958475dbd",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of #430 (an agent other than the author, read-only), then just rust-check green: REQ-75 and DEC-175 say that an approval asks the list unmet of a document never approved (no approval that a revocation has not withdrawn), whatever its standing, that a document approved before is not asked again, that check lists only pending documents and why, and settle the two Open points of #430 with their rejected forms, as Unmet::asks_at_approval, Unmet::takes_part and Ledger::was_approved do; V-243 and V-244 name and describe the new tests, which pass; V-240, V-95, V-98 and V-117 are stale only because a file that holds their tests or that their tests read changed (new tests and imports in unmet_tests.rs; doc comments of judge.rs, error.rs and report.rs), and what they check holds and their tests pass",
+  "revision": "2410bdab2697631cef07ca5a07bc58131f67e53b",
+  "seen": "sha256:4abf0e00e8950ff766eee50b10da435cdeb45e016dd4ab7e74cb8d0ba7b76279",
+  "seen_address": "944013696183e06ea803acc2f2fbf3dce82772e4",
+  "subject": "01a1f0ce-bdab-70b7-8fd2-2cf2ca609114",
+  "v": 1,
+  "verb": "approve"
+}
