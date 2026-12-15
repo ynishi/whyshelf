@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797329615132,
+  "expires": null,
+  "frame": [],
+  "id": "01a27931-a8df-73e4-bb94-306ea8d81d19",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "The survey of #327, edited after a review: the item on clig.dev now gives its warning that a guess at what was meant can do harm when the command changes state, and what it says of prompts and flags; the observation on prompts now says only what the sources say. The quoted claims were read at the cited pages: by the research agent and by the reviewers' agents on 2026-12-15, and the clig.dev sentences again for this edit. No review has read this edit yet.",
+  "revision": "7d75009459d111c5e242de930173ee75d21b592d",
+  "seen": "sha256:43b4f965afc074662c0c803087b1f9ab841dc09f959f0e8fac80d462dbb2186b",
+  "seen_address": "91eba0ab7edc06a9c8089f493bd17539fda4ea2e",
+  "subject": "01a2790b-54c1-711f-b122-fdbc23ed6fa8",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797329628153,
+  "expires": null,
+  "frame": [],
+  "id": "01a27931-dc2c-71a5-a6a7-9a6e72c20547",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "The table of #327, edited after a review that found situations told only by free words left out: rows added for the content an approval saw that cannot be read back, files skipped for no front matter, what moves could not look at and its prefix moves, the spaces a prefix does not reach, the causes a change may add on names that cannot be told, and files of an end that cannot be read or are in a merge conflict; a second check, a script over every property of every answer schema of the binary built from this tree (662 that are not enums, counts or definitions), assigns each and fails while one is left; section 9 names the left-out sentence that names judge approve; the opening says it proposes no form. Rows read against schema, --help and the code. No review has read this edit yet.",
+  "revision": "7d75009459d111c5e242de930173ee75d21b592d",
+  "seen": "sha256:2f8bb2025d8653c5615ae268e117389adfa10cef819e787f8bd484614bcbbb45",
+  "seen_address": "5760045d912cdd12f192bcf6bc3b9ed6946ae6f6",
+  "subject": "01a2790b-8757-75b7-b947-38db7105df12",
+  "v": 1,
+  "verb": "approve"
+}
