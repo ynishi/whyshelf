@@ -48,7 +48,7 @@ Declare the kinds of document your project keeps. whyshelf checks them, links th
   >}}
   {{< hextra/feature-card
     title="Coverage gaps"
-    subtitle="A link may declare a cover: you expect the link to reach every document of its target book. A gap makes `whyshelf check` fail or print a warning."
+    subtitle="A link may declare a cover: you expect the link to reach every document of its target book, or only those a field selects. A gap makes `whyshelf check` fail or print a warning."
   >}}
   {{< hextra/feature-card
     title="A gate for CI"

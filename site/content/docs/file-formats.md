@@ -41,6 +41,7 @@ What the schema does not say:
 
 - Whether a name is in the grammar of names, and whether a book, a preset or a space that a link names exists. `whyshelf check` tells you.
 - Whether the directories of two books overlap.
+- Whether each field that the `where` of a cover names is a field of the book that the link points into, and whether its value is of the type of that field.
 - A time with a zone name after the offset, such as `2026-12-31T00:00:00+09:00[Asia/Tokyo]`. whyshelf reads it, and the offset decides. The format `date-time` of JSON Schema does not take it, so a validator that checks formats refuses it.
 
 The schema of the declaration:

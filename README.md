@@ -56,7 +56,7 @@ The manual says how to tighten the rules `qa-first` loosens at release, and `why
 
 - **Books and links.** `.whyshelf/books.toml` declares each book: its directory, its key grammar, its fields and its links.
   - A link that *depends* makes a document stale when its target changes; one that *informs* does not.
-  - A link may declare a *cover*: every pending or approved document of its target book is expected to be reached by it. `true` or `"error"` fails `check`; `"warn"` lists the gap and warns on stderr.
+  - A link may declare a *cover*: every pending or approved document of its target book is expected to be reached by it. `true` or `"error"` fails `check`; `"warn"` lists the gap and warns on stderr. A table `{ strength = "error", where = { <field> = "<text>" } }` expects only the documents whose field holds that value, read as `status --where` reads it; the others are no gap.
   - A book may declare which files of its directory are documents: `include`, `exclude` and `without_front_matter`.
 - **Approvals.** An approval is a record in `.whyshelf/ledger/`, with who, when and why, pinning the hashes of what it stood on.
   - `judge approve --pending` approves pending documents: never approved, or with every decision withdrawn. `whyshelf judge approve --help` says which pending documents it takes.
