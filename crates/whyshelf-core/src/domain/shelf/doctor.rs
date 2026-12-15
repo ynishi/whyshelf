@@ -1,7 +1,12 @@
-//! What a shelf shows of what it costs to keep: [`findings`] tells the signs the
-//! ledger, the declaration and the listings of the adapters show, and nothing they do
-//! not. It never says what an edit meant (whyshelf does not guess it): a sign is a
-//! count, a declaration that is there or not, or what an adapter listed.
+//! What a shelf shows of what it costs to keep, and where to look first: [`findings`]
+//! tells the signs the ledger, the declaration, the listings of the adapters and the
+//! links among the documents show, and nothing they do not. It never says what an edit
+//! meant (whyshelf does not guess it): a sign is a count, a declaration that is there
+//! or not, what an adapter listed, or a place in an order of the links and of the
+//! approvals. The kinds that tell where to look first
+//! ([`Finding::LeftBehind`], [`Finding::DeepChain`], [`Finding::Wide`] and
+//! [`Finding::OldTop`]) read the links and the order of the approvals alone, and are
+//! defined in [the shape of the links](#the-shape-of-the-links).
 //!
 //! # The findings
 //!
@@ -13,6 +18,10 @@
 //! | [`Finding::AgainUndeclared`] | a document or an artifact is the origin of at least [`AGAIN_AT_LEAST`] approvals made again ([`stats::of`]), and no declaration names it ([`Ledger::declarations_naming_doc`], [`Ledger::declarations_naming_artifact`]) | the origin and the count |
 //! | [`Finding::SharedArtifact`] | an artifact two documents or more name in a `Depends` link is the origin of an approval made again | the artifact, the documents, the count |
 //! | [`Finding::Absent`] | a name pinned by an approval that stands has nothing behind it now ([`GoneNames`]) | the name and the documents that pin it |
+//! | [`Finding::LeftBehind`] | a document is approved, and some document below it was approved after it | the document, how many below it were approved after it, how many are below it, and the rank |
+//! | [`Finding::DeepChain`] | a document stands on no valid document outside itself and a chain of links goes down from it | the document at the top, the depth of the chain, one document at the end of a longest chain, and the rank |
+//! | [`Finding::Wide`] | a document is named by the `Depends` links of one document or more | the document, how many name it, how many are below it, and the rank |
+//! | [`Finding::OldTop`] | a document is approved and has one document below it or more | the document, the place `within` three orders, its depth, how many are below it, and the rank |
 //!
 //! A space whose adapter reads no selection at all
 //! ([`SelectionCheck::CannotList`](super::artifact::SelectionCheck::CannotList)) is not
@@ -27,9 +36,10 @@
 //!
 //! # The order
 //!
-//! The findings are in the order of the table, one kind after another, and within a
-//! kind the costliest first, with every tie broken by a key so the order is the same
-//! every time. [`findings`] returns them all; a cap is the answer's to put.
+//! The findings are in the order of the table, one kind after another. Within each of
+//! the first five kinds the costliest come first, with every tie broken by a key so
+//! the order is the same every time ([`Rank::InOrder`]). [`findings`] returns them
+//! all; a cap is the answer's to put.
 //!
 //! - `WholeFiles`: the most approvals made again (`again`) first, then by file, space,
 //!   document (by identity) and link.
@@ -40,9 +50,61 @@
 //! - `SharedArtifact`: the most documents standing on it first, then the most
 //!   approvals made again (`again`), then by space and name.
 //! - `Absent`: by space and name.
+//!
+//! The kinds of the shape of the links are in the order each of them says below, and a
+//! key never breaks a tie in it: entries that are equal in the whole order share a
+//! rank ([`Rank::Tied`]), so what is shown of a kind does not depend on a key, a book,
+//! a file or the day a document was added.
+//!
+//! # The shape of the links
+//!
+//! The kinds [`Finding::LeftBehind`], [`Finding::DeepChain`], [`Finding::Wide`] and
+//! [`Finding::OldTop`] are where to look first. Each reads the `Depends` links among
+//! the valid documents of the shelf and the order of the approvals in the ledger, and
+//! nothing else: no threshold, no score, nothing read from the clock, and none of them
+//! is a failure of `check`. Two runs over the same shelf and ledger tell the same
+//! list on any day.
+//!
+//! - **below** a document: the valid documents whose `Depends` links reach it,
+//!   transitively, the document itself left out: what `reach` finds downstream of it.
+//! - **dependants** of a document: the valid documents whose `Depends` links name it,
+//!   the document itself left out.
+//! - **depth** of a document: how many links the longest chain down from it has,
+//!   each link from a document to one that stands on it. Documents that stand on one
+//!   another in a cycle are one level (`check` tells the cycle).
+//! - **approved** of a document: the time of the earliest approval of the content that
+//!   stands now ([`Readers::earliest`](super::ledger::Readers::earliest)); none when
+//!   no approval stands (it was never approved, or its latest decision is no
+//!   approval). Times are only compared with each other: the clock and the day a
+//!   document was added are not read.
+//! - **after** a document: the documents below it whose approved time is strictly
+//!   later than its own. Approvals made in one run of `judge` have one time, so they
+//!   were made together and none is after another. A document below with no approval
+//!   standing, or whose earliest approval standing is not later, is not counted.
+//!
+//! | kind | listed when | order |
+//! |---|---|---|
+//! | `LeftBehind` | the document is approved and `after` is one or more | `after` first (the most), then below (the most), then approved (the earliest) |
+//! | `DeepChain` | the document stands on no valid document outside itself (for a cycle, outside the cycle) and its depth is one or more; one entry for a chain, by its top (the first member by key then identity when the top is a cycle), with `bottom` the end of a longest chain down from it: at each step the dependant whose depth is one less, the first by key then identity | depth (the deepest), then the earliest approved of the members of the top (the earliest, none last), so which member names a cycle never moves it |
+//! | `Wide` | the document has one dependant or more | dependants (the most), then below (the most), then approved (the earliest, none last) |
+//! | `OldTop` | the document is approved and has one document below it or more | `within` (the least), then approved (the earliest) |
+//!
+//! `within` of an `OldTop` is the smallest `k` such that the document is among the
+//! first `k` of each of three orders of the documents listed for it: the deepest
+//! (depth, the most first), the widest (below, the most first) and the oldest
+//! (approved, the earliest first). It is a place, not a score, and it is relative to
+//! the shelf: a document added elsewhere can move the `within` of every other.
+//!
+//! Each of the four kinds carries `rank`, the competition rank of the entry in its
+//! order: entries equal in the whole order of the kind share a rank, and the next
+//! takes the place after them (1, 2, 2, 4). [`Finding::rank`] tells it as
+//! [`Rank::Tied`]. Inside a tie the entries are listed by key, then identity, which is
+//! how they are presented and never what is shown: the cut is the answer's, and it
+//! keeps a tie whole.
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
+use std::num::NonZeroUsize;
 
 use crate::domain::id::DocId;
 use crate::domain::nonempty::NonBlank;
@@ -291,6 +353,101 @@ pub enum Finding {
         /// The documents whose approvals that stand pin it.
         documents: BTreeSet<DocId>,
     },
+    /// A document stands under others approved after it, as the page defines
+    /// ("The shape of the links"): its own approval is earlier than that of at least
+    /// one document below it.
+    LeftBehind {
+        /// The document, approved.
+        doc: DocId,
+        /// How many documents below it were approved after it: strictly later than its
+        /// earliest approval of the content that stands now, one or more.
+        after: usize,
+        /// How many documents are below it, transitively.
+        below: usize,
+        /// Its competition rank in the order of the kind (the page, "The shape of the
+        /// links").
+        rank: NonZeroUsize,
+    },
+    /// A chain of links that goes down from a document that stands on no valid
+    /// document outside itself.
+    DeepChain {
+        /// The document at the top: it stands on no valid document outside itself; when the
+        /// top is a cycle, its first member by key then identity.
+        top: DocId,
+        /// The number of links of the longest chain down from it, one or more; a cycle
+        /// is one level.
+        depth: usize,
+        /// The end of a longest chain down from it: at each step, the dependant whose
+        /// depth is one less, the first by key then identity.
+        bottom: DocId,
+        /// Its competition rank in the order of the kind (the page, "The shape of the
+        /// links").
+        rank: NonZeroUsize,
+    },
+    /// A document named directly by the `Depends` links of one document or more.
+    Wide {
+        /// The document.
+        doc: DocId,
+        /// How many documents name it directly, one or more.
+        dependants: usize,
+        /// How many documents are below it, transitively.
+        below: usize,
+        /// Its competition rank in the order of the kind (the page, "The shape of the
+        /// links").
+        rank: NonZeroUsize,
+    },
+    /// An approved document with documents below it, placed among the deepest, the
+    /// widest and the oldest of such documents: the list to read first.
+    OldTop {
+        /// The document, approved.
+        doc: DocId,
+        /// The smallest `k` such that the document is among the first `k` of each of
+        /// three orders of the documents of the kind: the deepest (depth, the most
+        /// first), the widest (below, the most first) and the oldest (approved, the
+        /// earliest first), each ranked as `rank` is. A place, not a score; it is
+        /// relative to the shelf, so a document added elsewhere can move it.
+        within: usize,
+        /// The depth of the document: the number of links of the longest chain down
+        /// from it.
+        depth: usize,
+        /// How many documents are below it, transitively, one or more.
+        below: usize,
+        /// Its competition rank in the order of the kind (the page, "The shape of the
+        /// links").
+        rank: NonZeroUsize,
+    },
+}
+
+/// How a finding places among the findings of its kind, which the answer cuts by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Rank {
+    /// In the order of the kind, each in a place of its own: a cut at a number keeps
+    /// the first of them.
+    InOrder,
+    /// With the entries equal to it in the whole order of the kind, at this
+    /// competition rank (1, 2, 2, 4): a cut at a number keeps every entry whose rank is
+    /// within it, so a tie is never cut in two.
+    Tied(NonZeroUsize),
+}
+
+impl Finding {
+    /// How the finding places among those of its kind: in the order of the kind
+    /// ([`Rank::InOrder`]) for the kinds ordered by their cost, and by competition rank
+    /// ([`Rank::Tied`]) for the kinds of the shape of the links, whose entries equal in
+    /// their order are not told apart.
+    pub fn rank(&self) -> Rank {
+        match self {
+            Self::WholeFiles { .. }
+            | Self::Unlisted { .. }
+            | Self::AgainUndeclared { .. }
+            | Self::SharedArtifact { .. }
+            | Self::Absent { .. } => Rank::InOrder,
+            Self::LeftBehind { rank, .. }
+            | Self::DeepChain { rank, .. }
+            | Self::Wide { rank, .. }
+            | Self::OldTop { rank, .. } => Rank::Tied(*rank),
+        }
+    }
 }
 
 /// What [`findings`] tells.
@@ -476,6 +633,7 @@ pub fn findings(
         gone.into_iter()
             .map(|(name, documents)| Finding::Absent { name, documents }),
     );
+    out.extend(shape::shape(shelf, ledger));
 
     Findings {
         findings: out,
@@ -564,6 +722,8 @@ fn read_listing(listing: &NameListing, file: &ArtifactKey) -> Read {
         },
     }
 }
+
+mod shape;
 
 #[cfg(test)]
 mod tests;

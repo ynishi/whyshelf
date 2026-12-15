@@ -115,6 +115,14 @@ impl<'l> Readers<'l> {
         self.approvals.first().copied()
     }
 
+    /// The earliest approval of the content that stands now, when one does: the last
+    /// of [`Readers::approvals`], which are all of the content that stands. An approval
+    /// made again of the same content keeps it, and an approval of other content moves
+    /// it to that approval, since the readers then start again.
+    pub fn earliest(&self) -> Option<ApprovalView<'l>> {
+        self.approvals.last().copied()
+    }
+
     /// The names that read the content, each once.
     pub fn actors(&self) -> BTreeSet<&'l Actor> {
         self.approvals.iter().map(ApprovalView::actor).collect()

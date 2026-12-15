@@ -514,31 +514,54 @@ pub(super) fn after_doctor_cut(root: NextRoot<'_>) -> Vec<String> {
         .collect()
 }
 
-/// The commands to look further into a finding of `doctor`, as they are typed. The
-/// guide's builder writes each, so a command here is the one the guide gives. None
+/// The path of `reach`.
+const REACH: [&str; 1] = ["reach"];
+/// The path of `trace`.
+const TRACE: [&str; 1] = ["trace"];
+/// The path of `get`.
+const GET: [&str; 1] = ["get"];
+
+/// The commands to look further into a finding of `doctor`, as they are typed; none
 /// when the run's `--root` is no text.
-pub(super) fn after_doctor(finding: &Finding, root: NextRoot<'_>) -> Vec<String> {
+///
+/// A finding about a file, a name or an origin is given the commands of the guide
+/// (the guide's builder writes each, so a command here is the one the guide gives). A
+/// finding of the shape of the links is about a document, so its commands name it, as
+/// a command that settles a document of `stale` does: `reach` and `trace` for what is
+/// left behind, `trace` of the end of the chain and `reach` of its top for a deep
+/// chain, `reach` for a wide document, and `reach` and `get` for an old top. The
+/// document is written as [`document`] writes one, by its key in `names` (the report's)
+/// or by its identity.
+pub(super) fn after_doctor(finding: &Finding, names: &Names, root: NextRoot<'_>) -> Vec<String> {
     let Some(program) = invocation(root) else {
         return Vec::new();
     };
-    let commands: Vec<GuideCommand> = match finding {
+    let guide = |commands: &[GuideCommand]| -> Vec<String> {
+        commands
+            .iter()
+            .map(|command| guide_command(command, &program))
+            .collect()
+    };
+    let of =
+        |path: &[&str], id: &DocId| doc_command(&program, path, &document(*id, names.key_of(*id)));
+    match finding {
         Finding::WholeFiles { .. } => {
-            vec![GuideCommand::Guide(GuideTopic::Tests), GuideCommand::Check]
+            guide(&[GuideCommand::Guide(GuideTopic::Tests), GuideCommand::Check])
         }
-        Finding::Unlisted { .. } => vec![GuideCommand::Cover],
-        Finding::AgainUndeclared { .. } => vec![
+        Finding::Unlisted { .. } => guide(&[GuideCommand::Cover]),
+        Finding::AgainUndeclared { .. } => guide(&[
             GuideCommand::Stats,
             GuideCommand::Guide(GuideTopic::AfterChange),
-        ],
+        ]),
         Finding::SharedArtifact { .. } => {
-            vec![GuideCommand::Units, GuideCommand::Guide(GuideTopic::Wide)]
+            guide(&[GuideCommand::Units, GuideCommand::Guide(GuideTopic::Wide)])
         }
-        Finding::Absent { .. } => vec![GuideCommand::Moves],
-    };
-    commands
-        .iter()
-        .map(|command| guide_command(command, &program))
-        .collect()
+        Finding::Absent { .. } => guide(&[GuideCommand::Moves]),
+        Finding::LeftBehind { doc, .. } => vec![of(&REACH, doc), of(&TRACE, doc)],
+        Finding::DeepChain { top, bottom, .. } => vec![of(&TRACE, bottom), of(&REACH, top)],
+        Finding::Wide { doc, .. } => vec![of(&REACH, doc)],
+        Finding::OldTop { doc, .. } => vec![of(&REACH, doc), of(&GET, doc)],
+    }
 }
 
 /// The path of `related`.
@@ -611,6 +634,7 @@ pub(super) fn after_related_cut(asked: RelatedAgain<'_>, root: NextRoot<'_>) -> 
 
 #[cfg(test)]
 mod tests {
+    use std::num::NonZeroUsize;
     use std::path::PathBuf;
 
     use clap::{Parser, ValueEnum};
@@ -898,22 +922,66 @@ mod tests {
                 documents: [docid(1), docid(2)].into(),
                 again: 2,
             },
+            "left_behind" => Finding::LeftBehind {
+                doc: docid(1),
+                after: 2,
+                below: 3,
+                rank: NonZeroUsize::MIN,
+            },
+            "deep_chain" => Finding::DeepChain {
+                top: docid(1),
+                depth: 2,
+                bottom: docid(2),
+                rank: NonZeroUsize::MIN,
+            },
+            "wide" => Finding::Wide {
+                doc: docid(1),
+                dependants: 2,
+                below: 3,
+                rank: NonZeroUsize::MIN,
+            },
+            "old_top" => Finding::OldTop {
+                doc: docid(1),
+                within: 1,
+                depth: 2,
+                below: 3,
+                rank: NonZeroUsize::MIN,
+            },
             _ => Finding::Absent {
                 name: file("src/gone.rs"),
                 documents: [docid(1)].into(),
             },
         };
-        // Each kind, with the commands meant (the last words of each), in order.
-        let kinds: [(&str, &[&str]); 5] = [
-            ("whole_files", &["guide tests", "check"]),
-            ("unlisted", &["cover"]),
-            ("again_undeclared", &["stats", "guide after-change"]),
-            ("shared_artifact", &["units", "guide wide"]),
-            ("absent", &["moves"]),
+        // Each kind, with the commands meant (the last words of each), in order; the
+        // kinds of the shape of the links name their document (here by its identity,
+        // as these names know no key).
+        let (one, two) = (docid(1).to_string(), docid(2).to_string());
+        let kinds: Vec<(&str, Vec<String>)> = vec![
+            ("whole_files", vec!["guide tests".into(), "check".into()]),
+            ("unlisted", vec!["cover".into()]),
+            (
+                "again_undeclared",
+                vec!["stats".into(), "guide after-change".into()],
+            ),
+            ("shared_artifact", vec!["units".into(), "guide wide".into()]),
+            ("absent", vec!["moves".into()]),
+            (
+                "left_behind",
+                vec![format!("reach {one}"), format!("trace {one}")],
+            ),
+            (
+                "deep_chain",
+                vec![format!("trace {two}"), format!("reach {one}")],
+            ),
+            ("wide", vec![format!("reach {one}")]),
+            (
+                "old_top",
+                vec![format!("reach {one}"), format!("get {one}")],
+            ),
         ];
         for root in [NextRoot::Current, NextRoot::Given("my dir")] {
-            for (kind, meant) in kinds {
-                let next = after_doctor(&finding_of(kind), root);
+            for (kind, meant) in &kinds {
+                let next = after_doctor(&finding_of(kind), &names(), root);
                 assert_eq!(next.len(), meant.len(), "{kind}: {next:?}");
                 for (line, end) in next.iter().zip(meant) {
                     parsed(line).unwrap_or_else(|error| panic!("{line} does not parse: {error}"));
@@ -926,8 +994,8 @@ mod tests {
                 }
             }
         }
-        for (kind, _) in kinds {
-            assert!(after_doctor(&finding_of(kind), NextRoot::NotText).is_empty());
+        for (kind, _) in &kinds {
+            assert!(after_doctor(&finding_of(kind), &names(), NextRoot::NotText).is_empty());
         }
         // The command that shows every finding is `doctor --all`, with the root the
         // run had, and none when that root is no text.

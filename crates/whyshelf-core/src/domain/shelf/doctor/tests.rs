@@ -716,6 +716,10 @@ fn each_kind_is_told_the_costliest_first_and_a_tie_by_its_key() {
         Finding::AgainUndeclared { .. } => "again",
         Finding::SharedArtifact { .. } => "shared",
         Finding::Absent { .. } => "absent",
+        Finding::LeftBehind { .. } => "left_behind",
+        Finding::DeepChain { .. } => "deep_chain",
+        Finding::Wide { .. } => "wide",
+        Finding::OldTop { .. } => "old_top",
     };
     let of_kind = |kind: &str| -> Vec<&Finding> {
         found
@@ -728,9 +732,19 @@ fn each_kind_is_told_the_costliest_first_and_a_tie_by_its_key() {
     let kinds: Vec<&str> = found.findings.iter().map(kind_of).collect();
     let mut by_page = kinds.clone();
     by_page.sort_by_key(|kind| {
-        ["whole", "unlisted", "again", "shared", "absent"]
-            .iter()
-            .position(|k| k == kind)
+        [
+            "whole",
+            "unlisted",
+            "again",
+            "shared",
+            "absent",
+            "left_behind",
+            "deep_chain",
+            "wide",
+            "old_top",
+        ]
+        .iter()
+        .position(|k| k == kind)
     });
     assert_eq!(kinds, by_page);
 

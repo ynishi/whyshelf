@@ -1062,6 +1062,41 @@ fn a_cycle_through_an_invalid_document_is_not_followed() {
 }
 
 #[test]
+fn what_documents_stand_on_is_the_resolved_links_less_the_links_to_themselves() {
+    use crate::domain::shelf::reach::Dependants;
+
+    let ambiguous_one = reading("findings/a.md", 5, "FR-5", &[("title", text("t"))]);
+    let ambiguous_two = reading("findings/b.md", 6, "FR-5", &[("title", text("t"))]);
+    let s = shelf(vec![
+        // A key two files write, a document that is not valid, and a link to itself.
+        ambiguous_one,
+        ambiguous_two,
+        reading("findings/fr-9.md", 9, "FR-9", &[]),
+        fr(2, &["FR-5"]),
+        fr(3, &["FR-9"]),
+        fr(4, &["FR-4"]),
+        // Two links that resolve, one beside a link to itself.
+        fr(7, &["FR-4", "FR-7"]),
+        fr(8, &["FR-7"]),
+    ]);
+    assert_eq!(s.collisions().len(), 1);
+    assert_eq!(s.invalid().len(), 3);
+    let mut expected = depends_edges(s.docs());
+    for (id, targets) in &mut expected {
+        targets.remove(id);
+    }
+    expected.retain(|_, targets| !targets.is_empty());
+    assert_eq!(
+        expected,
+        BTreeMap::from([
+            (docid(7), BTreeSet::from([docid(4)])),
+            (docid(8), BTreeSet::from([docid(7)])),
+        ])
+    );
+    assert_eq!(Dependants::of(&s).stands_on(), &expected);
+}
+
+#[test]
 fn an_unparsed_file_is_an_invalid_doc_that_says_why() {
     let s = shelf(vec![
         DocReading::Unparsed {

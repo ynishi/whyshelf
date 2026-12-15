@@ -1,10 +1,10 @@
 //! The answer of `doctor`: the signs of what the shelf costs to keep, each with the
 //! commands to look further, and the same as text for a person.
 //!
-//! What is a finding, its threshold and the order are the model's
+//! What is a finding, its threshold, the order and the rank are the model's
 //! (`whyshelf_core::domain::shelf::doctor`); this module writes each in the words of
-//! the wire, and the commands of each are made where every command is
-//! ([`after_doctor`]).
+//! the wire and cuts each kind where the model's rank says it can be cut, and the
+//! commands of each are made where every command is ([`after_doctor`]).
 
 use std::collections::BTreeSet;
 
@@ -12,17 +12,26 @@ use schemars::JsonSchema;
 use serde::Serialize;
 use whyshelf_core::app::shelf::DoctorReport;
 use whyshelf_core::domain::id::DocId;
-use whyshelf_core::domain::shelf::doctor::{Finding, WholeListing};
+use whyshelf_core::domain::shelf::doctor::{Finding, Rank, WholeListing};
 use whyshelf_core::domain::shelf::stats::Origin;
 
 use super::next::{after_doctor, after_doctor_cut};
 use super::words::plural;
 use super::{ArtifactNamed, ChangedOut, DocNamed, DocRef, HealthOut, Namer, NextRoot};
 
-/// How many findings of one kind the answer shows, the costliest first, unless asked
-/// for every one (`--all`). The model returns them all, in the order of the page of
-/// `whyshelf_core::domain::shelf::doctor`; this is where an answer is cut.
+/// How many findings of one kind the answer shows, unless asked for every one
+/// (`--all`). The model returns them all, in the order of the page of
+/// `whyshelf_core::domain::shelf::doctor`; this is where an answer is cut: a kind
+/// ordered by its cost ([`Rank::InOrder`]) keeps its first findings, as many as this;
+/// a kind whose entries are ranked ([`Rank::Tied`]) keeps every entry whose rank is at
+/// most this, so a tie at the cut is shown whole and the kind may show more.
 const SHOWN_PER_KIND: usize = 20;
+
+/// What the text says of the findings above a cut, for a kind ordered by its cost.
+const COSTLIEST_ABOVE: &str = "the costliest are above";
+
+/// What the text says of the findings above a cut, for a kind whose entries are ranked.
+const FIRST_ABOVE: &str = "the first in its order are above, a tie shown whole";
 
 /// The answer of `doctor`: the signs of what the shelf costs to keep, each a fact of
 /// the ledger, the declaration or a listing. It writes nothing, and nothing it finds
@@ -30,13 +39,17 @@ const SHOWN_PER_KIND: usize = 20;
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct DoctorOut {
     /// The findings: `whole_files`, then `unlisted`, then `again_undeclared`, then
-    /// `shared_artifact`, then `absent`, each kind in the order the page of
-    /// `whyshelf_core::domain::shelf::doctor` gives (the costliest first), and only
-    /// the first of each kind, as many as its `shown` in `counts`, unless every one
-    /// was asked for (`--all`).
+    /// `shared_artifact`, then `absent`, then `left_behind`, `deep_chain`, `wide` and
+    /// `old_top`, each kind in the order the page of
+    /// `whyshelf_core::domain::shelf::doctor` gives, and only the first of each kind,
+    /// as many as its `shown` in `counts`, unless every one was asked for (`--all`).
+    /// The first kinds are cut after a number of findings, the costliest first; the
+    /// last kinds carry a `rank` (entries equal in their order share one) and are cut
+    /// after a rank, so a tie that reaches the cut is shown whole.
     pub findings: Vec<FindingOut>,
     /// For each kind, how many findings there are and how many of them `findings`
-    /// holds.
+    /// holds: for a kind cut by rank, `shown` may be more than the number a kind is
+    /// cut at.
     pub counts: CountsOut,
     /// The commands to look further into the answer as a whole, each as typed and
     /// carrying the run's `--root`, as the `next` of an origin of `stale` says of its
@@ -66,6 +79,7 @@ pub struct DoctorOut {
 ///   names every variant, so a variant of `Finding` that is not declared here does
 ///   not build;
 /// - `Kind::word`, the word of a kind;
+/// - `Kind::cut_words`, what the text says of the findings above a cut of the kind;
 /// - [`CountsOut`], a field of [`KindCountOut`] for each, and what reads and counts
 ///   it by kind (`of_mut`, `each`), so no other place maps the kinds by hand.
 ///
@@ -73,7 +87,7 @@ pub struct DoctorOut {
 /// `doctor_tests`: the two are written once each, here and by serde from the name of
 /// the variant.
 macro_rules! kinds {
-    ($($(#[$doc:meta])* $variant:ident => $word:ident,)+) => {
+    ($($(#[$doc:meta])* $variant:ident => $word:ident, $cut:expr;)+) => {
         /// The kinds of finding, closed as `Finding` is.
         #[derive(Debug, Clone, Copy)]
         enum Kind {
@@ -92,6 +106,13 @@ macro_rules! kinds {
             fn word(self) -> &'static str {
                 match self {
                     $(Kind::$variant => stringify!($word),)+
+                }
+            }
+
+            /// What the text says of the findings above a cut of the kind.
+            fn cut_words(self) -> &'static str {
+                match self {
+                    $(Kind::$variant => $cut,)+
                 }
             }
         }
@@ -120,15 +141,25 @@ macro_rules! kinds {
 
 kinds! {
     /// Files named whole where another space lists names in them.
-    WholeFiles => whole_files,
+    WholeFiles => whole_files, COSTLIEST_ABOVE;
     /// Files no listing could be made of.
-    Unlisted => unlisted,
+    Unlisted => unlisted, COSTLIEST_ABOVE;
     /// Origins of approvals made again that no declaration names.
-    AgainUndeclared => again_undeclared,
+    AgainUndeclared => again_undeclared, COSTLIEST_ABOVE;
     /// Artifacts several documents stand on that changed under approvals made again.
-    SharedArtifact => shared_artifact,
+    SharedArtifact => shared_artifact, COSTLIEST_ABOVE;
     /// Pinned names with nothing behind them now.
-    Absent => absent,
+    Absent => absent, COSTLIEST_ABOVE;
+    /// Documents with documents below them approved after them.
+    LeftBehind => left_behind, FIRST_ABOVE;
+    /// Chains of links that go down from a document that stands on no valid document
+    /// outside itself.
+    DeepChain => deep_chain, FIRST_ABOVE;
+    /// Documents named by the links of one document or more.
+    Wide => wide, FIRST_ABOVE;
+    /// Approved documents with documents below them, placed among the deepest, the
+    /// widest and the oldest.
+    OldTop => old_top, FIRST_ABOVE;
 }
 
 /// The findings of one kind.
@@ -141,12 +172,19 @@ pub struct KindCountOut {
 }
 
 impl CountsOut {
-    /// Meets a finding of `kind`: whether the answer holds it, which is so for the
-    /// first [`SHOWN_PER_KIND`] of a kind, or for every one with `all`.
-    fn take(&mut self, kind: Kind, all: bool) -> bool {
+    /// Meets a finding of `kind` that places as `rank` says: whether the answer holds
+    /// it, which is so with `all`, for each of the first [`SHOWN_PER_KIND`] of a kind in
+    /// its order ([`Rank::InOrder`]), and for every entry of a kind whose rank is at most
+    /// [`SHOWN_PER_KIND`] ([`Rank::Tied`]), so that entries equal in their order are
+    /// held or cut together. The one place a kind is cut.
+    fn take(&mut self, kind: Kind, rank: Rank, all: bool) -> bool {
         let count = self.of_mut(kind);
         count.total += 1;
-        let held = all || count.shown < SHOWN_PER_KIND;
+        let within = match rank {
+            Rank::InOrder => count.shown < SHOWN_PER_KIND,
+            Rank::Tied(rank) => rank.get() <= SHOWN_PER_KIND,
+        };
+        let held = all || within;
         count.shown += usize::from(held);
         held
     }
@@ -232,6 +270,80 @@ pub enum FindingOut {
         /// `--root`, as the `next` of an origin of `stale` says of its commands.
         next: Vec<String>,
     },
+    /// An approved document, and documents below it approved after it: it was left
+    /// behind. Below a document are the documents whose `Depends` links reach it,
+    /// transitively; the page of `whyshelf_core::domain::shelf::doctor` says how
+    /// approvals are compared (by the order they were made in, never by the clock).
+    LeftBehind {
+        /// The document.
+        doc: DocRef,
+        /// How many documents below it were approved after it.
+        after: usize,
+        /// How many documents are below it.
+        below: usize,
+        /// Its competition rank in the order of its kind (the page of
+        /// `whyshelf_core::domain::shelf::doctor`, "The shape of the links"); equal
+        /// findings share one.
+        rank: usize,
+        /// The commands to look further, each as typed and carrying the run's
+        /// `--root`, as the `next` of an origin of `stale` says of its commands.
+        next: Vec<String>,
+    },
+    /// A chain of links that goes down from a document that stands on no valid
+    /// document outside itself, one
+    /// finding for a chain, by its top.
+    DeepChain {
+        /// The document at the top.
+        top: DocRef,
+        /// How many links the longest chain down from it has.
+        depth: usize,
+        /// A document at the end of a longest chain down from it.
+        bottom: DocRef,
+        /// Its competition rank in the order of its kind (the page of
+        /// `whyshelf_core::domain::shelf::doctor`, "The shape of the links"); equal
+        /// findings share one.
+        rank: usize,
+        /// The commands to look further, each as typed and carrying the run's
+        /// `--root`, as the `next` of an origin of `stale` says of its commands.
+        next: Vec<String>,
+    },
+    /// A document the `Depends` links of one document or more name.
+    Wide {
+        /// The document.
+        doc: DocRef,
+        /// How many documents name it directly.
+        dependants: usize,
+        /// How many documents are below it.
+        below: usize,
+        /// Its competition rank in the order of its kind (the page of
+        /// `whyshelf_core::domain::shelf::doctor`, "The shape of the links"); equal
+        /// findings share one.
+        rank: usize,
+        /// The commands to look further, each as typed and carrying the run's
+        /// `--root`, as the `next` of an origin of `stale` says of its commands.
+        next: Vec<String>,
+    },
+    /// An approved document with documents below it, placed among the deepest, the
+    /// widest and the oldest approved of such documents: the list to read first.
+    OldTop {
+        /// The document.
+        doc: DocRef,
+        /// The smallest number of places such that the document is among the first of
+        /// each of the three orders (the deepest, the widest by documents below it, the
+        /// oldest approved). A place, not a score, and relative to the shelf.
+        within: usize,
+        /// How many links the longest chain down from it has.
+        depth: usize,
+        /// How many documents are below it.
+        below: usize,
+        /// Its competition rank in the order of its kind (the page of
+        /// `whyshelf_core::domain::shelf::doctor`, "The shape of the links"); equal
+        /// findings share one.
+        rank: usize,
+        /// The commands to look further, each as typed and carrying the run's
+        /// `--root`, as the `next` of an origin of `stale` says of its commands.
+        next: Vec<String>,
+    },
 }
 
 /// Whether the names a space listed in a file are all of them.
@@ -249,15 +361,16 @@ pub enum WholeListingOut {
 }
 
 /// The answer of `doctor`, its commands carrying the `--root` the run had (none when
-/// that root is no text): the first [`SHOWN_PER_KIND`] findings of each kind, or every
-/// one with `all`.
+/// that root is no text): each kind cut by the rank the model gives its findings
+/// (`counts` says how many are shown), or every finding with `all`.
 pub fn doctor(report: &DoctorReport, root: NextRoot<'_>, all: bool) -> DoctorOut {
     let namer = Namer(&report.names);
     let mut counts = CountsOut::default();
     let mut findings: Vec<FindingOut> = Vec::new();
     for finding in &report.findings.findings {
-        if counts.take(Kind::of(finding), all) {
-            findings.push(finding_out(finding, &namer, after_doctor(finding, root)));
+        if counts.take(Kind::of(finding), finding.rank(), all) {
+            let next = after_doctor(finding, &report.names, root);
+            findings.push(finding_out(finding, &namer, next));
         }
     }
     let not_asked_spaces: Vec<String> = report
@@ -344,6 +457,56 @@ fn finding_out(finding: &Finding, namer: &Namer<'_>, next: Vec<String>) -> Findi
         Finding::Absent { name, documents } => FindingOut::Absent {
             artifact: ArtifactNamed::of(name),
             documents: docs(documents),
+            next,
+        },
+        Finding::LeftBehind {
+            doc,
+            after,
+            below,
+            rank,
+        } => FindingOut::LeftBehind {
+            doc: namer.doc(*doc),
+            after: *after,
+            below: *below,
+            rank: rank.get(),
+            next,
+        },
+        Finding::DeepChain {
+            top,
+            depth,
+            bottom,
+            rank,
+        } => FindingOut::DeepChain {
+            top: namer.doc(*top),
+            depth: *depth,
+            bottom: namer.doc(*bottom),
+            rank: rank.get(),
+            next,
+        },
+        Finding::Wide {
+            doc,
+            dependants,
+            below,
+            rank,
+        } => FindingOut::Wide {
+            doc: namer.doc(*doc),
+            dependants: *dependants,
+            below: *below,
+            rank: rank.get(),
+            next,
+        },
+        Finding::OldTop {
+            doc,
+            within,
+            depth,
+            below,
+            rank,
+        } => FindingOut::OldTop {
+            doc: namer.doc(*doc),
+            within: *within,
+            depth: *depth,
+            below: *below,
+            rank: rank.get(),
             next,
         },
     }
@@ -438,6 +601,48 @@ fn doctor_drawing(
                     .collect::<Vec<_>>()
                     .join(", ")
             ),
+            FindingOut::LeftBehind {
+                doc, after, below, ..
+            } => format!(
+                "left behind: {} is stood on by {after} document{} approved after it, of {below} below it",
+                doc_word(doc),
+                plural(*after)
+            ),
+            FindingOut::DeepChain {
+                top, depth, bottom, ..
+            } => format!(
+                "deep chain: {} heads a chain of {depth} link{}, down to {}",
+                doc_word(top),
+                plural(*depth),
+                doc_word(bottom)
+            ),
+            FindingOut::Wide {
+                doc,
+                dependants,
+                below,
+                ..
+            } => format!(
+                "wide: {} is named by {dependants} document{} directly, {below} below it",
+                doc_word(doc),
+                plural(*dependants)
+            ),
+            FindingOut::OldTop {
+                doc,
+                within,
+                depth,
+                below,
+                ..
+            } => {
+                let place = match within {
+                    1 => "first".to_owned(),
+                    n => format!("among the first {n}"),
+                };
+                format!(
+                    "read first: {} is {place} of the deepest ({depth} link{}), the widest ({below} below) and the oldest approved",
+                    doc_word(doc),
+                    plural(*depth)
+                )
+            }
         };
         text.push_str(&line);
         text.push('\n');
@@ -449,10 +654,11 @@ fn doctor_drawing(
     for (kind, count) in counts.each() {
         if count.shown < count.total {
             text.push_str(&format!(
-                "cut: {} of {} {} not shown (the costliest are above); {how}\n",
+                "cut: {} of {} {} not shown ({}); {how}\n",
                 count.total - count.shown,
                 count.total,
-                kind.word()
+                kind.word(),
+                kind.cut_words()
             ));
         }
     }

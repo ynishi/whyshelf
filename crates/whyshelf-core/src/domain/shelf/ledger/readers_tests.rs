@@ -139,6 +139,40 @@ fn other_content_in_between_starts_the_readers_again() {
     );
 }
 
+/// The identity and the time of the earliest approval of the content of FR-1 that
+/// stands now.
+fn earliest(records: &[Record]) -> Option<(JudgementId, i64)> {
+    let ledger = ledger(records.to_vec());
+    ledger
+        .readers(docid(1), Before::Now)
+        .earliest()
+        .map(|v| (v.judgement(), v.at().millis()))
+}
+
+#[test]
+fn the_earliest_approval_is_kept_by_a_repeat_and_moved_by_other_content() {
+    let (x, y) = (titled("x"), titled("y"));
+    assert_eq!(earliest(&[]), None);
+    let first = approval(&x, 1, "ana", 10, None);
+    assert_eq!(earliest(std::slice::from_ref(&first)), Some((jid(1), 10)));
+    // The same content approved again, by the same name or by another, keeps it.
+    let again = [
+        first.clone(),
+        approval(&x, 2, "ana", 20, None),
+        approval(&x, 3, "bo", 30, None),
+    ];
+    assert_eq!(earliest(&again), Some((jid(1), 10)));
+    // Other content starts the readers again, so it is that approval's.
+    let other = [again.to_vec(), vec![approval(&y, 4, "ana", 40, None)]].concat();
+    assert_eq!(earliest(&other), Some((jid(4), 40)));
+    // The first content approved after it again is a new start too.
+    let back = [other, vec![approval(&x, 5, "ana", 50, None)]].concat();
+    assert_eq!(earliest(&back), Some((jid(5), 50)));
+    // A decision that is no approval leaves none standing.
+    let denied = [first.clone(), deny(&x, 1, 6, 60)];
+    assert_eq!(earliest(&denied), None);
+}
+
 #[test]
 fn an_approval_of_other_content_or_with_none_standing_is_new() {
     let (a, b) = (titled("a"), titled("b"));

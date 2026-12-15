@@ -16,6 +16,9 @@
 //!   doctor::findings -----------------------> Findings
 //! ```
 //!
+//! The signs of the links and of the order of the approvals are read from the shelf
+//! and the ledger the load made, and ask nothing of the adapters.
+//!
 //! The application decides nothing: which files are asked about and in which spaces,
 //! how a listing is read, which parts a cover takes whole and what is a finding are
 //! the domain's ([`ListingAsks::of`], [`PartsTaken::of`], [`findings`]); the adapters
@@ -39,7 +42,14 @@ impl<P: ShelfRead> ShelfApp<P> {
     /// where another space lists names in them, the files no listing could be made of,
     /// the origins of approvals made again that no declaration names, the artifacts
     /// several documents stand on that changed under them, and the pinned names with
-    /// nothing behind them now; and the spaces that read no selection. Beside them, how
+    /// nothing behind them now; and, read from the links and the order of the
+    /// approvals alone, the bases left behind, the deepest chains, the documents with
+    /// the most dependants, and the old documents with the deepest and widest subtrees
+    /// ([`Finding::LeftBehind`](crate::domain::shelf::doctor::Finding::LeftBehind),
+    /// [`Finding::DeepChain`](crate::domain::shelf::doctor::Finding::DeepChain),
+    /// [`Finding::Wide`](crate::domain::shelf::doctor::Finding::Wide) and
+    /// [`Finding::OldTop`](crate::domain::shelf::doctor::Finding::OldTop)); and the
+    /// spaces that read no selection. Beside them, how
     /// many records of the kind exempt stand in the ledger, which have no effect since
     /// 0.6.0 ([`Ledger::exemption_records`](crate::domain::shelf::ledger::Ledger::exemption_records)).
     ///

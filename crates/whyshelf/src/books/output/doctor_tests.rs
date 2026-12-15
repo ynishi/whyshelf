@@ -1,14 +1,17 @@
 //! Tests of the cut of the answer of `doctor`: the first findings of each kind are
-//! shown, the totals are told, and `--all` shows every one.
+//! shown (a tie of the kinds that are ranked is shown whole), the totals are told, and
+//! `--all` shows every one; and of the line of text of each kind.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::num::NonZeroUsize;
 
 use whyshelf_core::app::shelf::{DoctorReport, Health, Names};
 use whyshelf_core::domain::id::{DocId, EntityId};
 use whyshelf_core::domain::nonempty::NonBlank;
 use whyshelf_core::domain::shelf::artifact::{ArtifactKey, ArtifactName, Space};
+use whyshelf_core::domain::shelf::doc::DocKey;
 use whyshelf_core::domain::shelf::doctor::{Finding, Findings, WholeListing};
-use whyshelf_core::domain::shelf::schema::EntryName;
+use whyshelf_core::domain::shelf::schema::{BookName, EntryName, KeyPattern};
 use whyshelf_core::domain::shelf::stats::Origin;
 
 use super::doctor::FindingOut;
@@ -184,9 +187,169 @@ fn of_each_kind(n: usize) -> [Finding; 5] {
     ]
 }
 
+fn rank(n: usize) -> NonZeroUsize {
+    NonZeroUsize::new(n).unwrap()
+}
+
+/// One finding of each kind of the shape of the links, in the order of the answer, each
+/// at the rank `at`.
+fn of_each_shaped_kind(at: usize) -> [Finding; 4] {
+    [
+        Finding::LeftBehind {
+            doc: docid(1),
+            after: 7,
+            below: 9,
+            rank: rank(at),
+        },
+        Finding::DeepChain {
+            top: docid(1),
+            depth: 3,
+            bottom: docid(2),
+            rank: rank(at),
+        },
+        Finding::Wide {
+            doc: docid(3),
+            dependants: 5,
+            below: 9,
+            rank: rank(at),
+        },
+        Finding::OldTop {
+            doc: docid(3),
+            within: 2,
+            depth: 3,
+            below: 9,
+            rank: rank(at),
+        },
+    ]
+}
+
+/// A report whose documents 1, 2 and 3 are `note:alpha`, `note:beta` and `note:gamma`.
+fn named_report(findings: Vec<Finding>) -> DoctorReport {
+    let key = |text: &str| DocKey {
+        book: BookName::new("note").unwrap(),
+        form: KeyPattern::Slug.parse(text).unwrap(),
+    };
+    let keys: BTreeMap<DocId, DocKey> = BTreeMap::from([
+        (docid(1), key("alpha")),
+        (docid(2), key("beta")),
+        (docid(3), key("gamma")),
+    ]);
+    DoctorReport {
+        names: Names::keyed(keys),
+        ..report(findings)
+    }
+}
+
+#[test]
+fn the_drawing_of_each_kind_of_the_links_says_what_it_found_and_its_commands_name_the_document() {
+    let findings: Vec<Finding> = of_each_shaped_kind(1).into();
+    let out = doctor(&named_report(findings), NextRoot::Current, false);
+    let lines: Vec<&str> = out.drawing.lines().collect();
+    assert_eq!(
+        lines,
+        [
+            "left behind: note:alpha is stood on by 7 documents approved after it, of 9 below it",
+            "deep chain: note:alpha heads a chain of 3 links, down to note:beta",
+            "wide: note:gamma is named by 5 documents directly, 9 below it",
+            "read first: note:gamma is among the first 2 of the deepest (3 links), the widest (9 below) and the oldest approved",
+        ]
+    );
+    // The commands name the document by its key.
+    for finding in &out.findings {
+        let next = match finding {
+            FindingOut::LeftBehind { next, .. }
+            | FindingOut::DeepChain { next, .. }
+            | FindingOut::Wide { next, .. }
+            | FindingOut::OldTop { next, .. } => next,
+            other => panic!("not of the links: {other:?}"),
+        };
+        assert!(!next.is_empty(), "{finding:?}");
+        assert!(
+            next.iter().all(|command| command.contains("alpha")
+                || command.contains("beta")
+                || command.contains("gamma")),
+            "{next:?}"
+        );
+    }
+    // One of each is a document, a link, a document directly and a place: singular.
+    let one = Finding::Wide {
+        doc: docid(3),
+        dependants: 1,
+        below: 1,
+        rank: rank(1),
+    };
+    let out = doctor(&named_report(vec![one]), NextRoot::Current, false);
+    assert_eq!(
+        out.drawing,
+        "wide: note:gamma is named by 1 document directly, 1 below it\n"
+    );
+    // A document first in all three orders is said to be first.
+    let first = Finding::OldTop {
+        doc: docid(3),
+        within: 1,
+        depth: 1,
+        below: 1,
+        rank: rank(1),
+    };
+    let out = doctor(&named_report(vec![first]), NextRoot::Current, false);
+    assert_eq!(
+        out.drawing,
+        "read first: note:gamma is first of the deepest (1 link), the widest (1 below) and the oldest approved\n"
+    );
+}
+
+/// A finding of `wide` for the document `n` at the rank `at`.
+fn wide_at(n: u8, at: usize) -> Finding {
+    Finding::Wide {
+        doc: docid(n),
+        dependants: 1,
+        below: 1,
+        rank: rank(at),
+    }
+}
+
+#[test]
+fn a_tie_that_reaches_the_cut_is_shown_whole_and_the_ranks_after_it_are_cut() {
+    // 18 findings of their own places, then 5 that share the 19th, then one after them.
+    let mut findings: Vec<Finding> = (1..=18).map(|n| wide_at(n, usize::from(n))).collect();
+    findings.extend((19..=23).map(|n| wide_at(n, 19)));
+    findings.push(wide_at(24, 24));
+    let out = doctor(&report(findings), NextRoot::Given("books"), false);
+
+    assert_eq!(out.findings.len(), 23);
+    let counts = serde_json::to_value(&out.counts).unwrap();
+    assert_eq!(
+        counts["wide"],
+        serde_json::json!({"total": 24, "shown": 23})
+    );
+    assert_eq!(out.next, ["whyshelf --root=books doctor --all"]);
+    assert!(
+        out.drawing.contains(
+            "cut: 1 of 24 wide not shown (the first in its order are above, a tie shown whole); `whyshelf --root=books doctor --all` shows every one"
+        ),
+        "{}",
+        out.drawing
+    );
+    // A tie that starts at the cut itself is shown whole too, and nothing after it.
+    let mut findings: Vec<Finding> = (1..=19).map(|n| wide_at(n, usize::from(n))).collect();
+    findings.extend((20..=30).map(|n| wide_at(n, 20)));
+    findings.push(wide_at(31, 31));
+    let out = doctor(&report(findings), NextRoot::Current, false);
+    assert_eq!(out.findings.len(), 30);
+    // Every finding with `all`.
+    let all = doctor(
+        &report(vec![wide_at(1, 1), wide_at(2, 25)]),
+        NextRoot::Current,
+        true,
+    );
+    assert_eq!(all.findings.len(), 2);
+    assert!(!all.drawing.contains("cut:"), "{}", all.drawing);
+}
+
 #[test]
 fn the_word_of_each_kind_is_the_kind_its_finding_is_written_with() {
-    let findings: Vec<Finding> = of_each_kind(0).into();
+    let mut findings: Vec<Finding> = of_each_kind(0).into();
+    findings.extend(of_each_shaped_kind(1));
     let out = serde_json::to_value(doctor(&report(findings), NextRoot::Current, true)).unwrap();
 
     // The `kind` tag each finding is written with, in the order of the answer.
@@ -203,7 +366,11 @@ fn the_word_of_each_kind_is_the_kind_its_finding_is_written_with() {
             "unlisted",
             "again_undeclared",
             "shared_artifact",
-            "absent"
+            "absent",
+            "left_behind",
+            "deep_chain",
+            "wide",
+            "old_top"
         ]
     );
     // `counts` has a field of exactly each of those words, and counts each finding in
