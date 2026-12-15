@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797311544420,
+  "expires": null,
+  "frame": [],
+  "id": "01a2781d-f095-71eb-a2b8-7c8f7e4d6bad",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Edited for #420 to say how the place filter of DEC-177 bears on it; the rest of its text is as approved; a blind review by another agent, in two rounds, read the edit against the code and found it true",
+  "revision": "ea8b63cad871238fb8fa178df974f3b0c8765184",
+  "seen": "sha256:79ced4b98a9de2d407296d07a01f6100d3d813194550a1b7a8fb088de4e37f93",
+  "seen_address": "c19302c2b307a4c3cdc6413b9d388db910654b4a",
+  "subject": "01a1da61-c1f5-72cb-8c42-ac06b87cc358",
+  "v": 1,
+  "verb": "approve"
+}

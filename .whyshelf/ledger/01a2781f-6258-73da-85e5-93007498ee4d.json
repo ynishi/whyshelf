@@ -1,0 +1,78 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "4d1e4989aaab2bd1ed319a07f16f7c4b47d33c9f",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:1c4e5e48af54dc3a8758445abba742c9df8c5894855fa6e77d31b2cb6cece8c5",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/own_error.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "544541806545e6ef2d0df3896e5d50d89f655abc",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:fc6bc963bde9943574856044beb505b0df4106d663d908bcbf32531044ef851b",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/own_error_list.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "e011e8aad609349245d2abb7ec0a0940ad8283da",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:643ffc632b4fa86f439684a310c1f8c64954e131d63c4b47d804008a8b178b75",
+      "link": "tests",
+      "name": "crates/whyshelf/src/books/own_error_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797311603521,
+  "expires": null,
+  "frame": [
+    {
+      "address": "cdcf5a459736c5d828b395a5946ddea9f81815e0",
+      "hash": "sha256:f2bf4ced816d3659aa020b13691d3ed8a457fdb04b74407bdd8caa150dd85854",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "168"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26dab-01b8-774d-b764-fc97edd0b4df"
+    }
+  ],
+  "id": "01a2781f-6258-73da-85e5-93007498ee4d",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Stale only through #420: a file of its tests, or a file such a test reads, changed to follow the place filter (a new field of the status filter, a new argument, a new key of an answer, a new request error, a new output module), or a decision it checks was edited to name the place; what it checks is unchanged, and just rust-check passed on this tree",
+  "revision": "ea8b63cad871238fb8fa178df974f3b0c8765184",
+  "seen": "sha256:7f836a009492179326b7ce51e2e1c3d26a63d65e7948c850e8d253f771aeedc1",
+  "seen_address": "31c12baa821fb1de2613c213a2c8c050f6672e3a",
+  "subject": "01a26dab-355b-712b-9049-69b7de47882c",
+  "v": 1,
+  "verb": "approve"
+}

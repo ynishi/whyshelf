@@ -1,0 +1,146 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:2225ddf65c085315e52032f8f60e5cad931158d3a457b5b4fda9e03155710b25",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/place.rs::a_document_that_only_informs_of_a_file_or_is_in_the_place_itself_is_not_listed",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:57a0961b886646c4371caa2a8be47e5d00aed0f91260f5fc5f6756665bfc8898",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/place.rs::a_draft_is_left_with_the_candidates_in_the_place",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b70ae3198c9a6b93f7160c4ff9ae476a07369d4ac4ce4d96fe92afd65d228070",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/place.rs::a_file_lists_the_documents_that_stand_on_an_artifact_in_it_and_says_which",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9e6b764eee87574238efc05bc889ecb0700842d1dfc520d3c8b5522bc41c90b2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/place.rs::a_pattern_that_is_none_is_a_request_error_for_both_commands",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6fb77860d9ba547f6fa5be7db118b3c8e9a400e26ce0fe56251aa4fac217824d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/place.rs::a_place_is_one_more_condition_beside_the_others",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8b6df0559c26b0b5a0fcec1b8d9b94b30d47a2670a2f47bee370fdade1b680c9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/place.rs::an_area_lists_the_documents_that_stand_on_an_artifact_under_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:630e5881688cb7d3c2e8afafa10dd06f2bcb93c9c43d0cbfb415056fd4109c57",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/place.rs::an_artifact_whose_place_cannot_be_told_is_listed_with_why_and_the_documents_on_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6948c386add5fad4315b4e77cd3a3699560c105832b2a3cc9ade603f47f7cb5f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/place.rs::related_with_a_place_leaves_out_what_stands_on_nothing_in_it_and_keeps_the_order",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:929884127ad75fd5c52ee84738639189877db8a3477647163d7f80d75d698b8b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/place.rs::several_places_are_any_of_them_and_each_artifact_in_one_is_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0a8b22ceb30999860508c79a771702a0bef409a0fa6af90c924320e11141ef28",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/place.rs::with_no_place_the_answer_has_no_places_and_lists_every_document",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797311495813,
+  "expires": null,
+  "frame": [
+    {
+      "address": "a0b96b95d93906765481ebc525d8f6d755c303e6",
+      "hash": "sha256:2cd13050485931767bb4c2d1f47c42c6d3f96f5f4c425bb9d9e9ac8d26bb6a2b",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "177"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a277d7-4893-71af-a8da-2bf7e44c4354"
+    }
+  ],
+  "id": "01a2781d-3c1e-7367-8595-21d8539446cd",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Written for #420 against the code of this branch; a blind review by another agent, in two rounds, read it against the code and the tests and found it true; just rust-check passed on this tree",
+  "revision": "ea8b63cad871238fb8fa178df974f3b0c8765184",
+  "seen": "sha256:b7a31f7c99dbba9218b08877b3d2c9739a66d8ba276c1d309d35cc9fe30081bd",
+  "seen_address": "66a8667717a1abdf2c4d86f9c0daf5d60b34ef29",
+  "subject": "01a277f9-5e53-7078-bc3a-accd87bcf53e",
+  "v": 1,
+  "verb": "approve"
+}
