@@ -1,0 +1,171 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:8f52751f0b0151554930bf21dab85018c462e08daa0633c0b785c11018e86055",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/cover_tests.rs::a_document_the_where_does_not_select_is_no_gap_and_gets_no_notice",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c1ad821a1193ffac986feb43139085d8f389024130cabe2664d7056cceedb520",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/cover_tests.rs::a_selected_document_that_a_document_reaches_stands_reached_by_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:124059761ba3b9dcf512de8cc5b9abd7bbd3bec7e9d1c6975c2fc3189b27733b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/cover_tests.rs::a_where_on_a_bool_or_an_integer_field_reads_its_text_in_the_type_of_the_field",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b4d4638c8658ae7b2fcdcdd8b26518b75b1ddde76366a06aad919b80f7adc64d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/cover_tests.rs::a_where_on_a_list_selects_the_documents_that_hold_the_item",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:61c9ad0d667c82f24b9393640541edfed4a18b5e86972fbc7152c0b6af81f154",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/freshness/cover_tests.rs::several_conditions_of_a_where_select_only_the_documents_that_meet_them_all",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b30a458e24c39168e248a80328f255b8d0d9bf3300dcc846b20c775fe7a06a1d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::a_condition_that_cannot_be_read_against_the_target_is_a_problem_each",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:10e618aeacfbe3d6c9b3993a8ec94d84d59cceb84998848fe93e6c75eafff3e9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::a_selection_of_names_on_a_link_into_a_book_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bc43830f0cc387f19b56bae34da041e765d7631e8ec3fbc64e1c58cc52cf8ea2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::a_table_of_a_strength_alone_on_a_link_into_a_book_covers_the_whole_book",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d98d6ffe1a9c98b7692ce53d8f20cc6e5a8fe0ec1e5708bffd87df42ddbf3b22",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::a_target_book_with_a_problem_of_its_own_gets_no_problem_of_a_where",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3d0e349bb53322f54b727695153c302fd2aac308734f137d817d154bad71cf79",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::a_where_on_a_link_into_a_book_is_read_to_a_selection_typed_by_the_target",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1665ad84728a07885450233765163ce6eb589e64369be22ac6952468cfd60d9e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/cover_tests.rs::a_where_on_a_link_to_artifacts_is_refused",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "2078e4b7e34801ac1771d0571a78f8bd4e8198e1",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5ba59165f5878d38a40558660dbaa28eee315e7355490a10eee7d208a8fc09b0",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/books.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797323075274,
+  "expires": null,
+  "frame": [
+    {
+      "address": "daf63589192a6d6306c21474a586fc7b2ee8e86d",
+      "hash": "sha256:bc33811c0480a35927c09351174f69ddf45fd24de37192d3d3ab44642b6856e3",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "178"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a27889-fdc5-72f5-b6d5-e176ba4b22dc"
+    }
+  ],
+  "id": "01a278cd-e013-7308-8c9a-e21062790496",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Edited for #249: it now names and describes two new tests of freshness/cover_tests.rs (several conditions of a where select only what meets them all; a where reads true and 3 in the type of a bool and an integer field). The tests it already named were not edited, and their hash, which takes the helpers beside a test, changed with the new helper schema_selecting_all; DEC-178, which it checks, was edited on the empty include, exclude and where. The tests of that module pass (cargo test -p whyshelf-core --lib freshness::cover_tests: 15 passed).",
+  "revision": "d0c4c570724faee75d03b602ce921919e3e5b22c",
+  "seen": "sha256:7a3b97109adf5a0cfdad705f2bdca02647364a47119bd6d6095a0f93f74b5402",
+  "seen_address": "21f449e637ddba9495f14e344d0162b01196bfe1",
+  "subject": "01a27889-fdc5-72f5-b6d5-e177a0ed550f",
+  "v": 1,
+  "verb": "approve"
+}
