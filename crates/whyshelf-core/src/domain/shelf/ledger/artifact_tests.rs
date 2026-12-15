@@ -61,7 +61,7 @@ fn addressed_approval() -> Record {
         Some(Revision::from_validated("c1".into()).unwrap()),
     );
     Record::Decision(
-        Decision::approve(jid(1002), frame, None, by(), JudgedAt::new(20), None).unwrap(),
+        Decision::approve(jid(1002), frame, None, None, by(), JudgedAt::new(20), None).unwrap(),
     )
 }
 

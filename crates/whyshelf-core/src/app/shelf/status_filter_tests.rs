@@ -57,7 +57,10 @@ fn app() -> ShelfApp<FakeShelf> {
     });
     let mut app = ShelfApp::new(fake);
     block_on(app.judge(JudgeRequest {
-        judgement: Judgement::Retire { reason: None },
+        judgement: Judgement::Retire {
+            reason: None,
+            amendment: None,
+        },
         reference: "SP-4".parse::<Reference>().unwrap(),
         by: Default::default(),
     }))

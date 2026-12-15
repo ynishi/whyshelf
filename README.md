@@ -98,6 +98,7 @@ The manual says how to tighten the rules `qa-first` loosens at release, and `why
 | `get` | One document in full, with where its approval stops holding |
 | `trace` | What a document links to and what links to it, transitively |
 | `reach` | What depends on the documents named, and what they stand on |
+| `amendments` | The amendments declared, with what each reaches and how each was judged |
 | `cover` | What the covering links to artifacts expect, and how each stands |
 | `unlinked` | The documents linked neither way |
 | `stats` | How the work went, from the ledger and the documents |
@@ -123,6 +124,7 @@ The manual says how to tighten the rules `qa-first` loosens at release, and `why
 | `judge deprecate` | The document is to be replaced |
 | `judge retire` | The document is no longer kept |
 | `judge revoke` | Withdraw the decision that stands about the document |
+| `judge amend` | Declare a change to approved documents as one unit, and list the documents it reaches |
 | `judge same` | Declare that an edit keeps the meaning of what it changed |
 | `judge moved` | Declare that an artifact moved from one name to another |
 | `judge withdraw` | Withdraw decisions or declarations by their record |

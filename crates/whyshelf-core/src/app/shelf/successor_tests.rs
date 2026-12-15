@@ -41,6 +41,7 @@ fn deprecate(reference: &str, successor: Option<&str>) -> JudgeRequest {
         judgement: Judgement::Deprecate {
             successor: successor.map(r),
             reason: None,
+            amendment: None,
         },
         reference: r(reference),
         by: Default::default(),

@@ -52,6 +52,10 @@
 //!                                                        (and the artifacts they stand on),
 //!                                                        Reach::files ──► ReachFiles (the files
 //!                                                        of the project all of it is in)
+//!   amendment ──► build, ledger, reach, order          Amended::of ──► Amended (the members of an
+//!                                                        amendment, each judged within it or
+//!                                                        open); Amended::member ──► Membership;
+//!                                                        Amended::progress ──► Progress
 //!   lookup    ──► schema, build, ledger                resolve ──► Resolution  (what a person typed)
 //!   cover     ──► schema, artifact, doc, build,        counts ──► whether a document stands;
 //!                 ledger                               covering_reach ──► what a covering link
@@ -255,6 +259,9 @@
 //! | what can settle a notice of `check` | [`settle_notice`](settle::settle_notice), from its [`NoticeSubject`](notice::NoticeSubject) | its [`Settlement`](settle::Settlement)s, in the order a person would try them |
 //! | which documents a run of approvals takes: the expired or stale ones, or the pending ones | [`order::stale`], [`order::pending`] and [`order::pending_upstream`] (one document: [`order::pending_of`]), from an [`Assessment`] | the identities, each with how it lapsed (`Lapse`), with the broken ones told apart for `stale` |
 //! | the order a set of approvals is judged in again | [`upstream_first`](order::upstream_first), from the links and the pins | the identities, upstream first |
+//! | which documents an amendment reaches, and how each was judged within it | [`Amended::of`](amendment::Amended::of), by the walk of [`reach`] and [`upstream_first`](order::upstream_first); what an approval's text came to since: [`Since::of`](amendment::Since::of) | an [`Amended`](amendment::Amended) of [`Member`](amendment::Member)s |
+//! | whether a document may be judged within an amendment | [`Amended::member`](amendment::Amended::member) | a [`Membership`](amendment::Membership) |
+//! | whether every member of an amendment is judged within it | [`Amended::progress`](amendment::Amended::progress) | a [`Progress`](amendment::Progress) |
 //! | which documents that do not hold (and, asked, which pending ones) share nothing, so that each part can be mended and approved again apart | [`units::plan`], then [`units::divide`] with where the artifacts live, by the rules of [`units`] | [`Units`](units::Units): the units, each with its documents upstream first, its files, its artifacts and the upstreams it waits on, and the artifacts whose place cannot be told |
 //! | how the work went: approvals made again, pending time, runs, the pins that changed | [`stats::of`], from every decision and the keys now; the measures are defined on its page | a [`Stats`](stats::Stats) |
 //! | which signs of what a shelf costs to keep it shows, and the threshold of each: files named whole where another space lists names, files no listing could be made of, origins of approvals made again that no declaration names, artifacts several documents stand on, pinned names that are gone; and how a listing of one file is read (all, at least, none could be listed) | [`doctor::findings`], from [`stats::of`], [`Ledger::declarations_naming_doc`](ledger::Ledger::declarations_naming_doc) / [`Ledger::declarations_naming_artifact`](ledger::Ledger::declarations_naming_artifact), the [`GoneNames`](ledger::GoneNames) and what the adapters listed of the files [`ListingAsks::of`](doctor::ListingAsks::of) names | [`Findings`](doctor::Findings) of a closed [`Finding`](doctor::Finding) |
@@ -493,6 +500,7 @@
 //! [`Standing`]: freshness::Standing
 //! [`RootCause`]: freshness::RootCause
 
+pub mod amendment;
 pub mod artifact;
 pub mod build;
 pub mod change_gate;
@@ -537,6 +545,8 @@ pub mod untold;
 pub mod vocabulary_use;
 pub mod within;
 
+#[cfg(test)]
+mod amendment_tests;
 #[cfg(test)]
 mod doc_read_tests;
 #[cfg(test)]

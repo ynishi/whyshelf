@@ -12,14 +12,15 @@ Arguments:
   [REFERENCES]...  The documents, each a key (`REQ-1`, `requirement:REQ-1`), an identifier or a short identifier. Without --stale and --pending, they are judged in the order written, each decided on the ledger as the ones before it left it, on one reading of the project, and all written together or none when one is refused; write an upstream before what stands on it. A run of --stale or --pending takes its documents upstream first by the links. Not needed with --stale or --pending.
 
 Options:
-      --root <DIR>       The project root (default: the current directory).
-      --stale            Approve again, in one run, every approval that is expired or stale and would hold once approved; the rest are left out, each with a warning on stderr. It takes no document without --pending. Needs --reason. Not with --again.
-      --pending          Approve, in one run, every pending document (never approved, or every approval withdrawn) that would hold once approved, or only the documents named, each pending, and the pending documents they stand on through `depends` links; the rest are left out, each with a warning on stderr (may be given with --stale, as one run). Needs --reason. Not with --again.
-      --again            Approve even a document whose approval would only repeat the actor's own (same pins, same expiry, by one who approved that content), for a person who read it again; without it, such a document is left out, with a warning on stderr. Another actor's approval of the same content is written without it. Not with --stale, --pending.
-      --reason <REASON>  Why
-      --actor <ACTOR>    Who answers for what the command records (default: `WHYSHELF_ACTOR`, else Git's `user.name`).
-      --ran-by <NAME>    Who ran the command, when not the one who answers for it (default: `WHYSHELF_RAN_BY`, else no one).
-      --until <UNTIL>    When the approval lapses: an RFC 3339 time with an offset or `Z` (`2026-12-31T00:00:00+09:00`, `2026-12-31T00:00:00Z`), or a date `YYYY-MM-DD` (`2026-12-31`), the start of that day in UTC. A time with no offset is refused.
-  -h, --help             Print help
+      --root <DIR>             The project root (default: the current directory).
+      --stale                  Approve again, in one run, every approval that is expired or stale and would hold once approved; the rest are left out, each with a warning on stderr. It takes no document without --pending. Needs --reason. Not with --again, --amendment.
+      --pending                Approve, in one run, every pending document (never approved, or every approval withdrawn) that would hold once approved, or only the documents named, each pending, and the pending documents they stand on through `depends` links; the rest are left out, each with a warning on stderr (may be given with --stale, as one run). Needs --reason. Not with --again, --amendment.
+      --again                  Approve even a document whose approval would only repeat the actor's own (same pins, same expiry, by one who approved that content), for a person who read it again; without it, such a document is left out, with a warning on stderr. Another actor's approval of the same content is written without it. Not with --stale, --pending.
+      --reason <REASON>        Why
+      --actor <ACTOR>          Who answers for what the command records (default: `WHYSHELF_ACTOR`, else Git's `user.name`).
+      --ran-by <NAME>          Who ran the command, when not the one who answers for it (default: `WHYSHELF_RAN_BY`, else no one).
+      --until <UNTIL>          When the approval lapses: an RFC 3339 time with an offset or `Z` (`2026-12-31T00:00:00+09:00`, `2026-12-31T00:00:00Z`), or a date `YYYY-MM-DD` (`2026-12-31`), the start of that day in UTC. A time with no offset is refused.
+      --amendment <RECORD_ID>  Judge the document within this amendment (`judge amend`), which must reach it. Not with --stale, --pending.
+  -h, --help                   Print help
 --- stderr
 --- end

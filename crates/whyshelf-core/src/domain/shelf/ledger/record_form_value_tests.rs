@@ -310,11 +310,16 @@ fn the_versions_a_declaration_of_a_reinterpretation_raises_from_and_to_are_1_and
 // ---- identifiers ----------------------------------------------------------------------------
 
 /// Where a record holds an identifier: the form, the place and the key a problem names.
-fn id_places() -> [(&'static str, &'static [&'static str], &'static str); 12] {
+fn id_places() -> [(&'static str, &'static [&'static str], &'static str); 17] {
     [
         ("approve", &["id"], "id"),
         ("approve", &["subject"], "subject"),
         ("approve", &["frame", "0", "target"], "target"),
+        ("approve", &["amendment"], "amendment"),
+        ("deprecate", &["amendment"], "amendment"),
+        ("retire", &["amendment"], "amendment"),
+        ("amendment", &["id"], "id"),
+        ("amendment", &["docs", "0"], "docs"),
         ("revocation", &["id"], "id"),
         ("revocation", &["targets", "0"], "targets"),
         ("same_meaning_doc", &["subject", "id"], "id"),
@@ -618,6 +623,7 @@ fn the_reason_of_a_decision_may_be_null_and_the_reason_of_another_record_may_not
         "moved",
         "same_meaning_doc",
         "exempt_doc",
+        "amendment",
     ] {
         let base = valid(form);
         for text in blank {
@@ -634,7 +640,13 @@ fn the_reason_of_a_decision_may_be_null_and_the_reason_of_another_record_may_not
             );
         }
     }
-    for form in ["revocation", "moved", "same_meaning_doc", "exempt_doc"] {
+    for form in [
+        "revocation",
+        "moved",
+        "same_meaning_doc",
+        "exempt_doc",
+        "amendment",
+    ] {
         assert_eq!(
             problem_of(&set(&valid(form), &["reason"], Canon::Null)),
             broken(wrong("reason", "a text")),
@@ -650,6 +662,19 @@ fn a_list_that_must_have_an_item_is_told_so_when_it_is_empty() {
     assert_eq!(
         problem_of(&set(&valid("revocation"), &["targets"], list([]))),
         broken(RecordProblem::EmptyTargets)
+    );
+    assert_eq!(
+        problem_of(&set(&valid("amendment"), &["docs"], list([]))),
+        broken(RecordProblem::EmptyDocs)
+    );
+    // The documents of an amendment are not read as a set: one named twice is refused.
+    assert_eq!(
+        problem_of(&set(
+            &valid("amendment"),
+            &["docs"],
+            list([s(SUBJECT), s(SUBJECT)])
+        )),
+        broken(RecordProblem::DocsRepeated)
     );
     for form in ["same_meaning_doc", "same_meaning_artifact"] {
         assert_eq!(

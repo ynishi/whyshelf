@@ -3,7 +3,8 @@
 //! those to run after `init` ([`after_init`]), those to look further into a finding of
 //! `doctor` ([`after_doctor`]) and the one that shows all of them
 //! ([`after_doctor_cut`]), the one that shows every candidate of `related`
-//! ([`after_related_cut`]), those of the guide ([`guide_command`]), and those of `gate`
+//! ([`after_related_cut`]), those that read a member of an amendment and judge it
+//! within it ([`after_member`]), those of the guide ([`guide_command`]), and those of `gate`
 //! ([`gate_words`]).
 //!
 //! What can settle an origin is decided once, by the model
@@ -36,6 +37,7 @@ use whyshelf_core::domain::nonempty::NonBlank;
 use whyshelf_core::domain::shelf::artifact::ArtifactName;
 use whyshelf_core::domain::shelf::doc::DocKey;
 use whyshelf_core::domain::shelf::doctor::Finding;
+use whyshelf_core::domain::shelf::ledger::JudgementId;
 use whyshelf_core::domain::shelf::settle::{Approval, SameSubject, Settlement};
 use whyshelf_infra::shelf::init::Template;
 
@@ -69,6 +71,14 @@ const BOOK: &str = "<book>";
 const TITLE: &str = "<title>";
 /// What a person writes in place of the revision before a change, in the guide.
 const REV: &str = "<rev>";
+/// What a person writes in place of the reason a document is to be replaced.
+const WHY_REPLACED: &str = "<why it is replaced>";
+/// What a person writes in place of the reason a document is no longer kept.
+const WHY_NOT_KEPT: &str = "<why it is no longer kept>";
+/// What a person writes in place of the reason approved documents change, in the guide.
+const WHY_CHANGED: &str = "<why they change>";
+/// What a person writes in place of the record id of an amendment, in the guide.
+const AMENDMENT: &str = "<amendment>";
 
 /// The words of a command or of one of its arguments, from the command line's own
 /// definition: the names of the subcommands along `path` joined by a space (the
@@ -233,6 +243,61 @@ fn stale_exit_code_command(program: &str) -> String {
         word(&["stale"], None),
         word(&["stale"], Some("exit_code"))
     )
+}
+
+/// The path of `judge deprecate`.
+const DEPRECATE: [&str; 2] = ["judge", "deprecate"];
+/// The path of `judge retire`.
+const RETIRE: [&str; 2] = ["judge", "retire"];
+/// The path of `judge amend`.
+const AMEND: [&str; 2] = ["judge", "amend"];
+
+/// `judge amend` of the documents `docs` (words of a command, joined).
+fn amend_command(program: &str, docs: &str) -> String {
+    format!(
+        "{program} {} {docs} {} {}",
+        word(&AMEND, None),
+        word(&AMEND, Some("reason")),
+        shell_word(WHY_CHANGED)
+    )
+}
+
+/// The verb at `verb` (`judge approve`, `judge deprecate` or `judge retire`) of the
+/// document `doc` within the amendment `amendment` (words of a command), with `why`, a
+/// reason for a person to replace.
+fn within_command(program: &str, verb: &[&str], amendment: &str, doc: &str, why: &str) -> String {
+    format!(
+        "{program} {} {} {amendment} {doc} {} {}",
+        word(verb, None),
+        word(verb, Some("amendment")),
+        word(verb, Some("reason")),
+        shell_word(why)
+    )
+}
+
+/// The commands that read the document `id` and judge it within the amendment
+/// `amendment`, as they are typed, for a member of it with no judgement within it:
+/// `diff`, then `judge approve`, `judge deprecate` and `judge retire` with
+/// `--amendment`, in no order of preference; none when the run's `--root` is no text.
+/// The document is written as [`document`] writes one, by its key in `names` or by its
+/// identity.
+pub(super) fn after_member(
+    amendment: JudgementId,
+    id: DocId,
+    names: &Names,
+    root: NextRoot<'_>,
+) -> Vec<String> {
+    let Some(program) = invocation(root) else {
+        return Vec::new();
+    };
+    let doc = document(id, names.key_of(id));
+    let amendment = shell_word(&amendment.to_string());
+    vec![
+        diff_command(&program, &doc),
+        within_command(&program, &APPROVE, &amendment, &doc, WHY_HOLDS),
+        within_command(&program, &DEPRECATE, &amendment, &doc, WHY_REPLACED),
+        within_command(&program, &RETIRE, &amendment, &doc, WHY_NOT_KEPT),
+    ]
 }
 
 /// A command with no argument, by its path.
@@ -442,6 +507,11 @@ pub(super) fn guide_command(command: &GuideCommand, program: &str) -> String {
         GuideCommand::Units => bare_command(program, &["units"]),
         GuideCommand::Stats => bare_command(program, &["stats"]),
         GuideCommand::Cover => bare_command(program, &["cover"]),
+        GuideCommand::Amend => amend_command(program, &doc),
+        GuideCommand::ApproveWithin => {
+            within_command(program, &APPROVE, &shell_word(AMENDMENT), &doc, WHY_HOLDS)
+        }
+        GuideCommand::Amendments => bare_command(program, &["amendments"]),
         GuideCommand::Gate => gate_words(
             program,
             &GateEnds::Git {
@@ -677,11 +747,14 @@ mod tests {
     /// A book, in the place of the placeholder `<book>`: the parse of `new` reads the
     /// book as a name, and a placeholder is no name.
     const A_BOOK: &str = "note";
+    /// A record id, in the place of the placeholder `<amendment>`: the parse of
+    /// `--amendment` reads the id of a record, and a placeholder is none.
+    const A_RECORD: &str = "01900000-0000-7000-8000-0000000000aa";
     /// The placeholders the parse reads as a value, each with the value a test gives in
     /// its place. Every other placeholder is a value the parse takes, so it is parsed as
     /// written. A placeholder a later reading of the parse refuses is added here: the
     /// tests that parse the commands fail naming the line.
-    const FILLED: &[(&str, &str)] = &[(UNTIL, A_TIME), (BOOK, A_BOOK)];
+    const FILLED: &[(&str, &str)] = &[(UNTIL, A_TIME), (BOOK, A_BOOK), (AMENDMENT, A_RECORD)];
 
     /// A command the code wrote, parsed: each word that is a placeholder of [`FILLED`]
     /// is given its value first, and every other word is read as written. The one place
@@ -1064,6 +1137,68 @@ mod tests {
                 assert_eq!(cli.root.is_some(), matches!(root, NextRoot::Given(_)));
             }
         }
+    }
+
+    #[test]
+    fn the_commands_of_a_member_of_an_amendment_parse_as_the_judgements_within_it() {
+        let amendment = JudgementId::new(A_RECORD.parse::<EntityId>().unwrap());
+        let id = docid(1);
+        for root in [NextRoot::Current, NextRoot::Given("my dir")] {
+            let next = after_member(amendment, id, &names(), root);
+            assert_eq!(next.len(), 4, "{next:?}");
+            let got: Vec<BooksCommand> = next
+                .iter()
+                .map(|line| {
+                    let cli = parsed(line)
+                        .unwrap_or_else(|error| panic!("{line} does not parse: {error}"));
+                    assert_eq!(cli.root.is_some(), matches!(root, NextRoot::Given(_)));
+                    cli.command
+                })
+                .collect();
+            let reference: Reference = id.to_string().parse().unwrap();
+            assert!(
+                matches!(
+                    &got[0],
+                    BooksCommand::AfterChange(AfterChangeCommand::Diff { reference: r }) if *r == reference
+                ),
+                "{next:?}"
+            );
+            let BooksCommand::Judge(JudgeCommand::Judge(Verb::Approve(Decided(
+                ApproveAsk::Named(requests),
+            )))) = &got[1]
+            else {
+                panic!("an approval of one document: {next:?}");
+            };
+            assert_eq!(requests.len(), 1);
+            assert_eq!(requests.first().reference, reference);
+            assert!(
+                matches!(
+                    requests.first().judgement,
+                    Judgement::Approve { amendment: Some(a), .. } if a == amendment
+                ),
+                "{next:?}"
+            );
+            for (command, verb) in got[2..].iter().zip(["deprecate", "retire"]) {
+                let BooksCommand::Judge(JudgeCommand::Judge(judged)) = command else {
+                    panic!("a judgement: {next:?}");
+                };
+                let within = match judged {
+                    Verb::Deprecate {
+                        documents: Decided(documents),
+                        amendment: Some(a),
+                        ..
+                    } if verb == "deprecate" => documents.first() == &reference && *a == amendment,
+                    Verb::Retire {
+                        documents: Decided(documents),
+                        amendment: Some(a),
+                        ..
+                    } if verb == "retire" => documents.first() == &reference && *a == amendment,
+                    _ => false,
+                };
+                assert!(within, "{verb}: {next:?}");
+            }
+        }
+        assert!(after_member(amendment, id, &names(), NextRoot::NotText).is_empty());
     }
 
     #[test]

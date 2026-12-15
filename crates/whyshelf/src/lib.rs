@@ -1631,6 +1631,22 @@
 //!           short identifier. A reference that names no document, or several, is a request
 //!           error.
 //!
+//!   whyshelf amendments [OPTIONS] [RECORD_ID]...
+//!
+//!       The amendments declared, with what each reaches and how each was judged
+//!
+//!       The amendments declared with `judge amend` that stand, in the order of the ledger,
+//!       or only those named: each with the documents it names, the documents it reaches
+//!       now (those named and every document whose `Depends` links reach one of them,
+//!       transitively), each with its row, how it was judged within the amendment and,
+//!       while it was not, the commands that can judge it; and whether every one was. It
+//!       writes nothing.
+//!
+//!       [RECORD_ID]...
+//!           Only the amendments of these records, by the id `judge amend` answers; every
+//!           amendment that stands when none is named. An id that is no amendment that
+//!           stands is a request error
+//!
 //!   whyshelf cover [OPTIONS]
 //!
 //!       What the covering links to artifacts expect, and how each stands.
@@ -1963,13 +1979,14 @@
 //!       --stale
 //!           Approve again, in one run, every approval that is expired or stale and would
 //!           hold once approved; the rest are left out, each with a warning on stderr. It
-//!           takes no document without --pending. Needs --reason. Not with --again.
+//!           takes no document without --pending. Needs --reason. Not with --again,
+//!           --amendment.
 //!       --pending
 //!           Approve, in one run, every pending document (never approved, or every approval
 //!           withdrawn) that would hold once approved, or only the documents named, each
 //!           pending, and the pending documents they stand on through `depends` links; the
 //!           rest are left out, each with a warning on stderr (may be given with --stale,
-//!           as one run). Needs --reason. Not with --again.
+//!           as one run). Needs --reason. Not with --again, --amendment.
 //!       --again
 //!           Approve even a document whose approval would only repeat the actor's own (same
 //!           pins, same expiry, by one who approved that content), for a person who read it
@@ -1989,6 +2006,9 @@
 //!           (`2026-12-31T00:00:00+09:00`, `2026-12-31T00:00:00Z`), or a date `YYYY-MM-DD`
 //!           (`2026-12-31`), the start of that day in UTC. A time with no offset is
 //!           refused.
+//!       --amendment <RECORD_ID>
+//!           Judge the document within this amendment (`judge amend`), which must reach it.
+//!           Not with --stale, --pending.
 //!
 //!   whyshelf judge deny [OPTIONS] <REFERENCES>...
 //!
@@ -2029,6 +2049,8 @@
 //!       --ran-by <NAME>
 //!           Who ran the command, when not the one who answers for it (default:
 //!           `WHYSHELF_RAN_BY`, else no one).
+//!       --amendment <RECORD_ID>
+//!           Judge the document within this amendment (`judge amend`), which must reach it.
 //!
 //!   whyshelf judge retire [OPTIONS] <REFERENCES>...
 //!
@@ -2048,6 +2070,8 @@
 //!       --ran-by <NAME>
 //!           Who ran the command, when not the one who answers for it (default:
 //!           `WHYSHELF_RAN_BY`, else no one).
+//!       --amendment <RECORD_ID>
+//!           Judge the document within this amendment (`judge amend`), which must reach it.
 //!
 //!   whyshelf judge revoke [OPTIONS] --reason <REASON> <REFERENCES>...
 //!
@@ -2061,6 +2085,32 @@
 //!           stands on it.
 //!       --reason <REASON>
 //!           Why
+//!       --actor <ACTOR>
+//!           Who answers for what the command records (default: `WHYSHELF_ACTOR`, else
+//!           Git's `user.name`).
+//!       --ran-by <NAME>
+//!           Who ran the command, when not the one who answers for it (default:
+//!           `WHYSHELF_RAN_BY`, else no one).
+//!
+//!   whyshelf judge amend [OPTIONS] --reason <REASON> <REFERENCE>...
+//!
+//!       Declare a change to approved documents as one unit, and list the documents it
+//!       reaches.
+//!
+//!       Declare that a change of the approved documents named is meant, as one unit with
+//!       its reason, and list the documents it reaches: those named and every document
+//!       whose `Depends` links reach one of them, transitively, each with its row and the
+//!       commands that can judge it within the amendment. It writes one record and no
+//!       approval, so no approval holds or fails by it. Each document it reaches is then
+//!       judged on its own, by `judge approve`, `judge deprecate` or `judge retire` with
+//!       `--amendment` and the id it answers; `amendments` shows how each was judged.
+//!
+//!       <REFERENCE>...
+//!           The approved documents the change is of, each a key (`REQ-1`,
+//!           `requirement:REQ-1`), an identifier or a short identifier. A reference that
+//!           names no document, or several, is a request error.
+//!       --reason <REASON>
+//!           Why they change
 //!       --actor <ACTOR>
 //!           Who answers for what the command records (default: `WHYSHELF_ACTOR`, else
 //!           Git's `user.name`).

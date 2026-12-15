@@ -273,18 +273,33 @@ fn approve() -> Canon {
             ("seen_address", s("blob")),
             ("revision", s("rev")),
             ("book", s("finding")),
+            ("amendment", s(DECLARATION)),
         ],
     )
 }
 
-fn seen_only(verb: &str) -> Canon {
+/// A denial: made within no amendment, so it names none.
+fn deny() -> Canon {
     record(
         head(ID, "decision"),
         vec![
-            ("verb", s(verb)),
+            ("verb", s("deny")),
             ("subject", s(SUBJECT)),
             ("seen", s(&hash(2))),
             ("book", s("finding")),
+        ],
+    )
+}
+
+fn deprecate() -> Canon {
+    record(
+        head(ID, "decision"),
+        vec![
+            ("verb", s("deprecate")),
+            ("subject", s(SUBJECT)),
+            ("seen", s(&hash(2))),
+            ("book", s("finding")),
+            ("amendment", s(DECLARATION)),
         ],
     )
 }
@@ -297,7 +312,16 @@ fn retire() -> Canon {
             ("subject", s(SUBJECT)),
             ("seen", map([("state", s("at")), ("hash", s(&hash(2)))])),
             ("book", s("finding")),
+            ("amendment", s(DECLARATION)),
         ],
+    )
+}
+
+/// A declaration of an amendment of two documents, in the order they are written in.
+fn amendment() -> Canon {
+    record(
+        head(ID, "amendment"),
+        vec![("docs", list([s(SUBJECT), s(OTHER)]))],
     )
 }
 
@@ -563,6 +587,7 @@ fn approve_steps() -> Vec<Step> {
     ));
     steps.extend(common_steps("a text or null"));
     steps.push(typed(&["subject"], "subject", "a text"));
+    steps.push(typed(&["amendment"], "amendment", "a text"));
     steps.push(typed(&["frame"], "frame", "a list"));
     steps.extend(frame_pin_steps());
     steps.push(typed(&["expires"], "expires", "a whole number or null"));
@@ -578,12 +603,25 @@ fn approve_steps() -> Vec<Step> {
     steps
 }
 
-fn seen_only_steps() -> Vec<Step> {
+fn deny_steps() -> Vec<Step> {
     let mut steps = first_steps();
     steps.push(typed(&["verb"], "verb", "a text"));
     steps.extend(common_steps("a text or null"));
     steps.extend([
         typed(&["subject"], "subject", "a text"),
+        typed(&["seen"], "seen", "a text"),
+        typed(&["book"], "book", "a text"),
+    ]);
+    steps
+}
+
+fn deprecate_steps() -> Vec<Step> {
+    let mut steps = first_steps();
+    steps.push(typed(&["verb"], "verb", "a text"));
+    steps.extend(common_steps("a text or null"));
+    steps.extend([
+        typed(&["subject"], "subject", "a text"),
+        typed(&["amendment"], "amendment", "a text"),
         typed(&["seen"], "seen", "a text"),
         typed(&["book"], "book", "a text"),
     ]);
@@ -596,6 +634,7 @@ fn retire_steps() -> Vec<Step> {
     steps.extend(common_steps("a text or null"));
     steps.extend([
         typed(&["subject"], "subject", "a text"),
+        typed(&["amendment"], "amendment", "a text"),
         typed(&["seen"], "seen", "a map"),
         typed(&["seen", "state"], "state", "a text"),
         typed(&["seen", "hash"], "hash", "a text"),
@@ -750,6 +789,16 @@ fn reinterpreted_hashes_steps() -> Vec<Step> {
     steps
 }
 
+fn amendment_steps() -> Vec<Step> {
+    let mut steps = first_steps();
+    steps.extend(common_steps("a text"));
+    steps.extend([
+        typed(&["docs"], "docs", "a list"),
+        typed(&["docs", "0"], "docs", "a list of texts"),
+    ]);
+    steps
+}
+
 // ---- the table of the forms ------------------------------------------------------------
 
 /// One form of record: an example with every key, the steps that break it in the order
@@ -769,9 +818,12 @@ pub(super) struct Form {
 pub(super) const NOBODYS_KEY: &str = "mood";
 
 /// Keys some form of record holds, to be given to a form that does not hold them. (Not
-/// `book`: a declaration of the same meaning may name one, whatever it is about.)
+/// `book`: a declaration of the same meaning may name one, whatever it is about. Not
+/// `amendment`: a denial is read by the form of a deprecation, which holds it, and
+/// refuses it as a key it does not allow.)
 pub(super) const FOREIGN_KEYS: &[&str] = &[
     "targets",
+    "docs",
     "frame",
     "pins",
     "approval",
@@ -799,12 +851,13 @@ pub(super) fn forms() -> Vec<Form> {
                 "seen_address",
                 "revision",
                 "book",
+                "amendment",
             ],
         },
         Form {
             name: "deny",
-            valid: seen_only("deny"),
-            steps: seen_only_steps(),
+            valid: deny(),
+            steps: deny_steps(),
             required: &[
                 "v", "kind", "verb", "id", "subject", "actor", "at", "reason", "seen",
             ],
@@ -812,12 +865,12 @@ pub(super) fn forms() -> Vec<Form> {
         },
         Form {
             name: "deprecate",
-            valid: seen_only("deprecate"),
-            steps: seen_only_steps(),
+            valid: deprecate(),
+            steps: deprecate_steps(),
             required: &[
                 "v", "kind", "verb", "id", "subject", "actor", "at", "reason", "seen",
             ],
-            optional: &["ran_by", "book"],
+            optional: &["ran_by", "book", "amendment"],
         },
         Form {
             name: "retire",
@@ -826,7 +879,7 @@ pub(super) fn forms() -> Vec<Form> {
             required: &[
                 "v", "kind", "verb", "id", "subject", "actor", "at", "reason", "seen",
             ],
-            optional: &["ran_by", "book"],
+            optional: &["ran_by", "book", "amendment"],
         },
         Form {
             name: "revocation",
@@ -904,6 +957,13 @@ pub(super) fn forms() -> Vec<Form> {
                 "at",
                 "reason",
             ],
+            optional: &["ran_by"],
+        },
+        Form {
+            name: "amendment",
+            valid: amendment(),
+            steps: amendment_steps(),
+            required: &["v", "kind", "id", "docs", "actor", "at", "reason"],
             optional: &["ran_by"],
         },
     ]

@@ -506,6 +506,7 @@ fn with_unmet(strength: Option<&str>, unrelated: &[&str], also: usize) -> BooksC
             until: None,
             reason: None,
             again: false,
+            amendment: None,
         },
         reference: "FR-2".parse().unwrap(),
         by: Default::default(),

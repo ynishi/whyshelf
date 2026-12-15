@@ -58,6 +58,15 @@
 //! deprecation is therefore a check: the judgement is refused unless the document
 //! named is one of [`Successors::of`] the document deprecated.
 //!
+//! **Within an amendment.** An approval, a deprecation and a retirement may name the
+//! amendment they are made within ([`Judgement::amendment`]). The amendment must stand
+//! ([`ShelfError::NoAmendment`], checked with the request, before the actor is asked),
+//! and after the frame, the document must be one it reaches on the ledger the run has
+//! left ([`Amended::member`]): one it does not reach is
+//! [`ShelfError::NotInAmendment`], and one it cannot tell of
+//! [`ShelfError::AmendmentUntold`]. The decision then carries the amendment's
+//! identity in its record.
+//!
 //! **An approval that adds nothing.** Between the frame and the record, an approval
 //! is asked of the domain what it would be beside the readers of the content that
 //! stands ([`Ledger::kind_of`]), and whether a run that named the document leaves it
@@ -82,6 +91,7 @@
 //! names the document and the decision withdrawn is the one that stands about it now
 //! ([`Ledger::status_of`]).
 //!
+//! [`Amended::member`]: crate::domain::shelf::amendment::Amended::member
 //! [`Shelf::replacers_of`]: crate::domain::shelf::build::Shelf::replacers_of
 //! [`Successors::of`]: crate::domain::shelf::freshness::Successors::of
 //! [`Ledger::status_of`]: crate::domain::shelf::ledger::Ledger::status_of
@@ -107,6 +117,7 @@ use crate::domain::shelf::store::{Noticed, StoreAnswer, StoreNotice};
 use crate::domain::shelf::unmet::{AtApproval, Unmet};
 
 use super::ShelfApp;
+use super::amendment::{standing_amendment, within};
 use super::attribution::{AttributionAsk, PortNames};
 use super::error::ShelfError;
 use super::load::{Loaded, TakenRecord, load};
@@ -123,6 +134,9 @@ use super::state::Side;
 #[allow(clippy::result_large_err)]
 fn checked(loaded: &Loaded, request: &JudgeRequest) -> Result<(), ShelfError> {
     identity(loaded, &request.reference)?;
+    if let Some(amendment) = request.judgement.amendment() {
+        standing_amendment(&loaded.ledger, amendment)?;
+    }
     match &request.judgement {
         Judgement::Approve { until, .. } => expires_after_now(loaded, *until),
         Judgement::Deprecate {
@@ -161,6 +175,11 @@ pub enum Judgement {
         ///
         /// [`ApprovalKind::Repeat`]: crate::domain::shelf::ledger::ApprovalKind::Repeat
         again: bool,
+        /// The amendment it is made within, if any: one that stands, and that reaches
+        /// the document ([`Amended::member`]).
+        ///
+        /// [`Amended::member`]: crate::domain::shelf::amendment::Amended::member
+        amendment: Option<JudgementId>,
     },
     /// The document is refused as it is now.
     Deny {
@@ -173,17 +192,34 @@ pub enum Judgement {
         successor: Option<Reference>,
         /// Why, if the person says.
         reason: Option<NonBlank>,
+        /// The amendment it is made within, if any, as for an approval.
+        amendment: Option<JudgementId>,
     },
     /// The document is no longer kept. It need not be valid, nor have a file.
     Retire {
         /// Why, if the person says.
         reason: Option<NonBlank>,
+        /// The amendment it is made within, if any, as for an approval.
+        amendment: Option<JudgementId>,
     },
     /// The decision that stands about the document is withdrawn.
     Revoke {
         /// Why. A withdrawal without a reason is not made.
         reason: NonBlank,
     },
+}
+
+impl Judgement {
+    /// The amendment it is to be made within, if any: none for a denial and a
+    /// revocation, which cannot be made within one.
+    pub fn amendment(&self) -> Option<JudgementId> {
+        match self {
+            Self::Approve { amendment, .. }
+            | Self::Deprecate { amendment, .. }
+            | Self::Retire { amendment, .. } => *amendment,
+            Self::Deny { .. } | Self::Revoke { .. } => None,
+        }
+    }
 }
 
 /// A request to judge.
@@ -364,12 +400,20 @@ impl<P: ShelfWrite> ShelfApp<P> {
         // Every check first: the frame (or what stands to be revoked) and, for a
         // deprecation, the successor.
         enum Plan {
-            Approve(ApproveFrame, Option<JudgedAt>),
+            Approve(ApproveFrame, Option<JudgedAt>, Option<JudgementId>),
             Deny(PresentFrame),
-            Deprecate(PresentFrame),
-            Retire(RetireFrame),
+            Deprecate(PresentFrame, Option<JudgementId>),
+            Retire(RetireFrame, Option<JudgementId>),
             Revoke(NonEmptySet<JudgementId>, NonBlank),
         }
+        // A decision within an amendment: the document is one it reaches, on the ledger
+        // the run has left ([`within`]). The refusal is the answer, made once per
+        // judgement; it is not a hot path.
+        #[allow(clippy::result_large_err)]
+        let within_amendment = |amendment: Option<JudgementId>| match amendment {
+            Some(amendment) => within(&loaded.answer, amendment, subject),
+            None => Ok(()),
+        };
         let mut successors = None;
         let mut unmet_told = None;
         let (plan, reason) = match request.judgement {
@@ -377,15 +421,17 @@ impl<P: ShelfWrite> ShelfApp<P> {
                 until,
                 reason,
                 again,
+                amendment,
             } => {
                 // The frame first, so what the model refuses stays refused; then
-                // what the approval would be and whether the run leaves it out, which
-                // are the domain's.
+                // the amendment it is made within; then what the approval would be
+                // and whether the run leaves it out, which are the domain's.
                 let frame = frame_approve(&loaded.answer.shelf, &loaded.answer.ledger, subject)?;
-                let kind = loaded
-                    .answer
-                    .ledger
-                    .kind_of(&Asked::frame(&frame, by.actor(), until, now), Before::Now);
+                within_amendment(amendment)?;
+                let kind = loaded.answer.ledger.kind_of(
+                    &Asked::frame(&frame, by.actor(), until, now).within(amendment),
+                    Before::Now,
+                );
                 if let Some(leave) = kind.left_out(taking, again) {
                     return Ok(Decided::LeftOut(LeftOut {
                         doc: subject,
@@ -419,14 +465,19 @@ impl<P: ShelfWrite> ShelfApp<P> {
                         },
                     }
                 }
-                (Plan::Approve(frame, until), reason)
+                (Plan::Approve(frame, until, amendment), reason)
             }
             Judgement::Deny { reason } => (
                 Plan::Deny(frame_present(&loaded.answer.shelf, subject)?),
                 reason,
             ),
-            Judgement::Deprecate { successor, reason } => {
+            Judgement::Deprecate {
+                successor,
+                reason,
+                amendment,
+            } => {
                 let frame = frame_present(&loaded.answer.shelf, subject)?;
+                within_amendment(amendment)?;
                 let of = Successors::of(&loaded.answer.shelf, &loaded.answer.ledger, subject);
                 if let Some(successor) = successor {
                     let named = identity(&loaded.answer, &successor)?;
@@ -442,12 +493,13 @@ impl<P: ShelfWrite> ShelfApp<P> {
                     }
                 }
                 successors = Some(of);
-                (Plan::Deprecate(frame), reason)
+                (Plan::Deprecate(frame, amendment), reason)
             }
-            Judgement::Retire { reason } => (
-                Plan::Retire(frame_retire(&loaded.answer.shelf, subject)),
-                reason,
-            ),
+            Judgement::Retire { reason, amendment } => {
+                let frame = frame_retire(&loaded.answer.shelf, subject);
+                within_amendment(amendment)?;
+                (Plan::Retire(frame, amendment), reason)
+            }
             Judgement::Revoke { reason } => {
                 let standing = match loaded.answer.ledger.status_of(subject) {
                     DeclaredStatus::Pending => return Err(ShelfError::NothingToRevoke { subject }),
@@ -469,7 +521,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
         // An approval pins a name of a depends link with nothing there as absent; say
         // so, since a wrong name is pinned in the same way as evidence not written yet.
         let (record, absent) = match plan {
-            Plan::Approve(frame, until) => {
+            Plan::Approve(frame, until, amendment) => {
                 let frame = self.addressed(loaded, frame, revision).await?;
                 let absent = loaded
                     .answer
@@ -482,7 +534,9 @@ impl<P: ShelfWrite> ShelfApp<P> {
                             .collect()
                     });
                 (
-                    Record::Decision(Decision::approve(id, frame, until, by, now, reason)?),
+                    Record::Decision(Decision::approve(
+                        id, frame, until, amendment, by, now, reason,
+                    )?),
                     absent,
                 )
             }
@@ -490,12 +544,12 @@ impl<P: ShelfWrite> ShelfApp<P> {
                 Record::Decision(Decision::deny(id, frame, by, now, reason)?),
                 Vec::new(),
             ),
-            Plan::Deprecate(frame) => (
-                Record::Decision(Decision::deprecate(id, frame, by, now, reason)?),
+            Plan::Deprecate(frame, amendment) => (
+                Record::Decision(Decision::deprecate(id, frame, amendment, by, now, reason)?),
                 Vec::new(),
             ),
-            Plan::Retire(frame) => (
-                Record::Decision(Decision::retire(id, frame, by, now, reason)?),
+            Plan::Retire(frame, amendment) => (
+                Record::Decision(Decision::retire(id, frame, amendment, by, now, reason)?),
                 Vec::new(),
             ),
             Plan::Revoke(targets, reason) => (

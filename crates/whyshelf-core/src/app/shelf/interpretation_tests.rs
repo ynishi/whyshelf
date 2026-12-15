@@ -39,6 +39,7 @@ fn approve(reference: &str) -> JudgeRequest {
             until: None,
             reason: None,
             again: false,
+            amendment: None,
         },
         reference: r(reference),
         by: Default::default(),
@@ -151,6 +152,7 @@ fn a_record_of_a_newer_form_stops_every_write_and_no_reading() {
         until: None,
         reason: None,
         again: true,
+        amendment: None,
     };
     match block_on(app.judge_all(NonEmptyVec::new(again, Vec::new()))) {
         Err(error @ ShelfError::NewerRecords(_)) => {
@@ -179,6 +181,7 @@ fn a_record_that_is_no_record_is_told_and_stops_no_write() {
         until: None,
         reason: None,
         again: true,
+        amendment: None,
     };
     block_on(app.judge_all(NonEmptyVec::new(again, Vec::new()))).unwrap();
 }

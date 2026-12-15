@@ -1128,7 +1128,7 @@ fn a_hash_raised_to_with_no_address_keeps_none_of_the_address_pinned_beside_it()
             None,
         );
     let second = Record::Decision(
-        Decision::approve(jid(1002), frame, None, by(), JudgedAt::new(20), None).unwrap(),
+        Decision::approve(jid(1002), frame, None, None, by(), JudgedAt::new(20), None).unwrap(),
     );
     let mut records = vec![first, second];
     let approved = ledger(records.clone());

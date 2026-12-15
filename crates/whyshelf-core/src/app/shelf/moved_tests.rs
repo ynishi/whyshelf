@@ -23,6 +23,7 @@ fn approve(reference: &str) -> JudgeRequest {
             until: None,
             reason: None,
             again: false,
+            amendment: None,
         },
         reference: r(reference),
         by: Default::default(),
@@ -231,6 +232,7 @@ fn a_name_pinned_as_absent_after_its_move_cannot_be_moved_again() {
                 until: None,
                 reason: None,
                 again: true,
+                amendment: None,
             },
             ..approve("SP-2")
         },

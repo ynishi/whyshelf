@@ -75,6 +75,9 @@ fn mark(command: GuideCommand) -> String {
         GuideCommand::Units => "units",
         GuideCommand::Stats => "stats",
         GuideCommand::Cover => "cover",
+        GuideCommand::Amend => "amend",
+        GuideCommand::ApproveWithin => "approve-within",
+        GuideCommand::Amendments => "amendments",
         GuideCommand::Gate => "gate",
         GuideCommand::Guide(topic) => return format!("guide-{}", topic.name()),
     };

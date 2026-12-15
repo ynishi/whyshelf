@@ -37,10 +37,10 @@ use super::super::schema::{
     BookName, EntryName, KeyForm, KeyPrefix, KeyProblem, KeyTail, NameProblem, Slug, parse_tail,
 };
 use super::{
-    ArtifactPin, Decision, DecisionProblem, DecisionVerb, Exempt, ExemptOf, ExemptSubject,
-    FramePin, JudgedAt, JudgementId, Moved, MovedOf, MovedProblem, NameForm, PATH_ONLY_SPACE,
-    PinReinterpretation, PinnedArtifact, RaisedEntry, RaisedHash, Record, RecordHash,
-    Reinterpreted, ReinterpretedHashes, ReinterpretedProblem, Revocation, SameMeaning,
+    Amendment, ArtifactPin, Decision, DecisionProblem, DecisionVerb, Exempt, ExemptOf,
+    ExemptSubject, FramePin, JudgedAt, JudgementId, Moved, MovedOf, MovedProblem, NameForm,
+    PATH_ONLY_SPACE, PinReinterpretation, PinnedArtifact, RaisedEntry, RaisedHash, Record,
+    RecordHash, Reinterpreted, ReinterpretedHashes, ReinterpretedProblem, Revocation, SameMeaning,
     SameMeaningOf, SameMeaningProblem, Seen,
 };
 
@@ -207,6 +207,13 @@ pub enum RecordProblem {
         /// What was found.
         found: String,
     },
+    /// A declaration of an amendment that names no document.
+    #[error("a declaration of an amendment names no document")]
+    EmptyDocs,
+    /// A declaration of an amendment that names one document twice: no form this
+    /// program writes.
+    #[error("a declaration of an amendment names a document twice")]
+    DocsRepeated,
 }
 
 /// Why a canonical form is not a record this reader reads, as told by
@@ -265,7 +272,9 @@ impl RecordForm {
             | RecordProblem::Moved(_)
             | RecordProblem::RanByIsActor { .. }
             | RecordProblem::BadInterpretation { .. }
-            | RecordProblem::Reinterpreted(_) => false,
+            | RecordProblem::Reinterpreted(_)
+            | RecordProblem::EmptyDocs
+            | RecordProblem::DocsRepeated => false,
         };
         if newer {
             Self::Newer(problem)
@@ -993,6 +1002,11 @@ const COMPARE_MAP: KeySpec<Map> = KeySpec::optional("compare", Map(compare_shape
 const IGNORE: KeySpec<List> = KeySpec::required("ignore", List::of(opaque_shape).distinct());
 /// What an entry of a record of the hashes of a reinterpretation says of its pin.
 const AS: KeySpec<Text> = KeySpec::required("as", Text::ANY);
+/// The amendment an approval, a deprecation or a retirement is made within: written
+/// only when it is made within one, so a decision made within none keeps its form.
+const WITHIN_AMENDMENT: KeySpec<Text> = KeySpec::optional("amendment", Text::of(TextForm::Id));
+/// The documents a declaration of an amendment names: one or more, none twice.
+const DOCS: KeySpec<List> = KeySpec::required("docs", List::of(id_shape).at_least(1).distinct());
 
 /// The keys of an approval.
 const DECISION_APPROVE: Form = Form {
@@ -1015,6 +1029,7 @@ const DECISION_APPROVE: Form = Form {
         &SEEN_ADDRESS,
         &REVISION,
         &BOOK_IF_KNOWN,
+        &WITHIN_AMENDMENT,
     ],
 };
 
@@ -1033,6 +1048,7 @@ const DECISION_DENY_OR_DEPRECATE: Form = Form {
         &SEEN_HASH,
         &RAN_BY,
         &BOOK_IF_KNOWN,
+        &WITHIN_AMENDMENT,
     ],
 };
 
@@ -1051,6 +1067,7 @@ const DECISION_RETIRE: Form = Form {
         &SEEN_MAP,
         &RAN_BY,
         &BOOK_IF_KNOWN,
+        &WITHIN_AMENDMENT,
     ],
 };
 
@@ -1211,6 +1228,12 @@ const EXEMPT_SUBJECT_SPACED: Form = Form {
 const EXEMPT_SUBJECT_PATH: Form = Form {
     about: "An artifact an exemption is about, named by its path alone: read, and then refused.",
     keys: &[&PATH],
+};
+
+/// The keys of a declaration of an amendment.
+const AMENDMENT: Form = Form {
+    about: "A declaration that a change of approved documents was meant: the documents changed, and why.",
+    keys: &[&V, &KIND, &ID, &DOCS, &ACTOR, &AT, &REASON, &RAN_BY],
 };
 
 /// The keys of a declaration of a reinterpretation.
@@ -1408,11 +1431,12 @@ const RECORD_FORMS: &[&Narrowed] = &[
         ],
         not_allowed: ALLOWS_ALL,
     },
+    &DECISION_DENY,
     &Narrowed {
         of: &DECISION_DENY_OR_DEPRECATE,
         says: &[
             Says::Words(KIND.name, &[RecordKind::Decision.as_str()]),
-            Says::Words(VERB.name, &[Verb::Deny.as_str(), Verb::Deprecate.as_str()]),
+            Says::Words(VERB.name, &[Verb::Deprecate.as_str()]),
         ],
         not_allowed: ALLOWS_ALL,
     },
@@ -1457,7 +1481,25 @@ const RECORD_FORMS: &[&Narrowed] = &[
         )],
         not_allowed: ALLOWS_ALL,
     },
+    &Narrowed {
+        of: &AMENDMENT,
+        says: &[Says::Words(KIND.name, &[RecordKind::Amendment.as_str()])],
+        not_allowed: ALLOWS_ALL,
+    },
 ];
+
+/// A denial: it is made within no amendment, so it names none.
+const DECISION_DENY: Narrowed = Narrowed {
+    of: &DECISION_DENY_OR_DEPRECATE,
+    says: &[
+        Says::Words(KIND.name, &[RecordKind::Decision.as_str()]),
+        Says::Words(VERB.name, &[Verb::Deny.as_str()]),
+    ],
+    not_allowed: &[NotAllowed {
+        key: WITHIN_AMENDMENT.name,
+        why: "a denial is made within no amendment",
+    }],
+};
 
 /// The versions of the interpretation of a space and of a comparison.
 const VERSIONS_BRANCH: Narrowed = Narrowed {
@@ -1866,6 +1908,7 @@ tags!(
         Exempt => "exempt",
         Reinterpreted => "reinterpreted",
         ReinterpretedHashes => "reinterpreted_hashes",
+        Amendment => "amendment",
     }
 );
 
@@ -2248,6 +2291,7 @@ impl Record {
             Self::Exempt(e) => exempt_canon(e),
             Self::Reinterpreted(r) => reinterpreted_canon(r),
             Self::ReinterpretedHashes(h) => reinterpreted_hashes_canon(h),
+            Self::Amendment(a) => amendment_canon(a),
         }
     }
 
@@ -2282,6 +2326,7 @@ impl Record {
             Some(RecordKind::ReinterpretedHashes) => {
                 reinterpreted_hashes_from(map).map(Self::ReinterpretedHashes)
             }
+            Some(RecordKind::Amendment) => amendment_from(map).map(Self::Amendment),
             None => Err(RecordProblem::UnknownKind {
                 found: kind.to_owned(),
             }),
@@ -2329,6 +2374,7 @@ fn decision_canon(d: &Decision) -> Canon {
             expires,
             seen_address,
             revision,
+            amendment: _,
         } => {
             SEEN_HASH.put(&mut entries, Canon::str(seen.to_string()));
             if !interpretation.is_first() {
@@ -2346,13 +2392,16 @@ fn decision_canon(d: &Decision) -> Canon {
             let revision = revision.as_ref().map(Revision::as_str);
             push_opaque(&mut entries, &REVISION, revision);
         }
-        DecisionVerb::Deny { seen } | DecisionVerb::Deprecate { seen } => {
+        DecisionVerb::Deny { seen } | DecisionVerb::Deprecate { seen, .. } => {
             SEEN_HASH.put(&mut entries, Canon::str(seen.to_string()));
         }
-        DecisionVerb::Retire { seen } => SEEN_MAP.put(&mut entries, seen_canon(seen)),
+        DecisionVerb::Retire { seen, .. } => SEEN_MAP.put(&mut entries, seen_canon(seen)),
     }
     let book = d.book().map(BookName::as_str);
     push_opaque(&mut entries, &BOOK_IF_KNOWN, book);
+    if let Some(amendment) = d.amendment() {
+        WITHIN_AMENDMENT.put(&mut entries, Canon::str(amendment.to_string()));
+    }
     Canon::map(entries)
 }
 
@@ -2421,9 +2470,16 @@ fn decision_from(map: &CanonMap) -> Result<Decision, RecordProblem> {
         Verb::Retire => &DECISION_RETIRE,
     };
     form.exact(map)?;
+    if verb == Verb::Deny {
+        DECISION_DENY.refuse(map)?;
+    }
 
     let Common { id, by, at, reason } = read_common(map, optional_reason)?;
     let subject = doc_id(map, &SUBJECT)?;
+    let amendment = WITHIN_AMENDMENT
+        .read_optional(map)?
+        .map(|raw| judgement_id_of(raw, WITHIN_AMENDMENT.name))
+        .transpose()?;
     let verb = match verb {
         Verb::Approve => {
             let frame = FRAME
@@ -2447,6 +2503,7 @@ fn decision_from(map: &CanonMap) -> Result<Decision, RecordProblem> {
                 expires,
                 seen_address: opaque_of(map, &SEEN_ADDRESS, ContentAddress::from_validated)?,
                 revision: opaque_of(map, &REVISION, Revision::from_validated)?,
+                amendment,
             }
         }
         Verb::Deny => DecisionVerb::Deny {
@@ -2454,9 +2511,11 @@ fn decision_from(map: &CanonMap) -> Result<Decision, RecordProblem> {
         },
         Verb::Deprecate => DecisionVerb::Deprecate {
             seen: doc_hash(map, &SEEN_HASH)?,
+            amendment,
         },
         Verb::Retire => DecisionVerb::Retire {
             seen: seen_from(SEEN_MAP.read(map)?)?,
+            amendment,
         },
     };
     Decision::assemble(id, subject, verb, by, at, reason, book_of(map)?)
@@ -2476,6 +2535,48 @@ fn revocation_from(map: &CanonMap) -> Result<Revocation, RecordProblem> {
         .collect::<Result<BTreeSet<_>, _>>()?;
     let targets = NonEmptySet::from_set(targets).map_err(|_| RecordProblem::EmptyTargets)?;
     Ok(Revocation::new(id, targets, by, at, reason))
+}
+
+fn amendment_canon(a: &Amendment) -> Canon {
+    let kind = Canon::str(RecordKind::Amendment.as_str());
+    let docs = Canon::list(a.docs.iter().map(|doc| Canon::str(doc.to_string())));
+    let mut entries = Vec::new();
+    V.put(&mut entries, Canon::Int(VERSION));
+    KIND.put(&mut entries, kind);
+    ID.put(&mut entries, Canon::str(a.id.to_string()));
+    DOCS.put(&mut entries, docs);
+    AT.put(&mut entries, Canon::Int(a.at.millis()));
+    REASON.put(&mut entries, Canon::str(a.reason.as_str()));
+    push_attribution(&mut entries, &a.by);
+    Canon::map(entries)
+}
+
+/// A declaration of an amendment: its `docs` are one or more identities of documents,
+/// none twice.
+fn amendment_from(map: &CanonMap) -> Result<Amendment, RecordProblem> {
+    AMENDMENT.exact(map)?;
+    let Common { id, by, at, reason } = read_common(map, required_reason)?;
+    let written = DOCS
+        .read(map)?
+        .iter()
+        .map(|c| match c {
+            Canon::Str(s) => s.parse::<DocId>().map_err(|e| bad(DOCS.name, e)),
+            _ => Err(wrong(DOCS.name, "a list of texts")),
+        })
+        .collect::<Result<Vec<DocId>, _>>()?;
+    let count = written.len();
+    let docs: BTreeSet<DocId> = written.into_iter().collect();
+    if docs.len() != count {
+        return Err(RecordProblem::DocsRepeated);
+    }
+    let docs = NonEmptySet::from_set(docs).map_err(|_| RecordProblem::EmptyDocs)?;
+    Ok(Amendment {
+        id,
+        docs,
+        by,
+        at,
+        reason,
+    })
 }
 
 fn same_meaning_canon(s: &SameMeaning) -> Canon {

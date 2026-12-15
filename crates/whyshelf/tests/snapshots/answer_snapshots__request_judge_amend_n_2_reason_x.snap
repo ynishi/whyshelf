@@ -1,0 +1,20 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf judge amend N-2 --reason x
+exit: 1
+--- stdout
+{
+  "candidates": [],
+  "error": "refused",
+  "messages": [
+    "the amendment is refused",
+    "01a1c4f0-0000-7000-8000-000000000002 is not approved, so an amendment cannot name it"
+  ],
+  "problems": [],
+  "refused": [],
+  "version": 2
+}
+--- stderr
+error: the amendment is refused: 01a1c4f0-0000-7000-8000-000000000002 is not approved, so an amendment cannot name it
+--- end

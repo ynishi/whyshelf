@@ -163,6 +163,12 @@ pub fn reach_warnings(report: &ReachReport) -> Vec<String> {
         .collect()
 }
 
+/// What a walk could not follow, as the sentence `reach` warns with, for another answer
+/// that warns of a walk (`amendments`) to say after what it is about.
+pub(super) fn untold_said(untold: Unwalked) -> String {
+    Untold(untold).to_string()
+}
+
 /// What a walk could not follow, as one sentence: the one place it is written. A count
 /// of none is not said.
 struct Untold(Unwalked);

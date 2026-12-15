@@ -141,6 +141,7 @@ impl<'a> RecordChanges<'a> {
                     RecordAbout::Doc(doc) => {
                         docs.insert(doc);
                     }
+                    RecordAbout::Docs(named) => docs.extend(named.iter().copied()),
                     RecordAbout::Records(targets) => next.extend(targets.iter().copied()),
                     RecordAbout::Approval(approval) => next.push(approval),
                     RecordAbout::Artifact => {}

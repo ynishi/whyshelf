@@ -2,7 +2,9 @@
 //! [`frame_present`] and [`frame_retire`] take an [`ApproveFrame`], a [`PresentFrame`]
 //! or a [`RetireFrame`], or refuse with a [`FrameRefusal`]. Each frame also carries the
 //! book the shelf tells its document is in now ([`Shelf::book_of`]), which the
-//! decision names in its key `book`.
+//! decision names in its key `book`. An amendment stands on the documents it names,
+//! each valid and approved: [`frame_amend`] takes an [`AmendFrame`], or refuses with an
+//! [`AmendRefusal`].
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -10,6 +12,7 @@ use thiserror::Error;
 
 use crate::domain::id::DocId;
 use crate::domain::location::RelPath;
+use crate::domain::nonempty::NonEmptySet;
 
 use super::super::artifact::{
     ArtifactInterpretation, ArtifactKey, ArtifactReading, ArtifactReadings, ArtifactSeen,
@@ -20,7 +23,8 @@ use super::super::doc::{DocHash, DocKey, LinkState, UnresolvedLink};
 use super::super::graph::{Cycle, LabelledCycle};
 use super::super::schema::{ArtifactPropagation, BookName, EntryName, Propagation};
 use super::{
-    ArtifactPin, DeclaredNow, FramePin, Ledger, NameForm, NotStanding, PinnedArtifact, Seen,
+    ArtifactPin, DeclaredNow, DeclaredStatus, FramePin, Ledger, NameForm, NotStanding,
+    PinnedArtifact, Seen,
 };
 
 impl Ledger {
@@ -374,6 +378,61 @@ pub fn frame_present(shelf: &Shelf, id: DocId) -> Result<PresentFrame, FrameRefu
         seen: *doc.hash(),
         book: shelf.book_to_record(id).cloned(),
     })
+}
+
+/// The facts an amendment stands on, taken by [`frame_amend`]: the documents it names,
+/// each valid and approved.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AmendFrame {
+    pub(super) docs: NonEmptySet<DocId>,
+}
+
+/// Why a document cannot be named in an amendment.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+pub enum AmendRefusal {
+    /// The decision that stands about the document is no approval: there is no
+    /// approved text to amend.
+    #[error("{doc} is not approved, so an amendment cannot name it")]
+    NotApproved {
+        /// The document.
+        doc: DocId,
+        /// What the records say of it now.
+        declared: DeclaredStatus,
+    },
+    /// The document is not valid, so nothing sound was changed.
+    #[error("{doc} is not valid, so an amendment cannot name it")]
+    NotValid {
+        /// The document.
+        doc: DocId,
+    },
+}
+
+/// The frame of an amendment of `ids`: every one is valid and the decision that stands
+/// about it is an approval, fresh or not. Refuses with the first document, in the order
+/// of the ids, that is not valid, else that is not approved. The one place it is decided
+/// which documents an amendment may name.
+// The refusal is the answer and is asked once per amendment; it is not a hot path.
+#[allow(clippy::result_large_err)]
+pub fn frame_amend(
+    shelf: &Shelf,
+    ledger: &Ledger,
+    ids: NonEmptySet<DocId>,
+) -> Result<AmendFrame, AmendRefusal> {
+    for doc in ids.iter().copied() {
+        if shelf.state_of(doc).valid_or_failure().is_err() {
+            return Err(AmendRefusal::NotValid { doc });
+        }
+        match ledger.declared(doc) {
+            DeclaredNow::Approved(_) => {}
+            DeclaredNow::Pending | DeclaredNow::Against { .. } => {
+                return Err(AmendRefusal::NotApproved {
+                    doc,
+                    declared: ledger.status_of(doc),
+                });
+            }
+        }
+    }
+    Ok(AmendFrame { docs: ids })
 }
 
 /// The frame of a retirement of `id`: what is seen of the document now, whatever it

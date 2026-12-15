@@ -75,10 +75,10 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use whyshelf_core::app::shelf::{
-    AttributionAsk, CoverLinkAsk, CoverReport, DispatchError, ErrorClass, JudgeRequest, Judgement,
-    MovedRequest, PrefixMovedRequest, ReinterpretMode, ReinterpretRequest, RekeyRequest,
-    RelatedRequest, SameMeaningRun, ShelfApp, ShelfError, UnlinkedAsk, UnlinkedFilter,
-    UnlinkedReport, WithdrawRequest,
+    AmendRequest, AttributionAsk, CoverLinkAsk, CoverReport, DispatchError, ErrorClass,
+    JudgeRequest, Judgement, MovedRequest, PrefixMovedRequest, ReinterpretMode, ReinterpretRequest,
+    RekeyRequest, RelatedRequest, SameMeaningRun, ShelfApp, ShelfError, UnlinkedAsk,
+    UnlinkedFilter, UnlinkedReport, WithdrawRequest,
 };
 use whyshelf_core::domain::location::PathGlob;
 use whyshelf_core::domain::nonempty::{NonBlank, NonEmptyVec};
@@ -345,6 +345,17 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                 Err(error) => return refuse(OwnError::NoReference(error)).into(),
             }
         }
+        BooksCommand::Read(ReadCommand::Amendments { records }) => {
+            ShelfApp::new(project).amendments(records).await.map(|r| {
+                let next = next_root(&root);
+                let exit = respond::own::<read::Amendments>(&output::amendments(&r, next));
+                for warning in output::amendments_warnings(&r) {
+                    eprintln!("{warning}");
+                }
+                warn_no_next(next, &root);
+                exit
+            })
+        }
         // The commands that read two ends of a change open them as asked, in place of
         // the project as it is.
         BooksCommand::AfterChange(AfterChangeCommand::Impact(Decided(ask))) => {
@@ -562,6 +573,15 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
                     }
                     exit
                 }),
+            Ok(JudgeRun::Amend(request)) => ShelfApp::new(project).amend(request).await.map(|r| {
+                let next = next_root(&root);
+                let exit = respond::own::<verb::Amend>(&output::amended(&r, next));
+                for warning in output::amended_warnings(&r) {
+                    eprintln!("{warning}");
+                }
+                warn_no_next(next, &root);
+                exit
+            }),
             Ok(JudgeRun::Same(run)) => ShelfApp::new(project)
                 .same_meaning(run)
                 .await
@@ -593,12 +613,14 @@ pub async fn run(root: RootAsk, command: BooksCommand) -> ExitCode {
 }
 
 /// What a `judge` command asks for: decisions, declarations that an edit keeps the
-/// meaning, that an artifact moved or that pins hold under a later interpretation, or a
-/// withdrawal. Each is a use case, with requests of its own. The kinds of an approval
-/// are held once, by [`ApproveAsk`], which this nests.
+/// meaning, that an artifact moved, that pins hold under a later interpretation or that
+/// a change of approved documents is meant, or a withdrawal. Each is a use case, with
+/// requests of its own. The kinds of an approval are held once, by [`ApproveAsk`],
+/// which this nests.
 enum JudgeRun {
     Decide(NonEmptyVec<JudgeRequest>),
     Approve(ApproveAsk),
+    Amend(AmendRequest),
     Same(SameMeaningRun),
     Moved(NonEmptyVec<MovedRequest>),
     MovedPrefix(PrefixMovedRequest),
@@ -615,6 +637,7 @@ fn judge_run(verb: Verb) -> Result<JudgeRun, OwnError> {
         Verb::Approve(Decided(ask)) => return Ok(JudgeRun::Approve(ask)),
         Verb::Withdraw(Decided(ask)) => return Ok(JudgeRun::Withdraw(ask)),
         Verb::Same(Decided(run)) => return Ok(JudgeRun::Same(run)),
+        Verb::Amend(Decided(request)) => return Ok(JudgeRun::Amend(request)),
         Verb::Moved {
             prefix,
             from,
@@ -682,12 +705,22 @@ fn judge_run(verb: Verb) -> Result<JudgeRun, OwnError> {
             successor,
             reason,
             by,
-        } => (Judgement::Deprecate { successor, reason }, documents, by),
+            amendment,
+        } => (
+            Judgement::Deprecate {
+                successor,
+                reason,
+                amendment,
+            },
+            documents,
+            by,
+        ),
         Verb::Retire {
             documents: Decided(documents),
             reason,
             by,
-        } => (Judgement::Retire { reason }, documents, by),
+            amendment,
+        } => (Judgement::Retire { reason, amendment }, documents, by),
         Verb::Revoke {
             documents: Decided(documents),
             reason,

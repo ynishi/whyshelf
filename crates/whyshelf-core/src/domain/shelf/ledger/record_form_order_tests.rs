@@ -15,9 +15,9 @@ use crate::domain::shelf::artifact::OpaqueProblem;
 use crate::domain::shelf::schema::{KeyProblem, NameProblem};
 
 use super::record_form_cases_tests::{
-    FOREIGN_KEYS, NOBODYS_KEY, absent_pin, bad_value, broken, flag, forms, get, hash, int, list,
-    map, missing, nested, newer, now_entry, path_pin, pinned_entry, problem_of, remove, s, set,
-    unknown_key, valid, wrong,
+    DECLARATION, FOREIGN_KEYS, NOBODYS_KEY, absent_pin, bad_value, broken, flag, forms, get, hash,
+    int, list, map, missing, nested, newer, now_entry, path_pin, pinned_entry, problem_of, remove,
+    s, set, unknown_key, valid, wrong,
 };
 use super::{Record, RecordProblem};
 
@@ -216,6 +216,7 @@ fn a_record_that_is_not_about_a_book_or_a_space_does_not_hold_one() {
         "revocation",
         "reinterpreted",
         "reinterpreted_hashes",
+        "amendment",
     ] {
         assert_eq!(
             problem_of(&set(&valid(name), &["book"], s("finding"))),
@@ -500,6 +501,29 @@ fn a_declaration_about_an_artifact_that_names_a_book_is_told_not_to() {
     assert_eq!(
         not_allowed("book", why).to_string(),
         "the record has `book` where it cannot be: an artifact is of no book"
+    );
+}
+
+#[test]
+fn a_denial_that_names_an_amendment_is_told_not_to() {
+    let why = "a denial is made within no amendment";
+    let within = set(&valid("deny"), &["amendment"], s(DECLARATION));
+    let refused = broken(not_allowed("amendment", why));
+    assert_eq!(problem_of(&within), refused);
+    // A key that is missing is told before it; it is told before the values are read.
+    assert_eq!(
+        problem_of(&remove(&within, &["seen"])),
+        broken(missing("seen"))
+    );
+    assert_eq!(problem_of(&set(&within, &["reason"], flag())), refused);
+    assert_eq!(problem_of(&set(&within, &["amendment"], flag())), refused);
+    // A deprecation and a retirement may name one.
+    for name in ["deprecate", "retire"] {
+        assert_eq!(Record::from_canon(&valid(name)).err(), None, "{name}");
+    }
+    assert_eq!(
+        not_allowed("amendment", why).to_string(),
+        "the record has `amendment` where it cannot be: a denial is made within no amendment"
     );
 }
 

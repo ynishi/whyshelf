@@ -27,6 +27,7 @@ fn approve(reference: &str) -> JudgeRequest {
             until: None,
             reason: None,
             again: false,
+            amendment: None,
         },
         reference: r(reference),
         by: Default::default(),
@@ -307,7 +308,10 @@ fn a_document_a_side_of_a_conflict_shows_is_retired_with_the_book_of_the_file_an
     });
     let mut app = ShelfApp::new(fake);
     block_on(app.judge(JudgeRequest {
-        judgement: Judgement::Retire { reason: None },
+        judgement: Judgement::Retire {
+            reason: None,
+            amendment: None,
+        },
         reference: r(&docid(1).to_string()),
         by: Default::default(),
     }))
@@ -320,7 +324,8 @@ fn a_document_a_side_of_a_conflict_shows_is_retired_with_the_book_of_the_file_an
     assert_eq!(
         decision.verb(),
         &DecisionVerb::Retire {
-            seen: Seen::Not(FailureTag::Unknown)
+            seen: Seen::Not(FailureTag::Unknown),
+            amendment: None,
         }
     );
     assert_eq!(decision.book().map(|b| b.as_str()), Some("finding"));
@@ -456,6 +461,7 @@ fn a_row_carries_the_decision_that_stands_with_who_when_and_why() {
         until: None,
         reason: Some(NonBlank::new("as seen").unwrap()),
         again: false,
+        amendment: None,
     };
     let approved = block_on(app.judge(approval)).unwrap().judged.remove(0);
     let row = block_on(app.get(&r("FR-1"))).unwrap().row;
@@ -521,6 +527,7 @@ fn an_approval_with_an_expiry_lapses_when_the_clock_reaches_it() {
             until: Some(JudgedAt::new(2000)),
             reason: None,
             again: false,
+            amendment: None,
         },
         reference: r("FR-1"),
         by: Default::default(),
@@ -677,7 +684,10 @@ fn books_check_copies_every_link_fault_in_the_domain_s_order_and_is_not_clean_on
 fn books_check_of_only_set_aside_faults_is_clean() {
     let mut app = app(vec![fr(1, "slow", &["FR-9"])]);
     block_on(app.judge(JudgeRequest {
-        judgement: Judgement::Retire { reason: None },
+        judgement: Judgement::Retire {
+            reason: None,
+            amendment: None,
+        },
         reference: r("FR-1"),
         by: Default::default(),
     }))

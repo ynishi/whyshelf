@@ -322,7 +322,7 @@ fn each_problem_says_its_sentence() {
                 identity: id(),
                 word: "approval".to_owned(),
             },
-            "ran_for of the identity \"agent\" names the kind \"approval\", which is none of approve, deny, deprecate, retire, revoke, same, exempt, moved, reinterpret",
+            "ran_for of the identity \"agent\" names the kind \"approval\", which is none of approve, deny, deprecate, retire, revoke, same, exempt, moved, reinterpret, amend",
         ),
         (
             CommitsProblem::RanForNameInvalid {

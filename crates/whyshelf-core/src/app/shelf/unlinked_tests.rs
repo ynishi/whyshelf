@@ -49,7 +49,10 @@ fn app() -> ShelfApp<FakeShelf> {
     ]));
     for key in ["SP-4", "SP-8"] {
         block_on(app.judge(JudgeRequest {
-            judgement: Judgement::Retire { reason: None },
+            judgement: Judgement::Retire {
+                reason: None,
+                amendment: None,
+            },
             reference: key.parse::<Reference>().unwrap(),
             by: Default::default(),
         }))

@@ -31,6 +31,7 @@ fn approve_as(reference: &str, until: Option<i64>, again: bool) -> JudgeRequest 
             until: until.map(JudgedAt::new),
             reason: None,
             again,
+            amendment: None,
         },
         reference: r(reference),
         by: Default::default(),

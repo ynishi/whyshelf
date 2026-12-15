@@ -88,6 +88,7 @@ fn approve_by(shelf: &Shelf, subject: u128, judgement: u128, by: &str, at: i64) 
             jid(judgement),
             frame,
             None,
+            None,
             Attribution::one(Actor::new(by).unwrap()),
             JudgedAt::new(at),
             None,
@@ -118,6 +119,61 @@ fn revoke_by(judgement: u128, targets: &[u128], by: &str, at: i64) -> Record {
         JudgedAt::new(at),
         NonBlank::new("not admitted").unwrap(),
     ))
+}
+
+#[test]
+fn an_amendment_not_named_by_a_rule_takes_the_groups_of_approve_then_the_default() {
+    // `[decide]` names `approve` for `maintainers` (`ana`), and `others` (`dee`) for
+    // the kinds it does not name; an amendment is read with `[decide]`.
+    let mut decide = rule(&[DecideKind::Approve], None);
+    decide.shelf = Some(RuleDecl {
+        kinds: vec![(DecideKind::Approve, vec!["maintainers".to_owned()])],
+        default: Some(vec!["others".to_owned()]),
+        ..RuleDecl::default()
+    });
+    let shelf = ruled(decide);
+    let ledger = Ledger::build(
+        vec![approve_by(&shelf, 1, 1001, "ana", 10)],
+        &Admit::of(&shelf),
+    );
+    let amendment = |by: &str| {
+        let frame = frame_amend(&shelf, &ledger, NonEmptySet::new(docid(1), [])).unwrap();
+        Record::Amendment(Amendment::new(
+            jid(2001),
+            frame,
+            Attribution::one(Actor::new(by).unwrap()),
+            JudgedAt::new(20),
+            NonBlank::new("the rule changed").unwrap(),
+        ))
+    };
+    assert!(ledger.accept(amendment("ana")).is_ok());
+    let refused = ledger.accept(amendment("dee")).unwrap_err();
+    assert_eq!(refused.kind, DecideKind::Amend);
+    assert_eq!(refused.book, RecordBook::Shelf);
+
+    // Named, `amend` takes its own groups.
+    let mut decide = rule(&[DecideKind::Approve], None);
+    decide.shelf = Some(RuleDecl {
+        kinds: vec![
+            (DecideKind::Approve, vec!["maintainers".to_owned()]),
+            (DecideKind::Amend, vec!["others".to_owned()]),
+        ],
+        ..RuleDecl::default()
+    });
+    let shelf = ruled(decide);
+    let ledger = Ledger::build(
+        vec![approve_by(&shelf, 1, 1001, "ana", 10)],
+        &Admit::of(&shelf),
+    );
+    let frame = frame_amend(&shelf, &ledger, NonEmptySet::new(docid(1), [])).unwrap();
+    let by_dee = Record::Amendment(Amendment::new(
+        jid(2001),
+        frame,
+        Attribution::one(Actor::new("dee").unwrap()),
+        JudgedAt::new(20),
+        NonBlank::new("the rule changed").unwrap(),
+    ));
+    assert!(ledger.accept(by_dee).is_ok());
 }
 
 /// The record with its key `book` taken out, or set to `book`.

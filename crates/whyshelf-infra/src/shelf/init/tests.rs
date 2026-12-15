@@ -867,6 +867,7 @@ async fn approve(app: &mut ShelfApp<Project>, keys: &[&str]) {
                 until: None,
                 reason: None,
                 again: false,
+                amendment: None,
             },
             reference: key.parse().unwrap(),
             by: Default::default(),

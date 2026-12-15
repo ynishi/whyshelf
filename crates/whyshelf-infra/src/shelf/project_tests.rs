@@ -181,6 +181,7 @@ async fn a_project_for_a_change_is_assembled_as_one_of_the_root_and_reads_both_e
             until: None,
             reason: None,
             again: false,
+            amendment: None,
         },
         reference: "F-1".parse().unwrap(),
         by: Default::default(),

@@ -23,8 +23,8 @@ use crate::domain::shelf::cover::CoverMiss;
 use crate::domain::shelf::doc::{DocKey, DocLabel};
 use crate::domain::shelf::filter::FilterProblem;
 use crate::domain::shelf::ledger::{
-    DecisionProblem, FrameRefusal, MovedRefusal, NamedWhy, NotAdmitted, NotComparedWhy,
-    PrefixRefusal, SameMeaningProblem, SameMeaningRefusal, WithdrawRefusal,
+    AmendRefusal, DecisionProblem, FrameRefusal, JudgementId, MovedRefusal, NamedWhy, NotAdmitted,
+    NotComparedWhy, PrefixRefusal, SameMeaningProblem, SameMeaningRefusal, WithdrawRefusal,
 };
 use crate::domain::shelf::lookup::Reference;
 use crate::domain::shelf::order::NotPending;
@@ -568,6 +568,42 @@ pub enum ShelfError {
         /// The one named.
         successor: DocId,
     } => Request,
+    /// The documents named cannot be amended: one is not valid, or no approval stands
+    /// about it.
+    #[error("the amendment is refused")]
+    // As a judgement the model refuses: a person can mend the document or approve it.
+    Amend(#[from] AmendRefusal) => Refused,
+    /// The amendment a judgement is to be made within is none the ledger holds: never
+    /// declared, or withdrawn.
+    #[error("no amendment {id} stands: none was declared with it, or it was withdrawn")]
+    NoAmendment {
+        /// The identity named.
+        id: JudgementId,
+    } => Request,
+    /// The document is not reached by the amendment a judgement is to be made within:
+    /// it is neither named by it nor below a named one now. Nothing was written.
+    #[error(
+        "{doc} is not reached by the amendment {amendment}, so it cannot be judged within it"
+    )]
+    NotInAmendment {
+        /// The amendment.
+        amendment: JudgementId,
+        /// The document.
+        doc: DocId,
+    } => Refused,
+    /// Whether the document is reached by the amendment a judgement is to be made
+    /// within cannot be told: the walk down from its documents could not read every
+    /// file. Nothing was written.
+    #[error(
+        "whether {doc} is reached by the amendment {amendment} cannot be told: some files cannot be read; mend them, then judge it again"
+    )]
+    // As a judgement the model refuses what cannot be told now.
+    AmendmentUntold {
+        /// The amendment.
+        amendment: JudgementId,
+        /// The document.
+        doc: DocId,
+    } => Refused,
     /// What an approval saw was asked of a document no approval stands about.
     #[error("no approval stands about {subject}, so there is nothing it saw")]
     NotApproved {
@@ -918,6 +954,10 @@ impl ShelfError {
             | Self::NotPending { .. }
             | Self::NothingToRevoke { .. }
             | Self::NotASuccessor { .. }
+            | Self::Amend(_)
+            | Self::NoAmendment { .. }
+            | Self::NotInAmendment { .. }
+            | Self::AmendmentUntold { .. }
             | Self::NotApproved { .. }
             | Self::NextKey(_)
             | Self::ClaimKey(_)

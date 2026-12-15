@@ -333,6 +333,7 @@ async fn approved_then_unreadable(compare: Option<&str>) -> Isolated {
                 until: None,
                 reason: None,
                 again: false,
+                amendment: None,
             },
             reference: "N-1".parse().unwrap(),
             by: Default::default(),

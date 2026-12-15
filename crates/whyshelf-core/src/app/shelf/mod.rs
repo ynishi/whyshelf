@@ -30,6 +30,8 @@
 //! | [`judge`](ShelfApp::judge) | **yes** | [`JudgedAll`]: the records that were appended ([`Judged`]), with the addresses of what an approval stood on and the revision, and the approvals left out because they would only repeat a fresh one, each with why |
 //! | [`approve_chosen`](ShelfApp::approve_chosen) | **yes** | [`ChosenApproved`]: the approvals made, upstream first and in one run, of every document the rules chosen take (expired or stale, pending, or both) that would hold once made, each with the rule that took it, and those left out, each with why |
 //! | [`approve_stale`](ShelfApp::approve_stale) | **yes** | [`ChosenApproved`]: `approve_chosen` with the stale rule alone |
+//! | [`amend`](ShelfApp::amend) | **yes** | [`AmendReport`]: the declaration that a change of approved documents was meant, with what it comes to on the ledger that holds it: the documents it reaches, each with how it was judged within it and its row |
+//! | [`amendments`](ShelfApp::amendments) | no | [`AmendmentsReport`]: every amendment that stands, or those named, each with the documents it reaches, how each was judged within it, and its row |
 //! | [`same_meaning`](ShelfApp::same_meaning) | **yes** | [`Declared`]: the declaration that an edit keeps the meaning, with the earlier hashes it covers |
 //! | [`gate_tree`](ShelfApp::gate_tree) | no | [`GateReport`]: the three parts of the work tree, with no base; nothing is named (no history is read) |
 //! | [`gate_change`](ShelfApp::gate_change) | no | [`GateReport`]: the three parts of the work tree, and the change between the two ends asked, with the documents it names read from [`NamedFrom`](crate::domain::shelf::change_gate::NamedFrom): the references the caller gives, or what the commits declare |
@@ -59,7 +61,7 @@
 //! [`ShelfCommits`], a [`ShelfRead`] that can read what the commits declare and who
 //! wrote them). [`judge`](ShelfApp::judge),
 //! [`approve_chosen`](ShelfApp::approve_chosen), [`approve_stale`](ShelfApp::approve_stale),
-//! [`same_meaning`](ShelfApp::same_meaning),
+//! [`same_meaning`](ShelfApp::same_meaning), [`amend`](ShelfApp::amend),
 //! [`moved`](ShelfApp::moved), [`moved_prefix`](ShelfApp::moved_prefix), [`withdraw`](ShelfApp::withdraw), [`new_doc`](ShelfApp::new_doc),
 //! [`new_docs`](ShelfApp::new_docs), [`init`](ShelfApp::init), [`fmt`](ShelfApp::fmt) and [`rekey`](ShelfApp::rekey) take `&mut self` and [`ShelfWrite`]: the writes of one
 //! program run one at a time, by the type. Two processes can still write at once;
@@ -97,6 +99,7 @@
 //! [`state`], by one adapter for the run.
 
 mod adapter;
+mod amendment;
 mod approve_chosen;
 mod approved;
 mod attribution;
@@ -128,6 +131,8 @@ mod withdraw;
 
 #[cfg(test)]
 mod actor_tests;
+#[cfg(test)]
+mod amendment_tests;
 #[cfg(test)]
 mod approve_fresh_tests;
 #[cfg(test)]
@@ -221,6 +226,7 @@ pub use adapter::{
     ReadBackWay, SpaceAdapter, SpaceEarlier, SpaceReadBack, SpaceSuggest, SpaceVouch, SuggestWay,
     Visit, VouchWay, VouchesNothing,
 };
+pub use amendment::{AmendReport, AmendRequest, AmendedRows, AmendmentsReport};
 pub use approve_chosen::{
     ApproveChosenRequest, ApproveStaleRequest, ApprovedCounts, Choose, ChosenApproved,
     ChosenJudged, ChosenLeftOut, OriginApproved, PendingScope, RunSummary,

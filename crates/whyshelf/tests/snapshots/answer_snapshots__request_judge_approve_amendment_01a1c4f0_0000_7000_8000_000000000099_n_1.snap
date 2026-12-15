@@ -1,0 +1,19 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf judge approve --amendment 01a1c4f0-0000-7000-8000-000000000099 N-1
+exit: 2
+--- stdout
+{
+  "candidates": [],
+  "error": "request",
+  "messages": [
+    "no amendment 01a1c4f0-0000-7000-8000-000000000099 stands: none was declared with it, or it was withdrawn"
+  ],
+  "problems": [],
+  "refused": [],
+  "version": 2
+}
+--- stderr
+error: no amendment 01a1c4f0-0000-7000-8000-000000000099 stands: none was declared with it, or it was withdrawn
+--- end

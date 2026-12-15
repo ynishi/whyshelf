@@ -110,7 +110,7 @@ fn candidate() -> (Related, StandingKind) {
                 .unwrap(),
         );
         records.push(Record::Decision(
-            Decision::approve(judgement, frame, None, by, JudgedAt::new(10), None).unwrap(),
+            Decision::approve(judgement, frame, None, None, by, JudgedAt::new(10), None).unwrap(),
         ));
     }
     let decided = Ledger::build(records, &Admit::unruled());
@@ -404,7 +404,7 @@ fn approval_record() -> Record {
             .unwrap(),
     );
     Record::Decision(
-        Decision::approve(judgement, frame, None, by, JudgedAt::new(10), None).unwrap(),
+        Decision::approve(judgement, frame, None, None, by, JudgedAt::new(10), None).unwrap(),
     )
 }
 

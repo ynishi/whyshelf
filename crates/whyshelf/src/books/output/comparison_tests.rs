@@ -128,6 +128,7 @@ fn approved(shelf: &Shelf) -> Ledger {
                 JudgementId::new(eid(10)),
                 frame,
                 None,
+                None,
                 Attribution::one(Actor::new("tester").unwrap()),
                 JudgedAt::new(10),
                 None,

@@ -29,6 +29,7 @@ fn approval(shelf: &Shelf, judgement: u128, by: &str, at: i64, until: Option<i64
             jid(judgement),
             frame,
             until.map(JudgedAt::new),
+            None,
             Attribution::one(who(by)),
             JudgedAt::new(at),
             None,
@@ -85,6 +86,37 @@ fn the_same_actor_approving_the_same_content_again_repeats() {
     assert_eq!(
         kind(&records, &a, "ana", 20, None),
         ApprovalKind::Repeat { standing: jid(1) }
+    );
+}
+
+#[test]
+fn an_approval_within_an_amendment_the_standing_one_is_not_made_within_renews_it() {
+    let a = titled("a");
+    let amendment = Some(jid(9));
+    let first = ledger(vec![approval(&a, 1, "ana", 10, None)]);
+    let frame = frame_approve(&a, &first, docid(1)).unwrap();
+    let ana = who("ana");
+    let asked = Asked::frame(&frame, &ana, None, JudgedAt::new(20)).within(amendment);
+    assert_eq!(first.kind_of(&asked, Before::Now), ApprovalKind::Renewal);
+
+    // Once the approval that stands is made within it, the same one repeats.
+    let within = Record::Decision(
+        Decision::approve(
+            jid(2),
+            frame_approve(&a, &first, docid(1)).unwrap(),
+            None,
+            amendment,
+            Attribution::one(who("ana")),
+            JudgedAt::new(20),
+            None,
+        )
+        .unwrap(),
+    );
+    let both = ledger(vec![approval(&a, 1, "ana", 10, None), within]);
+    let asked = Asked::frame(&frame, &ana, None, JudgedAt::new(30)).within(amendment);
+    assert_eq!(
+        both.kind_of(&asked, Before::Now),
+        ApprovalKind::Repeat { standing: jid(2) }
     );
 }
 
@@ -530,6 +562,7 @@ fn who_ran_the_command_is_no_reader() {
             Decision::approve(
                 jid(judgement),
                 frame.clone(),
+                None,
                 None,
                 attribution,
                 JudgedAt::new(at),

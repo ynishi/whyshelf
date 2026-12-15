@@ -435,6 +435,7 @@ pub(super) fn approve(
             jid(judgement),
             frame,
             expires.map(JudgedAt::new),
+            None,
             by(),
             JudgedAt::new(at),
             None,
@@ -565,6 +566,7 @@ pub(super) fn approve_as(
             jid(judgement),
             frame,
             until.map(JudgedAt::new),
+            None,
             Attribution::one(Actor::new(by).unwrap()),
             JudgedAt::new(at),
             None,
@@ -581,13 +583,13 @@ pub(super) fn deny(shelf: &Shelf, subject: u128, judgement: u128, at: i64) -> Re
 pub(super) fn deprecate(shelf: &Shelf, subject: u128, judgement: u128, at: i64) -> Record {
     let frame = frame_present(shelf, docid(subject)).unwrap();
     Record::Decision(
-        Decision::deprecate(jid(judgement), frame, by(), JudgedAt::new(at), None).unwrap(),
+        Decision::deprecate(jid(judgement), frame, None, by(), JudgedAt::new(at), None).unwrap(),
     )
 }
 
 pub(super) fn retire(shelf: &Shelf, subject: u128, judgement: u128, at: i64) -> Record {
     let frame = frame_retire(shelf, docid(subject));
     Record::Decision(
-        Decision::retire(jid(judgement), frame, by(), JudgedAt::new(at), None).unwrap(),
+        Decision::retire(jid(judgement), frame, None, by(), JudgedAt::new(at), None).unwrap(),
     )
 }

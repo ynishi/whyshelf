@@ -12,6 +12,7 @@ use whyshelf_core::app::shelf::{
     ApproveChosenRequest, Choose, EntryInput, FilesAfter, GitAfter, PendingScope, WithdrawRequest,
 };
 use whyshelf_core::domain::shelf::change_gate::NamedFrom;
+use whyshelf_core::domain::shelf::ledger::JudgementId;
 use whyshelf_core::domain::shelf::lookup::Reference;
 use whyshelf_infra::shelf::system::parse_time;
 
@@ -84,7 +85,8 @@ fn approve_asks_named_documents_or_a_run_the_rules_choose() {
             Judgement::Approve {
                 again: true,
                 reason: None,
-                until: None
+                until: None,
+                amendment: None
             }
         ));
     }
@@ -160,6 +162,86 @@ fn approve_asks_named_documents_or_a_run_the_rules_choose() {
     assert_eq!(
         approve(&["--pending"]).unwrap_err().kind(),
         ErrorKind::MissingRequiredArgument
+    );
+}
+
+#[test]
+fn a_judgement_within_an_amendment_names_its_record_and_a_chosen_run_cannot() {
+    let id = "0190a000-0000-7000-8000-000000000001";
+    let amendment = Some(JudgementId::new(id.parse().unwrap()));
+    let ApproveAsk::Named(requests) = approve(&["--amendment", id, "N-1"]).unwrap() else {
+        panic!("documents named");
+    };
+    assert!(matches!(
+        requests.first().judgement,
+        Judgement::Approve { amendment: a, .. } if a == amendment
+    ));
+    match judge(&["deprecate", "--amendment", id, "N-1"]).unwrap() {
+        Verb::Deprecate { amendment: a, .. } => assert_eq!(a, amendment),
+        other => panic!("deprecate: {other:?}"),
+    }
+    match judge(&["retire", "--amendment", id, "N-1"]).unwrap() {
+        Verb::Retire { amendment: a, .. } => assert_eq!(a, amendment),
+        other => panic!("retire: {other:?}"),
+    }
+    // A run the rules choose judges nothing within an amendment: the parser refuses it.
+    for run in [&["--stale"][..], &["--pending"][..]] {
+        let error =
+            approve(&[run, &["--amendment", id, "--reason", "x"][..]].concat()).unwrap_err();
+        assert_eq!(
+            error.kind(),
+            ErrorKind::ArgumentConflict,
+            "{run:?}: {error}"
+        );
+    }
+    // An id that is no record's is refused as the arguments are read.
+    let error = approve(&["--amendment", "nope", "N-1"]).unwrap_err();
+    assert_eq!(error.kind(), ErrorKind::ValueValidation);
+    assert!(
+        error.to_string().contains("is not the id of a record"),
+        "{error}"
+    );
+    // `deny` and `revoke` take none.
+    for verb in ["deny", "revoke"] {
+        let error = judge(&[verb, "--amendment", id, "N-1", "--reason", "x"]).unwrap_err();
+        assert_eq!(error.kind(), ErrorKind::UnknownArgument, "{verb}: {error}");
+    }
+}
+
+#[test]
+fn amend_asks_the_documents_named_with_a_reason_and_amendments_reads_ids() {
+    let Verb::Amend(Decided(request)) = judge(&["amend", "N-1", "N-2", "--reason", "r"]).unwrap()
+    else {
+        panic!("amend");
+    };
+    assert_eq!(
+        request.refs.iter().cloned().collect::<Vec<_>>(),
+        vec![reference("N-1"), reference("N-2")]
+    );
+    assert_eq!(request.reason.as_str(), "r");
+    assert_eq!(
+        judge(&["amend", "N-1"]).unwrap_err().kind(),
+        ErrorKind::MissingRequiredArgument
+    );
+    assert_eq!(
+        judge(&["amend", "--reason", "r"]).unwrap_err().kind(),
+        ErrorKind::MissingRequiredArgument
+    );
+
+    let id = "0190a000-0000-7000-8000-000000000001";
+    match read(&["amendments", id]).unwrap() {
+        BooksCommand::Read(ReadCommand::Amendments { records }) => {
+            assert_eq!(records, vec![JudgementId::new(id.parse().unwrap())]);
+        }
+        other => panic!("amendments: {other:?}"),
+    }
+    match read(&["amendments"]).unwrap() {
+        BooksCommand::Read(ReadCommand::Amendments { records }) => assert!(records.is_empty()),
+        other => panic!("amendments: {other:?}"),
+    }
+    assert_eq!(
+        read(&["amendments", "nope"]).unwrap_err().kind(),
+        ErrorKind::ValueValidation
     );
 }
 

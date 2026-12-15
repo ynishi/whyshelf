@@ -9,6 +9,10 @@
         "actor": {
           "type": "string"
         },
+        "amendment": {
+          "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+          "type": "string"
+        },
         "artifacts": {
           "items": {
             "oneOf": [
@@ -746,7 +750,7 @@
     },
     {
       "additionalProperties": false,
-      "description": "A denial or a deprecation of a document: the hash of the document it saw.",
+      "description": "A denial or a deprecation of a document: the hash of the document it saw. It has no `amendment`: a denial is made within no amendment.",
       "properties": {
         "actor": {
           "type": "string"
@@ -795,7 +799,79 @@
         },
         "verb": {
           "enum": [
-            "deny",
+            "deny"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "v",
+        "kind",
+        "verb",
+        "id",
+        "subject",
+        "actor",
+        "at",
+        "reason",
+        "seen"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "A denial or a deprecation of a document: the hash of the document it saw.",
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "amendment": {
+          "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+          "type": "string"
+        },
+        "at": {
+          "type": "integer"
+        },
+        "book": {
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "decision"
+          ],
+          "type": "string"
+        },
+        "ran_by": {
+          "type": "string"
+        },
+        "reason": {
+          "oneOf": [
+            {
+              "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "seen": {
+          "pattern": "^sha256:[0123456789abcdef]{64}$",
+          "type": "string"
+        },
+        "subject": {
+          "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+          "type": "string"
+        },
+        "v": {
+          "const": 1,
+          "type": "integer"
+        },
+        "verb": {
+          "enum": [
             "deprecate"
           ],
           "type": "string"
@@ -819,6 +895,10 @@
       "description": "A retirement of a document: what it saw of the document, which may be gone.",
       "properties": {
         "actor": {
+          "type": "string"
+        },
+        "amendment": {
+          "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
           "type": "string"
         },
         "at": {
@@ -1731,6 +1811,58 @@
         "declaration",
         "approval",
         "pins",
+        "actor",
+        "at",
+        "reason"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "A declaration that a change of approved documents was meant: the documents changed, and why.",
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "at": {
+          "type": "integer"
+        },
+        "docs": {
+          "items": {
+            "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "id": {
+          "pattern": "^[0123456789abcdef]{8}-[0123456789abcdef]{4}-7[0123456789abcdef]{3}-[0123456789abcdef]{4}-[0123456789abcdef]{12}$",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "amendment"
+          ],
+          "type": "string"
+        },
+        "ran_by": {
+          "type": "string"
+        },
+        "reason": {
+          "pattern": "[^\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+          "type": "string"
+        },
+        "v": {
+          "const": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "v",
+        "kind",
+        "id",
+        "docs",
         "actor",
         "at",
         "reason"

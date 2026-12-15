@@ -31,6 +31,7 @@ fn approve(reference: &str, until: Option<i64>) -> JudgeRequest {
             until: until.map(JudgedAt::new),
             reason: None,
             again: false,
+            amendment: None,
         },
         reference: reference.parse::<Reference>().unwrap(),
         by: Default::default(),
@@ -466,6 +467,7 @@ fn a_stale_approval_on_a_deprecated_upstream_is_refused_and_the_rest_is_written(
         judgement: Judgement::Deprecate {
             successor: None,
             reason: None,
+            amendment: None,
         },
         reference: "FR-1".parse().unwrap(),
         by: Default::default(),
@@ -519,6 +521,7 @@ fn what_a_run_is_foreseen_to_approve_again_on_a_deprecated_upstream_is_what_it_a
         judgement: Judgement::Deprecate {
             successor: None,
             reason: None,
+            amendment: None,
         },
         reference: "FR-1".parse().unwrap(),
         by: Default::default(),
@@ -644,6 +647,7 @@ fn an_upstream_the_frame_refuses_does_not_end_the_search_for_one_that_holds_back
         judgement: Judgement::Deprecate {
             successor: None,
             reason: None,
+            amendment: None,
         },
         reference: "FR-1".parse().unwrap(),
         by: Default::default(),

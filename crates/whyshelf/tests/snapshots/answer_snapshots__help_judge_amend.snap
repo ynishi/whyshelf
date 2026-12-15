@@ -1,0 +1,33 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf judge amend --help
+exit: 0
+--- stdout
+Declare a change to approved documents as one unit, and list the documents it reaches.
+
+Declare that a change of the approved documents named is meant, as one unit with its reason, and list the documents it reaches: those named and every document whose `Depends` links reach one of them, transitively, each with its row and the commands that can judge it within the amendment. It writes one record and no approval, so no approval holds or fails by it. Each document it reaches is then judged on its own, by `judge approve`, `judge deprecate` or `judge retire` with `--amendment` and the id it answers; `amendments` shows how each was judged.
+
+Usage: whyshelf judge amend [OPTIONS] --reason <REASON> <REFERENCE>...
+
+Arguments:
+  <REFERENCE>...
+          The approved documents the change is of, each a key (`REQ-1`, `requirement:REQ-1`), an identifier or a short identifier. A reference that names no document, or several, is a request error.
+
+Options:
+      --reason <REASON>
+          Why they change
+
+      --root <DIR>
+          The project root (default: the current directory).
+
+      --actor <ACTOR>
+          Who answers for what the command records (default: `WHYSHELF_ACTOR`, else Git's `user.name`).
+
+      --ran-by <NAME>
+          Who ran the command, when not the one who answers for it (default: `WHYSHELF_RAN_BY`, else no one).
+
+  -h, --help
+          Print help (see a summary with '-h')
+--- stderr
+--- end

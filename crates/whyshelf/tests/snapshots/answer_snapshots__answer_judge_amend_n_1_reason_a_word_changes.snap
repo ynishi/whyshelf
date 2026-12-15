@@ -1,0 +1,107 @@
+---
+source: crates/whyshelf/tests/answer_snapshots.rs
+---
+$ whyshelf judge amend N-1 --reason "a word changes"
+exit: 0
+--- stdout
+{
+  "amendment": {
+    "actor": "tester",
+    "amendment": "[id-1]",
+    "at": [millis],
+    "docs": [
+      {
+        "id": "01a1c4f0-0000-7000-8000-000000000001",
+        "key": "note:N-1"
+      }
+    ],
+    "members": [
+      {
+        "judgement": null,
+        "next": [
+          "whyshelf --root=[root] diff note:N-1",
+          "whyshelf --root=[root] judge approve --amendment [id-1] note:N-1 --reason '<why it holds>'",
+          "whyshelf --root=[root] judge deprecate --amendment [id-1] note:N-1 --reason '<why it is replaced>'",
+          "whyshelf --root=[root] judge retire --amendment [id-1] note:N-1 --reason '<why it is no longer kept>'"
+        ],
+        "role": "named",
+        "row": {
+          "causes": [],
+          "decision": {
+            "actor": "tester",
+            "at": [millis],
+            "judgement": "[id-2]",
+            "ran_by": null,
+            "reason": null
+          },
+          "declared": "approved",
+          "doc": {
+            "id": "01a1c4f0-0000-7000-8000-000000000001",
+            "key": "note:N-1"
+          },
+          "expires": null,
+          "notices": [],
+          "presence": {
+            "file": "notes/N-1.md",
+            "hash": "[sha256-1]",
+            "state": "valid"
+          },
+          "readers": {
+            "count": "one",
+            "counted": [
+              "tester"
+            ],
+            "lapsed": []
+          },
+          "standing": "fresh",
+          "successors": []
+        }
+      },
+      {
+        "judgement": null,
+        "next": [
+          "whyshelf --root=[root] diff note:N-2",
+          "whyshelf --root=[root] judge approve --amendment [id-1] note:N-2 --reason '<why it holds>'",
+          "whyshelf --root=[root] judge deprecate --amendment [id-1] note:N-2 --reason '<why it is replaced>'",
+          "whyshelf --root=[root] judge retire --amendment [id-1] note:N-2 --reason '<why it is no longer kept>'"
+        ],
+        "role": "below",
+        "row": {
+          "causes": [],
+          "decision": null,
+          "declared": "pending",
+          "doc": {
+            "id": "01a1c4f0-0000-7000-8000-000000000002",
+            "key": "note:N-2"
+          },
+          "expires": null,
+          "notices": [],
+          "presence": {
+            "file": "notes/N-2.md",
+            "hash": "[sha256-2]",
+            "state": "valid"
+          },
+          "standing": "pending",
+          "successors": []
+        }
+      }
+    ],
+    "progress": {
+      "count": 2,
+      "state": "open"
+    },
+    "ran_by": null,
+    "reason": "a word changes"
+  },
+  "health": {
+    "book_dirs": [],
+    "clean": true,
+    "cycles": [],
+    "invalid": [],
+    "ledger_problems": [],
+    "unreadable_records": []
+  },
+  "version": 2
+}
+--- stderr
+--- end

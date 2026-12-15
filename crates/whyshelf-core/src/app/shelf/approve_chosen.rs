@@ -447,6 +447,7 @@ impl<P: ShelfWrite> ShelfApp<P> {
                             until: request.until,
                             reason: Some(request.reason.clone()),
                             again: false,
+                            amendment: None,
                         },
                         reference: Reference::Id(id),
                         by: AttributionAsk {
