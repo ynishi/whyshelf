@@ -1,0 +1,18 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797357947509,
+  "from": [
+    "sha256:4f155ac2aecf3143bbd20276276219d3181be44cded3b750f1cf292c3d6d2c6a"
+  ],
+  "id": "01a27ae1-fcd2-735b-aea6-812af0b36974",
+  "kind": "same_meaning",
+  "ran_by": "claude-code",
+  "reason": "README.md changed only in the version its CI step names, in ynishi/whyshelf@v0.6.0 and its input version, for the release 0.6.0 (release steps of CONTRIBUTING.md, step 2); the text the verifications read is unchanged.",
+  "subject": {
+    "kind": "artifact",
+    "name": "README.md",
+    "space": "file"
+  },
+  "to": "sha256:bc30875d7c414a69503a9e7e0db9d35b2135073088a6ab382e09fff127cf7399",
+  "v": 1
+}

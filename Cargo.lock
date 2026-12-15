@@ -1753,7 +1753,7 @@ dependencies = [
 
 [[package]]
 name = "whyshelf"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "clap",
  "insta",
@@ -1775,11 +1775,11 @@ dependencies = [
 
 [[package]]
 name = "whyshelf-cli"
-version = "0.5.1"
+version = "0.6.0"
 
 [[package]]
 name = "whyshelf-core"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "arch-lint",
  "globset",
@@ -1791,7 +1791,7 @@ dependencies = [
 
 [[package]]
 name = "whyshelf-infra"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "jiff",
  "proc-macro2",
@@ -1813,7 +1813,7 @@ dependencies = [
 
 [[package]]
 name = "whyshelf-test-support"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
  "toml 1.2.0+spec-1.1.0",
 ]
