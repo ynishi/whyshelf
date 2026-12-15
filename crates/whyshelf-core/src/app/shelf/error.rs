@@ -39,7 +39,7 @@ use super::fmt::LeftAloneWhy;
 use super::ports::{ShelfPort, UnreadableRecord};
 use super::state::Side;
 
-/// How an error names the pending document of a list: by its key when the list has it,
+/// How an error names the document of a list: by its key when the list has it,
 /// else by its identity.
 fn told_subject(told: &UnmetTold) -> DocLabel {
     DocLabel::new(told.entry.doc, told.keys.get(&told.entry.doc).cloned())
@@ -508,8 +508,10 @@ pub enum ShelfError {
     /// was written.
     #[error("the record is not admitted by who may decide")]
     NotAdmitted(#[from] NotAdmitted) => Refused,
-    /// A pending document named to `judge approve` has not met a related approved
-    /// document, and `[check] unmet` counts that at `error`: it is not approved, and
+    /// A document never approved (no approval of it that a revocation has not
+    /// withdrawn, whatever its standing, a denied one included) named to `judge
+    /// approve` has not met a related approved document, and `[check] unmet` counts
+    /// that at `error`: it is not approved, and
     /// nothing was written. The list is the error's, with the field it names and the
     /// keys it names.
     #[error(

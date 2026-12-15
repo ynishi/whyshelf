@@ -14,7 +14,7 @@
 //!   identity  ---- frame_approve / frame_present
 //!                  / frame_retire / status_of ----> the facts the decision stands on,
 //!                                                   or a FrameRefusal
-//!   a pending document's approval
+//!   an approval of a document never approved
 //!             ---- Unmet::at_approval -----------> its list told, or the approval held
 //!                                                   back (a named one is refused, a
 //!                                                   chosen one left out)
@@ -66,9 +66,11 @@
 //! refusal). Another actor's approval of the same content is a second reading and is
 //! written.
 //!
-//! **The documents not met.** When `[check]` declares `unmet`, an approval of a pending
-//! document is asked, before its id and its addresses are, what it does with the list
-//! of the related approved documents it has not met ([`Unmet::at_approval`]): the list
+//! **The documents not met.** When `[check]` declares `unmet`, an approval of a document
+//! never approved (no approval of it that a revocation has not withdrawn, whatever its
+//! standing, a denied one included) is asked, before its id
+//! and its addresses are, what it does with the list of the related approved documents
+//! it has not met ([`Unmet::at_approval`]): the list
 //! is told in the answer ([`Judged::unmet`]), or, when `[check] unmet` counts it at
 //! `error`, the approval is not made. A named approval is then refused
 //! ([`ShelfError::Unmet`]); a chosen one is left out ([`LeftOutWhy::Unmet`]). The list
