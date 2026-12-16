@@ -1,0 +1,94 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:ed3bfa51d87877d1f613281127d1d57a6b5b58a641e53e5326ba66e6a30ee47f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::a_javascript_ending_is_looked_for_under_its_typescript_endings_after_the_path_as_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:48214f9c3f0822d528c98f388396d02b8981471c45ff0f859ed8448e48b4a5a4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::none_there_is_the_path_as_written_missing_though_substitutes_were_looked_at",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bd99cce3877b709eb1ed006b9d595cdc1db5760bdbd69c98cf298311061691ba",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::the_file_as_written_and_every_substitute_there_are_found_together",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bb0d550c35696db5e3029f1fc70510cbaca86fa7637685b0f4924e2ef4f5e11f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::the_typescript_endings_for_each_ending_of_extensions",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "009e648a4e528c19d00a3044f17d524962cc46b6",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:3f030d553e607a41bc702a052ee9dfe22d3dcfc6d43f7640ef910b62ee7405ba",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797422977135,
+  "expires": null,
+  "frame": [
+    {
+      "address": "e42292092ee7e2c2483f1074fed1ee6b8602319a",
+      "hash": "sha256:7a1a9f2e613e28d7ef4d39c257d324e4e3fc7dfaa55ef518d5cd55772989cfbc",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "141"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c99-aa5c-7775-bf9d-35aa3db51b11"
+    }
+  ],
+  "id": "01a27ec2-4933-7652-b936-85e72b08c957",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "#285: a blind review of the branch passed with no structural finding, and its six findings were fixed first. DEC-141 now reads a require( or import( of no literal by the list it is in and names the limits that remain; V-189 states that rule and names the new specifier tests as cases and js_test/held.rs whole; V-195 checks DEC-141 through the js-test adapter file, whose behaviour changed. just rust-check passed with the new tests, the index's three shared-rule tests and the golden rows (only appended).",
+  "revision": "d4f6dc6019427682e3b059576b4d2b408c6667a8",
+  "seen": "sha256:4741e5fec7861ce1e6bc83a22ae7238e9d7102fd45afb8b3f14fb1b4e00f5b76",
+  "seen_address": "72109d03112df26c1f2380a4605f2bf915214dde",
+  "subject": "01a24ec0-9811-7c3e-9a5d-2f81b6c47e09",
+  "v": 1,
+  "verb": "approve"
+}

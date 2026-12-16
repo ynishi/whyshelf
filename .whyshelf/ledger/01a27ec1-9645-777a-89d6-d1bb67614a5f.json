@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797422933175,
+  "expires": null,
+  "frame": [],
+  "id": "01a27ec1-9645-777a-89d6-d1bb67614a5f",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "New finding of #285. A blind review of the branch passed with no structural finding, and its six findings were fixed before this approval. It says what the code read before (the tokens next to the name alone) and why a load after a block on the next line or in a case list was missed, against REQ-27; the held.rs test and the specifier tests show both shapes now read as loads of no literal.",
+  "revision": "d4f6dc6019427682e3b059576b4d2b408c6667a8",
+  "seen": "sha256:cdba856ec79f646c01ce1dd66076b7ba0e631d93ab908cddd09cd0c459400066",
+  "seen_address": "696df1bc8c8024a727208832aa1c34fcb4082853",
+  "subject": "01a27e81-6f1d-701c-bc61-463cbf466ad2",
+  "v": 1,
+  "verb": "approve"
+}
