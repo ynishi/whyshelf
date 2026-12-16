@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797422962469,
+  "expires": null,
+  "frame": [],
+  "id": "01a27ec2-08b9-764a-bd66-d6685cb1bd46",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "#285, after a blind review that passed with no structural finding, its findings fixed first. REQ-27 only gains F-156 among its grounds, and its promise (an edit of what a test stands on makes the verification stale) is what the fix restores for js-test; REQ-46 is unchanged and stale only through DEC-141, whose edit raises no interpretation: no text of a told test changes, a test moves only between told and cannot tell, and the golden rows were only appended.",
+  "revision": "d4f6dc6019427682e3b059576b4d2b408c6667a8",
+  "seen": "sha256:df81bd541a9ff4f37a23e86afc48b5303462ab99fa49a004a7e2f6afc48656d3",
+  "seen_address": "1a8b0f4df3ec93a922b30cb7634845801bcf3cac",
+  "subject": "01a1cad2-34df-74f6-b9c7-64f09ffc1dd4",
+  "v": 1,
+  "verb": "approve"
+}
