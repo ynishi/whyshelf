@@ -50,6 +50,18 @@ and this project adheres to
   told for it is told. Which a name is, is read from the list it is in; the page
   of `js_test` says how, and what it still reads as before. No interpretation is
   raised: no text of a test that was told changes (#285).
+- `py-test` answered `runTest` of a test case of `unittest` in which no `test*`
+  name is found, its own or through its bases, absent, though pytest runs it: a
+  class built on `TestCase` whose only method is `runTest`, or one built on a
+  base of the project that binds `runTest` and no `test*` name. A listing listed
+  its file whole without it. It is now answered cannot tell, its reason naming
+  its binding of `runTest` or the header of the class, and a listing makes the
+  file a part. A link that pinned its absence now cannot be told: through a
+  `depends` link that fails `stale --exit-code`, and so CI; through another link
+  it is a notice. To name such a test, give its method a name that starts with
+  `test`, which is told with its text. A plain class, and a test case with a
+  `test*` method of its own, answer as before. No interpretation is raised: no
+  text of a test that was told changes (#448).
 
 ## [0.6.0] - 2026-12-15
 
