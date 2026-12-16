@@ -457,7 +457,10 @@ pull request and publishing each take two operations, the start of the workflow
 6. A tag is not pushed by hand, whatever its name, except in a case of the
    table below. The generated workflow starts on the push of any tag that
    holds a version number and makes the GitHub Release with its own token,
-   with no approval of the environment `release` in between.
+   with no approval of the environment `release` in between. Its trigger is a
+   push of a tag whose name holds a version number, with no further condition.
+   Moving an existing version tag to another commit reaches the host as a push
+   of that tag, so it would start the workflow too; this was not tested.
 7. A coding agent does not start the workflow `release-plz`, does not approve
    its environment, and does not merge a pull request that is labelled
    `release` or that changes the release workflows or their configuration.
@@ -472,12 +475,14 @@ pull request and publishing each take two operations, the start of the workflow
      `RELEASE_APP_PRIVATE_KEY`.
    - A trusted publisher on crates.io for each crate: this repository, the
      workflow `release-plz.yml`, the environment `release`.
-   - A ruleset on all tags that limits their creation, with the release App as
-     its only bypass.
+   - A ruleset on all tags that limits their creation, their update and their
+     deletion, with the release App as its only bypass.
 
    The token of the release App reaches only the approved jobs of the
    environment `release`. The generated workflow does not pass through that
-   environment, so this ruleset guards the entrance of step 6.
+   environment, so this ruleset guards the entrance of step 6: creation keeps
+   a new tag to the release App, update keeps a released tag from being moved,
+   and deletion keeps it from being deleted, by anyone else who can push.
 
 ### When a release stops half way
 
