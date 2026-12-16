@@ -7,7 +7,7 @@ use std::path::Path;
 use super::{
     Act, ActRefused, Digest, Event, NotOfShape, Outcome, OwnerName, Record, Refusal, Release,
     ReleaseRefusal, Row, act_of, event_at, hold_orphans, hold_release, holder_of, orphans_of,
-    release_labels_of, release_of, render_stamp, rows_of, stamp_of, unrun_of,
+    release_labels_of, release_of, render_stamp, rows_of, run_of, stamp_of, unrun_of,
 };
 
 /// The stamp of the repository is the package version, and is written by the recording
@@ -310,6 +310,23 @@ fn a_recording_run_that_missed_an_owner_writes_no_stamp() {
     assert_eq!(unrun_of(&owners, &["a".to_owned()]), ["b"]);
     // A filter that matched no test.
     assert_eq!(unrun_of(&owners, &[]), owners);
+}
+
+#[test]
+fn a_recording_act_needs_the_name_of_its_run() {
+    // `hold_shipped` asks this before it writes a record, so a recording act outside
+    // `just record-shipped` writes nothing.
+    for value in [None, Some(""), Some("a/b"), Some("../x"), Some("a b")] {
+        assert!(run_of(Act::Record, value).is_err(), "{value:?}");
+    }
+    assert_eq!(
+        run_of(Act::Record, Some("1797409730988-42")),
+        Ok(Some("1797409730988-42".to_owned()))
+    );
+    for act in [Act::Compare, Act::Complete] {
+        assert_eq!(run_of(act, None), Ok(None));
+        assert_eq!(run_of(act, Some("a/b")), Ok(None));
+    }
 }
 
 #[test]

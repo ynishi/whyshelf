@@ -73,13 +73,17 @@ rust-test *args:
 # over an owner whose rows were not recorded. The filter is this recipe's: an
 # owner's test is named `*holds_its_shipped_rows`. Each owner's test marks itself
 # as run under the name of this run, and the stamp is not written while an owner's
-# test did not run. What it records and refuses is `whyshelf_test_support::shipped`.
+# test did not run; the marks (in the system's directory of temporary files, as
+# Rust's `std::env::temp_dir` names it) are removed when the recipe ends. What it
+# records and refuses is `whyshelf_test_support::shipped`.
 record-shipped:
     #!/usr/bin/env bash
     set -euo pipefail
     export WHYSHELF_SHIPPED=record
     WHYSHELF_SHIPPED_RUN="$(date +%s%N)-$$"
     export WHYSHELF_SHIPPED_RUN
+    marks="${TMPDIR:-/tmp}/whyshelf-shipped/$WHYSHELF_SHIPPED_RUN"
+    trap 'rm -rf "$marks"' EXIT
     cargo test -p whyshelf-core -p whyshelf-infra --lib -- holds_its_shipped_rows
     cargo test -p whyshelf-test-support --lib -- --exact shipped::tests::the_release_is_recorded
 

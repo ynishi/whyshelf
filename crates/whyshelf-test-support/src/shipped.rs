@@ -773,6 +773,8 @@ pub fn release_of(
 pub fn hold_shipped(owner: OwnerName, rows: &[Row]) {
     let caller = std::panic::Location::caller().file().replace('\\', "/");
     let act = this_act();
+    // A recording act needs the name of its run before anything is written.
+    let marks = this_run(act);
     let package = package_version();
     let stamp = match read_stamp() {
         Ok(Some(stamp)) => stamp,
@@ -805,8 +807,8 @@ pub fn hold_shipped(owner: OwnerName, rows: &[Row]) {
                 crate::write(&path, &record.render(owner));
                 eprintln!("wrote {}", path.display());
             }
-            if act == Act::Record {
-                crate::write(&run_dir().join(owner.as_str()), "");
+            if let Some(marks) = marks {
+                crate::write(&marks.join(owner.as_str()), "");
             }
         }
         Err(refused) => crate::fail(format!(
@@ -833,9 +835,8 @@ pub fn hold_release() {
         Ok(stamp) => stamp,
         Err(refused) => crate::fail(refused.to_string()),
     };
-    if act == Act::Record {
+    if let Some(marks) = this_run(act) {
         let owners: Vec<String> = records().into_iter().map(|(owner, _)| owner).collect();
-        let marks = run_dir();
         let ran: Vec<String> = owners
             .iter()
             // arch-lint: allow(no-sync-io) reason="a crate that supports tests reads and writes the files of the workspace, with no async runtime"
@@ -865,6 +866,10 @@ pub fn hold_release() {
 /// Fails naming every owner whose record no test holds ([`orphans_of`]): the source
 /// file its record names is gone, or holds fewer calls of [`hold_shipped`] than records
 /// name it.
+///
+/// The calls are counted by their text, `hold_shipped(`, in the file: a call in a
+/// comment, in a string or in code compiled out counts too, so it keeps a record whose
+/// test is gone from being told. Review reads such a text.
 #[track_caller]
 pub fn hold_orphans() {
     let records = records();
@@ -925,17 +930,33 @@ fn records() -> Vec<(String, String)> {
 /// every owner's test did.
 pub const RUN: &str = "WHYSHELF_SHIPPED_RUN";
 
-/// The directory of the marks of this recording run, outside the workspace.
-#[track_caller]
-fn run_dir() -> PathBuf {
-    let run = std::env::var(RUN).unwrap_or_default();
-    let shaped = !run.is_empty() && run.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
-    if !shaped {
-        crate::fail(format!(
-            "{RUN}={run:?} names no recording run: record with `just record-shipped`"
-        ));
+/// The name of the recording run under `act`, from the value of [`RUN`]: none for an act
+/// that does not record, and refused for a recording act whose value is unset or not
+/// of letters, digits and `-`.
+pub fn run_of(act: Act, value: Option<&str>) -> Result<Option<String>, String> {
+    if act != Act::Record {
+        return Ok(None);
     }
-    std::env::temp_dir().join("whyshelf-shipped").join(run)
+    let run = value.unwrap_or_default();
+    let shaped = !run.is_empty() && run.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
+    if shaped {
+        Ok(Some(run.to_owned()))
+    } else {
+        Err(format!(
+            "{RUN}={run:?} names no recording run: record with `just record-shipped`"
+        ))
+    }
+}
+
+/// The directory of the marks of this recording run, outside the workspace, when `act`
+/// records; fails before anything is written when the run has no name.
+#[track_caller]
+fn this_run(act: Act) -> Option<PathBuf> {
+    let value = std::env::var(RUN).ok();
+    match run_of(act, value.as_deref()) {
+        Ok(run) => run.map(|run| std::env::temp_dir().join("whyshelf-shipped").join(run)),
+        Err(refused) => crate::fail(refused),
+    }
 }
 
 /// The act of this run: the variable, the event GitHub names, and the labels of the
