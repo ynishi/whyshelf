@@ -8,6 +8,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- The guide for contributors says that the ruleset of the tags limits their
+  creation, their update and their deletion, with the release App as its only
+  bypass, and that moving a version tag, a push of that tag, would start the
+  workflow that makes the GitHub Release; that was not tested (#438).
+
 ### Removed
 
 - The package `whyshelf-cli` is no longer in the repository (#372). Its 0.6.0,

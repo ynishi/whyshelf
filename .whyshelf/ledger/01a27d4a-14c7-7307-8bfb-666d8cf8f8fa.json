@@ -1,0 +1,34 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797398324057,
+  "expires": null,
+  "frame": [
+    {
+      "address": "c759c2211222056b954e24b4ae1fd822ca084936",
+      "hash": "sha256:c2a037e230bfb6b5d169c29f52f0cf6fa30c98e9b28b6aa7bda0996b46ce1b61",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "58"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a24f0e-5dd5-7710-ad12-b4fd502677c9"
+    }
+  ],
+  "id": "01a27d4a-14c7-7307-8bfb-666d8cf8f8fa",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "For #438, after a blind review of the branch that passed (no structural finding, three nits, all fixed): the ruleset of the tags as read through the host's API on 2026-12-16 (active on all tags, rules creation, update and deletion, one bypass of the type Integration) and the trigger lines of .github/workflows/release.yml (on: push: tags: '**[0-9]+.[0-9]+.[0-9]+*', nothing more) bear out what the decision now says; that a moved tag would start the workflow is kept as not tested, and that the bypass is the release App rests on the guide's naming, not on the API's answer.",
+  "revision": "132c2d1f957a4ec78f8e113d3fe0d11763f12f74",
+  "seen": "sha256:1f5a6e6ead46700c42491281cf74f5014f6fec8c84447ce2b944e3304494a1cb",
+  "seen_address": "945af493ac792dfbc588c493f014da1538da4769",
+  "subject": "01a24f0e-5dd5-7710-ad12-b4feef6bfc37",
+  "v": 1,
+  "verb": "approve"
+}
