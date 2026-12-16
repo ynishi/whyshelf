@@ -20,7 +20,10 @@
 //! role of a class and to what its header may make, which only promote (the table of
 //! the module page of `py_test`): a class read as a test class stays one, one that
 //! may be a test class is one only when its bases reach a test case and add nothing,
-//! and the maker of a header goes only when its bases add nothing.
+//! and the maker of a header goes only when its bases add nothing. In the same place,
+//! with the same verdict and what the class's own level binds, it is told whether
+//! unittest runs [`RUN_TEST`] in a test case in which no `test*` name is found: then a
+//! name `runTest` through the class may be a test, and a listing makes its file a part.
 //!
 //! For what a test holds (`held`), each level also keeps its units ([`Unit`]: each `def`
 //! and `class` on it, whole, with what its decorators say of a fixture), its
@@ -35,8 +38,8 @@ use super::lineage::{BaseUntold, BaseVerdict, Inherits, Lineages};
 use super::module::ModuleKind;
 use super::name::{KEYWORDS, Wanted};
 use super::{
-    CLASS_PREFIX, HARMFUL_LINKS, HARMLESS, MAKER_TEXT, SHOWN, TEST_PREFIX, is_trusted_bare,
-    trusted_of,
+    CLASS_PREFIX, HARMFUL_LINKS, HARMLESS, MAKER_TEXT, RUN_TEST, SHOWN, TEST_PREFIX,
+    is_trusted_bare, trusted_of,
 };
 
 /// A span of tokens of a file: from the first decorator (or the `def`) of a test to
@@ -350,6 +353,8 @@ pub(super) struct BaseBody {
     pub(super) decorated: bool,
     /// Whether it names a metaclass.
     pub(super) metaclass: bool,
+    /// Whether its body binds [`RUN_TEST`], by a `def` or otherwise.
+    pub(super) run_test: bool,
     /// Whether its body holds `__test__ = False`.
     pub(super) switched_off: bool,
 }
@@ -466,6 +471,7 @@ pub(super) struct Plugins {
 
 /// What the verdict of the bases of a class makes of it, by the table of the module
 /// page of `py_test`.
+#[derive(Debug, PartialEq, Eq)]
 enum Through<'l> {
     /// What it is without its bases read: no verdict, or one that changes nothing.
     Today(Option<&'l BaseVerdict>),
@@ -475,29 +481,98 @@ enum Through<'l> {
     /// A class that may be a test class, whose bases reach a test case and add
     /// nothing: it is one, and the maker of its header goes.
     Promoted,
+    /// A test case of `unittest` in which no `test*` name is found, its own or through
+    /// its bases, and that binds [`RUN_TEST`] or takes it from them: unittest runs it,
+    /// so a name [`RUN_TEST`] through the class may be a test, by what it says. The
+    /// maker of its header goes, as with [`Through::Settled`].
+    RunsRunTest(RunTestFrom<'l>),
 }
 
-/// What the verdict of the bases of the class at `at` makes of it; `named` when its
-/// name or a trusted base makes it a test class.
-fn through(lineages: &Lineages, at: ClassAt, named: bool) -> Through<'_> {
-    let Some(verdict) = lineages.of(at) else {
-        return Through::Today(None);
+/// Where the [`RUN_TEST`] a class runs comes from.
+#[derive(Debug, PartialEq, Eq)]
+enum RunTestFrom<'l> {
+    /// Its own level binds it: the first binding.
+    Own(Maker),
+    /// A class its bases read binds it: what they came to.
+    Bases(&'l BaseVerdict),
+}
+
+/// What a class on the way may make: by its header, whatever is sought through it; and
+/// [`RUN_TEST`], which unittest runs in it, only where that name is sought.
+#[derive(Debug, Default)]
+struct ClassMakers {
+    header: Makers,
+    run_test: Makers,
+}
+
+/// What the header and the level of a class say that [`through`] needs besides the
+/// verdict of its bases.
+#[derive(Debug, Clone, Default)]
+struct Own {
+    /// A base of it is trusted directly.
+    trusted: bool,
+    /// A base of it is neither trusted nor `object`.
+    untrusted: bool,
+    /// Its level has a function whose name starts with [`TEST_PREFIX`].
+    test_names: bool,
+    /// The first binding of [`RUN_TEST`] on its level.
+    run_test: Option<Maker>,
+}
+
+impl Own {
+    /// Whether, with bases that add no `test*` name and are not switched off, unittest
+    /// runs [`RUN_TEST`] in the class: none of its own, and it binds the name or its
+    /// bases do (`inherits`).
+    fn runs_run_test<'l>(
+        &self,
+        verdict: &'l BaseVerdict,
+        inherits: Inherits,
+    ) -> Option<RunTestFrom<'l>> {
+        if self.test_names {
+            return None;
+        }
+        match (&self.run_test, inherits) {
+            (Some(own), _) => Some(RunTestFrom::Own(own.clone())),
+            (None, Inherits::RunTest) => Some(RunTestFrom::Bases(verdict)),
+            (None, Inherits::Nothing | Inherits::MayAdd) => None,
+        }
+    }
+}
+
+/// What the verdict of the bases of a class (`verdict`, none when they were not read)
+/// makes of it, with what its own header and level say (`own`); `named` when its name
+/// or a trusted base makes it a test class. The one place that tells whether the maker
+/// of its header goes and whether unittest runs its [`RUN_TEST`].
+fn through<'l>(verdict: Option<&'l BaseVerdict>, named: bool, own: &Own) -> Through<'l> {
+    let Some(verdict) = verdict else {
+        // Bases not read: one not trusted keeps the header a maker, which covers any
+        // name through the class; with none, a test case runs its own `runTest`.
+        if own.untrusted || !own.trusted || own.test_names {
+            return Through::Today(None);
+        }
+        return match &own.run_test {
+            Some(binding) => Through::RunsRunTest(RunTestFrom::Own(binding.clone())),
+            None => Through::Today(None),
+        };
     };
     match verdict {
         BaseVerdict::TestCase {
-            inherits: Inherits::Nothing,
+            inherits: inherits @ (Inherits::Nothing | Inherits::RunTest),
             switched_off: false,
-        } => {
-            if named {
-                Through::Settled
-            } else {
-                Through::Promoted
-            }
-        }
+        } => match own.runs_run_test(verdict, *inherits) {
+            Some(from) => Through::RunsRunTest(from),
+            None if named => Through::Settled,
+            None => Through::Promoted,
+        },
+        // Bases that reach no test case: the class is a test case only by a trusted base
+        // of its own.
         BaseVerdict::Plain {
-            inherits: Inherits::Nothing,
+            inherits: inherits @ (Inherits::Nothing | Inherits::RunTest),
             switched_off: false,
-        } if named => Through::Settled,
+        } if named => match own.runs_run_test(verdict, *inherits) {
+            Some(from) if own.trusted => Through::RunsRunTest(from),
+            Some(_) | None => Through::Settled,
+        },
         BaseVerdict::TestCase { .. } | BaseVerdict::Plain { .. } | BaseVerdict::Untold(_) => {
             Through::Today(Some(verdict))
         }
@@ -933,6 +1008,7 @@ impl Index {
             makes: body.makers.iter().any(|makers| !makers.is_empty()),
             decorated: class.decorated.is_some(),
             metaclass: class.metaclass == Metaclass::Named,
+            run_test: body.bound.contains_key(RUN_TEST),
             switched_off: body.switch == Switch::Off,
         })
     }
@@ -982,55 +1058,89 @@ impl Index {
         if level.switch == Switch::Off {
             return ClassRole::NotTest(NotTestWhy::SwitchedOff);
         }
-        let refs = self.refs(at, class);
-        if refs.iter().any(|r| matches!(r, BaseRef::Trusted(_))) {
+        let own = self.own(at, class, body);
+        if own.trusted {
             ClassRole::Test(TestWhy::Trusted)
         } else if class.name.starts_with(CLASS_PREFIX) {
             if level.constructors > 0 {
                 return ClassRole::NotTest(NotTestWhy::Constructor);
             }
             ClassRole::Test(TestWhy::Named)
-        } else if refs.iter().any(BaseRef::is_untrusted) && level.test_defs > 0 {
-            match through(lineages, at, false) {
+        } else if own.untrusted && own.test_names {
+            match through(lineages.of(at), false, &own) {
                 Through::Promoted => ClassRole::Test(TestWhy::Promoted),
-                Through::Today(_) | Through::Settled => ClassRole::MayBe(MayBeWhy::UntrustedBase),
+                Through::Today(_) | Through::Settled | Through::RunsRunTest(_) => {
+                    ClassRole::MayBe(MayBeWhy::UntrustedBase)
+                }
             }
         } else {
             ClassRole::NotTest(NotTestWhy::Name)
         }
     }
 
-    /// What the header of the class at `at`, read as `role` ([`Index::role`]), may
-    /// make, given what its bases came to: a decorator, a `metaclass=`, and a base that
-    /// is not trusted, unless its bases add nothing (the table of the module page of
-    /// `py_test`).
-    fn header_makers(
+    /// What the header and the level of the class at `at`, whose body is the level
+    /// `body`, say that [`through`] needs.
+    fn own(&self, at: ClassAt, class: &Class, body: usize) -> Own {
+        let refs = self.refs(at, class);
+        let level = &self.levels[body];
+        Own {
+            trusted: refs.iter().any(|r| matches!(r, BaseRef::Trusted(_))),
+            untrusted: refs.iter().any(BaseRef::is_untrusted),
+            test_names: level.test_defs > 0,
+            run_test: level
+                .bound
+                .get(RUN_TEST)
+                .and_then(|bound| bound.first())
+                .map(|first| first.at.clone()),
+        }
+    }
+
+    /// What the class at `at`, whose body is the level `body`, read as `role`
+    /// ([`Index::role`]), may make, given what its bases came to: by its header, a
+    /// decorator, a `metaclass=`, and a base that is not trusted, unless its bases add
+    /// nothing (the table of the module page of `py_test`); and, apart, the
+    /// [`RUN_TEST`] unittest runs in it ([`Through::RunsRunTest`]).
+    fn class_makers(
         &self,
         at: ClassAt,
         class: &Class,
+        body: usize,
         role: &ClassRole,
         lineages: &Lineages,
-    ) -> Makers {
-        let mut makers = Makers::default();
+    ) -> ClassMakers {
+        let mut makers = ClassMakers::default();
         if let Some(decorated) = &class.decorated {
-            makers.add(decorated.clone());
+            makers.header.add(decorated.clone());
         }
+        let own = self.own(at, class, body);
+        let named = match role {
+            ClassRole::Test(TestWhy::Trusted | TestWhy::Named) => true,
+            ClassRole::Test(TestWhy::Promoted) | ClassRole::MayBe(_) | ClassRole::NotTest(_) => {
+                false
+            }
+        };
+        let through = through(lineages.of(at), named, &own);
         if class.metaclass == Metaclass::Named {
-            makers.add(class.header.clone());
-        } else if self.refs(at, class).iter().any(BaseRef::is_untrusted) {
-            let named = match role {
-                ClassRole::Test(TestWhy::Trusted | TestWhy::Named) => true,
-                ClassRole::Test(TestWhy::Promoted)
-                | ClassRole::MayBe(_)
-                | ClassRole::NotTest(_) => false,
-            };
-            match through(lineages, at, named) {
-                Through::Settled | Through::Promoted => {}
-                Through::Today(None) => makers.add(class.header.clone()),
+            makers.header.add(class.header.clone());
+        } else if own.untrusted {
+            match &through {
+                Through::Settled | Through::Promoted | Through::RunsRunTest(_) => {}
+                Through::Today(None) => makers.header.add(class.header.clone()),
                 Through::Today(Some(verdict)) => {
-                    makers.add_base(class.header.clone(), verdict.clone());
+                    makers
+                        .header
+                        .add_base(class.header.clone(), (*verdict).clone());
                 }
             }
+        }
+        match through {
+            Through::RunsRunTest(RunTestFrom::Own(binding)) => makers.run_test.add(binding),
+            Through::RunsRunTest(RunTestFrom::Bases(verdict)) => {
+                makers
+                    .run_test
+                    .add_base(class.header.clone(), verdict.clone());
+            }
+            Through::Today(_) | Through::Settled | Through::Promoted => {}
         }
         makers
     }
@@ -1041,7 +1151,9 @@ impl Index {
     pub(super) fn find(&self, wanted: &Wanted, lineages: &Lineages) -> Found {
         let mut levels = vec![0usize];
         let mut makers = Makers::default();
-        for class in &wanted.classes {
+        let last = wanted.classes.len().checked_sub(1);
+        let run_test = wanted.function.as_str() == RUN_TEST;
+        for (nth, class) in wanted.classes.iter().enumerate() {
             let mut next = Vec::new();
             for &at in &levels {
                 self.levels[at].collect(Sought::Class, &mut makers);
@@ -1058,7 +1170,12 @@ impl Index {
                         let role = self.role(here, found, *level, lineages);
                         match role {
                             ClassRole::Test(_) | ClassRole::MayBe(_) => {
-                                makers.absorb(&self.header_makers(here, found, &role, lineages));
+                                let made = self.class_makers(here, found, *level, &role, lineages);
+                                makers.absorb(&made.header);
+                                // What unittest runs in the class the function is sought in.
+                                if run_test && Some(nth) == last {
+                                    makers.absorb(&made.run_test);
+                                }
                                 next.push(*level);
                             }
                             ClassRole::NotTest(_) => {}
@@ -1127,7 +1244,9 @@ impl Index {
                         let role = self.role(here, class, *level, lineages);
                         match role {
                             ClassRole::Test(_) | ClassRole::MayBe(_) => {
-                                makers.absorb(&self.header_makers(here, class, &role, lineages));
+                                let made = self.class_makers(here, class, *level, &role, lineages);
+                                makers.absorb(&made.header);
+                                makers.absorb(&made.run_test);
                                 let mut inner = path.clone();
                                 inner.push(slot.name.clone());
                                 stack.push((*level, inner));

@@ -698,10 +698,11 @@
 //! may make one (`from x import *`, a call or a store through a chain that is not
 //! harmless such as `setattr(sys.modules[__name__], …)`, a class on the way built on a
 //! base that is not `unittest`'s and is not read through the project to one that adds
-//! nothing, as its page's table of the bases says); a test that holds a file it
-//! cannot read, a module or a base that cannot be told, classes Python cannot order,
-//! or a module loaded by no literal name (`importlib.import_module(name)`, or a
-//! `pytest_plugins` that is no literal), or whose walk passes its bound. It
+//! nothing, as its page's table of the bases says; `runTest` of a test case of
+//! `unittest` in which no `test*` name is found, which unittest runs); a test that
+//! holds a file it cannot read, a module or a base that cannot be told, classes Python
+//! cannot order, or a module loaded by no literal name (`importlib.import_module(name)`,
+//! or a `pytest_plugins` that is no literal), or whose walk passes its bound. It
 //! lists the tests of the files a selection takes, so a link to tests may declare a
 //! cover. The text is made, not stored, so `diff` has nothing to set beside it. The
 //! rules and the limits are on the page of `whyshelf_infra::shelf::artifact::py_test`.

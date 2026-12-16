@@ -148,6 +148,113 @@ fn inherits_is_decided_from_every_base_read() {
     );
 }
 
+/// A base of the project that reaches a test case and binds `runTest`, and no `test*`
+/// name.
+const RUN_BASE: &str = "import unittest\n\n\nclass RunBase(unittest.TestCase):\n    def runTest(self):\n        pass\n";
+
+const TEST_RUN: &str = "from support import RunBase\n\n\nclass TestRun(RunBase):\n    pass\n";
+
+#[test]
+fn a_base_that_binds_run_test_and_adds_no_test_name_says_so_apart() {
+    let (index, lineages, _) = walked(
+        "tests/test_run.py",
+        TEST_RUN,
+        &[("tests/support.py", RUN_BASE)],
+    );
+    assert_eq!(
+        verdict_of(&index, &lineages, 0),
+        BaseVerdict::TestCase {
+            inherits: Inherits::RunTest,
+            switched_off: false
+        }
+    );
+    // unittest runs it in the class, which has no `test*` name: not absent.
+    assert!(matches!(
+        index.find(&wanted("TestRun", "runTest"), &lineages),
+        Found::CannotTell(_)
+    ));
+    assert_eq!(
+        index.find(&wanted("TestRun", "test_missing"), &lineages),
+        Found::Absent
+    );
+    let listed = index.tests(&lineages);
+    assert!(listed.names.is_empty());
+    assert!(!listed.makers.is_empty());
+
+    // With a `test*` name of its own, the class does not run it.
+    let (index, lineages, _) = walked(
+        "tests/test_run.py",
+        "from support import RunBase\n\n\nclass TestRun(RunBase):\n    def test_a(self):\n        pass\n",
+        &[("tests/support.py", RUN_BASE)],
+    );
+    for name in ["runTest", "test_missing"] {
+        assert_eq!(
+            index.find(&wanted("TestRun", name), &lineages),
+            Found::Absent,
+            "{name}"
+        );
+    }
+    assert!(index.tests(&lineages).makers.is_empty());
+
+    // A `test*` name of a sibling or of an ancestor may add a test, which comes first.
+    for support in [
+        format!("{RUN_BASE}\n\nclass Shared:\n    def test_shared(self):\n        pass\n"),
+        "import unittest\n\n\nclass Root(unittest.TestCase):\n    def test_root(self):\n        pass\n\n\nclass RunBase(Root):\n    def runTest(self):\n        pass\n\n\nclass Shared:\n    pass\n".to_owned(),
+    ] {
+        let (index, lineages, _) = walked(
+            "tests/test_run.py",
+            "from support import RunBase, Shared\n\n\nclass TestRun(RunBase, Shared):\n    pass\n",
+            &[("tests/support.py", support.as_str())],
+        );
+        assert_eq!(
+            verdict_of(&index, &lineages, 0),
+            BaseVerdict::TestCase {
+                inherits: Inherits::MayAdd,
+                switched_off: false
+            },
+            "{support}"
+        );
+    }
+
+    // A plain mixin that binds it, beside a test case: the class takes it.
+    let (index, lineages, _) = walked(
+        "tests/test_run.py",
+        "from support import AppCase, RunMixin\n\n\nclass TestRun(AppCase, RunMixin):\n    pass\n",
+        &[(
+            "tests/support.py",
+            format!("{APP}\n\nclass RunMixin:\n    runTest = check\n").as_str(),
+        )],
+    );
+    assert_eq!(
+        verdict_of(&index, &lineages, 0),
+        BaseVerdict::TestCase {
+            inherits: Inherits::RunTest,
+            switched_off: false
+        }
+    );
+
+    // Switched off: no test case runs it, and the header stays a maker, for that.
+    let (index, lineages, _) = walked(
+        "tests/test_run.py",
+        TEST_RUN,
+        &[(
+            "tests/support.py",
+            "import unittest\n\n\nclass RunBase(unittest.TestCase):\n    __test__ = False\n\n    def runTest(self):\n        pass\n",
+        )],
+    );
+    let off = BaseVerdict::TestCase {
+        inherits: Inherits::RunTest,
+        switched_off: true,
+    };
+    assert_eq!(verdict_of(&index, &lineages, 0), off);
+    for name in ["runTest", "test_missing"] {
+        let Found::CannotTell(makers) = index.find(&wanted("TestRun", name), &lineages) else {
+            panic!("{name}");
+        };
+        assert_eq!(makers.first_base(), Some(&off), "{name}");
+    }
+}
+
 #[test]
 fn a_step_asks_only_for_paths_it_has_not_been_given() {
     let src = "from support import AppCase\nfrom .helpers import Helper\n\n\nclass TestOne(AppCase):\n    def test_a(self):\n        pass\n\n\nclass TestTwo(Helper):\n    def test_b(self):\n        pass\n";

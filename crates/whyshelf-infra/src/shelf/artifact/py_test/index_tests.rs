@@ -718,3 +718,182 @@ fn a_base_bound_in_the_enclosing_class_body_is_shadowed() {
         }]
     );
 }
+
+#[test]
+fn a_test_case_with_no_test_name_that_binds_run_test_may_run_it() {
+    let src = "from unittest import TestCase\n\n\nclass TestRun(TestCase):\n    def runTest(self):\n        assert 1 + 1 == 2\n";
+    let binding = maker(5, 5, "def runTest ( self )");
+    assert_eq!(
+        makers_of(src, &["TestRun", "runTest"]).first,
+        std::slice::from_ref(&binding)
+    );
+    // pytest collects nothing else there.
+    assert_eq!(find(src, &["TestRun", "test_missing"]), Found::Absent);
+    assert_eq!(find(src, &["TestRun", "helper"]), Found::Absent);
+    // The listing names nothing, and says what may make a test.
+    let all = listed(src);
+    assert!(all.names.is_empty());
+    assert_eq!(all.makers.first, [binding]);
+    // Bound otherwise than by `def`, it is bound all the same.
+    let assigned = "import unittest\n\n\nclass Run(unittest.TestCase):\n    runTest = check\n";
+    let made = makers_of(assigned, &["Run", "runTest"]);
+    assert_eq!((made.first[0].line, made.first[0].column), (5, 5));
+    // In a nested test case, sought through the classes around it.
+    let nested = "import unittest\n\n\nclass TestOuter:\n    def test_a(self):\n        pass\n\n    class Inner(unittest.TestCase):\n        def runTest(self):\n            pass\n";
+    assert!(matches!(
+        find(nested, &["TestOuter", "Inner", "runTest"]),
+        Found::CannotTell(_)
+    ));
+    assert_eq!(find(nested, &["TestOuter", "runTest"]), Found::Absent);
+}
+
+#[test]
+fn run_test_stays_absent_where_unittest_does_not_run_it() {
+    for src in [
+        // A plain class: pytest never collects `runTest` there.
+        "class TestRun:\n    def runTest(self):\n        pass\n\n    def test_a(self):\n        pass\n",
+        "class TestRun:\n    def runTest(self):\n        pass\n",
+        // A test case with a `test*` function of its own.
+        "import unittest\n\n\nclass TestRun(unittest.TestCase):\n    def runTest(self):\n        pass\n\n    def test_a(self):\n        pass\n",
+        // Switched off.
+        "import unittest\n\n\nclass TestRun(unittest.TestCase):\n    __test__ = False\n\n    def runTest(self):\n        pass\n",
+        // A test case that binds no `runTest`.
+        "import unittest\n\n\nclass TestRun(unittest.TestCase):\n    def helper(self):\n        pass\n",
+    ] {
+        assert_eq!(find(src, &["TestRun", "runTest"]), Found::Absent, "{src}");
+        assert!(listed(src).makers.is_empty(), "{src}");
+    }
+    // On the module level.
+    assert_eq!(
+        find("def runTest():\n    pass\n", &["runTest"]),
+        Found::Absent
+    );
+}
+
+/// What a class's own header and level say, for [`through`]: `runTest` bound by
+/// `def runTest(self):` at 5:5 when `run_test`.
+fn own(trusted: bool, untrusted: bool, test_names: bool, run_test: bool) -> Own {
+    Own {
+        trusted,
+        untrusted,
+        test_names,
+        run_test: run_test.then(|| maker(5, 5, "def runTest ( self )")),
+    }
+}
+
+fn test_case(inherits: Inherits, switched_off: bool) -> BaseVerdict {
+    BaseVerdict::TestCase {
+        inherits,
+        switched_off,
+    }
+}
+
+fn plain(inherits: Inherits, switched_off: bool) -> BaseVerdict {
+    BaseVerdict::Plain {
+        inherits,
+        switched_off,
+    }
+}
+
+#[test]
+fn through_runs_run_test_only_in_a_test_case_with_no_test_name() {
+    let binding = || RunTestFrom::Own(maker(5, 5, "def runTest ( self )"));
+    // No base read: a trusted base of its own makes it a test case.
+    assert_eq!(
+        through(None, true, &own(true, false, false, true)),
+        Through::RunsRunTest(binding())
+    );
+    for (no_run, what) in [
+        (own(true, false, true, true), "a test name of its own"),
+        (
+            own(false, false, false, true),
+            "no trusted base: a plain class",
+        ),
+        (
+            own(true, true, false, true),
+            "a base not read keeps the header",
+        ),
+        (own(true, false, false, false), "no runTest bound"),
+    ] {
+        assert_eq!(through(None, true, &no_run), Through::Today(None), "{what}");
+    }
+
+    // Bases that reach a test case.
+    let takes = test_case(Inherits::RunTest, false);
+    assert_eq!(
+        through(Some(&takes), true, &own(false, true, false, false)),
+        Through::RunsRunTest(RunTestFrom::Bases(&takes))
+    );
+    // Its own binding is the one Python finds first.
+    assert_eq!(
+        through(Some(&takes), true, &own(false, true, false, true)),
+        Through::RunsRunTest(binding())
+    );
+    assert_eq!(
+        through(Some(&takes), true, &own(false, true, true, false)),
+        Through::Settled
+    );
+    assert_eq!(
+        through(Some(&takes), false, &own(false, true, true, false)),
+        Through::Promoted
+    );
+    let adds_nothing = test_case(Inherits::Nothing, false);
+    assert_eq!(
+        through(Some(&adds_nothing), true, &own(false, true, false, true)),
+        Through::RunsRunTest(binding())
+    );
+    assert_eq!(
+        through(Some(&adds_nothing), true, &own(false, true, false, false)),
+        Through::Settled
+    );
+
+    // Bases that reach none: only a trusted base of its own makes it a test case.
+    let plain_takes = plain(Inherits::RunTest, false);
+    assert_eq!(
+        through(Some(&plain_takes), true, &own(false, true, false, false)),
+        Through::Settled
+    );
+    assert_eq!(
+        through(Some(&plain_takes), true, &own(true, true, false, false)),
+        Through::RunsRunTest(RunTestFrom::Bases(&plain_takes))
+    );
+    let plain_nothing = plain(Inherits::Nothing, false);
+    assert_eq!(
+        through(Some(&plain_nothing), true, &own(false, true, false, true)),
+        Through::Settled
+    );
+    assert_eq!(
+        through(Some(&plain_nothing), true, &own(true, true, false, true)),
+        Through::RunsRunTest(binding())
+    );
+
+    // A name bound by an import, read to a test case of the project that binds
+    // `runTest` (#280): nothing of its own, and the bases' `runTest` keeps it from
+    // settling.
+    assert_eq!(
+        through(Some(&takes), true, &Own::default()),
+        Through::RunsRunTest(RunTestFrom::Bases(&takes))
+    );
+}
+
+#[test]
+fn a_base_switched_off_that_may_add_or_that_cannot_be_told_never_runs_run_test() {
+    for verdict in [
+        test_case(Inherits::RunTest, true),
+        plain(Inherits::RunTest, true),
+        test_case(Inherits::MayAdd, false),
+        BaseVerdict::Untold(BaseUntold::Unbound),
+    ] {
+        for says in [
+            own(true, true, false, true),
+            own(true, true, false, false),
+            own(false, true, false, false),
+        ] {
+            assert_eq!(
+                through(Some(&verdict), true, &says),
+                Through::Today(Some(&verdict)),
+                "{verdict:?} {says:?}"
+            );
+        }
+    }
+}

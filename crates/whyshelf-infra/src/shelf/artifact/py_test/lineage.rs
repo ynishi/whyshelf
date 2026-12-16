@@ -21,8 +21,10 @@
 //! trusted directly is trusted by the rule of the module page of `py_test`): a test
 //! case when one of them reaches a trusted base of `unittest`; plain when every one of
 //! them ends without; otherwise it cannot be told, with why ([`BaseUntold`]). Whether
-//! the bases may add a test ([`Inherits`]) is told of every class read on the way, and
-//! whether one of them holds `__test__ = False`.
+//! the bases may add a test ([`Inherits`]) is told of every class read on the way: they
+//! may, they add nothing, or they add no `test*` name and one of them binds `runTest`,
+//! which unittest runs in a test case in which it finds none. So is whether one of them
+//! holds `__test__ = False`.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -72,8 +74,12 @@ pub(super) enum BaseUntold {
 /// Whether the classes read on the way may add a test to a class built on them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Inherits {
-    /// None of them may.
+    /// None of them may, and none of them binds [`RUN_TEST`](super::RUN_TEST).
     Nothing,
+    /// None of them may, and one of them binds [`RUN_TEST`](super::RUN_TEST): unittest runs it in a test
+    /// case in which it finds no `test*` name, so whether it adds a test depends on the
+    /// class built on them (`through`, in the index).
+    RunTest,
     /// One of them may: it has a `test*` function, a class in its body, a statement
     /// that may make a test, a decorator, a `metaclass=`, or a `__test__` that is no
     /// literal; or a base of it cannot be told.
@@ -230,13 +236,14 @@ enum Visit {
 }
 
 /// Where one base leads: what it reaches, whether the classes read on the way may add a
-/// test, whether one of them holds `__test__ = False`, and whether the bound of steps
-/// was met on the way (what then depends on how deep the class was met, so it is not
-/// kept for the class).
+/// test, whether one of them binds `runTest`, whether one of them holds
+/// `__test__ = False`, and whether the bound of steps was met on the way (what then
+/// depends on how deep the class was met, so it is not kept for the class).
 #[derive(Debug, Clone)]
 struct Reach {
     to: To,
     adds: bool,
+    run_test: bool,
     off: bool,
     deep: bool,
 }
@@ -261,6 +268,7 @@ fn reached(to: To) -> Walked {
     Walked::Reached(Reach {
         to,
         adds: false,
+        run_test: false,
         off: false,
         deep: false,
     })
@@ -276,6 +284,7 @@ fn too_deep() -> Walked {
     Walked::Reached(Reach {
         to: To::Untold(BaseUntold::TooDeep { max: MAX_BASE_HOPS }),
         adds: false,
+        run_test: false,
         off: false,
         deep: true,
     })
@@ -283,15 +292,18 @@ fn too_deep() -> Walked {
 
 /// Where the bases of one class lead together: a test case when one of them reaches
 /// one, plain when every one ends without, otherwise the first that cannot be told; a
-/// base that cannot be told may add a test.
+/// base that cannot be told may add a test. A base that binds `runTest` gives it to the
+/// class whatever that base reaches: Python finds it along the order of the bases.
 fn combine(reaches: Vec<Reach>) -> Reach {
     let mut test_case = false;
     let mut untold = None;
     let mut adds = false;
+    let mut run_test = false;
     let mut off = false;
     let mut deep = false;
     for reach in reaches {
         adds |= reach.adds;
+        run_test |= reach.run_test;
         off |= reach.off;
         deep |= reach.deep;
         match reach.to {
@@ -313,15 +325,19 @@ fn combine(reaches: Vec<Reach>) -> Reach {
     Reach {
         to,
         adds,
+        run_test,
         off,
         deep,
     }
 }
 
-/// The verdict of a class whose bases lead to `reach`.
+/// The verdict of a class whose bases lead to `reach`: a test it may add comes before a
+/// `runTest` it binds, which unittest runs only where it finds no `test*` name.
 fn verdict(reach: Reach) -> BaseVerdict {
     let inherits = if reach.adds {
         Inherits::MayAdd
+    } else if reach.run_test {
+        Inherits::RunTest
     } else {
         Inherits::Nothing
     };
@@ -567,6 +583,7 @@ impl<'l> Pass<'l> {
             || body.makes
             || body.decorated
             || body.metaclass;
+        reach.run_test |= body.run_test;
         reach.off |= body.switched_off;
         // What met the bound of steps depends on how deep the class was met: it is kept
         // for that depth alone, and a class that meets it nearer reads it again.
