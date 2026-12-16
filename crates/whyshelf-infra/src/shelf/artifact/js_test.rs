@@ -323,6 +323,33 @@
 //!   A file of the code a test tries, not of the test side, is not held, whether or
 //!   not it is there; a specifier none of whose paths is of the test side is not
 //!   read.
+//!
+//!   A `require(…)` or `import(…)` whose argument is no literal loads a module by a
+//!   name that is not a literal, and the test cannot be told; unless it defines a
+//!   method or declares a signature of that name, which loads nothing. Which of the
+//!   two it is, is read from the list it is in. A list of statements (the top of the
+//!   file, a block, the body of a function, a method or a constructor, a class's
+//!   `static { … }`) and an expression (`( … )`, `[ … ]`, `${ … }`) hold no member:
+//!   there it is a call, but where its `)` is followed by a `{` on the same line,
+//!   which is a method. In any other list (the body of a class, an interface or an
+//!   enum, an object literal, an object type, braces the tokens do not settle) its
+//!   `)` followed by a `{` is a method; followed by a `:`, there and in the body of
+//!   a function (an object type after an arrow in a type), a signature when the name
+//!   begins a member: after `{`, `}`, `;`, `,`, a modifier of a member (`static`,
+//!   `async`, `get`, …) or a `*` after one of those, after the end of a decorator
+//!   (`@bound`, `@a.b`, `@Dec(…)`), or after a line end that ends a statement
+//!   (`a: string` / `require(id: string): any`). Any other `:` follows a call
+//!   (`c ? require(x) : y`, `case a, require(x):`). What a `{` opens is read once,
+//!   in this order: the body of a `class`, `interface` or `enum`, found from its
+//!   keyword over its name, its type parameters and its heritage clause
+//!   (`extends mixin(A)`); a block of a statement, as a level reads one (below), but
+//!   after a `}` only when that `}` closes a block, and a class's `static { … }`;
+//!   the body of a function, after any other `)`, after `=>`, or after the return
+//!   type of a signature (`): Promise<void> {`, `): Promise<Map<K, V>> {`, `): T` /
+//!   `{`; a `{` after another punctuator belongs to the type), whose wait for its
+//!   body ends at a `;`, a `,` or a `=>` of its list, at a line end before a name
+//!   that ends a statement or follows the `>`, `>>` or `>>>` that closes a list of
+//!   type arguments, and at the close of its list; anything else.
 //! - **The manual mock of a module mocked**: for a literal `jest.mock('<s>')` or
 //!   `vi.mock('<s>')` of a relative specifier, the file it finds (or the path as
 //!   written), and in the directory `__mocks__` beside it the first of its name
@@ -398,6 +425,12 @@
 //!   bound of the bytes it holds (16 MiB of other files) besides its own file.
 //! - The reader of one ask keeps the bytes of each file a walk fetched until the ask
 //!   ends, so that each is read once for the ask.
+//! - Where a text held has a `require(…)` or `import(…)` of no literal, the list it
+//!   is in is found by one more pass over the tokens of its file, up to the last such
+//!   name: a frame for each bracket open (no more than [`MAX_DEPTH`]), and the body of
+//!   each `class`, `interface` or `enum` looked for once, from its keyword, each
+//!   token of their heads read for one keyword at most, and a list of type arguments
+//!   in them read for at most [`MAX_TYPE_ARGUMENTS`] tokens.
 //!
 //! # The answers
 //!
@@ -467,6 +500,19 @@
 //!   by `impact --base`, say). Commit such a file, or load it otherwise.
 //! - A file the space does not lex is held by its bytes whole: an edit of any of it
 //!   makes the test stale, though the test reads a part.
+//! - Whether a `require(…)` or `import(…)` of no literal is a call or a definition is
+//!   read from the tokens, not parsed (What runs with a test, above). A signature
+//!   after a line that ends in `>` with no `;` (`items: Array<string>` /
+//!   `require(id: string): any`) is read as a call, so the test cannot be told: put a
+//!   `;` after that line. Some bodies of functions are read as objects, so a load of
+//!   no literal there followed by a block on the next line is read as a method and
+//!   missed: the body of a method whose return type is a type predicate with an
+//!   object type (`): x is { a: 1 } {`, the object taken for the body; a function's
+//!   body in a list of statements is a block of it); the body of a function or a
+//!   method whose return type ends in an arrow's type (`): () => void {`), or is
+//!   broken after a name that ends an operand (`): x is` / `Foo {`, where the line
+//!   end ends the signature); and a block after the `}` of an object literal
+//!   (`const o = {}` / `{`). Name such a module by a literal.
 //! - A `lines` comparison reads the frames as lines too. No line end follows the text
 //!   of a `#@` frame, so the header of the frame after it goes on the last line of
 //!   that text; the header of the first frame, of a frame after a `#=` or `#!` frame,
@@ -679,6 +725,9 @@ const RESTRICTED: &[&str] = &["return", "throw", "break", "continue", "yield", "
 
 /// The keywords whose first `{` (at their depth) is a body, a block.
 const BODY_KEYWORDS: &[&str] = &["class", "interface", "enum", "namespace"];
+
+/// The keywords whose body is a list of members, found by `Lexed::body_of`.
+const CLASS_KEYWORDS: &[&str] = &["class", "interface", "enum"];
 
 /// The words that are never the first name of a call of a helper (a statement that
 /// starts with one is no call: `if (…)`, `import(…)`, `new X()`).
@@ -2788,6 +2837,70 @@ struct Queue {
     parents: Vec<(usize, usize)>,
 }
 
+/// What a `{` opens, as [`Lexed::opens`] answers it. The arms are tried in this
+/// order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Opens {
+    /// The body of a `class` (a class expression too), `interface` or `enum`, as
+    /// [`Lexed::body_of`] finds it from its keyword: a list of members. First, so a
+    /// body after `extends mixin(A)` is never taken for a function's.
+    Members,
+    /// A block of a statement of a list of statements (the rule on the page of the
+    /// module: the start of the list; after `;`, `{`, or a `}` that closes a block;
+    /// after the `:` of a case, a default or a label; after the `)` of the head of
+    /// `if`, `for`, `while`, `with`, `switch` or `catch`; after `else`, `do`, `try`,
+    /// `finally` or `catch`; after the head of a namespace or of `declare module
+    /// "x"`), or a class's `static { … }`.
+    LevelBlock,
+    /// The body of a function, a method or a constructor: after any other `)`,
+    /// after `=>`, or the body of a signature with a return type pending in its
+    /// list.
+    Body,
+    /// Anything else: an object literal, an object type, or a `{` the tokens do not
+    /// settle.
+    Other,
+}
+
+/// What [`Lexed::opens`] is told of the list a `{` is in.
+#[derive(Debug, Clone, Copy)]
+struct Around {
+    /// Whether the list holds statements: the top of the file, a block, or the body
+    /// of a function.
+    statements: bool,
+    /// Whether the list is the body of a class, an interface or an enum.
+    members: bool,
+    /// The first token of the list.
+    lo: usize,
+    /// The `:` of the case, default or label last seen in it; `usize::MAX` for none.
+    colon: usize,
+    /// The `}` of the last brace group of it that is not a block (an object literal, a
+    /// type, the braces of JSX); `usize::MAX` for none.
+    object_close: usize,
+    /// The `{` of the body of the `class`, `interface` or `enum` whose head it is
+    /// in, when one is.
+    body: Option<usize>,
+    /// Whether a signature with a return type (a `)` then `:`) waits for its body in
+    /// it.
+    typed: bool,
+}
+
+impl Around {
+    /// A level of the index, from `lo`, with the `:` of its case or label last seen:
+    /// a list of statements, of which no other fact is read, so that the index finds
+    /// the blocks it always found.
+    fn level(lo: usize, colon: usize) -> Self {
+        Self {
+            statements: true,
+            members: false,
+            lo,
+            colon,
+            object_close: usize::MAX,
+            body: None,
+            typed: false,
+        }
+    }
+}
+
 /// A file lexed: its source and its tokens, its own or a [`LexedFile`]'s.
 struct Lexed<'a> {
     src: &'a str,
@@ -2950,34 +3063,77 @@ impl Lexed<'_> {
                 },
                 _ => {}
             }
-            let ends_operand = match self.kind(p) {
-                Some(
-                    Tk::Ident
-                    | Tk::Number
-                    | Tk::Str
-                    | Tk::Template
-                    | Tk::TemplateTail
-                    | Tk::Regex
-                    | Tk::JsxText
-                    | Tk::Close(_),
-                ) => true,
-                Some(Tk::Punct) => matches!(self.text(p), "++" | "--"),
-                _ => false,
-            };
-            return self.t.line_before(k) && self.kind(k) == Some(Tk::Ident) && ends_operand;
+            return self.line_ends_statement(k);
         }
     }
 
-    /// Whether the `{` at `i` opens a block of a statement of the level that starts
-    /// at `lo`, read as part of the level (the rule on the page of the module).
-    fn statement_block(&self, i: usize, lo: usize, colon: usize) -> bool {
-        if i == lo {
+    /// Whether a line end before the token at `k` ends the statement before it (the
+    /// rule that inserts `;`, as the page of the module reads it): `k` is a name after
+    /// a line end, and the token before it can end an operand. The one statement of
+    /// the rule: the start of a statement, the start of a member
+    /// (`specifier::begins_member`) and the end of a typed signature read it.
+    fn line_ends_statement(&self, k: usize) -> bool {
+        let Some(p) = k.checked_sub(1) else {
+            return false;
+        };
+        let ends_operand = match self.kind(p) {
+            Some(
+                Tk::Ident
+                | Tk::Number
+                | Tk::Str
+                | Tk::Template
+                | Tk::TemplateTail
+                | Tk::Regex
+                | Tk::JsxText
+                | Tk::Close(_),
+            ) => true,
+            Some(Tk::Punct) => matches!(self.text(p), "++" | "--"),
+            _ => false,
+        };
+        self.t.line_before(k) && self.kind(k) == Some(Tk::Ident) && ends_operand
+    }
+
+    /// What the `{` at `i` opens, by the tokens before it and what `around` says of
+    /// the list it is in: the one answer of the space to "what does this brace
+    /// open", which the index of the file (with [`Around::level`]) and the reading
+    /// of a load of no literal (`specifier::written`) both ask. The arms are tried in
+    /// the order of [`Opens`].
+    fn opens(&self, i: usize, around: &Around) -> Opens {
+        if around.body == Some(i) {
+            return Opens::Members;
+        }
+        if around.statements && self.level_block(i, around) {
+            return Opens::LevelBlock;
+        }
+        let Some(p) = i.checked_sub(1) else {
+            return Opens::Other;
+        };
+        // A class's `static { … }`.
+        if around.members && self.is_word(p, "static") {
+            return Opens::LevelBlock;
+        }
+        if self.kind(p) == Some(Tk::Close(Delim::Paren))
+            || self.is_punct(p, "=>")
+            || (around.typed && !self.signature_type_brace(i))
+        {
+            return Opens::Body;
+        }
+        Opens::Other
+    }
+
+    /// Whether the `{` at `i`, in a list of statements, opens a block of a statement
+    /// of it, read as part of it (the rule on the page of the module).
+    fn level_block(&self, i: usize, around: &Around) -> bool {
+        if i == around.lo {
             return true;
         }
         let p = i - 1;
         match self.kind(p) {
-            Some(Tk::Punct) => self.text(p) == ";" || p == colon,
-            Some(Tk::Open(Delim::Brace) | Tk::Close(Delim::Brace)) => true,
+            Some(Tk::Punct) => self.text(p) == ";" || p == around.colon,
+            Some(Tk::Open(Delim::Brace)) => true,
+            // A `}` that closes a block; not one of an object literal, a type or the
+            // braces of JSX (`<div>{a}{ … }</div>`).
+            Some(Tk::Close(Delim::Brace)) => p != around.object_close,
             Some(Tk::Close(Delim::Paren)) => self.control_head(
                 self.t.partner(p),
                 &["if", "for", "while", "with", "switch", "catch"],
@@ -3044,17 +3200,90 @@ impl Lexed<'_> {
             match self.kind(k) {
                 Some(Tk::Punct) if self.text(k) == ";" => return None,
                 Some(Tk::Ident) if self.text(k) == "function" => return None,
-                Some(Tk::Open(Delim::Brace)) => {
-                    let typed = self.kind(k - 1) == Some(Tk::Punct) && self.text(k - 1) != ">";
-                    if !typed {
-                        return Some(k);
-                    }
-                }
+                Some(Tk::Open(Delim::Brace)) if !self.typed_brace(k) => return Some(k),
                 _ => {}
             }
             k = self.skip(k);
         }
         None
+    }
+
+    /// Whether the `{` at `i`, after the parameters of a function and before its
+    /// body, belongs to its return type, as the index reads it
+    /// ([`body_after`](Self::body_after)): it follows a punctuator but `>`
+    /// (`): { done: boolean } {`, `): A | { b: 1 } {`). Kept so, a `{` after `>>`
+    /// included, so that the index finds what it found.
+    fn typed_brace(&self, i: usize) -> bool {
+        i.checked_sub(1)
+            .is_some_and(|p| self.kind(p) == Some(Tk::Punct) && self.text(p) != ">")
+    }
+
+    /// Whether the token at `p` closes a list of type arguments, one or more at once
+    /// (`>`, `>>`, `>>>`), where a type is read: in a return type a `>` never
+    /// compares nor shifts. The one statement of the rule for a signature with a
+    /// return type: [`signature_type_brace`](Self::signature_type_brace) and the end
+    /// of such a signature at a line end (`specifier::written`) read it.
+    fn closes_type_arguments(&self, p: usize) -> bool {
+        self.kind(p) == Some(Tk::Punct) && matches!(self.text(p), ">" | ">>" | ">>>")
+    }
+
+    /// Whether the `{` at `i`, while a signature with a return type waits for its
+    /// body, belongs to that return type: it follows a punctuator that closes no list
+    /// of type arguments (`): { a: 1 } {`, but not `): Promise<Map<K, V>> {`). What
+    /// [`opens`](Self::opens) and the reading of a load of no literal
+    /// (`specifier::written`) read; the index reads [`typed_brace`](Self::typed_brace).
+    fn signature_type_brace(&self, i: usize) -> bool {
+        i.checked_sub(1)
+            .is_some_and(|p| self.kind(p) == Some(Tk::Punct) && !self.closes_type_arguments(p))
+    }
+
+    /// The `{` of the body of the `class`, `interface` or `enum` at `k`: the first
+    /// `{` at its depth after its name, its type parameters and its heritage clause,
+    /// whose groups `( … )` and `[ … ]` are stepped over whole and whose lists of
+    /// type arguments after a name are stepped over by
+    /// [`skip_angles`](Self::skip_angles) (`class C<T> extends mixin(A) implements
+    /// I<{ a: 1 }> {`). None when a token no head of such a body holds comes first
+    /// (a `;`, a `}`, an `=`, a string), or another `class`, `interface` or `enum`
+    /// (so each token is read for one keyword at most), or the end.
+    fn body_of(&self, k: usize) -> Option<usize> {
+        let mut j = k + 1;
+        while j < self.t.len() {
+            match self.kind(j) {
+                Some(Tk::Open(Delim::Brace)) => return Some(j),
+                Some(Tk::Open(Delim::Paren | Delim::Bracket)) => j = self.skip(j),
+                Some(Tk::Ident) if !self.after_dot(j) && CLASS_KEYWORDS.contains(&self.text(j)) => {
+                    return None;
+                }
+                Some(Tk::Ident) => j += 1,
+                Some(Tk::Punct) => match self.text(j) {
+                    "<" if self.kind(j - 1) == Some(Tk::Ident) => match self.skip_angles(j) {
+                        Angles::Ends(after) => j = after,
+                        Angles::NoList | Angles::TooLong => return None,
+                    },
+                    "." | "?." | "," | "!" => j += 1,
+                    _ => return None,
+                },
+                _ => return None,
+            }
+        }
+        None
+    }
+
+    /// The `:` of the head that starts with the name at `i`, which starts a statement
+    /// of a list that ends before `hi`: of a `case …` or `default`, the first `:` of
+    /// the head at its depth (`usize::MAX` when none is found, [`case_colon`](Self::case_colon));
+    /// of a label (`outer:`), the `:` after it; none for any other name. The one
+    /// statement of the rule: the index of a level and the reading of a load of no
+    /// literal (`specifier::written`) read it.
+    fn statement_colon(&self, i: usize, hi: usize) -> Option<usize> {
+        if self.after_dot(i) {
+            return None;
+        }
+        match self.text(i) {
+            "case" | "default" => Some(self.case_colon(i + 1, hi)),
+            word if !KEYWORDS.contains(&word) && self.is_punct(i + 1, ":") => Some(i + 1),
+            _ => None,
+        }
     }
 
     /// The parameters of a function whose `function` is at `i`: its `(`, after its
@@ -3391,7 +3620,11 @@ impl Lexed<'_> {
         let mut colon = usize::MAX;
         while i < hi {
             match self.kind(i) {
-                Some(Tk::Open(Delim::Brace)) if self.statement_block(i, lo, colon) => i += 1,
+                Some(Tk::Open(Delim::Brace))
+                    if self.opens(i, &Around::level(lo, colon)) == Opens::LevelBlock =>
+                {
+                    i += 1;
+                }
                 Some(Tk::Close(Delim::Brace)) => i += 1,
                 Some(Tk::Open(Delim::Paren | Delim::Bracket))
                     if self.starts_statement(i, lo, colon) =>
@@ -3506,14 +3739,10 @@ impl Lexed<'_> {
         if (KEYWORDS.contains(&word) && !case) || !self.starts_statement(i, lo, *colon) {
             return i + 1;
         }
-        if case {
-            *colon = self.case_colon(i + 1, hi);
-            return i + 1;
-        }
-        if self.is_punct(i + 1, ":") {
-            // A label.
-            *colon = i + 1;
-            return i + 2;
+        if let Some(found) = self.statement_colon(i, hi) {
+            *colon = found;
+            // A label's name and `:`; a case's word alone.
+            return if case { i + 1 } else { i + 2 };
         }
         let chain = self.chain(i);
         if chain.helper {
@@ -3724,7 +3953,7 @@ mod tests {
             .collect()
     }
 
-    async fn write(dir: &Path, at: &str, text: &str) {
+    pub(super) async fn write(dir: &Path, at: &str, text: &str) {
         let full = dir.join(at);
         if let Some(parent) = full.parent() {
             // arch-lint: allow(readers-read-through-the-state) reason="a test sets up its tree on the file system"
@@ -3742,7 +3971,7 @@ mod tests {
             .map(|b| String::from_utf8(b).unwrap())
     }
 
-    async fn reading(root: &Path, name: &str) -> ArtifactReading {
+    pub(super) async fn reading(root: &Path, name: &str) -> ArtifactReading {
         let found = JsTestSpace::new(root.to_path_buf())
             .resolve(&asks(&[name]))
             .await
@@ -3750,7 +3979,7 @@ mod tests {
         found[&n(name)].clone()
     }
 
-    async fn unknown_why(root: &Path, name: &str) -> String {
+    pub(super) async fn unknown_why(root: &Path, name: &str) -> String {
         match reading(root, name).await.state(&Comparison::Bytes) {
             ArtifactState::Unknown(Untold::Said(why)) => why.as_str().to_owned(),
             other => panic!("{name}: {other:?}"),
@@ -4130,6 +4359,16 @@ test('a \\ b', () => {});
             Expected::Text("it ( \"both\" , ( ) => { } )"),
         ),
         (
+            1,
+            "web/loader.test.ts::loads",
+            Expected::Text("it ( \"loads\" , ( ) => { new Loader ( ) ; } )"),
+        ),
+        (
+            1,
+            "web/sig.test.ts::types",
+            Expected::Text("it ( \"types\" , ( ) => { } )"),
+        ),
+        (
             2,
             "tests/basket.test.ts::basket::adds an item",
             Expected::Text(concat!(
@@ -4366,6 +4605,31 @@ test('a \\ b', () => {});
                 "export const h = 2 ;",
             )),
         ),
+        // A helper of the test side whose method after a decorator is named
+        // `require`: a definition, which loads nothing.
+        (
+            2,
+            "web/loader.test.ts::loads",
+            Expected::Text(concat!(
+                "#@ 18 44 web/loader.test.ts\n",
+                "it ( \"loads\" , ( ) => { new Loader ( ) ; } )",
+                "#@ 18 43 web/loader.test.ts\n",
+                "import { Loader } from \"./testing/loader\" ;",
+                "#@ 21 93 web/testing/loader.ts\n",
+                "export class Loader { @ bound require ( name : string ) : Module { return lookUp ( name ) } }",
+            )),
+        ),
+        // A signature named `require` after a line with no `;`: a definition.
+        (
+            2,
+            "web/sig.test.ts::types",
+            Expected::Text(concat!(
+                "#@ 15 27 web/sig.test.ts\n",
+                "it ( \"types\" , ( ) => { } )",
+                "#@ 15 63 web/sig.test.ts\n",
+                "interface Resolver { a : string require ( id : string ) : any }",
+            )),
+        ),
     ];
 
     /// What each fixture is extracted as under `version`, against the rows of
@@ -4423,8 +4687,9 @@ test('a \\ b', () => {});
     /// two `describe`s of one title, a constant of the file, a module of the test
     /// side, a package and a module tried, a manual mock, a path that holds no file,
     /// a file that holds no context of its own, a helper imported by a JavaScript
-    /// ending held from its TypeScript file, and a file as written held with its
-    /// substitutes. Each fixture is the name asked.
+    /// ending held from its TypeScript file, a file as written held with its
+    /// substitutes, and a member named `require` after a decorator or after a line
+    /// with no `;`, which loads nothing. Each fixture is the name asked.
     /// Each is checked under the current version and under version 1, which the space
     /// keeps.
     #[tokio::test]
@@ -4470,7 +4735,27 @@ test('a \\ b', () => {});
             "web/data.test.ts::reads",
             "web/esm.test.ts::sums",
             "web/both.test.ts::both",
+            "web/loader.test.ts::loads",
+            "web/sig.test.ts::types",
         ];
+        write(
+            r,
+            "web/loader.test.ts",
+            "import { Loader } from \"./testing/loader\";\nit(\"loads\", () => { new Loader(); });\n",
+        )
+        .await;
+        write(
+            r,
+            "web/testing/loader.ts",
+            "export class Loader {\n  @bound\n  require(name: string): Module { return lookUp(name) }\n}\n",
+        )
+        .await;
+        write(
+            r,
+            "web/sig.test.ts",
+            "interface Resolver {\n  a: string\n  require(id: string): any\n}\nit(\"types\", () => {});\n",
+        )
+        .await;
         write(
             r,
             "web/esm.test.ts",
@@ -5035,6 +5320,268 @@ test.describe("the page", () => {
                 "{source}"
             );
         }
+    }
+
+    /// The index of the `n`-th token (from 0) of `lexed` whose text is `text`.
+    fn nth(lexed: &Lexed<'_>, text: &str, n: usize) -> usize {
+        (0..lexed.t.len())
+            .filter(|i| lexed.text(*i) == text)
+            .nth(n)
+            .unwrap_or_else(|| panic!("no {n}-th {text:?}"))
+    }
+
+    /// What `around` is in a list that holds members, statements or neither.
+    fn around(statements: bool, members: bool, typed: bool) -> Around {
+        Around {
+            statements,
+            members,
+            lo: 0,
+            colon: usize::MAX,
+            object_close: usize::MAX,
+            body: None,
+            typed,
+        }
+    }
+
+    /// What the `n`-th `{` of `src` opens, `around` told of its list.
+    fn opens_in(src: &str, n: usize, around: Around) -> Opens {
+        let lexed = Lexer::run(src, false).unwrap();
+        lexed.opens(nth(&lexed, "{", n), &around)
+    }
+
+    #[test]
+    fn what_a_brace_opens_is_answered_once() {
+        let level = Around::level(0, usize::MAX);
+        // The body of a class first, even after a `)`.
+        let lexed = Lexer::run("class C extends mixin(A) {}", false).unwrap();
+        let class = Around {
+            body: lexed.body_of(nth(&lexed, "class", 0)),
+            ..level
+        };
+        assert_eq!(lexed.opens(nth(&lexed, "{", 0), &class), Opens::Members);
+        assert_eq!(lexed.opens(nth(&lexed, "{", 0), &level), Opens::Body);
+        // A block of a list of statements: the start, after `;`, `{`, a `}` of a
+        // block, the `:` of a case or a label, a head, a keyword.
+        for (src, n) in [
+            ("{}", 0),
+            ("a; {}", 0),
+            ("{ {} }", 1),
+            ("if (a) {} {}", 1),
+            ("if (a) {}", 0),
+            ("switch (k) { }", 0),
+            ("try {} catch (e) {} finally {}", 2),
+            ("else {}", 0),
+            ("namespace A.B {}", 0),
+            ("declare module \"m\" {}", 0),
+        ] {
+            assert_eq!(opens_in(src, n, level), Opens::LevelBlock, "{src}");
+        }
+        for src in ["case f(x): {}", "outer: {}"] {
+            let lexed = Lexer::run(src, false).unwrap();
+            let colon = Around::level(0, nth(&lexed, ":", 0));
+            assert_eq!(
+                lexed.opens(nth(&lexed, "{", 0), &colon),
+                Opens::LevelBlock,
+                "{src}"
+            );
+        }
+        // A `}` of no block is no start of one (`<div>{a}{ … }</div>`).
+        let lexed = Lexer::run("x = {} {}", false).unwrap();
+        let object = Around {
+            object_close: nth(&lexed, "}", 0),
+            ..level
+        };
+        assert_eq!(lexed.opens(nth(&lexed, "{", 1), &object), Opens::Other);
+        // A class's static block; only in a list of members.
+        assert_eq!(
+            opens_in("static {}", 0, around(false, true, false)),
+            Opens::LevelBlock
+        );
+        assert_eq!(
+            opens_in("static {}", 0, around(false, false, false)),
+            Opens::Other
+        );
+        // A body: after `)`, after `=>`, after a return type of a signature pending.
+        assert_eq!(opens_in("f() {}", 0, level), Opens::Body);
+        assert_eq!(opens_in("() => {}", 0, level), Opens::Body);
+        let typed = around(false, true, true);
+        assert_eq!(opens_in("m(): T {}", 0, typed), Opens::Body);
+        assert_eq!(opens_in("m(): { a: 1 } {}", 0, typed), Opens::Other);
+        assert_eq!(opens_in("m(): { a: 1 } {}", 1, typed), Opens::Body);
+        assert_eq!(opens_in("m(): Promise<T> {}", 0, typed), Opens::Body);
+        // Anything else.
+        for src in ["x = {}", "return {}", "x as {}"] {
+            assert_eq!(opens_in(src, 0, level), Opens::Other, "{src}");
+            assert_eq!(
+                opens_in(src, 0, around(false, false, false)),
+                Opens::Other,
+                "{src}"
+            );
+        }
+        // Outside a list of statements, none of the blocks of one.
+        assert_eq!(
+            opens_in("a; {}", 0, around(false, false, false)),
+            Opens::Other
+        );
+    }
+
+    #[test]
+    fn the_body_of_a_class_is_found_from_its_keyword() {
+        for (src, word, n) in [
+            ("class C<T> { }", "class", 0),
+            ("class C extends mixin(A, B) { }", "class", 0),
+            ("class C extends (Base as any) { }", "class", 0),
+            ("class C extends B.C<T>[0] { }", "class", 0),
+            ("class C implements I<{ a: 1 }>, J { }", "class", 1),
+            ("class X<T extends { a: 1 }> { }", "class", 1),
+            ("const A = class { };", "class", 0),
+            ("const A = class extends B { };", "class", 0),
+            ("interface I extends A<B>, C { }", "interface", 0),
+            ("const enum E { A }", "enum", 0),
+        ] {
+            let lexed = Lexer::run(src, false).unwrap();
+            let k = nth(&lexed, word, 0);
+            assert_eq!(lexed.body_of(k), Some(nth(&lexed, "{", n)), "{src}");
+        }
+        // A word of a class that heads no body; another class's keyword ends the
+        // head of the first.
+        for src in [
+            "x = { class: 1 }",
+            "var interface = { a: 1 }",
+            "class class C {}",
+        ] {
+            let lexed = Lexer::run(src, false).unwrap();
+            let word = (0..lexed.t.len())
+                .find(|i| CLASS_KEYWORDS.contains(&lexed.text(*i)))
+                .unwrap();
+            assert_eq!(lexed.body_of(word), None, "{src}");
+        }
+    }
+
+    #[test]
+    fn the_body_of_a_class_is_none_when_a_semicolon_comes_first() {
+        let src = "declare class C;\n{\n  const m = require(name)\n  {\n  }\n}\n";
+        for src in [
+            src,
+            "class C extends B;\n{ }\n",
+            "interface I extends A;\n{ }\n",
+        ] {
+            let lexed = Lexer::run(src, false).unwrap();
+            let k = (0..lexed.t.len())
+                .find(|i| CLASS_KEYWORDS.contains(&lexed.text(*i)))
+                .unwrap();
+            assert_eq!(lexed.body_of(k), None, "{src}");
+        }
+        // So the block after it is a block of the top, no list of members, and a
+        // load of no literal in it is a call.
+        let lexed = Lexer::run(src, false).unwrap();
+        let all = [TokenRange {
+            start: 0,
+            end: lexed.t.len(),
+        }];
+        assert!(matches!(
+            specifier::written(&lexed, &all).as_slice(),
+            [specifier::Written::Dynamic(_)]
+        ));
+    }
+
+    #[test]
+    fn a_brace_of_a_type_is_told_by_one_rule() {
+        let src = "function f(): { done: boolean } {\n  const m = require(name)\n  {\n  }\n}\n";
+        let lexed = Lexer::run(src, false).unwrap();
+        let (typed, body) = (nth(&lexed, "{", 0), nth(&lexed, "{", 1));
+        assert!(lexed.typed_brace(typed));
+        assert!(!lexed.typed_brace(body));
+        // Through the index's search for the body of a function.
+        let params = nth(&lexed, ")", 0);
+        assert_eq!(lexed.body_after(params + 1, lexed.t.len()), Some(body));
+        // Through the reading of a load: the body holds statements, so the load is
+        // a call.
+        let all = [TokenRange {
+            start: 0,
+            end: lexed.t.len(),
+        }];
+        assert!(matches!(
+            specifier::written(&lexed, &all).as_slice(),
+            [specifier::Written::Dynamic(_)]
+        ));
+        // After `>` the brace is no type's.
+        let lexed = Lexer::run("f(): Promise<T> {}", false).unwrap();
+        assert!(!lexed.typed_brace(nth(&lexed, "{", 0)));
+        assert!(!lexed.signature_type_brace(nth(&lexed, "{", 0)));
+        // After `>>` or `>>>`, it is no type's for a signature waiting for its body,
+        // by the one rule of what closes type arguments; the index keeps `>` alone,
+        // and finds what it found.
+        for src in ["f(): Promise<A<T>> {}", "f(): A<B<C<T>>> {}"] {
+            let lexed = Lexer::run(src, false).unwrap();
+            let brace = nth(&lexed, "{", 0);
+            assert!(lexed.closes_type_arguments(brace - 1), "{src}");
+            assert!(!lexed.signature_type_brace(brace), "{src}");
+            assert!(lexed.typed_brace(brace), "{src}");
+        }
+        let lexed = Lexer::run("a >= b {}", false).unwrap();
+        assert!(!lexed.closes_type_arguments(1));
+        assert!(
+            lexed.signature_type_brace(nth(&lexed, "{", 0))
+                == lexed.typed_brace(nth(&lexed, "{", 0))
+        );
+        assert_eq!(
+            in_source("function f(): Promise<A<T>> { it('a', () => {}); }", &["a"]),
+            Found::Absent
+        );
+    }
+
+    #[test]
+    fn a_case_default_or_label_colon_is_found_by_one_rule() {
+        for (src, colon) in [
+            ("case a ? b : c: x;", 1),
+            ("case f(x): x;", 0),
+            ("default: x;", 0),
+            ("outer: x;", 0),
+        ] {
+            let lexed = Lexer::run(src, false).unwrap();
+            assert_eq!(
+                lexed.statement_colon(0, lexed.t.len()),
+                Some(nth(&lexed, ":", colon)),
+                "{src}"
+            );
+        }
+        // A case whose colon is not found before a `;`.
+        let lexed = Lexer::run("case a; b: c", false).unwrap();
+        assert_eq!(lexed.statement_colon(0, lexed.t.len()), Some(usize::MAX));
+        // No colon of a statement: a keyword, a name after `.`, a name with no `:`.
+        for (src, at) in [("if: x", 0), ("a.b: x", 2), ("f(x)", 0)] {
+            let lexed = Lexer::run(src, false).unwrap();
+            assert_eq!(lexed.statement_colon(at, lexed.t.len()), None, "{src}");
+        }
+        // The index reads the same colon: a block after it is of the level.
+        assert!(matches!(
+            in_source("outer: { it('a', () => {}); }", &["a"]),
+            Found::Text(_)
+        ));
+    }
+
+    #[test]
+    fn a_line_end_ends_a_statement_by_one_rule() {
+        for (src, at, ends) in [
+            ("a\nb", 1, true),
+            ("f()\nb", 3, true),
+            ("'s'\nb", 1, true),
+            ("x++\nb", 2, true),
+            ("a b", 1, false),
+            ("a =\nb", 2, false),
+            ("Array<T>\nb", 4, false),
+            ("a\n(b)", 1, false),
+        ] {
+            let lexed = Lexer::run(src, false).unwrap();
+            assert_eq!(lexed.line_ends_statement(at), ends, "{src}");
+        }
+        // The index reads the same rule: a call that starts a line after an operand
+        // starts a statement, and may make a test.
+        assert!(matches!(
+            in_source("x\nmakeTests()", &["a"]),
+            Found::CannotTell(_)
+        ));
     }
 
     #[test]

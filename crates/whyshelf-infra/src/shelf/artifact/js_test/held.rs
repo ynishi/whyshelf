@@ -467,3 +467,84 @@ fn unread_why(fault: &ReadFault) -> String {
         ReadFault::Stopped(why) => format!("its reading stopped: {why}"),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::tests::{reading, unknown_why, write};
+
+    /// Loads of no literal that the tokens next to the name read as definitions
+    /// before (#285): a block on the next line, at the top, in a case block and in a
+    /// method with a return type; a call in the list of a case.
+    const MISSED: &[(&str, &str)] = &[
+        ("top", "const m = require(name)\n{\n  setup(m)\n}\n"),
+        (
+            "case",
+            "switch (k) {\n  case 1: {\n    const m = require(name)\n    {\n      setup(m)\n    }\n  }\n}\n",
+        ),
+        (
+            "typed",
+            "class S {\n  async run(): Promise<void> {\n    const m = require(name)\n    {\n      setup(m)\n    }\n  }\n}\n",
+        ),
+        (
+            "list",
+            "switch (k) {\n  case a, require(x):\n    run()\n}\n",
+        ),
+    ];
+
+    #[tokio::test]
+    async fn a_load_of_no_literal_missed_before_makes_the_test_cannot_tell() {
+        let root = tempfile::tempdir().unwrap();
+        let r = root.path();
+        for (shape, code) in MISSED {
+            // In the test's own file, and in a helper of the test side it loads.
+            write(
+                r,
+                &format!("web/{shape}.test.ts"),
+                &format!("{code}it(\"t\", () => {{}});\n"),
+            )
+            .await;
+            write(r, &format!("web/testing/{shape}.ts"), code).await;
+            write(
+                r,
+                &format!("web/{shape}-helper.test.ts"),
+                &format!("import \"./testing/{shape}\";\nit(\"t\", () => {{}});\n"),
+            )
+            .await;
+        }
+        for (shape, _) in MISSED {
+            for (file, at) in [
+                (
+                    format!("web/{shape}.test.ts"),
+                    format!("web/{shape}.test.ts"),
+                ),
+                (
+                    format!("web/{shape}-helper.test.ts"),
+                    format!("web/testing/{shape}.ts"),
+                ),
+            ] {
+                let why = unknown_why(r, &format!("{file}::t")).await;
+                assert!(
+                    why.contains(&format!(
+                        "{at} loads a module by a name that is not a literal"
+                    )),
+                    "{file}: {why}"
+                );
+            }
+        }
+        // A method after a decorator and a signature after a line with no `;`,
+        // named `require`, in a helper: definitions, and the test is told.
+        write(
+            r,
+            "web/testing/loader.ts",
+            "export class Loader {\n  @bound\n  require(name: string): Module { return lookUp(name) }\n}\nexport interface R {\n  a: string\n  require(id: string): any\n}\n",
+        )
+        .await;
+        write(
+            r,
+            "web/told.test.ts",
+            "import { Loader } from \"./testing/loader\";\nit(\"t\", () => { new Loader(); });\n",
+        )
+        .await;
+        assert!(reading(r, "web/told.test.ts::t").await.is_present());
+    }
+}
