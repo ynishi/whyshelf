@@ -121,6 +121,7 @@
 //! | `@staticmethod` and `@classmethod` methods are collected | a `test*` method stays a test under them | the default |
 //! | `unittest.TestCase` subclasses are collected whatever their name | a class with a base of [`TRUSTED_BASES`] (`unittest.TestCase`, `unittest.IsolatedAsyncioTestCase`, or `TestCase` and `IsolatedAsyncioTestCase` bound by `from unittest import …`, on the module level) is a test class; so is a class with `test*` methods whose bases reach one through the classes of the project and add nothing ("The bases of a class") | a spelling alone is not trusted |
 //! | `__test__ = False` | on a level, it makes nothing a test there; `True` changes nothing; any other value may make or unmake tests | it can be told when literal |
+//! | in a `unittest.TestCase` subclass in which unittest's loader finds no `test*` name, its own or one it inherits, the method [`RUN_TEST`] is collected when the class has it, its own or inherited; a plain class never collects it | a test class that is a test case (a trusted base of its own, or bases that reach one), with no `test*` function of its own, whose bases add no test and are not switched off, and whose level, or a class its bases read, binds [`RUN_TEST`]: the name [`RUN_TEST`] through it cannot be told ("What may make a test"); any other name through it is answered as without it | a `def runTest` is never a test by its name, and answering it there, with its text, would change what is absent: a raise of the interpretation |
 //!
 //! A *level* is the module body or the body of a test class, together with the
 //! blocks of its compound statements (`if`, `try`, `with`, `for`, `while`, `match`). The
@@ -158,7 +159,11 @@
 //!   and add nothing ("The bases of a class"), a decorator on the class, a
 //!   `metaclass=` keyword, a `__test__` that is no literal, or a chain store in its
 //!   body. A base of `object` adds nothing, and is no such base; the bases of a generic
-//!   class are read after its parameters (`class TestBox[T](Base):`).
+//!   class are read after its parameters (`class TestBox[T](Base):`);
+//! - where [`RUN_TEST`] is sought in a test class that runs it (the table of "Finding
+//!   the test"): the binding of it on the class's level, or, when the class takes it
+//!   from its bases, the header of the class. A listing makes the file of such a class
+//!   a part.
 //!
 //! A class that is not a test class by name, with a base that is not trusted and
 //! `test*` methods, may be one: a name through it is there when found and cannot be
@@ -205,7 +210,15 @@
 //!   `test*` function, a class in its body (pytest collects a test class nested in a
 //!   base), a statement that may make a test, a decorator, a `metaclass=` or a
 //!   `__test__` that is no literal, and a class read with `__test__ = False` is never
-//!   promoted.
+//!   promoted;
+//! - a class read on the way that binds [`RUN_TEST`] adds no test by it: its verdict
+//!   says so apart, since unittest runs it only in a test case in which it finds no
+//!   `test*` name. The same reading, in the one place that tells whether the header of
+//!   a class goes, tells whether a test class runs it (the table of "Finding the
+//!   test"): a class with a `test*` function of its own, or whose bases may add a test,
+//!   does not, and one whose bases reach no test case does only by a trusted base of its
+//!   own. A class that runs it and has a base that is not trusted keeps its header a
+//!   maker until its bases are read, so reading them still makes no file a part.
 //!
 //! A base cannot be told, and the header of its class may make a test, with why, when
 //! it is no name (a call, a subscript); when its name is bound more than once, or
@@ -366,7 +379,7 @@
 //! |---|---|
 //! | there | the test is found, with its text |
 //! | absent | no file is there; or it is indexed, and has no class or test of the segments on the way, and nothing on the way may make one |
-//! | cannot tell | a symbolic link on the path leaves the root or is broken; the file cannot be read, is too large, is not UTF-8, does not lex, or nests too deep; the test is not found, and something on the way may make it; or the test is found, and a file it holds cannot be read (as its own file cannot), a module it holds is more than one file of the project, is above the root or cannot be read, a base of a class it holds cannot be told or its classes have no order, an `import_module`, `__import__` or `pytest_plugins` of what it holds names a module by no literal, or what it holds is past the bound of its walk |
+//! | cannot tell | a symbolic link on the path leaves the root or is broken; the file cannot be read, is too large, is not UTF-8, does not lex, or nests too deep; the test is not found, and something on the way may make it (a [`RUN_TEST`] that unittest runs in its class among them); or the test is found, and a file it holds cannot be read (as its own file cannot), a module it holds is more than one file of the project, is above the root or cannot be read, a base of a class it holds cannot be told or its classes have no order, an `import_module`, `__import__` or `pytest_plugins` of what it holds names a module by no literal, or what it holds is past the bound of its walk |
 //! | not a name | the text is not of the grammar above |
 //!
 //! # Where it reads
@@ -455,6 +468,15 @@
 //!   interpretation, once a release has shipped the space.
 //! - A test a class takes from its bases is not listed by its name: a name through the
 //!   class that is not found cannot be told, and a listing makes the file a part.
+//! - The [`RUN_TEST`] unittest runs in a test class is not told there, with its text: it
+//!   cannot be told, and a listing makes its file a part. A `test*` function of the class
+//!   counts against it however it is decorated: one that is no callable, or one switched
+//!   off by a decorator, still stops it here, where pytest runs [`RUN_TEST`]: the name
+//!   [`RUN_TEST`] through such a class is answered absent. So is it through a class
+//!   whose name does not start with `Test`, with no trusted base of its own and no
+//!   `test*` function, whose bases reach a test case (`class Run(ProjectCase):` with a
+//!   `def runTest`): such a class stays no test class (above, #289), though pytest runs
+//!   its [`RUN_TEST`].
 //! - An import that binds a name starting with `Test` stays a statement that may make
 //!   a test, also when the name is a base that was read to a class of the project: a
 //!   file that imports its base under such a name stays a part, and a name not found
@@ -574,6 +596,12 @@ pub const TEST_PREFIX: &str = "test";
 
 /// What the name of a test class starts with (pytest's default `python_classes`).
 pub const CLASS_PREFIX: &str = "Test";
+
+/// The name of the method unittest's loader runs in a test case in which it finds no
+/// name that starts with [`TEST_PREFIX`], its own or one it inherits, when the class
+/// has it, its own or inherited; pytest collects it so, in a test case of `unittest`
+/// only ("The bases of a class").
+pub const RUN_TEST: &str = "runTest";
 
 /// The bases that make a class a test case whatever its name, written with the
 /// module: `unittest` bound by `import unittest` (or an alias of it). Bare, the same
@@ -885,10 +913,26 @@ fn verdict_said(verdict: &BaseVerdict) -> String {
             inherits: Inherits::MayAdd,
             ..
         } => "a base it is built on may add a test".to_owned(),
-        BaseVerdict::TestCase { .. } => {
-            "its bases reach a test case of `unittest` and add no test".to_owned()
-        }
-        BaseVerdict::Plain { .. } => "its bases reach no test case of `unittest`".to_owned(),
+        BaseVerdict::TestCase {
+            inherits: Inherits::RunTest,
+            ..
+        } => format!(
+            "a base it is built on binds `{RUN_TEST}`, which unittest runs in a test case in which it finds no `{TEST_PREFIX}*` name"
+        ),
+        BaseVerdict::Plain {
+            inherits: Inherits::RunTest,
+            ..
+        } => format!(
+            "its bases reach no test case of `unittest`, and one of them binds `{RUN_TEST}`, which unittest runs in a test case in which it finds no `{TEST_PREFIX}*` name"
+        ),
+        BaseVerdict::TestCase {
+            inherits: Inherits::Nothing,
+            ..
+        } => "its bases reach a test case of `unittest` and add no test".to_owned(),
+        BaseVerdict::Plain {
+            inherits: Inherits::Nothing,
+            ..
+        } => "its bases reach no test case of `unittest`".to_owned(),
         BaseVerdict::Untold(why) => why.to_string(),
     }
 }

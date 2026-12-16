@@ -1969,6 +1969,152 @@ async fn a_base_switched_off_does_not_promote() {
     );
 }
 
+/// A base of the project that reaches a test case and binds `runTest`, and no `test*`
+/// name.
+const RUN_BASE: &str = "import unittest\n\n\nclass RunBase(unittest.TestCase):\n    def runTest(self):\n        assert 1 + 1 == 2\n";
+
+#[tokio::test]
+async fn run_test_of_a_test_case_with_no_test_name_is_never_absent() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    // The issue's two cases: the class binds it, or takes it from a base of the
+    // project.
+    write(
+        r,
+        "tests/test_own.py",
+        "from unittest import TestCase\n\n\nclass TestRun(TestCase):\n    def runTest(self):\n        assert 1 + 1 == 2\n",
+    )
+    .await;
+    write(r, "tests/support.py", RUN_BASE).await;
+    write(
+        r,
+        "tests/test_base.py",
+        "from support import RunBase\n\n\nclass TestRun(RunBase):\n    pass\n",
+    )
+    .await;
+    // A plain mixin binds it, beside a test case of `unittest`.
+    write(
+        r,
+        "tests/mixins.py",
+        "class RunMixin:\n    def runTest(self):\n        pass\n",
+    )
+    .await;
+    write(
+        r,
+        "tests/test_mixin.py",
+        "import unittest\n\nfrom mixins import RunMixin\n\n\nclass TestRun(unittest.TestCase, RunMixin):\n    pass\n",
+    )
+    .await;
+    let lists = conformance::git_runs().await;
+    if lists {
+        conformance::isolated_git(r, &["init", "-q"]).await;
+    }
+    let space = PyTestSpace::new(r.to_path_buf());
+    for (file, said) in [
+        (
+            "tests/test_own.py",
+            "`def runTest ( self )` at 5:5 may make one",
+        ),
+        (
+            "tests/test_base.py",
+            "`class TestRun ( RunBase )` at 4:1 may make one, as a base it is built on binds `runTest`, which unittest runs in a test case in which it finds no `test*` name",
+        ),
+        (
+            "tests/test_mixin.py",
+            "`class TestRun ( unittest . TestCase , RunMixin )` at 6:1 may make one, as its bases reach no test case of `unittest`, and one of them binds `runTest`",
+        ),
+    ] {
+        let name = format!("{file}::TestRun::runTest");
+        let why = why_of(&space, &name).await;
+        assert!(why.contains(said), "{name}: {why}");
+        // pytest collects nothing else there.
+        let other = format!("{file}::TestRun::test_missing");
+        assert_eq!(
+            state_of(&space, &other).await,
+            ArtifactState::Absent,
+            "{other}"
+        );
+        if lists {
+            let listing = space
+                .list(Side::After, &select(&[file]), &Vouched::none())
+                .await
+                .unwrap()
+                .answer;
+            assert!(
+                matches!(listing, NameListing::Parted { .. }),
+                "{file}: {listing:?}"
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_class_with_a_test_name_built_on_a_run_test_base_is_answered_as_before() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(r, "tests/support.py", RUN_BASE).await;
+    let src = "from support import RunBase\n\n\nclass TestWith(RunBase):\n    def test_a(self):\n        pass\n";
+    write(r, "tests/test_with.py", src).await;
+    // A plain class that binds it, and a test case with a `test*` name of its own.
+    write(
+        r,
+        "tests/test_plain.py",
+        "class TestPlain:\n    def runTest(self):\n        pass\n\n    def test_a(self):\n        pass\n",
+    )
+    .await;
+    write(
+        r,
+        "tests/test_named.py",
+        "import unittest\n\n\nclass TestNamed(unittest.TestCase):\n    def runTest(self):\n        pass\n\n    def test_a(self):\n        pass\n",
+    )
+    .await;
+    let lists = conformance::git_runs().await;
+    if lists {
+        conformance::isolated_git(r, &["init", "-q"]).await;
+    }
+    let space = PyTestSpace::new(r.to_path_buf());
+    // Its test keeps the text it has without the bases read, then what it holds: the
+    // base, `runTest` with it.
+    let found = "tests/test_with.py::TestWith::test_a";
+    let Before::There(text) = before(src, found) else {
+        panic!("{found} is found without the bases read");
+    };
+    let now = String::from_utf8(space.current(&n(found)).await.unwrap().unwrap()).unwrap();
+    let file = "tests/test_with.py";
+    assert!(
+        now.starts_with(&format!("#@ {} {} {file}\n{text}", file.len(), text.len())),
+        "{now:?}"
+    );
+    assert!(now.contains("tests/support.py"), "{now:?}");
+    assert!(now.contains("def runTest"), "{now:?}");
+    for (file, class) in [
+        ("tests/test_with.py", "TestWith"),
+        ("tests/test_plain.py", "TestPlain"),
+        ("tests/test_named.py", "TestNamed"),
+    ] {
+        for function in ["runTest", "test_missing"] {
+            let name = format!("{file}::{class}::{function}");
+            assert_eq!(
+                state_of(&space, &name).await,
+                ArtifactState::Absent,
+                "{name}"
+            );
+        }
+        if lists {
+            let listing = space
+                .list(Side::After, &select(&[file]), &Vouched::none())
+                .await
+                .unwrap()
+                .answer;
+            assert_eq!(
+                listing,
+                NameListing::All(BTreeSet::from([n(&format!("{file}::{class}::test_a"))])),
+                "{file}"
+            );
+        }
+    }
+}
+
 #[tokio::test]
 async fn the_side_asked_is_the_side_read() {
     use super::super::super::state::GitAfter;
