@@ -33,6 +33,24 @@ and this project adheres to
   install page still says what to do on a machine that has the command from
   `whyshelf-cli`.
 
+### Fixed
+
+- `js-test` passed a test that loads a module by a `require(…)` or `import(…)`
+  whose name is no literal as one that loads nothing, where the `)` of the load
+  was followed by a block on the next line (`const m = require(name)`, then a
+  block) or the load stood in the list of a `case` (`case a, require(x):`): it
+  read them as a method or a signature of that name, so the module was not held
+  and an edit of it left an approval of the test fresh. Such a test now cannot be
+  told. Only
+  through a `depends` link does that fail `stale --exit-code`, and so CI; through
+  another link it is a notice. Under any link no approval of it can be made until
+  the load names its module by a literal (the remedy) or the test changes. A
+  method after a decorator, or a signature after a line with no `;`, named
+  `require` or `import`, is now read as a definition, so a test that could not be
+  told for it is told. Which a name is, is read from the list it is in; the page
+  of `js_test` says how, and what it still reads as before. No interpretation is
+  raised: no text of a test that was told changes (#285).
+
 ## [0.6.0] - 2026-12-15
 
 ### Breaking
