@@ -1,0 +1,39 @@
+# The golden rows of `rust-item` that a release shipped. Written by `just record-shipped`;
+# never edited by hand (CONTRIBUTING.md, "Interpretations and the form of records").
+
+held_by = "crates/whyshelf-infra/src/shelf/artifact/rust_item.rs"
+
+[[row]]
+version = 1
+fixture = "docs demo"
+expects = "959e1f00bec07eb4aa680b098f75a9b3bfd7c45659178c87d192bd6d33381b53"
+
+[[row]]
+version = 1
+fixture = "docs demo::Shelf"
+expects = "66738ae405a3b076685a29df652d919497948a8214cd97d374f6378c3ef80f10"
+
+[[row]]
+version = 1
+fixture = "docs demo::Shelf::bare"
+expects = "8dcbc66b0aabd94e8bdb6938e78c74b24d5683fdb92c4f74088dd9c2a5496708"
+
+[[row]]
+version = 1
+fixture = "docs demo::Shelf::put"
+expects = "1fc845e0b071409c81fb27971b43b6adcdc1236c3c87e2eef44a2d7dfc3b39b3"
+
+[[row]]
+version = 1
+fixture = "docs demo::free"
+expects = "a31481f64d77b32dfed42ec957f330860148b37d510399d67133d51b9ddab44b"
+
+[[row]]
+version = 1
+fixture = "docs demo::inner"
+expects = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[[row]]
+version = 1
+fixture = "no docs demo::Shelf"
+expects = "6f72f8ca3387185ee8550fda28bca5e3441ff285fa23ebc9776d34032801d30a"

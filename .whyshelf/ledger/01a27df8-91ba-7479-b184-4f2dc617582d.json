@@ -1,0 +1,18 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797409758991,
+  "from": [
+    "sha256:18403075d88b4e9c3701c03d66b15807f364fee3198da371727b6ecd78ef2cc9"
+  ],
+  "id": "01a27df8-91ba-7479-b184-4f2dc617582d",
+  "kind": "same_meaning",
+  "ran_by": "claude-code",
+  "reason": "Issue #287, checked by the blind review of the branch (passed, no structural finding) and by git diff: the Justfile only gains the recipe record-shipped; no other recipe, and nothing check, rust-check, books, changes or pre-push run, changed, so what V-22, V-209 and V-215 verify of it is as before.",
+  "subject": {
+    "kind": "artifact",
+    "name": "Justfile",
+    "space": "file"
+  },
+  "to": "sha256:9e68a9c488573c52d165ea5f78e7a6010e780b7f33959c5d5b9cdd945fe5e0fc",
+  "v": 1
+}

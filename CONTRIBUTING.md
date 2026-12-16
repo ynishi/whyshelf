@@ -229,6 +229,13 @@ the approved ones — follows their `rustdoc` items and `tests` into the code, a
 reads the diff for what the documents did not lead to. This is the one place the
 procedure is written.
 
+Outside a release pull request, a change of the records of shipped golden rows
+(`shipped/`) other than the file of a new owner, which holds no row, is a finding, and so is a
+move of the workspace version. A move alone fails the tests (the stamp is no
+longer the version), but a move together with a recording passes them: recording
+is legal wherever the version is ahead of the stamp, so only the review stops
+it.
+
 Say in the PR body who or what reviewed it, that it was blind, and what it found.
 
 ## Pull requests
@@ -437,6 +444,16 @@ pull request and publishing each take two operations, the start of the workflow
    stale, and that edit keeps their meaning: declare it with
    `whyshelf judge same --artifact README.md`, with a reason. The checks of
    the release pull request fail until that record is on its branch.
+   Once the version is set, record the golden rows the release ships: run
+   `just record-shipped` on the branch, which writes `shipped/` and its stamp,
+   check with `WHYSHELF_SHIPPED=complete just check`, which is what the checks
+   of a pull request labelled `release` run, then commit and push; do not re-run
+   the checks, since each push runs them with the labels the pull request has
+   then. The checks fail until every row is recorded and the stamp is the
+   version. When `main` is merged into the branch after the recording, a row it
+   brought is not recorded and recording again is refused: restore the records
+   with `git checkout origin/main -- shipped/`, run `just record-shipped` again,
+   and commit.
 3. Merge the release pull request with a merge commit, so that the commits of
    its branch stay in the history, and do not rename the branch release-plz
    gave it (`release-plz-…`): the job `plan` knows a release pull request by
@@ -525,6 +542,15 @@ under (DEC-117). On 0.x the minor is the compatibility unit:
   shipped may change its rows of version 1 in place. The values of a built-in
   preset and the default comparison are never changed (DEC-53): add a preset
   under a new name instead.
+- The rows a release shipped are recorded under `shipped/`, one file per owner,
+  named by the owner's name (a space's name, or the name the golden test of the
+  document or of the comparisons gives), and a test beside each table, whose name
+  ends in `holds_its_shipped_rows`, fails on a recorded row that is edited or
+  gone; a row not recorded is free. Only a release pull request records
+  (Releases, step 2), and the record is not edited by hand. A new owner adds, in
+  the change that adds it, its test beside its table and its file with no row,
+  whose `held_by` names the source file of that test.
+  `whyshelf_test_support::shipped` says how a run is told.
 - Upgrading alone makes no approval stale. A raise ships with its migration in
   the same release: the binary keeps the earlier interpretation of that owner,
   only so that `judge reinterpret` raises a pin whose hash under the earlier

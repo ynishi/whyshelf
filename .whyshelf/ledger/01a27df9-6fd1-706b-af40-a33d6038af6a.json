@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797409815796,
+  "expires": null,
+  "frame": [],
+  "id": "01a27df9-6fd1-706b-af40-a33d6038af6a",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Issue #287, after the blind review of the branch (passed, no structural finding; its six nits fixed: DEC-117's sentences on the prefix and on a local run, the guide's sentences on owners and on a moved version, one constructor of a row, and a record tied to its test). F-155 states the gap the issue names; DEC-117's added rule is what whyshelf_test_support::shipped does (act_of, rows_of, the held_by tie, the recording run); V-148 names its tests, which pass: just rust-check, the whole test run with WHYSHELF_SHIPPED=complete, and an edited recorded hash in file.rs that holds_its_shipped_rows refused.",
+  "revision": "b57a7f999de968042e93d434c91872b1ec717fdc",
+  "seen": "sha256:877143c217734a9096979285ba4d4b92ddcb9de3ed6dc8b37cf8b3a1ae6fe634",
+  "seen_address": "eca50ddc25d5011ffb495627e3a26a2521237f9a",
+  "subject": "01a27dd8-68d2-7128-b490-ca08e23a28a6",
+  "v": 1,
+  "verb": "approve"
+}

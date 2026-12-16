@@ -1,0 +1,90 @@
+{
+  "action": "opened",
+  "number": 501,
+  "pull_request": {
+    "url": "https://api.github.com/repos/ynishi/whyshelf/pulls/501",
+    "id": 3000000501,
+    "node_id": "PR_kwDOexample501",
+    "html_url": "https://github.com/ynishi/whyshelf/pull/501",
+    "number": 501,
+    "state": "open",
+    "locked": false,
+    "title": "chore: release v0.7.0",
+    "user": {
+      "login": "whyshelf-release[bot]",
+      "id": 200000001,
+      "type": "Bot",
+      "site_admin": false
+    },
+    "body": "## New release",
+    "created_at": "2026-12-16T09:00:00Z",
+    "updated_at": "2026-12-16T09:00:00Z",
+    "closed_at": null,
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "assignees": [],
+    "requested_reviewers": [],
+    "requested_teams": [],
+    "labels": [
+      {
+        "id": 9000000001,
+        "node_id": "LA_kwDOexample01",
+        "url": "https://api.github.com/repos/ynishi/whyshelf/labels/release",
+        "name": "release",
+        "color": "ededed",
+        "default": false,
+        "description": null
+      }
+    ],
+    "milestone": null,
+    "draft": false,
+    "head": {
+      "label": "ynishi:release-plz-2026-12-16T09-00-00Z",
+      "ref": "release-plz-2026-12-16T09-00-00Z",
+      "sha": "1111111111111111111111111111111111111111",
+      "repo": {
+        "id": 100000001,
+        "name": "whyshelf",
+        "full_name": "ynishi/whyshelf",
+        "private": false
+      }
+    },
+    "base": {
+      "label": "ynishi:main",
+      "ref": "main",
+      "sha": "2222222222222222222222222222222222222222",
+      "repo": {
+        "id": 100000001,
+        "name": "whyshelf",
+        "full_name": "ynishi/whyshelf",
+        "private": false
+      }
+    },
+    "author_association": "NONE",
+    "auto_merge": null,
+    "merged": false,
+    "mergeable": null,
+    "rebaseable": null,
+    "mergeable_state": "unknown",
+    "comments": 0,
+    "review_comments": 0,
+    "maintainer_can_modify": false,
+    "commits": 1,
+    "additions": 12,
+    "deletions": 12,
+    "changed_files": 5
+  },
+  "repository": {
+    "id": 100000001,
+    "name": "whyshelf",
+    "full_name": "ynishi/whyshelf",
+    "private": false,
+    "default_branch": "main"
+  },
+  "sender": {
+    "login": "whyshelf-release[bot]",
+    "id": 200000001,
+    "type": "Bot",
+    "site_admin": false
+  }
+}

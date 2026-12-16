@@ -5293,6 +5293,21 @@ mod tests {
         );
     }
 
+    #[test]
+    fn holds_its_shipped_rows() {
+        use whyshelf_test_support::shipped::{self, OwnerName};
+        let rows: Vec<shipped::Row> = golden_rows()
+            .map(|(version, fixture, expected)| {
+                let hex = match expected {
+                    Expected::Sha(sha) => sha.to_owned(),
+                    Expected::Text(text) => sha256_hex(text.as_bytes()),
+                };
+                shipped::Row::of_hex(version, fixture, &hex).expect("a row")
+            })
+            .collect();
+        shipped::hold_shipped(OwnerName::new(RUST_TEST_SPACE).expect("a name"), &rows);
+    }
+
     /// The source of the fixture of doc tests: the docs of the file, of an item (a
     /// doc test that does not build, then one with a hidden line), of an item of an
     /// `impl`, of a function in a module (after a block that is no doc test), and of

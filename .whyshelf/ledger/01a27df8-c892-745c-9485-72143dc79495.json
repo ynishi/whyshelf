@@ -1,0 +1,18 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797409772843,
+  "from": [
+    "sha256:06c7d68fd8ba136c13c499843e0d6e5014dc4b518dfcca712b66ff9a7a497d7f"
+  ],
+  "id": "01a27df8-c892-745c-9485-72143dc79495",
+  "kind": "same_meaning",
+  "ran_by": "claude-code",
+  "reason": "Issue #287, checked by the blind review of the branch (passed, no structural finding) and by git diff: the test's only change is that the owner's name it passes to golden is the new constant DOC_OWNER, of the same value \"document\"; its table, fixtures and assertion are unchanged, so what V-207 verifies with it is as before.",
+  "subject": {
+    "kind": "artifact",
+    "name": "crates/whyshelf-core/src/domain/shelf/drift/interpretation_tests.rs::a_documents_rule_makes_the_hashes_of_its_version",
+    "space": "rust-test"
+  },
+  "to": "sha256:b3272ea2438fe9590146b57b9120894bad138546b287ff07cc7e426fbe1bbb20",
+  "v": 1
+}

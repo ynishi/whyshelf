@@ -66,6 +66,27 @@ rust-clippy:
 rust-test *args:
     INSTA_UPDATE="${INSTA_UPDATE:-no}" cargo test --workspace {{args}}
 
+# Records the golden rows of this release under shipped/, on a release pull
+# request (CONTRIBUTING.md, "Releases"): every owner's test, then the test of the
+# stamp, which writes the workspace version. The owners run first, so each reads
+# the stamp as it was; the first failure stops the recipe, so no stamp is written
+# over an owner whose rows were not recorded. The filter is this recipe's: an
+# owner's test is named `*holds_its_shipped_rows`. Each owner's test marks itself
+# as run under the name of this run, and the stamp is not written while an owner's
+# test did not run; the marks (in the system's directory of temporary files, as
+# Rust's `std::env::temp_dir` names it) are removed when the recipe ends. What it
+# records and refuses is `whyshelf_test_support::shipped`.
+record-shipped:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export WHYSHELF_SHIPPED=record
+    WHYSHELF_SHIPPED_RUN="$(date +%s%N)-$$"
+    export WHYSHELF_SHIPPED_RUN
+    marks="${TMPDIR:-/tmp}/whyshelf-shipped/$WHYSHELF_SHIPPED_RUN"
+    trap 'rm -rf "$marks"' EXIT
+    cargo test -p whyshelf-core -p whyshelf-infra --lib -- holds_its_shipped_rows
+    cargo test -p whyshelf-test-support --lib -- --exact shipped::tests::the_release_is_recorded
+
 # The library of `whyshelf` builds without the command: with no feature, and with the
 # adapters alone. The tests run with the default features, and so does every other
 # recipe here.

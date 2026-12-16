@@ -1173,6 +1173,18 @@ mod tests {
     }
 
     #[test]
+    fn holds_its_shipped_rows() {
+        use whyshelf_test_support::shipped::{self, OwnerName};
+        let rows: Vec<shipped::Row> = EXTRACTED
+            .iter()
+            .map(|&(version, fixture, sha)| {
+                shipped::Row::of_hex(version, fixture, sha).expect("a row")
+            })
+            .collect();
+        shipped::hold_shipped(OwnerName::new(FILE_SPACE).expect("a name"), &rows);
+    }
+
+    #[test]
     fn the_preset_code_expands_a_link_to_files_pinned_by_their_being_there() {
         use whyshelf_core::domain::shelf::artifact::KnownSpaces;
         use whyshelf_core::domain::shelf::schema::Schema;

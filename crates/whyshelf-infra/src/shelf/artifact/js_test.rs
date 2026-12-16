@@ -4593,6 +4593,22 @@ test('a \\ b', () => {});
         );
     }
 
+    #[test]
+    fn holds_its_shipped_rows() {
+        use whyshelf_test_support::shipped::{self, OwnerName};
+        let rows: Vec<shipped::Row> = EXTRACTED
+            .iter()
+            .map(|(version, fixture, expected)| {
+                let hex = match expected {
+                    Expected::Sha(sha) => (*sha).to_owned(),
+                    text => sha256_hex(text.text().expect("a row of text").as_bytes()),
+                };
+                shipped::Row::of_hex(*version, fixture, &hex).expect("a row")
+            })
+            .collect();
+        shipped::hold_shipped(OwnerName::new(JS_TEST_SPACE).expect("a name"), &rows);
+    }
+
     #[tokio::test]
     async fn a_test_found_is_there_with_the_hash_of_its_text() {
         let root = tempfile::tempdir().unwrap();

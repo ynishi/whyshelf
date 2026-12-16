@@ -1,0 +1,59 @@
+# The golden rows of `document` that a release shipped. Written by `just record-shipped`;
+# never edited by hand (CONTRIBUTING.md, "Interpretations and the form of records").
+
+held_by = "crates/whyshelf-core/src/domain/shelf/drift/interpretation_tests.rs"
+
+[[row]]
+version = 1
+fixture = "bool"
+expects = "69904836dc981c47d55fa1bffe4ec7d2c9c29104f8e57edd8d17300e0997dcd3"
+
+[[row]]
+version = 1
+fixture = "empty_body"
+expects = "2c43009e283e29f2cb0ba278609a052d48e279787ccaf14dd3297ef665551333"
+
+[[row]]
+version = 1
+fixture = "enum"
+expects = "270584393778b62a1735063a2d42013601e1e167798f9d1dc9bd74b6ba1ef391"
+
+[[row]]
+version = 1
+fixture = "integer"
+expects = "ac5ffece57cb85eb2c8307206aeabe1e6b57a3fac1803bd3888d74ccde66dcb7"
+
+[[row]]
+version = 1
+fixture = "links"
+expects = "6c6f075672a60a0429d5192c0d014bdc539eb86266c67d60ce1a8fdf3cfbb34d"
+
+[[row]]
+version = 1
+fixture = "list"
+expects = "f7bb8ee3d45cbbd7582a5edbaca58c6f26ebb641936f7c27c890acfb586fa486"
+
+[[row]]
+version = 1
+fixture = "normalized"
+expects = "769f0e76fba5cb279447928d511c75fd7ae82f9021ffdb75ae00130a9c6f01c1"
+
+[[row]]
+version = 1
+fixture = "null"
+expects = "6c6f075672a60a0429d5192c0d014bdc539eb86266c67d60ce1a8fdf3cfbb34d"
+
+[[row]]
+version = 1
+fixture = "plain"
+expects = "6c6f075672a60a0429d5192c0d014bdc539eb86266c67d60ce1a8fdf3cfbb34d"
+
+[[row]]
+version = 1
+fixture = "tags"
+expects = "682f2d3784c1410976ab7f133c42cb75697126c40c2217602655dd996d031148"
+
+[[row]]
+version = 1
+fixture = "text"
+expects = "13b56ff6fab5f23e318fb302777c283ae45e37eceb437667bce175770f202e62"

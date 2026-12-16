@@ -239,8 +239,9 @@
 //! # What is compared
 //!
 //! The text of a test is its own text, then what runs with it from the test side of
-//! the project (below), at interpretation 1. No release has shipped this space, so the
-//! interpretation was changed in place to hold what runs with a test, not raised.
+//! the project (below), at interpretation 1. Before a release shipped this space, the
+//! interpretation was changed in place to hold what runs with a test, not raised; a
+//! change of it now raises it.
 //!
 //! Its own text runs from the first decorator, or the `def`, to the end of its suite.
 //! Each logical line is on a line of its own, its tokens joined by one space after as

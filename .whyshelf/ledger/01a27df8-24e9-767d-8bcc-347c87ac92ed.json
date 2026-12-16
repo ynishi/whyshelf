@@ -1,0 +1,18 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797409730988,
+  "from": [
+    "sha256:bc7f6e74b2a042bbe8898a73aef1e276239bfc11371c8f88717cbd857de41dab"
+  ],
+  "id": "01a27df8-24e9-767d-8bcc-347c87ac92ed",
+  "kind": "same_meaning",
+  "ran_by": "claude-code",
+  "reason": "Issue #287, checked by the blind review of the branch (passed, no structural finding) and by git diff: each file only gains the test holds_its_shipped_rows beside its golden table, which maps the table's rows unchanged through Row::of_hex to hold_shipped; no golden row, fixture or other test changed. py_test_tests.rs also corrects a doc comment and the golden test's failure message to say that a release shipped py-test (0.4.0), which changes no check. What each pinning verification tests is as before; the full test run passed with WHYSHELF_SHIPPED=complete.",
+  "subject": {
+    "kind": "artifact",
+    "name": "crates/whyshelf-infra/src/shelf/artifact/file.rs",
+    "space": "file"
+  },
+  "to": "sha256:65654973c84cda3f0539048664ebb75b3fcfc75c4fed6c183a1bc5711da185eb",
+  "v": 1
+}

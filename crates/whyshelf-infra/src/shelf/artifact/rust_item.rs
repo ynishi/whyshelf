@@ -1513,6 +1513,18 @@ mod tests {
         );
     }
 
+    #[test]
+    fn holds_its_shipped_rows() {
+        use whyshelf_test_support::shipped::{self, OwnerName};
+        let rows: Vec<shipped::Row> = EXTRACTED
+            .iter()
+            .map(|&(version, fixture, sha)| {
+                shipped::Row::of_hex(version, fixture, sha).expect("a row")
+            })
+            .collect();
+        shipped::hold_shipped(OwnerName::new(RUST_ITEM_SPACE).expect("a name"), &rows);
+    }
+
     #[tokio::test]
     async fn a_path_found_in_the_docs_is_there_and_tells_presence_whatever_its_page_is() {
         let target = demo().await;

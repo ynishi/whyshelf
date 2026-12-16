@@ -1,0 +1,234 @@
+# The golden rows of `js-test` that a release shipped. Written by `just record-shipped`;
+# never edited by hand (CONTRIBUTING.md, "Interpretations and the form of records").
+
+held_by = "crates/whyshelf-infra/src/shelf/artifact/js_test.rs"
+
+[[row]]
+version = 1
+fixture = "hooks.test.ts::d::t"
+expects = "6a949873dc6bfd5a035d7696337fe4f730f786a1cc103887fff302741f972a6f"
+
+[[row]]
+version = 1
+fixture = "lines.test.ts::t"
+expects = "ce4c69d74c822ab10657b36d93868e4a287c98caf470e1f8508ae7390ea273a8"
+
+[[row]]
+version = 1
+fixture = "same.test.ts::d::t"
+expects = "483d39ff6e6871d4f00c8b2f2c4fef4614f87e2086968ce140c311e8da78a45d"
+
+[[row]]
+version = 1
+fixture = "src/a.test.ts::a:b"
+expects = "203ae48216bbf0e8c992859966ed92e7f78e00b1247cee4106262d18ea2a011c"
+
+[[row]]
+version = 1
+fixture = "src/a.test.ts::group::inner"
+expects = "cca2a0ed14bdcf7fe1c9ebbaee2872917ae697d05eab68a9c8405d0cb314d6e4"
+
+[[row]]
+version = 1
+fixture = "src/a.test.ts::one"
+expects = "00660ece56c2222c4134d03c65b34a8c66dae4c1cce3feec33395d49f9074c1d"
+
+[[row]]
+version = 1
+fixture = "src/a.test.ts::twin"
+expects = "516c5adedd12cf70356649035f8625313d695055a5a1c510297388c2721a92d3"
+
+[[row]]
+version = 1
+fixture = "t.test.tsx::x"
+expects = "d9ebd1821cdea9d06d699e05ef628bfa85f1cb3aa1addebd982473a1bb7be92a"
+
+[[row]]
+version = 1
+fixture = "tests/basket.test.ts::Cart A B \"q\""
+expects = "2cbd4697911b89ebe2f63baa2c90c695b1878557fe511a6babd303e530ba6a3d"
+
+[[row]]
+version = 1
+fixture = "tests/basket.test.ts::a \\\\ b"
+expects = "a425b9bd8c1d20f61af7ddf5caa773582f3730ce1c06ef9a316fe6654d6919e8"
+
+[[row]]
+version = 1
+fixture = "tests/basket.test.ts::basket::adds an item"
+expects = "30a247a80462546bbb7d26d82378a6dbe571822b871e8cbc33ee6dcdcfe8b454"
+
+[[row]]
+version = 1
+fixture = "tests/basket.test.ts::basket::keeps the order"
+expects = "653681d48238ca6ee1ed8a9f3b8ebb2f266c350e287a02b4daecbac424fa59e2"
+
+[[row]]
+version = 1
+fixture = "tests/basket.test.ts::basket::nested::is skipped"
+expects = "c1309c7c99d1481c7b87b30b4f2ecbaa539beb6c7067def7184f310487ae6a1a"
+
+[[row]]
+version = 1
+fixture = "tests/basket.test.ts::basket::nested::is to do"
+expects = "b7216d4d9d1009a5b87cd0a816866b409000883d83f7c6397e8f2f75daf55e16"
+
+[[row]]
+version = 1
+fixture = "tests/basket.test.ts::basket::nested::only when run"
+expects = "d6d51b6d06a27250ff7cee7bd9dcdc23a6e0c310e3e8459a273e5f4180792b28"
+
+[[row]]
+version = 1
+fixture = "tests/basket.test.ts::basket::nested::runs at once"
+expects = "8f7a743974532df30125e2a9822852d27696c98b2ebd7fed9a1846f2a9dbb56b"
+
+[[row]]
+version = 1
+fixture = "tests/basket.test.ts::basket::nested::unless on CI"
+expects = "9d28d553013b826108f6c6c36b86f78c926a5e193988eab8dab05bd521915105"
+
+[[row]]
+version = 1
+fixture = "twins.test.ts::a"
+expects = "040bd5d33dff5d648da40f12e6ade2f2795529dc1b0765fbb62404fdc0887e62"
+
+[[row]]
+version = 1
+fixture = "web/both.test.ts::both"
+expects = "70728c0687c4e09221bb756872bab3104f9ba82f04b272666c8a88602b2b5b33"
+
+[[row]]
+version = 1
+fixture = "web/cart.test.ts::adds"
+expects = "02c1622c8773e470cb37593a9f54649442733d2e0473ebcaeb2468821ed55239"
+
+[[row]]
+version = 1
+fixture = "web/data.test.ts::reads"
+expects = "173be2ee9bd85533846b60ac043ef29c339ce87e1e2f21c5538db3f857443123"
+
+[[row]]
+version = 1
+fixture = "web/esm.test.ts::sums"
+expects = "d8ca32092f2328745d78715ea72ce74163cbf61bf0bf5e6629db03b217d1fc7f"
+
+[[row]]
+version = 1
+fixture = "web/load.test.ts::loads"
+expects = "2f36e6426d8aae7a03fe7b46a8b69fc2c49e0ccb8919ec3b28247d9facff1c3c"
+
+[[row]]
+version = 2
+fixture = "hooks.test.ts::d::t"
+expects = "810a1ae7e07ddadf04741ef5241d46a6f017046ab39332f6b55a139cea4d2491"
+
+[[row]]
+version = 2
+fixture = "lines.test.ts::t"
+expects = "ce4c69d74c822ab10657b36d93868e4a287c98caf470e1f8508ae7390ea273a8"
+
+[[row]]
+version = 2
+fixture = "same.test.ts::d::t"
+expects = "c824b6f09abd659622a714869ba6e0649da722b992f29e9cbf56856c6b864dd5"
+
+[[row]]
+version = 2
+fixture = "src/a.test.ts::a:b"
+expects = "203ae48216bbf0e8c992859966ed92e7f78e00b1247cee4106262d18ea2a011c"
+
+[[row]]
+version = 2
+fixture = "src/a.test.ts::group::inner"
+expects = "ace0de47985a404296f61a15ee44e2ab636c0f679464562d72b5c358bc92f7b2"
+
+[[row]]
+version = 2
+fixture = "src/a.test.ts::one"
+expects = "00660ece56c2222c4134d03c65b34a8c66dae4c1cce3feec33395d49f9074c1d"
+
+[[row]]
+version = 2
+fixture = "src/a.test.ts::twin"
+expects = "516c5adedd12cf70356649035f8625313d695055a5a1c510297388c2721a92d3"
+
+[[row]]
+version = 2
+fixture = "t.test.tsx::x"
+expects = "d9ebd1821cdea9d06d699e05ef628bfa85f1cb3aa1addebd982473a1bb7be92a"
+
+[[row]]
+version = 2
+fixture = "tests/basket.test.ts::Cart A B \"q\""
+expects = "8053df0f0cb03622e4328bb1ecc3113b99216cd6f9613a63a4e91ba24a6e18f2"
+
+[[row]]
+version = 2
+fixture = "tests/basket.test.ts::a \\\\ b"
+expects = "d3a77110d9741b91a4ed73ccf59e588058d195f499f5b4651f78c52a339ef25d"
+
+[[row]]
+version = 2
+fixture = "tests/basket.test.ts::basket::adds an item"
+expects = "0bb6d94590ac17c324aa1ed771c65691d582c97c831c364b14395809108545b5"
+
+[[row]]
+version = 2
+fixture = "tests/basket.test.ts::basket::keeps the order"
+expects = "d2e5859e4399664b8f8edeb0cf1c96d321a6592e29162d5867575fa7e352b6b3"
+
+[[row]]
+version = 2
+fixture = "tests/basket.test.ts::basket::nested::is skipped"
+expects = "00ea11d4c6f0aa96f67517bc02808c0683a620154a8215641f31d55e244ba9c3"
+
+[[row]]
+version = 2
+fixture = "tests/basket.test.ts::basket::nested::is to do"
+expects = "2a147418c27eff67974ba8090fd75067f0bd9d97d026cc2cf80b73a920816043"
+
+[[row]]
+version = 2
+fixture = "tests/basket.test.ts::basket::nested::only when run"
+expects = "03845612b3e499ba8d47a33069023db4e2b08c2a7e301296f2af2299101723c7"
+
+[[row]]
+version = 2
+fixture = "tests/basket.test.ts::basket::nested::runs at once"
+expects = "3b41e198520cc123b5134fc553b1475f7354908ea1d7f5c1613d2f2a1f1a8e81"
+
+[[row]]
+version = 2
+fixture = "tests/basket.test.ts::basket::nested::unless on CI"
+expects = "ee12d23afcef63c2f05c33710577f9a467b1dc5d6d3c380ab2121ace840e354c"
+
+[[row]]
+version = 2
+fixture = "twins.test.ts::a"
+expects = "040bd5d33dff5d648da40f12e6ade2f2795529dc1b0765fbb62404fdc0887e62"
+
+[[row]]
+version = 2
+fixture = "web/both.test.ts::both"
+expects = "5f9120f6afde8c741099948ba6b50558abad2a1273d64d9d82dc495e199dc386"
+
+[[row]]
+version = 2
+fixture = "web/cart.test.ts::adds"
+expects = "4cecd5b0953a66214c934a001f340f86b67be720022424f77fa36ef56dcdfad4"
+
+[[row]]
+version = 2
+fixture = "web/data.test.ts::reads"
+expects = "c29fa586585329ef109eda0a68d9d4e36c79a762fc830b0252687acd858146f5"
+
+[[row]]
+version = 2
+fixture = "web/esm.test.ts::sums"
+expects = "854e06d91e078f1362b16db7be7a4d343dfaa1ae65a5d3f89e35e2bbdc6b7c22"
+
+[[row]]
+version = 2
+fixture = "web/load.test.ts::loads"
+expects = "2175424f8946eef1a3dcfca37f199847bf7b51bf3896ffd44b7aa2ccc9db5dd1"
