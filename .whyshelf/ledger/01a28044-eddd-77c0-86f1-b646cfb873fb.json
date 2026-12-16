@@ -1,0 +1,153 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:ad168ea5e504bec3fd06354fbe6fc5e8c2d0e1702f0bb4fd306d7ef986e20c2c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/fixture_tests.rs::a_class_outside_the_project_ends_its_line",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6945d1babce40417ef91df77d6b6021060020f6ac971936b9b8bc7eec10960b5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/fixture_tests.rs::a_class_whose_bases_have_no_order_or_come_back_to_it_is_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3937acbe3f9e14c9ebc2e26ed75c33543459bd97530bffabd6018b8e2eb8850b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/fixture_tests.rs::the_order_of_a_diamond_is_python_s",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:17e887f236af8241a860a47415c43e3d7d6ba9519e8ac6e8262178a435886637",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/fixture_tests.rs::the_trusted_bases_of_unittest_are_ordered_as_unittest_builds_them",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0cd826dc12b75130408afec80324759a0886cfecda212b8cb6faf0f2fe25a421",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/text_tests.rs::what_is_held_of_a_file_is_printed_at_its_depth_in_the_whole_file",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "f8bd4b643db4ecc3346fe7f024f47bfe515ecccb",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:37fffc1214f871087db85e003685e67823db7c38b3aafb02d524bdbee7294899",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/held_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "1f147fe7fa13c81368e04f0db39d67ea04c79fd0",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f3262e78bf8bf9d31cc341fa573d313ba1161b3d688562df3dede95f30865508",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797448317804,
+  "expires": null,
+  "frame": [
+    {
+      "address": "09887c9675bc1689955c436210822939cfefc43c",
+      "hash": "sha256:c250d4a903d7e2d980f1bea790244c4170ca540982b052794a1af03bba83bc50",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "127"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e11-7a02-9c02-2a3b4c5d6e02"
+    },
+    {
+      "address": "f2e9e27deb4fa538d9650b782786c8569992d1a1",
+      "hash": "sha256:d5853621dd3914319e74c768f89b8ab21ae825c32d82bd215a444c5d812ddf0e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "128"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e12-7a03-9c03-3b4c5d6e7f03"
+    },
+    {
+      "address": "e42292092ee7e2c2483f1074fed1ee6b8602319a",
+      "hash": "sha256:7a1a9f2e613e28d7ef4d39c257d324e4e3fc7dfaa55ef518d5cd55772989cfbc",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "141"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c99-aa5c-7775-bf9d-35aa3db51b11"
+    }
+  ],
+  "id": "01a28044-eddd-77c0-86f1-b646cfb873fb",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "#280, after a blind review of the uncommitted tree by a separate agent that passed with no structural finding and 3 nits, 2 fixed and 1 left for an issue of its own. Its own text is unchanged; it is stale because DEC-127, which it checks, changed meaning and py_test_tests.rs, a file it names, gained tests, so approved again rather than judged same. What a test holds is untouched by #280: the table test now checks on every row and verdict, on TestBase too, that a test found keeps the text it had before the bases were read, and all its tests pass in just rust-check.",
+  "revision": "de4493f346b87118f2d6dbc49fce647458aa5c3e",
+  "seen": "sha256:5157af29bf474927cd96971fce8e33f5d67c2b9844338374e18b286fc668ce7e",
+  "seen_address": "faaba28b4ed6f32ed3b5aadd33b471347cf21884",
+  "subject": "01a24cfa-b0d9-7b96-adbe-f3a2d6159bc8",
+  "v": 1,
+  "verb": "approve"
+}
