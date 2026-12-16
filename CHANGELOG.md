@@ -8,6 +8,16 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- A test fails when a golden row of an interpretation version that a release
+  shipped is edited or deleted (#287). The rows each release shipped are
+  recorded under `shipped/`, with the version that recorded them, starting from
+  the rows of 0.6.0; a release pull request records the rows of its release with
+  `just record-shipped`, and its checks fail until every row is recorded. The
+  guide for contributors says how, and that a change of `shipped/` or of the
+  workspace version outside a release pull request is a finding of the review.
+
 ### Changed
 
 - The guide for contributors says that the ruleset of the tags limits their
