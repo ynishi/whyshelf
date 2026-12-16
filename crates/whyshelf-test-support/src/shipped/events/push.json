@@ -1,0 +1,34 @@
+{
+  "ref": "refs/heads/main",
+  "before": "2222222222222222222222222222222222222222",
+  "after": "4444444444444444444444444444444444444444",
+  "created": false,
+  "deleted": false,
+  "forced": false,
+  "base_ref": null,
+  "compare": "https://github.com/ynishi/whyshelf/compare/222222222222...444444444444",
+  "commits": [],
+  "head_commit": {
+    "id": "4444444444444444444444444444444444444444",
+    "tree_id": "8888888888888888888888888888888888888888",
+    "distinct": true,
+    "message": "Merge pull request #501 from ynishi/release-plz-2026-12-16T09-00-00Z",
+    "timestamp": "2026-12-16T11:00:00Z"
+  },
+  "repository": {
+    "id": 100000001,
+    "name": "whyshelf",
+    "full_name": "ynishi/whyshelf",
+    "private": false,
+    "default_branch": "main"
+  },
+  "pusher": {
+    "name": "ynishi"
+  },
+  "sender": {
+    "login": "ynishi",
+    "id": 100000002,
+    "type": "User",
+    "site_admin": false
+  }
+}

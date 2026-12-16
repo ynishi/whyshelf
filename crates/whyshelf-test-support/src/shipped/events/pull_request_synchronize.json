@@ -1,0 +1,92 @@
+{
+  "action": "synchronize",
+  "number": 502,
+  "before": "5555555555555555555555555555555555555555",
+  "after": "6666666666666666666666666666666666666666",
+  "pull_request": {
+    "url": "https://api.github.com/repos/ynishi/whyshelf/pulls/502",
+    "id": 3000000502,
+    "node_id": "PR_kwDOexample502",
+    "html_url": "https://github.com/ynishi/whyshelf/pull/502",
+    "number": 502,
+    "state": "open",
+    "locked": false,
+    "title": "Name a part of a data file",
+    "user": {
+      "login": "ynishi",
+      "id": 100000002,
+      "type": "User",
+      "site_admin": false
+    },
+    "body": "Closes #298",
+    "created_at": "2026-12-16T09:00:00Z",
+    "updated_at": "2026-12-16T10:00:00Z",
+    "closed_at": null,
+    "merged_at": null,
+    "merge_commit_sha": "7777777777777777777777777777777777777777",
+    "assignees": [],
+    "requested_reviewers": [],
+    "requested_teams": [],
+    "labels": [
+      {
+        "id": 9000000002,
+        "node_id": "LA_kwDOexample02",
+        "url": "https://api.github.com/repos/ynishi/whyshelf/labels/enhancement",
+        "name": "enhancement",
+        "color": "a2eeef",
+        "default": true,
+        "description": "New feature or request"
+      }
+    ],
+    "milestone": null,
+    "draft": false,
+    "head": {
+      "label": "ynishi:feat/298",
+      "ref": "feat/298",
+      "sha": "6666666666666666666666666666666666666666",
+      "repo": {
+        "id": 100000001,
+        "name": "whyshelf",
+        "full_name": "ynishi/whyshelf",
+        "private": false
+      }
+    },
+    "base": {
+      "label": "ynishi:main",
+      "ref": "main",
+      "sha": "2222222222222222222222222222222222222222",
+      "repo": {
+        "id": 100000001,
+        "name": "whyshelf",
+        "full_name": "ynishi/whyshelf",
+        "private": false
+      }
+    },
+    "author_association": "OWNER",
+    "auto_merge": null,
+    "merged": false,
+    "mergeable": null,
+    "rebaseable": null,
+    "mergeable_state": "unknown",
+    "comments": 0,
+    "review_comments": 0,
+    "maintainer_can_modify": false,
+    "commits": 3,
+    "additions": 120,
+    "deletions": 8,
+    "changed_files": 6
+  },
+  "repository": {
+    "id": 100000001,
+    "name": "whyshelf",
+    "full_name": "ynishi/whyshelf",
+    "private": false,
+    "default_branch": "main"
+  },
+  "sender": {
+    "login": "ynishi",
+    "id": 100000002,
+    "type": "User",
+    "site_admin": false
+  }
+}

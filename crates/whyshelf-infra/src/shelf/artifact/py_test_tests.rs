@@ -392,12 +392,13 @@ const CART_TOP: &str = "#@ 18 24 tests/test_cart.py\nimport pytest\nif flag :\n"
 const CART_INNER: &str = "#@ 18 60 tests/test_cart.py\nimport pytest\nclass TestCart :\n\tclass TestInner :\nif flag :\n";
 
 /// What the space extracted of each fixture, by the version of [`INTERPRETATION`] it
-/// was fixed at, `(version, fixture, expected)`. Append only once released: a row of a
-/// past version is kept, and a change adds the rows of a new version. No release has
-/// shipped this space, so the rows of version 1 were changed in place when the text of
-/// a test came to hold what runs with it; the rows whose text did not change are as
-/// they were. Written a second time on purpose, and apart from what the space
-/// extracts, so that a change of the text of a test fails here.
+/// was fixed at, `(version, fixture, expected)`. Append only: a row of a past version
+/// is kept, and a change adds the rows of a new version; the rows a release shipped are
+/// held to their record (`holds_its_shipped_rows`). Before a release shipped this
+/// space, the rows of version 1 were changed in place when the text of a test came to
+/// hold what runs with it; the rows whose text did not change are as they were. Written
+/// a second time on purpose, and apart from what the space extracts, so that a change
+/// of the text of a test fails here.
 const EXTRACTED: &[(u32, &str, Expected)] = &[
     (
         1,
@@ -755,9 +756,25 @@ async fn what_the_py_test_space_extracts_is_fixed_for_its_interpretation() {
     let wrong = golden_wrongs(&extracted);
     assert!(
         wrong.is_empty(),
-        "what the py-test space extracts changed: once released, raise INTERPRETATION and add rows for the new version (keep the old rows)\n{}",
+        "what the py-test space extracts changed: raise INTERPRETATION and add rows for the new version (keep the old rows)\n{}",
         wrong.join("\n")
     );
+}
+
+#[test]
+fn holds_its_shipped_rows() {
+    use whyshelf_test_support::shipped::{self, OwnerName};
+    let rows: Vec<shipped::Row> = EXTRACTED
+        .iter()
+        .map(|(version, fixture, expected)| {
+            let hex = match expected {
+                Expected::Sha(sha) => (*sha).to_owned(),
+                Expected::Text(text) => sha256_hex(text.as_bytes()),
+            };
+            shipped::Row::of_hex(*version, fixture, &hex).expect("a row")
+        })
+        .collect();
+    shipped::hold_shipped(OwnerName::new(PY_TEST_SPACE).expect("a name"), &rows);
 }
 
 /// What a shelf built before a test held what runs with it sees now, one case for each

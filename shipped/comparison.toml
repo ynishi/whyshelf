@@ -1,0 +1,24 @@
+# The golden rows of `comparison` that a release shipped. Written by `just record-shipped`;
+# never edited by hand (CONTRIBUTING.md, "Interpretations and the form of records").
+
+held_by = "crates/whyshelf-core/src/domain/shelf/drift/interpretation_tests.rs"
+
+[[row]]
+version = 1
+fixture = "bytes"
+expects = "2c13ef3ad78099a0b99653a583e5d57dbdbda5dd5ce6353772bb3d4d010bd839"
+
+[[row]]
+version = 1
+fixture = "lines"
+expects = "493f6b19b2536bc11e5b3e9b1ec9328621d49f0b5d91e674e61825b1623b0d50"
+
+[[row]]
+version = 1
+fixture = "lines_ignore"
+expects = "a6537402fa8b1f17da0e1e213a2671372cf5b011f1926a9ef982d9444c09e872"
+
+[[row]]
+version = 1
+fixture = "presence"
+expects = "e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4"

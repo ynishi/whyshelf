@@ -507,7 +507,7 @@ fn a_documents_rule_makes_the_hashes_of_its_version() {
         .into_iter()
         .map(|(name, reading)| (name, hash_of(reading).to_string()))
         .collect();
-    golden("document", DOC_GOLDEN, |_| DOC_INTERPRETATION, &made);
+    golden(DOC_OWNER, DOC_GOLDEN, |_| DOC_INTERPRETATION, &made);
 }
 
 #[test]
@@ -524,7 +524,45 @@ fn each_comparisons_rule_makes_the_hashes_of_its_version() {
             .map(|(_, comparison)| comparison.interpretation())
             .expect("a fixture of the table")
     };
-    golden("comparison", COMPARISON_GOLDEN, version_of, &made);
+    golden(COMPARISON_OWNER, COMPARISON_GOLDEN, version_of, &made);
+}
+
+/// The owner of [`DOC_GOLDEN`]: the name of its failures and of its record of what a
+/// release shipped.
+const DOC_OWNER: &str = "document";
+
+/// The owner of [`COMPARISON_GOLDEN`], as [`DOC_OWNER`].
+const COMPARISON_OWNER: &str = "comparison";
+
+/// The rows of a golden table as the record of what a release shipped holds them: the
+/// hash without its prefix.
+fn shipped_rows(table: &[(u32, &str, &str)]) -> Vec<whyshelf_test_support::shipped::Row> {
+    use whyshelf_test_support::shipped::Row;
+    table
+        .iter()
+        .map(|&(version, fixture, hash)| {
+            let hex = hash.strip_prefix("sha256:").expect("a hash of SHA-256");
+            Row::of_hex(version, fixture, hex).expect("a row")
+        })
+        .collect()
+}
+
+#[test]
+fn the_document_holds_its_shipped_rows() {
+    use whyshelf_test_support::shipped::{OwnerName, hold_shipped};
+    hold_shipped(
+        OwnerName::new(DOC_OWNER).expect("a name"),
+        &shipped_rows(DOC_GOLDEN),
+    );
+}
+
+#[test]
+fn each_comparison_holds_its_shipped_rows() {
+    use whyshelf_test_support::shipped::{OwnerName, hold_shipped};
+    hold_shipped(
+        OwnerName::new(COMPARISON_OWNER).expect("a name"),
+        &shipped_rows(COMPARISON_GOLDEN),
+    );
 }
 
 #[test]

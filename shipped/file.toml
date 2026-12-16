@@ -1,0 +1,24 @@
+# The golden rows of `file` that a release shipped. Written by `just record-shipped`;
+# never edited by hand (CONTRIBUTING.md, "Interpretations and the form of records").
+
+held_by = "crates/whyshelf-infra/src/shelf/artifact/file.rs"
+
+[[row]]
+version = 1
+fixture = "Justfile"
+expects = "9ea70afe3a659f1803d8d9e5a9d9508bc09eca6b02ac7b28a13f3e28bf0b210a"
+
+[[row]]
+version = 1
+fixture = "lines/crlf.txt"
+expects = "6f4792b265fe72790b344fd3ef5294701d9d087bed9fce815c0f4bbad6d2ed87"
+
+[[row]]
+version = 1
+fixture = "src/a.rs"
+expects = "99e9fa35de0b6687b5cdeaada35e76052b120043c4bc091fd774bc46b2977ea0"
+
+[[row]]
+version = 1
+fixture = "tests/a.rs"
+expects = "2c8b08da5ce60398e1f19af0e5dccc744df274b826abe585eaba68c525434806"

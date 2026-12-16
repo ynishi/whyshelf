@@ -1,0 +1,74 @@
+# The golden rows of `py-test` that a release shipped. Written by `just record-shipped`;
+# never edited by hand (CONTRIBUTING.md, "Interpretations and the form of records").
+
+held_by = "crates/whyshelf-infra/src/shelf/artifact/py_test_tests.rs"
+
+[[row]]
+version = 1
+fixture = "lines.py::test_t"
+expects = "f4330ede6f239b9d25a2923a27963242694281a827c08f924ead6d996dbbb5c8"
+
+[[row]]
+version = 1
+fixture = "shop/cart/test_cart.py::TestCart::test_adds"
+expects = "940f9dfab88d57ec69a710664a5c25df23ead8067e1aa25eab652313c661388a"
+
+[[row]]
+version = 1
+fixture = "shop/cart/test_cart.py::TestCart::test_other"
+expects = "9a4c01b35437511945bb33f29ab8d5410627416d57b5373581d02580d8c72f96"
+
+[[row]]
+version = 1
+fixture = "shop/test_solo.py::test_solo"
+expects = "e3a66695ebd50e5e64eff044b99a9cdcc86a648984e0989df9f82494ef31e2c3"
+
+[[row]]
+version = 1
+fixture = "src/test_a.py::TestGroup::test_inner"
+expects = "cb310bc27d7602ef0ee3437cfddaf7ebe05464be573b1c3e0ba342a45dcd006a"
+
+[[row]]
+version = 1
+fixture = "src/test_a.py::test_one"
+expects = "44a4e800d46b2b34012dd64b6c90ffc6c26744e2ab3b946bc3ca04d2d20f4173"
+
+[[row]]
+version = 1
+fixture = "src/test_a.py::test_twin"
+expects = "00bf69d0d53975e664ea06a2946a62d67fbbf8e8a7d2b429ee5dd7d366eb586e"
+
+[[row]]
+version = 1
+fixture = "tests/test_app.py::RunAppTest::test_one"
+expects = "c4f5eb0c95ff3f132bf14cb769a2e4c3dcd14c340c62634c5e06ba06da5caa16"
+
+[[row]]
+version = 1
+fixture = "tests/test_cart.py::TestCart::TestInner::test_deep"
+expects = "0a49296dde4d88f8f749eebc0b8f873de1812986c7c660af7b66a2ae1c13a06d"
+
+[[row]]
+version = 1
+fixture = "tests/test_cart.py::TestCart::test_empty"
+expects = "8bbff3a7c27532278f8e468687c40fd5e7e4995f13d4866a2978c5611403bf8f"
+
+[[row]]
+version = 1
+fixture = "tests/test_cart.py::TestCart::test_static"
+expects = "81c42f8b655aa5719e50e22b0716a68bc744346268e07a5f84c1a9ef42e459f1"
+
+[[row]]
+version = 1
+fixture = "tests/test_cart.py::test_adds"
+expects = "b267d63717a3fda655352ed0fa1573ada598b0e4bd16bfeef778da4e4b0b3707"
+
+[[row]]
+version = 1
+fixture = "tests/test_cart.py::test_twin"
+expects = "d96dd9e39d8d57cf23cf6d15bea058c41272456c2ff184744be6645c29827f16"
+
+[[row]]
+version = 1
+fixture = "tests/test_cart.py::test_waits"
+expects = "5342411e044f4d3727a32be15d806fcf513865d2a46b69c26ad9bfbd925d1a13"

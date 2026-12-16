@@ -1,0 +1,199 @@
+# The golden rows of `rust-test` that a release shipped. Written by `just record-shipped`;
+# never edited by hand (CONTRIBUTING.md, "Interpretations and the form of records").
+
+held_by = "crates/whyshelf-infra/src/shelf/artifact/rust_test.rs"
+
+[[row]]
+version = 1
+fixture = "compiles src/lib.rs::tests::t"
+expects = "17ae698ae4da3f301586feacaa8908b98ee43d03363eb991053f1b090e0ad197"
+
+[[row]]
+version = 1
+fixture = "compiles-across src/shared.rs::tests::t"
+expects = "17ae698ae4da3f301586feacaa8908b98ee43d03363eb991053f1b090e0ad197"
+
+[[row]]
+version = 1
+fixture = "held src/lib.rs::tests::names_nothing"
+expects = "44bb3d8af2fd19f5c17873401c8594df5f0ffa83237ff75f7d72505a78913282"
+
+[[row]]
+version = 1
+fixture = "held src/lib.rs::tests::names_the_helper"
+expects = "0b41c0b7630f65ebc9af3bb91490e001f5c1f45e666bf7fb3ddd28af3eb38f85"
+
+[[row]]
+version = 1
+fixture = "include src/lib.rs::tests::reads"
+expects = "802c2e26d7a72cb1afa17e8d975c50a97eb92b2f7b2f9a77fdfde17ba17871f6"
+
+[[row]]
+version = 1
+fixture = "loose src/a.rs::one"
+expects = "03e4074e705523ebb96a8921618c68b72c2756aa89634fb639ef29b9ac73941b"
+
+[[row]]
+version = 1
+fixture = "loose src/a.rs::tests::inner"
+expects = "0bb20a23c2993a2b086558a4e8f66be9b7581e16b7c8f50e9668ce466cb8ef9b"
+
+[[row]]
+version = 1
+fixture = "loose src/a.rs::twin"
+expects = "acaba360c00454f1513c77ee74dd6f42059411728600198d6b1260638cdaa997"
+
+[[row]]
+version = 1
+fixture = "loose src/lib.rs::tests::deeper::deepest::far"
+expects = "7880b5580dc9b9392ad775939307cc897befbb11bf62784dc180828d5ab11952"
+
+[[row]]
+version = 1
+fixture = "loose src/lib.rs::tests::holds"
+expects = "512923928558b11051c4867b8d19a7c9630927d247b06e737cd26b0f98591f27"
+
+[[row]]
+version = 1
+fixture = "loose src/lib.rs::tests::r#try"
+expects = "c28fb54012bbeb0e43436d57e38b956790ac0353a8a6cf803fc0d4cd25d71e65"
+
+[[row]]
+version = 1
+fixture = "loose src/lib.rs::tests::waits"
+expects = "6d162e6b9950f932884ee08dd7ffc1ec84346a5626ba26c2f575f17a5de3f4f9"
+
+[[row]]
+version = 1
+fixture = "loose src/lib.rs::top"
+expects = "6721d4e31b031bc39ba1e2d45eeac85fa907e53ac4805b97210d622988d37cdf"
+
+[[row]]
+version = 1
+fixture = "loose src/part.rs::tests::inner::nested"
+expects = "737d25fe00b982649d4d8dcf1d3b50d2252d48d69fdd8fa59ac78de0f6cf469b"
+
+[[row]]
+version = 1
+fixture = "loose src/part.rs::tests::one"
+expects = "b0b21eb3a6c5bc571b049130af471bc4c246bb0db0286cfd3d7e03cd092b7f48"
+
+[[row]]
+version = 1
+fixture = "targets src/shared.rs::tests::t"
+expects = "15468f999be3f10b0dd881fc1a6eb021f4a771754131d6bd1e82fad4a3275db5"
+
+[[row]]
+version = 1
+fixture = "twins src/lib.rs::tests::seeds"
+expects = "d0ad3827b31ecfc12efbd23a65a8f599ad57a1a4cf25d4c263ffa93d2694c8f5"
+
+[[row]]
+version = 2
+fixture = "compiles src/lib.rs::tests::t"
+expects = "effafc0a6644d39de6b202bb832a5e0d005e95b4e036cebca553f9aab08c15fe"
+
+[[row]]
+version = 2
+fixture = "compiles-across src/shared.rs::tests::t"
+expects = "effafc0a6644d39de6b202bb832a5e0d005e95b4e036cebca553f9aab08c15fe"
+
+[[row]]
+version = 2
+fixture = "docs src/lib.rs::#1"
+expects = "4be756331f2b02d8c0bd49594569ad673be019a3b96812d2cfec458da91e2ef7"
+
+[[row]]
+version = 2
+fixture = "docs src/lib.rs::Item#1"
+expects = "255b2d5a6e1b78ed450cc2fb1ea32f725fc63dce7303d4fd05d98826c4c97599"
+
+[[row]]
+version = 2
+fixture = "docs src/lib.rs::Item::method#1"
+expects = "d6a47a6a59d5c9480fa79f4b402d159a51d2843cbd5236390f0df33bab03583a"
+
+[[row]]
+version = 2
+fixture = "docs src/lib.rs::m::f#2"
+expects = "d07b15d46e51f2fac6c0f4863f6d05a498ec355ffe3365149817d9c8dbd44a89"
+
+[[row]]
+version = 2
+fixture = "docs src/lib.rs::r#type#1"
+expects = "0d1801b0066685f21632ff3f2570ea1c6159f8b7f3b938f6a0fb7b6bd2e47e0e"
+
+[[row]]
+version = 2
+fixture = "held src/lib.rs::tests::names_nothing"
+expects = "44bb3d8af2fd19f5c17873401c8594df5f0ffa83237ff75f7d72505a78913282"
+
+[[row]]
+version = 2
+fixture = "held src/lib.rs::tests::names_the_helper"
+expects = "0b41c0b7630f65ebc9af3bb91490e001f5c1f45e666bf7fb3ddd28af3eb38f85"
+
+[[row]]
+version = 2
+fixture = "include src/lib.rs::tests::reads"
+expects = "802c2e26d7a72cb1afa17e8d975c50a97eb92b2f7b2f9a77fdfde17ba17871f6"
+
+[[row]]
+version = 2
+fixture = "loose src/a.rs::one"
+expects = "03e4074e705523ebb96a8921618c68b72c2756aa89634fb639ef29b9ac73941b"
+
+[[row]]
+version = 2
+fixture = "loose src/a.rs::tests::inner"
+expects = "0bb20a23c2993a2b086558a4e8f66be9b7581e16b7c8f50e9668ce466cb8ef9b"
+
+[[row]]
+version = 2
+fixture = "loose src/a.rs::twin"
+expects = "acaba360c00454f1513c77ee74dd6f42059411728600198d6b1260638cdaa997"
+
+[[row]]
+version = 2
+fixture = "loose src/lib.rs::tests::deeper::deepest::far"
+expects = "7880b5580dc9b9392ad775939307cc897befbb11bf62784dc180828d5ab11952"
+
+[[row]]
+version = 2
+fixture = "loose src/lib.rs::tests::holds"
+expects = "512923928558b11051c4867b8d19a7c9630927d247b06e737cd26b0f98591f27"
+
+[[row]]
+version = 2
+fixture = "loose src/lib.rs::tests::r#try"
+expects = "c28fb54012bbeb0e43436d57e38b956790ac0353a8a6cf803fc0d4cd25d71e65"
+
+[[row]]
+version = 2
+fixture = "loose src/lib.rs::tests::waits"
+expects = "6d162e6b9950f932884ee08dd7ffc1ec84346a5626ba26c2f575f17a5de3f4f9"
+
+[[row]]
+version = 2
+fixture = "loose src/lib.rs::top"
+expects = "6721d4e31b031bc39ba1e2d45eeac85fa907e53ac4805b97210d622988d37cdf"
+
+[[row]]
+version = 2
+fixture = "loose src/part.rs::tests::inner::nested"
+expects = "737d25fe00b982649d4d8dcf1d3b50d2252d48d69fdd8fa59ac78de0f6cf469b"
+
+[[row]]
+version = 2
+fixture = "loose src/part.rs::tests::one"
+expects = "b0b21eb3a6c5bc571b049130af471bc4c246bb0db0286cfd3d7e03cd092b7f48"
+
+[[row]]
+version = 2
+fixture = "targets src/shared.rs::tests::t"
+expects = "04147c581ed3ef5ccdf342c2277df6bd3c313130855e823929f2c26dc0236c60"
+
+[[row]]
+version = 2
+fixture = "twins src/lib.rs::tests::seeds"
+expects = "b80f4242b8854ee90cbccaa62c97db2d8f00f83ebf514596e21f6c1b590c610d"
