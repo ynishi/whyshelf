@@ -1,0 +1,19 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797411325102,
+  "from": [
+    "sha256:18403075d88b4e9c3701c03d66b15807f364fee3198da371727b6ecd78ef2cc9",
+    "sha256:9e68a9c488573c52d165ea5f78e7a6010e780b7f33959c5d5b9cdd945fe5e0fc"
+  ],
+  "id": "01a27e10-77a8-7406-96b5-bdbf79a04fc1",
+  "kind": "same_meaning",
+  "ran_by": "claude-code",
+  "reason": "Issue #287, fix round asked by the blind review's second round (head c45c655, passed, no structural finding): the Justfile changes only in the recipe record-shipped, which now removes its run's marks from the temporary directory when it ends; no other recipe, and nothing check, rust-check, books, changes or pre-push run, changed, so what V-22, V-209 and V-215 verify of it is as before. Seen in real runs of the recipe: from a stamp of 0.0.0 it wrote 0.6.0 and nothing else; with a filter that missed owners it wrote no stamp; with a renamed held_by it failed; the marks directory was empty after each.",
+  "subject": {
+    "kind": "artifact",
+    "name": "Justfile",
+    "space": "file"
+  },
+  "to": "sha256:548fba5075547c099e0f22b04a765cdf603a0296243f726cf2c183bbf76f54b7",
+  "v": 1
+}
