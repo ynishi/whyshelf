@@ -876,6 +876,174 @@ fn through_runs_run_test_only_in_a_test_case_with_no_test_name() {
     );
 }
 
+/// What the segments come to in `src`, given `lineages`.
+fn find_with(src: &str, segments: &[&str], lineages: &Lineages) -> Found {
+    let (function, classes) = segments.split_last().unwrap();
+    index(src).find(
+        &Wanted {
+            classes: classes.iter().map(|c| Ident::new(c).unwrap()).collect(),
+            function: Ident::new(function).unwrap(),
+        },
+        lineages,
+    )
+}
+
+/// `support.Base`, read as a base to `verdict`.
+fn support_base(verdict: BaseVerdict) -> Lineages {
+    Lineages::of_one_base(module(0, &["support"]), "Base", verdict)
+}
+
+/// A class whose name does not say, built on a base imported under a name that
+/// starts with `Test` (#280).
+const RUN_APP: &str = "from support import Base as TestBase\n\n\nclass RunAppTest(TestBase):\n    def test_a(self):\n        pass\n";
+
+#[test]
+fn an_import_of_a_test_name_goes_only_when_the_base_it_binds_settles() {
+    let import = maker(1, 1, "from support import Base as TestBase");
+    let header = maker(4, 1, "class RunAppTest ( TestBase )");
+    let sought = ["RunAppTest", "test_missing"];
+    // With no base read, the reason and the count are those of before.
+    let today = makers_of(RUN_APP, &sought);
+    assert_eq!(today.first, [import.clone(), header.clone()]);
+    assert_eq!(today.others(), 1);
+    assert_eq!(
+        listed(RUN_APP).makers.first,
+        [import.clone(), header.clone()]
+    );
+
+    // A test case or a plain class that adds nothing: the import goes.
+    for settles in [
+        test_case(Inherits::Nothing, false),
+        plain(Inherits::Nothing, false),
+        plain(Inherits::RunTest, false),
+    ] {
+        let lineages = support_base(settles.clone());
+        let Found::CannotTell(made) = find_with(RUN_APP, &sought, &lineages) else {
+            panic!("{settles:?}: the header of the class is not read here");
+        };
+        assert_eq!(made.first, std::slice::from_ref(&header), "{settles:?}");
+        assert_eq!(
+            index(RUN_APP).tests(&lineages).makers.first,
+            std::slice::from_ref(&header),
+            "{settles:?}"
+        );
+    }
+    // A base that may add a test, is switched off, cannot be told, or whose `runTest`
+    // unittest runs under the name imported: the import stays.
+    for keeps in [
+        test_case(Inherits::RunTest, false),
+        test_case(Inherits::MayAdd, false),
+        plain(Inherits::MayAdd, false),
+        test_case(Inherits::Nothing, true),
+        plain(Inherits::Nothing, true),
+        BaseVerdict::Untold(BaseUntold::NotInProject),
+    ] {
+        let lineages = support_base(keeps.clone());
+        assert_eq!(
+            makers_of_with(RUN_APP, &sought, &lineages).first,
+            [import.clone(), header.clone()],
+            "{keeps:?}"
+        );
+    }
+    // Matched by the module and the name, not by what else was read.
+    let other = Lineages::of_one_base(
+        module(0, &["support"]),
+        "Other",
+        test_case(Inherits::Nothing, false),
+    );
+    assert_eq!(
+        makers_of_with(RUN_APP, &sought, &other).first,
+        [import.clone(), header.clone()]
+    );
+    // Bound twice, the import stays, though the base it binds settles.
+    let twice = format!("from support import Base as TestBase\n{RUN_APP}");
+    let settled = support_base(test_case(Inherits::Nothing, false));
+    assert_eq!(makers_of_with(&twice, &sought, &settled).first.len(), 3);
+
+    // Whether a class is a test class does not change with the import line.
+    let bare = "from support import Base\n\n\nclass RunAppTest(Base):\n    def test_a(self):\n        pass\n";
+    for src in [RUN_APP, bare] {
+        let indexed = index(src);
+        let Binding::Class(at) = indexed.binding(0, "RunAppTest") else {
+            panic!("RunAppTest is bound by its class");
+        };
+        assert!(indexed.is_test_class(at), "{src}");
+    }
+}
+
+fn makers_of_with(src: &str, segments: &[&str], lineages: &Lineages) -> Makers {
+    match find_with(src, segments, lineages) {
+        Found::CannotTell(makers) => makers,
+        other => panic!("{segments:?}: {other:?}"),
+    }
+}
+
+#[test]
+fn a_kept_import_keeps_its_place_among_the_makers() {
+    let src = "f()\nfrom support import Base as TestBase\nfrom support import Other as TestOther\ng()\n\n\nclass RunAppTest(TestBase):\n    def test_a(self):\n        pass\n";
+    let sought = ["RunAppTest", "test_missing"];
+    let call_f = maker(1, 1, "f ( )");
+    let base = maker(2, 1, "from support import Base as TestBase");
+    let other = maker(3, 1, "from support import Other as TestOther");
+    let call_g = maker(4, 1, "g ( )");
+    let header = maker(7, 1, "class RunAppTest ( TestBase )");
+    assert_eq!(
+        makers_of(src, &sought).first,
+        [
+            call_f.clone(),
+            call_g.clone(),
+            base,
+            other.clone(),
+            header.clone()
+        ]
+    );
+    let settled = support_base(test_case(Inherits::Nothing, false));
+    let made = makers_of_with(src, &sought, &settled);
+    assert_eq!(made.first, [call_f, call_g, other, header]);
+    assert_eq!(made.and_more(), " (and 3 more)");
+}
+
+#[test]
+fn an_import_after_the_makers_shown_is_counted_only_while_it_stays() {
+    let mut src = String::from("from support import Base as TestBase\n");
+    for name in ["TestA", "TestB", "TestC", "TestD", "TestE"] {
+        src.push_str(&format!("{name} = 1\n"));
+    }
+    src.push_str("from support import Base as TestAgain\nTestF = 1\n\n\nclass RunAppTest(TestBase):\n    def test_a(self):\n        pass\n");
+    assert_eq!(SHOWN, 5);
+    let sought = ["RunAppTest", "test_missing"];
+    let assigned = |line: u32, name: &str| maker(line, 1, &format!("{name} = 1"));
+    // With no base read: the first import shown, the second counted.
+    let today = makers_of(&src, &sought);
+    assert_eq!(
+        today.first,
+        [
+            maker(1, 1, "from support import Base as TestBase"),
+            assigned(2, "TestA"),
+            assigned(3, "TestB"),
+            assigned(4, "TestC"),
+            assigned(5, "TestD"),
+        ]
+    );
+    // `TestE`, the second import, `TestF` and the header of the class.
+    assert_eq!(today.others(), 4 + 4);
+    // Both imports go: the statement after them is shown in their place.
+    let settled = support_base(test_case(Inherits::Nothing, false));
+    let made = makers_of_with(&src, &sought, &settled);
+    assert_eq!(
+        made.first,
+        [
+            assigned(2, "TestA"),
+            assigned(3, "TestB"),
+            assigned(4, "TestC"),
+            assigned(5, "TestD"),
+            assigned(6, "TestE"),
+        ]
+    );
+    // `TestF` and the header of the class.
+    assert_eq!(made.others(), 4 + 2);
+}
+
 #[test]
 fn a_base_switched_off_that_may_add_or_that_cannot_be_told_never_runs_run_test() {
     for verdict in [

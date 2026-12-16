@@ -1685,104 +1685,142 @@ async fn no_row_of_the_table_changes_an_answer_that_can_be_pinned() {
     }
     let space = PyTestSpace::new(r.to_path_buf());
     let bytes = BTreeSet::from([Comparison::Bytes]);
-    for row in ROWS {
-        for (verdict, head, _) in VERDICTS {
-            let file = format!("tests/test_{}_{verdict}.py", row.row);
-            let src = format!("import unittest\n{head}\n\n\n{}", row.body);
-            write(r, &file, &src).await;
-            let promoted = row.promoted_by.contains(verdict);
-            let class = row.class;
-            let case = format!("{} × {verdict}", row.row);
+    // Each row is written twice: built on `Base`, and on `Base` imported under a name
+    // that starts with `Test` (#280).
+    for (row, verdict, head, aliased) in ROWS.iter().flat_map(|row| {
+        VERDICTS.iter().flat_map(move |(verdict, head, _)| {
+            [false, true].map(|aliased| (row, *verdict, *head, aliased))
+        })
+    }) {
+        // `unbound` has no import line: built on `TestBase`, it is the same file as
+        // built on `Base`, bound to nothing.
+        if aliased && head.is_empty() {
+            continue;
+        }
+        let (file, src) = if aliased {
+            (
+                format!("tests/test_{}_{verdict}_as.py", row.row),
+                format!(
+                    "import unittest\n{head} as TestBase\n\n\n{}",
+                    row.body.replace("Base)", "TestBase)")
+                ),
+            )
+        } else {
+            (
+                format!("tests/test_{}_{verdict}.py", row.row),
+                format!("import unittest\n{head}\n\n\n{}", row.body),
+            )
+        };
+        write(r, &file, &src).await;
+        let promoted = row.promoted_by.contains(&verdict);
+        // In a row no verdict promotes, no class read is built on `TestBase`: the
+        // class of row o is built on none, and the others are not read. So no base
+        // is read for the import, and it stays a statement that may make a test.
+        let kept = aliased && row.promoted_by.is_empty();
+        let class = row.class;
+        let case = format!(
+            "{} × {verdict}{}",
+            row.row,
+            if aliased { " as TestBase" } else { "" }
+        );
 
-            // Found: there, its first frame the text it has without its bases read, then
-            // what it holds; or, as the table says, it cannot be told for what it holds
-            // (a base bound to nothing, or bases Python cannot order).
-            let found = format!("{file}::{class}::test_a");
-            let after = space.resolve(&asks(&[found.as_str()])).await.unwrap()[&n(&found)].clone();
-            if row.there {
-                let Before::There(text) = before(&src, &found) else {
-                    panic!("{case}: test_a is found without the bases read");
+        // Found: there, its first frame the text it has without its bases read, then
+        // what it holds; or, as the table says, it cannot be told for what it holds
+        // (a base bound to nothing, or bases Python cannot order).
+        let found = format!("{file}::{class}::test_a");
+        let after = space.resolve(&asks(&[found.as_str()])).await.unwrap()[&n(&found)].clone();
+        if row.there {
+            let Before::There(text) = before(&src, &found) else {
+                panic!("{case}: test_a is found without the bases read");
+            };
+            let now = space.current(&n(&found)).await.unwrap();
+            if row.untold.contains(&verdict) {
+                assert_eq!(now, None, "{case}");
+                let ArtifactState::Unknown(Untold::Said(why)) = after.state(&Comparison::Bytes)
+                else {
+                    panic!("{case}: {after:?}");
                 };
-                let now = space.current(&n(&found)).await.unwrap();
-                if row.untold.contains(verdict) {
-                    assert_eq!(now, None, "{case}");
-                    let ArtifactState::Unknown(Untold::Said(why)) = after.state(&Comparison::Bytes)
-                    else {
-                        panic!("{case}: {after:?}");
-                    };
-                    let said = if *verdict == "unbound" {
-                        format!(
-                            "{file}, which the test holds, cannot be told: a base is bound to nothing on the module level"
-                        )
-                    } else {
-                        format!(
-                            "the classes the class `{class}` of {file} is built on have no order Python can make"
-                        )
-                    };
-                    assert!(why.as_str().contains(&said), "{case}: {why}");
+                let said = if verdict == "unbound" {
+                    format!(
+                        "{file}, which the test holds, cannot be told: a base is bound to nothing on the module level"
+                    )
                 } else {
-                    let Some(now) = now else {
-                        panic!("{case}: test_a is there: {after:?}");
-                    };
-                    let now = String::from_utf8(now).unwrap();
-                    let own = format!("#@ {} {} {file}\n{text}", file.len(), text.len());
-                    assert!(now.starts_with(&own), "{case}: {now:?}");
-                    assert_eq!(
-                        after,
-                        ArtifactReading::of_bytes(now.as_bytes(), &bytes, None),
-                        "{case}"
-                    );
-                }
+                    format!(
+                        "the classes the class `{class}` of {file} is built on have no order Python can make"
+                    )
+                };
+                assert!(why.as_str().contains(&said), "{case}: {why}");
             } else {
+                let Some(now) = now else {
+                    panic!("{case}: test_a is there: {after:?}");
+                };
+                let now = String::from_utf8(now).unwrap();
+                let own = format!("#@ {} {} {file}\n{text}", file.len(), text.len());
+                assert!(now.starts_with(&own), "{case}: {now:?}");
                 assert_eq!(
-                    after.state(&Comparison::Bytes),
-                    ArtifactState::Absent,
+                    after,
+                    ArtifactReading::of_bytes(now.as_bytes(), &bytes, None),
                     "{case}"
                 );
             }
+        } else if kept {
+            // The import on the way may make the class.
+            assert!(
+                matches!(after.state(&Comparison::Bytes), ArtifactState::Unknown(_)),
+                "{case}: {after:?}"
+            );
+        } else {
+            assert_eq!(
+                after.state(&Comparison::Bytes),
+                ArtifactState::Absent,
+                "{case}"
+            );
+        }
 
-            // Not found: as the table says.
-            let expected = if promoted {
-                Unfound::Absent
-            } else {
-                row.missing
-            };
-            for segments in ["test_missing", "TestIn::test_missing"] {
-                let name = format!("{file}::{class}::{segments}");
-                let state = state_of(&space, &name).await;
-                match expected {
-                    Unfound::Absent => assert_eq!(state, ArtifactState::Absent, "{case}: {name}"),
-                    Unfound::Unknown => {
-                        let ArtifactState::Unknown(Untold::Said(why)) = &state else {
-                            panic!("{case}: {name}: {state:?}");
-                        };
-                        // A test is never found only once the bases are read.
-                        assert!(
-                            !why.as_str().contains("only once the bases"),
-                            "{case}: {why}"
-                        );
-                    }
+        // Not found: as the table says, and cannot be told where the import stays.
+        let expected = if kept {
+            Unfound::Unknown
+        } else if promoted {
+            Unfound::Absent
+        } else {
+            row.missing
+        };
+        for segments in ["test_missing", "TestIn::test_missing"] {
+            let name = format!("{file}::{class}::{segments}");
+            let state = state_of(&space, &name).await;
+            match expected {
+                Unfound::Absent => assert_eq!(state, ArtifactState::Absent, "{case}: {name}"),
+                Unfound::Unknown => {
+                    let ArtifactState::Unknown(Untold::Said(why)) = &state else {
+                        panic!("{case}: {name}: {state:?}");
+                    };
+                    // A test is never found only once the bases are read.
+                    assert!(
+                        !why.as_str().contains("only once the bases"),
+                        "{case}: {why}"
+                    );
                 }
             }
+        }
 
-            // The listing: whole as the table says, never whole to a part.
-            if lists {
-                let listing = space
-                    .list(Side::After, &select(&[file.as_str()]), &Vouched::none())
-                    .await
-                    .unwrap()
-                    .answer;
-                if row.whole || promoted {
-                    assert!(
-                        matches!(listing, NameListing::All(_)),
-                        "{case}: {listing:?}"
-                    );
-                } else {
-                    assert!(
-                        matches!(listing, NameListing::Parted { .. }),
-                        "{case}: {listing:?}"
-                    );
-                }
+        // The listing: whole as the table says, never whole to a part; a part where
+        // the import stays.
+        if lists {
+            let listing = space
+                .list(Side::After, &select(&[file.as_str()]), &Vouched::none())
+                .await
+                .unwrap()
+                .answer;
+            if !kept && (row.whole || promoted) {
+                assert!(
+                    matches!(listing, NameListing::All(_)),
+                    "{case}: {listing:?}"
+                );
+            } else {
+                assert!(
+                    matches!(listing, NameListing::Parted { .. }),
+                    "{case}: {listing:?}"
+                );
             }
         }
     }
@@ -2110,6 +2148,139 @@ async fn a_class_with_a_test_name_built_on_a_run_test_base_is_answered_as_before
                 listing,
                 NameListing::All(BTreeSet::from([n(&format!("{file}::{class}::test_a"))])),
                 "{file}"
+            );
+        }
+    }
+}
+
+/// A class built on [`APP_CASE`], written `support.AppCase`, after `head`.
+fn app_on(head: &str) -> String {
+    format!(
+        "import support\n{head}\n\n\nclass RunAppTest(support.AppCase):\n    def test_runs(self):\n        pass\n"
+    )
+}
+
+#[tokio::test]
+async fn bindings_of_a_test_name_other_than_one_import_of_a_base_read_keep_their_maker() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(r, "tests/support.py", APP_CASE).await;
+    let cases = [
+        ("module", app_on("import support as TestMod"), "RunAppTest::test_missing", "`import support as TestMod` at 2:1"),
+        ("assigned", app_on("TestX = make()"), "RunAppTest::test_missing", "`TestX = make ( )` at 2:1"),
+        (
+            "twice",
+            app_on("from support import AppCase as TestBase\nfrom other import TestBase"),
+            "RunAppTest::test_missing",
+            "`from support import AppCase as TestBase` at 2:1",
+        ),
+        ("starred", app_on("from support import *"), "RunAppTest::test_missing", "`from support import *` at 2:1"),
+        (
+            "in_class",
+            "import support\n\n\nclass RunAppTest(support.AppCase):\n    from support import AppCase as TestBase\n\n    def test_runs(self):\n        pass\n".to_owned(),
+            "RunAppTest::TestBase::test_missing",
+            "`from support import AppCase as TestBase` at 5:5",
+        ),
+        // Used as no base: no base is read for it.
+        ("unused", app_on("from support import TestHelper"), "RunAppTest::test_missing", "`from support import TestHelper` at 2:1"),
+    ];
+    for (file, src, _, _) in &cases {
+        write(r, &format!("tests/test_{file}.py"), src).await;
+    }
+    // The same base imported once under a `Test` name, though no class is built on
+    // that name: it is matched by its module and its name, and goes.
+    write(
+        r,
+        "tests/test_goes.py",
+        &app_on("from support import AppCase as TestBase"),
+    )
+    .await;
+    let lists = conformance::git_runs().await;
+    if lists {
+        conformance::isolated_git(r, &["init", "-q"]).await;
+    }
+    let space = PyTestSpace::new(r.to_path_buf());
+    for (file, _, sought, said) in &cases {
+        let file = format!("tests/test_{file}.py");
+        let name = format!("{file}::{sought}");
+        let why = why_of(&space, &name).await;
+        assert!(why.contains(said), "{name}: {why}");
+        if lists {
+            let listing = space
+                .list(Side::After, &select(&[file.as_str()]), &Vouched::none())
+                .await
+                .unwrap()
+                .answer;
+            assert!(
+                matches!(listing, NameListing::Parted { .. }),
+                "{file}: {listing:?}"
+            );
+        }
+    }
+    let file = "tests/test_goes.py";
+    assert_eq!(
+        state_of(&space, &format!("{file}::RunAppTest::test_missing")).await,
+        ArtifactState::Absent
+    );
+    if lists {
+        let listing = space
+            .list(Side::After, &select(&[file]), &Vouched::none())
+            .await
+            .unwrap()
+            .answer;
+        assert_eq!(
+            listing,
+            NameListing::All(BTreeSet::from([n(&format!(
+                "{file}::RunAppTest::test_runs"
+            ))]))
+        );
+    }
+}
+
+#[tokio::test]
+async fn an_imported_test_case_that_defines_run_test_is_not_absent() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(r, "tests/support.py", RUN_BASE).await;
+    // Imported under a name that starts with `Test`, and read as a base: pytest collects
+    // it there as a test case, and unittest runs its `runTest`.
+    write(
+        r,
+        "tests/test_named.py",
+        "from support import RunBase as TestBase\n\n\nclass TestRun(TestBase):\n    def test_a(self):\n        pass\n",
+    )
+    .await;
+    write(
+        r,
+        "tests/test_bare.py",
+        "from support import RunBase as TestBase\n\n\nclass TestRun(TestBase):\n    pass\n",
+    )
+    .await;
+    let lists = conformance::git_runs().await;
+    if lists {
+        conformance::isolated_git(r, &["init", "-q"]).await;
+    }
+    let space = PyTestSpace::new(r.to_path_buf());
+    for (file, classes) in [
+        ("tests/test_named.py", &["TestBase"][..]),
+        ("tests/test_bare.py", &["TestBase", "TestRun"][..]),
+    ] {
+        for class in classes {
+            let name = format!("{file}::{class}::runTest");
+            assert!(
+                matches!(state_of(&space, &name).await, ArtifactState::Unknown(_)),
+                "{name}"
+            );
+        }
+        if lists {
+            let listing = space
+                .list(Side::After, &select(&[file]), &Vouched::none())
+                .await
+                .unwrap()
+                .answer;
+            assert!(
+                matches!(listing, NameListing::Parted { .. }),
+                "{file}: {listing:?}"
             );
         }
     }

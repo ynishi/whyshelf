@@ -62,6 +62,19 @@ and this project adheres to
   `test`, which is told with its text. A plain class, and a test case with a
   `test*` method of its own, answer as before. No interpretation is raised: no
   text of a test that was told changes (#448).
+- `py-test` kept an import that binds a name starting with `Test`
+  (`from support import TestBase`) a statement that may make a test after a
+  class of the file was built on that name and its base was read and found to
+  add nothing, so a file that imports its project's base under such a name was
+  still a part of a listing that naming every test under `cases` could not
+  clear, and a test not found in it could not be told. Such an import, on the
+  module level and the one binding of its name, now goes once the base it binds
+  settles as a test case or a plain class that adds nothing: the file is listed
+  whole where nothing else may make a test, and a test not found in it is absent
+  rather than unknown. An import of a base that binds `runTest` and no `test*`
+  name stays one, as unittest runs `runTest` under the name. No file more is
+  read, nothing that was there or absent changes, no file listed whole becomes
+  a part, and no interpretation is raised (#280).
 
 ## [0.6.0] - 2026-12-15
 

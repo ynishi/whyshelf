@@ -299,6 +299,46 @@ fn a_step_asks_only_for_paths_it_has_not_been_given() {
 }
 
 #[test]
+fn the_reach_of_each_base_read_is_kept_by_its_binding() {
+    let support = format!("{APP}\n\nclass Helper:\n    pass\n");
+    let files = [("tests/support.py", support.as_str())];
+    let module = ModuleRef {
+        dots: 0,
+        names: vec!["support".to_owned()],
+    };
+    let app_case = ["AppCase".to_owned()];
+    let helper = ["Helper".to_owned()];
+    let adds_nothing = BaseVerdict::TestCase {
+        inherits: Inherits::Nothing,
+        switched_off: false,
+    };
+    let class = "\n\nclass RunAppTest(TestBase):\n    def test_a(self):\n        pass\n";
+    let with = format!(
+        "from support import AppCase as TestBase\nfrom support import Helper as TestHelper\n{class}"
+    );
+    let (_, lineages, asked) = walked("tests/test_app.py", &with, &files);
+    // The base read at once is kept, by what it refers to.
+    assert_eq!(lineages.of_base(&module, &app_case), Some(&adds_nothing));
+    // An imported name no class is built on is not read.
+    assert_eq!(lineages.of_base(&module, &helper), None);
+    // The import line of it asks for no file more.
+    let without = format!("from support import AppCase as TestBase\n{class}");
+    let (_, _, asked_without) = walked("tests/test_app.py", &without, &files);
+    assert_eq!(asked, asked_without);
+
+    // The same base written another way is the same base.
+    let dotted = "import support\n\n\nclass RunAppTest(support.AppCase):\n    def test_a(self):\n        pass\n";
+    let (_, lineages, _) = walked("tests/test_app.py", dotted, &files);
+    assert_eq!(lineages.of_base(&module, &app_case), Some(&adds_nothing));
+
+    // A walk given up while it asks keeps no base.
+    let Step::Reads { pending, .. } = start(indexed(&with), &p("tests/test_app.py")) else {
+        panic!("the walk asks for the basedir");
+    };
+    assert_eq!(pending.unsettled().of_base(&module, &app_case), None);
+}
+
+#[test]
 fn a_class_met_past_the_bound_of_steps_is_read_again_when_met_nearer() {
     // `Deep` meets `B1` one step short of the bound, and `B0` past it; `Shallow`, after
     // it in the file, meets `B1` at once.

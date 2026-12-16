@@ -41,7 +41,6 @@ The link `tests` compares the lines of the file with their white space collapsed
 
 The space `py-test` has these known limits. Each has an open issue, and the [changelog](https://github.com/ynishi/whyshelf/blob/main/CHANGELOG.md) says which release holds a fix.
 
-- A base class of the project that a test file imports under a name that starts with `Test`, such as `TestBase`, keeps whyshelf from listing the file whole ([#280](https://github.com/ynishi/whyshelf/issues/280)).
 - A class whose name starts with `Test`, that defines `__init__`, and whose bases reach a `unittest` test case, reads as no test class, though pytest runs its tests ([#288](https://github.com/ynishi/whyshelf/issues/288)).
 - A class that takes all its tests from its bases and defines none of its own reads as no test class, though pytest runs them ([#289](https://github.com/ynishi/whyshelf/issues/289)).
 - `__test__ = False` on a base class does not reach the classes that inherit from it, so a document can pin a test that pytest never runs ([#290](https://github.com/ynishi/whyshelf/issues/290)).

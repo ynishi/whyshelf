@@ -144,7 +144,10 @@
 //! - `from x import *`;
 //! - a name that starts with `test` (where a function is sought) or `Test` (where a
 //!   class is) bound otherwise than by `def` or `class`: an import, an assignment, a
-//!   `for` target, `with … as`, `except … as`, a walrus;
+//!   `for` target, `with … as`, `except … as`, a walrus. On the module level, an
+//!   import that is the one binding of a `Test` name, by `from m import C`, goes when a
+//!   class read is built on `m.C` and `m.C` adds nothing, runs no [`RUN_TEST`] under
+//!   the name and is not switched off (the last row of "The bases of a class");
 //! - **a statement that calls or stores through a chain** (`f(…)`, `a.b[c](d)`,
 //!   `a.b[c] = …`, `a.b += …`, `del a.b[c]`), unless the chain is harmless. A chain
 //!   is harmless only when its first name is one of [`HARMLESS`] (`pytest`, `print`,
@@ -191,6 +194,17 @@
 //! | a name that starts with `Test`, an `__init__` or `__new__`, no trusted base | no test class | not read | not read | not read |
 //! | another name, `test*` methods | may be one, its header may make a test | a test class | may be one, its header may make a test | may be one, its header may make a test |
 //! | another name, no `test*` method | no test class | not read | not read | not read |
+//! | an import on the module level, the one binding of a name that starts with `Test`, by `from m import C`, where a class read is built on `m.C` | a statement that may make a test | none | none | a statement that may make a test |
+//!
+//! The last row reads the import as `class TestX(m.C): pass`, the class pytest collects
+//! under the name it binds: by what `m.C` came to as the base of a class of the file
+//! (matched by its module and its name, however that class writes it), alone, told in
+//! the same place as the header of a class whose name starts with `Test` and that has
+//! nothing of its own. A test case that binds [`RUN_TEST`] and no `test*` name runs it
+//! under the name, so the import stays a statement that may make a test; so it does
+//! when the base is switched off. The import is never a class or a level a name is
+//! found in. Its verdict is made of the walk of the classes, so no file more is read,
+//! and no bound is met sooner.
 //!
 //! A base is followed through the classes of the same file and the modules of the
 //! project it is imported from, by the module level of each file it reaches:
@@ -477,10 +491,15 @@
 //!   `test*` function, whose bases reach a test case (`class Run(ProjectCase):` with a
 //!   `def runTest`): such a class stays no test class (above, #289), though pytest runs
 //!   its [`RUN_TEST`].
-//! - An import that binds a name starting with `Test` stays a statement that may make
-//!   a test, also when the name is a base that was read to a class of the project: a
-//!   file that imports its base under such a name stays a part, and a name not found
-//!   in it cannot be told, though its bases reach a test case and add nothing.
+//! - An import of a name that starts with `Test` goes only where a class read is built
+//!   on what it binds ("The bases of a class"). It stays a statement that may make a
+//!   test, though pytest collects nothing under the name when it binds a class that adds
+//!   nothing, when no class of the file is built on it, or none that is read (one
+//!   switched off, one whose name starts with `Test` with a constructor, another name
+//!   with no `test*` function); when it is on another level than the module's; and for
+//!   every other binding of such a name (`import a as TestA`, an assignment, a second
+//!   binding, `from … import *`). So it does when the base it binds is switched off
+//!   (#290).
 //! - A module name maps to a file by the basedir of the test file and the root of the
 //!   project only; the configuration of pytest that moves either is not read.
 //! - Tests a helper makes are not followed into the helper: a test not found where a

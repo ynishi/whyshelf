@@ -24,6 +24,10 @@
 //! with the same verdict and what the class's own level binds, it is told whether
 //! unittest runs [`RUN_TEST`] in a test case in which no `test*` name is found: then a
 //! name `runTest` through the class may be a test, and a listing makes its file a part.
+//! An import on the module level that binds a name starting with `Test` once, by `from
+//! module import name`, may make a test until that name of that module, read as a base
+//! of a class of the file, settles in the same place as the one base of a class named
+//! for a test, with nothing of its own ([`Index::import_goes`], [`Lineages::of_base`]).
 //!
 //! For what a test holds (`held`), each level also keeps its units ([`Unit`]: each `def`
 //! and `class` on it, whole, with what its decorators say of a fixture), its
@@ -83,6 +87,20 @@ impl Makers {
         } else {
             self.more = self.more.saturating_add(1);
         }
+    }
+
+    /// The same as [`Makers::add`], cloning `maker` only when it is shown.
+    fn add_ref(&mut self, maker: &Maker) {
+        if self.first.len() < SHOWN {
+            self.first.push(maker.clone());
+        } else {
+            self.more = self.more.saturating_add(1);
+        }
+    }
+
+    /// `n` more, none of them shown: each comes after the first [`SHOWN`].
+    fn count(&mut self, n: usize) {
+        self.more = self.more.saturating_add(n);
     }
 
     /// The header of a class, kept a maker for what its bases came to (`verdict`).
@@ -662,13 +680,63 @@ enum BoundAs {
     Other,
 }
 
+/// A statement of a level that may make a test.
+#[derive(Debug, Clone)]
+enum LevelMaker {
+    /// It may, whatever the bases of the file came to.
+    Statement(Maker),
+    /// An import on the module level that binds `local`, a name that starts with
+    /// `Test`, to a name of a module: it may, unless that name was read as a base and
+    /// settled ([`Index::import_goes`]).
+    Import { local: String, maker: Maker },
+}
+
+/// The statements of a level that may make a test, of one kind, in the order of the
+/// file: each of them up to the [`SHOWN`]th that always may, any of which may be shown
+/// whatever import goes; after it, only how many such statements there are, and the
+/// name each import binds, as an import counts only when it stays.
+#[derive(Debug, Default)]
+struct LevelMakers {
+    /// The statements up to the [`SHOWN`]th that always may, with each import among them.
+    first: Vec<LevelMaker>,
+    /// How many of `first` always may.
+    always: usize,
+    /// How many after those always may.
+    more: usize,
+    /// The name each import after those binds.
+    more_imports: Vec<String>,
+}
+
+impl LevelMakers {
+    fn add(&mut self, maker: Maker) {
+        if self.always < SHOWN {
+            self.first.push(LevelMaker::Statement(maker));
+            self.always += 1;
+        } else {
+            self.more = self.more.saturating_add(1);
+        }
+    }
+
+    fn add_import(&mut self, local: String, maker: Maker) {
+        if self.always < SHOWN {
+            self.first.push(LevelMaker::Import { local, maker });
+        } else {
+            self.more_imports.push(local);
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.first.is_empty() && self.more == 0 && self.more_imports.is_empty()
+    }
+}
+
 /// The module body or a class body, with its blocks.
 #[derive(Debug)]
 struct Level {
     slots: Vec<Slot>,
     by_name: HashMap<String, Vec<usize>>,
     /// What may make a test, by what is sought: any, a function, a class.
-    makers: [Makers; 3],
+    makers: [LevelMakers; 3],
     switch: Switch,
     /// How many `def __init__` and `def __new__` it holds.
     constructors: usize,
@@ -696,7 +764,11 @@ impl Level {
         Self {
             slots: Vec::new(),
             by_name: HashMap::new(),
-            makers: [Makers::default(), Makers::default(), Makers::default()],
+            makers: [
+                LevelMakers::default(),
+                LevelMakers::default(),
+                LevelMakers::default(),
+            ],
             switch: Switch::On,
             constructors: 0,
             test_defs: 0,
@@ -743,7 +815,7 @@ impl Level {
             .map(|&at| (at, &self.slots[at].entry))
     }
 
-    fn makers_of(&mut self, sought: Sought) -> &mut Makers {
+    fn makers_of(&mut self, sought: Sought) -> &mut LevelMakers {
         &mut self.makers[match sought {
             Sought::Any => 0,
             Sought::Function => 1,
@@ -751,17 +823,15 @@ impl Level {
         }]
     }
 
-    /// What may make what is sought, here.
-    fn collect(&self, sought: Sought, into: &mut Makers) {
-        into.absorb(&self.makers[0]);
-        match sought {
-            Sought::Any => {
-                into.absorb(&self.makers[1]);
-                into.absorb(&self.makers[2]);
-            }
-            Sought::Function => into.absorb(&self.makers[1]),
-            Sought::Class => into.absorb(&self.makers[2]),
-        }
+    /// The statements that may make what is sought, here: those that may make anything,
+    /// then those of its kind (of both kinds when anything is sought).
+    fn sought(&self, sought: Sought) -> impl Iterator<Item = &LevelMakers> {
+        let kinds: &[usize] = match sought {
+            Sought::Any => &[0, 1, 2],
+            Sought::Function => &[0, 1],
+            Sought::Class => &[0, 2],
+        };
+        kinds.iter().map(|&kind| &self.makers[kind])
     }
 }
 
@@ -1156,7 +1226,7 @@ impl Index {
         for (nth, class) in wanted.classes.iter().enumerate() {
             let mut next = Vec::new();
             for &at in &levels {
-                self.levels[at].collect(Sought::Class, &mut makers);
+                self.collect(at, Sought::Class, lineages, &mut makers);
                 if self.levels[at].switch == Switch::Off {
                     continue;
                 }
@@ -1190,7 +1260,7 @@ impl Index {
         }
         let mut spans = Vec::new();
         for &at in &levels {
-            self.levels[at].collect(Sought::Function, &mut makers);
+            self.collect(at, Sought::Function, lineages, &mut makers);
             if self.levels[at].switch == Switch::Off {
                 continue;
             }
@@ -1205,6 +1275,49 @@ impl Index {
             Self::unfound(makers)
         } else {
             Found::Text(spans)
+        }
+    }
+
+    /// What may make what is sought on the level `at`, given what the bases of the file
+    /// came to: each statement of it that may, in the order of the file, but an import
+    /// that goes ([`Index::import_goes`]).
+    fn collect(&self, at: usize, sought: Sought, lineages: &Lineages, into: &mut Makers) {
+        for makers in self.levels[at].sought(sought) {
+            for made in &makers.first {
+                match made {
+                    LevelMaker::Statement(maker) => into.add_ref(maker),
+                    LevelMaker::Import { local, maker } => {
+                        if !self.import_goes(local, lineages) {
+                            into.add_ref(maker);
+                        }
+                    }
+                }
+            }
+            // [`SHOWN`] statements came before these, so none of them is shown.
+            let stay = makers
+                .more_imports
+                .iter()
+                .filter(|local| !self.import_goes(local, lineages))
+                .count();
+            into.count(makers.more.saturating_add(stay));
+        }
+    }
+
+    /// Whether the import that binds `local`, a name that starts with `Test`, on the
+    /// module level is no statement that may make a test: the name is bound once, by
+    /// `from module import name [as local]`, and that name of that module, read as a
+    /// base of a class of the file, settles as the one base of a class named for a test
+    /// ([`through`], with nothing of its own): pytest collects under `local` what it
+    /// collects in `class local(module.name): pass`, and that adds nothing. Whether
+    /// unittest runs [`RUN_TEST`] in it is told there too, and keeps the import.
+    fn import_goes(&self, local: &str, lineages: &Lineages) -> bool {
+        let Binding::Imported { module, name } = self.binding(0, local) else {
+            return false;
+        };
+        let verdict = lineages.of_base(&module, std::slice::from_ref(&name));
+        match through(verdict, true, &Own::default()) {
+            Through::Settled => true,
+            Through::Today(_) | Through::Promoted | Through::RunsRunTest(_) => false,
         }
     }
 
@@ -1223,8 +1336,8 @@ impl Index {
         let mut makers = Makers::default();
         let mut stack: Vec<(usize, Vec<String>)> = vec![(0, Vec::new())];
         while let Some((at, path)) = stack.pop() {
+            self.collect(at, Sought::Any, lineages, &mut makers);
             let level = &self.levels[at];
-            level.collect(Sought::Any, &mut makers);
             if level.switch == Switch::Off {
                 continue;
             }
@@ -2081,7 +2194,15 @@ impl<'a, 'b> Scan<'a, 'b> {
         };
         if let Some(sought) = sought {
             let maker = self.maker(s, e);
-            self.index.levels[level].makers_of(sought).add(maker);
+            let makers = self.index.levels[level].makers_of(sought);
+            match (&what, sought) {
+                // On the module level, an import of a name that starts with `Test` may
+                // go once its base is read (`Index::import_goes`).
+                (BoundAs::Imported { .. }, Sought::Class) if level == 0 => {
+                    makers.add_import(name.to_owned(), maker);
+                }
+                _ => makers.add(maker),
+            }
         }
         self.record(level, name_at, what, s, e);
     }
