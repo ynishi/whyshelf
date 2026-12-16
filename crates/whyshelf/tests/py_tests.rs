@@ -274,6 +274,43 @@ fn a_cover_of_cases_reaches_a_class_built_on_a_helper_base_of_the_project() {
 }
 
 #[test]
+fn a_cover_of_cases_reaches_a_class_built_on_a_base_imported_under_a_test_name() {
+    let project = Project::with(
+        "py-tests-test-named-base",
+        &format!("{NOTE_BOOKS}{COVERING}"),
+        &naming_the_test_of_the_app(),
+    );
+    fs::create_dir_all(project.0.join("tests")).unwrap();
+    fs::write(
+        project.0.join("tests/support.py"),
+        "from unittest import TestCase\n\n\nclass TestBase(TestCase):\n    def run_app(self, *argv):\n        return 0\n",
+    )
+    .unwrap();
+    fs::write(
+        project.0.join("tests/test_app.py"),
+        "from support import TestBase\n\n\nclass RunAppTest(TestBase):\n    def test_runs(self):\n        assert self.run_app() == 0\n",
+    )
+    .unwrap();
+    project.repository(None);
+
+    // The import binds a name that starts with `Test`, but the base it binds was read
+    // and adds nothing: the file is listed whole, and its one test is named.
+    let output = project.run(&["check"]);
+    let answer = json(&output);
+    assert_eq!(output.status.code(), Some(0), "{answer}");
+    assert_eq!(answer["clean"], true, "{answer}");
+    assert_eq!(
+        answer["artifact_uncovered"],
+        serde_json::json!([]),
+        "{answer}"
+    );
+    assert_eq!(answer["unknown"], serde_json::json!([]), "{answer}");
+    let link = &answer["artifact_cover"][0];
+    assert_eq!(link["completeness"], "all", "{link}");
+    assert_eq!(link["gaps"], 0, "{link}");
+}
+
+#[test]
 fn a_class_on_a_base_outside_the_project_stays_a_part_with_why() {
     let project = Project::with(
         "py-tests-outside-base",

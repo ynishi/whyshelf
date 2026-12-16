@@ -25,6 +25,12 @@
 //! may, they add nothing, or they add no `test*` name and one of them binds `runTest`,
 //! which unittest runs in a test case in which it finds none. So is whether one of them
 //! holds `__test__ = False`.
+//!
+//! Each base of the test file that names a module and a name in it, followed for a
+//! class traced, is also kept alone ([`Lineages::of_base`]), by what it refers to: the
+//! verdict a class would have with it as its one base. It is what the index needs to
+//! tell whether an import of a name that starts with `Test` may make a test. It is made
+//! of the walk the classes already need, so it asks for no file more.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -103,15 +109,40 @@ pub(super) enum BaseVerdict {
     Untold(BaseUntold),
 }
 
+/// A base as the test file writes it, by what it refers to: the module, and the name in
+/// it (its first part, then the attributes after it).
+type BaseKey = (ModuleRef, Vec<String>);
+
 /// What the bases of each class traced came to, by where the class is in the index of
-/// its file. A class not traced has none.
+/// its file; and what each base of the test file read for them came to alone. A class
+/// not traced has none, nor has a base no class traced is built on.
 #[derive(Debug, Default)]
-pub(super) struct Lineages(HashMap<ClassAt, BaseVerdict>);
+pub(super) struct Lineages {
+    classes: HashMap<ClassAt, BaseVerdict>,
+    bases: HashMap<BaseKey, BaseVerdict>,
+}
 
 impl Lineages {
     /// What the bases of the class at `at` came to, when it was traced.
     pub(super) fn of(&self, at: ClassAt) -> Option<&BaseVerdict> {
-        self.0.get(&at)
+        self.classes.get(&at)
+    }
+
+    /// What the name `name` of the module `module` came to, read as a base of a class
+    /// traced in the test file, as the one base of a class: none when no class traced
+    /// is built on it there, or its walk did not end.
+    pub(super) fn of_base(&self, module: &ModuleRef, name: &[String]) -> Option<&BaseVerdict> {
+        self.bases.get(&(module.clone(), name.to_vec()))
+    }
+
+    /// No class traced, and the name `name` of the module `module` read as a base to
+    /// `verdict`.
+    #[cfg(test)]
+    pub(super) fn of_one_base(module: ModuleRef, name: &str, verdict: BaseVerdict) -> Self {
+        Self {
+            classes: HashMap::new(),
+            bases: HashMap::from([((module, vec![name.to_owned()]), verdict)]),
+        }
     }
 }
 
@@ -191,18 +222,20 @@ impl Lineage {
 
     /// One pass: the files it needs, or the verdicts.
     fn step(self) -> Step<Lineage> {
-        let (needs, verdicts) = Pass::new(&self).run();
-        match NonEmptyVec::from_vec(needs) {
+        let passed = Pass::new(&self).run();
+        match NonEmptyVec::from_vec(passed.needs) {
             Ok(paths) => Step::Reads {
                 paths,
                 pending: self,
             },
-            Err(_) => Step::Done(Lineages(
-                verdicts
+            Err(_) => Step::Done(Lineages {
+                classes: passed
+                    .verdicts
                     .into_iter()
                     .filter_map(|(at, verdict)| verdict.map(|verdict| (at, verdict)))
                     .collect(),
-            )),
+                bases: passed.bases,
+            }),
         }
     }
 }
@@ -211,11 +244,13 @@ impl Unsettle for Lineage {
     type Answer = Lineages;
 
     /// Every class traced whose verdict needs a file not read cannot be told: its
-    /// reading did not settle. The others keep their verdicts.
+    /// reading did not settle. The others keep their verdicts, and a base whose walk
+    /// needs a file not read has none.
     fn unsettled(self) -> Lineages {
-        let (_, verdicts) = Pass::new(&self).run();
-        Lineages(
-            verdicts
+        let passed = Pass::new(&self).run();
+        Lineages {
+            classes: passed
+                .verdicts
                 .into_iter()
                 .map(|(at, verdict)| {
                     (
@@ -224,7 +259,8 @@ impl Unsettle for Lineage {
                     )
                 })
                 .collect(),
-        )
+            bases: passed.bases,
+        }
     }
 }
 
@@ -475,6 +511,15 @@ enum Locating {
     Untold(BaseUntold),
 }
 
+/// What one pass came to: the files not read yet it needs, the verdict of each class
+/// traced (none for one that needs such a file), and the verdict of each base of the
+/// test file read for them, alone.
+struct Passed {
+    needs: Vec<RelPath>,
+    verdicts: Vec<(ClassAt, Option<BaseVerdict>)>,
+    bases: HashMap<BaseKey, BaseVerdict>,
+}
+
 /// One pass over the classes traced, with the files read so far.
 struct Pass<'l> {
     lineage: &'l Lineage,
@@ -503,18 +548,27 @@ impl<'l> Pass<'l> {
         }
     }
 
-    /// The files needed, and the verdict of each class traced, none for one that needs
-    /// a file not read.
-    fn run(mut self) -> (Vec<RelPath>, Vec<(ClassAt, Option<BaseVerdict>)>) {
+    /// The files needed, the verdict of each class traced (none for one that needs a
+    /// file not read), and, kept by what it refers to, the verdict of each base of the
+    /// test file those classes are built on that reached its end, as the one base of a
+    /// class. No base is followed for the latter that the classes do not follow.
+    fn run(mut self) -> Passed {
         let lineage = self.lineage;
         let mut verdicts = Vec::with_capacity(lineage.traced.len());
+        let mut kept: HashMap<BaseKey, BaseVerdict> = HashMap::new();
         for (at, bases) in &lineage.traced {
             let mut reaches = Vec::with_capacity(bases.len());
             let mut pending = false;
             for base in bases {
                 match self.base(&lineage.path, base, 0) {
                     Walked::Pending => pending = true,
-                    Walked::Reached(reach) => reaches.push(reach),
+                    Walked::Reached(reach) => {
+                        if let BaseRef::There { module, name } = base {
+                            kept.entry((module.clone(), name.clone()))
+                                .or_insert_with(|| verdict(combine(vec![reach.clone()])));
+                        }
+                        reaches.push(reach);
+                    }
                 }
             }
             let told = if pending {
@@ -524,7 +578,11 @@ impl<'l> Pass<'l> {
             };
             verdicts.push((*at, told));
         }
-        (self.needs, verdicts)
+        Passed {
+            needs: self.needs,
+            verdicts,
+            bases: kept,
+        }
     }
 
     /// Where the base `base` of a class of the file at `file` leads, `hops` steps from
