@@ -1,0 +1,47 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:4d4fdd323668abed20a32d9e979d4d2c6434d3803e707c67398cc4190b3fe78b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/version.rs::the_command_prints_the_version_of_the_package_it_is_built_in",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797392063747,
+  "expires": null,
+  "frame": [
+    {
+      "address": "c759ddd7290fe19737a459912b455c9047ce8457",
+      "hash": "sha256:41a6885ebfb2c700f0f2a9d2098e0089a1814fb13b4d06a64a6c0ddd76402d5e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "159"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a264dc-a04d-7053-a4a4-f323fe11541c"
+    }
+  ],
+  "id": "01a27cea-9c28-7797-ad24-735b1d7c8173",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "#372: stale only through DEC-159 approved again in this change (whyshelf-cli removed from the workspace after 0.6.0) and, for V-215, the edit of release-plz.toml that removes only the note on retiring whyshelf-cli. Read again: V-213 (manifest of whyshelf, package lookup; whyshelf-cli was never in its expected list), V-214 (version of the package whyshelf) and V-215 (release-plz still puts the one tag on whyshelf) say nothing of whyshelf-cli and still hold; their tests run in just check.",
+  "revision": "0d2d737192dae3da27c56fb2523aab9e34c9f811",
+  "seen": "sha256:3725f649ea034057cd28439c703f3cc50fc9addc000c981f82e1bd83743cc446",
+  "seen_address": "37ffc915dc4a853492a0e553e4adb34fecb5b24c",
+  "subject": "01a264dc-a04d-7053-a4a4-f3255e4b84cd",
+  "v": 1,
+  "verb": "approve"
+}

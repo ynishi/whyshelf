@@ -8,6 +8,14 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Removed
+
+- The package `whyshelf-cli` is no longer in the repository (#372). Its 0.6.0,
+  which holds no code and says that the command is in the crate `whyshelf`, is
+  its last release; no later version is published, and nothing is yanked. The
+  install page still says what to do on a machine that has the command from
+  `whyshelf-cli`.
+
 ## [0.6.0] - 2026-12-15
 
 ### Breaking

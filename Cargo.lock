@@ -1774,10 +1774,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "whyshelf-cli"
-version = "0.6.0"
-
-[[package]]
 name = "whyshelf-core"
 version = "0.6.0"
 dependencies = [

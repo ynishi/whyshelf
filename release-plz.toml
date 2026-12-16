@@ -26,8 +26,3 @@ pr_labels = ["release"]
 [[package]]
 name = "whyshelf"
 git_tag_enable = true
-
-# whyshelf-cli holds no code; 0.6.0 is its last release (DEC-159). It inherits the
-# workspace version, so release-plz would bump and publish it with every later
-# release: once 0.6.0 is out, add here `[[package]] name = "whyshelf-cli"` with
-# `release = false`, or remove the package from the workspace.

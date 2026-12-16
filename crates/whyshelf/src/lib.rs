@@ -2953,8 +2953,11 @@
 //! | `whyshelf` | Umbrella: the name users depend on, as the library and as the `whyshelf` command. The library re-exports the core; the adapters are behind the feature `infra`, the command behind the feature `cli`. | `-core`, `-infra` (optional) |
 //! | `whyshelf-core` | Core (SDK): [`domain`] (pure rules and types), [`app`] (use cases and their ports). No I/O crate. | — |
 //! | `whyshelf-infra` | Adapters of the ports: file system, Git, clock, TOML / YAML front matter / JSON, and the spaces. | `-core` |
-//! | `whyshelf-cli` | No code: its last release, 0.6.0, says that the command is in the crate `whyshelf`. | — |
 //! | `whyshelf-test-support` | Tests only, not published: the root of the repository, the directory of each package, reading and writing its files, (`bless`) the one comparison of a generated file with its file, written when asked, and (`help`) the commands a help lists. | — |
+//!
+//! The crate `whyshelf-cli` held the command until 0.5.0. Its last release, 0.6.0, holds
+//! no code and says that the command is in the crate `whyshelf`; after it, the package
+//! left the repository (DEC-159).
 //!
 //! The picture of the layers is in the documentation of the core crate. The layer
 //! rules inside the core are in `arch-lint.toml` and run with `cargo test`. The rule

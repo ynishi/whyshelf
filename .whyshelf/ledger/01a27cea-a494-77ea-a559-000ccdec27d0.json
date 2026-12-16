@@ -1,0 +1,106 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "37f3dd173d15a1e622bdf1045e06daa09fe47f63",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:18403075d88b4e9c3701c03d66b15807f364fee3198da371727b6ecd78ef2cc9",
+      "link": "tests",
+      "name": "Justfile",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "2e6a7ae89f53f2db3e30a5d90c1e33d1630dc01c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:03422283aa141eab163491b968ba4885cadc5bee53899d99578bfc9c8b41b7b3",
+      "link": "tests",
+      "name": "action.yml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "76468b9b3c20ebbf9c723ae8ad0a8774998c35b8",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d885fddac87aff2d659e6bee4f5787eae875a40daaf3ba6bc3677b92be202897",
+      "link": "tests",
+      "name": "crates/whyshelf/Cargo.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "67d510152988e867974c4a8b6317ea225c4201fa",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6bcd9db259086901d536fcf7d9935dcec483ba646670a9d30a2771958930f021",
+      "link": "tests",
+      "name": "release-plz.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "8d63de67736d63a3a87663c28e4dd3da9f470227",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7c7433b19f9c423b941e5108ebf85483b50ca01ce172f43994289844cbb13eef",
+      "link": "tests",
+      "name": "site/hugo.yaml",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797392063747,
+  "expires": null,
+  "frame": [
+    {
+      "address": "c759ddd7290fe19737a459912b455c9047ce8457",
+      "hash": "sha256:41a6885ebfb2c700f0f2a9d2098e0089a1814fb13b4d06a64a6c0ddd76402d5e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "159"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a264dc-a04d-7053-a4a4-f323fe11541c"
+    }
+  ],
+  "id": "01a27cea-a494-77ea-a559-000ccdec27d0",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "#372: stale only through DEC-159 approved again in this change (whyshelf-cli removed from the workspace after 0.6.0) and, for V-215, the edit of release-plz.toml that removes only the note on retiring whyshelf-cli. Read again: V-213 (manifest of whyshelf, package lookup; whyshelf-cli was never in its expected list), V-214 (version of the package whyshelf) and V-215 (release-plz still puts the one tag on whyshelf) say nothing of whyshelf-cli and still hold; their tests run in just check.",
+  "revision": "0d2d737192dae3da27c56fb2523aab9e34c9f811",
+  "seen": "sha256:73d5a1d4586381c0003923cc1284e8eec2cdaecfe3732b488edafdfb11f934de",
+  "seen_address": "9f7dc660482c3c2f849ac6725f5f71e6c3d614e4",
+  "subject": "01a264dc-a04d-7053-a4a4-f326b2ee4c0e",
+  "v": 1,
+  "verb": "approve"
+}
