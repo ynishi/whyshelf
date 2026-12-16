@@ -1,0 +1,92 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "0e38c90aee75d99e2f764961f3658e86a66b3f33",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6bfde5f4d6349ed8fec70a363caa5c42d1712505756e127b0226c6aa998f6924",
+      "link": "tests",
+      "name": ".github/workflows/release-plz.yml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "0bdc6ae23b3aa0785754f23a1347b8b694067434",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6b96bf82761074c46d392a87f50a2595c2d6d665891ab114760e77eeb3219278",
+      "link": "tests",
+      "name": ".github/workflows/release.yml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "0f61b40a1f345a50e822a270c31eaf874c0296e5",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5a1111b8a2efebb53ba6d7bc875ac3d13cd028bab58361d1a940f9dac0a525a1",
+      "link": "tests",
+      "name": "dist-workspace.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "67d510152988e867974c4a8b6317ea225c4201fa",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6bcd9db259086901d536fcf7d9935dcec483ba646670a9d30a2771958930f021",
+      "link": "tests",
+      "name": "release-plz.toml",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797392042710,
+  "expires": null,
+  "frame": [
+    {
+      "address": "02b4660b5d507b821e621b0fcb641e7cacee1221",
+      "hash": "sha256:b0121293171af5a02ff62a1153f0eb3085c5301b94d89a69e8ff8af6f1f43cc3",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "143"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24f0e-5dd5-7710-ad12-b4feef6bfc37"
+    }
+  ],
+  "id": "01a27cea-4074-77ea-8576-5a453dd93226",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "#372: read against the change. DEC-159 now records that whyshelf-cli left the workspace after its last release 0.6.0 (published 2026-12-16, release-plz run 49702946684), with the rejected form release = false and its reason; nothing is yanked, as before. V-196 now states what the first real release showed, each claim read from gh run view 49702946684 (with --log), gh pr checks 439, gh run list --workflow release.yml (run 49707193654 on the tag) and gh release view v0.6.0; the install scripts were not run and it says so.",
+  "revision": "0d2d737192dae3da27c56fb2523aab9e34c9f811",
+  "seen": "sha256:132e4b2bf410340ff1caeaea8dfe53524f7fc4a88b86b6d7ebf0c388d23579b6",
+  "seen_address": "44c98d7b1244a63efc3d6d7de0c120efc27be67c",
+  "subject": "01a24f0e-5dd5-7710-ad12-b4ff8fc71809",
+  "v": 1,
+  "verb": "approve"
+}

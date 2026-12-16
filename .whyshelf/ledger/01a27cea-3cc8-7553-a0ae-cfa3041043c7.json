@@ -1,0 +1,47 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797392042710,
+  "expires": null,
+  "frame": [
+    {
+      "address": "be659bba3b0ed09c86b84f77ac5080360f6c11b7",
+      "hash": "sha256:420907a1ed4cec2cc06fb3e99d732b7533a103d623ee63fbbb47a7cc7c225105",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "65"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a264dc-a04d-7053-a4a4-f3226a6a4c65"
+    }
+  ],
+  "id": "01a27cea-3cc8-7553-a0ae-cfa3041043c7",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "#372: read against the change. DEC-159 now records that whyshelf-cli left the workspace after its last release 0.6.0 (published 2026-12-16, release-plz run 49702946684), with the rejected form release = false and its reason; nothing is yanked, as before. V-196 now states what the first real release showed, each claim read from gh run view 49702946684 (with --log), gh pr checks 439, gh run list --workflow release.yml (run 49707193654 on the tag) and gh release view v0.6.0; the install scripts were not run and it says so.",
+  "revision": "0d2d737192dae3da27c56fb2523aab9e34c9f811",
+  "seen": "sha256:41a6885ebfb2c700f0f2a9d2098e0089a1814fb13b4d06a64a6c0ddd76402d5e",
+  "seen_address": "c759ddd7290fe19737a459912b455c9047ce8457",
+  "subject": "01a264dc-a04d-7053-a4a4-f323fe11541c",
+  "v": 1,
+  "verb": "approve"
+}
