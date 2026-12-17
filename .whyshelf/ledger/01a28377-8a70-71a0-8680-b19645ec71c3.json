@@ -1,0 +1,64 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797501965876,
+  "expires": null,
+  "frame": [
+    {
+      "address": "0f245174e4905d3e3df5675318f34f345ca08af0",
+      "hash": "sha256:df81bd541a9ff4f37a23e86afc48b5303462ab99fa49a004a7e2f6afc48656d3",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "27"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1cad2-34df-74f6-b9c7-64f09ffc1dd4"
+    },
+    {
+      "address": "72481bb613ad7607e5d17a8af3ded3673c3b9749",
+      "hash": "sha256:4553c2cd891b591a8e41ef3e0294d0c554cced7a247a8a0844413630cd84df3d",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "40"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1fbcb-ad29-72b5-abcc-3f913aa58d51"
+    }
+  ],
+  "id": "01a28377-8a70-71a0-8680-b19645ec71c3",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "DEC-128 gains one sentence and #449 in its issues: in a listing, py-test also asks, after the classes in the same walk and bounds, for the files the names the imports of the module level bind are read from; nothing else in it changed. Blind review: round 1 on the working tree rejected with 2 structural findings (open issue #452 resolved but not named; an import in a block answered there), both fixed; round 2 on the working tree passed. Made after round 2: the issue number #464 and the name bound by an import and otherwise, neither in this document.",
+  "revision": "a727d53d814bce215e46cdfd3f5145cc5bc0a90a",
+  "seen": "sha256:1321a2d364120cb94f45ed603edf93e6bfc2f203c0b41969c07e86ae6ce19f95",
+  "seen_address": "ba77ebbc1fbcfea43fcc788ee973a59105703460",
+  "subject": "01a24c80-5e12-7a03-9c03-3b4c5d6e7f03",
+  "v": 1,
+  "verb": "approve"
+}

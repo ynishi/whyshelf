@@ -1,0 +1,64 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "ba0e0d38ed93c9f921ae9bf2d4b6de781907853c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5e26f72543aa83be3670904acda8d781ca7079e1ab4a91ec20a449cdc0574677",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test_list_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "bb44a73590f7d9bbb1f123490164dd40fb499fec",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:eba6c757a112534068dc016f5e4ae85ecf68c52ab6fac0e105c1062fc455e778",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/test_listing_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797502067393,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ba77ebbc1fbcfea43fcc788ee973a59105703460",
+      "hash": "sha256:1321a2d364120cb94f45ed603edf93e6bfc2f203c0b41969c07e86ae6ce19f95",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "128"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e12-7a03-9c03-3b4c5d6e7f03"
+    }
+  ],
+  "id": "01a28379-1692-762f-be39-73a14b05d016",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Unchanged text; stale because py_test_list_tests.rs, which it cites, changed for #449: the reason of a walk that does not settle now adds (and 1 more), the import of the base not settling either. The kinds of a part are still told by the collection its reasons came from; just rust-check passes. Blind review: round 1 on the working tree rejected with 2 structural findings (open issue #452 resolved but not named; an import in a block answered there), both fixed; round 2 on the working tree passed. Made after round 2: the issue number #464 and the name bound by an import and otherwise.",
+  "revision": "a727d53d814bce215e46cdfd3f5145cc5bc0a90a",
+  "seen": "sha256:68e61c6337f7c5157772444d3fc02f60ba85bafd51b962da87d71537ea146932",
+  "seen_address": "b837170e94367495ce9b389995d4604237ddb77f",
+  "subject": "01a24c80-5e15-7a06-9c06-6e7f8a9b0c06",
+  "v": 1,
+  "verb": "approve"
+}
