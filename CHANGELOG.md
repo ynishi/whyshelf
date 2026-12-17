@@ -55,6 +55,35 @@ and this project adheres to
   nested in such a class stays absent, as pytest collects none. An approval that
   pinned such a test as absent reads changed and is approved again. No
   interpretation is raised: no text of a test that was told changes (#289).
+- `py-test` did not read a `unittest` test case of the project imported into a
+  test file (`from support import OrderCases`, under any name) under the name it
+  is imported as, where pytest collects it: its tests were absent there, and the
+  file was listed whole without them; under a name that starts with `Test` they
+  could not be told. Each name the module level of a test file binds once by
+  `from … import`, outside every block, is now read as a class built on what it
+  imports, with nothing of its own, after the classes of the file and within the
+  same bounds: the tests such a test case adds are there under that name, their
+  text the `def` Python's order of the imported class finds first, and a listing
+  lists them. Toward unknown and a part: a test file now becomes a part wherever
+  its module level imports, under any name, from a module of the project that
+  cannot be read to its end (one that may bind the name by a star import, so
+  every test file importing from a package whose `__init__` hands names on by
+  a star import; one too large, not UTF-8 or that does not lex, one two files
+  may be, above the root, a cycle, too deep), not only where the imports pass
+  the bound of the walk; where what it imports may add a test in another way,
+  binds `runTest` or leaves `__test__` untold; and where an import in a block
+  (`if TYPE_CHECKING:`, `try`), or a name bound by two imports or by an import
+  and an assignment, may bind such a test case. A name through such an import turns from absent to unknown. Each
+  absolute module a `from … import` names costs up to four fetches against the
+  bound of the file's walk, so a test file with some thirty or more distinct
+  such modules can become a part though it imports no test case. Toward whole
+  and absent: an import under a name that starts with `Test` is read whether or
+  not a class of the file is built on it, and no longer makes the file a part
+  where what it imports adds nothing, adds tests to a test case (now named
+  there) or is switched off, so a name not found turns from unknown to absent
+  and the file from a part to whole (#452). An approval that pinned such a test
+  as absent reads changed and is approved again. No interpretation is raised:
+  no text of a test that was told changes (#449).
 - `js-test` passed a test that loads a module by a `require(…)` or `import(…)`
   whose name is no literal as one that loads nothing, where the `)` of the load
   was followed by a block on the next line (`const m = require(name)`, then a
