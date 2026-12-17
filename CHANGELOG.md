@@ -96,6 +96,25 @@ and this project adheres to
   that is resolved. A base imported under a name that starts with `Test` and
   switched off no longer keeps its import a statement that may make a test. No
   interpretation is raised: no text of a test still told changes (#290).
+- `py-test` read a class whose name starts with `Test` and that has an
+  `__init__` or `__new__` as no test class unless a base of its own was a
+  trusted test case, so where its test case was reached through a base of the
+  project (`class TestOrders(AppCase):`, `AppCase` built on
+  `unittest.TestCase` in another file), its tests, which pytest runs, were
+  answered absent, and a listing listed its file whole without them. Its bases
+  are now read: where they reach a test case, its own tests are there with
+  their text and listed, and a link that named such a test as absent can now
+  be approved; a test class nested in it stays absent, as pytest collects none
+  there. Where a base is outside the project, or is not read to its end, the
+  class is not entered: a helper of the tests named `Test…` with an `__init__`,
+  built on a class of a library, turns its file from listed whole to a part and
+  the names through it from absent to cannot tell. Put `__test__ = False` in
+  such a helper, or give it a name that does not start with `Test`. Two
+  readings stay as they were: a test class nested in any other test case is
+  still entered (#455), and what a constructor takes is not read, so a test
+  case whose constructor does not take the name of a method is still read as a
+  test class, though pytest fails to collect it (#456). No interpretation is
+  raised: no text of a test that was told changes (#288).
 
 ## [0.6.0] - 2026-12-15
 
