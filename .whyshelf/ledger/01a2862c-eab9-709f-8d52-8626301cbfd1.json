@@ -1,0 +1,34 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797547408555,
+  "expires": null,
+  "frame": [
+    {
+      "address": "6f3a0fa53107e6f3ef081a7df2ace2086aa64d3b",
+      "hash": "sha256:810a6514f095e7faf5188696c950450c1054e641c1389706d4fafe29f51f13e0",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "58"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a24f0e-5dd5-7710-ad12-b4fd502677c9"
+    }
+  ],
+  "id": "01a2862c-eab9-709f-8d52-8626301cbfd1",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "#442. DEC-143 says, as release-plz 0.5.0's source reads (F-165), that the job release checks out the merge commit plan checked and wrote under The commit to publish, and that release-plz then checks out the merge commit's second parent, the last commit of the release pull request, publishes the crates from it and creates the tag on it through the host's API (or locally, then pushed, when tags are signed); that the same tree rests on the ruleset of the main branch; and that a failed checkout falls back, with a warning in the log of the job release, to publishing and tagging the merge commit, and how that shows. Its title and revisit say the tag is made; revisit adds a change of the pinned release-plz; four rejected options are added. No workflow or release configuration changed. A blind review by a separate agent ran on the uncommitted tree and found no structural finding and 7 nits: five were fixed here (the fall-back, the release commit defined once, how the tag is made, the documentation's reason, the stale verifications), and two were left for a follow-up because they need a change of a release workflow (the workflow's own text calling the merge commit the commit to publish, and the plan summary not showing the release commit). A second round of review, on the commits, found the reasons of the earlier approvals untrue on these points, and this approval replaces them.",
+  "revision": "e3adfe341ef9f5a0dda4049e285a52502a0d1249",
+  "seen": "sha256:c544d4a28888d61706c0250b59f45506c0096626fddaf3c3a85f77ba521b6186",
+  "seen_address": "1f18f709fc44227e3c75845eae38b8b3b10d5eb5",
+  "subject": "01a24f0e-5dd5-7710-ad12-b4feef6bfc37",
+  "v": 1,
+  "verb": "approve"
+}

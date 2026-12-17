@@ -487,10 +487,11 @@ pull request and publishing each take two operations, the start of the workflow
    publishes the crates to crates.io (Trusted Publishing) from the release
    commit (defined in the next section) and creates the tag `v<version>` on it
    with the token of the release App, through GitHub's API (or, when the
-   runner's git signs tags, makes it locally and pushes it). The tag starts the workflow in `.github/workflows/release.yml`, which
-   cargo-dist generates from `dist-workspace.toml`: it builds the binaries and
-   makes the GitHub Release with them, their checksums and the install scripts.
-   The body of the Release is the section of the CHANGELOG for the version.
+   runner's git signs tags, makes it locally and pushes it). The tag starts the
+   workflow in `.github/workflows/release.yml`, which cargo-dist generates from
+   `dist-workspace.toml`: it builds the binaries and makes the GitHub Release
+   with them, their checksums and the install scripts. The body of the Release
+   is the section of the CHANGELOG for the version.
 6. A tag is not pushed by hand, whatever its name, except in a case of the
    table below. The generated workflow starts on the push of any tag that
    holds a version number and makes the GitHub Release with its own token,
@@ -544,16 +545,16 @@ commit. Where a row below puts a tag by hand, read that log first: with the
 warning, the tag goes on the merge commit, the commit the crates came from;
 without it, on the release commit.
 
-| State                                              | What shows                                  | What to do                                                                                                                                                          |
-| -------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Approval rejected or expired                       | The job `release` does not run              | Nothing was published. Start again from step 4 if needed: with the merge commit in the input `commit` when `main` has moved since the merge.                          |
-| `main` moved after the merge                       | The job `plan` stops: not a release merge   | Start again with the merge commit of the release pull request in the input `commit`, not the release commit, which the job `plan` refuses.                          |
-| Some crates published                              | The job `release` is red part way           | Mend the cause and start again with the merge commit of the release pull request in the input `commit`. The versions out are skipped; the rest are published.                     |
-| Every crate published, no tag made                 | The registry has the version; no tag        | release-plz does not make the tag again. A maintainer reads the log of the job `release` (above), lifts the ruleset of the tags, pushes `v<version>` on the release commit, or on the merge commit if the log shows the warning, and puts the ruleset back, as for the ruleset of `main` above. |
-| Tag exists, no run of `release.yml`                | No run in Actions                           | A maintainer reads the log of the job `release` (above), lifts the ruleset of the tags, deletes the tag, pushes it again on the release commit, or on the merge commit if the log shows the warning, and puts the ruleset back. |
-| Tag out, the build of the binaries failed          | The run of `release.yml` is red; no Release | Re-run it. If the workflow itself needs a fix, merge the fix and release the next patch.                                                                            |
-| Release made, an asset is missing                  | The Release lacks an asset                  | Delete the Release, then re-run the run of `release.yml`.                                                                                                           |
-| Release made, its body is empty                    | The Release has no body                     | The heading of the CHANGELOG does not have the form of step 2. Write the body by hand. Check the heading in the release pull request next time.                     |
+| State                                     | What shows                                  | What to do                                                                                                                                                                                                                                                                                      |
+| ----------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Approval rejected or expired              | The job `release` does not run              | Nothing was published. Start again from step 4 if needed: with the merge commit in the input `commit` when `main` has moved since the merge.                                                                                                                                                    |
+| `main` moved after the merge              | The job `plan` stops: not a release merge   | Start again with the merge commit of the release pull request in the input `commit`, not the release commit, which the job `plan` refuses.                                                                                                                                                      |
+| Some crates published                     | The job `release` is red part way           | Mend the cause and start again with the merge commit of the release pull request in the input `commit`. The versions out are skipped; the rest are published.                                                                                                                                   |
+| Every crate published, no tag made        | The registry has the version; no tag        | release-plz does not make the tag again. A maintainer reads the log of the job `release` (above), lifts the ruleset of the tags, pushes `v<version>` on the release commit, or on the merge commit if the log shows the warning, and puts the ruleset back, as for the ruleset of `main` above. |
+| Tag exists, no run of `release.yml`       | No run in Actions                           | A maintainer reads the log of the job `release` (above), lifts the ruleset of the tags, deletes the tag, pushes it again on the release commit, or on the merge commit if the log shows the warning, and puts the ruleset back.                                                                 |
+| Tag out, the build of the binaries failed | The run of `release.yml` is red; no Release | Re-run it. If the workflow itself needs a fix, merge the fix and release the next patch.                                                                                                                                                                                                        |
+| Release made, an asset is missing         | The Release lacks an asset                  | Delete the Release, then re-run the run of `release.yml`.                                                                                                                                                                                                                                       |
+| Release made, its body is empty           | The Release has no body                     | The heading of the CHANGELOG does not have the form of step 2. Write the body by hand. Check the heading in the release pull request next time.                                                                                                                                                 |
 
 ## Interpretations and the form of records
 

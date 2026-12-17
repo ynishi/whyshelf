@@ -1,0 +1,12 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797547334753,
+  "id": "01a2862b-cacc-732c-89d8-beb613e1a0de",
+  "kind": "revocation",
+  "ran_by": "claude-code",
+  "reason": "#442. This approval's reason said the blind review's 7 nits were all fixed, where five were fixed in this change and two were left for a follow-up that changes a release workflow; and it said the blind review read the crate's .cargo_vcs_info.json, which it did not (its download was blocked; the design and the design's review read it on docs.rs). A second round of review, on the commits, found both untrue. F-165 is approved again with a true reason.",
+  "targets": [
+    "01a284fb-a857-70b3-b39e-ba1c61dcdb6e"
+  ],
+  "v": 1
+}

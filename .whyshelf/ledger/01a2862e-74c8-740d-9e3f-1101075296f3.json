@@ -1,0 +1,50 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "84a9497270d3a4b8d36d5add5d4ae95afd473fbc",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:c508c321da5c94d65dafdf4e24a77c692a037ca146e59d9db46fe04786e81dc6",
+      "link": "tests",
+      "name": "CONTRIBUTING.md",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797547509397,
+  "expires": null,
+  "frame": [
+    {
+      "address": "cb206f259ac615a2b6b01502e6d38ff69fc4ab4d",
+      "hash": "sha256:70d83e20571accb4f789dd51f7b7056dd33b5ffeaf5e4d150ce29edced03409a",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "166"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26bcd-9816-7498-818d-f3ba98daf555"
+    }
+  ],
+  "id": "01a2862e-74c8-740d-9e3f-1101075296f3",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "#442. CONTRIBUTING.md changed only in its section Releases: steps 4 and 5 name the merge commit and the release commit, the subsection on a release that stops half way defines the two and release-plz's fall-back, five rows of its table name the commit each takes, the table is realigned and step 5 rewrapped. Read again for V-229: the section Pull requests, its gates, limits, the agent's writes and what stays forbidden did not change, and the rules on releases read as before, step 7 (what an agent does not do, a release pull request by its label, its files and its branch) untouched. A blind review by a separate agent ran on the uncommitted tree and found no structural finding and 7 nits: five were fixed here (the fall-back, the release commit defined once, how the tag is made, the documentation's reason, the stale verifications), and two were left for a follow-up because they need a change of a release workflow (the workflow's own text calling the merge commit the commit to publish, and the plan summary not showing the release commit). A second round of review, on the commits, found the reasons of the earlier approvals untrue on these points, and this approval replaces them.",
+  "revision": "e3adfe341ef9f5a0dda4049e285a52502a0d1249",
+  "seen": "sha256:6b24d72f1c353033ae7653b144cb7ee4c437d4cdc6769330aade36ad240abd23",
+  "seen_address": "16e4dc9792ac6b50bae0122be053b4b4ffd52ffa",
+  "subject": "01a26bcd-c516-7196-b5fa-5047972402fc",
+  "v": 1,
+  "verb": "approve"
+}
