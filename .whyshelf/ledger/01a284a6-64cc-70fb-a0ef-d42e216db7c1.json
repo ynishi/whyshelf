@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797521814111,
+  "expires": null,
+  "frame": [],
+  "id": "01a284a6-64cc-70fb-a0ef-d42e216db7c1",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "#445. F-164 states the gap as the code before this change had it: just record-shipped took its act from WHYSHELF_SHIPPED alone, recording was refused only while the package version was not ahead of the stamp, and Compare held a recorded row and the stamp against the package version, not against a base, so a branch that moved the version and recorded passed. A blind review by a separate agent ran on the uncommitted tree, found 1 structural finding and 6 nits, and they were fixed.",
+  "revision": "a36d91bde997038f3c69afb1f65420c92dbcc96f",
+  "seen": "sha256:93b2710fbf1433acc199ed62ac4cb74712a6b47f73a6055ff7d6948d3bfb01ab",
+  "seen_address": "6a8c72c1f966f0e690c0a2443ec3f9c990680cc9",
+  "subject": "01a28472-7813-706b-851e-25cfdd3f4755",
+  "v": 1,
+  "verb": "approve"
+}

@@ -2954,7 +2954,7 @@
 //! | `whyshelf` | Umbrella: the name users depend on, as the library and as the `whyshelf` command. The library re-exports the core; the adapters are behind the feature `infra`, the command behind the feature `cli`. | `-core`, `-infra` (optional) |
 //! | `whyshelf-core` | Core (SDK): [`domain`] (pure rules and types), [`app`] (use cases and their ports). No I/O crate. | — |
 //! | `whyshelf-infra` | Adapters of the ports: file system, Git, clock, TOML / YAML front matter / JSON, and the spaces. | `-core` |
-//! | `whyshelf-test-support` | Tests only, not published: the root of the repository, the directory of each package, reading and writing its files, (`bless`) the one comparison of a generated file with its file, written when asked, and (`help`) the commands a help lists. | — |
+//! | `whyshelf-test-support` | Tests only, not published: the root of the repository, the directory of each package, reading and writing its files, (`bless`) the one comparison of a generated file with its file, written when asked, (`help`) the commands a help lists, and (`shipped`) the golden rows a release shipped, held to their record and to the base's, which it reads from a revision by starting `git`. | — |
 //!
 //! The crate `whyshelf-cli` held the command until 0.5.0. Its last release, 0.6.0, holds
 //! no code and says that the command is in the crate `whyshelf`; after it, the package

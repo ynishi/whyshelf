@@ -1,0 +1,26 @@
+{
+  "ref": "refs/heads/fix/445",
+  "before": "2222222222222222222222222222222222222222",
+  "after": "4444444444444444444444444444444444444444",
+  "created": false,
+  "deleted": false,
+  "forced": false,
+  "base_ref": null,
+  "commits": [],
+  "repository": {
+    "id": 100000001,
+    "name": "whyshelf",
+    "full_name": "ynishi/whyshelf",
+    "private": false,
+    "default_branch": "main"
+  },
+  "pusher": {
+    "name": "ynishi"
+  },
+  "sender": {
+    "login": "ynishi",
+    "id": 100000002,
+    "type": "User",
+    "site_admin": false
+  }
+}

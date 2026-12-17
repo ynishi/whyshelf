@@ -1,0 +1,64 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "5625bea0d170548598e6fca9cf4306a8e925a180",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:488c66c31d33ac6ecf5cadf77f5742d555f03ae8a24b672adf26990cdbb80bb7",
+      "link": "tests",
+      "name": ".github/workflows/check.yml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "2e6a7ae89f53f2db3e30a5d90c1e33d1630dc01c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:03422283aa141eab163491b968ba4885cadc5bee53899d99578bfc9c8b41b7b3",
+      "link": "tests",
+      "name": "action.yml",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797521973392,
+  "expires": null,
+  "frame": [
+    {
+      "address": "6cdac764ec784367ce9f768ee5181207b3367db9",
+      "hash": "sha256:49f013980ae6db26ca739918e5e198bcd3e3f353784934c93d8f6cb99d16faa8",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "137"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24bae-cf54-778b-9c3b-6d6bceef0b75"
+    }
+  ],
+  "id": "01a284a8-d3fb-74ff-91a4-0ed271a8fbf8",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "#445. check.yml was read again: the job changes still runs the root action with run false on a checkout of depth 2 to find the base, and the job check still runs the action's gate with the binary it built; check now checks out at depth 2 too and passes that base to just check. V-185's text, corrected from depth 1 to depth 2, says this, and action.yml did not change. A blind review by a separate agent ran on the uncommitted tree, found 1 structural finding and 6 nits, and they were fixed.",
+  "revision": "a36d91bde997038f3c69afb1f65420c92dbcc96f",
+  "seen": "sha256:5b5414658222b109a393ebb5d8dd3604103d2bedbf6b5ea6b2ec6f3354cf707f",
+  "seen_address": "3fd0c3c148764100f7f7d6a9aa97b7022e981204",
+  "subject": "01a24bae-cf54-778b-9c3b-6d6e3501ae66",
+  "v": 1,
+  "verb": "approve"
+}

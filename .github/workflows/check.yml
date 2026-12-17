@@ -8,6 +8,11 @@
 # as passed; a workflow skipped by a path filter would leave the required
 # checks pending, so there is none. `changes` is required too: if it failed,
 # `check` would be skipped and count as passed.
+#
+# It also provides the base the root action's step `base` finds, to the test that
+# holds the records of shipped golden rows (`shipped/`) to the base's
+# (`whyshelf_test_support::shipped`, "The base"); that test, not this file,
+# decides which events compare.
 
 name: check
 
@@ -31,6 +36,8 @@ jobs:
     outputs:
       code: ${{ steps.files.outputs.code }}
       site: ${{ steps.files.outputs.site }}
+      # Empty when the step `base` finds none.
+      base: ${{ steps.base.outputs.base }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -70,7 +77,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # Two commits: for a pull request, the merge GitHub checks out and its first
+      # parent, the base, with its tree, which the test of `shipped/` reads
+      # through Git. A push or a manual start on `main` gets the same depth, and
+      # that test compares nothing there; a manual start on another branch fails
+      # it, before Git is asked anything.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       # rust-toolchain.toml pins the version and components.
       - run: rustup show active-toolchain
       # The action's key holds Cargo.lock and the members' manifests, not the
@@ -82,6 +96,8 @@ jobs:
           key: ${{ hashFiles('Cargo.toml') }}
       - uses: jdx/mise-action@v5
       - run: just check
+        env:
+          WHYSHELF_SHIPPED_BASE: ${{ needs.changes.outputs.base }}
       # The whyshelf `just check`'s books built.
       - run: echo "$PWD/target/debug" >> "$GITHUB_PATH"
       - uses: ./
