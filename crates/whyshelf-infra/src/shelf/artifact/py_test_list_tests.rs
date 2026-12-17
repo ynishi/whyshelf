@@ -571,7 +571,8 @@ fn a_walk_that_does_not_settle_is_a_part_with_py_tests_why() {
     };
     assert_eq!(
         why.said.as_str(),
-        "`class RunAppTest ( AppCase )` at 4:1 may make a test, as the reading of the bases did not settle, and the file is read, not run"
+        // The import of the base, read as a class (#449), did not settle either.
+        "`class RunAppTest ( AppCase )` at 4:1 may make a test, as the reading of the bases did not settle (and 1 more), and the file is read, not run"
     );
     assert_eq!(why.unseen, NonEmptySet::new(Unseen::Names, []));
     // The class whose walk was given up is not entered: its names are not listed (#290).

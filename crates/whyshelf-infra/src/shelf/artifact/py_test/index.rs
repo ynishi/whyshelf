@@ -40,10 +40,19 @@
 //! with the same verdict and what the class's own level binds, it is told whether
 //! unittest runs [`RUN_TEST`] in a test case in which no `test*` name is found: then a
 //! name `runTest` through the class may be a test, and a listing makes its file a part.
-//! An import on the module level that binds a name starting with `Test` once, by `from
-//! module import name`, may make a test until that name of that module, read as a base
-//! of a class of the file, settles in the same place as the one base of a class named
-//! for a test, with nothing of its own ([`Index::import_goes`], [`Lineages::of_base`]).
+//! An import on the module level that binds a name once, by `from module import name
+//! [as local]`, is read as the class pytest collects under the name it binds, `class
+//! local(module.name): pass`, in the same place as a class ([`Index::import_class`]),
+//! by what that name of that module came to, read as a base in the third stage of the
+//! walk ([`Index::imports_traced`], [`Lineages::of_base`]): it lists and finds the test
+//! functions such a class takes, keeps the import a statement that may make a test
+//! where the class's header would be one, and, for a name that starts with `Test`, which
+//! is such a statement without its base read, lets it go where that header would. An
+//! import in a block of the module level (`if TYPE_CHECKING:`), or a name bound by more
+//! than one import or by an import and otherwise (`except ImportError:` and an
+//! assignment), may bind the name to any of them or to none when pytest imports the
+//! file: it is never entered, and is a statement that may make a test, with that reason
+//! ([`Makers::first_bound`]), where one of its classes would give a test, else nothing.
 //!
 //! For what a test holds (`held`), each level also keeps its units ([`Unit`]: each `def`
 //! and `class` on it, whole, with what its decorators say of a fixture), its
@@ -82,13 +91,16 @@ pub(super) struct Maker {
     pub(super) text: String,
 }
 
-/// The statements that may make a test: the first [`SHOWN`], and how many more; and the
-/// first header of a class kept a maker for what its bases came to, with that verdict.
+/// The statements that may make a test: the first [`SHOWN`], and how many more; the
+/// first header of a class kept a maker for what its bases came to, with that verdict;
+/// and the first import kept one as it binds its name only in a block of the module
+/// level, or beside another binding of it ([`Index::import_class`]).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(super) struct Makers {
     pub(super) first: Vec<Maker>,
     pub(super) more: usize,
     base: Option<BaseWhy>,
+    bound: Option<Maker>,
 }
 
 /// The header of a class kept a maker for what its bases came to, and the verdict.
@@ -132,6 +144,15 @@ impl Makers {
         self.add(header);
     }
 
+    /// An import kept a maker as it binds its name only in a block of the module level,
+    /// or beside another import of it.
+    fn add_bound(&mut self, import: Maker) {
+        if self.bound.is_none() {
+            self.bound = Some(import.clone());
+        }
+        self.add(import);
+    }
+
     fn absorb(&mut self, other: &Makers) {
         for maker in &other.first {
             self.add(maker.clone());
@@ -140,6 +161,15 @@ impl Makers {
         if self.base.is_none() {
             self.base = other.base.clone();
         }
+        if self.bound.is_none() {
+            self.bound = other.bound.clone();
+        }
+    }
+
+    /// Whether the first maker is an import kept one as it binds its name only in a
+    /// block of the module level, or beside another import of it.
+    pub(super) fn first_bound(&self) -> bool {
+        matches!((&self.bound, self.first.first()), (Some(bound), Some(first)) if bound == first)
     }
 
     /// What the bases of a class came to, when the first maker is the header of that
@@ -206,10 +236,14 @@ pub(super) struct Taken {
 pub(super) type Traced = Vec<(ClassAt, Vec<BaseRef>)>;
 
 /// What takes a test function from its bases.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum TakenFrom {
     /// A class of the test file, where its header is in the index.
     Class(ClassAt),
+    /// A name the module level of the test file binds once by `from module import name
+    /// [as local]`, read as `class local(module.name): pass`: the module and the name it
+    /// imports ([`Index::import_class`]).
+    Import { module: ModuleRef, name: String },
 }
 
 /// What a level binds a name to, as the lookup of a test function taken from a base
@@ -641,6 +675,31 @@ enum Without {
 }
 
 impl Without {
+    /// The row of a class named `name`, whose level holds `__test__ = False` when `off`
+    /// and an `__init__` or a `__new__` when `constructed`, and whose header and level
+    /// say `own`. The one rule of the rows: a class of the file ([`Index::without`]) and
+    /// an import read as a class with that one base and nothing of its own
+    /// ([`Index::import_class`]) are read by it.
+    fn of(name: &str, off: bool, constructed: bool, own: &Own) -> Self {
+        if off {
+            Self::Off
+        } else if own.trusted {
+            Self::TestClass(TestWhy::Trusted)
+        } else if name.starts_with(CLASS_PREFIX) {
+            if constructed {
+                Self::Constructed
+            } else {
+                Self::TestClass(TestWhy::Named)
+            }
+        } else if own.untrusted && own.test_names {
+            Self::MayBe
+        } else if own.untrusted {
+            Self::Unnamed
+        } else {
+            Self::NoName
+        }
+    }
+
     /// Whether what its bases come to may change what it is, in the first stage of the
     /// walk: rows D, N1, C and M (a class of them with no base that is neither trusted
     /// nor `object` has none read). Row X ([`Without::Unnamed`]) is read in the second.
@@ -709,6 +768,28 @@ impl Through<'_> {
             taken: None,
         }
     }
+}
+
+/// One binding of a name by `from module import name [as local]` on the module level:
+/// the module, the name it imports, and the binding.
+type ImportBinding<'s> = (&'s ModuleRef, &'s str, &'s Bound);
+
+/// What an import of the module level is, read as the class pytest collects under the
+/// name it binds ([`Index::import_class`]).
+#[derive(Debug)]
+enum ImportClass<'l, 's> {
+    /// The one binding of the name, a statement of the module level itself: the module
+    /// and the name it imports, the class, and the statement, its header.
+    Direct {
+        module: &'s ModuleRef,
+        name: &'s str,
+        through: Through<'l>,
+        statement: &'s Maker,
+    },
+    /// Bound only in a block of the module level, by more than one import, or by an
+    /// import and otherwise: the first import whose class would give a test under the
+    /// name, none when none would.
+    Bound { gives: Option<&'s Maker> },
 }
 
 /// Whether a class is entered, given what its bases came to: mapped one to one to a
@@ -1035,17 +1116,35 @@ enum Sought {
     Class,
 }
 
+/// What a binding of `name` otherwise than by `def` or `class` may make: a test function
+/// for a name that starts with [`TEST_PREFIX`], a test class for one that starts with
+/// [`CLASS_PREFIX`], else nothing. The one rule of it: the scan keeps such a binding as
+/// a statement that may make a test on its level, and an import read as a class
+/// ([`Index::import_class`]) adds no statement of its own where its binding is one
+/// already.
+fn binding_may_make(name: &str) -> Option<Sought> {
+    if name.starts_with(TEST_PREFIX) {
+        Some(Sought::Function)
+    } else if name.starts_with(CLASS_PREFIX) {
+        Some(Sought::Class)
+    } else {
+        None
+    }
+}
+
 #[derive(Debug)]
 struct Slot {
     name: String,
     entry: Entry,
 }
 
-/// One binding of a name on a level: what binds it, and the statement.
+/// One binding of a name on a level: what binds it, the statement, and whether it is a
+/// statement of the level itself, outside every compound block.
 #[derive(Debug, Clone)]
 struct Bound {
     what: BoundAs,
     at: Maker,
+    direct: bool,
 }
 
 /// What binds a name.
@@ -1068,7 +1167,7 @@ enum LevelMaker {
     Statement(Maker),
     /// An import on the module level that binds `local`, a name that starts with
     /// `Test`, to a name of a module: it may, unless that name was read as a base and
-    /// settled ([`Index::import_goes`]).
+    /// the class read under `local` keeps no header ([`Index::import_class`]).
     Import { local: String, maker: Maker },
 }
 
@@ -1650,6 +1749,170 @@ impl Index {
         self.stages().1
     }
 
+    /// The names the imports of the module level bind that are read as classes, each
+    /// once, in the order of the file: the module and the name of each import by `from
+    /// module import name [as local]` of a name every binding of which is such an import,
+    /// whatever that name is ([`Index::import_class`]). pytest collects under the name an
+    /// import binds what it collects in the class of that one base and nothing of its
+    /// own, so their bases are read, in the third stage of the same walk, after the
+    /// classes of [`Index::traced`] and [`Index::unnamed`].
+    pub(super) fn imports_traced(&self) -> Vec<(ModuleRef, String)> {
+        let mut out: Vec<(ModuleRef, String)> = Vec::new();
+        // A module level switched off makes nothing a test there, so no name is sought
+        // through an import of it.
+        if self
+            .levels
+            .first()
+            .is_none_or(|level| level.switch == Switch::Off)
+        {
+            return out;
+        }
+        for (local, ..) in self.imported(0) {
+            let bindings = self.import_bindings(local).map(|(bindings, _)| bindings);
+            for (module, name, _) in bindings.into_iter().flatten() {
+                let key = (module.clone(), name.to_owned());
+                if !out.contains(&key) {
+                    out.push(key);
+                }
+            }
+        }
+        out
+    }
+
+    /// Each binding of `local` on the module level by an import `from module import name
+    /// [as local]`, with whether it is a statement of the module level itself: its
+    /// module, the name it imports, and the statement; and whether the name is bound
+    /// otherwise too (a `def`, an assignment such as `local = None` under `except
+    /// ImportError:`, a target), which binds no class pytest collects. None where no
+    /// binding of it is such an import, where one is of a module `__future__` or a
+    /// trusted base of `unittest` (which holds no test), or where `class` or `import
+    /// module` binds it.
+    fn import_bindings(&self, local: &str) -> Option<(Vec<ImportBinding<'_>>, bool)> {
+        let bound = self.levels.first()?.bound.get(local)?;
+        let mut out = Vec::with_capacity(bound.len());
+        let mut otherwise = false;
+        for one in bound {
+            let (module, name) = match &one.what {
+                BoundAs::Imported { module, name } => (module, name),
+                BoundAs::Other => {
+                    otherwise = true;
+                    continue;
+                }
+                BoundAs::Class(_) | BoundAs::Module(_) => return None,
+            };
+            let stdlib = |names: &[&str]| module.dots == 0 && module.names == names;
+            if stdlib(&["__future__"]) || (stdlib(&["unittest"]) && is_trusted_bare(name)) {
+                return None;
+            }
+            out.push((module, name.as_str(), one));
+        }
+        (!out.is_empty()).then_some((out, otherwise))
+    }
+
+    /// What the import that binds `local` on the module level is, read as the class
+    /// pytest collects under the name: `class local(module.name): pass`, read by
+    /// [`through`] with what that name of that module came to as a base
+    /// ([`Lineages::of_base`]), as any class is: its row from its name alone (a name that
+    /// starts with `Test`, or another with no `test*` function of its own: row X), one
+    /// base that is not trusted, nothing of its own. The one owner of the reading of an
+    /// import as a class. Where the import is the one binding of the name and a
+    /// statement of the module level itself, that class, with the import statement as
+    /// its header. Where it is in a block of the module level (`if TYPE_CHECKING:`,
+    /// `try`), or the name is bound by more than one import, or by an import and
+    /// otherwise, pytest may bind the name to any of them or to none: the first import
+    /// whose class would give a test under the name (it takes test functions, runs
+    /// [`RUN_TEST`], or keeps its header), else none. None for any other binding.
+    fn import_class<'s, 'l>(
+        &'s self,
+        local: &str,
+        lineages: &'l Lineages,
+    ) -> Option<ImportClass<'l, 's>> {
+        let (bindings, otherwise) = self.import_bindings(local)?;
+        let own = Own {
+            untrusted: true,
+            ..Own::default()
+        };
+        let read = |module: &ModuleRef, name: &str| {
+            through(
+                lineages.of_base(module, &[name.to_owned()]),
+                Without::of(local, false, false, &own),
+                &own,
+            )
+        };
+        if let &[(module, name, one)] = bindings.as_slice()
+            && one.direct
+            && !otherwise
+        {
+            return Some(ImportClass::Direct {
+                module,
+                name,
+                through: read(module, name),
+                statement: &one.at,
+            });
+        }
+        let gives = bindings.iter().find_map(|&(module, name, one)| {
+            let class = read(module, name);
+            (class.taken.is_some() || class.run_test.is_some() || class.header != Header::None)
+                .then_some(&one.at)
+        });
+        Some(ImportClass::Bound { gives })
+    }
+
+    /// What the import that binds `local` on the module level, read as a class, may
+    /// make and takes ([`Index::import_class`]), as [`Index::class_makers`] tells it of
+    /// a class, with its role: its header is the import statement. One read only where
+    /// its block runs, or beside another import of the name, is never entered: where it
+    /// would give a test under the name, it is not entered and its statement may make
+    /// one, with that reason; else it is nothing. Where what is sought on the module
+    /// level (`sought`) counts the binding as a statement that may make a test already
+    /// (a name that starts with `test` or `Test`, [`binding_may_make`]), it adds no
+    /// statement here: it is that statement, which, for a `Test` name, goes or stays by
+    /// the same reading ([`Index::import_goes`]).
+    fn import_makers(
+        &self,
+        local: &str,
+        sought: Sought,
+        lineages: &Lineages,
+    ) -> Option<(ClassRole, ClassMakers)> {
+        let mut makers = ClassMakers::default();
+        let counted =
+            binding_may_make(local).is_some_and(|kind| sought == Sought::Any || sought == kind);
+        let (through, statement) = match self.import_class(local, lineages)? {
+            ImportClass::Direct {
+                through, statement, ..
+            } => (through, statement),
+            ImportClass::Bound {
+                gives: Some(import),
+            } => {
+                if !counted {
+                    makers.header.add_bound(import.clone());
+                }
+                return Some((ClassRole::Untold, makers));
+            }
+            ImportClass::Bound { gives: None } => {
+                return Some((ClassRole::NotTest(NotTestWhy::Name), makers));
+            }
+        };
+        if !counted {
+            match through.header {
+                Header::None => {}
+                Header::Kept => makers.header.add(statement.clone()),
+                Header::Bases(verdict) => {
+                    makers.header.add_base(statement.clone(), verdict.clone())
+                }
+            }
+            match through.run_test {
+                // An import has no level of its own that binds it.
+                Some(RunTestFrom::Own(_)) | None => {}
+                Some(RunTestFrom::Bases(verdict)) => {
+                    makers.run_test.add_base(statement.clone(), verdict.clone());
+                }
+            }
+        }
+        makers.taken = through.taken.cloned();
+        Some((through.entered.role(), makers))
+    }
+
     /// The classes of [`Index::traced`], then those of [`Index::unnamed`].
     fn stages(&self) -> (Traced, Traced) {
         let mut traced = Vec::new();
@@ -1694,23 +1957,12 @@ impl Index {
     /// `py_test`.
     fn without(&self, class: &Class, body: usize, own: &Own) -> Without {
         let level = &self.levels[body];
-        if level.switch == Switch::Off {
-            Without::Off
-        } else if own.trusted {
-            Without::TestClass(TestWhy::Trusted)
-        } else if class.name.starts_with(CLASS_PREFIX) {
-            if level.constructors > 0 {
-                Without::Constructed
-            } else {
-                Without::TestClass(TestWhy::Named)
-            }
-        } else if own.untrusted && own.test_names {
-            Without::MayBe
-        } else if own.untrusted {
-            Without::Unnamed
-        } else {
-            Without::NoName
-        }
+        Without::of(
+            &class.name,
+            level.switch == Switch::Off,
+            level.constructors > 0,
+            own,
+        )
     }
 
     /// What the bases of the class at `at`, whose body is the level `body`, make of it:
@@ -1806,6 +2058,13 @@ impl Index {
     /// function there), and the class is the one class of its name on the way (no twin);
     /// where it is taken but one of those fails, it cannot be told, by the header of the
     /// class. A `def` of the name on a level sought, a twin's among them, is found first.
+    ///
+    /// A name the module level binds once by `from module import name [as local]` is
+    /// sought as a class with no level of its own ([`Index::import_class`]): a function
+    /// it takes is found taken from it, and its header is the import statement. One bound
+    /// only in a block of the module level, by more than one import, or by an import and
+    /// otherwise, is never entered: a name through it cannot be told where one of its
+    /// imports would give a test under it, and is absent otherwise.
     pub(super) fn find(&self, wanted: &Wanted, lineages: &Lineages) -> Found {
         let mut levels = vec![0usize];
         let mut makers = Makers::default();
@@ -1813,6 +2072,8 @@ impl Index {
         let run_test = wanted.function.as_str() == RUN_TEST;
         // The classes the function is sought in that take it from their bases.
         let mut taken: Vec<(ClassAt, Maker)> = Vec::new();
+        // The import read as a class that takes it, when the function is sought in one.
+        let mut imported: Option<TakenFrom> = None;
         for (nth, class) in wanted.classes.iter().enumerate() {
             let mut next = Vec::new();
             for &at in &levels {
@@ -1858,9 +2119,49 @@ impl Index {
                         }
                     }
                 }
+                // An import of the module level read as a class: it has no level, so
+                // nothing is sought in it but the functions it takes; every binding of
+                // its name is an import, so no class of the name is beside it.
+                if at == 0
+                    && let Some((role, made)) =
+                        self.import_makers(class.as_str(), Sought::Class, lineages)
+                {
+                    match role {
+                        ClassRole::Test(_) | ClassRole::MayBe(_) => {
+                            makers.absorb(&made.header);
+                            if Some(nth) == last {
+                                if run_test {
+                                    makers.absorb(&made.run_test);
+                                }
+                                if made.taken.is_some_and(|names| {
+                                    names.contains(&wanted.function.to_string())
+                                }) {
+                                    // Taken only from an import read as the class
+                                    // it binds.
+                                    if let Some(ImportClass::Direct { module, name, .. }) =
+                                        self.import_class(class.as_str(), lineages)
+                                    {
+                                        imported = Some(TakenFrom::Import {
+                                            module: module.clone(),
+                                            name: name.to_owned(),
+                                        });
+                                    }
+                                }
+                            }
+                        }
+                        ClassRole::Untold => makers.absorb(&made.header),
+                        ClassRole::NotTest(_) => {}
+                    }
+                }
             }
             levels = next;
             if levels.is_empty() {
+                if let Some(from) = imported {
+                    return Found::Taken(Taken {
+                        from,
+                        function: wanted.function.to_string(),
+                    });
+                }
                 return Self::unfound(makers);
             }
         }
@@ -1903,7 +2204,7 @@ impl Index {
 
     /// What may make what is sought on the level `at`, given what the bases of the file
     /// came to: each statement of it that may, in the order of the file, but an import
-    /// that goes ([`Index::import_goes`]).
+    /// of a name that starts with `Test` that goes ([`Index::import_goes`]).
     fn collect(&self, at: usize, sought: Sought, lineages: &Lineages, into: &mut Makers) {
         for makers in self.levels[at].sought(sought) {
             for made in &makers.first {
@@ -1927,29 +2228,22 @@ impl Index {
     }
 
     /// Whether the import that binds `local`, a name that starts with `Test`, on the
-    /// module level is no statement that may make a test: the name is bound once, by
-    /// `from module import name [as local]`, and that name of that module, read as a
-    /// base of a class of the file in the first stage of the walk ([`Index::traced`]; the
-    /// second, of row X, is not kept for imports), settles as the one base of a class named for a test
-    /// ([`through`], with nothing of its own): pytest collects under `local` what it
-    /// collects in `class local(module.name): pass`, and that adds nothing, or that
-    /// class's `__test__` certainly comes to `False` and pytest collects nothing under
-    /// the name. Whether unittest runs [`RUN_TEST`] in it is told there too, and keeps
-    /// the import, as does a switch that cannot be told, and a test case that adds test
-    /// functions by name: pytest collects them under the name, which is not read here.
+    /// module level is no statement that may make a test: read as the class pytest
+    /// collects under the name ([`Index::import_class`]), that class keeps no header
+    /// and runs no [`RUN_TEST`]: it adds nothing, it takes test functions by name (they
+    /// are its names, [`Index::find`] and [`Index::tests`]), or its `__test__` certainly
+    /// comes to `False`. One in a block of the module level, or beside another import of
+    /// the name, goes only where no class of its bindings would give a test under the
+    /// name. A switch that cannot be told, bases that may add, and any other binding keep
+    /// it.
     fn import_goes(&self, local: &str, lineages: &Lineages) -> bool {
-        let Binding::Imported { module, name } = self.binding(0, local) else {
-            return false;
-        };
-        let verdict = lineages.of_base(&module, std::slice::from_ref(&name));
-        // `class local(module.name): pass`: a name for a test, one base not trusted,
-        // nothing of its own.
-        let own = Own {
-            untrusted: true,
-            ..Own::default()
-        };
-        let through = through(verdict, Without::TestClass(TestWhy::Named), &own);
-        through.header == Header::None && through.run_test.is_none() && through.taken.is_none()
+        match self.import_class(local, lineages) {
+            Some(ImportClass::Direct { through, .. }) => {
+                through.header == Header::None && through.run_test.is_none()
+            }
+            Some(ImportClass::Bound { gives }) => gives.is_none(),
+            None => false,
+        }
     }
 
     /// What the lookup of the function `function` in the class whose segments are
@@ -1982,7 +2276,8 @@ impl Index {
     /// functions only ([`ClassRole::enters_classes`]) lists them, and only what may make
     /// a function on its level counts. A class lists the test functions it takes from its
     /// bases where their lookup finds them taken ([`Index::find`]); where it cannot tell,
-    /// the file is a part.
+    /// the file is a part. So does an import of the module level read as a class
+    /// ([`Index::import_class`]), under the name it binds.
     pub(super) fn tests(&self, lineages: &Lineages) -> Listed {
         let mut names = Vec::new();
         let mut makers = Makers::default();
@@ -2051,11 +2346,54 @@ impl Index {
                     }
                 }
             }
+            if at == 0 {
+                self.list_imports(lineages, &mut names, &mut makers, &mut untaken);
+            }
         }
         if makers.is_empty() {
             makers.absorb(&untaken);
         }
         Listed { names, makers }
+    }
+
+    /// What the imports of the module level read as classes ([`Index::import_class`])
+    /// list, each name once in the order of the file: the test functions one entered
+    /// takes, where their lookup finds them taken, else what leaves them untold; and
+    /// what may make more, its header and the [`RUN_TEST`] it runs.
+    fn list_imports(
+        &self,
+        lineages: &Lineages,
+        names: &mut Vec<Vec<String>>,
+        makers: &mut Makers,
+        untaken: &mut Makers,
+    ) {
+        let mut seen: BTreeSet<&str> = BTreeSet::new();
+        for (local, ..) in self.imported(0) {
+            if !seen.insert(local.as_str()) {
+                continue;
+            }
+            let Some((role, made)) = self.import_makers(local, Sought::Any, lineages) else {
+                continue;
+            };
+            match role {
+                ClassRole::Test(_) | ClassRole::MayBe(_) => {
+                    makers.absorb(&made.header);
+                    makers.absorb(&made.run_test);
+                    let inner = vec![local.clone()];
+                    for function in made.taken.iter().flat_map(NonEmptySet::iter) {
+                        match self.taken_as(&inner, function, lineages) {
+                            Some(Found::Taken(_)) | None => {
+                                names.push(vec![local.clone(), function.clone()]);
+                            }
+                            Some(Found::CannotTell(made)) => untaken.absorb(&made),
+                            Some(Found::Text(_) | Found::Absent) => {}
+                        }
+                    }
+                }
+                ClassRole::Untold => makers.absorb(&made.header),
+                ClassRole::NotTest(_) => {}
+            }
+        }
     }
 }
 
@@ -2719,6 +3057,7 @@ impl<'a, 'b> Scan<'a, 'b> {
                 Bound {
                     what: BoundAs::Other,
                     at: statement,
+                    direct: self.direct,
                 },
             );
             self.bound_test(level, &name);
@@ -2848,6 +3187,7 @@ impl<'a, 'b> Scan<'a, 'b> {
                 Bound {
                     what: BoundAs::Class(slot),
                     at: header.clone(),
+                    direct: self.direct,
                 },
             );
             self.bound_test(parent, &name);
@@ -3018,14 +3358,7 @@ impl<'a, 'b> Scan<'a, 'b> {
     /// level, and one that starts like a test or a test class may make one.
     fn bound(&mut self, level: usize, name_at: usize, what: BoundAs, s: usize, e: usize) {
         let name = self.t.text(name_at);
-        let sought = if name.starts_with(TEST_PREFIX) {
-            Some(Sought::Function)
-        } else if name.starts_with(CLASS_PREFIX) {
-            Some(Sought::Class)
-        } else {
-            None
-        };
-        if let Some(sought) = sought {
+        if let Some(sought) = binding_may_make(name) {
             let maker = self.maker(s, e);
             let imports = matches!(what, BoundAs::Imported { .. } | BoundAs::Module(_));
             let here = &mut self.index.levels[level];
@@ -3035,7 +3368,7 @@ impl<'a, 'b> Scan<'a, 'b> {
             let makers = here.makers_of(sought);
             match (&what, sought) {
                 // On the module level, an import of a name that starts with `Test` may
-                // go once its base is read (`Index::import_goes`).
+                // go once its base is read (`Index::import_class`).
                 (BoundAs::Imported { .. }, Sought::Class) if level == 0 => {
                     makers.add_import(name.to_owned(), maker);
                 }
@@ -3050,7 +3383,8 @@ impl<'a, 'b> Scan<'a, 'b> {
     fn record(&mut self, level: usize, name_at: usize, what: BoundAs, s: usize, e: usize) {
         let name = self.t.text(name_at).to_owned();
         let at = self.maker(s, e);
-        self.index.levels[level].record(&name, Bound { what, at });
+        let direct = self.direct;
+        self.index.levels[level].record(&name, Bound { what, at, direct });
         self.bound_test(level, &name);
     }
 

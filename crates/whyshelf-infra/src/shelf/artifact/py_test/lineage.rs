@@ -30,8 +30,9 @@
 //! test case in which it finds none.
 //!
 //! The classes traced are walked in two stages ([`Index::traced`], then
-//! [`Index::unnamed`]), in one walk: the second only in a pass where the first needs no
-//! file, so the first asks for what it asks without the second.
+//! [`Index::unnamed`]), and the names the imports of the test file bind in a third
+//! ([`Index::imports_traced`]), in one walk: a stage only in a pass where the stages
+//! before it need no file, so each asks for what it asks without those after it.
 //!
 //! So is what Python's lookup of `__test__` may find for the class ([`Switched`]), the
 //! attribute pytest reads before it collects a class: the class's own `__dict__` first
@@ -49,10 +50,11 @@
 //! ```
 //!
 //! Each base of the test file that names a module and a name in it, followed for a
-//! class traced, is also kept alone ([`Lineages::of_base`]), by what it refers to: the
-//! verdict a class would have with it as its one base. It is what the index needs to
-//! tell whether an import of a name that starts with `Test` may make a test. It is made
-//! of the walk the classes already need, so it asks for no file more.
+//! class of the first stage, is also kept alone ([`Lineages::of_base`]), by what it
+//! refers to: the verdict a class would have with it as its one base; and so is each
+//! name an import of the module level binds once, walked in the third stage where no
+//! class of the first is built on it. It is what the index reads an import by, as the
+//! class pytest collects under the name it binds.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
@@ -338,8 +340,9 @@ pub(super) fn decided(found: Outcomes) -> Switched {
 type BaseKey = (ModuleRef, Vec<String>);
 
 /// What the bases of each class traced came to, by where the class is in the index of
-/// its file; and what each base of the test file read for them came to alone. A class
-/// not traced has none, nor has a base no class traced is built on.
+/// its file; and what each base of the test file read for the classes of the first
+/// stage, and each name an import of its module level binds, came to alone. A class not
+/// traced has none, nor has any other base.
 #[derive(Debug, Default)]
 pub(super) struct Lineages {
     classes: HashMap<ClassAt, BaseVerdict>,
@@ -353,8 +356,10 @@ impl Lineages {
     }
 
     /// What the name `name` of the module `module` came to, read as a base of a class
-    /// traced in the test file, as the one base of a class: none when no class traced
-    /// is built on it there, or its walk did not end.
+    /// of the first stage in the test file or as the name an import binds, as the one
+    /// base of a class with nothing of its own: none when neither reads it there, or
+    /// when the walk of a base of a class did not end (an import's that did not is
+    /// unsettled).
     pub(super) fn of_base(&self, module: &ModuleRef, name: &[String]) -> Option<&BaseVerdict> {
         self.bases.get(&(module.clone(), name.to_vec()))
     }
@@ -418,27 +423,36 @@ impl Got {
 type Stage = Vec<(ClassAt, Vec<BaseRef>)>;
 
 /// A walk of the bases of the classes of one test file, pending: the test file and its
-/// index, the classes traced by stage, and every file read so far. Stage 1 is the
-/// classes of [`Index::traced`], stage 2 those of [`Index::unnamed`]: a stage is walked
+/// index, the classes traced by stage, the names its imports bind, and every file read
+/// so far. Stage 1 is the classes of [`Index::traced`], stage 2 those of
+/// [`Index::unnamed`], stage 3 the names of [`Index::imports_traced`]: a stage is walked
 /// in a pass only when the stages before it need no file in that pass, so the files
-/// stage 1 asks for, their order and the rounds they take are as without stage 2.
+/// stage 1 asks for, their order and the rounds they take are as without stages 2 and
+/// 3, and those of stage 2 as without stage 3.
 #[derive(Debug)]
 pub(super) struct Lineage {
     path: RelPath,
     index: Arc<Index>,
     stages: [Stage; 2],
+    imports: Vec<BaseKey>,
     files: HashMap<RelPath, Got>,
 }
 
 /// The walk of the bases of the classes of the test file at `path`, indexed as
-/// `index`: their verdicts, or the files it needs read first. A file with no class
-/// traced needs none.
+/// `index`, and of the names its imports bind: their verdicts, or the files it needs
+/// read first. A file with no class traced and no such import needs none.
 pub(super) fn start(index: Arc<Index>, path: &RelPath) -> Step<Lineage> {
     let stages = [index.traced(), index.unnamed()];
+    let imports = index
+        .imports_traced()
+        .into_iter()
+        .map(|(module, name)| (module, vec![name]))
+        .collect();
     Lineage {
         path: path.clone(),
         index,
         stages,
+        imports,
         files: HashMap::new(),
     }
     .step()
@@ -483,10 +497,21 @@ impl Unsettle for Lineage {
     type Answer = Lineages;
 
     /// Every class traced whose verdict needs a file not read cannot be told: its
-    /// reading did not settle. The others keep their verdicts, and a base whose walk
-    /// needs a file not read has none.
+    /// reading did not settle. So does every name an import binds whose walk needs one.
+    /// The others keep their verdicts, and a base of a class whose walk needs a file not
+    /// read has none.
     fn unsettled(self) -> Lineages {
-        let passed = Pass::new(&self).run();
+        let mut passed = Pass::new(&self).run();
+        for key in &self.imports {
+            passed
+                .bases
+                .entry(key.clone())
+                .or_insert(BaseVerdict::Unread {
+                    why: BaseUntold::Unsettled,
+                    project: true,
+                    case: false,
+                });
+        }
         Lineages {
             classes: passed
                 .verdicts
@@ -841,9 +866,8 @@ impl<'l> Pass<'l> {
 
     /// The files needed, the verdict of each class traced (none for one that needs a
     /// file not read), and, kept by what it refers to, the verdict of each base of the
-    /// test file those classes are built on that reached its end, as the one base of a
-    /// class with nothing of its own. No base is followed for the latter that the
-    /// classes do not follow.
+    /// test file those classes are built on that reached its end, and of each name an
+    /// import binds, as the one base of a class with nothing of its own.
     ///
     /// A class traced is followed through the bases that are neither trusted nor
     /// `object` ([`Index::traced`], [`Index::unnamed`]): those bind no `__test__` and
@@ -852,7 +876,9 @@ impl<'l> Pass<'l> {
     /// The stages are walked in their order, and a stage only when the stages before it
     /// need no file in this pass: a class of a stage not walked has no verdict. They
     /// share what is read and known, so a stage walked later never changes what an
-    /// earlier one came to. Only the bases of stage 1 are kept alone.
+    /// earlier one came to. The bases of stage 1 are kept alone; then, in the third
+    /// stage, each name an import of the test file binds ([`Index::imports_traced`]) not
+    /// kept already, the same way, as the one base of a class with nothing of its own.
     fn run(mut self) -> Passed {
         let lineage = self.lineage;
         let mut verdicts = Vec::new();
@@ -887,6 +913,21 @@ impl<'l> Pass<'l> {
                     Some(verdict(combine(reaches), &lineage.index.own_switch(*at)))
                 };
                 verdicts.push((*at, told));
+            }
+        }
+        if self.needs.is_empty() {
+            for (module, name) in &lineage.imports {
+                let key = (module.clone(), name.clone());
+                if kept.contains_key(&key) {
+                    continue;
+                }
+                let base = BaseRef::There {
+                    module: module.clone(),
+                    name: name.clone(),
+                };
+                if let Walked::Reached(reach) = self.base(&lineage.path, &base, 0) {
+                    kept.insert(key, verdict(combine(vec![reach]), &OwnSwitch::default()));
+                }
             }
         }
         Passed {

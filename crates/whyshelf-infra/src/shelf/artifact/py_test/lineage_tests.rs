@@ -259,7 +259,16 @@ fn a_base_that_binds_run_test_and_adds_no_test_name_says_so_apart() {
             "{name}"
         );
     }
-    assert!(index.tests(&lineages).makers.is_empty());
+    // The listing is a part only for the import: pytest collects `RunBase` under the
+    // name it is imported as, and unittest runs its `runTest` there (#449).
+    let makers = index.tests(&lineages).makers;
+    assert!(
+        makers
+            .first_said()
+            .starts_with("`from support import RunBase`"),
+        "{makers:?}"
+    );
+    assert_eq!(makers.others(), 0, "{makers:?}");
 
     // A `test*` name of a sibling or of an ancestor is added by name, which comes first:
     // unittest runs no `runTest` beside it (B11).
@@ -402,9 +411,15 @@ fn the_reach_of_each_base_read_is_kept_by_its_binding() {
     let (_, lineages, asked) = walked("tests/test_app.py", &with, &files);
     // The base read at once is kept, by what it refers to.
     assert_eq!(lineages.of_base(&module, &app_case), Some(&adds_nothing));
-    // An imported name no class is built on is not read.
-    assert_eq!(lineages.of_base(&module, &helper), None);
-    // The import line of it asks for no file more.
+    // An imported name no class is built on is read too, in the third stage (#449).
+    assert_eq!(
+        lineages.of_base(&module, &helper),
+        Some(&BaseVerdict::Plain {
+            inherits: Inherits::Nothing,
+            switch: Switched::AsToday,
+        })
+    );
+    // Of a module read already, it asks for no file more.
     let without = format!("from support import AppCase as TestBase\n{class}");
     let (_, _, asked_without) = walked("tests/test_app.py", &without, &files);
     assert_eq!(asked, asked_without);
@@ -414,11 +429,86 @@ fn the_reach_of_each_base_read_is_kept_by_its_binding() {
     let (_, lineages, _) = walked("tests/test_app.py", dotted, &files);
     assert_eq!(lineages.of_base(&module, &app_case), Some(&adds_nothing));
 
-    // A walk given up while it asks keeps no base.
+    // A walk given up while it asks keeps no base of a class; a name an import binds
+    // did not settle.
     let Step::Reads { pending, .. } = start(indexed(&with), &p("tests/test_app.py")) else {
         panic!("the walk asks for the basedir");
     };
+    assert_eq!(
+        pending.unsettled().of_base(&module, &app_case),
+        Some(&unread(BaseUntold::Unsettled, true, false))
+    );
+    let classes_only = "import support\n\n\nclass RunAppTest(support.AppCase):\n    def test_a(self):\n        pass\n";
+    let Step::Reads { pending, .. } = start(indexed(classes_only), &p("tests/test_app.py")) else {
+        panic!("the walk asks for the basedir");
+    };
     assert_eq!(pending.unsettled().of_base(&module, &app_case), None);
+}
+
+#[test]
+fn the_names_imports_bind_are_walked_after_the_classes() {
+    let support = format!("{APP}\n\nclass Helper:\n    pass\n");
+    let other = "import unittest\n\n\nclass Cases(unittest.TestCase):\n    def test_total(self):\n        pass\n";
+    let files = [
+        ("tests/support.py", support.as_str()),
+        ("tests/other.py", other),
+    ];
+    let classes = "from support import AppCase\n\n\nclass RunAppTest(AppCase):\n    def test_a(self):\n        pass\n";
+    let with = format!("from other import Cases\n{classes}");
+    let (index, lineages, asked) = walked("tests/test_app.py", &with, &files);
+    let (index_without, lineages_without, asked_without) =
+        walked("tests/test_app.py", classes, &files);
+    // The class: the same verdict, and the same paths in the same order first.
+    assert_eq!(
+        verdict_of(&index, &lineages, 0),
+        verdict_of(&index_without, &lineages_without, 0)
+    );
+    assert!(
+        asked.starts_with(&asked_without),
+        "{asked:?} after {asked_without:?}"
+    );
+    // The module only the import names is asked after them.
+    assert!(asked.len() > asked_without.len(), "{asked:?}");
+    assert!(
+        asked[asked_without.len()..]
+            .iter()
+            .flatten()
+            .any(|path| path.as_str() == "tests/other.py"),
+        "{asked:?}"
+    );
+    let cases = ModuleRef {
+        dots: 0,
+        names: vec!["other".to_owned()],
+    };
+    assert_eq!(
+        lineages.of_base(&cases, &["Cases".to_owned()]),
+        Some(&case_adds(&["test_total"]))
+    );
+    assert!(matches!(
+        index.find(&wanted("Cases", "test_total"), &lineages),
+        Found::Taken(_)
+    ));
+    // A module of no file of the project: read as outside, nothing listed or kept.
+    let typing = format!("from typing import Any\n{classes}");
+    let (index, lineages, _) = walked("tests/test_app.py", &typing, &files);
+    let listed = index.tests(&lineages);
+    assert!(listed.makers.is_empty(), "{:?}", listed.makers);
+    assert_eq!(
+        listed.names,
+        [vec!["RunAppTest".to_owned(), "test_a".to_owned()]]
+    );
+    // An import past the bound of the walk: not read to its end, so a name through it
+    // cannot be told; the class keeps its verdict.
+    let (index, lineages, _) = walked_past("tests/test_app.py", &with, &files, &["tests/other.py"]);
+    assert_eq!(
+        verdict_of(&index, &lineages, 0),
+        verdict_of(&index_without, &lineages_without, 0)
+    );
+    assert!(matches!(
+        index.find(&wanted("Cases", "test_total"), &lineages),
+        Found::CannotTell(_)
+    ));
+    assert!(!index.tests(&lineages).makers.is_empty());
 }
 
 #[test]
@@ -499,8 +589,22 @@ fn the_fold_of_bases_not_read_does_not_depend_on_their_order() {
         ("tests/support.py", ORDER),
         ("tests/broken.py", "class Broken(\n"),
     ];
-    let head =
-        "from support import OrderCases, Mixin, Helper, MidOne, MidTwo\nfrom far import Far\n";
+    // The names the bases write, each imported: an import is read as a class too (#449),
+    // so one of a name no base writes would make the file a part of its own.
+    let head = |written: &str| {
+        let names: Vec<&str> = ["OrderCases", "Mixin", "Helper", "MidOne", "MidTwo"]
+            .into_iter()
+            .filter(|name| written.contains(name))
+            .collect();
+        let mut head = String::new();
+        if !names.is_empty() {
+            head.push_str(&format!("from support import {}\n", names.join(", ")));
+        }
+        if written.contains("Far") {
+            head.push_str("from far import Far\n");
+        }
+        head
+    };
     // (the bases, both orders; whether a base not read is of the project, whether one
     // reached a test case)
     for (bases, project, case) in [
@@ -517,7 +621,7 @@ fn the_fold_of_bases_not_read_does_not_depend_on_their_order() {
     ] {
         let mut answers = Vec::new();
         for written in bases {
-            let src = format!("{head}\n\nclass X({written}):\n    pass\n");
+            let src = format!("{}\n\nclass X({written}):\n    pass\n", head(written));
             let (index, lineages, _) = walked_past(
                 "tests/test_x.py",
                 &src,
