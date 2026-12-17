@@ -478,12 +478,16 @@ pull request and publishing each take two operations, the start of the workflow
    merge, put the full SHA of the merge commit in the input `commit`; a short
    SHA cannot be checked out. The job `plan` stops
    unless that commit is the merge commit of a release pull request, merged
-   into `main`, and writes the commit, the pull request and the version in its
-   summary. Read the summary, then approve the environment `release`. This
-   approval alone decides whether to publish.
-5. The job `release` then publishes the crates to crates.io (Trusted
-   Publishing) and pushes the tag `v<version>` with the token of the release
-   App. The tag starts the workflow in `.github/workflows/release.yml`, which
+   into `main`, and writes the merge commit (under "The commit to publish"),
+   the pull request and the version in its summary. Read the summary: the
+   merge commit, the release pull request it merged and the version. Then
+   approve the environment `release`. This approval alone decides whether to
+   publish.
+5. The job `release` then checks out the merge commit, and release-plz
+   publishes the crates to crates.io (Trusted Publishing) from the release
+   commit (defined in the next section) and creates the tag `v<version>` on it
+   with the token of the release App, through GitHub's API (or, when the
+   runner's git signs tags, makes it locally and pushes it). The tag starts the workflow in `.github/workflows/release.yml`, which
    cargo-dist generates from `dist-workspace.toml`: it builds the binaries and
    makes the GitHub Release with them, their checksums and the install scripts.
    The body of the Release is the section of the CHANGELOG for the version.
@@ -519,15 +523,34 @@ pull request and publishing each take two operations, the start of the workflow
 
 ### When a release stops half way
 
-The merge commit of the release pull request is the release commit.
+Two commits of a release are named apart here:
+
+- The merge commit of the release pull request, made in step 3: the commit
+  given in the input `commit`, which the job `plan` checks and writes to its
+  summary, and which the job `release` checks out.
+- The release commit: the last commit of the release pull request, the head
+  of its branch when it was merged, which the merge commit holds as its second
+  parent (`git rev-parse <merge commit>^2`, or the last commit on the pull
+  request's page). release-plz, run on the merge commit, checks it out, publishes
+  the crates from it and tags it, and the workflow Release builds the binaries
+  from the tag. The job `plan` refuses it in the input `commit`.
+
+The two hold the same files because the ruleset of `main` merges a branch only
+when it is up to date with `main`. Should release-plz fail to check out the
+release commit, which its source does not expect, it writes a warning to the
+log of the job `release` ("failed to checkout commit … Releasing from HEAD.")
+and publishes and tags the merge commit instead: the same files, the other
+commit. Where a row below puts a tag by hand, read that log first: with the
+warning, the tag goes on the merge commit, the commit the crates came from;
+without it, on the release commit.
 
 | State                                              | What shows                                  | What to do                                                                                                                                                          |
 | -------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Approval rejected or expired                       | The job `release` does not run              | Nothing was published. Start again if needed.                                                                                                                       |
-| `main` moved after the merge                       | The job `plan` stops: not a release merge   | Start again with the release commit in the input `commit`.                                                                                                          |
-| Some crates published                              | The job `release` is red part way           | Mend the cause and start again with the same `commit`. The versions out are skipped; the rest are published.                                                        |
-| Every crate published, the tag push failed         | The registry has the version; no tag        | release-plz does not make the tag again. A maintainer lifts the ruleset of the tags, pushes `v<version>` on the release commit, and puts the ruleset back, as for the ruleset of `main` above. |
-| Tag exists, no run of `release.yml`                | No run in Actions                           | A maintainer lifts the ruleset of the tags, deletes the tag, pushes it again on the release commit, and puts the ruleset back.                                      |
+| Approval rejected or expired                       | The job `release` does not run              | Nothing was published. Start again from step 4 if needed: with the merge commit in the input `commit` when `main` has moved since the merge.                          |
+| `main` moved after the merge                       | The job `plan` stops: not a release merge   | Start again with the merge commit of the release pull request in the input `commit`, not the release commit, which the job `plan` refuses.                          |
+| Some crates published                              | The job `release` is red part way           | Mend the cause and start again with the merge commit of the release pull request in the input `commit`. The versions out are skipped; the rest are published.                     |
+| Every crate published, no tag made                 | The registry has the version; no tag        | release-plz does not make the tag again. A maintainer reads the log of the job `release` (above), lifts the ruleset of the tags, pushes `v<version>` on the release commit, or on the merge commit if the log shows the warning, and puts the ruleset back, as for the ruleset of `main` above. |
+| Tag exists, no run of `release.yml`                | No run in Actions                           | A maintainer reads the log of the job `release` (above), lifts the ruleset of the tags, deletes the tag, pushes it again on the release commit, or on the merge commit if the log shows the warning, and puts the ruleset back. |
 | Tag out, the build of the binaries failed          | The run of `release.yml` is red; no Release | Re-run it. If the workflow itself needs a fix, merge the fix and release the next patch.                                                                            |
 | Release made, an asset is missing                  | The Release lacks an asset                  | Delete the Release, then re-run the run of `release.yml`.                                                                                                           |
 | Release made, its body is empty                    | The Release has no body                     | The heading of the CHANGELOG does not have the form of step 2. Write the body by hand. Check the heading in the release pull request next time.                     |

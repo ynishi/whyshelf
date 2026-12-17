@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797527400153,
+  "expires": null,
+  "frame": [],
+  "id": "01a284fb-a857-70b3-b39e-ba1c61dcdb6e",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "#442. F-165 states what release-plz 0.5.0 does with a release pull request merged with a merge commit: it checks out, publishes from and tags the last commit of the pull request, creating the tag through the host's API (or locally, then pushed, when tags are signed), and falls back with a warning to the commit it was given if that checkout fails; the reason it gives is the documentation's own (races with a merge queue or several maintainers). Who read what: the task that wrote F-165 read the release-plz source and documentation at the tag release-plz-v0.5.0 and the logs of the runs; the design and the blind review read the peeled tag v0.6.0, the parents and trees of the two commits, and the crate whyshelf 0.6.0's .cargo_vcs_info.json. A blind review by a separate agent ran on the uncommitted tree, found no structural finding and 7 nits, and all 7 were fixed. This replaces an approval withdrawn because its reason misstated who read which evidence.",
+  "revision": "12942c94092354bbe659794a43e26aa40954fad3",
+  "seen": "sha256:92685aef9749f9f5e5d3af10c015c8a1d5584bf5c4165e2c30f750386724c132",
+  "seen_address": "45928d78245c5df2abfc9c9bce978e62f8b1bcd0",
+  "subject": "01a284d3-d744-7090-8f35-19be77d22d0e",
+  "v": 1,
+  "verb": "approve"
+}

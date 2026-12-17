@@ -1,0 +1,12 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797527363889,
+  "id": "01a284fb-1a26-7429-bacd-90029d5b66da",
+  "kind": "revocation",
+  "ran_by": "claude-code",
+  "reason": "#442. This approval's reason misstated who read which evidence: it said the 0.6.0 evidence was read against the remote, docs.rs and the runs, as if in this task; the task that wrote F-165 read only the run logs, while the design and the blind review read the peeled tag and the crate's .cargo_vcs_info.json. Approved again with a reason that says so.",
+  "targets": [
+    "01a284dd-6f20-7486-ad16-8a4ec0a0a002"
+  ],
+  "v": 1
+}

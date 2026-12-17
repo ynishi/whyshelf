@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797525443791,
+  "expires": null,
+  "frame": [],
+  "id": "01a284dd-cc4d-746d-9d13-e6314ec37036",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "#442. REQ-58 changes its object to fit what release-plz does (F-165): the approver sees the merge commit of the release pull request, the pull request and the version, and what goes out is the last commit of that pull request, which its merge commit holds, and no other commit. Its intent is kept: nothing outside the release pull request goes out under its version. The loosening, that the approver sees the commit that goes out only through its merge commit, is deliberate, and the workflow's summary showing the release commit is left to a follow-up. The requirement is kept as it stands despite release-plz's fall-back to the merge commit when its checkout fails; DEC-143 names that fall-back and how it shows. A blind review by a separate agent ran on the uncommitted tree, found no structural finding and 7 nits, and all 7 were fixed; none asked to change this sentence.",
+  "revision": "12942c94092354bbe659794a43e26aa40954fad3",
+  "seen": "sha256:810a6514f095e7faf5188696c950450c1054e641c1389706d4fafe29f51f13e0",
+  "seen_address": "6f3a0fa53107e6f3ef081a7df2ace2086aa64d3b",
+  "subject": "01a24f0e-5dd5-7710-ad12-b4fd502677c9",
+  "v": 1,
+  "verb": "approve"
+}
