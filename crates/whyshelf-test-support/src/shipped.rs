@@ -13,11 +13,12 @@
 //! shipped/release.toml   release = "x.y.z": the last workspace version whose rows were recorded
 //! ```
 //!
-//! An owner's file carries no stamp: one that holds no row says that no release shipped
-//! the owner, and nothing else. A new owner adds its file with no row in the change that
-//! adds it; a missing file fails. The stamp is one file for the whole directory, written
-//! only by the recording run, so it moves in the same pull request as the workspace
-//! version.
+//! An owner's file carries no stamp: one that holds no row says that no release recorded
+//! the owner's rows, and nothing else. An owner that has no file adds it with no row in
+//! the change that adds its table (a new owner, or one that shipped before it had a
+//! table, whose rows the next release records); a missing file fails. The stamp is one
+//! file for the whole directory, written only by the recording run, so it moves in the
+//! same pull request as the workspace version.
 //!
 //! A record and its owner's test are tied by `held_by`: the test holds the record only
 //! from that source file ([`holder_of`]), and a record whose source file is gone, or

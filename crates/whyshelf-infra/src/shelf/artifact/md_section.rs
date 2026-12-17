@@ -167,7 +167,9 @@ use outline::{Found, outline};
 /// a larger one cannot be told.
 pub const MAX_FILE_BYTES: u64 = 16 * 1024 * 1024;
 
-/// The version of what this adapter extracts from the content of a name.
+/// The version of what this space extracts of a name, the bytes of its section, before
+/// a comparison makes a hash of them: raised when that changes (the golden test of this
+/// module fixes it).
 const INTERPRETATION: InterpretationVersion = InterpretationVersion::FIRST;
 
 /// The comparison the preset of the space makes.

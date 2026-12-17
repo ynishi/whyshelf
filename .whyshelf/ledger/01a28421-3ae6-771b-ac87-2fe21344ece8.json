@@ -1,0 +1,120 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:4fcac38d812684dfb5fe8592d0d8e9926c4fa8258e7c5f62851a36d8a2b167c4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret_rust.rs::a_doc_test_named_under_cases_is_listed_by_the_cover_and_made_stale_by_an_edit_of_its_code_alone",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:aad6ad56c9d3926c658433d3af8922eebc3c601ac78b847eda0d2c948a9f08a8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret_rust.rs::a_shelf_of_rust_test_approved_under_version_1_is_raised_after_a_dry_run_that_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cfacbf9d9d7b8b17e5d39a5bf6c4b68e5c67da417ea5afaa9c9b3977a592298e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret_rust.rs::a_test_whose_first_twin_changed_since_the_approval_stays_stale",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797513086578,
+  "expires": null,
+  "frame": [
+    {
+      "address": "a0b8db882ce1c0313eb11c8dd2ec1cfe4251d825",
+      "hash": "sha256:e5000238db60132c0247e574cb64dc2428b0396032624e718fa6b1877953f7fc",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "112"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a2102b-3567-73b5-a69f-5a6bc7544b7c"
+    },
+    {
+      "address": "01c676cb91b4cf24536c98decfcab3adc95390d0",
+      "hash": "sha256:7d72cc69ee62d65bcc12a552e6851ac1d4dafed7348da1ce9145900f53311914",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "117"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a221c7-6b1b-7014-bd12-a2c1a4f7093b"
+    },
+    {
+      "address": "46f801e5a3c08f31ee8b83d3a6848db14672c75a",
+      "hash": "sha256:97847de7a2ede5aebdd3fcd560385c2dc055f2016573727386e1d0b60a53b15e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "124"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24df6-c661-7c24-9e51-4a7f2d0b3c12"
+    },
+    {
+      "address": "114d0028ea743f3d2abbff266335512313300e25",
+      "hash": "sha256:f8cac93387a0bc51f09197b9fc30617a205d4dabf090a2b45ca1b36316011a69",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "142"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24df6-c662-7d35-a062-5b8e3e1c4d23"
+    }
+  ],
+  "id": "01a28421-3ae6-771b-ac87-2fe21344ece8",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Issue #446. Blind review round 1 of the working tree: pass, no structural finding, 5 nits; the edits made for them came after round 1 and are read in the next round. V-194 checks on the binary that a rust-test shelf approved under version 1 is raised by judge reinterpret where the content did not change and left stale where it did, and that a doc test named under cases is listed and made stale by an edit of its code. It is stale only through DEC-117, which gained one clause on the shipped rows of an owner that shipped before it had a table; nothing V-194 runs changed, and its tests passed in just rust-check.",
+  "revision": "147407ff7094c0eacf13e3847cb94719ed8203f6",
+  "seen": "sha256:0fa4ed18ce47cb8fb96f9ecd64886f4ef79e87a470ed0b2b25d6121818700f9a",
+  "seen_address": "a117da1121c2ac7261aac3945719af6fa6e0123f",
+  "subject": "01a24df6-c664-7f57-8284-7da05e3e6f45",
+  "v": 1,
+  "verb": "approve"
+}

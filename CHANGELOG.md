@@ -13,7 +13,9 @@ and this project adheres to
 - A test fails when a golden row of an interpretation version that a release
   shipped is edited or deleted (#287). The rows each release shipped are
   recorded under `shipped/`, with the version that recorded them, starting from
-  the rows of 0.6.0; a release pull request records the rows of its release with
+  the rows of 0.6.0; the space `md-section`, which shipped in 0.5.0 with no
+  golden table, gains one, and this release records its rows of version 1
+  (#446); a release pull request records the rows of its release with
   `just record-shipped`, and its checks fail until every row is recorded. The
   guide for contributors says how, and that a change of `shipped/` or of the
   workspace version outside a release pull request is a finding of the review.

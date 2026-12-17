@@ -1,13 +1,15 @@
 //! Tests of the adapter of the space of the sections of a Markdown file: the contract
 //! of an adapter, its preset, the grammar of the names, how a text is cut into sections
-//! (a golden table), and what a name comes to over files, in a listing and in a move of
-//! a prefix.
+//! (examples of the cut), what the space extracts of a fixture of each rule of the cut,
+//! by version (a golden table, held to the rows a release shipped), and what a name
+//! comes to over files, in a listing and in a move of a prefix.
 //!
 //! The word of the space and the endings of its files are not written here: a name is
 //! made of the table of the formats ([`MARKDOWN`]) by `file` and `nm` below.
 
 use std::path::Path;
 
+use sha2::{Digest, Sha256};
 use whyshelf_core::domain::nonempty::NonEmptySet;
 use whyshelf_core::domain::shelf::artifact::{
     ArtifactState, NamePrefix, PartRead, Renamed, Untold,
@@ -269,7 +271,6 @@ fn the_adapter_offers_the_preset_of_its_space() {
         )])
     );
     assert_eq!(MAX_FILE_BYTES, ScanLimits::default().file_bytes);
-    assert_eq!(INTERPRETATION, InterpretationVersion::FIRST);
 }
 
 // --- the grammar of the names -----------------------------------------------------
@@ -590,6 +591,356 @@ fn a_hostile_text_is_cut_without_a_crash() {
     let many = "# h\nx\n".repeat(50_000);
     assert_eq!(listed(&many).len(), 50_000);
     assert_eq!(section(&many, &["h"]).as_deref(), Some(many.as_str()));
+}
+
+// --- what the space extracts, by version ------------------------------------------
+
+/// The SHA-256 of `bytes` in hex, of no kind and no version: what a golden row holds.
+fn sha256_hex(bytes: &[u8]) -> String {
+    Sha256::digest(bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
+/// The fixtures of the golden table, one for each rule of the cut that has bytes to
+/// extract, `(stem, text, headings)`: the file `docs/<stem>` with the first ending of
+/// [`MARKDOWN`] holds the text, and each of the headings, written as in a name and
+/// joined by `::`, is asked of it. The key of a fixture is `<stem>::<headings>`.
+const FIXTURES: &[(&str, &str, &[&str])] = &[
+    // A section to the next heading of the same or a smaller level, with its
+    // sub-sections; the preamble is no section.
+    (
+        "cut",
+        "pre\n\n# A\nbody a\n\n## B\nbody b\n\n# C\nbody c\n",
+        &["A", "A::B", "C"],
+    ),
+    // Headings of underlines.
+    (
+        "setext",
+        "Title\n=====\ntext\n\nSub\n---\nmore\n",
+        &["Title", "Title::Sub"],
+    ),
+    // The lines of a heading are one text, a break being one space, a hard one too.
+    (
+        "two-lines",
+        "Line one\nline two\n===\nx\n",
+        &["Line one line two"],
+    ),
+    (
+        "hard-break",
+        "Line one  \nline two\n===\nx\n",
+        &["Line one line two"],
+    ),
+    // The parent is the nearest heading before of a smaller level, over a skipped one.
+    (
+        "parent",
+        "# A\n### C\ntext\n## B\nx\n",
+        &["A", "A::C", "A::B"],
+    ),
+    // Siblings of one level, and a level that starts over.
+    (
+        "restart",
+        "## X\na\n## Y\nb\n# Z\nc\n## X\nd\n",
+        &["X", "Y", "Z", "Z::X"],
+    ),
+    // Only the headings of the top level cut: not in a quote, a list, fenced or
+    // indented code, or an HTML block.
+    (
+        "top",
+        "# A\n> # Q\n\n- # L\n\n```\n# F\n```\n\n    # indented\n\ntext\n# B\n",
+        &["A", "B"],
+    ),
+    ("html", "# H\n<div>\n# not a heading\n</div>\n", &["H"]),
+    // Twins joined in the order of the file; the same text under another parent is
+    // another name.
+    ("twins", "# A\none\n# B\n# A\ntwo\n", &["A", "B"]),
+    (
+        "parents",
+        "# P\n## A\none\n# Q\n## A\ntwo\n",
+        &["P::A", "Q::A"],
+    ),
+    // Headings that differ only in marks the reader drops are one name.
+    ("marks", "# *a*\none\n# a\ntwo\n", &["a"]),
+    // Code point by code point: the case counts, nothing is normalized.
+    ("case", "# Cafe\u{301}\n# CAFÉ\n", &["Cafe\u{301}", "CAFÉ"]),
+    // The bytes as written: a line end is not changed.
+    ("crlf", "# A\r\nbody\r\n## B\r\nx\r\n", &["A", "A::B"]),
+    // The text of a heading is what its inlines hold; a footnote mark stays.
+    (
+        "inlines",
+        "# *a* `b` [c](http://x) ![img](y.png) <b>d</b> &amp; e\ntext\n# Note[^1]\nn\n",
+        &["a b c img d & e", "Note[^1]"],
+    ),
+    // The white space at the ends of a heading goes, inside it stays.
+    ("spaced", "#   Spaced   out  \nx\n", &["Spaced   out"]),
+    // A text in brackets the file defines as a link reference says its text.
+    ("refs", "# See [ref]\ns\n\n[ref]: http://x\n", &["See ref"]),
+    // A heading that begins with `[` is a name.
+    ("bracket", "# [Unreleased]\nu\n", &["[Unreleased]"]),
+    // `a:b` and `a\:b` write one heading.
+    ("colon", "# a:b\ntext\n", &["a:b", r"a\:b"]),
+    // `\\` writes a `\` of a heading.
+    ("backslash", "# p\\q\nx\n", &[r"p\\q"]),
+    // A Markdown escape in a heading reads as the character it escapes.
+    ("escaped", "# \\*a\\*\nx\n", &["*a*"]),
+    // A heading with no text, or with a control character, has no name, and still
+    // ends the section before it.
+    ("empty", "# A\na\n# \nb\n", &["A"]),
+    ("control", "# A\na\n# x\ty\nb\n", &["A"]),
+    // A front matter that is closed is set aside, with LF and with CRLF.
+    ("front", "---\n# x\n---\n# A\nbody\n", &["A"]),
+    ("front-crlf", "---\r\n# x\r\n---\r\n# A\r\nbody\r\n", &["A"]),
+    // A `---` in the middle opens nothing.
+    ("middle", "intro\n\n---\n\npara\n\n---\n\n# H\n", &["H"]),
+    // One that is not closed, one after blank lines or a byte order mark, and a
+    // misspelt delimiter are Markdown like any other text.
+    ("open", "---\n# x\nsome\n", &["x"]),
+    ("blank", "\n---\n# x\n---\n# A\n", &["x", "A"]),
+    ("bom", "\u{feff}---\n# x\n---\n# A\n", &["x", "A"]),
+    ("misspelt", "----\n# x\n----\n# A\n", &["x", "A"]),
+];
+
+/// What the space extracted of each fixture, by the version of [`INTERPRETATION`] it
+/// was fixed at, `(version, key, the text of the section)`. Append only: a row of a
+/// past version is kept, and a change adds the rows of a new version; the rows a
+/// release shipped are held to their record (`holds_its_shipped_rows`). The space
+/// shipped version 1 in 0.5.0 and 0.6.0, so its rows are never changed in place.
+/// Written a second time on purpose, by hand and apart from what the space extracts, so
+/// that a change of the cut fails here.
+///
+/// A key is `<stem>::<heading>(::<heading>)*`, each heading written as in a name (`\:`
+/// and `\\`); its name is `docs/<stem>` with the first ending of [`MARKDOWN`], then
+/// `::` and the rest of the key. So the endings stay out of this file, and a key does
+/// not move with the order of the endings.
+const EXTRACTED: &[(u32, &str, &str)] = &[
+    (1, "cut::A", "# A\nbody a\n\n## B\nbody b\n\n"),
+    (1, "cut::A::B", "## B\nbody b\n\n"),
+    (1, "cut::C", "# C\nbody c\n"),
+    (1, "setext::Title", "Title\n=====\ntext\n\nSub\n---\nmore\n"),
+    (1, "setext::Title::Sub", "Sub\n---\nmore\n"),
+    (
+        1,
+        "two-lines::Line one line two",
+        "Line one\nline two\n===\nx\n",
+    ),
+    (
+        1,
+        "hard-break::Line one line two",
+        "Line one  \nline two\n===\nx\n",
+    ),
+    (1, "parent::A", "# A\n### C\ntext\n## B\nx\n"),
+    (1, "parent::A::C", "### C\ntext\n"),
+    (1, "parent::A::B", "## B\nx\n"),
+    (1, "restart::X", "## X\na\n"),
+    (1, "restart::Y", "## Y\nb\n"),
+    (1, "restart::Z", "# Z\nc\n## X\nd\n"),
+    (1, "restart::Z::X", "## X\nd\n"),
+    (
+        1,
+        "top::A",
+        "# A\n> # Q\n\n- # L\n\n```\n# F\n```\n\n    # indented\n\ntext\n",
+    ),
+    (1, "top::B", "# B\n"),
+    (1, "html::H", "# H\n<div>\n# not a heading\n</div>\n"),
+    (1, "twins::A", "# A\none\n# A\ntwo\n"),
+    (1, "twins::B", "# B\n"),
+    (1, "parents::P::A", "## A\none\n"),
+    (1, "parents::Q::A", "## A\ntwo\n"),
+    (1, "marks::a", "# *a*\none\n# a\ntwo\n"),
+    (1, "case::Cafe\u{301}", "# Cafe\u{301}\n"),
+    (1, "case::CAFÉ", "# CAFÉ\n"),
+    (1, "crlf::A", "# A\r\nbody\r\n## B\r\nx\r\n"),
+    (1, "crlf::A::B", "## B\r\nx\r\n"),
+    (
+        1,
+        "inlines::a b c img d & e",
+        "# *a* `b` [c](http://x) ![img](y.png) <b>d</b> &amp; e\ntext\n",
+    ),
+    (1, "inlines::Note[^1]", "# Note[^1]\nn\n"),
+    (1, "spaced::Spaced   out", "#   Spaced   out  \nx\n"),
+    (1, "refs::See ref", "# See [ref]\ns\n\n[ref]: http://x\n"),
+    (1, "bracket::[Unreleased]", "# [Unreleased]\nu\n"),
+    (1, "colon::a:b", "# a:b\ntext\n"),
+    (1, r"colon::a\:b", "# a:b\ntext\n"),
+    (1, r"backslash::p\\q", "# p\\q\nx\n"),
+    (1, "escaped::*a*", "# \\*a\\*\nx\n"),
+    (1, "empty::A", "# A\na\n"),
+    (1, "control::A", "# A\na\n"),
+    (1, "front::A", "# A\nbody\n"),
+    (1, "front-crlf::A", "# A\r\nbody\r\n"),
+    (1, "middle::H", "# H\n"),
+    (1, "open::x", "# x\nsome\n"),
+    (1, "blank::x", "# x\n---\n"),
+    (1, "blank::A", "# A\n"),
+    (1, "bom::x", "# x\n---\n"),
+    (1, "bom::A", "# A\n"),
+    (1, "misspelt::x", "# x\n----\n"),
+    (1, "misspelt::A", "# A\n"),
+];
+
+/// The name of a key of the golden table: `docs/<stem>` with the first ending of
+/// [`MARKDOWN`], then the headings of the key.
+fn name_of_key(key: &str) -> ArtifactName {
+    let (stem, headings) = key.split_once("::").expect("a key has a heading");
+    n(&format!("{}::{headings}", file(&format!("docs/{stem}"))))
+}
+
+/// What each fixture is extracted as now, against the rows of `rows` of the version
+/// `current`: every mismatch (shown as text), a row of each version up to the current
+/// one, none past it, a row of the current one for each fixture, and a fixture for each
+/// row of it. A fixture of which nothing is extracted is no fixture of what is
+/// extracted, and a key twice in a version of the rows, or twice among the fixtures,
+/// is wrong, for only the first would be compared.
+fn golden_wrongs(
+    rows: &[(u32, &str, &str)],
+    current: u32,
+    extracted: &[(String, Option<Vec<u8>>)],
+) -> Vec<String> {
+    let mut wrong = Vec::new();
+    let mut seen_rows = BTreeSet::new();
+    for (version, key, _) in rows {
+        if !seen_rows.insert((*version, *key)) {
+            wrong.push(format!("a row of {key:?} of version {version}, twice"));
+        }
+    }
+    let mut seen_fixtures = BTreeSet::new();
+    for (key, _) in extracted {
+        if !seen_fixtures.insert(key.as_str()) {
+            wrong.push(format!("a fixture of {key:?}, twice"));
+        }
+    }
+    for version in 1..=current {
+        if !rows.iter().any(|(v, _, _)| *v == version) {
+            wrong.push(format!("no row of version {version}: keep the old rows"));
+        }
+    }
+    for (version, key, _) in rows {
+        if *version > current {
+            wrong.push(format!(
+                "a row of {key:?} of version {version}, past {current}"
+            ));
+        } else if *version == current && !extracted.iter().any(|(k, _)| k == key) {
+            wrong.push(format!("a row of version {current} of {key:?}, no fixture"));
+        }
+    }
+    for (key, bytes) in extracted {
+        let Some(bytes) = bytes else {
+            wrong.push(format!("{key:?}: nothing is extracted of it"));
+            continue;
+        };
+        let now = String::from_utf8_lossy(bytes);
+        match rows.iter().find(|(v, k, _)| *v == current && k == key) {
+            Some((_, _, text)) => {
+                if sha256_hex(text.as_bytes()) != sha256_hex(bytes) {
+                    wrong.push(format!("{key:?}:\n  was {text:?}\n  now {now:?}"));
+                }
+            }
+            None => wrong.push(format!(
+                "{key:?} has no row, now: ({current}, {key:?}, {now:?}),"
+            )),
+        }
+    }
+    wrong
+}
+
+/// The fixtures walk the rules of the cut of the module page: each is written under
+/// `docs/` and each of its keys is read through the space, as a reading reads it.
+#[tokio::test]
+async fn what_the_md_section_space_extracts_is_fixed_for_its_interpretation() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    for (stem, text, _) in FIXTURES {
+        write(root, &file(&format!("docs/{stem}")), text).await;
+    }
+    let space = MdSectionSpace::new(root.to_path_buf());
+    let mut extracted = Vec::new();
+    for (stem, _, headings) in FIXTURES {
+        for heading in *headings {
+            let key = format!("{stem}::{heading}");
+            let bytes = space
+                .current_at(Side::After, &name_of_key(&key))
+                .await
+                .unwrap();
+            extracted.push((key, bytes));
+        }
+    }
+    let wrong = golden_wrongs(EXTRACTED, INTERPRETATION.get(), &extracted);
+    assert!(
+        wrong.is_empty(),
+        "what the md-section space extracts changed: raise INTERPRETATION and add rows for the new version (keep the old rows)\n{}",
+        wrong.join("\n")
+    );
+}
+
+#[test]
+fn the_check_of_the_golden_table_refuses_what_each_of_its_guards_names() {
+    let got = |key: &str, text: &str| (key.to_owned(), Some(text.as_bytes().to_vec()));
+    let one = |wrong: Vec<String>, says: &str| {
+        assert!(
+            wrong.len() == 1 && wrong[0].contains(says),
+            "{says}: {wrong:?}"
+        );
+    };
+    let rows: &[(u32, &str, &str)] = &[(1, "a::X", "# X\n")];
+    // What agrees is no wrong.
+    assert_eq!(
+        golden_wrongs(rows, 1, &[got("a::X", "# X\n")]),
+        Vec::<String>::new()
+    );
+    // A version with no row.
+    one(golden_wrongs(rows, 2, &[]), "no row of version 2");
+    // A row past the current version.
+    one(
+        golden_wrongs(
+            &[(1, "a::X", "# X\n"), (2, "a::X", "# X\n")],
+            1,
+            &[got("a::X", "# X\n")],
+        ),
+        "past 1",
+    );
+    // A fixture with no row of the current version.
+    one(
+        golden_wrongs(rows, 1, &[got("a::X", "# X\n"), got("a::Y", "# Y\n")]),
+        "\"a::Y\" has no row",
+    );
+    // A row of the current version with no fixture.
+    one(golden_wrongs(rows, 1, &[]), "no fixture");
+    // A fixture of which nothing is extracted.
+    one(
+        golden_wrongs(rows, 1, &[("a::X".to_owned(), None)]),
+        "nothing is extracted",
+    );
+    // A key twice in a version of the rows, and twice among the fixtures.
+    one(
+        golden_wrongs(
+            &[(1, "a::X", "# X\n"), (1, "a::X", "# Y\n")],
+            1,
+            &[got("a::X", "# X\n")],
+        ),
+        "of version 1, twice",
+    );
+    one(
+        golden_wrongs(rows, 1, &[got("a::X", "# X\n"), got("a::X", "# X\n")]),
+        "a fixture of \"a::X\", twice",
+    );
+    // Bytes that are not the row's.
+    one(
+        golden_wrongs(rows, 1, &[got("a::X", "# X\nmore\n")]),
+        "was \"# X\\n\"",
+    );
+}
+
+#[test]
+fn holds_its_shipped_rows() {
+    use whyshelf_test_support::shipped::{self, OwnerName};
+    let rows: Vec<shipped::Row> = EXTRACTED
+        .iter()
+        .map(|(version, key, text)| {
+            shipped::Row::of_hex(*version, key, &sha256_hex(text.as_bytes())).expect("a row")
+        })
+        .collect();
+    shipped::hold_shipped(OwnerName::new(MARKDOWN.space()).expect("a name"), &rows);
 }
 
 // --- what a name comes to over files ----------------------------------------------

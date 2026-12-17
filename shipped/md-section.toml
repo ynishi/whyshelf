@@ -1,0 +1,4 @@
+# The golden rows of `md-section` that a release shipped. Written by `just record-shipped`;
+# never edited by hand (CONTRIBUTING.md, "Interpretations and the form of records").
+
+held_by = "crates/whyshelf-infra/src/shelf/artifact/md_section_tests.rs"

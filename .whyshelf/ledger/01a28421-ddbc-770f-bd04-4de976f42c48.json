@@ -1,0 +1,108 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:9f10e1dc5af96c190e41c4cf4a1c8562544cc48f9beac20cea7ba8ac2275dcff",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/front_matter.rs::tests::a_line_is_a_delimiter_or_a_marker_whatever_ends_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4ae721d6106686c9c394bdd3aa410a9a3e671ea8f4b677bff21d55c0c23e05c6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/front_matter.rs::tests::a_text_as_written_and_after_the_normalization_rule_have_the_same_answer",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0770f6e03fdeb0232dcc38d5a96855a17f70850f2f5c61bd87ecb40edfc5d927",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/front_matter.rs::tests::the_yaml_and_the_body_of_a_closed_front_matter_are_cut_at_the_lines_of_the_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:113308ce88f3d13b8722c07b534c1958dad50edfa5425a7da48c0029ad25e4b2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/front_matter.rs::tests::what_is_no_front_matter_is_stated_once_and_its_edges_are_exact",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "35d4e2dafc8eb395a8b0ee68ae24b6bf27365783",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6d710fc2d89ea993df992be40c85d293580a198584f4b6a74b89d544e624bd6b",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/md_section.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "6e0f62cc1d8e3cc201a05ab31ce572995f22d55e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:34cbe5c707bb53d3aeb5aa0bf73259c4637092bf42171a7279618f65fcd7311f",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/md_section_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797513128573,
+  "expires": null,
+  "frame": [
+    {
+      "address": "4ba39dd6a31c4aedff4ac9893f5d8ddd3334741f",
+      "hash": "sha256:1dc593035374a09dbe5676ddb541250d97a94f6d3118e5266f2fd8bfa35dd886",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "150"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25c6d-81ac-7343-b857-93f7f702d56b"
+    }
+  ],
+  "id": "01a28421-ddbc-770f-bd04-4de976f42c48",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Issue #446. Blind review round 1 of the working tree: pass, no structural finding, 5 nits; the edits made for them (the control-character and Markdown-escape fixtures, the guard against a key twice, and the sentence of V-203 that names them) came after round 1 and are read in the next round. V-203 checks the md-section adapter: its contract, the grammar of its names, how a text is cut, its answers over files, prefixes and listings, and the front matter. Changed: the cut tests are now called examples, and a new paragraph and the title say that what the space extracts of a fixture of each rule of the cut is fixed per version in a table written by hand, read through the space, checked by a function whose every guard is tested, and held to its record; md_section.rs changed only in the doc of INTERPRETATION. just rust-check passed, every hand-written row holding as written.",
+  "revision": "147407ff7094c0eacf13e3847cb94719ed8203f6",
+  "seen": "sha256:29ea26302fb6f0a3ca37a8a88da0b18b8dce1b482cf6b720aeb941d814a2b26b",
+  "seen_address": "c0846c5886aae3957b641a0c5990dbc5791664af",
+  "subject": "01a25c6d-81ac-7343-b857-93f9fa1a9b12",
+  "v": 1,
+  "verb": "approve"
+}
