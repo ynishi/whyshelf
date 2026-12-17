@@ -13,6 +13,7 @@ use super::super::Adapter;
 use super::super::conformance;
 use super::super::file::ScanLimits;
 use super::super::test_held::MAX_HELD_FETCHES;
+use super::index::Binding;
 use super::*;
 
 fn n(text: &str) -> ArtifactName {
@@ -1532,6 +1533,33 @@ fn before(src: &str, name: &str) -> Before {
     }
 }
 
+/// The own text of the test `name` of the file `src`, found only with the bases of its
+/// outermost class read, to a test case that adds nothing: made of the spans found
+/// with them.
+fn found_late(src: &str, name: &str) -> String {
+    let tokens = lex(src).unwrap();
+    let index = Index::of(&tokens);
+    let wanted = TestName::parse(name).unwrap().wanted().unwrap();
+    let Binding::Class(at) = index.binding(0, wanted.classes[0].as_str()) else {
+        panic!("{name}: its class is bound by `class`");
+    };
+    let lineages = Lineages::of_one_class(
+        at,
+        BaseVerdict::TestCase {
+            inherits: Inherits::Nothing,
+            switch: Switched::AsToday,
+        },
+    );
+    assert!(
+        matches!(before(src, name), Before::Absent | Before::Unknown),
+        "{name} is not found without the bases read"
+    );
+    match index.find(&wanted, &lineages) {
+        Found::Text(spans) => text::of(&tokens, &spans),
+        other => panic!("{name}: {other:?}"),
+    }
+}
+
 /// The verdicts a base `Base` may come to, `(verdict, the line that binds it, the
 /// module it is imported from)`: a test case that adds nothing, a plain class that adds
 /// nothing, a test case and a plain class that add a test, a plain class that holds a
@@ -1582,16 +1610,21 @@ enum Unfound {
 }
 
 /// A row of the table of the module page, each class built on `Base`: what its file
-/// comes to without its bases read, and the verdicts that change it.
+/// comes to under a verdict that changes nothing (for every row but C, as without its
+/// bases read; for row C, under a base that leaves it not entered, or that may add),
+/// and the verdicts that change it.
 struct Row {
     row: &'static str,
     class: &'static str,
     body: &'static str,
-    /// Whether its `test_a` is found.
+    /// Whether its `test_a` is found without the bases read.
     there: bool,
-    /// What its `test_missing` (and `TestIn::test_missing`) comes to.
+    /// What its `test_missing` (and `TestIn::test_missing`) comes to under a verdict that
+    /// changes nothing: for row C, cannot tell, as under a base not read to its end or
+    /// bound to nothing (and, for `test_missing`, a test case that may add).
     missing: Unfound,
-    /// Whether a listing lists the file whole.
+    /// Whether a listing lists the file whole under a verdict that changes nothing: for
+    /// row C, a part, as under those same bases.
     whole: bool,
     /// The verdicts that make `test_missing` absent and the file whole.
     promoted_by: &'static [&'static str],
@@ -1602,10 +1635,17 @@ struct Row {
     /// a class whose bases Python cannot order (any other), for what it holds. Under
     /// every other verdict it is there.
     untold: &'static [&'static str],
+    /// The verdicts under which its `test_a`, not found without the bases read, is
+    /// found with them (row C): the class is entered for its own functions only, so its
+    /// `TestIn::test_missing` is absent.
+    late_by: &'static [&'static str],
+    /// The verdicts that leave the class out, as it is without its bases (row C on
+    /// bases that reach no test case): every name through it absent, its file whole.
+    out_by: &'static [&'static str],
 }
 
 /// Switched off (S), no such base (O), a trusted base too (D), a test name (N1), a test
-/// name and a constructor (N2), another name and a test (M), another name and no test
+/// name and a constructor (C), another name and a test (M), another name and no test
 /// (X).
 const ROWS: &[Row] = &[
     Row {
@@ -1618,6 +1658,8 @@ const ROWS: &[Row] = &[
         promoted_by: &[],
         off_by: &[],
         untold: &[],
+        late_by: &[],
+        out_by: &[],
     },
     Row {
         row: "o",
@@ -1629,6 +1671,8 @@ const ROWS: &[Row] = &[
         promoted_by: &[],
         off_by: &[],
         untold: &[],
+        late_by: &[],
+        out_by: &[],
     },
     // A test case of `unittest` first, then a base that is one: Python cannot order
     // them either. Switched off through `Base`, it is no test class (and, with no
@@ -1643,6 +1687,8 @@ const ROWS: &[Row] = &[
         promoted_by: &["tc_ok", "plain_ok"],
         off_by: &["off"],
         untold: &["tc_ok", "tc_adds", "unbound"],
+        late_by: &[],
+        out_by: &[],
     },
     Row {
         row: "n1",
@@ -1654,17 +1700,24 @@ const ROWS: &[Row] = &[
         promoted_by: &["tc_ok", "plain_ok"],
         off_by: &["off"],
         untold: &["unbound"],
+        late_by: &[],
+        out_by: &[],
     },
+    // Not found without its bases; with them, entered for its own functions only where
+    // they reach a test case, left out where they reach none, and not entered where they
+    // cannot be told.
     Row {
-        row: "n2",
+        row: "c",
         class: "TestC",
-        body: "class TestC(Base):\n    def __init__(self):\n        pass\n\n    def test_a(self):\n        pass\n",
+        body: "class TestC(Base):\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n\n    def test_a(self):\n        pass\n\n    class TestIn:\n        def test_x(self):\n            pass\n",
         there: false,
-        missing: Unfound::Absent,
-        whole: true,
-        promoted_by: &[],
-        off_by: &[],
+        missing: Unfound::Unknown,
+        whole: false,
+        promoted_by: &["tc_ok"],
+        off_by: &["off"],
         untold: &[],
+        late_by: &["tc_ok", "tc_adds"],
+        out_by: &["plain_ok", "plain_adds", "plain_nested"],
     },
     Row {
         row: "m",
@@ -1676,6 +1729,8 @@ const ROWS: &[Row] = &[
         promoted_by: &["tc_ok"],
         off_by: &["off"],
         untold: &["unbound"],
+        late_by: &[],
+        out_by: &[],
     },
     Row {
         row: "x",
@@ -1687,6 +1742,8 @@ const ROWS: &[Row] = &[
         promoted_by: &[],
         off_by: &[],
         untold: &[],
+        late_by: &[],
+        out_by: &[],
     },
 ];
 
@@ -1734,10 +1791,15 @@ async fn no_row_of_the_table_changes_an_answer_that_can_be_pinned() {
         write(r, &file, &src).await;
         let promoted = row.promoted_by.contains(&verdict);
         let off = row.off_by.contains(&verdict);
+        let late = row.late_by.contains(&verdict);
+        let out = row.out_by.contains(&verdict);
         // In a row no verdict promotes, no class read is built on `TestBase`: the
         // class of row o is built on none, and the others are not read. So no base
-        // is read for the import, and it stays a statement that may make a test.
-        let kept = aliased && row.promoted_by.is_empty();
+        // is read for the import, and it stays a statement that may make a test. In the
+        // others, it goes only where `TestBase` adds nothing and runs no `runTest`, or
+        // is switched off.
+        let kept = aliased
+            && (row.promoted_by.is_empty() || !["tc_ok", "plain_ok", "off"].contains(&verdict));
         let class = row.class;
         let case = format!(
             "{} × {verdict}{}",
@@ -1798,8 +1860,23 @@ async fn no_row_of_the_table_changes_an_answer_that_can_be_pinned() {
                     "{case}"
                 );
             }
-        } else if kept {
-            // The import on the way may make the class.
+        } else if late {
+            // Found only with its bases read (row C): there, its first frame the text
+            // made of the spans found with them, then what it holds.
+            let text = found_late(&src, &found);
+            let Some(now) = space.current(&n(&found)).await.unwrap() else {
+                panic!("{case}: test_a is there: {after:?}");
+            };
+            let now = String::from_utf8(now).unwrap();
+            let own = format!("#@ {} {} {file}\n{text}", file.len(), text.len());
+            assert!(now.starts_with(&own), "{case}: {now:?}");
+            assert_eq!(
+                after,
+                ArtifactReading::of_bytes(now.as_bytes(), &bytes, None),
+                "{case}"
+            );
+        } else if kept || (row.missing == Unfound::Unknown && !off && !out) {
+            // The import on the way may make the class, or the class is not entered.
             assert!(
                 matches!(after.state(&Comparison::Bytes), ArtifactState::Unknown(_)),
                 "{case}: {after:?}"
@@ -1815,7 +1892,7 @@ async fn no_row_of_the_table_changes_an_answer_that_can_be_pinned() {
         // Not found: as the table says, and cannot be told where the import stays.
         let expected = if kept {
             Unfound::Unknown
-        } else if promoted || off {
+        } else if promoted || off || out {
             Unfound::Absent
         } else {
             row.missing
@@ -1823,6 +1900,12 @@ async fn no_row_of_the_table_changes_an_answer_that_can_be_pinned() {
         for segments in ["test_missing", "TestIn::test_missing"] {
             let name = format!("{file}::{class}::{segments}");
             let state = state_of(&space, &name).await;
+            // A class entered for its own functions only enters no nested class.
+            let expected = if late && !kept && segments.starts_with("TestIn") {
+                Unfound::Absent
+            } else {
+                expected
+            };
             match expected {
                 Unfound::Absent => assert_eq!(state, ArtifactState::Absent, "{case}: {name}"),
                 Unfound::Unknown => {
@@ -1846,15 +1929,24 @@ async fn no_row_of_the_table_changes_an_answer_that_can_be_pinned() {
                 .await
                 .unwrap()
                 .answer;
-            if !kept && (row.whole || promoted || off) {
+            if !kept && (row.whole || promoted || off || out) {
                 assert!(
                     matches!(listing, NameListing::All(_)),
                     "{case}: {listing:?}"
                 );
-                // A class taken out lists none of its names.
-                if let (true, NameListing::All(names)) = (off, &listing) {
+                // A class taken out, or left out, lists none of its names.
+                if let (true, NameListing::All(names)) = (off || out, &listing) {
                     assert!(
                         !names.iter().any(|name| name.as_str().contains(class)),
+                        "{case}: {listing:?}"
+                    );
+                }
+                // A class entered for its own functions only lists them, and no name
+                // of a class nested in it.
+                if let (true, NameListing::All(names)) = (late, &listing) {
+                    assert!(names.contains(&n(&found)), "{case}: {listing:?}");
+                    assert!(
+                        !names.iter().any(|name| name.as_str().contains("TestIn")),
                         "{case}: {listing:?}"
                     );
                 }
@@ -1944,8 +2036,8 @@ fn a_class_whose_answer_no_verdict_changes_reads_no_base() {
     for src in [
         // S: switched off.
         "from support import Base\n\n\nclass TestS(Base):\n    __test__ = False\n\n    def test_a(self):\n        pass\n",
-        // N2: a test name and a constructor.
-        "from support import Base\n\n\nclass TestC(Base):\n    def __init__(self):\n        pass\n\n    def test_a(self):\n        pass\n",
+        // C0: a test name and a constructor, no base but `object`.
+        "from support import Base\n\n\nclass TestC(object):\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n\n    def test_a(self):\n        pass\n",
         // X: another name and no test.
         "from support import Base\n\n\nclass NoDefs(Base):\n    pass\n",
         // A class in a class that is no test class.
@@ -1980,22 +2072,282 @@ async fn a_class_with_no_test_def_stays_no_test_class_and_its_nested_test_class_
     );
 }
 
+/// The file of the issue (#288): a class whose name starts with `Test`, with an
+/// `__init__`, built on a test case of the project, and a test class nested in it.
+const CTOR: &str = "from support import AppCase\n\n\nclass TestCtor(AppCase):\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n\n    def test_a(self):\n        pass\n\n    class TestIn:\n        def test_x(self):\n            pass\n";
+
 #[tokio::test]
-async fn a_constructor_through_a_chain_stays_no_test_class() {
+async fn a_constructor_through_a_chain_to_a_test_case_is_a_test_class() {
     let dir = tempfile::tempdir().unwrap();
     let r = dir.path();
     write(r, "tests/support.py", APP_CASE).await;
+    write(r, "tests/test_ctor.py", CTOR).await;
+    let space = PyTestSpace::new(r.to_path_buf());
+    let found = "tests/test_ctor.py::TestCtor::test_a";
+    assert!(matches!(
+        state_of(&space, found).await,
+        ArtifactState::Present(_)
+    ));
+    // Its text: first its own, made of the spans found with the bases read, then what
+    // it holds: the context of its file, and the class it is built on.
+    let own = found_late(CTOR, found);
+    let now = String::from_utf8(space.current(&n(found)).await.unwrap().unwrap()).unwrap();
+    let file = "tests/test_ctor.py";
+    assert!(
+        now.starts_with(&format!("#@ {} {} {file}\n{own}", file.len(), own.len())),
+        "{now}"
+    );
+    assert_eq!(now.matches(" tests/test_ctor.py\n").count(), 2, "{now}");
+    assert!(now.contains(" tests/support.py\n"), "{now}");
+    assert!(now.contains("class AppCase"), "{now}");
+    // Entered for its own functions only: the class nested in it is never entered.
+    for absent in [
+        "tests/test_ctor.py::TestCtor::test_missing",
+        "tests/test_ctor.py::TestCtor::TestIn::test_x",
+        "tests/test_ctor.py::TestCtor::TestIn::test_missing",
+    ] {
+        assert_eq!(
+            state_of(&space, absent).await,
+            ArtifactState::Absent,
+            "{absent}"
+        );
+    }
+    if conformance::git_runs().await {
+        conformance::isolated_git(r, &["init", "-q"]).await;
+        let listing = space
+            .list(Side::After, &select(&[file]), &Vouched::none())
+            .await
+            .unwrap()
+            .answer;
+        assert_eq!(listing, NameListing::All(BTreeSet::from([n(found)])));
+    }
+
+    // The issue's own example, a trusted base of its own: there, as before.
     write(
         r,
-        "tests/test_ctor.py",
-        "from support import AppCase\n\n\nclass TestCtor(AppCase):\n    def __init__(self):\n        pass\n\n    def test_a(self):\n        pass\n",
+        "tests/test_direct.py",
+        "from unittest import TestCase\n\n\nclass TestOrders(TestCase):\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n\n    def test_a(self):\n        pass\n",
+    )
+    .await;
+    assert!(matches!(
+        state_of(&space, "tests/test_direct.py::TestOrders::test_a").await,
+        ArtifactState::Present(_)
+    ));
+}
+
+#[tokio::test]
+async fn twins_of_a_class_with_a_constructor_keep_the_text_found_without_the_bases() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(r, "tests/support.py", APP_CASE).await;
+    let twin = |init: bool, n: u8| {
+        let ctor = if init {
+            "        def __init__(self, *args, **kwargs):\n            super().__init__(*args, **kwargs)\n\n"
+        } else {
+            ""
+        };
+        format!(
+            "    class TestCtor(AppCase):\n{ctor}        def test_a(self):\n            assert {n}\n"
+        )
+    };
+    // One twin with a constructor, one without: the text is the one found without the
+    // bases read, the twin without, as before.
+    let one = format!(
+        "from support import AppCase\n\nif flag:\n{}else:\n{}",
+        twin(true, 1),
+        twin(false, 2)
+    );
+    // Both with one: their texts joined in the order of the file, from the spans found
+    // with the bases read.
+    let both = format!(
+        "from support import AppCase\n\nif flag:\n{}else:\n{}",
+        twin(true, 1),
+        twin(true, 2)
+    );
+    write(r, "tests/test_one.py", &one).await;
+    write(r, "tests/test_both.py", &both).await;
+    let space = PyTestSpace::new(r.to_path_buf());
+
+    let name = "tests/test_one.py::TestCtor::test_a";
+    let Before::There(text) = before(&one, name) else {
+        panic!("{name} is found without the bases read");
+    };
+    assert!(
+        !text.contains("assert 1") && text.contains("assert 2"),
+        "{text}"
+    );
+    let now = String::from_utf8(space.current(&n(name)).await.unwrap().unwrap()).unwrap();
+    let file = "tests/test_one.py";
+    assert!(
+        now.starts_with(&format!("#@ {} {} {file}\n{text}", file.len(), text.len())),
+        "{now}"
+    );
+
+    let name = "tests/test_both.py::TestCtor::test_a";
+    assert!(matches!(before(&both, name), Before::Absent));
+    let now = String::from_utf8(space.current(&n(name)).await.unwrap().unwrap()).unwrap();
+    let own = now
+        .split_once('\n')
+        .map(|(_, rest)| rest)
+        .unwrap_or_default();
+    let first = own.find("assert 1").unwrap();
+    let second = own.find("assert 2").unwrap();
+    assert!(first < second, "{now}");
+    assert!(now.starts_with("#@ 18 "), "{now}");
+}
+
+#[tokio::test]
+async fn another_test_beside_a_class_with_a_constructor_keeps_it_whole_and_its_text() {
+    let (head, class) = CTOR.split_once("\n\n\n").unwrap();
+    let src = format!("{head}\n\n\ndef test_other():\n    pass\n\n\n{class}");
+    let mut texts = Vec::new();
+    // The class with a constructor built on a test case, then on a plain class, each of a
+    // module that is not of the test side, so that the other test holds none of it: the
+    // text of the other test is the same.
+    for support in [APP_CASE, "class AppCase:\n    pass\n"] {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "support.py", support).await;
+        write(r, "tests/test_ctor.py", &src).await;
+        let space = PyTestSpace::new(r.to_path_buf());
+        let text = space
+            .current(&n("tests/test_ctor.py::test_other"))
+            .await
+            .unwrap()
+            .unwrap();
+        texts.push(String::from_utf8(text).unwrap());
+        // The class is entered on the test case, and left out on the plain class.
+        let entered = matches!(
+            state_of(&space, "tests/test_ctor.py::TestCtor::test_a").await,
+            ArtifactState::Present(_)
+        );
+        assert_eq!(entered, support == APP_CASE, "{support}");
+    }
+    assert_eq!(texts[0], texts[1]);
+    // The class is kept whole in its context, as without its bases.
+    assert!(texts[0].contains("def test_a"), "{}", texts[0]);
+}
+
+#[tokio::test]
+async fn a_test_helper_with_a_constructor_on_a_library_class_is_not_entered() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    let helper = "from requests import Session\n\n\nclass TestClient(Session):\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n\n    def test_get(self):\n        pass\n";
+    write(r, "tests/test_client.py", helper).await;
+    // The remedy: `__test__ = False` in its body.
+    write(
+        r,
+        "tests/test_off.py",
+        &helper.replace(
+            "class TestClient(Session):\n",
+            "class TestClient(Session):\n    __test__ = False\n\n",
+        ),
     )
     .await;
     let space = PyTestSpace::new(r.to_path_buf());
-    assert_eq!(
-        state_of(&space, "tests/test_ctor.py::TestCtor::test_a").await,
-        ArtifactState::Absent
-    );
+    for name in [
+        "tests/test_client.py::TestClient::test_get",
+        "tests/test_client.py::TestClient::test_missing",
+    ] {
+        let why = why_of(&space, name).await;
+        assert!(
+            why.contains("a base is imported from a module that is no file of the project"),
+            "{name}: {why}"
+        );
+    }
+    for name in [
+        "tests/test_off.py::TestClient::test_get",
+        "tests/test_off.py::TestClient::test_missing",
+    ] {
+        assert_eq!(
+            state_of(&space, name).await,
+            ArtifactState::Absent,
+            "{name}"
+        );
+    }
+    if conformance::git_runs().await {
+        conformance::isolated_git(r, &["init", "-q"]).await;
+        let part = space
+            .list(
+                Side::After,
+                &select(&["tests/test_client.py"]),
+                &Vouched::none(),
+            )
+            .await
+            .unwrap()
+            .answer;
+        assert!(matches!(part, NameListing::Parted { .. }), "{part:?}");
+        let whole = space
+            .list(
+                Side::After,
+                &select(&["tests/test_off.py"]),
+                &Vouched::none(),
+            )
+            .await
+            .unwrap()
+            .answer;
+        assert_eq!(whole, NameListing::All(BTreeSet::new()));
+    }
+}
+
+#[tokio::test]
+async fn an_ask_and_a_listing_answer_the_same_for_a_class_with_a_constructor() {
+    if !conformance::git_runs().await {
+        return;
+    }
+    let other = "from support import AppCase\n\n\nclass RunOther(AppCase):\n    def test_b(self):\n        pass\n";
+    for (ctor_at, other_at) in [
+        ("tests/test_1.py", "tests/test_2.py"),
+        ("tests/test_2.py", "tests/test_1.py"),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "tests/support.py", APP_CASE).await;
+        write(r, ctor_at, CTOR).await;
+        write(r, other_at, other).await;
+        conformance::isolated_git(r, &["init", "-q"]).await;
+        let space = PyTestSpace::new(r.to_path_buf());
+        let found = format!("{ctor_at}::TestCtor::test_a");
+        let nested = format!("{ctor_at}::TestCtor::TestIn::test_x");
+        let beside = format!("{other_at}::RunOther::test_b");
+        for asked in [
+            vec![found.as_str()],
+            vec![nested.as_str(), found.as_str()],
+            vec![beside.as_str(), found.as_str(), nested.as_str()],
+        ] {
+            let told = space.resolve(&asks(&asked)).await.unwrap();
+            assert!(
+                matches!(
+                    told[&n(&found)].state(&Comparison::Bytes),
+                    ArtifactState::Present(_)
+                ),
+                "{asked:?}"
+            );
+            if asked.contains(&nested.as_str()) {
+                assert_eq!(
+                    told[&n(&nested)].state(&Comparison::Bytes),
+                    ArtifactState::Absent,
+                    "{asked:?}"
+                );
+            }
+        }
+        for selected in [
+            vec![ctor_at],
+            vec![other_at, ctor_at],
+            vec!["tests/test_*.py"],
+        ] {
+            let listing = space
+                .list(Side::After, &select(&selected), &Vouched::none())
+                .await
+                .unwrap()
+                .answer;
+            let NameListing::All(names) = &listing else {
+                panic!("{selected:?}: {listing:?}");
+            };
+            assert!(names.contains(&n(&found)), "{selected:?}: {listing:?}");
+            assert!(!names.contains(&n(&nested)), "{selected:?}: {listing:?}");
+        }
+    }
 }
 
 #[tokio::test]
@@ -2988,18 +3340,18 @@ fn when_unsettled_an_unrelated_name_stays_absent() {
     // Found through the class whose bases did not settle: whether pytest collects it
     // cannot be told, for that (#290).
     assert!(
-        matches!(&told[0], Told::CannotTell(why @ Untellable::MayNotBeCollected { .. }) if why.to_string().contains("the reading of the bases did not settle")),
+        matches!(&told[0], Looked::Told(Told::CannotTell(why @ Untellable::MayNotBeCollected { .. })) if why.to_string().contains("the reading of the bases did not settle")),
         "{told:?}"
     );
     // Not found through it: cannot be told, for that.
     assert!(
-        matches!(&told[1], Told::CannotTell(why) if why.to_string().contains("the reading of the bases did not settle")),
+        matches!(&told[1], Looked::Told(Told::CannotTell(why)) if why.to_string().contains("the reading of the bases did not settle")),
         "{told:?}"
     );
     // Not through it: absent, as before; and found, there with its text.
-    assert_eq!(told[2], Told::Absent);
+    assert_eq!(told[2], Looked::Told(Told::Absent));
     let Before::There(text) = before(&src, names[3]) else {
         panic!("{} is found", names[3]);
     };
-    assert_eq!(told[3], Told::Text(text));
+    assert_eq!(told[3], Looked::Text(text));
 }

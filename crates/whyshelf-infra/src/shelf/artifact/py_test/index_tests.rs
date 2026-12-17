@@ -795,85 +795,338 @@ const OFF: Switched = Switched::Off;
 const MAY_SET: Switched = Switched::Untold(SwitchUntold::MaySet);
 const MIXED: Switched = Switched::Untold(SwitchUntold::Mixed);
 
+const TRUSTED: Without = Without::TestClass(TestWhy::Trusted);
+const NAMED: Without = Without::TestClass(TestWhy::Named);
+const CASE: TestWhy = TestWhy::CaseThroughBases;
+
+/// What [`through`] tells: entered as `entered`, its header kept as `header`, its
+/// `runTest` run from `run_test`.
+fn told<'l>(
+    entered: Entered,
+    header: Header<'l>,
+    run_test: Option<RunTestFrom<'l>>,
+) -> Through<'l> {
+    Through {
+        entered,
+        header,
+        run_test,
+    }
+}
+
+/// A class read as a test class (or one that may be) whose bases leave it so, nothing
+/// kept, nothing run.
+fn settled<'l>(entered: Entered) -> Through<'l> {
+    told(entered, Header::None, None)
+}
+
 #[test]
 fn through_runs_run_test_only_in_a_test_case_with_no_test_name() {
     let binding = || RunTestFrom::Own(maker(5, 5, "def runTest ( self )"));
+    let trusted = Entered::Yes(TestWhy::Trusted);
+    let named = Entered::Yes(TestWhy::Named);
     // No base read: a trusted base of its own makes it a test case.
     assert_eq!(
-        through(None, true, &own(true, false, false, true)),
-        Through::RunsRunTest(binding())
+        through(None, TRUSTED, &own(true, false, false, true)),
+        told(trusted, Header::None, Some(binding()))
     );
-    for (no_run, what) in [
-        (own(true, false, true, true), "a test name of its own"),
+    for (without, no_run, header, what) in [
         (
+            TRUSTED,
+            own(true, false, true, true),
+            Header::None,
+            "a test name of its own",
+        ),
+        (
+            NAMED,
             own(false, false, false, true),
+            Header::None,
             "no trusted base: a plain class",
         ),
         (
+            TRUSTED,
             own(true, true, false, true),
+            Header::Kept,
             "a base not read keeps the header",
         ),
-        (own(true, false, false, false), "no runTest bound"),
+        (
+            TRUSTED,
+            own(true, false, false, false),
+            Header::None,
+            "no runTest bound",
+        ),
     ] {
-        assert_eq!(through(None, true, &no_run), Through::Today(None), "{what}");
+        let entered = Entered::Yes(without.as_test_case().unwrap());
+        assert_eq!(
+            through(None, without, &no_run),
+            told(entered, header, None),
+            "{what}"
+        );
     }
 
     // Bases that reach a test case.
     let takes = test_case(Inherits::RunTest, AS_TODAY);
     assert_eq!(
-        through(Some(&takes), true, &own(false, true, false, false)),
-        Through::RunsRunTest(RunTestFrom::Bases(&takes))
+        through(Some(&takes), NAMED, &own(false, true, false, false)),
+        told(named, Header::None, Some(RunTestFrom::Bases(&takes)))
     );
     // Its own binding is the one Python finds first.
     assert_eq!(
-        through(Some(&takes), true, &own(false, true, false, true)),
-        Through::RunsRunTest(binding())
+        through(Some(&takes), NAMED, &own(false, true, false, true)),
+        told(named, Header::None, Some(binding()))
     );
     assert_eq!(
-        through(Some(&takes), true, &own(false, true, true, false)),
-        Through::Settled
+        through(Some(&takes), NAMED, &own(false, true, true, false)),
+        settled(named)
     );
     assert_eq!(
-        through(Some(&takes), false, &own(false, true, true, false)),
-        Through::Promoted
+        through(Some(&takes), Without::MayBe, &own(false, true, true, false)),
+        settled(Entered::Yes(TestWhy::Promoted))
     );
     let adds_nothing = test_case(Inherits::Nothing, AS_TODAY);
     assert_eq!(
-        through(Some(&adds_nothing), true, &own(false, true, false, true)),
-        Through::RunsRunTest(binding())
+        through(Some(&adds_nothing), NAMED, &own(false, true, false, true)),
+        told(named, Header::None, Some(binding()))
     );
     assert_eq!(
-        through(Some(&adds_nothing), true, &own(false, true, false, false)),
-        Through::Settled
+        through(Some(&adds_nothing), NAMED, &own(false, true, false, false)),
+        settled(named)
     );
 
     // Bases that reach none: only a trusted base of its own makes it a test case.
     let plain_takes = plain(Inherits::RunTest, AS_TODAY);
     assert_eq!(
-        through(Some(&plain_takes), true, &own(false, true, false, false)),
-        Through::Settled
+        through(Some(&plain_takes), NAMED, &own(false, true, false, false)),
+        settled(named)
     );
     assert_eq!(
-        through(Some(&plain_takes), true, &own(true, true, false, false)),
-        Through::RunsRunTest(RunTestFrom::Bases(&plain_takes))
+        through(Some(&plain_takes), TRUSTED, &own(true, true, false, false)),
+        told(
+            trusted,
+            Header::None,
+            Some(RunTestFrom::Bases(&plain_takes))
+        )
     );
     let plain_nothing = plain(Inherits::Nothing, AS_TODAY);
     assert_eq!(
-        through(Some(&plain_nothing), true, &own(false, true, false, true)),
-        Through::Settled
+        through(Some(&plain_nothing), NAMED, &own(false, true, false, true)),
+        settled(named)
     );
     assert_eq!(
-        through(Some(&plain_nothing), true, &own(true, true, false, true)),
-        Through::RunsRunTest(binding())
+        through(Some(&plain_nothing), TRUSTED, &own(true, true, false, true)),
+        told(trusted, Header::None, Some(binding()))
     );
 
     // A name bound by an import, read to a test case of the project that binds
     // `runTest` (#280): nothing of its own, and the bases' `runTest` keeps it from
     // settling.
     assert_eq!(
-        through(Some(&takes), true, &Own::default()),
-        Through::RunsRunTest(RunTestFrom::Bases(&takes))
+        through(Some(&takes), NAMED, &Own::default()),
+        told(named, Header::None, Some(RunTestFrom::Bases(&takes)))
     );
+}
+
+#[test]
+fn the_header_is_kept_only_for_a_base_that_is_not_trusted() {
+    // A test class whose bases are all trusted keeps no header, whatever the verdict
+    // given: a name not found through it stays absent.
+    let adds = test_case(Inherits::MayAdd, AS_TODAY);
+    let untold = test_case(Inherits::Nothing, MAY_SET);
+    for (verdict, entered) in [
+        (None, Entered::Yes(TestWhy::Trusted)),
+        (Some(&adds), Entered::Yes(TestWhy::Trusted)),
+        (Some(&untold), Entered::Untold),
+    ] {
+        let through = through(verdict, TRUSTED, &own(true, false, true, false));
+        assert_eq!(through.header, Header::None, "{verdict:?}");
+        assert_eq!(through.entered, entered, "{verdict:?}");
+        assert_eq!(through.run_test, None, "{verdict:?}");
+    }
+    // A base not trusted keeps it.
+    assert_eq!(
+        through(Some(&adds), TRUSTED, &own(true, true, true, false)).header,
+        Header::Bases(&adds)
+    );
+    assert_eq!(
+        through(None, NAMED, &own(false, true, true, false)).header,
+        Header::Kept
+    );
+}
+
+/// Every verdict a base may come to, for the tables of [`through`].
+fn every_verdict() -> Vec<BaseVerdict> {
+    let mut all = Vec::new();
+    for inherits in [Inherits::Nothing, Inherits::RunTest, Inherits::MayAdd] {
+        for switch in [AS_TODAY, OFF, MAY_SET, MIXED] {
+            all.push(test_case(inherits, switch));
+            all.push(plain(inherits, switch));
+            all.push(BaseVerdict::Outside { inherits, switch });
+        }
+    }
+    all.push(BaseVerdict::Unread(BaseUntold::Unbound));
+    all.push(BaseVerdict::Unread(BaseUntold::Unsettled));
+    all
+}
+
+#[test]
+fn a_class_with_a_constructor_is_entered_for_its_functions_only_when_its_bases_reach_a_test_case() {
+    let binding = || RunTestFrom::Own(maker(5, 5, "def runTest ( self )"));
+    let case = Entered::Yes(CASE);
+    let constructor = Through::out(NotTestWhy::Constructor);
+    // Bases not read: no test class, nothing kept.
+    for says in [
+        own(false, true, true, false),
+        own(false, true, false, true),
+        own(false, false, true, false),
+    ] {
+        assert_eq!(
+            through(None, Without::Constructed, &says),
+            constructor,
+            "{says:?}"
+        );
+    }
+    for verdict in every_verdict() {
+        for says in [
+            own(false, true, true, false),
+            own(false, true, false, false),
+            own(false, true, false, true),
+        ] {
+            let got = through(Some(&verdict), Without::Constructed, &says);
+            let not_told = told(Entered::Untold, Header::Bases(&verdict), None);
+            let expected = match &verdict {
+                BaseVerdict::Unread(_) => not_told,
+                BaseVerdict::TestCase {
+                    switch: Switched::Off,
+                    ..
+                }
+                | BaseVerdict::Plain {
+                    switch: Switched::Off,
+                    ..
+                }
+                | BaseVerdict::Outside {
+                    switch: Switched::Off,
+                    ..
+                } => Through::out(NotTestWhy::SwitchedOffByBases),
+                BaseVerdict::TestCase {
+                    switch: Switched::Untold(_),
+                    ..
+                }
+                | BaseVerdict::Plain {
+                    switch: Switched::Untold(_),
+                    ..
+                }
+                | BaseVerdict::Outside { .. } => not_told,
+                BaseVerdict::Plain { .. } => Through::out(NotTestWhy::Constructor),
+                BaseVerdict::TestCase {
+                    inherits: Inherits::MayAdd,
+                    ..
+                } => told(case, Header::Bases(&verdict), None),
+                // No test name of its own: unittest runs its `runTest`, its own first.
+                BaseVerdict::TestCase { .. } if !says.test_names && says.run_test.is_some() => {
+                    told(case, Header::None, Some(binding()))
+                }
+                BaseVerdict::TestCase {
+                    inherits: Inherits::RunTest,
+                    ..
+                } if !says.test_names => {
+                    told(case, Header::None, Some(RunTestFrom::Bases(&verdict)))
+                }
+                BaseVerdict::TestCase { .. } => settled(case),
+            };
+            assert_eq!(got, expected, "{verdict:?} {says:?}");
+        }
+    }
+}
+
+#[test]
+fn a_class_with_no_constructor_is_read_by_its_bases_as_before() {
+    // Rows S and X: no verdict changes them, whatever it is.
+    for verdict in every_verdict() {
+        let says = own(false, true, true, false);
+        assert_eq!(
+            through(Some(&verdict), Without::Off, &says),
+            Through::out(NotTestWhy::SwitchedOff)
+        );
+        assert_eq!(
+            through(Some(&verdict), Without::NoName, &says),
+            Through::out(NotTestWhy::Name)
+        );
+    }
+    // Row M: may be one, promoted only by bases that reach a test case and add nothing.
+    let may_be = Entered::MayBe;
+    for verdict in every_verdict() {
+        let says = own(false, true, true, false);
+        let got = through(Some(&verdict), Without::MayBe, &says);
+        let expected = match &verdict {
+            BaseVerdict::Unread(_)
+            | BaseVerdict::TestCase {
+                switch: Switched::Untold(_),
+                ..
+            }
+            | BaseVerdict::Plain {
+                switch: Switched::Untold(_),
+                ..
+            }
+            | BaseVerdict::Outside {
+                switch: Switched::Untold(_),
+                ..
+            } => told(Entered::Untold, Header::Bases(&verdict), None),
+            BaseVerdict::TestCase {
+                switch: Switched::Off,
+                ..
+            }
+            | BaseVerdict::Plain {
+                switch: Switched::Off,
+                ..
+            }
+            | BaseVerdict::Outside {
+                switch: Switched::Off,
+                ..
+            } => Through::out(NotTestWhy::SwitchedOffByBases),
+            BaseVerdict::TestCase {
+                inherits: Inherits::Nothing | Inherits::RunTest,
+                ..
+            } => settled(Entered::Yes(TestWhy::Promoted)),
+            BaseVerdict::TestCase { .. }
+            | BaseVerdict::Plain { .. }
+            | BaseVerdict::Outside { .. } => told(may_be, Header::Bases(&verdict), None),
+        };
+        assert_eq!(got, expected, "{verdict:?}");
+    }
+    // Row M with no `test*` name of its own and a `runTest`: it stays one that may be.
+    let takes = test_case(Inherits::RunTest, AS_TODAY);
+    assert_eq!(
+        through(
+            Some(&takes),
+            Without::MayBe,
+            &own(false, true, false, false)
+        ),
+        told(may_be, Header::None, Some(RunTestFrom::Bases(&takes)))
+    );
+}
+
+#[test]
+fn only_a_class_entered_for_its_functions_only_enters_no_class() {
+    for (role, enters) in [
+        (ClassRole::Test(TestWhy::Trusted), true),
+        (ClassRole::Test(TestWhy::Named), true),
+        (ClassRole::Test(TestWhy::Promoted), true),
+        (ClassRole::Test(CASE), false),
+        (ClassRole::MayBe(MayBeWhy::UntrustedBase), true),
+    ] {
+        assert_eq!(role.enters_classes(), enters, "{role:?}");
+    }
+    // What the reading of the bases goes into follows the same rule.
+    for (without, reads, descends) in [
+        (Without::Off, false, false),
+        (TRUSTED, true, true),
+        (NAMED, true, true),
+        (Without::Constructed, true, false),
+        (Without::MayBe, true, true),
+        (Without::NoName, false, false),
+    ] {
+        assert_eq!(without.reads_bases(), reads, "{without:?}");
+        assert_eq!(without.descends(), descends, "{without:?}");
+    }
 }
 
 /// What the segments come to in `src`, given `lineages`.
@@ -1073,11 +1326,12 @@ fn a_base_switched_off_that_may_add_or_that_cannot_be_told_never_runs_run_test()
             own(true, true, false, false),
             own(false, true, false, false),
         ] {
-            for named in [true, false] {
+            let without = if says.trusted { TRUSTED } else { NAMED };
+            for without in [without, Without::MayBe, Without::Constructed] {
                 assert_eq!(
-                    through(Some(&verdict), named, &says),
-                    Through::Off,
-                    "{verdict:?} {says:?}"
+                    through(Some(&verdict), without, &says),
+                    Through::out(NotTestWhy::SwitchedOffByBases),
+                    "{verdict:?} {says:?} {without:?}"
                 );
             }
         }
@@ -1094,9 +1348,10 @@ fn a_base_switched_off_that_may_add_or_that_cannot_be_told_never_runs_run_test()
         BaseVerdict::Unread(BaseUntold::Unbound),
     ] {
         for says in [own(true, true, false, true), own(false, true, false, false)] {
+            let without = if says.trusted { TRUSTED } else { NAMED };
             assert_eq!(
-                through(Some(&verdict), true, &says),
-                Through::SwitchUntold(&verdict),
+                through(Some(&verdict), without, &says),
+                told(Entered::Untold, Header::Bases(&verdict), None),
                 "{verdict:?} {says:?}"
             );
         }
@@ -1114,12 +1369,220 @@ fn a_base_switched_off_that_may_add_or_that_cannot_be_told_never_runs_run_test()
             own(true, true, false, false),
             own(false, true, false, false),
         ] {
+            let without = if says.trusted { TRUSTED } else { NAMED };
             assert_eq!(
-                through(Some(&verdict), true, &says),
-                Through::Today(Some(&verdict)),
+                through(Some(&verdict), without, &says),
+                told(
+                    Entered::Yes(without.as_test_case().unwrap()),
+                    Header::Bases(&verdict),
+                    None
+                ),
                 "{verdict:?} {says:?}"
             );
         }
+    }
+}
+
+/// A class of row C, its name for a test, a constructor and no trusted base, built on
+/// `Base` of `support`, with a test of its own and a test class nested in it.
+const ROW_C: &str = "from support import Base\n\n\nclass TestC(Base):\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n\n    def test_a(self):\n        pass\n\n    class TestIn:\n        def test_x(self):\n            pass\n";
+
+/// `src`'s class `TestC` on the module level, its bases read to `verdict`.
+fn row_c(src: &str, verdict: BaseVerdict) -> Lineages {
+    let Binding::Class(at) = index(src).binding(0, "TestC") else {
+        panic!("TestC is bound by its class: {src}");
+    };
+    Lineages::of_one_class(at, verdict)
+}
+
+/// What the segments come to: there, absent, or cannot be told.
+fn kind_of(found: &Found) -> &'static str {
+    match found {
+        Found::Text(_) => "there",
+        Found::Absent => "absent",
+        Found::CannotTell(_) => "cannot tell",
+    }
+}
+
+/// A row of what a class of row C comes to: the verdict of its bases (none when not
+/// read), what its test, a test not found and a test nested in a class in it come to,
+/// whether its test is listed, and whether its file is listed whole.
+type RowC = (
+    Option<BaseVerdict>,
+    &'static str,
+    &'static str,
+    &'static str,
+    bool,
+    bool,
+);
+
+#[test]
+fn a_class_of_row_c_is_found_and_listed_by_what_its_bases_came_to() {
+    let outside = BaseVerdict::Outside {
+        inherits: Inherits::Nothing,
+        switch: AS_TODAY,
+    };
+    // (verdict, test_a, test_missing, TestIn::test_x and TestIn::test_missing, listed,
+    // whole); none for the bases not read.
+    let rows: [RowC; 8] = [
+        (None, "absent", "absent", "absent", false, true),
+        (
+            Some(BaseVerdict::Unread(BaseUntold::Unsettled)),
+            "cannot tell",
+            "cannot tell",
+            "cannot tell",
+            false,
+            false,
+        ),
+        (
+            Some(test_case(Inherits::Nothing, OFF)),
+            "absent",
+            "absent",
+            "absent",
+            false,
+            true,
+        ),
+        (
+            Some(test_case(Inherits::Nothing, MAY_SET)),
+            "cannot tell",
+            "cannot tell",
+            "cannot tell",
+            false,
+            false,
+        ),
+        (
+            Some(outside),
+            "cannot tell",
+            "cannot tell",
+            "cannot tell",
+            false,
+            false,
+        ),
+        (
+            Some(plain(Inherits::Nothing, AS_TODAY)),
+            "absent",
+            "absent",
+            "absent",
+            false,
+            true,
+        ),
+        (
+            Some(test_case(Inherits::Nothing, AS_TODAY)),
+            "there",
+            "absent",
+            "absent",
+            true,
+            true,
+        ),
+        (
+            Some(test_case(Inherits::MayAdd, AS_TODAY)),
+            "there",
+            "cannot tell",
+            "absent",
+            true,
+            false,
+        ),
+    ];
+    for (verdict, test_a, missing, nested, lists, whole) in rows {
+        let lineages = match &verdict {
+            Some(verdict) => row_c(ROW_C, verdict.clone()),
+            None => Lineages::default(),
+        };
+        let case = format!("{verdict:?}");
+        for (segments, expected) in [
+            (&["TestC", "test_a"][..], test_a),
+            (&["TestC", "test_missing"][..], missing),
+            (&["TestC", "TestIn", "test_x"][..], nested),
+            (&["TestC", "TestIn", "test_missing"][..], nested),
+        ] {
+            assert_eq!(
+                kind_of(&find_with(ROW_C, segments, &lineages)),
+                expected,
+                "{case}: {segments:?}"
+            );
+        }
+        let listed = index(ROW_C).tests(&lineages);
+        let own: Vec<Vec<String>> = if lists {
+            vec![vec!["TestC".to_owned(), "test_a".to_owned()]]
+        } else {
+            Vec::new()
+        };
+        assert_eq!(listed.names, own, "{case}");
+        assert_eq!(listed.makers.is_empty(), whole, "{case}");
+    }
+}
+
+#[test]
+fn a_class_of_row_c_runs_run_test_by_its_own_binding_or_by_the_header() {
+    let own_run = "from support import Base\n\n\nclass TestC(Base):\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n\n    def runTest(self):\n        pass\n";
+    let tc = test_case(Inherits::Nothing, AS_TODAY);
+    let made = makers_of_with(own_run, &["TestC", "runTest"], &row_c(own_run, tc.clone()));
+    assert_eq!(made.first, [maker(8, 5, "def runTest ( self )")]);
+    assert_eq!(
+        kind_of(&find_with(
+            own_run,
+            &["TestC", "test_x"],
+            &row_c(own_run, tc.clone())
+        )),
+        "absent"
+    );
+    assert!(!index(own_run).tests(&row_c(own_run, tc)).makers.is_empty());
+
+    // Taken from its bases: the header, with what they came to.
+    let bare = "from support import Base\n\n\nclass TestC(Base):\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n";
+    let takes = test_case(Inherits::RunTest, AS_TODAY);
+    let made = makers_of_with(bare, &["TestC", "runTest"], &row_c(bare, takes.clone()));
+    assert_eq!(made.first, [maker(4, 1, "class TestC ( Base )")]);
+    assert_eq!(made.first_base(), Some(&takes));
+    // A test of its own: unittest runs no `runTest`.
+    let lineages = row_c(ROW_C, takes);
+    assert_eq!(
+        kind_of(&find_with(ROW_C, &["TestC", "runTest"], &lineages)),
+        "absent"
+    );
+}
+
+#[test]
+fn a_name_through_a_class_nested_in_a_class_of_row_c_keeps_the_makers_before_it() {
+    // A star import on the module level may bind `TestC` again: what is nested in it
+    // cannot be told, as what is beside it.
+    let starred = format!("from helpers import *\n{ROW_C}");
+    let lineages = row_c(&starred, test_case(Inherits::Nothing, AS_TODAY));
+    for segments in [
+        &["TestC", "TestIn", "test_x"][..],
+        &["TestC", "test_missing"],
+    ] {
+        assert_eq!(
+            kind_of(&find_with(&starred, segments, &lineages)),
+            "cannot tell",
+            "{segments:?}"
+        );
+    }
+    assert_eq!(
+        kind_of(&find_with(&starred, &["TestC", "test_a"], &lineages)),
+        "there"
+    );
+}
+
+#[test]
+fn the_bases_of_a_class_of_row_c_are_read_and_its_body_is_not() {
+    // A nested class built on another base not trusted is not traced.
+    let src = "from support import Base\nfrom other import Other\n\n\nclass TestC(Base):\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n\n    class TestIn(Other):\n        def test_x(self):\n            pass\n";
+    let indexed = index(src);
+    let Binding::Class(at) = indexed.binding(0, "TestC") else {
+        panic!("TestC is bound by its class");
+    };
+    let traced = indexed.traced();
+    assert_eq!(traced.len(), 1, "{traced:?}");
+    assert_eq!(traced[0].0, at);
+    // Without its bases it is no test class: other tests keep it whole.
+    assert!(!indexed.is_test_class(at));
+    // Row C0: no base but `object`, none read.
+    for c0 in [
+        "class TestC(object):\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n\n    def test_a(self):\n        pass\n",
+        "class TestC:\n    def __new__(cls):\n        pass\n\n    def test_a(self):\n        pass\n",
+    ] {
+        assert!(index(c0).traced().is_empty(), "{c0}");
     }
 }
 
