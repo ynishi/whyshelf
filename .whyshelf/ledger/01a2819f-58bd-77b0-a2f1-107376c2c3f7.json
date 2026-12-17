@@ -1,0 +1,92 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "f829b0f4b4fe29035660930897078a3942cb676c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5dec0e73926283e1de224c0e6fbadccb72af3f817967f2eeb2424e44fc36e13f",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test_list_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "be1cebdfdfd0ac5e0219203659aa605c0c00ed8c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7a2fd39ac471fc8d64be48428bce240e16f6d0bf05f14acb556e657d32b5863e",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "bb44a73590f7d9bbb1f123490164dd40fb499fec",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:eba6c757a112534068dc016f5e4ae85ecf68c52ab6fac0e105c1062fc455e778",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/test_listing_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "4f7de4f08626d90d5669e3f12b8d878305e29109",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7f9ff9c4bb0cd49f3c9fb6c60e47cc5609c304d607d7035c527d08c0ae1910a5",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/books.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797471020263,
+  "expires": null,
+  "frame": [
+    {
+      "address": "897d751de9041a22b0a1512c42883cdd25b21090",
+      "hash": "sha256:5bc46cc7daab30ab8d8cf76cf5bcd3ca79668a9970dcc381be0f73f5adc6e59d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "163"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a269b6-7fe4-7629-a065-b1c5be152017"
+    }
+  ],
+  "id": "01a2819f-58bd-77b0-a2f1-107376c2c3f7",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "py_test_list_tests.rs changed for #290: the parts of a file whose class has a base not read to its end list none of its names; each part keeps the kind of names it does not see, by the collection its reasons were gathered in. Blind review round 1: pass, nits fixed.",
+  "revision": "fee3fd4f1417d758340c089691935a37bfc2457e",
+  "seen": "sha256:d31175eea1465d7024f222379a6f467784676a7d3f420500e7af9e81477540c1",
+  "seen_address": "125dda5dcab0e79d4f300cc114aafe5440a2da5b",
+  "subject": "01a269b6-d9af-77b9-a691-e522d9776d9e",
+  "v": 1,
+  "verb": "approve"
+}
