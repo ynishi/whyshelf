@@ -17,10 +17,15 @@
 //! by the rule of the module page, `object`, a class of the same file, a name of
 //! another module, or why it cannot be traced. Which classes have bases worth reading
 //! is [`Index::traced`]; what their bases came to ([`Lineages`]) is given back to the
-//! role of a class and to what its header may make, which only promote (the table of
-//! the module page of `py_test`): a class read as a test class stays one, one that
-//! may be a test class is one only when its bases reach a test case and add nothing,
-//! and the maker of a header goes only when its bases add nothing. In the same place,
+//! role of a class and to what its header may make (the table of the module page of
+//! `py_test`): a class whose `__test__` certainly comes to `False` through them is no
+//! test class, one for which that cannot be told (or a base of the project was not
+//! read to its end) is not entered and its header may make a test; otherwise they only
+//! promote: a class read as a test class stays one, one that may be a test class is
+//! one only when its bases reach a test case and add nothing, and the maker of a
+//! header goes only when its bases add nothing. What a class's own `__dict__` says of
+//! `__test__` is read once, in the scan, beside the stop of a level
+//! ([`Index::own_switch`]). In the same place,
 //! with the same verdict and what the class's own level binds, it is told whether
 //! unittest runs [`RUN_TEST`] in a test case in which no `test*` name is found: then a
 //! name `runTest` through the class may be a test, and a listing makes its file a part.
@@ -38,7 +43,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use super::lex::{Tk, Tokens};
-use super::lineage::{BaseUntold, BaseVerdict, Inherits, Lineages};
+use super::lineage::{BaseUntold, BaseVerdict, Inherits, Lineages, Outcomes, Switched};
 use super::module::ModuleKind;
 use super::name::{KEYWORDS, Wanted};
 use super::{
@@ -245,6 +250,11 @@ pub(super) enum ClassRole {
     /// Its name does not say, its base is not trusted, and it has `test*` methods:
     /// they may be collected.
     MayBe(MayBeWhy),
+    /// It would be a test class, or one that may be, but whether pytest collects it
+    /// cannot be told: what `__test__` comes to through its bases cannot be told, or a
+    /// base of the project was not read to its end. It is not entered: a name through
+    /// it cannot be told, and its header is a statement that may make a test.
+    Untold,
 }
 
 /// Why a class is collected.
@@ -264,6 +274,8 @@ pub(super) enum TestWhy {
 pub(super) enum NotTestWhy {
     /// `__test__ = False` is in its body.
     SwitchedOff,
+    /// `__test__` is known to come to `False` through its bases.
+    SwitchedOffByBases,
     /// It has an `__init__` or `__new__`, and pytest does not collect such a class.
     Constructor,
     /// Its name does not start with `Test`, and no base makes it a test case.
@@ -373,8 +385,46 @@ pub(super) struct BaseBody {
     pub(super) metaclass: bool,
     /// Whether its body binds [`RUN_TEST`], by a `def` or otherwise.
     pub(super) run_test: bool,
-    /// Whether its body holds `__test__ = False`.
-    pub(super) switched_off: bool,
+    /// What its own `__dict__` says of `__test__` ([`Index::own_switch`]).
+    pub(super) own: OwnSwitch,
+}
+
+/// What a class's own `__dict__` says of `__test__`, the attribute pytest reads before
+/// it collects a class, read from its header, its body and the statements of its file:
+/// the one reading of it beside the stop of a level ([`Index::own_switch`]). A level
+/// stops at any literal `False` on it; this tells where the binding is and what may
+/// change it, for the lookup through the bases (`lineage::resolve`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) struct OwnSwitch {
+    /// How its body binds `__test__`.
+    pub(super) binding: OwnBinding,
+    /// Whether something other than those bindings may change its own `__dict__`,
+    /// during or after its body: a decorator that is not `pytest.mark.<name>` (with
+    /// `(…)` or not), a `metaclass=`, a statement of its body that may make a test, or,
+    /// anywhere on a level of its file (its own body included), a statement that may
+    /// make a test other than an import, or a call whose chain is not harmless.
+    pub(super) may_set: bool,
+    /// Whether it binds `__init_subclass__` in any form or names a `metaclass=`: a hook
+    /// that runs for every class built on it.
+    pub(super) hooks: bool,
+}
+
+/// How the body of a class binds `__test__`: a literal `False` or `True`, or any other
+/// value or form of binding (a tuple target, `+=`, `def`, `for`, an import, a walrus),
+/// whose outcome is not read; bindings that disagree give their union.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) enum OwnBinding {
+    /// Nothing binds it.
+    #[default]
+    Unbound,
+    /// A binding is a statement of the body itself, outside every compound block, and
+    /// no `del __test__` is in it: the key is certainly there. Or nothing binds it and
+    /// a `del __test__` is a statement of the body itself: it raises `NameError`, the
+    /// class is never made, and that is read as a literal `False`.
+    Certain(Outcomes),
+    /// Every binding is in a compound block, or a `del __test__` is in the body: the
+    /// key may be missing; beside a `del`, the class may never be made (a `False`).
+    Maybe(Outcomes),
 }
 
 /// A `def` or a `class` on a level, whole: from its first decorator (or its `def`,
@@ -504,6 +554,13 @@ enum Through<'l> {
     /// so a name [`RUN_TEST`] through the class may be a test, by what it says. The
     /// maker of its header goes, as with [`Through::Settled`].
     RunsRunTest(RunTestFrom<'l>),
+    /// `__test__` certainly comes to `False` through its bases: pytest does not collect
+    /// it.
+    Off,
+    /// Whether pytest collects it cannot be told (`__test__` through its bases, or a
+    /// base of the project not read to its end): its header may make a test, for what
+    /// they came to.
+    SwitchUntold(&'l BaseVerdict),
 }
 
 /// Where the [`RUN_TEST`] a class runs comes from.
@@ -538,7 +595,7 @@ struct Own {
 }
 
 impl Own {
-    /// Whether, with bases that add no `test*` name and are not switched off, unittest
+    /// Whether, with bases that add no `test*` name and whose switch is read as today, unittest
     /// runs [`RUN_TEST`] in the class: none of its own, and it binds the name or its
     /// bases do (`inherits`).
     fn runs_run_test<'l>(
@@ -559,8 +616,12 @@ impl Own {
 
 /// What the verdict of the bases of a class (`verdict`, none when they were not read)
 /// makes of it, with what its own header and level say (`own`); `named` when its name
-/// or a trusted base makes it a test class. The one place that tells whether the maker
-/// of its header goes and whether unittest runs its [`RUN_TEST`].
+/// or a trusted base makes it a test class. The one place that tells whether pytest
+/// collects it for what `__test__` comes to through its bases, whether the maker of its
+/// header goes and whether unittest runs its [`RUN_TEST`]. The switch is read first:
+/// off takes the class out, and one that cannot be told (or a base of the project not
+/// read to its end) leaves whether it is collected untold; only a switch read as
+/// today goes on to the rest.
 fn through<'l>(verdict: Option<&'l BaseVerdict>, named: bool, own: &Own) -> Through<'l> {
     let Some(verdict) = verdict else {
         // Bases not read: one not trusted keeps the header a maker, which covers any
@@ -573,10 +634,21 @@ fn through<'l>(verdict: Option<&'l BaseVerdict>, named: bool, own: &Own) -> Thro
             None => Through::Today(None),
         };
     };
+    let switch = match verdict {
+        BaseVerdict::Unread(_) => return Through::SwitchUntold(verdict),
+        BaseVerdict::TestCase { switch, .. }
+        | BaseVerdict::Plain { switch, .. }
+        | BaseVerdict::Outside { switch, .. } => *switch,
+    };
+    match switch {
+        Switched::Off => return Through::Off,
+        Switched::Untold(_) => return Through::SwitchUntold(verdict),
+        Switched::AsToday => {}
+    }
     match verdict {
         BaseVerdict::TestCase {
             inherits: inherits @ (Inherits::Nothing | Inherits::RunTest),
-            switched_off: false,
+            ..
         } => match own.runs_run_test(verdict, *inherits) {
             Some(from) => Through::RunsRunTest(from),
             None if named => Through::Settled,
@@ -586,14 +658,15 @@ fn through<'l>(verdict: Option<&'l BaseVerdict>, named: bool, own: &Own) -> Thro
         // of its own.
         BaseVerdict::Plain {
             inherits: inherits @ (Inherits::Nothing | Inherits::RunTest),
-            switched_off: false,
+            ..
         } if named => match own.runs_run_test(verdict, *inherits) {
             Some(from) if own.trusted => Through::RunsRunTest(from),
             Some(_) | None => Through::Settled,
         },
-        BaseVerdict::TestCase { .. } | BaseVerdict::Plain { .. } | BaseVerdict::Untold(_) => {
-            Through::Today(Some(verdict))
-        }
+        BaseVerdict::TestCase { .. }
+        | BaseVerdict::Plain { .. }
+        | BaseVerdict::Outside { .. }
+        | BaseVerdict::Unread(_) => Through::Today(Some(verdict)),
     }
 }
 
@@ -619,6 +692,10 @@ pub(super) struct Class {
     header: Maker,
     /// The first decorator of the class, when it has any.
     decorated: Option<Maker>,
+    /// Whether every decorator of the class is `pytest.mark.<name>`, with `(…)` or not
+    /// (true with none): pytest's mark stores only `pytestmark` and gives the class back
+    /// unchanged, so it sets no `__test__`.
+    marks_only: bool,
     /// Whether a `metaclass=` is among its keywords.
     metaclass: Metaclass,
 }
@@ -757,6 +834,18 @@ struct Level {
     /// Each binding by `from module import name [as local]` on it, as `(local, module,
     /// name)`, in the order of the file.
     imported: Vec<(String, ModuleRef, String)>,
+    /// What its bindings of `__test__` may give, together ([`OwnBinding`]).
+    test_bound: Outcomes,
+    /// Whether one binding of `__test__` is a statement of the body itself, outside
+    /// every compound block.
+    test_direct: bool,
+    /// Whether it holds `del __test__`.
+    test_deleted: bool,
+    /// Whether one `del __test__` is a statement of the body itself.
+    test_deleted_direct: bool,
+    /// Whether it holds a statement that may make a test other than an import, or a
+    /// call whose chain is not harmless, wherever in a statement on it.
+    sets: bool,
 }
 
 impl Level {
@@ -779,7 +868,19 @@ impl Level {
             marks: Vec::new(),
             stars: Vec::new(),
             imported: Vec::new(),
+            test_bound: Outcomes::NONE,
+            test_direct: false,
+            test_deleted: false,
+            test_deleted_direct: false,
+            sets: false,
         }
+    }
+
+    /// A binding of `__test__` on it that gives `outcome`; `direct` when it is a
+    /// statement of the body itself.
+    fn bind_test(&mut self, outcome: Outcomes, direct: bool) {
+        self.test_bound = self.test_bound.union(outcome);
+        self.test_direct |= direct;
     }
 
     fn push(&mut self, name: &str, entry: Entry) {
@@ -849,6 +950,10 @@ pub(super) struct Index {
     calls: Vec<Called>,
     /// Each `pytest_plugins = …` on the module level.
     plugins: Vec<Plugins>,
+    /// Whether a level of the file holds a statement that may make a test other than
+    /// an import, or a call whose chain is not harmless: what may store into any class
+    /// of the file, under its name or another, or install a hook on it.
+    sets: bool,
 }
 
 impl Index {
@@ -1079,8 +1184,98 @@ impl Index {
             decorated: class.decorated.is_some(),
             metaclass: class.metaclass == Metaclass::Named,
             run_test: body.bound.contains_key(RUN_TEST),
-            switched_off: body.switch == Switch::Off,
+            own: self.own_switch_of(class, *level),
         })
+    }
+
+    /// Whether a level of the file holds a statement that may make a test other than an
+    /// import, or a call whose chain is not harmless: what may set any class the file
+    /// binds, its own or one it hands on.
+    pub(super) fn sets(&self) -> bool {
+        self.sets
+    }
+
+    /// What the own `__dict__` of the class at `at` says of `__test__`: the one entry
+    /// of that reading; nothing bound and nothing that may set it where no class is
+    /// there.
+    pub(super) fn own_switch(&self, at: ClassAt) -> OwnSwitch {
+        match self
+            .levels
+            .get(at.on)
+            .and_then(|here| here.slots.get(at.slot))
+            .map(|slot| &slot.entry)
+        {
+            Some(Entry::Class { class, level }) => self.own_switch_of(class, *level),
+            Some(Entry::Test(_) | Entry::NotTest) | None => OwnSwitch::default(),
+        }
+    }
+
+    /// [`Index::own_switch`] of the class `class`, whose body is the level `body`.
+    fn own_switch_of(&self, class: &Class, body: usize) -> OwnSwitch {
+        let Some(level) = self.levels.get(body) else {
+            return OwnSwitch::default();
+        };
+        // `del __test__` with no binding before it raises `NameError` in the body, so
+        // the class is never made and pytest collects nothing: read as a `False`, certain
+        // when the `del` is a statement of the body itself and nothing binds it. Beside
+        // a binding, whose order is not read, it may raise or leave the key missing.
+        let binding = match (level.test_deleted, level.test_bound == Outcomes::NONE) {
+            (false, true) => OwnBinding::Unbound,
+            (false, false) if level.test_direct => OwnBinding::Certain(level.test_bound),
+            (false, false) => OwnBinding::Maybe(level.test_bound),
+            (true, true) if level.test_deleted_direct => OwnBinding::Certain(Outcomes::F),
+            (true, _) => OwnBinding::Maybe(level.test_bound.union(Outcomes::F)),
+        };
+        let metaclass = class.metaclass == Metaclass::Named;
+        OwnSwitch {
+            binding,
+            may_set: !class.marks_only
+                || metaclass
+                || level.makers.iter().any(|makers| !makers.is_empty())
+                || self.sets,
+            hooks: metaclass || level.bound.contains_key(INIT_SUBCLASS),
+        }
+    }
+
+    /// Whether the test `wanted`, sought with no base read, goes through a class whose
+    /// bases are read ([`Index::traced`]): only then may what they come to change what
+    /// a test found comes to.
+    pub(super) fn through_traced(&self, wanted: &Wanted) -> bool {
+        let traced: BTreeSet<ClassAt> = self.traced().into_iter().map(|(at, _)| at).collect();
+        if traced.is_empty() {
+            return false;
+        }
+        let none = Lineages::default();
+        let mut levels = vec![0usize];
+        for class in &wanted.classes {
+            let mut next = Vec::new();
+            for &at in &levels {
+                if self.levels[at].switch == Switch::Off {
+                    continue;
+                }
+                for (slot, entry) in self.levels[at].named_at(class.as_str()) {
+                    let Entry::Class {
+                        class: found,
+                        level,
+                    } = entry
+                    else {
+                        continue;
+                    };
+                    let here = ClassAt { on: at, slot };
+                    match self.role(here, found, *level, &none) {
+                        ClassRole::Test(_) | ClassRole::MayBe(_) => {
+                            if traced.contains(&here) {
+                                return true;
+                            }
+                            next.push(*level);
+                        }
+                        ClassRole::NotTest(_) | ClassRole::Untold => {}
+                    }
+                }
+            }
+            levels = next;
+        }
+        false
     }
 
     /// The classes whose bases are worth reading, each with its bases that are neither
@@ -1121,30 +1316,33 @@ impl Index {
     }
 
     /// How the class at `at`, whose body is the level `body`, is read, given what its
-    /// bases came to: only ever promoted by them (the table of the module page of
-    /// `py_test`).
+    /// bases came to (the table of the module page of `py_test`): a class that is a test
+    /// class, or may be one, without them is asked of [`through`], which takes it out
+    /// when `__test__` comes to `False` through them, leaves it untold when that cannot
+    /// be told, and otherwise only promotes.
     fn role(&self, at: ClassAt, class: &Class, body: usize, lineages: &Lineages) -> ClassRole {
         let level = &self.levels[body];
         if level.switch == Switch::Off {
             return ClassRole::NotTest(NotTestWhy::SwitchedOff);
         }
         let own = self.own(at, class, body);
-        if own.trusted {
-            ClassRole::Test(TestWhy::Trusted)
+        let (without, named) = if own.trusted {
+            (ClassRole::Test(TestWhy::Trusted), true)
         } else if class.name.starts_with(CLASS_PREFIX) {
             if level.constructors > 0 {
                 return ClassRole::NotTest(NotTestWhy::Constructor);
             }
-            ClassRole::Test(TestWhy::Named)
+            (ClassRole::Test(TestWhy::Named), true)
         } else if own.untrusted && own.test_names {
-            match through(lineages.of(at), false, &own) {
-                Through::Promoted => ClassRole::Test(TestWhy::Promoted),
-                Through::Today(_) | Through::Settled | Through::RunsRunTest(_) => {
-                    ClassRole::MayBe(MayBeWhy::UntrustedBase)
-                }
-            }
+            (ClassRole::MayBe(MayBeWhy::UntrustedBase), false)
         } else {
-            ClassRole::NotTest(NotTestWhy::Name)
+            return ClassRole::NotTest(NotTestWhy::Name);
+        };
+        match through(lineages.of(at), named, &own) {
+            Through::Off => ClassRole::NotTest(NotTestWhy::SwitchedOffByBases),
+            Through::SwitchUntold(_) => ClassRole::Untold,
+            Through::Promoted => ClassRole::Test(TestWhy::Promoted),
+            Through::Today(_) | Through::Settled | Through::RunsRunTest(_) => without,
         }
     }
 
@@ -1168,7 +1366,8 @@ impl Index {
     /// What the class at `at`, whose body is the level `body`, read as `role`
     /// ([`Index::role`]), may make, given what its bases came to: by its header, a
     /// decorator, a `metaclass=`, and a base that is not trusted, unless its bases add
-    /// nothing (the table of the module page of `py_test`); and, apart, the
+    /// nothing or take it out (the table of the module page of `py_test`), with what
+    /// they came to when whether it is collected cannot be told; and, apart, the
     /// [`RUN_TEST`] unittest runs in it ([`Through::RunsRunTest`]).
     fn class_makers(
         &self,
@@ -1185,18 +1384,19 @@ impl Index {
         let own = self.own(at, class, body);
         let named = match role {
             ClassRole::Test(TestWhy::Trusted | TestWhy::Named) => true,
-            ClassRole::Test(TestWhy::Promoted) | ClassRole::MayBe(_) | ClassRole::NotTest(_) => {
-                false
-            }
+            ClassRole::Test(TestWhy::Promoted)
+            | ClassRole::MayBe(_)
+            | ClassRole::NotTest(_)
+            | ClassRole::Untold => false,
         };
         let through = through(lineages.of(at), named, &own);
         if class.metaclass == Metaclass::Named {
             makers.header.add(class.header.clone());
         } else if own.untrusted {
             match &through {
-                Through::Settled | Through::Promoted | Through::RunsRunTest(_) => {}
+                Through::Settled | Through::Promoted | Through::RunsRunTest(_) | Through::Off => {}
                 Through::Today(None) => makers.header.add(class.header.clone()),
-                Through::Today(Some(verdict)) => {
+                Through::Today(Some(verdict)) | Through::SwitchUntold(verdict) => {
                     makers
                         .header
                         .add_base(class.header.clone(), (*verdict).clone());
@@ -1210,7 +1410,11 @@ impl Index {
                     .run_test
                     .add_base(class.header.clone(), verdict.clone());
             }
-            Through::Today(_) | Through::Settled | Through::Promoted => {}
+            Through::Today(_)
+            | Through::Settled
+            | Through::Promoted
+            | Through::Off
+            | Through::SwitchUntold(_) => {}
         }
         makers
     }
@@ -1247,6 +1451,11 @@ impl Index {
                                     makers.absorb(&made.run_test);
                                 }
                                 next.push(*level);
+                            }
+                            // Not entered: what may make the test is its header.
+                            ClassRole::Untold => {
+                                let made = self.class_makers(here, found, *level, &role, lineages);
+                                makers.absorb(&made.header);
                             }
                             ClassRole::NotTest(_) => {}
                         }
@@ -1308,16 +1517,21 @@ impl Index {
     /// `from module import name [as local]`, and that name of that module, read as a
     /// base of a class of the file, settles as the one base of a class named for a test
     /// ([`through`], with nothing of its own): pytest collects under `local` what it
-    /// collects in `class local(module.name): pass`, and that adds nothing. Whether
-    /// unittest runs [`RUN_TEST`] in it is told there too, and keeps the import.
+    /// collects in `class local(module.name): pass`, and that adds nothing, or that
+    /// class's `__test__` certainly comes to `False` and pytest collects nothing under
+    /// the name. Whether unittest runs [`RUN_TEST`] in it is told there too, and keeps
+    /// the import, as does a switch that cannot be told.
     fn import_goes(&self, local: &str, lineages: &Lineages) -> bool {
         let Binding::Imported { module, name } = self.binding(0, local) else {
             return false;
         };
         let verdict = lineages.of_base(&module, std::slice::from_ref(&name));
         match through(verdict, true, &Own::default()) {
-            Through::Settled => true,
-            Through::Today(_) | Through::Promoted | Through::RunsRunTest(_) => false,
+            Through::Settled | Through::Off => true,
+            Through::Today(_)
+            | Through::Promoted
+            | Through::RunsRunTest(_)
+            | Through::SwitchUntold(_) => false,
         }
     }
 
@@ -1364,6 +1578,12 @@ impl Index {
                                 inner.push(slot.name.clone());
                                 stack.push((*level, inner));
                             }
+                            // Not entered: none of its names is listed, and its header
+                            // makes the file a part.
+                            ClassRole::Untold => {
+                                let made = self.class_makers(here, class, *level, &role, lineages);
+                                makers.absorb(&made.header);
+                            }
                             ClassRole::NotTest(_) => {}
                         }
                     }
@@ -1385,6 +1605,22 @@ struct Block {
     /// The unit whose suite this is (its level, and its place among the units of that
     /// level), to give its end.
     unit: Option<(usize, usize)>,
+    /// Whether its statements are statements of the level itself, outside every
+    /// compound block: the module body and a class body, not a block of an `if`,
+    /// `try`, `for` and the like, nor a block on no level.
+    direct: bool,
+}
+
+impl Block {
+    /// The block of a suite on no level.
+    fn on_none() -> Self {
+        Self {
+            level: None,
+            of_test: None,
+            unit: None,
+            direct: false,
+        }
+    }
 }
 
 /// What the decorators before a `def` or a `class` are.
@@ -1394,6 +1630,8 @@ struct Decorators {
     fixture: Fixture,
     /// What the first decorator that makes a fixture says of it.
     mark: Option<FixtureMark>,
+    /// Whether each of them is `pytest.mark.<name>`, with `(…)` or not.
+    marks_only: bool,
 }
 
 /// Whether a decorator makes its function a fixture.
@@ -1412,10 +1650,19 @@ const COMPOUND: &[&str] = &[
     "if", "elif", "else", "try", "except", "finally", "for", "while", "with",
 ];
 
+/// The attribute pytest reads before it collects a class or a module.
+const TEST_SWITCH: &str = "__test__";
+
+/// The hook Python calls, through the order of the bases, for every class built on the
+/// class that binds it.
+const INIT_SUBCLASS: &str = "__init_subclass__";
+
 /// The scan of one file: its tokens, and the index it builds.
 struct Scan<'a, 'b> {
     t: &'a Tokens<'b>,
     index: Index,
+    /// Whether the statement read is a statement of its level itself ([`Block::direct`]).
+    direct: bool,
 }
 
 impl<'a, 'b> Scan<'a, 'b> {
@@ -1429,7 +1676,9 @@ impl<'a, 'b> Scan<'a, 'b> {
                 imports: Vec::new(),
                 calls: Vec::new(),
                 plugins: Vec::new(),
+                sets: false,
             },
+            direct: true,
         }
     }
 
@@ -1439,6 +1688,7 @@ impl<'a, 'b> Scan<'a, 'b> {
             level: Some(0),
             of_test: None,
             unit: None,
+            direct: true,
         }];
         let mut pending: Option<Block> = None;
         let mut decorators: Option<Decorators> = None;
@@ -1446,11 +1696,7 @@ impl<'a, 'b> Scan<'a, 'b> {
         while i < n {
             match self.t.kind(i) {
                 Some(Tk::Indent) => {
-                    blocks.push(pending.take().unwrap_or(Block {
-                        level: None,
-                        of_test: None,
-                        unit: None,
-                    }));
+                    blocks.push(pending.take().unwrap_or_else(Block::on_none));
                     i += 1;
                 }
                 Some(Tk::Dedent) => {
@@ -1477,12 +1723,14 @@ impl<'a, 'b> Scan<'a, 'b> {
                 _ => {
                     let end = self.line_end(i);
                     let level = blocks.last().and_then(|b| b.level);
+                    self.direct = blocks.last().is_some_and(|b| b.direct);
                     pending = self.line(i, end, level, &mut decorators);
                     i = end + 1;
                 }
             }
         }
         self.index.calls = self.calls();
+        self.index.sets = self.index.levels.iter().any(|level| level.sets);
         self.index
     }
 
@@ -1510,6 +1758,7 @@ impl<'a, 'b> Scan<'a, 'b> {
                 Fixture::Yes => Some(self.fixture_mark(s + 1, e)),
                 Fixture::No => None,
             };
+            let pytest_mark = self.decorator_is_pytest_mark(s + 1, e);
             match decorators {
                 Some(d) => {
                     if fixture == Fixture::Yes {
@@ -1518,12 +1767,14 @@ impl<'a, 'b> Scan<'a, 'b> {
                     if d.mark.is_none() {
                         d.mark = mark;
                     }
+                    d.marks_only &= pytest_mark;
                 }
                 None => {
                     *decorators = Some(Decorators {
                         first: s,
                         fixture,
                         mark,
+                        marks_only: pytest_mark,
                     });
                 }
             }
@@ -1792,6 +2043,108 @@ impl<'a, 'b> Scan<'a, 'b> {
         }
     }
 
+    /// Whether the decorator on `s..e` (after its `@`) is `pytest.mark.<name>` or
+    /// `pytest.mark.<name>(…)`, trusted by its spelling as [`HARMLESS`] trusts
+    /// `pytest`: pytest's mark stores only `pytestmark` on a class and gives it back.
+    fn decorator_is_pytest_mark(&self, s: usize, e: usize) -> bool {
+        let spelled = self.t.is_name(s, "pytest")
+            && self.t.is_op(s + 1, ".")
+            && self.t.is_name(s + 2, "mark")
+            && self.t.is_op(s + 3, ".")
+            && self.t.kind(s + 4) == Some(Tk::Name)
+            && !KEYWORDS.contains(&self.t.text(s + 4));
+        spelled
+            && (e == s + 5 || (self.t.is_op(s + 5, "(") && self.close_of(s + 5, e) == Some(e - 1)))
+    }
+
+    /// Whether the tokens `s..e` of a statement hold a call whose chain is not
+    /// harmless ([`chain_is_harmless`]), wherever it is among them: a `(` after a name
+    /// that is no keyword, a `)` or a `]`, its chain read from its first name. A call
+    /// whose chain starts with no name (a literal, a bracket) is not harmless.
+    fn harmful_call(&self, s: usize, e: usize) -> bool {
+        (s + 1..e).any(|i| {
+            if !self.t.is_op(i, "(") {
+                return false;
+            }
+            let callee = match self.t.kind(i - 1) {
+                Some(Tk::Name) => !KEYWORDS.contains(&self.t.text(i - 1)),
+                Some(Tk::Op) => self.t.is_op(i - 1, ")") || self.t.is_op(i - 1, "]"),
+                _ => false,
+            };
+            if !callee {
+                return false;
+            }
+            let chain = self
+                .chain_head(i - 1, s)
+                .and_then(|head| self.chain(head, e, s, e));
+            match chain {
+                Some(chain) => matches!(chain_is_harmless(&chain), Harmless::MayMake(_)),
+                None => true,
+            }
+        })
+    }
+
+    /// The first name of the chain whose last token before a call is at `last`, back
+    /// to `s`: back over each `.name`, `[…]` and `(…)`; none when it starts with no
+    /// name.
+    fn chain_head(&self, last: usize, s: usize) -> Option<usize> {
+        let mut i = last;
+        loop {
+            match self.t.kind(i) {
+                Some(Tk::Name) => {
+                    if i >= s + 2 && self.t.is_op(i - 1, ".") {
+                        i -= 2;
+                        continue;
+                    }
+                    return (!KEYWORDS.contains(&self.t.text(i))).then_some(i);
+                }
+                Some(Tk::Op) if self.t.is_op(i, ")") || self.t.is_op(i, "]") => {
+                    let open = self.open_of(i, s)?;
+                    if open <= s {
+                        return None;
+                    }
+                    let before = open - 1;
+                    let goes_on = self.t.kind(before) == Some(Tk::Name)
+                        || self.t.is_op(before, ")")
+                        || self.t.is_op(before, "]");
+                    if !goes_on {
+                        return None;
+                    }
+                    i = before;
+                }
+                _ => return None,
+            }
+        }
+    }
+
+    /// The bracket that opens the one at `close`, from `s`.
+    fn open_of(&self, close: usize, s: usize) -> Option<usize> {
+        let mut depth = 0usize;
+        for i in (s..=close).rev() {
+            if self.t.kind(i) == Some(Tk::Op) {
+                match self.t.text(i) {
+                    ")" | "]" | "}" => depth += 1,
+                    "(" | "[" | "{" => {
+                        depth = depth.saturating_sub(1);
+                        if depth == 0 {
+                            return Some(i);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        None
+    }
+
+    /// A call whose chain is not harmless in the tokens `s..e` on `level` may set what
+    /// a class of the file holds.
+    fn calls_on(&mut self, level: usize, s: usize, e: usize) {
+        if s < e && self.harmful_call(s, e) {
+            self.index.levels[level].sets = true;
+        }
+    }
+
     /// The colon of the header on `s..e` that opens its block: the first one outside
     /// every bracket, not one that a `lambda` takes.
     fn block_colon(&self, s: usize, e: usize) -> Option<usize> {
@@ -1903,7 +2256,17 @@ impl<'a, 'b> Scan<'a, 'b> {
                     at: statement,
                 },
             );
+            self.bound_test(level, &name);
         }
+        // Its defaults and annotations are evaluated where it is defined: after its
+        // name and its type parameters.
+        let mut open = at + 2;
+        if self.t.is_op(open, "[") {
+            open = self
+                .close_of(open, colon.unwrap_or(e))
+                .map_or(colon.unwrap_or(e), |c| c + 1);
+        }
+        self.calls_on(level, open + 1, colon.unwrap_or(e));
         let params = self.params(at + 1, colon.unwrap_or(e));
         let start = decorated.as_ref().map_or(s, |d| d.first);
         let end = if inline { e + 1 } else { usize::MAX };
@@ -1915,11 +2278,7 @@ impl<'a, 'b> Scan<'a, 'b> {
         if name == "__init__" || name == "__new__" {
             body.constructors += 1;
         }
-        let mut block = Block {
-            level: None,
-            of_test: None,
-            unit: None,
-        };
+        let mut block = Block::on_none();
         let mut test = false;
         if name.starts_with(TEST_PREFIX) {
             body.test_defs += 1;
@@ -1951,11 +2310,7 @@ impl<'a, 'b> Scan<'a, 'b> {
         if colon + 1 < e {
             None
         } else {
-            Some(Block {
-                level: None,
-                of_test: None,
-                unit: None,
-            })
+            Some(Block::on_none())
         }
     }
 
@@ -2009,9 +2364,12 @@ impl<'a, 'b> Scan<'a, 'b> {
                 }
                 bases.push(self.base(a, b));
             }
+            // Its bases and keywords are evaluated where it is defined.
+            self.calls_on(parent, open + 1, close);
         }
         let header = self.maker(s, colon);
         let start = decorated.as_ref().map_or(s, |d| d.first);
+        let marks_only = decorated.as_ref().is_none_or(|d| d.marks_only);
         let decorated_maker = decorated.map(|d| {
             let end = self.line_end(d.first);
             self.maker(d.first, end)
@@ -2027,6 +2385,7 @@ impl<'a, 'b> Scan<'a, 'b> {
                     at: header.clone(),
                 },
             );
+            self.bound_test(parent, &name);
         }
         self.index.levels[parent].push(
             &name,
@@ -2036,6 +2395,7 @@ impl<'a, 'b> Scan<'a, 'b> {
                     bases,
                     header,
                     decorated: decorated_maker,
+                    marks_only,
                     metaclass,
                 },
                 level: new_level,
@@ -2056,6 +2416,8 @@ impl<'a, 'b> Scan<'a, 'b> {
         });
         let unit = (parent, units.len() - 1);
         if inline {
+            // `class C: __test__ = False` binds it in the body itself.
+            self.direct = true;
             for (a, b) in self.statements(colon + 1, e) {
                 self.simple(new_level, a, b);
             }
@@ -2065,6 +2427,7 @@ impl<'a, 'b> Scan<'a, 'b> {
                 level: Some(new_level),
                 of_test: None,
                 unit: Some(unit),
+                direct: true,
             })
         }
     }
@@ -2115,7 +2478,11 @@ impl<'a, 'b> Scan<'a, 'b> {
         let Some(level) = level else {
             return self.opaque(at, e);
         };
+        // What the header binds, and its block, may run once, more than once or not at
+        // all.
+        self.direct = false;
         let colon = self.block_colon(at, e).unwrap_or(e);
+        self.calls_on(level, at, colon.min(e));
         // What the header binds.
         match self.t.text(at) {
             "for" => {
@@ -2163,6 +2530,7 @@ impl<'a, 'b> Scan<'a, 'b> {
                 level: Some(level),
                 of_test: None,
                 unit: None,
+                direct: false,
             })
         }
     }
@@ -2194,7 +2562,12 @@ impl<'a, 'b> Scan<'a, 'b> {
         };
         if let Some(sought) = sought {
             let maker = self.maker(s, e);
-            let makers = self.index.levels[level].makers_of(sought);
+            let imports = matches!(what, BoundAs::Imported { .. } | BoundAs::Module(_));
+            let here = &mut self.index.levels[level];
+            // A binding of such a name that is no import may store a class of the file
+            // under another name (`TestAlias = Base`).
+            here.sets |= !imports;
+            let makers = here.makers_of(sought);
             match (&what, sought) {
                 // On the module level, an import of a name that starts with `Test` may
                 // go once its base is read (`Index::import_goes`).
@@ -2213,6 +2586,16 @@ impl<'a, 'b> Scan<'a, 'b> {
         let name = self.t.text(name_at).to_owned();
         let at = self.maker(s, e);
         self.index.levels[level].record(&name, Bound { what, at });
+        self.bound_test(level, &name);
+    }
+
+    /// `__test__` bound on `level` otherwise than by `__test__ = <literal>`: by a `def`,
+    /// a `class`, an import, a target, a walrus. What it gives is not read.
+    fn bound_test(&mut self, level: usize, name: &str) {
+        if name == TEST_SWITCH {
+            let direct = self.direct;
+            self.index.levels[level].bind_test(Outcomes::OPAQUE, direct);
+        }
     }
 
     /// The names of `s..e` that are bound there, not looked through: not after a `.`,
@@ -2304,6 +2687,7 @@ impl<'a, 'b> Scan<'a, 'b> {
 
     /// A simple statement on `s..e` on `level`.
     fn simple(&mut self, level: usize, s: usize, e: usize) {
+        self.calls_on(level, s, e);
         match self.t.kind(s) {
             Some(Tk::Name) => {}
             Some(Tk::Op)
@@ -2354,7 +2738,9 @@ impl<'a, 'b> Scan<'a, 'b> {
         });
         if calls {
             let maker = self.maker(s, e);
-            self.index.levels[level].makers_of(Sought::Any).add(maker);
+            let here = &mut self.index.levels[level];
+            here.sets = true;
+            here.makers_of(Sought::Any).add(maker);
         }
     }
 
@@ -2504,6 +2890,14 @@ impl<'a, 'b> Scan<'a, 'b> {
         }
         elements.push((from, e));
         for (a, b) in elements {
+            // `del __test__`: the key may be gone, and nothing is bound.
+            if b == a + 1 && self.t.is_name(a, TEST_SWITCH) {
+                let direct = self.direct;
+                let here = &mut self.index.levels[level];
+                here.test_deleted = true;
+                here.test_deleted_direct |= direct;
+                continue;
+            }
             if b == a + 1 && self.t.kind(a) == Some(Tk::Name) && !KEYWORDS.contains(&self.t.text(a))
             {
                 self.record(level, a, BoundAs::Other, s, e);
@@ -2618,7 +3012,9 @@ impl<'a, 'b> Scan<'a, 'b> {
     }
 
     /// `__test__ = value`: `False` makes nothing of the level a test, `True` changes
-    /// nothing, any other value may make tests or unmake them.
+    /// nothing, any other value may make tests or unmake them. Each is also a binding of
+    /// the level's own `__test__` ([`Index::own_switch`]): the two readings of one
+    /// statement, made here together.
     fn switch(&mut self, level: usize, value: Option<(usize, usize)>, s: usize, e: usize) {
         let literal = match value {
             Some((a, b)) if b == a + 1 && self.t.kind(a) == Some(Tk::Name) => {
@@ -2626,12 +3022,19 @@ impl<'a, 'b> Scan<'a, 'b> {
             }
             _ => None,
         };
+        let direct = self.direct;
         match literal.as_deref() {
-            Some("False") => self.index.levels[level].switch = Switch::Off,
-            Some("True") => {}
+            Some("False") => {
+                let here = &mut self.index.levels[level];
+                here.switch = Switch::Off;
+                here.bind_test(Outcomes::F, direct);
+            }
+            Some("True") => self.index.levels[level].bind_test(Outcomes::T, direct),
             _ => {
                 let maker = self.maker(s, e);
-                self.index.levels[level].makers_of(Sought::Any).add(maker);
+                let here = &mut self.index.levels[level];
+                here.bind_test(Outcomes::OPAQUE, direct);
+                here.makers_of(Sought::Any).add(maker);
             }
         }
     }
@@ -2639,7 +3042,9 @@ impl<'a, 'b> Scan<'a, 'b> {
     /// Judges a chain a statement calls or stores through.
     fn judge(&mut self, level: usize, chain: &Chain) {
         if let Harmless::MayMake(maker) = chain_is_harmless(chain) {
-            self.index.levels[level].makers_of(Sought::Any).add(maker);
+            let here = &mut self.index.levels[level];
+            here.sets = true;
+            here.makers_of(Sought::Any).add(maker);
         }
     }
 

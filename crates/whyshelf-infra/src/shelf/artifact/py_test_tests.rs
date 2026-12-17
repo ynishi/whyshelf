@@ -4,8 +4,10 @@
 use std::path::Path;
 
 use sha2::{Digest, Sha256};
-use whyshelf_core::domain::nonempty::NonEmptySet;
-use whyshelf_core::domain::shelf::artifact::{ArtifactState, NamePrefix, Untold};
+use whyshelf_core::domain::nonempty::{NonEmptySet, NonEmptyVec};
+use whyshelf_core::domain::shelf::artifact::{
+    ArtifactState, ListingPart, NamePrefix, PartRead, Untold,
+};
 
 use super::super::Adapter;
 use super::super::conformance;
@@ -848,11 +850,12 @@ async fn an_answer_changes_only_where_what_a_test_holds_changes_it() {
         text(r, "held.py::test_a").await.unwrap(),
         "#@ 7 23 held.py\ndef test_a ( ) :\n\tpass\n#@ 7 15 held.py\nimport helpers\n"
     );
-    // There, and what it holds cannot be told.
+    // Found in a class whose base cannot be told: whether pytest collects it cannot be
+    // told (#290), before what it holds is read.
     assert!(
         why_of(&space, "tests/test_unbound.py::Run::test_runs")
             .await
-            .contains("the test holds")
+            .contains("may not be collected, as a base is bound to nothing")
     );
     // Where it lives: its own file and each file whose tokens it holds.
     let name = n("tests/test_places.py::test_a");
@@ -1363,8 +1366,9 @@ async fn a_base_that_cannot_be_told_leaves_a_test_not_found_unknown_with_why() {
         write(r, &file, &run_on(head, base)).await;
         let why = why_of(&space, &format!("{file}::Run::test_missing")).await;
         assert!(why.contains(said), "{case}: {why}");
-        // The test found is found whatever its bases are; what it holds is the class
-        // it is built on, which cannot be told but outside the project.
+        // The test found is there when the base is outside the project; a base of the
+        // project not read to its end leaves untold whether pytest collects its class
+        // (#290).
         let found = format!("{file}::Run::test_runs");
         if case == "not_in_project" {
             assert!(
@@ -1373,7 +1377,12 @@ async fn a_base_that_cannot_be_told_leaves_a_test_not_found_unknown_with_why() {
             );
         } else {
             let why = why_of(&space, &found).await;
-            assert!(why.contains("the test holds"), "{case}: {why}");
+            assert!(
+                why.contains(&format!(
+                    "{file} has the test as written, but `class Run ( {base} )` at 4:1 may not be collected, as "
+                )),
+                "{case}: {why}"
+            );
         }
     }
     let why = why_of(&space, "tests/test_deep.py::Run::test_missing").await;
@@ -1586,9 +1595,12 @@ struct Row {
     whole: bool,
     /// The verdicts that make `test_missing` absent and the file whole.
     promoted_by: &'static [&'static str],
-    /// The verdicts under which its `test_a`, found, cannot be told for what it holds:
-    /// a base bound to nothing (`unbound`), and a class whose bases Python cannot
-    /// order (any other). Under every other verdict it is there.
+    /// The verdicts that take the class out (#290): its `test_a` absent too.
+    off_by: &'static [&'static str],
+    /// The verdicts under which its `test_a`, found, cannot be told: a base bound to
+    /// nothing (`unbound`), which leaves untold whether pytest collects the class, and
+    /// a class whose bases Python cannot order (any other), for what it holds. Under
+    /// every other verdict it is there.
     untold: &'static [&'static str],
 }
 
@@ -1604,6 +1616,7 @@ const ROWS: &[Row] = &[
         missing: Unfound::Absent,
         whole: true,
         promoted_by: &[],
+        off_by: &[],
         untold: &[],
     },
     Row {
@@ -1614,10 +1627,12 @@ const ROWS: &[Row] = &[
         missing: Unfound::Absent,
         whole: true,
         promoted_by: &[],
+        off_by: &[],
         untold: &[],
     },
     // A test case of `unittest` first, then a base that is one: Python cannot order
-    // them either.
+    // them either. Switched off through `Base`, it is no test class (and, with no
+    // order, it is never made).
     Row {
         row: "d",
         class: "DCase",
@@ -1626,7 +1641,8 @@ const ROWS: &[Row] = &[
         missing: Unfound::Unknown,
         whole: false,
         promoted_by: &["tc_ok", "plain_ok"],
-        untold: &["tc_ok", "tc_adds", "off", "unbound"],
+        off_by: &["off"],
+        untold: &["tc_ok", "tc_adds", "unbound"],
     },
     Row {
         row: "n1",
@@ -1636,6 +1652,7 @@ const ROWS: &[Row] = &[
         missing: Unfound::Unknown,
         whole: false,
         promoted_by: &["tc_ok", "plain_ok"],
+        off_by: &["off"],
         untold: &["unbound"],
     },
     Row {
@@ -1646,6 +1663,7 @@ const ROWS: &[Row] = &[
         missing: Unfound::Absent,
         whole: true,
         promoted_by: &[],
+        off_by: &[],
         untold: &[],
     },
     Row {
@@ -1656,6 +1674,7 @@ const ROWS: &[Row] = &[
         missing: Unfound::Unknown,
         whole: false,
         promoted_by: &["tc_ok"],
+        off_by: &["off"],
         untold: &["unbound"],
     },
     Row {
@@ -1666,6 +1685,7 @@ const ROWS: &[Row] = &[
         missing: Unfound::Absent,
         whole: true,
         promoted_by: &[],
+        off_by: &[],
         untold: &[],
     },
 ];
@@ -1713,6 +1733,7 @@ async fn no_row_of_the_table_changes_an_answer_that_can_be_pinned() {
         };
         write(r, &file, &src).await;
         let promoted = row.promoted_by.contains(&verdict);
+        let off = row.off_by.contains(&verdict);
         // In a row no verdict promotes, no class read is built on `TestBase`: the
         // class of row o is built on none, and the others are not read. So no base
         // is read for the import, and it stays a statement that may make a test.
@@ -1729,7 +1750,14 @@ async fn no_row_of_the_table_changes_an_answer_that_can_be_pinned() {
         // (a base bound to nothing, or bases Python cannot order).
         let found = format!("{file}::{class}::test_a");
         let after = space.resolve(&asks(&[found.as_str()])).await.unwrap()[&n(&found)].clone();
-        if row.there {
+        if row.there && off {
+            // Taken out by its bases (#290): absent, though found without them.
+            assert_eq!(
+                after.state(&Comparison::Bytes),
+                ArtifactState::Absent,
+                "{case}"
+            );
+        } else if row.there {
             let Before::There(text) = before(&src, &found) else {
                 panic!("{case}: test_a is found without the bases read");
             };
@@ -1740,10 +1768,17 @@ async fn no_row_of_the_table_changes_an_answer_that_can_be_pinned() {
                 else {
                     panic!("{case}: {after:?}");
                 };
+                // A base bound to nothing leaves untold whether pytest collects the class
+                // (#290).
                 let said = if verdict == "unbound" {
-                    format!(
-                        "{file}, which the test holds, cannot be told: a base is bound to nothing on the module level"
-                    )
+                    assert!(
+                        why.as_str().starts_with(&format!(
+                            "{file} has the test as written, but `class {class} ("
+                        )),
+                        "{case}: {why}"
+                    );
+                    "may not be collected, as a base is bound to nothing on the module level"
+                        .to_owned()
                 } else {
                     format!(
                         "the classes the class `{class}` of {file} is built on have no order Python can make"
@@ -1780,7 +1815,7 @@ async fn no_row_of_the_table_changes_an_answer_that_can_be_pinned() {
         // Not found: as the table says, and cannot be told where the import stays.
         let expected = if kept {
             Unfound::Unknown
-        } else if promoted {
+        } else if promoted || off {
             Unfound::Absent
         } else {
             row.missing
@@ -1811,11 +1846,18 @@ async fn no_row_of_the_table_changes_an_answer_that_can_be_pinned() {
                 .await
                 .unwrap()
                 .answer;
-            if !kept && (row.whole || promoted) {
+            if !kept && (row.whole || promoted || off) {
                 assert!(
                     matches!(listing, NameListing::All(_)),
                     "{case}: {listing:?}"
                 );
+                // A class taken out lists none of its names.
+                if let (true, NameListing::All(names)) = (off, &listing) {
+                    assert!(
+                        !names.iter().any(|name| name.as_str().contains(class)),
+                        "{case}: {listing:?}"
+                    );
+                }
             } else {
                 assert!(
                     matches!(listing, NameListing::Parted { .. }),
@@ -1980,7 +2022,7 @@ async fn a_plain_chain_keeps_a_maybe_class_there() {
 }
 
 #[tokio::test]
-async fn a_base_switched_off_does_not_promote() {
+async fn a_base_switched_off_takes_the_class_out() {
     let dir = tempfile::tempdir().unwrap();
     let r = dir.path();
     write(
@@ -1996,15 +2038,472 @@ async fn a_base_switched_off_does_not_promote() {
     )
     .await;
     let space = PyTestSpace::new(r.to_path_buf());
+    // pytest collects no class built on it that sets `__test__` no other way (#290).
+    for name in [
+        "tests/test_off.py::Run::test_runs",
+        "tests/test_off.py::Run::test_missing",
+    ] {
+        assert_eq!(
+            state_of(&space, name).await,
+            ArtifactState::Absent,
+            "{name}"
+        );
+    }
+}
+
+/// The file of the issue (#290): a base of the same file that holds `__test__ = False`.
+const ORDERS: &str = "class TestBase:\n    __test__ = False\n\n    def test_shared(self):\n        pass\n\n\nclass TestOrders(TestBase):\n    def test_total(self):\n        pass\n";
+
+#[tokio::test]
+async fn a_class_whose_base_holds_test_false_is_no_test_class() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(r, "tests/test_orders.py", ORDERS).await;
+    let space = PyTestSpace::new(r.to_path_buf());
+    // An ask whose names are all found, one through a class whose bases are read,
+    // reads them, alone or beside a name not found.
+    for name in [
+        "tests/test_orders.py::TestOrders::test_total",
+        "tests/test_orders.py::TestOrders::test_shared",
+        "tests/test_orders.py::TestOrders::test_missing",
+        "tests/test_orders.py::TestBase::test_shared",
+    ] {
+        assert_eq!(
+            state_of(&space, name).await,
+            ArtifactState::Absent,
+            "{name}"
+        );
+    }
+    let both = [
+        "tests/test_orders.py::TestOrders::test_total",
+        "tests/test_orders.py::TestOrders::test_missing",
+    ];
+    let told = space.resolve(&asks(&both)).await.unwrap();
+    for name in both {
+        assert_eq!(
+            told[&n(name)].state(&Comparison::Bytes),
+            ArtifactState::Absent,
+            "{name}"
+        );
+    }
+    // The remedy: bind `__test__ = True` in the class, with nothing that may set it.
+    write(
+        r,
+        "tests/test_again.py",
+        &ORDERS.replace(
+            "class TestOrders(TestBase):\n",
+            "class TestOrders(TestBase):\n    __test__ = True\n\n",
+        ),
+    )
+    .await;
     assert!(matches!(
-        state_of(&space, "tests/test_off.py::Run::test_runs").await,
+        state_of(&space, "tests/test_again.py::TestOrders::test_total").await,
         ArtifactState::Present(_)
     ));
-    let why = why_of(&space, "tests/test_off.py::Run::test_missing").await;
+    // A base switched off imported under a name that starts with `Test`: pytest collects
+    // nothing under that name, so the import goes, and the class built on it is out.
+    write(
+        r,
+        "tests/base_off.py",
+        "class Base:\n    __test__ = False\n",
+    )
+    .await;
+    write(
+        r,
+        "tests/test_imported.py",
+        "from base_off import Base as TestBase\n\n\nclass TestUses(TestBase):\n    def test_a(self):\n        pass\n",
+    )
+    .await;
+    for name in [
+        "tests/test_imported.py::TestUses::test_a",
+        "tests/test_imported.py::TestUses::test_missing",
+        "tests/test_imported.py::TestBase::test_missing",
+    ] {
+        assert_eq!(
+            state_of(&space, name).await,
+            ArtifactState::Absent,
+            "{name}"
+        );
+    }
+    if conformance::git_runs().await {
+        conformance::isolated_git(r, &["init", "-q"]).await;
+        for file in ["tests/test_orders.py", "tests/test_imported.py"] {
+            let listing = space
+                .list(Side::After, &select(&[file]), &Vouched::none())
+                .await
+                .unwrap()
+                .answer;
+            assert_eq!(listing, NameListing::All(BTreeSet::new()), "{file}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn an_ask_whose_names_are_found_reads_no_base_unless_one_goes_through_a_class_read() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(r, "tests/support.py", APP_CASE).await;
+    write(r, "tests/test_app.py", RUN_APP).await;
+    write(
+        r,
+        "tests/test_free.py",
+        "from support import AppCase\n\n\ndef test_free():\n    pass\n\n\nclass RunAppTest(AppCase):\n    def test_runs(self):\n        pass\n",
+    )
+    .await;
+    // A walk with no file to read: past its bound at once.
+    let none = PyTestSpace::new(r.to_path_buf()).with_base_bounds(WalkBounds {
+        fetches: 0,
+        bytes: 0,
+    });
+    // Found, none through a class read: no base is read, and the test is there.
+    assert!(matches!(
+        state_of(&none, "tests/test_free.py::test_free").await,
+        ArtifactState::Present(_)
+    ));
+    // Found through a class read: its bases are read, here past the bound, so whether
+    // pytest collects it cannot be told.
+    let why = why_of(&none, "tests/test_app.py::RunAppTest::test_runs").await;
+    assert!(why.contains("may not be collected"), "{why}");
+    // Within the bound, there.
+    let space = PyTestSpace::new(r.to_path_buf());
+    assert!(matches!(
+        state_of(&space, "tests/test_app.py::RunAppTest::test_runs").await,
+        ArtifactState::Present(_)
+    ));
+}
+
+/// What a class of the tables of `__test__` (#290) comes to: there as without the
+/// switch (`T`), absent with its file whole (`A`), or not entered, its names cannot be
+/// told and its file a part (`U`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Lookup {
+    T,
+    A,
+    U,
+}
+
+/// The class `TestC::test_total` of `file`, whose text is `src`, read by `space` as
+/// `expected`; a listing of it read too when `lists`. No name turns from absent or not
+/// told without the bases read to there with them.
+async fn looks_up(
+    space: &PyTestSpace,
+    file: &str,
+    src: &str,
+    expected: Lookup,
+    lists: bool,
+    case: &str,
+) {
+    let found = format!("{file}::TestC::test_total");
+    let missing = format!("{file}::TestC::test_missing");
     assert!(
-        why.contains("a base it is built on holds `__test__ = False`"),
-        "{why}"
+        matches!(before(src, &found), Before::There(_)),
+        "{case}: found without the bases read"
     );
+    for name in [&found, &missing] {
+        let state = state_of(space, name).await;
+        if !matches!(before(src, name), Before::There(_)) {
+            assert!(
+                !matches!(state, ArtifactState::Present(_)),
+                "{case}: {name}"
+            );
+        }
+        match expected {
+            Lookup::T if name == &found => {
+                assert!(
+                    matches!(state, ArtifactState::Present(_)),
+                    "{case}: {state:?}"
+                );
+            }
+            Lookup::T => {}
+            Lookup::A => assert_eq!(state, ArtifactState::Absent, "{case}: {name}"),
+            Lookup::U => {
+                let ArtifactState::Unknown(Untold::Said(why)) = &state else {
+                    panic!("{case}: {name}: {state:?}");
+                };
+                assert!(
+                    !why.as_str().contains("only once the bases"),
+                    "{case}: {why}"
+                );
+            }
+        }
+    }
+    if !lists {
+        return;
+    }
+    let listing = space
+        .list(Side::After, &select(&[file]), &Vouched::none())
+        .await
+        .unwrap()
+        .answer;
+    let listed = n(&found);
+    let in_parts = |parts: &NonEmptyVec<ListingPart>| {
+        parts.iter().any(|part| match part.read() {
+            PartRead::Found { names, .. } => names.contains(&listed),
+            PartRead::Unread => false,
+        })
+    };
+    match (expected, &listing) {
+        (Lookup::T, NameListing::All(names)) => assert!(names.contains(&listed), "{case}"),
+        (Lookup::T, NameListing::Parted { parts, .. }) => {
+            assert!(in_parts(parts), "{case}: {listing:?}");
+        }
+        (Lookup::A, NameListing::All(names)) => assert!(!names.contains(&listed), "{case}"),
+        (Lookup::U, NameListing::Parted { found, parts }) => {
+            assert!(
+                !in_parts(parts) && !found.contains(&listed),
+                "{case}: {listing:?}"
+            );
+        }
+        _ => panic!("{case}: {listing:?}"),
+    }
+}
+
+/// The classes `B` a class `TestC` is built on in the table of one base of #290, each in
+/// a module of its own (none for a base outside the project): `(column, its module)`.
+const SWITCH_BASES: &[(&str, Option<&str>)] = &[
+    ("nothing", Some("class B:\n    pass\n")),
+    ("false", Some("class B:\n    __test__ = False\n")),
+    (
+        "false_mark",
+        Some("import pytest\n\n\n@pytest.mark.slow\nclass B:\n    __test__ = False\n"),
+    ),
+    (
+        "false_decorated",
+        Some("from deco import register\n\n\n@register\nclass B:\n    __test__ = False\n"),
+    ),
+    (
+        "false_if",
+        Some(
+            "import sys\n\n\nclass B:\n    if sys.version_info > (3,):\n        __test__ = False\n",
+        ),
+    ),
+    (
+        "false_hook",
+        Some(
+            "class B:\n    __test__ = False\n\n    def __init_subclass__(cls, **kw):\n        pass\n",
+        ),
+    ),
+    (
+        "false_meta_up",
+        Some("class Root(metaclass=Meta):\n    pass\n\n\nclass B(Root):\n    __test__ = False\n"),
+    ),
+    (
+        "false_six_up",
+        Some(
+            "import six\n\n\n@six.add_metaclass(Meta)\nclass Root:\n    pass\n\n\nclass B(Root):\n    __test__ = False\n",
+        ),
+    ),
+    (
+        "false_store_up",
+        Some(
+            "class Root:\n    pass\n\n\nRoot.__init_subclass__ = classmethod(hook)\n\n\nclass B(Root):\n    __test__ = False\n",
+        ),
+    ),
+    (
+        "false_maker",
+        Some("class B:\n    __test__ = False\n\n\nenable(B)\n"),
+    ),
+    (
+        "false_alias",
+        Some("class B:\n    __test__ = False\n\n\nAlias = B\nx = enable(Alias)\n"),
+    ),
+    (
+        "true_over_false",
+        Some("class Root:\n    __test__ = False\n\n\nclass B(Root):\n    __test__ = True\n"),
+    ),
+    (
+        "flag_over_false",
+        Some(
+            "FLAG = False\n\n\nclass Root:\n    __test__ = False\n\n\nclass B(Root):\n    __test__ = FLAG\n",
+        ),
+    ),
+    // Not read to its end, with no `False` read.
+    ("unread", Some("class B(Gone):\n    pass\n")),
+    (
+        "false_library",
+        Some("from django.test import TestCase\n\n\nclass B(TestCase):\n    __test__ = False\n"),
+    ),
+    ("outside", None),
+];
+
+/// The class `TestC` of the table of one base of #290, built on `B`: `(row, the lines
+/// before it, its decorators, the keywords of its header, its body before its test,
+/// what it comes to under each column of [`SWITCH_BASES`], in their order)`.
+type SwitchRow = (
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    [Lookup; 16],
+);
+
+const SWITCH_ROWS: &[SwitchRow] = {
+    use Lookup::{A, T, U};
+    // Each row: binds nothing, then the columns with a `False` read; a `True` over a
+    // `False`, a value not read over one; not read; on a library base; outside.
+    const OFF: [Lookup; 16] = [T, A, A, U, U, U, U, U, U, U, U, T, U, U, U, T];
+    const SETS: [Lookup; 16] = [T, U, U, U, U, U, U, U, U, U, U, T, U, U, U, T];
+    &[
+        ("nothing", "", "", "", "", OFF),
+        (
+            "mark",
+            "import pytest\n",
+            "@pytest.mark.slow\n",
+            "",
+            "",
+            OFF,
+        ),
+        // Its own `__init_subclass__` does not run for it.
+        (
+            "hook",
+            "",
+            "",
+            "",
+            "    def __init_subclass__(cls, **kw):\n        pass\n\n",
+            OFF,
+        ),
+        // `del __test__` with no binding before it: the class is never made (a
+        // `NameError`), so pytest collects nothing: read as a `False` of its own, it is
+        // absent whatever its base gives, but where a hook or anything that may set it
+        // is on the way, or a base is not read to its end.
+        (
+            "del",
+            "",
+            "",
+            "",
+            "    del __test__\n\n",
+            [A, A, A, U, A, U, U, U, U, U, U, A, U, U, U, U],
+        ),
+        (
+            "decorated",
+            "from deco import register\n",
+            "@register\n",
+            "",
+            "",
+            SETS,
+        ),
+        ("metaclass", "", "", ", metaclass=Meta", "", SETS),
+        ("body_maker", "", "", "", "    setup(1)\n\n", SETS),
+        ("file_maker", "enable()\n", "", "", "", SETS),
+        (
+            "true",
+            "",
+            "",
+            "",
+            "    __test__ = True\n\n",
+            [T, T, T, U, T, U, U, U, U, U, U, T, U, U, U, T],
+        ),
+        (
+            "if_true",
+            "import sys\n",
+            "",
+            "",
+            "    if sys.version_info > (3,):\n        __test__ = True\n\n",
+            SETS,
+        ),
+        (
+            "flag",
+            "FLAG = True\n",
+            "",
+            "",
+            "    __test__ = FLAG\n\n",
+            SETS,
+        ),
+    ]
+};
+
+#[tokio::test]
+async fn test_false_through_one_base_is_read_as_the_table_says() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    for (column, module) in SWITCH_BASES {
+        if let Some(text) = module {
+            write(r, &format!("tests/sb_{column}.py"), text).await;
+        }
+    }
+    let lists = conformance::git_runs().await;
+    if lists {
+        conformance::isolated_git(r, &["init", "-q"]).await;
+    }
+    let space = PyTestSpace::new(r.to_path_buf());
+    for (row, head, decorators, keywords, body, expected) in SWITCH_ROWS {
+        for ((column, module), expected) in SWITCH_BASES.iter().zip(expected) {
+            let import = match module {
+                Some(_) => format!("from sb_{column} import B"),
+                None => "from framework_x import B".to_owned(),
+            };
+            let file = format!("tests/test_sw_{row}_{column}.py");
+            let src = format!(
+                "{head}{import}\n\n\n{decorators}class TestC(B{keywords}):\n{body}    def test_total(self):\n        pass\n"
+            );
+            write(r, &file, &src).await;
+            looks_up(
+                &space,
+                &file,
+                &src,
+                *expected,
+                lists,
+                &format!("{row} × {column}"),
+            )
+            .await;
+        }
+    }
+}
+
+/// The classes of the table of two bases of #290, in one module: those a class is built
+/// on first (`…1`) and second (`…2`), apart so that no class is a base twice.
+const TWO_BASES: &str = "class N1:\n    pass\n\n\nclass F1:\n    __test__ = False\n\n\nclass T1:\n    __test__ = True\n\n\nclass Deep:\n    __test__ = True\n\n\nclass TD1(Deep):\n    pass\n\n\nclass N2:\n    pass\n\n\nclass F2:\n    __test__ = False\n\n\nclass T2:\n    __test__ = True\n";
+
+#[tokio::test]
+async fn test_false_through_two_bases_is_read_as_the_table_says() {
+    use Lookup::{A, T, U};
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(r, "tests/two.py", TWO_BASES).await;
+    let lists = conformance::git_runs().await;
+    if lists {
+        conformance::isolated_git(r, &["init", "-q"]).await;
+    }
+    let space = PyTestSpace::new(r.to_path_buf());
+    // The second base: binds nothing, a certain `False`, a certain `True`, outside the
+    // project, and one not read to its end (bound to nothing).
+    let seconds = ["N2", "F2", "T2", "Out2", "Gone"];
+    // The first, with what the class comes to under each second. A certain `True`
+    // first beside a base not read cannot be told, though no `False` is read: the
+    // base not read comes before the first base's rule.
+    let rows: [(&str, [Lookup; 5]); 6] = [
+        ("N1", [T, A, T, T, U]),
+        ("F1", [A, A, A, U, U]),
+        ("T1", [T, T, T, T, U]),
+        // `True` only deeper in the first base: C3 decides, which is not read here.
+        ("TD1", [T, U, T, T, U]),
+        // A trusted base binds nothing (were the second a test case too, Python could
+        // not order them, and the class would never be made).
+        ("unittest.TestCase", [T, A, T, T, U]),
+        ("Out1", [T, U, T, T, U]),
+    ];
+    for (first, expected) in rows {
+        for (second, expected) in seconds.iter().zip(expected) {
+            let file = format!(
+                "tests/test_two_{}_{second}.py",
+                first.replace("unittest.", "")
+            );
+            let src = format!(
+                "import unittest\nfrom two import N1, F1, T1, TD1, N2, F2, T2\nfrom framework_x import Out1, Out2\n\n\nclass TestC({first}, {second}):\n    def test_total(self):\n        pass\n"
+            );
+            write(r, &file, &src).await;
+            looks_up(
+                &space,
+                &file,
+                &src,
+                expected,
+                lists,
+                &format!("{first} × {second}"),
+            )
+            .await;
+        }
+    }
 }
 
 /// A base of the project that reaches a test case and binds `runTest`, and no `test*`
@@ -2385,6 +2884,24 @@ async fn an_ask_and_a_listing_answer_the_same_for_a_class_whatever_else_is_selec
                 }
             }
         }
+        // A name found through the class past the bound the classes of its file meet
+        // together cannot be told (#290); one through the class within it is there.
+        let found_past = format!("{first_at}::RunFirst::test_a");
+        let found_within = format!("{first_at}::TestFirst::test_a");
+        let found = space
+            .resolve(&asks(&[found_past.as_str(), found_within.as_str()]))
+            .await
+            .unwrap();
+        let state = found[&n(&found_past)].state(&Comparison::Bytes);
+        assert!(
+            matches!(state, ArtifactState::Unknown(_)),
+            "{found_past}: {state:?}"
+        );
+        let state = found[&n(&found_within)].state(&Comparison::Bytes);
+        assert!(
+            matches!(state, ArtifactState::Present(_)),
+            "{found_within}: {state:?}"
+        );
         // Listed together: the file whose class is past the bound is a part, the other
         // whole.
         let listing = space
@@ -2458,6 +2975,7 @@ fn when_unsettled_an_unrelated_name_stays_absent() {
         "tests/test_app.py::RunAppTest::test_runs",
         "tests/test_app.py::RunAppTest::test_missing",
         "tests/test_app.py::test_missing",
+        "tests/test_app.py::test_top",
     ];
     let wanted: Vec<Wanted> = names
         .iter()
@@ -2467,16 +2985,21 @@ fn when_unsettled_an_unrelated_name_stays_absent() {
         panic!("the walk asks for the files of the bases");
     };
     let told = pending.unsettled();
-    // Found: there, with the text it has whatever the bases are.
-    let Before::There(text) = before(&src, names[0]) else {
-        panic!("{} is found", names[0]);
-    };
-    assert_eq!(told[0], Told::Text(text));
-    // Through the class whose bases did not settle: cannot be told, for that.
+    // Found through the class whose bases did not settle: whether pytest collects it
+    // cannot be told, for that (#290).
+    assert!(
+        matches!(&told[0], Told::CannotTell(why @ Untellable::MayNotBeCollected { .. }) if why.to_string().contains("the reading of the bases did not settle")),
+        "{told:?}"
+    );
+    // Not found through it: cannot be told, for that.
     assert!(
         matches!(&told[1], Told::CannotTell(why) if why.to_string().contains("the reading of the bases did not settle")),
         "{told:?}"
     );
-    // Not through it: absent, as before.
+    // Not through it: absent, as before; and found, there with its text.
     assert_eq!(told[2], Told::Absent);
+    let Before::There(text) = before(&src, names[3]) else {
+        panic!("{} is found", names[3]);
+    };
+    assert_eq!(told[3], Told::Text(text));
 }

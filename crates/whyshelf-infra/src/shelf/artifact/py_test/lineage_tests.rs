@@ -84,7 +84,7 @@ fn inherits_is_decided_from_every_base_read() {
         verdict_of(&index, &lineages, 0),
         BaseVerdict::TestCase {
             inherits: Inherits::MayAdd,
-            switched_off: false
+            switch: Switched::AsToday
         }
     );
     assert!(matches!(
@@ -109,11 +109,12 @@ fn inherits_is_decided_from_every_base_read() {
         verdict_of(&index, &lineages, 0),
         BaseVerdict::TestCase {
             inherits: Inherits::MayAdd,
-            switched_off: false
+            switch: Switched::AsToday
         }
     );
 
-    // A sibling that cannot be told may add one.
+    // A sibling of the project that cannot be told comes before the test case: what it
+    // adds and what its `__test__` is are not read, and the class is not entered.
     let (index, lineages, _) = walked(
         "tests/test_foo.py",
         "from support import AppCase\n\n\nclass TestFoo(AppCase, Missing):\n    def test_own(self):\n        pass\n",
@@ -121,9 +122,23 @@ fn inherits_is_decided_from_every_base_read() {
     );
     assert_eq!(
         verdict_of(&index, &lineages, 0),
+        BaseVerdict::Unread(BaseUntold::Unbound)
+    );
+    assert!(matches!(
+        index.find(&wanted("TestFoo", "test_own"), &lineages),
+        Found::CannotTell(_)
+    ));
+    // A sibling outside the project may add one, and the test case still comes first.
+    let (index, lineages, _) = walked(
+        "tests/test_foo.py",
+        "from support import AppCase\nfrom framework import Mixin\n\n\nclass TestFoo(AppCase, Mixin):\n    def test_own(self):\n        pass\n",
+        &[("tests/support.py", APP)],
+    );
+    assert_eq!(
+        verdict_of(&index, &lineages, 0),
         BaseVerdict::TestCase {
             inherits: Inherits::MayAdd,
-            switched_off: false
+            switch: Switched::AsToday
         }
     );
 
@@ -139,7 +154,7 @@ fn inherits_is_decided_from_every_base_read() {
         verdict_of(&index, &lineages, 0),
         BaseVerdict::TestCase {
             inherits: Inherits::Nothing,
-            switched_off: false
+            switch: Switched::AsToday
         }
     );
     assert_eq!(
@@ -165,7 +180,7 @@ fn a_base_that_binds_run_test_and_adds_no_test_name_says_so_apart() {
         verdict_of(&index, &lineages, 0),
         BaseVerdict::TestCase {
             inherits: Inherits::RunTest,
-            switched_off: false
+            switch: Switched::AsToday
         }
     );
     // unittest runs it in the class, which has no `test*` name: not absent.
@@ -210,7 +225,7 @@ fn a_base_that_binds_run_test_and_adds_no_test_name_says_so_apart() {
             verdict_of(&index, &lineages, 0),
             BaseVerdict::TestCase {
                 inherits: Inherits::MayAdd,
-                switched_off: false
+                switch: Switched::AsToday
             },
             "{support}"
         );
@@ -229,11 +244,12 @@ fn a_base_that_binds_run_test_and_adds_no_test_name_says_so_apart() {
         verdict_of(&index, &lineages, 0),
         BaseVerdict::TestCase {
             inherits: Inherits::RunTest,
-            switched_off: false
+            switch: Switched::AsToday
         }
     );
 
-    // Switched off: no test case runs it, and the header stays a maker, for that.
+    // Switched off through its base: pytest collects no class built on it, so nothing
+    // runs it, and every name through the class is absent (#290).
     let (index, lineages, _) = walked(
         "tests/test_run.py",
         TEST_RUN,
@@ -244,15 +260,19 @@ fn a_base_that_binds_run_test_and_adds_no_test_name_says_so_apart() {
     );
     let off = BaseVerdict::TestCase {
         inherits: Inherits::RunTest,
-        switched_off: true,
+        switch: Switched::Off,
     };
     assert_eq!(verdict_of(&index, &lineages, 0), off);
     for name in ["runTest", "test_missing"] {
-        let Found::CannotTell(makers) = index.find(&wanted("TestRun", name), &lineages) else {
-            panic!("{name}");
-        };
-        assert_eq!(makers.first_base(), Some(&off), "{name}");
+        assert_eq!(
+            index.find(&wanted("TestRun", name), &lineages),
+            Found::Absent,
+            "{name}"
+        );
     }
+    let listed = index.tests(&lineages);
+    assert!(listed.names.is_empty());
+    assert!(listed.makers.is_empty());
 }
 
 #[test]
@@ -291,7 +311,7 @@ fn a_step_asks_only_for_paths_it_has_not_been_given() {
             verdict_of(&index, &lineages, nth),
             BaseVerdict::TestCase {
                 inherits: Inherits::Nothing,
-                switched_off: false
+                switch: Switched::AsToday
             },
             "{nth}"
         );
@@ -310,7 +330,7 @@ fn the_reach_of_each_base_read_is_kept_by_its_binding() {
     let helper = ["Helper".to_owned()];
     let adds_nothing = BaseVerdict::TestCase {
         inherits: Inherits::Nothing,
-        switched_off: false,
+        switch: Switched::AsToday,
     };
     let class = "\n\nclass RunAppTest(TestBase):\n    def test_a(self):\n        pass\n";
     let with = format!(
@@ -353,13 +373,13 @@ fn a_class_met_past_the_bound_of_steps_is_read_again_when_met_nearer() {
     assert!(asked.is_empty(), "{asked:?}");
     assert_eq!(
         verdict_of(&index, &lineages, 0),
-        BaseVerdict::Untold(BaseUntold::TooDeep { max: MAX_BASE_HOPS })
+        BaseVerdict::Unread(BaseUntold::TooDeep { max: MAX_BASE_HOPS })
     );
     assert_eq!(
         verdict_of(&index, &lineages, 1),
         BaseVerdict::TestCase {
             inherits: Inherits::Nothing,
-            switched_off: false
+            switch: Switched::AsToday
         }
     );
 }
@@ -382,11 +402,11 @@ fn the_lineage_settles_with_past_bound_when_given_it() {
     };
     assert_eq!(
         verdict_of(&index, &lineages, 0),
-        BaseVerdict::Untold(BaseUntold::PastBound(past))
+        BaseVerdict::Unread(BaseUntold::PastBound(past))
     );
     assert_eq!(
         verdict_of(&index, &lineages, 1),
-        BaseVerdict::Untold(BaseUntold::Unbound)
+        BaseVerdict::Unread(BaseUntold::Unbound)
     );
 
     // Given up while it asks: the class that waits cannot be told, for that, and the
@@ -397,10 +417,215 @@ fn the_lineage_settles_with_past_bound_when_given_it() {
     let lineages = pending.unsettled();
     assert_eq!(
         verdict_of(&index, &lineages, 0),
-        BaseVerdict::Untold(BaseUntold::Unsettled)
+        BaseVerdict::Unread(BaseUntold::Unsettled)
     );
     assert_eq!(
         verdict_of(&index, &lineages, 1),
-        BaseVerdict::Untold(BaseUntold::Unbound)
+        BaseVerdict::Unread(BaseUntold::Unbound)
     );
+}
+
+const F: Outcomes = Outcomes::F;
+const T: Outcomes = Outcomes::T;
+const O: Outcomes = Outcomes::OPAQUE;
+const D: Outcomes = Outcomes::DEFAULT;
+
+fn binds(outcomes: Outcomes) -> Inherited {
+    Inherited::Binds(outcomes)
+}
+
+fn through(outcomes: Outcomes) -> Inherited {
+    Inherited::Through(outcomes)
+}
+
+fn unbound() -> Inherited {
+    Inherited::Unread(BaseUntold::Unbound)
+}
+
+#[test]
+fn what_lookup_finds_past_a_class_is_its_first_base_that_binds_or_the_union() {
+    // Rule 1: the first base binds, whatever comes after it; its hooks still run.
+    assert_eq!(
+        combine_switch(&[(binds(F), false), (binds(T), false)]),
+        (through(F), false)
+    );
+    assert_eq!(
+        combine_switch(&[(binds(F), false), (through(D), true)]),
+        (through(F), true)
+    );
+    // The union: a binder in any base, no binding only when each may give none.
+    assert_eq!(
+        combine_switch(&[(through(D), false), (binds(F), false)]),
+        (through(F), false)
+    );
+    assert_eq!(
+        combine_switch(&[(through(D), false), (through(D.union(F)), false)]),
+        (through(D.union(F)), false)
+    );
+    assert_eq!(
+        combine_switch(&[(through(T), false), (through(D), false)]),
+        (through(T), false)
+    );
+    assert_eq!(
+        combine_switch(&[(through(T), false), (binds(F), false)]),
+        (through(T.union(F)), false)
+    );
+    // No base: no binding.
+    assert_eq!(combine_switch(&[]), (through(D), false));
+    // A base not read to its end comes before rule 1 (#290: a certain `True` first and
+    // a base not read cannot be told, though no `False` is read).
+    assert_eq!(
+        combine_switch(&[(binds(T), false), (unbound(), true)]),
+        (unbound(), true)
+    );
+}
+
+#[test]
+fn own_over_inherited_is_resolved_in_one_place() {
+    let own = |binding, may_set, hooks| OwnSwitch {
+        binding,
+        may_set,
+        hooks,
+    };
+    // A certain binding of its own decides, and binds.
+    assert_eq!(
+        resolve(
+            &own(OwnBinding::Certain(T), false, false),
+            through(F),
+            false
+        ),
+        (binds(T), false)
+    );
+    // One that may be missing adds what is past it.
+    assert_eq!(
+        resolve(&own(OwnBinding::Maybe(T), false, false), through(F), false),
+        (through(T.union(F)), false)
+    );
+    // `del __test__` alone: what is past it.
+    assert_eq!(
+        resolve(
+            &own(OwnBinding::Maybe(Outcomes::NONE), false, false),
+            through(F),
+            false
+        ),
+        (through(F), false)
+    );
+    // None: what is past it.
+    assert_eq!(
+        resolve(&OwnSwitch::default(), through(F), false),
+        (through(F), false)
+    );
+    // A binding not read may copy the `False` past it.
+    assert_eq!(
+        resolve(
+            &own(OwnBinding::Certain(O), false, false),
+            through(F),
+            false
+        ),
+        (binds(O.union(F)), false)
+    );
+    assert_eq!(
+        resolve(
+            &own(OwnBinding::Certain(O), false, false),
+            through(D),
+            false
+        ),
+        (binds(O), false)
+    );
+    // A hook of a base may set it over a `True` of its own, to the `False` past it.
+    assert_eq!(
+        resolve(&own(OwnBinding::Certain(T), false, false), through(F), true),
+        (through(T.union(O).union(F)), true)
+    );
+    // Anything that may set it: no binding, and passed on as a hook.
+    assert_eq!(
+        resolve(&own(OwnBinding::Certain(F), true, false), through(D), false),
+        (through(F.union(O)), true)
+    );
+    // Its own hook does not run for itself, and reaches the classes built on it.
+    assert_eq!(
+        resolve(&own(OwnBinding::Certain(F), false, true), through(D), false),
+        (binds(F), true)
+    );
+    // Past a base not read to its end, nothing is told.
+    assert_eq!(
+        resolve(&own(OwnBinding::Certain(T), false, false), unbound(), false),
+        (unbound(), true)
+    );
+}
+
+#[test]
+fn the_outcomes_make_one_answer_in_one_place() {
+    assert_eq!(decided(D), Switched::AsToday);
+    assert_eq!(decided(T), Switched::AsToday);
+    assert_eq!(decided(O), Switched::AsToday);
+    assert_eq!(decided(T.union(O).union(D)), Switched::AsToday);
+    assert_eq!(decided(F), Switched::Off);
+    assert_eq!(decided(F.union(O)), Switched::Untold(SwitchUntold::MaySet));
+    assert_eq!(
+        decided(F.union(T).union(O)),
+        Switched::Untold(SwitchUntold::MaySet)
+    );
+    assert_eq!(decided(F.union(T)), Switched::Untold(SwitchUntold::Mixed));
+    assert_eq!(decided(F.union(D)), Switched::Untold(SwitchUntold::Mixed));
+}
+
+#[test]
+fn a_module_that_hands_a_base_on_may_set_it() {
+    let test = "from support import B\n\n\nclass TestC(B):\n    def test_a(self):\n        pass\n";
+    let base = ("tests/support/base.py", "class B:\n    __test__ = False\n");
+    for (init, switch) in [
+        // It only hands the name on: off.
+        ("from .base import B\n", Switched::Off),
+        // Its own statements run at import, and may set the class it hands on.
+        (
+            "from .base import B\n\nB.__test__ = True\n",
+            Switched::Untold(SwitchUntold::MaySet),
+        ),
+        (
+            "from .base import B\n\nenable(B)\n",
+            Switched::Untold(SwitchUntold::MaySet),
+        ),
+    ] {
+        let (index, lineages, _) = walked(
+            "tests/test_c.py",
+            test,
+            &[("tests/support/__init__.py", init), base],
+        );
+        let BaseVerdict::Plain { switch: found, .. } = verdict_of(&index, &lineages, 0) else {
+            panic!("{init}");
+        };
+        assert_eq!(found, switch, "{init}");
+    }
+}
+
+#[test]
+fn a_switch_is_carried_up_the_lineage_with_its_hooks() {
+    let test = "from support import B\n\n\nclass TestC(B):\n    def test_a(self):\n        pass\n";
+    for (support, switch) in [
+        // B binds `False`: off.
+        ("class B:\n    __test__ = False\n", Switched::Off),
+        // Two steps: Mid binds it, Root above it binds nothing.
+        (
+            "class Root:\n    pass\n\n\nclass B(Root):\n    __test__ = False\n",
+            Switched::Off,
+        ),
+        // A metaclass further up runs for B and every class built on it.
+        (
+            "class Root(metaclass=Meta):\n    pass\n\n\nclass B(Root):\n    __test__ = False\n",
+            Switched::Untold(SwitchUntold::MaySet),
+        ),
+        // A `True` of B over a `False` of its base.
+        (
+            "class Root:\n    __test__ = False\n\n\nclass B(Root):\n    __test__ = True\n",
+            Switched::AsToday,
+        ),
+    ] {
+        let (index, lineages, _) =
+            walked("tests/test_c.py", test, &[("tests/support.py", support)]);
+        let BaseVerdict::Plain { switch: found, .. } = verdict_of(&index, &lineages, 0) else {
+            panic!("{support}");
+        };
+        assert_eq!(found, switch, "{support}");
+    }
 }

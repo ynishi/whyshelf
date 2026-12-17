@@ -2,7 +2,9 @@
 //! verification whose `tests` name Python tests by their file, classes and function is
 //! approved on the text of their definitions; an edit of another test in the same
 //! file leaves it fresh, an edit of its own test makes it stale (`artifact_changed`),
-//! and a test removed or renamed breaks it; a test in a file that does not lex cannot
+//! and a test removed or renamed breaks it, as does a test whose class pytest no longer
+//! collects (its base holds `__test__ = False`), a notice through a link that only
+//! informs; a test in a file that does not lex cannot
 //! be told, and no approval stands on it; a text with a parameter id is no name. A
 //! cover of `cases` over the `.py` files lists the tests no verification names.
 //!
@@ -52,12 +54,17 @@ const NAME: &str = "tests/test_cart.py::TestCart::test_adds_an_item";
 
 /// A project whose verification `V-1` names these tests.
 fn project(name: &str, tests: &[&str]) -> Project {
+    project_of(name, BOOKS, tests)
+}
+
+/// A project of the books `books` whose verification `V-1` names these tests.
+fn project_of(name: &str, books: &str, tests: &[&str]) -> Project {
     let tests: Vec<String> = tests.iter().map(|t| format!("\"{t}\"")).collect();
     let doc = format!(
         "---\nid: \"01a1c4f0-0000-7000-8000-000000000001\"\nkey: \"V-1\"\ntitle: \"Items are added\"\ntests: [{}]\n---\nThe body.\n",
         tests.join(", ")
     );
-    let project = Project::with(name, BOOKS, "");
+    let project = Project::with(name, books, "");
     fs::remove_dir_all(project.0.join("notes")).unwrap();
     fs::create_dir_all(project.0.join("verifications")).unwrap();
     fs::write(project.0.join("verifications/V-1.md"), doc).unwrap();
@@ -131,6 +138,58 @@ fn a_verification_stands_on_the_text_of_the_python_tests_it_names() {
     let (standing_now, causes) = standing(&project);
     assert_eq!(standing_now, "broken", "{causes}");
     assert!(causes.contains("artifact_gone"), "{causes}");
+}
+
+/// The class of the test named built on a base that holds `__test__ = False`, with
+/// nothing that may set it again: pytest does not collect it.
+fn switch_off(project: &Project) {
+    edit(
+        project,
+        "class TestCart:",
+        "class CartBase:\n    __test__ = False\n\n\nclass TestCart(CartBase):",
+    );
+}
+
+#[test]
+fn a_test_of_a_class_pytest_does_not_collect_breaks_the_verification_that_names_it() {
+    let project = project("py-tests-switched-off", &[NAME]);
+    assert_eq!(
+        project.run(&["judge", "approve", "V-1"]).status.code(),
+        Some(0)
+    );
+    assert_eq!(
+        project.run(&["stale", "--exit-code"]).status.code(),
+        Some(0)
+    );
+    switch_off(&project);
+    let (standing_now, causes) = standing(&project);
+    assert_eq!(standing_now, "broken", "{causes}");
+    assert!(causes.contains("artifact_gone"), "{causes}");
+    assert!(causes.contains("test_adds_an_item"), "{causes}");
+    assert_ne!(
+        project.run(&["stale", "--exit-code"]).status.code(),
+        Some(0)
+    );
+
+    // Through a link that only informs: a notice, and nothing stale.
+    let informs = format!(
+        "{}\n[[preset]]\nname = \"py-informs\"\nspace = \"py-test\"\nmeans = \"informs\"\n",
+        BOOKS.replace("preset = \"py-test\"", "preset = \"py-informs\"")
+    );
+    let project = project_of("py-tests-switched-off-informs", &informs, &[NAME]);
+    assert_eq!(
+        project.run(&["judge", "approve", "V-1"]).status.code(),
+        Some(0)
+    );
+    switch_off(&project);
+    assert_eq!(
+        project.run(&["stale", "--exit-code"]).status.code(),
+        Some(0)
+    );
+    let got = json(&project.run(&["get", "V-1"]));
+    let notices = got["row"]["notices"].to_string();
+    assert!(notices.contains("artifact_absent"), "{got}");
+    assert!(notices.contains(NAME), "{got}");
 }
 
 #[test]

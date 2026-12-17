@@ -232,14 +232,16 @@ async fn a_listing_is_not_all_where_something_may_make_a_test() {
             vec!["bound.py::test_a"],
             "`from helpers import test_shared` at 1:1 may make a test, and the file is read, not run",
         ),
+        // A base of the project not read to its end leaves untold whether pytest
+        // collects the class: it is not entered, and lists none of its names (#290).
         (
             "base.py",
-            vec!["base.py::TestA::test_a"],
+            vec![],
             "`class TestA ( Base )` at 1:1 may make a test, as a base is bound to nothing on the module level, and the file is read, not run",
         ),
         (
             "maybe.py",
-            vec!["maybe.py::Cart::test_a"],
+            vec![],
             "`class Cart ( Base )` at 1:1 may make a test, as a base is bound to nothing on the module level, and the file is read, not run",
         ),
         (
@@ -547,10 +549,11 @@ async fn a_part_becomes_whole_when_its_only_maker_was_a_base_that_reaches_test_c
         listing_of(&space, &["tests/support.py"]).await,
         NameListing::All(BTreeSet::new())
     );
-    // A base that cannot be read leaves the file the part it was, with why.
+    // A base that cannot be read leaves the file a part, with why; the class it is a
+    // base of is not entered, so the part lists none of its names (#290).
     let listing = listing_of(&space, &["tests/test_unread.py"]).await;
     let (read, why) = one_part(&listing, "tests/test_unread.py");
-    assert_eq!(read, found_in(&["tests/test_unread.py::DTest::test_a"]));
+    assert_eq!(read, found_in(&[]));
     assert!(
         why.contains("tests/bad.py is not UTF-8, so it is no Python source read here"),
         "{why}"
@@ -571,11 +574,9 @@ fn a_walk_that_does_not_settle_is_a_part_with_py_tests_why() {
         "`class RunAppTest ( AppCase )` at 4:1 may make a test, as the reading of the bases did not settle, and the file is read, not run"
     );
     assert_eq!(why.unseen, NonEmptySet::new(Unseen::Names, []));
+    // The class whose walk was given up is not entered: its names are not listed (#290).
     assert!(
-        matches!(
-            found.as_slice(),
-            [ListedTest::Named(name)] if *name == n("tests/test_app.py::RunAppTest::test_runs")
-        ),
-        "the test found is listed in the part"
+        found.is_empty(),
+        "no name of the class is listed in the part"
     );
 }
