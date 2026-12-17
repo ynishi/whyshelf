@@ -1,0 +1,50 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "7f39644e46063bd948c9ce5779224ba8f0ca5f38",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:4b68f8d00ac14106cf6b98a745bcecc78bf2de0caf0d209e6ca402d36c73be60",
+      "link": "tests",
+      "name": "CONTRIBUTING.md",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797525538864,
+  "expires": null,
+  "frame": [
+    {
+      "address": "cb206f259ac615a2b6b01502e6d38ff69fc4ab4d",
+      "hash": "sha256:70d83e20571accb4f789dd51f7b7056dd33b5ffeaf5e4d150ce29edced03409a",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "166"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26bcd-9816-7498-818d-f3ba98daf555"
+    }
+  ],
+  "id": "01a284df-3bb0-7731-9dac-39a92ea5136c",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "#442. CONTRIBUTING.md changed only in its section Releases: steps 4 and 5 name the merge commit and the release commit, the subsection on a release that stops half way defines the two and release-plz's fall-back, and five rows of its table name the commit each takes. Read again for V-229: the section Pull requests, its gates, limits, the agent's writes and what stays forbidden did not change, and the rules on releases read as before, step 7 (what an agent does not do, a release pull request by its label, its files and its branch) untouched. A blind review by a separate agent ran on the uncommitted tree, found no structural finding and 7 nits, and all 7 were fixed.",
+  "revision": "12942c94092354bbe659794a43e26aa40954fad3",
+  "seen": "sha256:6b24d72f1c353033ae7653b144cb7ee4c437d4cdc6769330aade36ad240abd23",
+  "seen_address": "16e4dc9792ac6b50bae0122be053b4b4ffd52ffa",
+  "subject": "01a26bcd-c516-7196-b5fa-5047972402fc",
+  "v": 1,
+  "verb": "approve"
+}

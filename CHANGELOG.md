@@ -36,6 +36,15 @@ and this project adheres to
   creation, their update and their deletion, with the release App as its only
   bypass, and that moving a version tag, a push of that tag, would start the
   workflow that makes the GitHub Release; that was not tested (#438).
+- The guide for contributors names two commits of a release apart (#442): the
+  merge commit of the release pull request, which is given to the workflow
+  `release-plz` and checked by its job `plan`, and the release commit, the last
+  commit of the release pull request, which release-plz publishes the crates
+  from and tags, as it did for 0.6.0. A restart of the workflow takes the merge
+  commit, and a tag pushed by hand goes on the release commit, or on the merge
+  commit when the log of the job `release` shows that release-plz could not
+  check out the release commit and released the merge commit. Nothing in the
+  workflows or their configuration changes.
 
 ### Removed
 

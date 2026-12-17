@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797547362349,
+  "expires": null,
+  "frame": [],
+  "id": "01a2862c-366f-77f2-bd37-b0f156e92a59",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "#442. F-165 states what release-plz 0.5.0 does with a release pull request merged with a merge commit: it checks out, publishes from and tags the last commit of the pull request, creating the tag through the host's API (or locally, then pushed, when tags are signed), and falls back with a warning to the commit it was given if that checkout fails; the reason it gives is the one its documentation's section What commit is released gives, in its words. Who read what: the tag v0.6.0, the parents and the trees of the two commits were read by the design, the design's review and the blind review; the crate whyshelf 0.6.0's .cargo_vcs_info.json on docs.rs by the design and the design's review, not by the blind review; the run logs and the tool's source by this task and by the blind review. A blind review by a separate agent ran on the uncommitted tree and found no structural finding and 7 nits: five were fixed here (the fall-back, the release commit defined once, how the tag is made, the documentation's reason, the stale verifications), and two were left for a follow-up because they need a change of a release workflow (the workflow's own text calling the merge commit the commit to publish, and the plan summary not showing the release commit). A second round of review, on the commits, found the reasons of the earlier approvals untrue on these points, and this approval replaces them.",
+  "revision": "e3adfe341ef9f5a0dda4049e285a52502a0d1249",
+  "seen": "sha256:b57d38d1080c96af80c191521c5eecb5d3ccbde2e4ce40dc503dd224236d3d9a",
+  "seen_address": "16067b4508462146f726c4c431d7e77d9b85e203",
+  "subject": "01a284d3-d744-7090-8f35-19be77d22d0e",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,92 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "0e38c90aee75d99e2f764961f3658e86a66b3f33",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6bfde5f4d6349ed8fec70a363caa5c42d1712505756e127b0226c6aa998f6924",
+      "link": "tests",
+      "name": ".github/workflows/release-plz.yml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "0bdc6ae23b3aa0785754f23a1347b8b694067434",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6b96bf82761074c46d392a87f50a2595c2d6d665891ab114760e77eeb3219278",
+      "link": "tests",
+      "name": ".github/workflows/release.yml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "0f61b40a1f345a50e822a270c31eaf874c0296e5",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5a1111b8a2efebb53ba6d7bc875ac3d13cd028bab58361d1a940f9dac0a525a1",
+      "link": "tests",
+      "name": "dist-workspace.toml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "67d510152988e867974c4a8b6317ea225c4201fa",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:6bcd9db259086901d536fcf7d9935dcec483ba646670a9d30a2771958930f021",
+      "link": "tests",
+      "name": "release-plz.toml",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797547427223,
+  "expires": null,
+  "frame": [
+    {
+      "address": "1f18f709fc44227e3c75845eae38b8b3b10d5eb5",
+      "hash": "sha256:c544d4a28888d61706c0250b59f45506c0096626fddaf3c3a85f77ba521b6186",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "143"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24f0e-5dd5-7710-ad12-b4feef6bfc37"
+    }
+  ],
+  "id": "01a2862d-33f6-7024-a763-3a43ff28b5e8",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "#442. V-196 names the release-plz the pinned action installs (0.5.0, its input version left at the default, as the log of run 49702946684 resolves) and records what went out under 0.6.0: the last commit of the release branch, e25287d, second parent of the merge commit 0d2d737 with the same tree. Who read what: the peeled tag, the parents and the trees were read by the design, the design's review and the blind review; the crate whyshelf 0.6.0's .cargo_vcs_info.json on docs.rs by the design and the design's review, not by the blind review, and the other three crates' by no one; the head of the Release run and the job release's log, which holds no warning of the fall-back DEC-143 names, by this task (and the run logs by the blind review). The linked workflow files did not change. A blind review by a separate agent ran on the uncommitted tree and found no structural finding and 7 nits: five were fixed here (the fall-back, the release commit defined once, how the tag is made, the documentation's reason, the stale verifications), and two were left for a follow-up because they need a change of a release workflow (the workflow's own text calling the merge commit the commit to publish, and the plan summary not showing the release commit). A second round of review, on the commits, found the reasons of the earlier approvals untrue on these points, and this approval replaces them.",
+  "revision": "e3adfe341ef9f5a0dda4049e285a52502a0d1249",
+  "seen": "sha256:2019785b2e48a49e122b063b7c3b95b3a9dd1969d341c9a0566c27a052cf83d2",
+  "seen_address": "ce1dcd8a119bf38d83c96d73b9a8ea0f5eccfe9a",
+  "subject": "01a24f0e-5dd5-7710-ad12-b4ff8fc71809",
+  "v": 1,
+  "verb": "approve"
+}

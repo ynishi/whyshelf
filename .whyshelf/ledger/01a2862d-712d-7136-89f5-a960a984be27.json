@@ -1,0 +1,12 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797547443065,
+  "id": "01a2862d-712d-7136-89f5-a960a984be27",
+  "kind": "revocation",
+  "ran_by": "claude-code",
+  "reason": "#442. This approval's reason said this task read the head of the Release run; it did not (the design read it). This task read only the log of the job release of run 49702946684. V-196 is approved again with a true reason.",
+  "targets": [
+    "01a2862d-33f6-7024-a763-3a43ff28b5e8"
+  ],
+  "v": 1
+}
