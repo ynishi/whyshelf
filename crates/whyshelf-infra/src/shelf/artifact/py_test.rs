@@ -701,6 +701,10 @@
 //!   a test under the name (a test case that adds tests, runs [`RUN_TEST`] or may add,
 //!   or one not read to its end), a name through it cannot be told and a listing makes
 //!   the file a part, though under `if TYPE_CHECKING:` pytest binds nothing there.
+//! - A name bound by a `from … import` and by a `class`, or by a `from … import` and an
+//!   `import` of a module, is read by the other binding alone: the tests pytest collects
+//!   where the import binds the name are absent, or answered with the text of the
+//!   fallback class.
 //! - Whether pytest collects what a module imports (`collect_imported_tests`) is not
 //!   read: an imported test case is read as collected under the name it is imported as.
 //! - A name a file of tests imports that its module binds by an assignment (an alias of

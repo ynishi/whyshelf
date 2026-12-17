@@ -1,0 +1,12 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797503134585,
+  "id": "01a28389-5cc2-7474-929d-763a462b04f1",
+  "kind": "revocation",
+  "ran_by": "claude-code",
+  "reason": "Its reason names a wrong cause: it says V-189 was stale through the py-test adapter and its tests and cites the py-test table as evidence, which was not checked. V-189 names only js-test files, none of which this branch changes; it was stale because DEC-128, which it checks, gained a sentence. The approval is recorded again with the true reason.",
+  "targets": [
+    "01a28379-4f80-71cc-94de-bf3d2679aa35"
+  ],
+  "v": 1
+}
