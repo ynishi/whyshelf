@@ -17,8 +17,18 @@ and this project adheres to
   golden table, gains one, and this release records its rows of version 1
   (#446); a release pull request records the rows of its release with
   `just record-shipped`, and its checks fail until every row is recorded. The
-  guide for contributors says how, and that a change of `shipped/` or of the
-  workspace version outside a release pull request is a finding of the review.
+  guide for contributors says how.
+- The checks of a pull request not labelled `release` fail when the stamp or the
+  rows of `shipped/` moved since its base (#445): the stamp, and so the
+  workspace version, rows added, edited or removed, a new owner's file that
+  holds rows, or a file that holds rows removed. The rows are compared as a set,
+  so their order and the file's comments are not. The workflow `check` gives
+  the test the base the root action finds. A push or a manual start on `main`
+  compares nothing, a manual start on another branch fails, and a local run
+  compares nothing while `WHYSHELF_SHIPPED_BASE` is unset or empty, compares
+  when it holds a full object name, and fails on any other value. An owner that
+  has rows is retired or renamed in an ordinary pull request, its record held by
+  a test of its rows; the guide for contributors walks both.
 
 ### Changed
 
