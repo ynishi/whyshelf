@@ -1381,6 +1381,9 @@ fn an_import_of_a_test_name_goes_only_when_the_base_it_binds_settles() {
         plain(Inherits::Nothing, OFF),
         test_case(Inherits::RunTest, OFF),
         test_case(Inherits::MayAdd, OFF),
+        // A test case that adds a test function by name: pytest collects it under the
+        // name imported, which names it (#449).
+        test_case(tests_of(&["test_more"]), AS_TODAY),
     ] {
         let lineages = support_base(settles.clone());
         let Found::CannotTell(made) = find_with(RUN_APP, &sought, &lineages) else {
@@ -1410,9 +1413,9 @@ fn an_import_of_a_test_name_goes_only_when_the_base_it_binds_settles() {
             switch: MAY_SET,
         },
         unread(BaseUntold::Unbound),
-        // A test case that adds a test function by name: pytest collects it under the
-        // name imported, which is not read, so the import stays (#289, guard I-1).
-        test_case(tests_of(&["test_more"]), AS_TODAY),
+        // A plain class that adds a test function by name: pytest's plain collector,
+        // which is not read, collects it under the name.
+        plain(tests_of(&["test_more"]), AS_TODAY),
     ] {
         let lineages = support_base(keeps.clone());
         assert_eq!(
@@ -1431,10 +1434,17 @@ fn an_import_of_a_test_name_goes_only_when_the_base_it_binds_settles() {
         makers_of_with(RUN_APP, &sought, &other).first,
         [import.clone(), header.clone()]
     );
-    // Bound twice, the import stays, though the base it binds settles.
+    // Bound twice by imports, both go where neither binding gives a test under the name,
+    // and both stay where one does (#449).
     let twice = format!("from support import Base as TestBase\n{RUN_APP}");
     let settled = support_base(test_case(Inherits::Nothing, AS_TODAY));
-    assert_eq!(makers_of_with(&twice, &sought, &settled).first.len(), 3);
+    // The header of the class alone, a line further down.
+    assert_eq!(
+        makers_of_with(&twice, &sought, &settled).first,
+        [maker(5, 1, "class RunAppTest ( TestBase )")]
+    );
+    let runs = support_base(test_case(Inherits::RunTest, AS_TODAY));
+    assert_eq!(makers_of_with(&twice, &sought, &runs).first.len(), 3);
 
     // Whether a class is a test class does not change with the import line.
     let bare = "from support import Base\n\n\nclass RunAppTest(Base):\n    def test_a(self):\n        pass\n";
@@ -1477,6 +1487,321 @@ fn a_kept_import_keeps_its_place_among_the_makers() {
     let made = makers_of_with(src, &sought, &settled);
     assert_eq!(made.first, [call_f, call_g, other, header]);
     assert_eq!(made.and_more(), " (and 3 more)");
+}
+
+/// What `L::test_total`, `L::test_missing`, `L::runTest` and `L::Inner::x` come to in
+/// `src`, whose module level imports `support.Base` as `L`, given `lineages`; whether the
+/// file is listed whole; and the names it lists.
+fn read_as_class(
+    src: &str,
+    local: &str,
+    lineages: &Lineages,
+) -> ([&'static str; 4], bool, Vec<Vec<String>>) {
+    let words = [
+        vec![local, "test_total"],
+        vec![local, "test_missing"],
+        vec![local, "runTest"],
+        vec![local, "Inner", "x"],
+    ]
+    .map(|segments| kind_of(&find_with(src, &segments, lineages)));
+    let listed = index(src).tests(lineages);
+    (words, listed.makers.is_empty(), listed.names)
+}
+
+#[test]
+fn an_import_of_the_module_level_is_read_as_the_class_of_its_one_base() {
+    let adds = || test_case(tests_of(&["test_total"]), AS_TODAY);
+    let (taken, absent, unknown) = ("taken", "absent", "cannot tell");
+    // (what `support.Base` came to, none when not read; the answers under another name
+    // and whether its file is whole; the same under a name that starts with `Test`)
+    type RowE = (
+        Option<BaseVerdict>,
+        [&'static str; 4],
+        bool,
+        [&'static str; 4],
+        bool,
+    );
+    let rows: Vec<RowE> = vec![
+        // E1: a test case that adds `test_total`.
+        (
+            Some(adds()),
+            [taken, absent, absent, absent],
+            true,
+            [taken, absent, absent, absent],
+            true,
+        ),
+        // E2: a test case that adds nothing.
+        (
+            Some(test_case(Inherits::Nothing, AS_TODAY)),
+            [absent; 4],
+            true,
+            [absent; 4],
+            true,
+        ),
+        // E3: a test case that binds `runTest` alone.
+        (
+            Some(test_case(Inherits::RunTest, AS_TODAY)),
+            [absent, absent, unknown, absent],
+            false,
+            [unknown; 4],
+            false,
+        ),
+        // E4: a test case that may add.
+        (
+            Some(test_case(Inherits::MayAdd, AS_TODAY)),
+            [unknown; 4],
+            false,
+            [unknown; 4],
+            false,
+        ),
+        // E5: `__test__` certainly `False`.
+        (
+            Some(test_case(tests_of(&["test_total"]), OFF)),
+            [absent; 4],
+            true,
+            [absent; 4],
+            true,
+        ),
+        // E6: `__test__` cannot be told.
+        (
+            Some(test_case(tests_of(&["test_total"]), MAY_SET)),
+            [unknown; 4],
+            false,
+            [unknown; 4],
+            false,
+        ),
+        // E7: a plain class, that adds nothing or adds `test_total` (#280: a `Test` name
+        // stays where pytest's plain collector, not read, collects it).
+        (
+            Some(plain(Inherits::Nothing, AS_TODAY)),
+            [absent; 4],
+            true,
+            [absent; 4],
+            true,
+        ),
+        (
+            Some(plain(tests_of(&["test_total"]), AS_TODAY)),
+            [absent; 4],
+            true,
+            [unknown; 4],
+            false,
+        ),
+        // E8: a class of a module that is no file of the project.
+        (
+            Some(BaseVerdict::Outside {
+                inherits: Inherits::MayAdd,
+                switch: AS_TODAY,
+            }),
+            [absent; 4],
+            true,
+            [unknown; 4],
+            false,
+        ),
+        // E9: a base of the project not read to its end; a base that reached a test case
+        // beside a name not followed.
+        (
+            Some(unread(BaseUntold::Starred)),
+            [unknown; 4],
+            false,
+            [unknown; 4],
+            false,
+        ),
+        (
+            Some(BaseVerdict::Unread {
+                why: BaseUntold::Unbound,
+                project: false,
+                case: true,
+            }),
+            [unknown; 4],
+            false,
+            [unknown; 4],
+            false,
+        ),
+        // E10: a name not followed, and nothing on the way reached a test case.
+        (
+            Some(unread(BaseUntold::NotAClass)),
+            [absent; 4],
+            true,
+            [unknown; 4],
+            false,
+        ),
+        // Not read: as before.
+        (None, [absent; 4], true, [unknown; 4], false),
+    ];
+    for (verdict, other_words, other_whole, test_words, test_whole) in rows {
+        let lineages = verdict.clone().map_or_else(Lineages::default, support_base);
+        for (local, words, whole) in [
+            ("Orders", other_words, other_whole),
+            ("TestOrders", test_words, test_whole),
+        ] {
+            let src =
+                format!("from support import Base as {local}\n\n\ndef test_alone():\n    pass\n");
+            let (got, got_whole, names) = read_as_class(&src, local, &lineages);
+            assert_eq!(got, words, "{verdict:?}: {local}");
+            assert_eq!(got_whole, whole, "{verdict:?}: {local}");
+            // A listing whole lists the test taken exactly where it is taken.
+            if whole {
+                let mut expected = vec![vec!["test_alone".to_owned()]];
+                if words[0] == taken {
+                    expected.push(vec![local.to_owned(), "test_total".to_owned()]);
+                }
+                assert_eq!(names, expected, "{verdict:?}: {local}");
+            }
+        }
+    }
+    // Taken from the import: the module and the name it imports.
+    assert_eq!(
+        find_with(
+            "from support import Base as Orders\n",
+            &["Orders", "test_total"],
+            &support_base(adds()),
+        ),
+        Found::Taken(Taken {
+            from: TakenFrom::Import {
+                module: module(0, &["support"]),
+                name: "Base".to_owned(),
+            },
+            function: "test_total".to_owned(),
+        })
+    );
+}
+
+#[test]
+fn which_imports_are_read_as_classes_and_where() {
+    let src = "from __future__ import annotations\nfrom unittest import TestCase\nfrom unittest import mock\nfrom support import Base\nfrom support import Base as Again\nfrom other import One\nfrom other import One\nfrom .rel import Two\nimport plain\nfrom star import *\nif FLAG:\n    from cond import Three\n\n\nclass Holder:\n    from inner import Four\n";
+    assert_eq!(
+        index(src).imports_traced(),
+        [
+            (module(0, &["unittest"]), "mock".to_owned()),
+            (module(0, &["support"]), "Base".to_owned()),
+            (module(0, &["other"]), "One".to_owned()),
+            (module(1, &["rel"]), "Two".to_owned()),
+            (module(0, &["cond"]), "Three".to_owned()),
+        ]
+    );
+    let adds = support_base(test_case(tests_of(&["test_total"]), AS_TODAY));
+    let word = |src: &str, segments: &[&str]| kind_of(&find_with(src, segments, &adds));
+    // In a class body, or under a module level switched off: not read.
+    assert_eq!(
+        word(
+            "class Holder:\n    from support import Base\n",
+            &["Holder", "Base", "test_total"]
+        ),
+        "absent"
+    );
+    assert_eq!(
+        word(
+            "__test__ = False\nfrom support import Base\n",
+            &["Base", "test_total"]
+        ),
+        "absent"
+    );
+    // A star import stays what may make a test.
+    assert_eq!(
+        word("from support import *\n", &["Base", "test_total"]),
+        "cannot tell"
+    );
+    // A name that starts like a test function: taken, and its binding counted once
+    // among what may make a test, as the statement it is.
+    let named = "from support import Base as test_cases\n";
+    assert_eq!(word(named, &["test_cases", "test_total"]), "taken");
+    let listed = index(named).tests(&adds);
+    assert_eq!(
+        listed.names,
+        [vec!["test_cases".to_owned(), "test_total".to_owned()]]
+    );
+    assert_eq!(
+        listed.makers.first,
+        [maker(1, 1, "from support import Base as test_cases")]
+    );
+    assert_eq!(listed.makers.others(), 0);
+    // Under such a name, bases that may add keep the import for a class sought in it.
+    let may_add = support_base(test_case(Inherits::MayAdd, AS_TODAY));
+    assert_eq!(
+        kind_of(&find_with(named, &["test_cases", "test_total"], &may_add)),
+        "cannot tell"
+    );
+}
+
+#[test]
+fn an_import_in_a_block_or_beside_another_is_never_entered() {
+    // (the lines that bind `Base`, under another name and under a `Test` name)
+    let forms = [
+        "if TYPE_CHECKING:\n    from support import Base as {L}\n",
+        "try:\n    from support import Base as {L}\nexcept ImportError:\n    from other import Base as {L}\n",
+        "from support import Base as {L}\nfrom support import Base as {L}\n",
+        // Bound by an import and otherwise.
+        "try:\n    from support import Base as {L}\nexcept ImportError:\n    {L} = None\n",
+        "if FLAG:\n    from support import Base as {L}\nelse:\n    {L} = None\n",
+    ];
+    // (what `support.Base` came to; whether a class it binds would give a test under the
+    // name: it takes a test function, runs `runTest`, or keeps its header)
+    let verdicts = [
+        (test_case(tests_of(&["test_total"]), AS_TODAY), true),
+        (test_case(Inherits::RunTest, AS_TODAY), true),
+        (test_case(Inherits::MayAdd, AS_TODAY), true),
+        (unread(BaseUntold::Starred), true),
+        (test_case(Inherits::Nothing, AS_TODAY), false),
+        (test_case(tests_of(&["test_total"]), OFF), false),
+        (plain(Inherits::Nothing, AS_TODAY), false),
+        (unread(BaseUntold::NotAClass), false),
+    ];
+    for form in forms {
+        for (verdict, gives) in &verdicts {
+            let lineages = support_base(verdict.clone());
+            for local in ["Orders", "TestOrders"] {
+                let src = format!(
+                    "{}\n\ndef test_alone():\n    pass\n",
+                    form.replace("{L}", local)
+                );
+                let case = format!("{verdict:?}: {src}");
+                // Under a `Test` name, bases not read to their end keep the header, as for
+                // a direct import of it (#280), and so does the name of a module not read
+                // (`other`, the second binding under `try`); an assignment of such a
+                // name is a statement that may make a test whatever the import gives.
+                let assigned = form.contains("= None");
+                let gives = *gives
+                    || local == "TestOrders"
+                        && (matches!(verdict, BaseVerdict::Unread { .. })
+                            || form.starts_with("try")
+                            || assigned);
+                for segments in [[local, "test_total"], [local, "runTest"]] {
+                    let found = find_with(&src, &segments, &lineages);
+                    if gives {
+                        let Found::CannotTell(made) = &found else {
+                            panic!("{case}: {segments:?}: {found:?}");
+                        };
+                        // The import, with a reason of its own under another name; under
+                        // a `Test` name the statement first among those of the level.
+                        assert_eq!(made.first_bound(), local == "Orders", "{case}");
+                        assert!(
+                            made.first_said().contains("import Base as")
+                                || local == "TestOrders"
+                                    && assigned
+                                    && made.first_said().contains("TestOrders = None"),
+                            "{case}"
+                        );
+                    } else {
+                        assert_eq!(found, Found::Absent, "{case}: {segments:?}");
+                    }
+                }
+                // Never a name listed under it; the file a part only where it gives.
+                let listed = index(&src).tests(&lineages);
+                assert_eq!(listed.names, [vec!["test_alone".to_owned()]], "{case}");
+                assert_eq!(listed.makers.is_empty(), !gives, "{case}");
+            }
+        }
+    }
+    // A function sought on the module level is answered as before.
+    let lineages = support_base(test_case(tests_of(&["test_total"]), AS_TODAY));
+    assert_eq!(
+        find_with(
+            "if TYPE_CHECKING:\n    from support import Base\n",
+            &["test_missing"],
+            &lineages
+        ),
+        Found::Absent
+    );
 }
 
 #[test]

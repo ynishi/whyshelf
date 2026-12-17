@@ -49,6 +49,7 @@ The space `py-test` has these known limits. Each has an open issue, and the [cha
 - A class that sets `__test__ = True` reads as no test class when its name does not start with `Test` and no base makes it a test case. Its tests read as absent, though pytest collects it ([#460](https://github.com/ynishi/whyshelf/issues/460)).
 - A test class that takes its `__init__` or `__new__` from a base that is not a `unittest` test case reads as a test class, and its tests as there. pytest skips such a class and runs none of its tests ([#461](https://github.com/ynishi/whyshelf/issues/461)).
 - A test function that a decorator switches off, or turns into something that is not callable, reads as there, though pytest runs no such test ([#462](https://github.com/ynishi/whyshelf/issues/462)).
+- A `unittest` test case that a test class imports in its own body reads as nothing there, and its tests as absent, though pytest collects that test case in the class and runs its tests ([#464](https://github.com/ynishi/whyshelf/issues/464)).
 
 ## A known limit of the space `js-test`
 

@@ -1,0 +1,137 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "9fcea3c290fa2d825b9fbbd05b6410855ae8ffaf",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:786015594b62d27cd8128beeead012a9b2cd1d649cba0a8b014df48b8935abfb",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/conformance.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "30e9b18598ce14ca1c3bf892794e1ea65098df3e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:65654973c84cda3f0539048664ebb75b3fcfc75c4fed6c183a1bc5711da185eb",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/file.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "009e648a4e528c19d00a3044f17d524962cc46b6",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:3f030d553e607a41bc702a052ee9dfe22d3dcfc6d43f7640ef910b62ee7405ba",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "8e775fae9123cc60230aeddea52c695edb656af4",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:00a7cf9c3827e6c9f1ebedcf9316677629fffda700bbefd27a94cd6396050f3b",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "54778e40d5bee74c71a9d7cb7c203200e7d5d341",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f65517583a9234d5695b305bba7b943439b050dce144b797e4ecad87cfd433e3",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "be1cebdfdfd0ac5e0219203659aa605c0c00ed8c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7a2fd39ac471fc8d64be48428bce240e16f6d0bf05f14acb556e657d32b5863e",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797503384075,
+  "expires": null,
+  "frame": [
+    {
+      "address": "754c3305577cd9d0963a531edb06a9e5e251cfed",
+      "hash": "sha256:30c482abd8995cefc6724520dc2261a2e062b397f394fad1e9c71a595e68d449",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "84"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f3c4-16db-7158-a8f3-5fb875ef9cb6"
+    },
+    {
+      "address": "c2b1167cf7d7524f028a0884a5099799cdabfd30",
+      "hash": "sha256:abe4f961a9c33b4b57dbf1c896a516c074855917748a22c4afcba6dbf2586607",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "85"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f3c4-569c-711e-af85-e6456a1155fc"
+    }
+  ],
+  "id": "01a2838d-2d6c-7679-aec2-8999ee583c88",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "V-103 (each adapter passes one conformance test of the contract of an adapter) was stale only because py_test_tests.rs, one of the files it names, changed for #449 with new and changed tests of how py-test reads imports; the conformance test there (the_adapter_keeps_the_contract_of_an_adapter) is unchanged, the other files it names and DEC-84 and DEC-85 are unchanged, and just rust-check passes. This record corrects record 01a28378-a643-772e-af23-f53dc9ece98f, withdrawn, whose reason described another document. Blind review: round 1 on the working tree rejected with 2 structural findings (open issue #452 resolved but not named; an import in a block answered there), both fixed; round 2 on the working tree passed; round 3 on the commits rejected a wrong reason of the same kind as the one this record corrects.",
+  "revision": "6f428dda4af05994f45d2419a4ad651ae7e647a6",
+  "seen": "sha256:f9d6f97296d5b607b02d7c6044a0a56adfb2b3303c3c9b068631252fc47431e9",
+  "seen_address": "2e6286cc59a13386c7a10b774d6cc692892c2224",
+  "subject": "01a1f3d1-807b-7752-9685-97d1055a7641",
+  "v": 1,
+  "verb": "approve"
+}

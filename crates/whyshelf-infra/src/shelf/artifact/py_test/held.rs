@@ -19,9 +19,10 @@
 //! ```
 //!
 //! A walk starts from where the test is ([`Anchor`]): its `def` in its own file, or a
-//! class of its own file that takes it from its bases, whose `def` is the first one
-//! Python's order of that class finds; its own text is made of that `def`, and what that
-//! `def` imports is read in the file it is in.
+//! class of its own file that takes it from its bases, or the class an import of its
+//! module level binds, whose `def` is the first one Python's order of that class finds;
+//! its own text is made of that `def`, and what that `def` imports is read in the file
+//! it is in.
 //!
 //! Each pass starts again from the test with every file read so far, as the lineage of
 //! the bases does: it asks only for files not read yet, so the order it asks in depends
@@ -39,10 +40,11 @@ use super::super::test_held::{HeldParts, KeptRanges, Side as TestSideOf, TestSid
 use super::super::test_listing::{Fetched, Reached, ReadFault, Step, Unsettle, WalkBound};
 use super::fixture::{self, Asks, FixtureReach, Mro, Node, Scope};
 use super::index::{
-    Args, CallKind, ClassAt, Defines, Index, ModuleRef, Span, Taken, TakenFrom, Unit, UnitKind,
+    Args, BaseRef, CallKind, ClassAt, Defines, Index, ModuleRef, Span, Taken, TakenFrom, Unit,
+    UnitKind,
 };
 use super::lex::{Tk, lex};
-use super::lineage::BaseUntold;
+use super::lineage::{self, BaseStep, BaseUntold};
 use super::module::{self, Basedir, Dir, Located, ModuleKind, Probe, Unlocated};
 use super::text;
 use super::{Told, ToldFrom, Untellable};
@@ -401,9 +403,11 @@ fn place((line, column): (u32, u32)) -> String {
 pub(super) enum Anchor {
     /// Its `def` in its own file: each twin, and its own text (the twins joined).
     Spans { spans: Vec<Span>, text: String },
-    /// A test function a class of its own file takes from its bases: its `def` is the
-    /// first in Python's order of that class (`fixture::mro`) whose level defines the
-    /// name, and its own text is made of it.
+    /// A test function a class of its own file takes from its bases, or that the class
+    /// an import of its module level binds takes: its `def` is the first in Python's
+    /// order of that class (`fixture::mro`) whose level defines the name, and its own
+    /// text is made of it. For an import, the class is the one the import binds, and no
+    /// class of its own file is on its way.
     Taken(Taken),
 }
 
@@ -574,18 +578,34 @@ impl Pass<'_, '_> {
         let seen = self.seen;
         let own = seen.own().clone();
         let own_file = seen.there(&own)?;
-        let way = match self.anchor {
-            Anchor::Spans { spans, .. } => way_of(&own_file.index, spans),
+        // The classes of its own file around the test, and the classes whose order is
+        // read: those, or, for a test an import takes, the class it imports alone.
+        let (way, tops) = match self.anchor {
+            Anchor::Spans { spans, .. } => {
+                let way = way_of(&own_file.index, spans);
+                let tops: Vec<(RelPath, ClassAt)> =
+                    way.iter().map(|at| (own.clone(), *at)).collect();
+                (way, tops)
+            }
             Anchor::Taken(Taken {
                 from: TakenFrom::Class(at),
                 ..
-            }) => way_of_class(&own_file.index, *at),
+            }) => {
+                let way = way_of_class(&own_file.index, *at);
+                let tops: Vec<(RelPath, ClassAt)> =
+                    way.iter().map(|at| (own.clone(), *at)).collect();
+                (way, tops)
+            }
+            Anchor::Taken(Taken {
+                from: TakenFrom::Import { module, name },
+                ..
+            }) => (Vec::new(), vec![self.imported(&own, module, name)?]),
         };
         // The order of each class of the way, the one around the test first.
-        let mut orders: Vec<Vec<Node>> = Vec::with_capacity(way.len());
+        let mut orders: Vec<Vec<Node>> = Vec::with_capacity(tops.len());
         let mut pending = false;
-        for at in &way {
-            match fixture::mro(seen, &own, *at) {
+        for (file, at) in &tops {
+            match fixture::mro(seen, file, *at) {
                 Mro::Order(order) => orders.push(order),
                 Mro::Reads => pending = true,
                 Mro::Untold(why) => return Err(Halt::Untold(why)),
@@ -752,7 +772,8 @@ impl Pass<'_, '_> {
 
     /// The `def` of the test: for one found in its own file, its spans and its text; for
     /// one a class takes from its bases, the first class of Python's order of that class
-    /// (`orders`, the one of the class first) whose level binds the name: its test
+    /// (`orders`, the one of the class first; for an import, the class it binds, itself
+    /// among them) whose level binds the name: its test
     /// functions of the name (twins joined), or cannot be told where it binds the name
     /// otherwise, or where no class of the order binds it.
     fn def(&self, own: &RelPath, own_file: &Arc<PyFile>, orders: &[Vec<Node>]) -> Flow<Def> {
@@ -768,9 +789,13 @@ impl Pass<'_, '_> {
             Anchor::Taken(taken) => taken,
         };
         let function = taken.function.as_str();
-        // The class itself first: its level binds no `def` of the name, as it was found
-        // there by none.
-        for node in orders.first().into_iter().flatten().skip(1) {
+        // A class of the test file first: its level binds no `def` of the name, as it was
+        // found there by none. The class an import binds is its one base, read first.
+        let skip = match taken.from {
+            TakenFrom::Class(_) => 1,
+            TakenFrom::Import { .. } => 0,
+        };
+        for node in orders.first().into_iter().flatten().skip(skip) {
             let Node::Class { file, at } = node else {
                 continue;
             };
@@ -808,6 +833,38 @@ impl Pass<'_, '_> {
             own,
             format!("no class it is built on binds `{function}`"),
         ))
+    }
+
+    /// The class of the project the name `name` of the module `module`, imported by the
+    /// test's own file at `own`, is: followed as a base is (`lineage::base_step`), the
+    /// one step of the reading of the bases that the lineage and the orders share. Any
+    /// other end cannot be told (the lookup takes no test from such a name).
+    fn imported(&self, own: &RelPath, module: &ModuleRef, name: &str) -> Flow<(RelPath, ClassAt)> {
+        let seen = self.seen;
+        let base = BaseRef::There {
+            module: module.clone(),
+            name: vec![name.to_owned()],
+        };
+        match lineage::base_step(
+            own,
+            own,
+            &base,
+            &|path: &RelPath| seen.probe(path),
+            &|path: &RelPath| seen.index(path),
+        ) {
+            BaseStep::Class { file, at } => Ok((file, at)),
+            BaseStep::Reads(paths) => {
+                for path in &paths {
+                    seen.need(path);
+                }
+                Err(Halt::Reads)
+            }
+            BaseStep::Untold(why) => Err(base_untold(own, why)),
+            BaseStep::Trusted(_) | BaseStep::Inert | BaseStep::Outside(_) => Err(held(
+                own,
+                format!("the name `{name}` it imports is no class of the project"),
+            )),
+        }
     }
 
     /// The modules of the test side the tokens `ranges` of the file at `path` (indexed

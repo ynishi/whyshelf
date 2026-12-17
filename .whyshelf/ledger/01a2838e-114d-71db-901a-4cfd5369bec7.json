@@ -1,0 +1,153 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:ad168ea5e504bec3fd06354fbe6fc5e8c2d0e1702f0bb4fd306d7ef986e20c2c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/fixture_tests.rs::a_class_outside_the_project_ends_its_line",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6945d1babce40417ef91df77d6b6021060020f6ac971936b9b8bc7eec10960b5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/fixture_tests.rs::a_class_whose_bases_have_no_order_or_come_back_to_it_is_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3937acbe3f9e14c9ebc2e26ed75c33543459bd97530bffabd6018b8e2eb8850b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/fixture_tests.rs::the_order_of_a_diamond_is_python_s",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:17e887f236af8241a860a47415c43e3d7d6ba9519e8ac6e8262178a435886637",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/fixture_tests.rs::the_trusted_bases_of_unittest_are_ordered_as_unittest_builds_them",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0cd826dc12b75130408afec80324759a0886cfecda212b8cb6faf0f2fe25a421",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/text_tests.rs::what_is_held_of_a_file_is_printed_at_its_depth_in_the_whole_file",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "fdfb7c44bf989e2643de159cb7248ebf141e9c6b",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:2412ff8d86d05380b8aeed9ab2d54e1d0438d6ec22c780dc1d5b7f66bfc7642b",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/held_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "8e775fae9123cc60230aeddea52c695edb656af4",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:00a7cf9c3827e6c9f1ebedcf9316677629fffda700bbefd27a94cd6396050f3b",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797503442189,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ea2530e39e7223e6b8cbf3fc95d52bf4b98172f9",
+      "hash": "sha256:b0490a2af6f9fb7d3f4e758cd9c89d5b58bfb6dfadfe5a938e3bec4799c47727",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "127"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e11-7a02-9c02-2a3b4c5d6e02"
+    },
+    {
+      "address": "ba77ebbc1fbcfea43fcc788ee973a59105703460",
+      "hash": "sha256:1321a2d364120cb94f45ed603edf93e6bfc2f203c0b41969c07e86ae6ce19f95",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "128"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e12-7a03-9c03-3b4c5d6e7f03"
+    },
+    {
+      "address": "e42292092ee7e2c2483f1074fed1ee6b8602319a",
+      "hash": "sha256:7a1a9f2e613e28d7ef4d39c257d324e4e3fc7dfaa55ef518d5cd55772989cfbc",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "141"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c99-aa5c-7775-bf9d-35aa3db51b11"
+    }
+  ],
+  "id": "01a2838e-114d-71db-901a-4cfd5369bec7",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "V-192 (a test of py-test holds the context of its file, the classes its class is built on in Python's order, the fixtures it asks for and the modules of the test side it imports) was stale because py_test_tests.rs, which it names, changed for #449 (among the new tests, the text of a test an import takes, its def found in the order of the class imported, that class's file held) and because DEC-127 and DEC-128, which it checks, changed; held_tests.rs and the fixture and text tests it names are unchanged, DEC-141 is unchanged, and just rust-check passes. This record corrects record 01a28379-8837-7187-98d6-4892b1cfb9d8, withdrawn, whose reason described another document. Blind review: round 1 on the working tree rejected with 2 structural findings (open issue #452 resolved but not named; an import in a block answered there), both fixed; round 2 on the working tree passed; round 3 on the commits rejected a wrong reason of the same kind as the one this record corrects.",
+  "revision": "6f428dda4af05994f45d2419a4ad651ae7e647a6",
+  "seen": "sha256:5157af29bf474927cd96971fce8e33f5d67c2b9844338374e18b286fc668ce7e",
+  "seen_address": "faaba28b4ed6f32ed3b5aadd33b471347cf21884",
+  "subject": "01a24cfa-b0d9-7b96-adbe-f3a2d6159bc8",
+  "v": 1,
+  "verb": "approve"
+}

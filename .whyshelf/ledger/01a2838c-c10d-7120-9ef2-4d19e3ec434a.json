@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797503356852,
+  "id": "01a2838c-c10d-7120-9ef2-4d19e3ec434a",
+  "kind": "revocation",
+  "ran_by": "claude-code",
+  "reason": "Their reasons describe other documents than the one each approves (V-103 as js-test holding, V-148 as the py-test listing, V-173 as the kinds of a part, V-192 as the conformance test, V-223 as py-test holding): the file each names as changed is right, the rest was not checked against the document. Each is approved again with a true reason.",
+  "targets": [
+    "01a28378-a643-772e-af23-f53dc9ece98f",
+    "01a28378-de37-753a-b9b9-9681dd052fad",
+    "01a28379-1692-762f-be39-73a14b05d016",
+    "01a28379-8837-7187-98d6-4892b1cfb9d8",
+    "01a28379-c0a7-77e5-aef3-bb29a8012f90"
+  ],
+  "v": 1
+}

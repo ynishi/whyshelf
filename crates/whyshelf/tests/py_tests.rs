@@ -7,8 +7,9 @@
 //! informs; a test in a file that does not lex cannot
 //! be told, and no approval stands on it; a text with a parameter id is no name. A
 //! cover of `cases` over the `.py` files lists the tests no verification names, a test a
-//! class takes from a test case of the project among them, whose approval stands on the
-//! `def` in that test case.
+//! class takes from a test case of the project among them, and a test of a test case of
+//! the project the test file imports, under the name it binds, whose approval stands on
+//! the `def` in that test case.
 //!
 //! The tests are small Python files of the project, read and lexed by the binary: no
 //! program but the binary (and Git, for the cover) is run.
@@ -380,35 +381,58 @@ const SQLITE_ORDERS: &str = "from order_cases import OrderCases\n\n\nclass Sqlit
 
 const TAKEN: &str = "tests/test_orders.py::SqliteOrders::test_total";
 
+/// The same test, under the name the import of the test file binds: pytest collects it
+/// there too.
+const IMPORTED: &str = "tests/test_orders.py::OrderCases::test_total";
+
+/// A note whose `cases` name `cases`.
+fn naming(cases: &[&str]) -> String {
+    let cases: Vec<String> = cases.iter().map(|c| format!("\"{c}\"")).collect();
+    NOTE.replace(
+        "title: \"A note\"\n",
+        &format!("title: \"A note\"\ncases: [{}]\n", cases.join(", ")),
+    )
+}
+
+/// The names `answer` says no verification names.
+fn uncovered(answer: &serde_json::Value) -> Vec<String> {
+    answer["artifact_uncovered"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|gap| gap["name"].as_str().map(str::to_owned))
+        .collect()
+}
+
 #[test]
 fn a_cover_of_cases_lists_a_test_a_class_takes_from_its_bases() {
-    let named = |cases: &[&str]| {
-        let cases: Vec<String> = cases.iter().map(|c| format!("\"{c}\"")).collect();
-        NOTE.replace(
-            "title: \"A note\"\n",
-            &format!("title: \"A note\"\ncases: [{}]\n", cases.join(", ")),
-        )
-    };
     let own = "tests/order_cases.py::OrderCases::test_total";
     let project = Project::with(
         "py-tests-taken-cover",
         &format!("{NOTE_BOOKS}{COVERING}"),
-        &named(&[own]),
+        &naming(&[own]),
     );
     fs::create_dir_all(project.0.join("tests")).unwrap();
     fs::write(project.0.join("tests/order_cases.py"), ORDER_CASES).unwrap();
     fs::write(project.0.join("tests/test_orders.py"), SQLITE_ORDERS).unwrap();
     project.repository(None);
 
-    // The file is listed whole, with the test the class takes: a gap until named.
+    // The file is listed whole, with the test the class takes and the same test under
+    // the name the import binds: gaps until named.
     let output = project.run(&["check"]);
     let answer = json(&output);
     assert_eq!(output.status.code(), Some(1), "{answer}");
-    assert_eq!(answer["artifact_uncovered"][0]["name"], TAKEN, "{answer}");
+    let mut gaps = uncovered(&answer);
+    gaps.sort();
+    assert_eq!(gaps, [IMPORTED, TAKEN], "{answer}");
     let link = &answer["artifact_cover"][0];
     assert_eq!(link["completeness"], "all", "{link}");
 
-    fs::write(project.0.join("notes/N-1.md"), named(&[own, TAKEN])).unwrap();
+    fs::write(
+        project.0.join("notes/N-1.md"),
+        naming(&[own, IMPORTED, TAKEN]),
+    )
+    .unwrap();
     let output = project.run(&["check"]);
     let answer = json(&output);
     assert_eq!(output.status.code(), Some(0), "{answer}");
@@ -432,6 +456,70 @@ fn a_verification_of_a_test_taken_goes_stale_when_the_def_in_the_base_changes() 
     assert_eq!(standing(&project).0, "fresh");
 
     // The def in the base: its own text.
+    fs::write(
+        project.0.join("tests/order_cases.py"),
+        ORDER_CASES.replace("1 + 1 == 2", "2 + 2 == 4"),
+    )
+    .unwrap();
+    let (standing_now, causes) = standing(&project);
+    assert_eq!(standing_now, "stale", "{causes}");
+    assert!(causes.contains("artifact_changed"), "{causes}");
+}
+
+#[test]
+fn a_cover_of_cases_lists_a_test_case_imported_under_the_name_it_is_imported_as() {
+    let own = "tests/order_cases.py::OrderCases::test_total";
+    let project = Project::with(
+        "py-tests-imported-cover",
+        &format!("{NOTE_BOOKS}{COVERING}"),
+        &naming(&[own]),
+    );
+    fs::create_dir_all(project.0.join("tests")).unwrap();
+    fs::write(project.0.join("tests/order_cases.py"), ORDER_CASES).unwrap();
+    fs::write(
+        project.0.join("tests/test_orders.py"),
+        "from order_cases import OrderCases\n",
+    )
+    .unwrap();
+    project.repository(None);
+
+    // The import of the test file binds a test case of the project: the file is listed
+    // whole, with its test under that name, a gap until named.
+    let output = project.run(&["check"]);
+    let answer = json(&output);
+    assert_eq!(output.status.code(), Some(1), "{answer}");
+    assert_eq!(uncovered(&answer), [IMPORTED], "{answer}");
+    assert_eq!(
+        answer["artifact_cover"][0]["completeness"], "all",
+        "{answer}"
+    );
+
+    fs::write(project.0.join("notes/N-1.md"), naming(&[own, IMPORTED])).unwrap();
+    let output = project.run(&["check"]);
+    let answer = json(&output);
+    assert_eq!(output.status.code(), Some(0), "{answer}");
+    assert_eq!(answer["clean"], true, "{answer}");
+    assert_eq!(answer["unknown"], serde_json::json!([]), "{answer}");
+}
+
+#[test]
+fn a_verification_of_a_test_an_import_takes_goes_stale_when_its_def_changes() {
+    let project = project("py-tests-imported", &[IMPORTED]);
+    fs::write(project.0.join("tests/order_cases.py"), ORDER_CASES).unwrap();
+    fs::write(
+        project.0.join("tests/test_orders.py"),
+        "from order_cases import OrderCases\n",
+    )
+    .unwrap();
+    let check = json(&project.run(&["check"]));
+    assert_eq!(check["clean"], true, "{check}");
+    assert_eq!(check["unknown"], serde_json::json!([]), "{check}");
+    assert_eq!(
+        project.run(&["judge", "approve", "V-1"]).status.code(),
+        Some(0)
+    );
+    assert_eq!(standing(&project).0, "fresh");
+
     fs::write(
         project.0.join("tests/order_cases.py"),
         ORDER_CASES.replace("1 + 1 == 2", "2 + 2 == 4"),

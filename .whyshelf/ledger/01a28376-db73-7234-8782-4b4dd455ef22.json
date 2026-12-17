@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797501921134,
+  "expires": null,
+  "frame": [],
+  "id": "01a28376-db73-7234-8782-4b4dd455ef22",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "New finding of #449 (and #452): a unittest test case of the project imported into a test file was not read under the name it is imported as (absent, or cannot tell under a Test name), against REQ-27; it cites pytest 9.2.0 (python.py 420-469, main.py 252-256, unittest.py 59-125). Blind review: round 1 on the working tree rejected with 2 structural findings (open issue #452 resolved but not named; an import in a block answered there), both fixed; round 2 on the working tree passed. Made after round 2: the issue number #464 and the name bound by an import and otherwise, both named here.",
+  "revision": "a727d53d814bce215e46cdfd3f5145cc5bc0a90a",
+  "seen": "sha256:1deddafbc11839e5de3fcaf34b6938a1f964ffb64d416007d20764f301fcf61a",
+  "seen_address": "91c344335c6245a0f60f9a487b4291781c0045c7",
+  "subject": "01a28339-eb8b-7692-8507-eefbd2576857",
+  "v": 1,
+  "verb": "approve"
+}

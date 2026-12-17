@@ -1,0 +1,64 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "ba0e0d38ed93c9f921ae9bf2d4b6de781907853c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5e26f72543aa83be3670904acda8d781ca7079e1ab4a91ec20a449cdc0574677",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test_list_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "bb44a73590f7d9bbb1f123490164dd40fb499fec",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:eba6c757a112534068dc016f5e4ae85ecf68c52ab6fac0e105c1062fc455e778",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/test_listing_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797503428114,
+  "expires": null,
+  "frame": [
+    {
+      "address": "ba77ebbc1fbcfea43fcc788ee973a59105703460",
+      "hash": "sha256:1321a2d364120cb94f45ed603edf93e6bfc2f203c0b41969c07e86ae6ce19f95",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "128"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e12-7a03-9c03-3b4c5d6e7f03"
+    }
+  ],
+  "id": "01a2838d-d939-73fc-9823-e33003e5cf5c",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "V-173 (py-test lists a selection whole, in parts with its own why, cut at its bounds, or not at all, through the one listing) was stale because py_test_list_tests.rs, which it names, changed for #449 (the expected reason of a walk that does not settle adds (and 1 more), as the import of the base does not settle either) and because DEC-128, which it checks, gained one sentence: a listing also asks, after the classes in the same walk and bounds, for the files the names a test file's imports bind are read from. test_listing_tests.rs is unchanged; just rust-check passes. This record corrects record 01a28379-1692-762f-be39-73a14b05d016, withdrawn, whose reason described another document. Blind review: round 1 on the working tree rejected with 2 structural findings (open issue #452 resolved but not named; an import in a block answered there), both fixed; round 2 on the working tree passed; round 3 on the commits rejected a wrong reason of the same kind as the one this record corrects.",
+  "revision": "6f428dda4af05994f45d2419a4ad651ae7e647a6",
+  "seen": "sha256:68e61c6337f7c5157772444d3fc02f60ba85bafd51b962da87d71537ea146932",
+  "seen_address": "b837170e94367495ce9b389995d4604237ddb77f",
+  "subject": "01a24c80-5e15-7a06-9c06-6e7f8a9b0c06",
+  "v": 1,
+  "verb": "approve"
+}
