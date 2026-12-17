@@ -35,6 +35,26 @@ and this project adheres to
 
 ### Fixed
 
+- `py-test` read a class whose name does not start with `Test`, with no `test*`
+  method of its own and no `unittest` base of its own, as no test class though
+  its bases reach a `unittest` test case of the project, which pytest collects
+  whatever its name (`class SqliteOrders(OrderCases): backend = "sqlite"`): the
+  tests it takes were absent. And a test case did not name the `test*` methods
+  it takes from its bases: they could not be told, and its file was a part. Such
+  a class is now read through its bases, after the other classes of the file,
+  and a test case takes the `test*` methods its bases add by name: each is there,
+  its text the `def` that Python's order of the class finds first, framed under
+  the test's own file, and an edit of that `def` makes an approval of it stale;
+  a listing lists it. Where its bases may add a test in another way (a class in
+  a base's body, a fixture named like a test), bind `runTest`, leave `__test__`
+  untold, or are not read to their end (a module of the project not read, or a
+  name not followed beside a base that reaches a test case, in either order), a
+  name through such a class turns from absent to unknown and its file from whole
+  to a part. Through a test case that takes the methods of its bases, a test not
+  found turns from unknown to absent and its file from a part to whole. A class
+  nested in such a class stays absent, as pytest collects none. An approval that
+  pinned such a test as absent reads changed and is approved again. No
+  interpretation is raised: no text of a test that was told changes (#289).
 - `js-test` passed a test that loads a module by a `require(…)` or `import(…)`
   whose name is no literal as one that loads nothing, where the `)` of the load
   was followed by a block on the next line (`const m = require(name)`, then a
