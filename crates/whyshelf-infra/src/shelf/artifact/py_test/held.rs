@@ -18,6 +18,11 @@
 //!   that is no literal, the walk past its bound ──► cannot tell
 //! ```
 //!
+//! A walk starts from where the test is ([`Anchor`]): its `def` in its own file, or a
+//! class of its own file that takes it from its bases, whose `def` is the first one
+//! Python's order of that class finds; its own text is made of that `def`, and what that
+//! `def` imports is read in the file it is in.
+//!
 //! Each pass starts again from the test with every file read so far, as the lineage of
 //! the bases does: it asks only for files not read yet, so the order it asks in depends
 //! only on the test's file and the files it reaches. What is held of each file is kept
@@ -33,7 +38,9 @@ use whyshelf_core::domain::nonempty::NonEmptyVec;
 use super::super::test_held::{HeldParts, KeptRanges, Side as TestSideOf, TestSide, TokenRange};
 use super::super::test_listing::{Fetched, Reached, ReadFault, Step, Unsettle, WalkBound};
 use super::fixture::{self, Asks, FixtureReach, Mro, Node, Scope};
-use super::index::{Args, CallKind, ClassAt, Index, ModuleRef, Span, Unit, UnitKind};
+use super::index::{
+    Args, CallKind, ClassAt, Defines, Index, ModuleRef, Span, Taken, TakenFrom, Unit, UnitKind,
+};
 use super::lex::{Tk, lex};
 use super::lineage::BaseUntold;
 use super::module::{self, Basedir, Dir, Located, ModuleKind, Probe, Unlocated};
@@ -100,6 +107,16 @@ impl PyFile {
     fn print(&self, ranges: &[TokenRange]) -> String {
         match lex(&self.source) {
             Ok(tokens) => text::of_ranges(&tokens, ranges),
+            Err(_) => String::new(),
+        }
+    }
+
+    /// The own text of the test whose twins are at `spans` in this file, printed by the
+    /// one printer of a test (`text::of`). The file lexed when it was read, so it lexes
+    /// again.
+    fn test_text(&self, spans: &[Span]) -> String {
+        match lex(&self.source) {
+            Ok(tokens) => text::of(&tokens, spans),
             Err(_) => String::new(),
         }
     }
@@ -379,16 +396,34 @@ fn place((line, column): (u32, u32)) -> String {
     format!("line {line}, column {column}")
 }
 
+/// Where a test is, as its walk starts from it.
+#[derive(Debug, Clone)]
+pub(super) enum Anchor {
+    /// Its `def` in its own file: each twin, and its own text (the twins joined).
+    Spans { spans: Vec<Span>, text: String },
+    /// A test function a class of its own file takes from its bases: its `def` is the
+    /// first in Python's order of that class (`fixture::mro`) whose level defines the
+    /// name, and its own text is made of it.
+    Taken(Taken),
+}
+
+/// The `def` of a test, as a pass finds it: the file it is in, read, each twin, and its
+/// own text.
+struct Def {
+    file: RelPath,
+    py: Arc<PyFile>,
+    spans: Vec<Span>,
+    text: String,
+}
+
 /// The walk of what one test holds, pending: the test, and every file read so far.
 pub(super) struct Walk {
     /// The test's own file.
     own: RelPath,
-    /// Its own text (its twins joined).
-    own_text: String,
     /// Its own file, read and indexed.
     own_file: Arc<PyFile>,
-    /// Where the test is in its file: each twin.
-    spans: Vec<Span>,
+    /// Where the test is.
+    anchor: Anchor,
     /// What each path asked for came to.
     files: HashMap<RelPath, Got>,
 }
@@ -407,19 +442,13 @@ impl Unsettle for Walk {
     }
 }
 
-/// The first step of the walk of the test at `spans` (its twins) of the file at `own`,
-/// read as `file`, whose own text is `own_text`.
-pub(super) fn start(
-    own: &RelPath,
-    file: &Arc<PyFile>,
-    spans: Vec<Span>,
-    own_text: String,
-) -> Step<Walk> {
+/// The first step of the walk of the test at `anchor` of the file at `own`, read as
+/// `file`.
+pub(super) fn start(own: &RelPath, file: &Arc<PyFile>, anchor: Anchor) -> Step<Walk> {
     Walk {
         own: own.clone(),
-        own_text,
         own_file: Arc::clone(file),
-        spans,
+        anchor,
         files: HashMap::new(),
     }
     .step()
@@ -455,12 +484,12 @@ impl Walk {
         };
         let held = Pass {
             seen: &seen,
-            spans: &self.spans,
+            anchor: &self.anchor,
         }
         .run();
         let needs = seen.needs.into_inner();
         match held {
-            Ok(holds) => Step::Done(holds.print(&self.own, &self.own_text)),
+            Ok((holds, own_text)) => Step::Done(holds.print(&self.own, &own_text)),
             Err(Halt::Untold(why)) => Step::Done(ToldFrom::of(&self.own, Told::CannotTell(why))),
             Err(Halt::Reads) => match NonEmptyVec::from_vec(needs) {
                 Ok(paths) => Step::Reads {
@@ -536,16 +565,22 @@ impl Holds {
 /// One pass over the test, with the files read so far.
 struct Pass<'p, 'w> {
     seen: &'p Seen<'w>,
-    spans: &'p [Span],
+    anchor: &'p Anchor,
 }
 
 impl Pass<'_, '_> {
-    /// What the test holds of each file, or why the pass stops.
-    fn run(&self) -> Flow<Holds> {
+    /// What the test holds of each file, and its own text; or why the pass stops.
+    fn run(&self) -> Flow<(Holds, String)> {
         let seen = self.seen;
         let own = seen.own().clone();
         let own_file = seen.there(&own)?;
-        let way = way_of(&own_file.index, self.spans);
+        let way = match self.anchor {
+            Anchor::Spans { spans, .. } => way_of(&own_file.index, spans),
+            Anchor::Taken(Taken {
+                from: TakenFrom::Class(at),
+                ..
+            }) => way_of_class(&own_file.index, *at),
+        };
         // The order of each class of the way, the one around the test first.
         let mut orders: Vec<Vec<Node>> = Vec::with_capacity(way.len());
         let mut pending = false;
@@ -572,6 +607,7 @@ impl Pass<'_, '_> {
         if pending {
             return Err(Halt::Reads);
         }
+        let def = self.def(&own, &own_file, &orders)?;
         let plugins = self.plugins(&modules)?;
         // The scopes, nearest first: the classes, each in its order, then the modules.
         let mut classes: BTreeSet<(RelPath, ClassAt)> = BTreeSet::new();
@@ -596,7 +632,7 @@ impl Pass<'_, '_> {
             }
         }
         scopes.extend(modules.iter().chain(&plugins).cloned().map(Scope::Module));
-        let asks = self.asks(&own_file, &classes)?;
+        let asks = self.asks(&def, &own_file, &classes)?;
         let fixtures = match fixture::resolve(seen, &scopes, asks) {
             FixtureReach::Held(fixtures) => fixtures,
             FixtureReach::Reads => return Err(Halt::Reads),
@@ -674,11 +710,12 @@ impl Pass<'_, '_> {
                 continue;
             };
             let mut ranges = kept.ranges(py.tokens);
-            if path == own {
+            // The test's own `def`, in the file it is in, is read for its imports too.
+            if path == def.file {
                 ranges = KeptRanges::units(
                     ranges
                         .into_iter()
-                        .chain(self.spans.iter().map(|span| own_file.range(*span))),
+                        .chain(def.spans.iter().map(|span| def.py.range(*span))),
                 )
                 .ranges()
                 .to_vec();
@@ -710,7 +747,67 @@ impl Pass<'_, '_> {
         if pending {
             return Err(Halt::Reads);
         }
-        Ok(Holds { files: holds })
+        Ok((Holds { files: holds }, def.text))
+    }
+
+    /// The `def` of the test: for one found in its own file, its spans and its text; for
+    /// one a class takes from its bases, the first class of Python's order of that class
+    /// (`orders`, the one of the class first) whose level binds the name: its test
+    /// functions of the name (twins joined), or cannot be told where it binds the name
+    /// otherwise, or where no class of the order binds it.
+    fn def(&self, own: &RelPath, own_file: &Arc<PyFile>, orders: &[Vec<Node>]) -> Flow<Def> {
+        let taken = match self.anchor {
+            Anchor::Spans { spans, text } => {
+                return Ok(Def {
+                    file: own.clone(),
+                    py: Arc::clone(own_file),
+                    spans: spans.clone(),
+                    text: text.clone(),
+                });
+            }
+            Anchor::Taken(taken) => taken,
+        };
+        let function = taken.function.as_str();
+        // The class itself first: its level binds no `def` of the name, as it was found
+        // there by none.
+        for node in orders.first().into_iter().flatten().skip(1) {
+            let Node::Class { file, at } = node else {
+                continue;
+            };
+            let py = self.seen.there(file)?;
+            // A class of the order whose unit is not there cannot be read for the name: as
+            // a base whose class is not there (`fixture::mro` refuses one already, so this
+            // is a guard).
+            let Some(UnitKind::Class { body, .. }) = py.index.class_unit(*at).map(|u| &u.kind)
+            else {
+                return Err(base_untold(file, BaseUntold::NotAClass));
+            };
+            match py.index.defines(*body, function) {
+                Defines::Nothing => {}
+                Defines::Tests(spans) => {
+                    let text = py.test_text(&spans);
+                    return Ok(Def {
+                        file: file.clone(),
+                        py,
+                        spans,
+                        text,
+                    });
+                }
+                Defines::Otherwise => {
+                    return Err(held(
+                        file,
+                        format!(
+                            "the class `{}` binds `{function}` otherwise than by a test function",
+                            py.index.class_name(*at)
+                        ),
+                    ));
+                }
+            }
+        }
+        Err(held(
+            own,
+            format!("no class it is built on binds `{function}`"),
+        ))
     }
 
     /// The modules of the test side the tokens `ranges` of the file at `path` (indexed
@@ -828,15 +925,21 @@ impl Pass<'_, '_> {
     /// `usefixtures` and `getfixturevalue` in it; those of `usefixtures` on each class
     /// of its way and the classes they are built on, and in their `pytestmark`; and in
     /// the `pytestmark` of its module.
-    fn asks(&self, own_file: &PyFile, classes: &BTreeSet<(RelPath, ClassAt)>) -> Flow<Asks> {
+    fn asks(
+        &self,
+        def: &Def,
+        own_file: &PyFile,
+        classes: &BTreeSet<(RelPath, ClassAt)>,
+    ) -> Flow<Asks> {
         let mut asks = Asks::default();
-        let index = &own_file.index;
-        for span in self.spans {
+        for span in &def.spans {
+            let index = &def.py.index;
             if let Some(UnitKind::Def { params, .. }) = test_unit(index, *span).map(|u| &u.kind) {
                 asks.params(params);
             }
-            asks.calls(index, own_file.range(*span));
+            asks.calls(index, def.py.range(*span));
         }
+        let index = &own_file.index;
         for (file, at) in classes {
             let py = self.seen.there(file)?;
             let Some(unit) = py.index.class_unit(*at) else {
@@ -937,6 +1040,32 @@ fn way_of(index: &Index, spans: &[Span]) -> Vec<ClassAt> {
             }
             at = Some(up);
         }
+    }
+    way
+}
+
+/// The way of a test a class takes from its bases: that class, then the classes around
+/// it, up to the module level.
+fn way_of_class(index: &Index, class: ClassAt) -> Vec<ClassAt> {
+    let mut parent: HashMap<usize, (usize, ClassAt)> = HashMap::new();
+    let mut level_of: Option<usize> = None;
+    for level in 0..index.levels() {
+        for unit in index.units(level) {
+            if let UnitKind::Class { at, body } = &unit.kind {
+                parent.insert(*body, (level, *at));
+                if *at == class {
+                    level_of = Some(level);
+                }
+            }
+        }
+    }
+    let mut way = vec![class];
+    while let Some(level) = level_of {
+        let Some(&(up, around)) = parent.get(&level) else {
+            break;
+        };
+        way.push(around);
+        level_of = Some(up);
     }
     way
 }

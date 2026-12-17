@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797493161685,
+  "expires": null,
+  "frame": [],
+  "id": "01a282f1-3293-7381-aa5a-f61c536be3d4",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "New finding of #289: py-test read a class of another name with no test method of its own as no test class though its bases reach a unittest test case of the project, and did not name the test methods a test case takes from its bases; it states the pytest 9.2.0 and CPython 3.13.0 sources read, and names the limits that stay with their issues #458 to #462. Review: round 1 on the working tree, pass with 5 nits, four fixed (one changing find to call defines); round 2 on the working tree, pass; the issue numbers and the last nit were added after round 2.",
+  "revision": "892d86460c2090bf27e417383602c7a97f76941d",
+  "seen": "sha256:b71264d07b7f4d596b73bdbd3c4c0d7091b0f69965d3d045a8d754bc67e2c3fd",
+  "seen_address": "9143cc37f4501fdc542466ab8700eaa264afd46a",
+  "subject": "01a2828e-3826-71a3-baf5-6df78d13b6ab",
+  "v": 1,
+  "verb": "approve"
+}

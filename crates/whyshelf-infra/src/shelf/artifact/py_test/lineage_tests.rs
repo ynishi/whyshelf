@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 
-use super::super::index::Found;
+use super::super::index::{Binding, Found, UnitKind};
 use super::super::name::{Ident, Wanted};
 use super::*;
 
@@ -32,6 +32,16 @@ fn walked(
     src: &str,
     files: &[(&str, &str)],
 ) -> (Arc<Index>, Lineages, Vec<Vec<RelPath>>) {
+    walked_past(path, src, files, &[])
+}
+
+/// The same, each path of `past` given as past the bound of the walk.
+fn walked_past(
+    path: &str,
+    src: &str,
+    files: &[(&str, &str)],
+    past: &[&str],
+) -> (Arc<Index>, Lineages, Vec<Vec<RelPath>>) {
     let index = indexed(src);
     let mut asked: Vec<Vec<RelPath>> = Vec::new();
     let mut step = start(Arc::clone(&index), &p(path));
@@ -43,7 +53,14 @@ fn walked(
                 let paths = paths.into_vec();
                 let read: Vec<(RelPath, Fetched)> = paths
                     .iter()
-                    .map(|at| (at.clone(), fetched(files, at)))
+                    .map(|at| {
+                        let got = if past.contains(&at.as_str()) {
+                            Fetched::PastBound(WalkBound::Fetches { max: 1 })
+                        } else {
+                            fetched(files, at)
+                        };
+                        (at.clone(), got)
+                    })
                     .collect();
                 asked.push(paths);
                 step = pending.resume(Reached(read));
@@ -58,10 +75,32 @@ fn verdict_of(index: &Index, lineages: &Lineages, nth: usize) -> BaseVerdict {
     lineages.of(at).cloned().unwrap()
 }
 
+/// The verdict of the class of row X `nth` in the index (the second stage).
+fn unnamed_of(index: &Index, lineages: &Lineages, nth: usize) -> BaseVerdict {
+    let (at, _) = index.unnamed().into_iter().nth(nth).unwrap();
+    lineages.of(at).cloned().unwrap()
+}
+
 fn wanted(class: &str, function: &str) -> Wanted {
     Wanted {
         classes: vec![Ident::new(class).unwrap()],
         function: Ident::new(function).unwrap(),
+    }
+}
+
+/// Bases not read to their end for `why`; `project` whether one of them is of the
+/// project, `case` whether one reached a test case.
+fn unread(why: BaseUntold, project: bool, case: bool) -> BaseVerdict {
+    BaseVerdict::Unread { why, project, case }
+}
+
+/// A test case whose bases add the test functions `names` by name.
+fn case_adds(names: &[&str]) -> BaseVerdict {
+    BaseVerdict::TestCase {
+        inherits: Inherits::Tests(
+            NonEmptySet::from_set(names.iter().map(|n| (*n).to_owned()).collect()).unwrap(),
+        ),
+        switch: Switched::AsToday,
     }
 }
 
@@ -72,7 +111,8 @@ const FOO: &str = "from support import AppCase, SharedMixin\n\n\nclass TestFoo(A
 
 #[test]
 fn inherits_is_decided_from_every_base_read() {
-    // A plain sibling with a test of its own: the class may take it.
+    // A plain sibling with a test of its own: the class, a test case, takes it by name
+    // (#289).
     let support =
         format!("{APP}\n\nclass SharedMixin:\n    def test_shared(self):\n        pass\n");
     let (index, lineages, _) = walked(
@@ -82,14 +122,11 @@ fn inherits_is_decided_from_every_base_read() {
     );
     assert_eq!(
         verdict_of(&index, &lineages, 0),
-        BaseVerdict::TestCase {
-            inherits: Inherits::MayAdd,
-            switch: Switched::AsToday
-        }
+        case_adds(&["test_shared"])
     );
     assert!(matches!(
         index.find(&wanted("TestFoo", "test_shared"), &lineages),
-        Found::CannotTell(_)
+        Found::Taken(_)
     ));
     assert!(matches!(
         index.find(&wanted("TestFoo", "test_own"), &lineages),
@@ -105,6 +142,18 @@ fn inherits_is_decided_from_every_base_read() {
         FOO,
         &[("tests/support.py", support.as_str())],
     );
+    assert_eq!(verdict_of(&index, &lineages, 0), case_adds(&["test_root"]));
+
+    // A function named like a test that is none (a fixture) may add one not told by
+    // name.
+    let support = format!(
+        "{APP}\n\nclass SharedMixin:\n    @pytest.fixture\n    def test_data(self):\n        pass\n"
+    );
+    let (index, lineages, _) = walked(
+        "tests/test_foo.py",
+        FOO,
+        &[("tests/support.py", support.as_str())],
+    );
     assert_eq!(
         verdict_of(&index, &lineages, 0),
         BaseVerdict::TestCase {
@@ -114,7 +163,8 @@ fn inherits_is_decided_from_every_base_read() {
     );
 
     // A sibling of the project that cannot be told comes before the test case: what it
-    // adds and what its `__test__` is are not read, and the class is not entered.
+    // adds and what its `__test__` is are not read, and the class is not entered. The
+    // fold keeps that a base reached a test case.
     let (index, lineages, _) = walked(
         "tests/test_foo.py",
         "from support import AppCase\n\n\nclass TestFoo(AppCase, Missing):\n    def test_own(self):\n        pass\n",
@@ -122,7 +172,7 @@ fn inherits_is_decided_from_every_base_read() {
     );
     assert_eq!(
         verdict_of(&index, &lineages, 0),
-        BaseVerdict::Unread(BaseUntold::Unbound)
+        unread(BaseUntold::Unbound, false, true)
     );
     assert!(matches!(
         index.find(&wanted("TestFoo", "test_own"), &lineages),
@@ -211,10 +261,17 @@ fn a_base_that_binds_run_test_and_adds_no_test_name_says_so_apart() {
     }
     assert!(index.tests(&lineages).makers.is_empty());
 
-    // A `test*` name of a sibling or of an ancestor may add a test, which comes first.
-    for support in [
-        format!("{RUN_BASE}\n\nclass Shared:\n    def test_shared(self):\n        pass\n"),
-        "import unittest\n\n\nclass Root(unittest.TestCase):\n    def test_root(self):\n        pass\n\n\nclass RunBase(Root):\n    def runTest(self):\n        pass\n\n\nclass Shared:\n    pass\n".to_owned(),
+    // A `test*` name of a sibling or of an ancestor is added by name, which comes first:
+    // unittest runs no `runTest` beside it (B11).
+    for (support, name) in [
+        (
+            format!("{RUN_BASE}\n\nclass Shared:\n    def test_shared(self):\n        pass\n"),
+            "test_shared",
+        ),
+        (
+            "import unittest\n\n\nclass Root(unittest.TestCase):\n    def test_root(self):\n        pass\n\n\nclass RunBase(Root):\n    def runTest(self):\n        pass\n\n\nclass Shared:\n    pass\n".to_owned(),
+            "test_root",
+        ),
     ] {
         let (index, lineages, _) = walked(
             "tests/test_run.py",
@@ -223,12 +280,18 @@ fn a_base_that_binds_run_test_and_adds_no_test_name_says_so_apart() {
         );
         assert_eq!(
             verdict_of(&index, &lineages, 0),
-            BaseVerdict::TestCase {
-                inherits: Inherits::MayAdd,
-                switch: Switched::AsToday
-            },
+            case_adds(&[name]),
             "{support}"
         );
+        assert_eq!(
+            index.find(&wanted("TestRun", "runTest"), &lineages),
+            Found::Absent,
+            "{support}"
+        );
+        assert!(matches!(
+            index.find(&wanted("TestRun", name), &lineages),
+            Found::Taken(_)
+        ));
     }
 
     // A plain mixin that binds it, beside a test case: the class takes it.
@@ -373,7 +436,7 @@ fn a_class_met_past_the_bound_of_steps_is_read_again_when_met_nearer() {
     assert!(asked.is_empty(), "{asked:?}");
     assert_eq!(
         verdict_of(&index, &lineages, 0),
-        BaseVerdict::Unread(BaseUntold::TooDeep { max: MAX_BASE_HOPS })
+        unread(BaseUntold::TooDeep { max: MAX_BASE_HOPS }, true, false)
     );
     assert_eq!(
         verdict_of(&index, &lineages, 1),
@@ -402,11 +465,11 @@ fn the_lineage_settles_with_past_bound_when_given_it() {
     };
     assert_eq!(
         verdict_of(&index, &lineages, 0),
-        BaseVerdict::Unread(BaseUntold::PastBound(past))
+        unread(BaseUntold::PastBound(past), true, false)
     );
     assert_eq!(
         verdict_of(&index, &lineages, 1),
-        BaseVerdict::Unread(BaseUntold::Unbound)
+        unread(BaseUntold::Unbound, false, false)
     );
 
     // Given up while it asks: the class that waits cannot be told, for that, and the
@@ -417,12 +480,231 @@ fn the_lineage_settles_with_past_bound_when_given_it() {
     let lineages = pending.unsettled();
     assert_eq!(
         verdict_of(&index, &lineages, 0),
-        BaseVerdict::Unread(BaseUntold::Unsettled)
+        unread(BaseUntold::Unsettled, true, false)
     );
     assert_eq!(
         verdict_of(&index, &lineages, 1),
-        BaseVerdict::Unread(BaseUntold::Unbound)
+        unread(BaseUntold::Unbound, false, false)
     );
+}
+
+/// The module of the order tables of #289: a test case that adds `test_taken`, a mixin
+/// built on a name not followed, a class built on a module that does not lex, and a
+/// class one step up built on the mixin and a module past the bound, in both orders.
+const ORDER: &str = "import unittest\n\nfrom broken import Broken\nfrom far import Far\n\n\nclass OrderCases(unittest.TestCase):\n    def test_taken(self):\n        pass\n\n\nclass Mixin(dict):\n    pass\n\n\nclass Helper(Broken):\n    pass\n\n\nclass MidOne(Mixin, Far):\n    pass\n\n\nclass MidTwo(Far, Mixin):\n    pass\n";
+
+#[test]
+fn the_fold_of_bases_not_read_does_not_depend_on_their_order() {
+    let files = [
+        ("tests/support.py", ORDER),
+        ("tests/broken.py", "class Broken(\n"),
+    ];
+    let head =
+        "from support import OrderCases, Mixin, Helper, MidOne, MidTwo\nfrom far import Far\n";
+    // (the bases, both orders; whether a base not read is of the project, whether one
+    // reached a test case)
+    for (bases, project, case) in [
+        (["Mixin, Far", "Far, Mixin"], true, false),
+        (
+            ["OrderCases, make_mixin()", "make_mixin(), OrderCases"],
+            false,
+            true,
+        ),
+        (["Mixin, Exception", "Exception, Mixin"], false, false),
+        (["OrderCases, Missing", "Missing, OrderCases"], false, true),
+        (["Helper, Mixin", "Mixin, Helper"], true, false),
+        (["MidOne", "MidTwo"], true, false),
+    ] {
+        let mut answers = Vec::new();
+        for written in bases {
+            let src = format!("{head}\n\nclass X({written}):\n    pass\n");
+            let (index, lineages, _) = walked_past(
+                "tests/test_x.py",
+                &src,
+                &files,
+                &[
+                    "tests/far.py",
+                    "tests/far/__init__.py",
+                    "far.py",
+                    "far/__init__.py",
+                ],
+            );
+            let BaseVerdict::Unread {
+                project: folded_project,
+                case: folded_case,
+                ..
+            } = unnamed_of(&index, &lineages, 0)
+            else {
+                panic!("{written}: the bases are not read to their end");
+            };
+            assert_eq!((folded_project, folded_case), (project, case), "{written}");
+            let found = index.find(&wanted("X", "test_taken"), &lineages);
+            let part = !index.tests(&lineages).makers.is_empty();
+            answers.push((matches!(found, Found::Absent), part));
+        }
+        // The same answer in both orders: absent and whole only where neither holds.
+        assert_eq!(answers[0], answers[1], "{bases:?}");
+        assert_eq!(
+            answers[0],
+            (!project && !case, project || case),
+            "{bases:?}"
+        );
+    }
+}
+
+#[test]
+fn the_classes_of_row_x_are_walked_after_the_classes_read_before() {
+    // A chain of the project near the bound of steps, which a class of row X, written
+    // first, meets at another depth than the class read before it.
+    let mut support = String::from("import unittest\n\n\nclass B0(unittest.TestCase):\n    pass\n");
+    for i in 1..=MAX_BASE_HOPS {
+        support.push_str(&format!("\n\nclass B{i}(B{}):\n    pass\n", i - 1));
+    }
+    let deep = format!(
+        "from support import B1, B{MAX_BASE_HOPS}\n\n\nclass TestDeep(B{MAX_BASE_HOPS}):\n    def test_a(self):\n        pass\n"
+    );
+    let with = format!(
+        "from support import B1, B{MAX_BASE_HOPS}\nfrom other import Other\n\n\nclass Near(B1):\n    pass\n\n\nclass Far(Other):\n    pass\n\n\nclass TestDeep(B{MAX_BASE_HOPS}):\n    def test_a(self):\n        pass\n"
+    );
+    let files = [
+        ("tests/support.py", support.as_str()),
+        (
+            "tests/other.py",
+            "import unittest\n\n\nclass Other(unittest.TestCase):\n    pass\n",
+        ),
+    ];
+    let (index, lineages, asked) = walked("tests/test_deep.py", &with, &files);
+    let (index_without, lineages_without, asked_without) =
+        walked("tests/test_deep.py", &deep, &files);
+    // The class read before: the same verdict, the same paths in the same order first.
+    assert_eq!(
+        verdict_of(&index, &lineages, 0),
+        verdict_of(&index_without, &lineages_without, 0)
+    );
+    assert!(
+        asked.starts_with(&asked_without),
+        "{asked:?} after {asked_without:?}"
+    );
+    // The classes of row X: a test case through their bases, the module only they need
+    // asked after.
+    for nth in 0..2 {
+        assert_eq!(
+            unnamed_of(&index, &lineages, nth),
+            BaseVerdict::TestCase {
+                inherits: Inherits::Nothing,
+                switch: Switched::AsToday
+            },
+            "{nth}"
+        );
+    }
+    assert!(asked.len() > asked_without.len(), "{asked:?}");
+}
+
+#[test]
+fn the_three_readings_of_a_body_that_binds_a_test_name_agree() {
+    use super::super::index::Defines;
+    // (the body, what `Index::defines` says of `test_more` there, what the lineage makes
+    // of it as a base, what the lookup of `test_more` makes of it as the level of a class
+    // whose base adds `test_more`)
+    let bodies = [
+        ("    pass\n", "nothing", "nothing", "taken"),
+        (
+            "    def helper(self):\n        pass\n",
+            "nothing",
+            "nothing",
+            "taken",
+        ),
+        (
+            "    def test_more(self):\n        pass\n",
+            "tests",
+            "tests",
+            "text",
+        ),
+        (
+            "    test_more = None\n",
+            "otherwise",
+            "may add",
+            "cannot tell",
+        ),
+        // Its own def is found first, whatever else binds it.
+        (
+            "    def test_more(self):\n        pass\n\n    test_more = None\n",
+            "otherwise",
+            "may add",
+            "text",
+        ),
+        (
+            "    @pytest.fixture\n    def test_more(self):\n        pass\n",
+            "otherwise",
+            "may add",
+            "cannot tell",
+        ),
+        (
+            "    class test_more:\n        pass\n",
+            "otherwise",
+            "may add",
+            "cannot tell",
+        ),
+        (
+            "    vars()[\"test_x\"] = check\n",
+            "otherwise",
+            "may add",
+            "cannot tell",
+        ),
+    ];
+    for (body, defines, lineage, lookup) in bodies {
+        let support = format!(
+            "import unittest\n\n\nclass Case(unittest.TestCase):\n    def test_more(self):\n        pass\n\n\nclass Base(unittest.TestCase):\n{body}"
+        );
+        let base = indexed(&support);
+        let Binding::Class(at) = base.binding(0, "Base") else {
+            panic!("Base is bound by its class");
+        };
+        let Some(UnitKind::Class { body: level, .. }) = base.class_unit(at).map(|u| u.kind.clone())
+        else {
+            panic!("Base has a body");
+        };
+        let said = match base.defines(level, "test_more") {
+            Defines::Nothing => "nothing",
+            Defines::Tests(_) => "tests",
+            Defines::Otherwise => "otherwise",
+        };
+        assert_eq!(said, defines, "{body}");
+        let files = [("tests/support.py", support.as_str())];
+        let (index, lineages, _) = walked(
+            "tests/test_c.py",
+            "from support import Base\n\n\nclass TestC(Base):\n    pass\n",
+            &files,
+        );
+        let said = match verdict_of(&index, &lineages, 0) {
+            BaseVerdict::TestCase {
+                inherits: Inherits::Nothing,
+                ..
+            } => "nothing",
+            BaseVerdict::TestCase {
+                inherits: Inherits::Tests(_),
+                ..
+            } => "tests",
+            BaseVerdict::TestCase {
+                inherits: Inherits::MayAdd,
+                ..
+            } => "may add",
+            other => panic!("{body}: {other:?}"),
+        };
+        assert_eq!(said, lineage, "{body}");
+        let (index, lineages, _) = walked(
+            "tests/test_c.py",
+            &format!("from support import Case\n\n\nclass TestC(Case):\n{body}"),
+            &files,
+        );
+        let said = match index.find(&wanted("TestC", "test_more"), &lineages) {
+            Found::Taken(_) => "taken",
+            Found::Text(_) => "text",
+            Found::CannotTell(_) => "cannot tell",
+            Found::Absent => "absent",
+        };
+        assert_eq!(said, lookup, "{body}");
+    }
 }
 
 const F: Outcomes = Outcomes::F;

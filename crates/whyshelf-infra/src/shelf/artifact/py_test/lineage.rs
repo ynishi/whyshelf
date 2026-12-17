@@ -19,12 +19,19 @@
 //!
 //! The verdict of a class ([`BaseVerdict`]) is made of the bases followed alone (a base
 //! trusted directly is trusted by the rule of the module page of `py_test`): a base of
-//! the project not read to its end makes it unread, with why ([`BaseUntold`]); else a
-//! test case when one of them reaches a trusted base of `unittest`; else outside when a
-//! base is imported from a module that is no file of the project; else plain. Whether
-//! the bases may add a test ([`Inherits`]) is told of every class read on the way: they
-//! may, they add nothing, or they add no `test*` name and one of them binds `runTest`,
-//! which unittest runs in a test case in which it finds none.
+//! the project not read to its end, or a name the reading does not follow, makes it
+//! unread, with why ([`BaseUntold`]), whether such a base on the way is of the project,
+//! and whether a base on the way reached a test case, both folded over every base; else
+//! a test case when one of them reaches a trusted base of `unittest`; else outside when
+//! a base is imported from a module that is no file of the project; else plain. What
+//! the bases add ([`Inherits`]) is told of every class read on the way: they may add
+//! what is not told by name, they add these `test*` functions by name, they add nothing,
+//! or they add no `test*` name and one of them binds `runTest`, which unittest runs in a
+//! test case in which it finds none.
+//!
+//! The classes traced are walked in two stages ([`Index::traced`], then
+//! [`Index::unnamed`]), in one walk: the second only in a pass where the first needs no
+//! file, so the first asks for what it asks without the second.
 //!
 //! So is what Python's lookup of `__test__` may find for the class ([`Switched`]), the
 //! attribute pytest reads before it collects a class: the class's own `__dict__` first
@@ -47,11 +54,11 @@
 //! tell whether an import of a name that starts with `Test` may make a test. It is made
 //! of the walk the classes already need, so it asks for no file more.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use whyshelf_core::domain::location::RelPath;
-use whyshelf_core::domain::nonempty::NonEmptyVec;
+use whyshelf_core::domain::nonempty::{NonEmptySet, NonEmptyVec};
 
 use super::super::test_listing::{Fetched, Reached, ReadFault, Step, Unsettle, WalkBound};
 use super::index::{BaseRef, ClassAt, Index, ModuleRef, OwnBinding, OwnSwitch};
@@ -92,8 +99,34 @@ pub(super) enum BaseUntold {
     Unsettled,
 }
 
-/// Whether the classes read on the way may add a test to a class built on them.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+impl BaseUntold {
+    /// Whether the base not read to its end is a class of the project that may be
+    /// anything (a module not read as Python, two files, above the root, a star import,
+    /// a cycle, too deep, past the bound, not settled), rather than a name the reading
+    /// does not follow (bound by nothing, bound otherwise, shadowed, no name) or a module
+    /// that is no file of the project. Read only where a base is turned into a reach.
+    pub(super) fn of_the_project(&self) -> bool {
+        match self {
+            Self::NotInProject
+            | Self::Unbound
+            | Self::NotAClass
+            | Self::Shadowed { .. }
+            | Self::Dynamic => false,
+            Self::Ambiguous
+            | Self::PastRoot
+            | Self::Unread { .. }
+            | Self::Starred
+            | Self::TooDeep { .. }
+            | Self::Cycle
+            | Self::PastBound(_)
+            | Self::Unsettled => true,
+        }
+    }
+}
+
+/// Whether the classes read on the way may add a test to a class built on them, and
+/// which.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Inherits {
     /// None of them may, and none of them binds [`RUN_TEST`](super::RUN_TEST).
     Nothing,
@@ -101,9 +134,13 @@ pub(super) enum Inherits {
     /// case in which it finds no `test*` name, so whether it adds a test depends on the
     /// class built on them (`through`, in the index).
     RunTest,
-    /// One of them may: it has a `test*` function, a class in its body, a statement
-    /// that may make a test, a decorator, a `metaclass=`, or a `__test__` that is no
-    /// literal; or a base of it cannot be told.
+    /// They add these test functions, by name, and nothing else may add one: a test
+    /// case built on them takes each of them (unittest's loader reads inherited names),
+    /// and never runs a [`RUN_TEST`](super::RUN_TEST) they bind.
+    Tests(NonEmptySet<String>),
+    /// One of them may add what is not told by name: a class in its body, a statement
+    /// that may make a test, a function named like a test that is none, a decorator, a
+    /// `metaclass=`, or a `__test__` that is no literal; or a base of it cannot be told.
     MayAdd,
 }
 
@@ -127,9 +164,17 @@ pub(super) enum BaseVerdict {
         inherits: Inherits,
         switch: Switched,
     },
-    /// A base of the project was not read to its end, and why: what it reaches, what it
-    /// adds and what its `__test__` is cannot be told.
-    Unread(BaseUntold),
+    /// A base was not read to its end: what it reaches, what it adds and what its
+    /// `__test__` is cannot be told. `why` is the first reason in the order of the bases
+    /// (the words); `project` whether some base not read to its end on the way is of the
+    /// project ([`BaseUntold::of_the_project`]); `case` whether some base on the way
+    /// reached a test case. Both are folded over every base, so they do not depend on
+    /// the order of the bases.
+    Unread {
+        why: BaseUntold,
+        project: bool,
+        case: bool,
+    },
 }
 
 /// The values Python's lookup of `__test__` may find: a literal `False` or `True`, any
@@ -369,13 +414,19 @@ impl Got {
     }
 }
 
+/// The classes of one stage of the walk, each with the bases it is followed through.
+type Stage = Vec<(ClassAt, Vec<BaseRef>)>;
+
 /// A walk of the bases of the classes of one test file, pending: the test file and its
-/// index, the classes traced, and every file read so far.
+/// index, the classes traced by stage, and every file read so far. Stage 1 is the
+/// classes of [`Index::traced`], stage 2 those of [`Index::unnamed`]: a stage is walked
+/// in a pass only when the stages before it need no file in that pass, so the files
+/// stage 1 asks for, their order and the rounds they take are as without stage 2.
 #[derive(Debug)]
 pub(super) struct Lineage {
     path: RelPath,
     index: Arc<Index>,
-    traced: Vec<(ClassAt, Vec<BaseRef>)>,
+    stages: [Stage; 2],
     files: HashMap<RelPath, Got>,
 }
 
@@ -383,11 +434,11 @@ pub(super) struct Lineage {
 /// `index`: their verdicts, or the files it needs read first. A file with no class
 /// traced needs none.
 pub(super) fn start(index: Arc<Index>, path: &RelPath) -> Step<Lineage> {
-    let traced = index.traced();
+    let stages = [index.traced(), index.unnamed()];
     Lineage {
         path: path.clone(),
         index,
-        traced,
+        stages,
         files: HashMap::new(),
     }
     .step()
@@ -443,7 +494,11 @@ impl Unsettle for Lineage {
                 .map(|(at, verdict)| {
                     (
                         at,
-                        verdict.unwrap_or(BaseVerdict::Unread(BaseUntold::Unsettled)),
+                        verdict.unwrap_or(BaseVerdict::Unread {
+                            why: BaseUntold::Unsettled,
+                            project: true,
+                            case: false,
+                        }),
                     )
                 })
                 .collect(),
@@ -460,18 +515,21 @@ enum Visit {
 }
 
 /// Where one base leads: what it reaches, whether the classes read on the way may add a
-/// test, whether one of them binds `runTest`, what the lookup of `__test__` may find
-/// through it and whether a hook is on its way, and whether the bound of steps was met
-/// on the way (what then depends on how deep the class was met, so it is not kept for
-/// the class). A base not read to its end is told by its switch alone
-/// ([`Inherited::Unread`]), whatever it reaches.
+/// test that is not told by name, the test functions they add by name, whether one of
+/// them binds `runTest`, what the lookup of `__test__` may find through it and whether
+/// a hook is on its way, whether a base not read to its end on the way is of the
+/// project, and whether the bound of steps was met on the way (what then depends on how
+/// deep the class was met, so it is not kept for the class). A base not read to its end
+/// is told by its switch alone ([`Inherited::Unread`]), whatever it reaches.
 #[derive(Debug, Clone)]
 struct Reach {
     to: To,
     adds: bool,
+    tests: BTreeSet<String>,
     run_test: bool,
     switch: Inherited,
     hooks: bool,
+    unread_project: bool,
     deep: bool,
 }
 
@@ -497,17 +555,21 @@ fn reached(to: To) -> Walked {
     Walked::Reached(Reach {
         to,
         adds: false,
+        tests: BTreeSet::new(),
         run_test: false,
         switch: Inherited::Through(Outcomes::DEFAULT),
         hooks: false,
+        unread_project: false,
         deep: false,
     })
 }
 
 /// A base that cannot be followed, for `why`: it may add a test. One imported from a
 /// module that is no file of the project binds nothing read, and may carry a hook; any
-/// other is a base of the project not read to its end.
+/// other is a base not read to its end, of the project or a name not followed
+/// ([`BaseUntold::of_the_project`]).
 fn untold(why: BaseUntold) -> Walked {
+    let unread_project = why.of_the_project();
     let (to, switch) = match why {
         BaseUntold::NotInProject => (To::Outside, Inherited::Through(Outcomes::DEFAULT)),
         why => (To::Plain, Inherited::Unread(why)),
@@ -515,9 +577,11 @@ fn untold(why: BaseUntold) -> Walked {
     Walked::Reached(Reach {
         to,
         adds: true,
+        tests: BTreeSet::new(),
         run_test: false,
         switch,
         hooks: true,
+        unread_project,
         deep: false,
     })
 }
@@ -527,9 +591,11 @@ fn too_deep() -> Walked {
     Walked::Reached(Reach {
         to: To::Plain,
         adds: true,
+        tests: BTreeSet::new(),
         run_test: false,
         switch: Inherited::Unread(BaseUntold::TooDeep { max: MAX_BASE_HOPS }),
         hooks: true,
+        unread_project: true,
         deep: true,
     })
 }
@@ -538,17 +604,23 @@ fn too_deep() -> Walked {
 /// them reaches one, else outside when one is outside the project, else plain; what
 /// lookup finds past the class by [`combine_switch`]. A base that binds `runTest`
 /// gives it to the class whatever that base reaches: Python finds it along the order of
-/// the bases.
+/// the bases. The one place reaches are folded: the test functions added are the union
+/// of each base's, and a base not read to its end of the project on the way of any base
+/// is kept, whatever the order of the bases.
 fn combine(reaches: Vec<Reach>) -> Reach {
     let mut test_case = false;
     let mut outside = false;
     let mut adds = false;
+    let mut tests = BTreeSet::new();
     let mut run_test = false;
+    let mut unread_project = false;
     let mut deep = false;
     let mut switches = Vec::with_capacity(reaches.len());
     for reach in reaches {
         adds |= reach.adds;
+        tests.extend(reach.tests);
         run_test |= reach.run_test;
+        unread_project |= reach.unread_project;
         deep |= reach.deep;
         test_case |= reach.to == To::TestCase;
         outside |= reach.to == To::Outside;
@@ -565,25 +637,38 @@ fn combine(reaches: Vec<Reach>) -> Reach {
     Reach {
         to,
         adds,
+        tests,
         run_test,
         switch,
         hooks,
+        unread_project,
         deep,
     }
 }
 
 /// The verdict of a class whose own `__dict__` says `own` and whose bases lead to
-/// `reach`: unread when a base of the project was not read to its end; else a test it
-/// may add comes before a `runTest` it binds, which unittest runs only where it finds
-/// no `test*` name, and its switch is what [`resolve`] and [`decided`] make of it.
+/// `reach`: unread when a base was not read to its end, with what the fold of every
+/// base says (whether one such base is of the project, whether one reached a test
+/// case); else a test it may add that is not told by name comes before the tests it
+/// adds by name, which come before a `runTest` it binds, which unittest runs only where
+/// it finds no `test*` name; and its switch is what [`resolve`] and [`decided`] make of
+/// it.
 fn verdict(reach: Reach, own: &OwnSwitch) -> BaseVerdict {
     let found = match resolve(own, reach.switch, reach.hooks).0 {
-        Inherited::Unread(why) => return BaseVerdict::Unread(why),
+        Inherited::Unread(why) => {
+            return BaseVerdict::Unread {
+                why,
+                project: reach.unread_project,
+                case: reach.to == To::TestCase,
+            };
+        }
         Inherited::Binds(found) | Inherited::Through(found) => found,
     };
     let switch = decided(found);
     let inherits = if reach.adds {
         Inherits::MayAdd
+    } else if let Ok(tests) = NonEmptySet::from_set(reach.tests) {
+        Inherits::Tests(tests)
     } else if reach.run_test {
         Inherits::RunTest
     } else {
@@ -761,35 +846,48 @@ impl<'l> Pass<'l> {
     /// classes do not follow.
     ///
     /// A class traced is followed through the bases that are neither trusted nor
-    /// `object` ([`Index::traced`]): those bind no `__test__` and install no hook, so
-    /// what lookup finds past the class is the same without them.
+    /// `object` ([`Index::traced`], [`Index::unnamed`]): those bind no `__test__` and
+    /// install no hook, so what lookup finds past the class is the same without them.
+    ///
+    /// The stages are walked in their order, and a stage only when the stages before it
+    /// need no file in this pass: a class of a stage not walked has no verdict. They
+    /// share what is read and known, so a stage walked later never changes what an
+    /// earlier one came to. Only the bases of stage 1 are kept alone.
     fn run(mut self) -> Passed {
         let lineage = self.lineage;
-        let mut verdicts = Vec::with_capacity(lineage.traced.len());
+        let mut verdicts = Vec::new();
         let mut kept: HashMap<BaseKey, BaseVerdict> = HashMap::new();
-        for (at, bases) in &lineage.traced {
-            let mut reaches = Vec::with_capacity(bases.len());
-            let mut pending = false;
-            for base in bases {
-                match self.base(&lineage.path, base, 0) {
-                    Walked::Pending => pending = true,
-                    Walked::Reached(reach) => {
-                        if let BaseRef::There { module, name } = base {
-                            kept.entry((module.clone(), name.clone()))
-                                .or_insert_with(|| {
-                                    verdict(combine(vec![reach.clone()]), &OwnSwitch::default())
-                                });
+        for (nth, stage) in lineage.stages.iter().enumerate() {
+            if !self.needs.is_empty() {
+                verdicts.extend(stage.iter().map(|(at, _)| (*at, None)));
+                continue;
+            }
+            for (at, bases) in stage {
+                let mut reaches = Vec::with_capacity(bases.len());
+                let mut pending = false;
+                for base in bases {
+                    match self.base(&lineage.path, base, 0) {
+                        Walked::Pending => pending = true,
+                        Walked::Reached(reach) => {
+                            if nth == 0
+                                && let BaseRef::There { module, name } = base
+                            {
+                                kept.entry((module.clone(), name.clone()))
+                                    .or_insert_with(|| {
+                                        verdict(combine(vec![reach.clone()]), &OwnSwitch::default())
+                                    });
+                            }
+                            reaches.push(reach);
                         }
-                        reaches.push(reach);
                     }
                 }
+                let told = if pending {
+                    None
+                } else {
+                    Some(verdict(combine(reaches), &lineage.index.own_switch(*at)))
+                };
+                verdicts.push((*at, told));
             }
-            let told = if pending {
-                None
-            } else {
-                Some(verdict(combine(reaches), &lineage.index.own_switch(*at)))
-            };
-            verdicts.push((*at, told));
         }
         Passed {
             needs: self.needs,
@@ -851,11 +949,9 @@ impl<'l> Pass<'l> {
             return Walked::Pending;
         }
         let mut reach = combine(reaches);
-        reach.adds |= body.test_defs > 0
-            || body.holds_class
-            || body.makes
-            || body.decorated
-            || body.metaclass;
+        reach.adds |=
+            body.not_tests || body.holds_class || body.makes || body.decorated || body.metaclass;
+        reach.tests.extend(body.tests);
         reach.run_test |= body.run_test;
         (reach.switch, reach.hooks) = resolve(&body.own, reach.switch, reach.hooks);
         // What met the bound of steps depends on how deep the class was met: it is kept

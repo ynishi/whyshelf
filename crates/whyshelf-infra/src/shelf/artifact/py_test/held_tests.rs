@@ -10,8 +10,15 @@ use whyshelf_core::domain::shelf::artifact::{
     ArtifactName, ArtifactState, Comparison, SpaceAsks, Untold,
 };
 
+use std::sync::Arc;
+
+use whyshelf_core::domain::location::RelPath;
+
 use super::super::super::test_held::MAX_HELD_FETCHES;
-use super::super::PyTestSpace;
+use super::super::super::test_listing::{Fetched, Reached, ReadFault, Step};
+use super::super::index::{Binding, Taken, TakenFrom};
+use super::super::{PyTestSpace, Told, ToldFrom, Untellable};
+use super::{Anchor, PyFile, resume, start};
 
 fn n(text: &str) -> ArtifactName {
     ArtifactName::new(text).unwrap()
@@ -479,4 +486,96 @@ async fn an_edit_makes_stale_only_the_tests_that_hold_what_it_edits() {
     assert_eq!(text(r, names[0]).await, before[0]);
     assert_eq!(text(r, names[1]).await, before[1]);
     assert_ne!(text(r, names[2]).await, before[2]);
+}
+
+/// The walk of what the test `function`, which the class `class` of the file
+/// `tests/test_x.py` (whose text is `src`) takes from its bases, holds, each path asked
+/// for given by `fetched`, to its end.
+fn taken_walk(
+    src: &str,
+    class: &str,
+    function: &str,
+    fetched: &dyn Fn(&RelPath) -> Fetched,
+) -> ToldFrom {
+    let own: RelPath = "tests/test_x.py".parse().unwrap();
+    let file = Arc::new(PyFile::read(&own, src.as_bytes()).unwrap());
+    let Binding::Class(at) = file.index.binding(0, class) else {
+        panic!("{class} is bound by its class");
+    };
+    let anchor = Anchor::Taken(Taken {
+        from: TakenFrom::Class(at),
+        function: function.to_owned(),
+    });
+    let mut step = start(&own, &file, anchor);
+    for _ in 0..64 {
+        match step {
+            Step::Done(told) => return told,
+            Step::Reads { paths, pending } => {
+                let read = paths
+                    .into_vec()
+                    .into_iter()
+                    .map(|path| {
+                        let got = fetched(&path);
+                        (path, got)
+                    })
+                    .collect();
+                step = resume(pending, Reached(read));
+            }
+        }
+    }
+    panic!("the walk does not end");
+}
+
+const TAKES_X: &str = "from support import Base\n\n\nclass X(Base):\n    pass\n";
+
+#[test]
+fn the_def_of_a_test_taken_that_cannot_be_read_or_is_no_test_cannot_be_told() {
+    // C6: the file of the class it is taken from cannot be read when held.
+    let unread = taken_walk(TAKES_X, "X", "test_more", &|path| {
+        if path.as_str() == "tests/support.py" {
+            Fetched::Unread(ReadFault::Unreadable("denied".to_owned()))
+        } else {
+            Fetched::NoFile
+        }
+    });
+    assert!(
+        matches!(&unread.told, Told::CannotTell(Untellable::Held { .. })),
+        "{:?}",
+        unread.told
+    );
+    // C7: the first class of Python's order that binds the name binds it otherwise
+    // than by a test function (a guard: the reading of the bases never takes it).
+    let support = "import unittest\n\n\nclass Base(unittest.TestCase):\n    test_more = None\n";
+    let otherwise = taken_walk(TAKES_X, "X", "test_more", &|path| {
+        if path.as_str() == "tests/support.py" {
+            Fetched::Bytes(Arc::from(support.as_bytes()))
+        } else {
+            Fetched::NoFile
+        }
+    });
+    let Told::CannotTell(why) = &otherwise.told else {
+        panic!("{:?}", otherwise.told);
+    };
+    assert!(
+        why.to_string()
+            .contains("the class `Base` binds `test_more` otherwise than by a test function"),
+        "{why}"
+    );
+    // Found: its own text is the def of the class it is taken from.
+    let defines = "import unittest\n\n\nclass Base(unittest.TestCase):\n    def test_more(self):\n        pass\n";
+    let found = taken_walk(TAKES_X, "X", "test_more", &|path| {
+        if path.as_str() == "tests/support.py" {
+            Fetched::Bytes(Arc::from(defines.as_bytes()))
+        } else {
+            Fetched::NoFile
+        }
+    });
+    let Told::Text(text) = &found.told else {
+        panic!("{:?}", found.told);
+    };
+    assert!(
+        text.starts_with("#@ 15 31 tests/test_x.py\ndef test_more ( self ) :\n\tpass\n"),
+        "{text}"
+    );
+    assert!(found.files.contains(&"tests/support.py".parse().unwrap()));
 }

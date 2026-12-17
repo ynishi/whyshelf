@@ -6,7 +6,9 @@
 //! collects (its base holds `__test__ = False`), a notice through a link that only
 //! informs; a test in a file that does not lex cannot
 //! be told, and no approval stands on it; a text with a parameter id is no name. A
-//! cover of `cases` over the `.py` files lists the tests no verification names.
+//! cover of `cases` over the `.py` files lists the tests no verification names, a test a
+//! class takes from a test case of the project among them, whose approval stands on the
+//! `def` in that test case.
 //!
 //! The tests are small Python files of the project, read and lexed by the binary: no
 //! program but the binary (and Git, for the cover) is run.
@@ -367,6 +369,77 @@ fn a_cover_of_cases_reaches_a_class_built_on_a_base_imported_under_a_test_name()
     let link = &answer["artifact_cover"][0];
     assert_eq!(link["completeness"], "all", "{link}");
     assert_eq!(link["gaps"], 0, "{link}");
+}
+
+/// A test case of the project that defines a test.
+const ORDER_CASES: &str = "import unittest\n\n\nclass OrderCases(unittest.TestCase):\n    def test_total(self):\n        assert 1 + 1 == 2\n";
+
+/// A class of another name with no test of its own, built on [`ORDER_CASES`]: pytest's
+/// collector of a unittest case collects the test it takes.
+const SQLITE_ORDERS: &str = "from order_cases import OrderCases\n\n\nclass SqliteOrders(OrderCases):\n    backend = \"sqlite\"\n";
+
+const TAKEN: &str = "tests/test_orders.py::SqliteOrders::test_total";
+
+#[test]
+fn a_cover_of_cases_lists_a_test_a_class_takes_from_its_bases() {
+    let named = |cases: &[&str]| {
+        let cases: Vec<String> = cases.iter().map(|c| format!("\"{c}\"")).collect();
+        NOTE.replace(
+            "title: \"A note\"\n",
+            &format!("title: \"A note\"\ncases: [{}]\n", cases.join(", ")),
+        )
+    };
+    let own = "tests/order_cases.py::OrderCases::test_total";
+    let project = Project::with(
+        "py-tests-taken-cover",
+        &format!("{NOTE_BOOKS}{COVERING}"),
+        &named(&[own]),
+    );
+    fs::create_dir_all(project.0.join("tests")).unwrap();
+    fs::write(project.0.join("tests/order_cases.py"), ORDER_CASES).unwrap();
+    fs::write(project.0.join("tests/test_orders.py"), SQLITE_ORDERS).unwrap();
+    project.repository(None);
+
+    // The file is listed whole, with the test the class takes: a gap until named.
+    let output = project.run(&["check"]);
+    let answer = json(&output);
+    assert_eq!(output.status.code(), Some(1), "{answer}");
+    assert_eq!(answer["artifact_uncovered"][0]["name"], TAKEN, "{answer}");
+    let link = &answer["artifact_cover"][0];
+    assert_eq!(link["completeness"], "all", "{link}");
+
+    fs::write(project.0.join("notes/N-1.md"), named(&[own, TAKEN])).unwrap();
+    let output = project.run(&["check"]);
+    let answer = json(&output);
+    assert_eq!(output.status.code(), Some(0), "{answer}");
+    assert_eq!(answer["clean"], true, "{answer}");
+    assert_eq!(answer["unknown"], serde_json::json!([]), "{answer}");
+    assert_eq!(answer["artifact_cover"][0]["gaps"], 0, "{answer}");
+}
+
+#[test]
+fn a_verification_of_a_test_taken_goes_stale_when_the_def_in_the_base_changes() {
+    let project = project("py-tests-taken", &[TAKEN]);
+    fs::write(project.0.join("tests/order_cases.py"), ORDER_CASES).unwrap();
+    fs::write(project.0.join("tests/test_orders.py"), SQLITE_ORDERS).unwrap();
+    let check = json(&project.run(&["check"]));
+    assert_eq!(check["clean"], true, "{check}");
+    assert_eq!(check["unknown"], serde_json::json!([]), "{check}");
+    assert_eq!(
+        project.run(&["judge", "approve", "V-1"]).status.code(),
+        Some(0)
+    );
+    assert_eq!(standing(&project).0, "fresh");
+
+    // The def in the base: its own text.
+    fs::write(
+        project.0.join("tests/order_cases.py"),
+        ORDER_CASES.replace("1 + 1 == 2", "2 + 2 == 4"),
+    )
+    .unwrap();
+    let (standing_now, causes) = standing(&project);
+    assert_eq!(standing_now, "stale", "{causes}");
+    assert!(causes.contains("artifact_changed"), "{causes}");
 }
 
 #[test]
