@@ -20,7 +20,8 @@
 //!          └─ indexed once: the module body, and the body of each class read as a test
 //!             class, with the blocks of their compound statements
 //!               ├─ the bases of a class whose role or header they may change, read
-//!               │  through the modules of the project (bounded) ──► promote only
+//!               │  through the modules of the project (bounded) ──► take it out
+//!               │  (`__test__`), leave it untold, or promote
 //!               ├─ found: the decorators, the `def` and the suite, and what runs with
 //!               │  it from the test side ──► there (its text)
 //!               │    └─ a file it holds cannot be read, a base or a module cannot be
@@ -120,8 +121,8 @@
 //! | a class with `__init__` or `__new__` is skipped | its own `def __init__` or `def __new__`, with no trusted `TestCase` base, makes it no test class: a name through it is absent | the default |
 //! | `@staticmethod` and `@classmethod` methods are collected | a `test*` method stays a test under them | the default |
 //! | `unittest.TestCase` subclasses are collected whatever their name | a class with a base of [`TRUSTED_BASES`] (`unittest.TestCase`, `unittest.IsolatedAsyncioTestCase`, or `TestCase` and `IsolatedAsyncioTestCase` bound by `from unittest import …`, on the module level) is a test class; so is a class with `test*` methods whose bases reach one through the classes of the project and add nothing ("The bases of a class") | a spelling alone is not trusted |
-//! | `__test__ = False` | on a level, it makes nothing a test there; `True` changes nothing; any other value may make or unmake tests | it can be told when literal |
-//! | in a `unittest.TestCase` subclass in which unittest's loader finds no `test*` name, its own or one it inherits, the method [`RUN_TEST`] is collected when the class has it, its own or inherited; a plain class never collects it | a test class that is a test case (a trusted base of its own, or bases that reach one), with no `test*` function of its own, whose bases add no test and are not switched off, and whose level, or a class its bases read, binds [`RUN_TEST`]: the name [`RUN_TEST`] through it cannot be told ("What may make a test"); any other name through it is answered as without it | a `def runTest` is never a test by its name, and answering it there, with its text, would change what is absent: a raise of the interpretation |
+//! | `__test__ = False`, read by Python's lookup: the class's own `__dict__`, then its bases | on a level, it makes nothing a test there; `True` changes nothing; any other value may make or unmake tests; a class whose `__test__` certainly comes to `False` through its bases is no test class, and one where a literal `False` on the way may decide but that cannot be told is not entered ("The bases of a class") | it can be told when literal |
+//! | in a `unittest.TestCase` subclass in which unittest's loader finds no `test*` name, its own or one it inherits, the method [`RUN_TEST`] is collected when the class has it, its own or inherited; a plain class never collects it | a test class that is a test case (a trusted base of its own, or bases that reach one), with no `test*` function of its own, whose bases add no test and whose `__test__` through them is read as today, and whose level, or a class its bases read, binds [`RUN_TEST`]: the name [`RUN_TEST`] through it cannot be told ("What may make a test"); any other name through it is answered as without it | a `def runTest` is never a test by its name, and answering it there, with its text, would change what is absent: a raise of the interpretation |
 //!
 //! A *level* is the module body or the body of a test class, together with the
 //! blocks of its compound statements (`if`, `try`, `with`, `for`, `while`, `match`). The
@@ -146,8 +147,9 @@
 //!   class is) bound otherwise than by `def` or `class`: an import, an assignment, a
 //!   `for` target, `with … as`, `except … as`, a walrus. On the module level, an
 //!   import that is the one binding of a `Test` name, by `from m import C`, goes when a
-//!   class read is built on `m.C` and `m.C` adds nothing, runs no [`RUN_TEST`] under
-//!   the name and is not switched off (the last row of "The bases of a class");
+//!   class read is built on `m.C` and `m.C` adds nothing and runs no [`RUN_TEST`] under
+//!   the name, its `__test__` read as today, or its `__test__` certainly comes to
+//!   `False` (the last row of "The bases of a class");
 //! - **a statement that calls or stores through a chain** (`f(…)`, `a.b[c](d)`,
 //!   `a.b[c] = …`, `a.b += …`, `del a.b[c]`), unless the chain is harmless. A chain
 //!   is harmless only when its first name is one of [`HARMLESS`] (`pytest`, `print`,
@@ -163,6 +165,10 @@
 //!   `metaclass=` keyword, a `__test__` that is no literal, or a chain store in its
 //!   body. A base of `object` adds nothing, and is no such base; the bases of a generic
 //!   class are read after its parameters (`class TestBox[T](Base):`);
+//! - a class on the way whose bases leave untold whether pytest collects it (its
+//!   `__test__` through them, or a base of the project not read to its end): its header,
+//!   with what they came to. It is not entered, so a name through it, found or not,
+//!   cannot be told, and a listing lists none of its names;
 //! - where [`RUN_TEST`] is sought in a test class that runs it (the table of "Finding
 //!   the test"): the binding of it on the class's level, or, when the class takes it
 //!   from its bases, the header of the class. A listing makes the file of such a class
@@ -184,8 +190,20 @@
 //! The bases of a class are read only where what they are may change an answer: a
 //! class on a level that is read, read as a test class or as one that may be without
 //! them, with a base that is neither trusted nor `object`. Its other bases are trusted
-//! by the rule above. What they come to only promotes, so nothing that is there or
-//! absent without them changes, and no file a listing lists whole becomes a part:
+//! by the rule above. What they come to is read in this order:
+//!
+//! 1. **`__test__` through them.** pytest collects a class only when Python's lookup of
+//!    `__test__` finds no false value: the class's own `__dict__`, then its bases in the
+//!    order C3 makes, a hook of a class it is built on able to set it. When that lookup
+//!    certainly finds a literal `False`, the class is no test class: a name through it,
+//!    found or not, is absent, and a listing lists none of its names. When a literal
+//!    `False` on the way may decide it but the lookup cannot be told, or a base of the
+//!    project was not read to its end, the class is not entered: a name through it,
+//!    found or not, cannot be told, and its header makes a listing of its file a part
+//!    that lists none of its names. With no literal `False` on the way, it is read as
+//!    without the switch: a `__test__` that is no literal alone changes nothing here.
+//! 2. **Otherwise they only promote**, so nothing that is there or absent without them
+//!    changes, and no file a listing lists whole becomes a part:
 //!
 //! | the class | without its bases | they reach a test case and add nothing | they reach none and add nothing | otherwise |
 //! |---|---|---|---|---|
@@ -202,9 +220,48 @@
 //! the same place as the header of a class whose name starts with `Test` and that has
 //! nothing of its own. A test case that binds [`RUN_TEST`] and no `test*` name runs it
 //! under the name, so the import stays a statement that may make a test; so it does
-//! when the base is switched off. The import is never a class or a level a name is
-//! found in. Its verdict is made of the walk of the classes, so no file more is read,
-//! and no bound is met sooner.
+//! when what `__test__` comes to through `m.C` cannot be told. When it certainly comes
+//! to `False`, pytest collects nothing under the name, and the import goes. The import
+//! is never a class or a level a name is found in. Its verdict is made of the walk of
+//! the classes, so no file more is read, and no bound is met sooner.
+//!
+//! What the lookup of `__test__` may find is carried as a set of outcomes (a literal
+//! `False`, a literal `True`, a value not read, no binding), by three rules:
+//!
+//! - **past a class**, in the order of its bases: a base of the project not read to its
+//!   end leaves it untold; else a first base that certainly binds it, with nothing that
+//!   may change it, decides (it follows the class in every order Python can make); else
+//!   the union of what each base may give, with no binding only when each may give
+//!   none;
+//! - **its own over that**: a binding of the body itself, outside every compound block,
+//!   decides, and one only in a compound block (or beside `del __test__`) adds what is
+//!   past it; `del __test__` with nothing bound before it raises `NameError`, the class
+//!   is never made, and that reads as a `False` of its own. A value that is no literal,
+//!   or a binding of another form (a tuple target,
+//!   `+=`, `def`, `for`, an import, a walrus), a hook on the way of its bases, or
+//!   anything that may set the class adds a value not read, and keeps a `False` past it
+//!   possible, since it may copy it. A class may be set by a decorator that is not
+//!   `pytest.mark.<name>` (with `(…)` or not: pytest's mark stores only `pytestmark`),
+//!   a `metaclass=`, a statement of its body that may make a test, and, anywhere on a
+//!   level of its file or of a module that hands it on, a statement that may make a
+//!   test other than an import or a call whose chain is not harmless. A hook (`__init_subclass__` bound in any form,
+//!   which does not run for the class itself, or a `metaclass=`), and anything that may
+//!   set a class, reach every class built on it;
+//! - **the answer**: no literal `False` among the outcomes reads as without the
+//!   switch; a literal `False` alone takes the class out; any other mix cannot be told.
+//!
+//! A trusted base and `object` bind no `__test__` and install no hook that sets it. A
+//! base imported from a module that is no file of the project binds nothing read but
+//! may carry a hook, so a literal `False` beside it cannot be told; with none on the
+//! way, it changes nothing here. Any other base that cannot be told (below) is a base of
+//! the project not read to its end.
+//!
+//! So `__test__ = True` in the body of a class built on a base switched off makes it a
+//! test class here only where nothing may change it: the class itself has no decorator
+//! but marks and no `metaclass=`, no statement of its file may make a test (an import
+//! aside) or calls a chain that is not harmless, and every base on its way but a
+//! trusted one and `object` is a class of the project read to its end, with no hook and
+//! nothing that may set it. Otherwise it cannot be told.
 //!
 //! A base is followed through the classes of the same file and the modules of the
 //! project it is imported from, by the module level of each file it reaches:
@@ -223,8 +280,8 @@
 //!   reaches one; the classes read on the way add a test when one of them has a
 //!   `test*` function, a class in its body (pytest collects a test class nested in a
 //!   base), a statement that may make a test, a decorator, a `metaclass=` or a
-//!   `__test__` that is no literal, and a class read with `__test__ = False` is never
-//!   promoted;
+//!   `__test__` that is no literal; what a class read holds of `__test__` is told by the
+//!   rules above;
 //! - a class read on the way that binds [`RUN_TEST`] adds no test by it: its verdict
 //!   says so apart, since unittest runs it only in a test case in which it finds no
 //!   `test*` name. The same reading, in the one place that tells whether the header of
@@ -234,7 +291,9 @@
 //!   own. A class that runs it and has a base that is not trusted keeps its header a
 //!   maker until its bases are read, so reading them still makes no file a part.
 //!
-//! A base cannot be told, and the header of its class may make a test, with why, when
+//! A base cannot be told, and the header of its class may make a test, with why (and,
+//! but for a module that is no file of the project, the class is not entered: rule 1),
+//! when
 //! it is no name (a call, a subscript); when its name is bound more than once, or
 //! otherwise than by `class` or an import, or by nothing (beside `from … import *` or
 //! not); when the body of the class just around a nested class binds it; when its
@@ -386,14 +445,19 @@
 //!   found there), and each counts against the bound of the walk.
 //! - The reader of one ask keeps the bytes of each file a walk fetched until the ask
 //!   ends, so that each is read once for the ask.
+//! - The bases of the classes of a file of tests are read for an ask when a name asked
+//!   is not found, or a name found goes through a class whose bases are read; then for
+//!   every such class of the file, within the bounds of one walk, so that an ask whose
+//!   names are found reads them as a listing of the file does. An ask whose names are
+//!   all found, none through such a class, reads no base.
 //!
 //! # The answers
 //!
 //! | answer | when |
 //! |---|---|
 //! | there | the test is found, with its text |
-//! | absent | no file is there; or it is indexed, and has no class or test of the segments on the way, and nothing on the way may make one |
-//! | cannot tell | a symbolic link on the path leaves the root or is broken; the file cannot be read, is too large, is not UTF-8, does not lex, or nests too deep; the test is not found, and something on the way may make it (a [`RUN_TEST`] that unittest runs in its class among them); or the test is found, and a file it holds cannot be read (as its own file cannot), a module it holds is more than one file of the project, is above the root or cannot be read, a base of a class it holds cannot be told or its classes have no order, an `import_module`, `__import__` or `pytest_plugins` of what it holds names a module by no literal, or what it holds is past the bound of its walk |
+//! | absent | no file is there; or it is indexed, and has no class or test of the segments on the way, and nothing on the way may make one; or a class on the way is one whose `__test__` certainly comes to `False` through its bases |
+//! | cannot tell | a symbolic link on the path leaves the root or is broken; the file cannot be read, is too large, is not UTF-8, does not lex, or nests too deep; the test is not found, and something on the way may make it (a [`RUN_TEST`] that unittest runs in its class among them); the test is found in a class whose bases leave untold whether pytest collects it ("The bases of a class"); or the test is found, and a file it holds cannot be read (as its own file cannot), a module it holds is more than one file of the project, is above the root or cannot be read, a base of a class it holds cannot be told or its classes have no order, an `import_module`, `__import__` or `pytest_plugins` of what it holds names a module by no literal, or what it holds is past the bound of its walk |
 //! | not a name | the text is not of the grammar above |
 //!
 //! # Where it reads
@@ -426,9 +490,10 @@
 //! nowhere.
 //!
 //! A module the bases of its class are read from to find the test, and that it does not
-//! hold, is no place of it: a test found is found whatever it is. What it may change is
-//! whether a test not found is absent or cannot be told, and a test that cannot be told
-//! is no answer an approval stands on.
+//! hold, is no place of it: what it may change is whether a test not found is absent or
+//! cannot be told, and whether a test found is there, absent (its class's `__test__`
+//! comes to `False` through it) or cannot be told; never the text of a test there, and
+//! a test that cannot be told is no answer an approval stands on.
 //!
 //! # Known limits
 //!
@@ -472,14 +537,44 @@
 //! - Parameter ids are not names; a parametrized test is named by its function.
 //! - The configuration of pytest is not read (above): a project that collects other
 //!   files, prefixes or classes has tests this space reads as it reads any other.
-//! - The bases of a class only promote it ("The bases of a class"), so pytest collects
-//!   more than is read here: a class whose name starts with `Test` and that has an
-//!   `__init__` or `__new__` stays no test class though its bases reach a test case; a
-//!   class whose bases reach none, or one of whose bases holds `__test__ = False`, is
-//!   read as it is without them; a class with no `test*` function of its own stays no
-//!   test class though its bases reach a test case, and so does a test class nested in
-//!   it. Reading any of them otherwise changes what is absent: a raise of the
-//!   interpretation, once a release has shipped the space.
+//! - But for `__test__`, the bases of a class only promote it ("The bases of a class"),
+//!   so pytest collects more than is read here: a class whose name starts with `Test`
+//!   and that has an `__init__` or `__new__` stays no test class though its bases reach
+//!   a test case; a class whose bases reach none is read as it is without them; a class
+//!   with no `test*` function of its own stays no test class though its bases reach a
+//!   test case, and so does a test class nested in it. Reading any of them otherwise
+//!   changes what is absent: a raise of the interpretation, once a release has shipped
+//!   the space.
+//! - `__test__` through the bases is read from the class's own file, the files of the
+//!   classes it is built on, and the modules that hand one of them on (an `__init__.py`
+//!   that imports it, whose statements count as statements of a file of the class). A
+//!   class whose `__test__` is read to come to `False` is
+//!   answered absent though pytest collects it when: a store or a hook comes from
+//!   outside those files (a `conftest.py`, a plugin, another module's code run at
+//!   import, a monkeypatch); a decorator of a function or a class in a body, or a call
+//!   through a harmless first name (`sys._getframe()`), reaches the class (a decorator
+//!   may give back a descriptor whose `__set_name__` gets the class it is set on);
+//!   `pytest` is bound to something else (a mark is trusted by its spelling); or
+//!   pytest's configuration or a plugin (`pytest_pycollect_makeitem`) collects it
+//!   (#453).
+//! - What may set a class is read file-wide: any statement on a level of the file that
+//!   may make a test (an import aside), and any call whose chain is not harmless, makes
+//!   every class of the file with a literal `False` on its way, and every class built on
+//!   one, cannot be told rather than absent, though it touches none of them.
+//! - A `__test__` that is no literal `True` or `False` (`0`, `None`, `""`, a name), or
+//!   one a decorator, a hook or a base outside the project sets, is read as today when
+//!   no literal `False` is on the way: such a class stays a test class though pytest may
+//!   not collect it. A base outside the project beside a literal `False` makes the class
+//!   cannot be told, even where the library binds nothing.
+//! - `del __test__` in a class body with nothing bound before it raises `NameError`,
+//!   so the class is never made: it is read as a `False` of the class's own only where
+//!   its bases are read. A class with no base but a trusted one or `object` is read as
+//!   without it, and its tests stay there though pytest collects none.
+//! - Whether one class's lookup reaches a literal `False` before a `True` of another
+//!   base, or before a base that binds nothing, is not told by C3 here: where the first
+//!   base does not decide, such a class cannot be told.
+//! - A twin of a test found in a class its bases take out keeps its text beside the
+//!   twins found elsewhere: the text of a test found is made with no base read.
 //! - A test a class takes from its bases is not listed by its name: a name through the
 //!   class that is not found cannot be told, and a listing makes the file a part.
 //! - The [`RUN_TEST`] unittest runs in a test class is not told there, with its text: it
@@ -498,8 +593,7 @@
 //!   switched off, one whose name starts with `Test` with a constructor, another name
 //!   with no `test*` function); when it is on another level than the module's; and for
 //!   every other binding of such a name (`import a as TestA`, an assignment, a second
-//!   binding, `from … import *`). So it does when the base it binds is switched off
-//!   (#290).
+//!   binding, `from … import *`).
 //! - A module name maps to a file by the basedir of the test file and the root of the
 //!   project only; the configuration of pytest that moves either is not read.
 //! - Tests a helper makes are not followed into the helper: a test not found where a
@@ -560,7 +654,7 @@ mod text;
 
 use index::{Found, Index, Makers};
 use lex::lex;
-use lineage::{BaseVerdict, Inherits, Lineage, Lineages};
+use lineage::{BaseUntold, BaseVerdict, Inherits, Lineage, Lineages, SwitchUntold, Switched};
 use name::{TestName, Wanted};
 
 /// The name of the space this adapter resolves names in.
@@ -836,8 +930,15 @@ enum Untellable {
         .made.said("one")
     )]
     MayBeMade { path: RelPath, made: MayMake },
-    /// A test found only once the bases of its classes are read: the bases only
-    /// promote (the module page, "The bases of a class"), so this is never met.
+    /// A test found, in a class whose bases leave untold whether pytest collects it.
+    #[error(
+        "{path} has the test as written, but {}, and the file is read, not run",
+        .made.changes()
+    )]
+    MayNotBeCollected { path: RelPath, made: MayMake },
+    /// A test found only once the bases of its classes are read: a class they promote
+    /// holds no test it did not hold before (the module page, "The bases of a class"),
+    /// so this is never met.
     #[error(
         "{0} holds the test only once the bases of its classes are read, which the reading does not expect, so its text is not told"
     )]
@@ -913,17 +1014,67 @@ impl MayMake {
             ),
         }
     }
+
+    /// Its words for a test found: what may change whether pytest collects it, and,
+    /// for the bases of a class, what they came to.
+    fn changes(&self) -> String {
+        match self {
+            Self::Statement { by, more } => {
+                format!("{by} may change whether pytest collects it{more}")
+            }
+            Self::Bases {
+                class,
+                verdict,
+                more,
+            } => format!(
+                "{class} may not be collected, as {}{more}",
+                verdict_said(verdict)
+            ),
+        }
+    }
 }
 
 /// Why the bases of a class may make a test, in a reason's words.
 fn verdict_said(verdict: &BaseVerdict) -> String {
     match verdict {
         BaseVerdict::TestCase {
-            switched_off: true, ..
+            switch: Switched::Untold(SwitchUntold::MaySet),
+            ..
         }
         | BaseVerdict::Plain {
-            switched_off: true, ..
-        } => "a base it is built on holds `__test__ = False`".to_owned(),
+            switch: Switched::Untold(SwitchUntold::MaySet),
+            ..
+        }
+        | BaseVerdict::Outside {
+            switch: Switched::Untold(SwitchUntold::MaySet),
+            ..
+        } => "a class it is built on holds `__test__ = False`, and something on the way may set it otherwise (a value or a binding not read, a decorator, a hook, a metaclass, a call or a store in its file, or a base outside the project)".to_owned(),
+        BaseVerdict::TestCase {
+            switch: Switched::Untold(SwitchUntold::Mixed),
+            ..
+        }
+        | BaseVerdict::Plain {
+            switch: Switched::Untold(SwitchUntold::Mixed),
+            ..
+        }
+        | BaseVerdict::Outside {
+            switch: Switched::Untold(SwitchUntold::Mixed),
+            ..
+        } => "a class it is built on holds `__test__ = False`, and another may give `True` or no binding, in an order of the bases not read here".to_owned(),
+        // A class taken out is no test class, and makes nothing.
+        BaseVerdict::TestCase {
+            switch: Switched::Off,
+            ..
+        }
+        | BaseVerdict::Plain {
+            switch: Switched::Off,
+            ..
+        }
+        | BaseVerdict::Outside {
+            switch: Switched::Off,
+            ..
+        } => "the classes it is built on give `__test__ = False`".to_owned(),
+        BaseVerdict::Outside { .. } => BaseUntold::NotInProject.to_string(),
         BaseVerdict::TestCase {
             inherits: Inherits::MayAdd,
             ..
@@ -952,7 +1103,7 @@ fn verdict_said(verdict: &BaseVerdict) -> String {
             inherits: Inherits::Nothing,
             ..
         } => "its bases reach no test case of `unittest`".to_owned(),
-        BaseVerdict::Untold(why) => why.to_string(),
+        BaseVerdict::Unread(why) => why.to_string(),
     }
 }
 
@@ -965,6 +1116,14 @@ impl Untellable {
     /// Why a test of the file at `path` is not found, and may be made by `makers`.
     fn of_makers(path: &RelPath, makers: &Makers) -> Self {
         Self::MayBeMade {
+            path: path.clone(),
+            made: MayMake::of(makers),
+        }
+    }
+
+    /// Why a test of the file at `path`, found, may not be collected, by `makers`.
+    fn of_uncollected(path: &RelPath, makers: &Makers) -> Self {
+        Self::MayNotBeCollected {
             path: path.clone(),
             made: MayMake::of(makers),
         }
@@ -1370,8 +1529,8 @@ impl PyTestSpace {
 }
 
 /// What the names asked of one file come to, once the bases of its classes are read:
-/// the file, its index, the names, and the text of each name found, made while its
-/// tokens were there (a name found is found whatever its bases are).
+/// the file, its index, the names, and the text of each name found with no base read,
+/// made while its tokens were there.
 struct Look {
     path: RelPath,
     index: Arc<Index>,
@@ -1380,7 +1539,10 @@ struct Look {
 }
 
 impl Look {
-    /// What each name comes to, given what the bases of the classes came to.
+    /// What each name comes to, given what the bases of the classes came to: each is
+    /// read again with them. A name found stays there with its text, or, in a class
+    /// they take out, is absent, or, in a class they leave untold, cannot be told; no
+    /// text changes. A name not found is absent or cannot be told.
     fn told(self, lineages: &Lineages) -> Vec<Told> {
         let Look {
             path,
@@ -1391,18 +1553,21 @@ impl Look {
         wanted
             .iter()
             .zip(texts)
-            .map(|(wanted, text)| match text {
-                Some(text) => Told::Text(text),
-                None => match index.find(wanted, lineages) {
-                    Found::Absent => Told::Absent,
-                    Found::CannotTell(makers) => {
+            .map(
+                |(wanted, text)| match (text, index.find(wanted, lineages)) {
+                    (Some(text), Found::Text(_)) => Told::Text(text),
+                    (_, Found::Absent) => Told::Absent,
+                    (Some(_), Found::CannotTell(makers)) => {
+                        Told::CannotTell(Untellable::of_uncollected(&path, &makers))
+                    }
+                    (None, Found::CannotTell(makers)) => {
                         Told::CannotTell(Untellable::of_makers(&path, &makers))
                     }
-                    // The bases only promote, and a promoted class holds no test it did
-                    // not: what is not found before they are read is not found after.
-                    Found::Text(_) => Told::CannotTell(Untellable::FoundLate(path.clone())),
+                    // A class the bases promote holds no test it did not: what is not found
+                    // before they are read is not found after.
+                    (None, Found::Text(_)) => Told::CannotTell(Untellable::FoundLate(path.clone())),
                 },
-            })
+            )
             .collect()
     }
 }
@@ -1447,15 +1612,20 @@ fn look_up_start(path: &RelPath, bytes: &[u8], wanted: Vec<Wanted>) -> Step<Look
             Found::Absent | Found::CannotTell(_) => None,
         })
         .collect();
-    let all_found = texts.iter().all(Option::is_some);
+    // The bases are read when a name is not found, or a name found goes through a class
+    // whose bases are read; then for the whole file, so that a verdict does not depend
+    // on the names asked.
+    let reads = texts
+        .iter()
+        .zip(&wanted)
+        .any(|(text, wanted)| text.is_none() || index.through_traced(wanted));
     let look = Look {
         path: path.clone(),
         index: Arc::new(index),
         wanted,
         texts,
     };
-    // A name found is there whatever the bases are: nothing to read.
-    if all_found {
+    if !reads {
         return Step::Done(look.told(&none));
     }
     match lineage::start(Arc::clone(&look.index), path) {
@@ -1510,7 +1680,8 @@ fn held_start(path: &RelPath, bytes: &[u8], wanted: &[Wanted], found: Vec<Told>)
         .into_iter()
         .zip(wanted)
         .map(|(told, wanted)| match told {
-            // A test found is found whatever the bases of its classes are.
+            // A test found with the bases of its classes read is found without them,
+            // where its text was made.
             Told::Text(text) => match file.index.find(wanted, &none) {
                 Found::Text(spans) => {
                     Holding::Walk(Box::new(held::start(path, &file, spans, text)))

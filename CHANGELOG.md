@@ -75,6 +75,27 @@ and this project adheres to
   name stays one, as unittest runs `runTest` under the name. No file more is
   read, nothing that was there or absent changes, no file listed whole becomes
   a part, and no interpretation is raised (#280).
+- `py-test` read `__test__ = False` only where a class held it itself, so a
+  class built on a base that holds it, which pytest never collects, was read as
+  a test class: its tests were answered there and listed, and a verification
+  could pin a test that never runs. `__test__` is now read as Python looks it
+  up, the class first, then its bases, with what may set it on the way. Where it
+  certainly comes to `False`, every name through the class is absent and a
+  listing lists none of them, so a link that names such a test breaks as when
+  the test is gone: through a `depends` link that fails `stale --exit-code`, and
+  so CI; through another link it is a notice. Name a test pytest runs (move it,
+  or bind `__test__ = True` in its class, which counts only where nothing in the
+  class, its file or its bases may set `__test__` otherwise: no decorator but
+  `pytest.mark`, no `metaclass=`, no hook, no statement or call of the file that
+  may set a class), or drop the link. Where a literal `False` on the way may
+  decide but cannot be told (beside a value, a decorator, a hook, a call or a
+  base outside the project that may set it, or a `True` of another base), or a
+  base of the project is not read to its end, the class is not entered: a test
+  found through it, though it may run, now cannot be told, and a listing makes
+  its file a part that lists none of its names; no approval stands on it until
+  that is resolved. A base imported under a name that starts with `Test` and
+  switched off no longer keeps its import a statement that may make a test. No
+  interpretation is raised: no text of a test still told changes (#290).
 
 ## [0.6.0] - 2026-12-15
 

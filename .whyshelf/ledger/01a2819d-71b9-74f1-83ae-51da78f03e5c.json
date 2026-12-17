@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797470895125,
+  "expires": null,
+  "frame": [],
+  "id": "01a2819d-71b9-74f1-83ae-51da78f03e5c",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "New finding of #290: py-test read __test__ = False only where a class held it, so a class pytest never collects was read as a test class. Blind review of the uncommitted tree, round 1: pass, its nits fixed; the finding states the broken promise of REQ-27 and how #290 resolves it.",
+  "revision": "fee3fd4f1417d758340c089691935a37bfc2457e",
+  "seen": "sha256:7b7e457e00edc490187e9300c35bec6d0cd165ff0dc94c11c45e386b780e7644",
+  "seen_address": "3965e943455f8dcbecaafa760e63093e60ee36c4",
+  "subject": "01a2817a-ba79-7546-8b5a-b09ff1c1a478",
+  "v": 1,
+  "verb": "approve"
+}

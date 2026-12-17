@@ -2,6 +2,7 @@
 //! level, and what may make a test.
 
 use super::super::lex::lex;
+use super::super::lineage::SwitchUntold;
 use super::super::name::Ident;
 use super::super::text;
 use super::*;
@@ -781,19 +782,18 @@ fn own(trusted: bool, untrusted: bool, test_names: bool, run_test: bool) -> Own 
     }
 }
 
-fn test_case(inherits: Inherits, switched_off: bool) -> BaseVerdict {
-    BaseVerdict::TestCase {
-        inherits,
-        switched_off,
-    }
+fn test_case(inherits: Inherits, switch: Switched) -> BaseVerdict {
+    BaseVerdict::TestCase { inherits, switch }
 }
 
-fn plain(inherits: Inherits, switched_off: bool) -> BaseVerdict {
-    BaseVerdict::Plain {
-        inherits,
-        switched_off,
-    }
+fn plain(inherits: Inherits, switch: Switched) -> BaseVerdict {
+    BaseVerdict::Plain { inherits, switch }
 }
+
+const AS_TODAY: Switched = Switched::AsToday;
+const OFF: Switched = Switched::Off;
+const MAY_SET: Switched = Switched::Untold(SwitchUntold::MaySet);
+const MIXED: Switched = Switched::Untold(SwitchUntold::Mixed);
 
 #[test]
 fn through_runs_run_test_only_in_a_test_case_with_no_test_name() {
@@ -819,7 +819,7 @@ fn through_runs_run_test_only_in_a_test_case_with_no_test_name() {
     }
 
     // Bases that reach a test case.
-    let takes = test_case(Inherits::RunTest, false);
+    let takes = test_case(Inherits::RunTest, AS_TODAY);
     assert_eq!(
         through(Some(&takes), true, &own(false, true, false, false)),
         Through::RunsRunTest(RunTestFrom::Bases(&takes))
@@ -837,7 +837,7 @@ fn through_runs_run_test_only_in_a_test_case_with_no_test_name() {
         through(Some(&takes), false, &own(false, true, true, false)),
         Through::Promoted
     );
-    let adds_nothing = test_case(Inherits::Nothing, false);
+    let adds_nothing = test_case(Inherits::Nothing, AS_TODAY);
     assert_eq!(
         through(Some(&adds_nothing), true, &own(false, true, false, true)),
         Through::RunsRunTest(binding())
@@ -848,7 +848,7 @@ fn through_runs_run_test_only_in_a_test_case_with_no_test_name() {
     );
 
     // Bases that reach none: only a trusted base of its own makes it a test case.
-    let plain_takes = plain(Inherits::RunTest, false);
+    let plain_takes = plain(Inherits::RunTest, AS_TODAY);
     assert_eq!(
         through(Some(&plain_takes), true, &own(false, true, false, false)),
         Through::Settled
@@ -857,7 +857,7 @@ fn through_runs_run_test_only_in_a_test_case_with_no_test_name() {
         through(Some(&plain_takes), true, &own(true, true, false, false)),
         Through::RunsRunTest(RunTestFrom::Bases(&plain_takes))
     );
-    let plain_nothing = plain(Inherits::Nothing, false);
+    let plain_nothing = plain(Inherits::Nothing, AS_TODAY);
     assert_eq!(
         through(Some(&plain_nothing), true, &own(false, true, false, true)),
         Through::Settled
@@ -911,11 +911,16 @@ fn an_import_of_a_test_name_goes_only_when_the_base_it_binds_settles() {
         [import.clone(), header.clone()]
     );
 
-    // A test case or a plain class that adds nothing: the import goes.
+    // A test case or a plain class that adds nothing, or one whose `__test__` certainly
+    // comes to `False`, under which pytest collects nothing (#290): the import goes.
     for settles in [
-        test_case(Inherits::Nothing, false),
-        plain(Inherits::Nothing, false),
-        plain(Inherits::RunTest, false),
+        test_case(Inherits::Nothing, AS_TODAY),
+        plain(Inherits::Nothing, AS_TODAY),
+        plain(Inherits::RunTest, AS_TODAY),
+        test_case(Inherits::Nothing, OFF),
+        plain(Inherits::Nothing, OFF),
+        test_case(Inherits::RunTest, OFF),
+        test_case(Inherits::MayAdd, OFF),
     ] {
         let lineages = support_base(settles.clone());
         let Found::CannotTell(made) = find_with(RUN_APP, &sought, &lineages) else {
@@ -928,15 +933,23 @@ fn an_import_of_a_test_name_goes_only_when_the_base_it_binds_settles() {
             "{settles:?}"
         );
     }
-    // A base that may add a test, is switched off, cannot be told, or whose `runTest`
-    // unittest runs under the name imported: the import stays.
+    // A base that may add a test, whose `__test__` cannot be told, that cannot be told,
+    // or whose `runTest` unittest runs under the name imported: the import stays.
     for keeps in [
-        test_case(Inherits::RunTest, false),
-        test_case(Inherits::MayAdd, false),
-        plain(Inherits::MayAdd, false),
-        test_case(Inherits::Nothing, true),
-        plain(Inherits::Nothing, true),
-        BaseVerdict::Untold(BaseUntold::NotInProject),
+        test_case(Inherits::RunTest, AS_TODAY),
+        test_case(Inherits::MayAdd, AS_TODAY),
+        plain(Inherits::MayAdd, AS_TODAY),
+        test_case(Inherits::Nothing, MAY_SET),
+        plain(Inherits::Nothing, MIXED),
+        BaseVerdict::Outside {
+            inherits: Inherits::MayAdd,
+            switch: AS_TODAY,
+        },
+        BaseVerdict::Outside {
+            inherits: Inherits::MayAdd,
+            switch: MAY_SET,
+        },
+        BaseVerdict::Unread(BaseUntold::Unbound),
     ] {
         let lineages = support_base(keeps.clone());
         assert_eq!(
@@ -949,7 +962,7 @@ fn an_import_of_a_test_name_goes_only_when_the_base_it_binds_settles() {
     let other = Lineages::of_one_base(
         module(0, &["support"]),
         "Other",
-        test_case(Inherits::Nothing, false),
+        test_case(Inherits::Nothing, AS_TODAY),
     );
     assert_eq!(
         makers_of_with(RUN_APP, &sought, &other).first,
@@ -957,7 +970,7 @@ fn an_import_of_a_test_name_goes_only_when_the_base_it_binds_settles() {
     );
     // Bound twice, the import stays, though the base it binds settles.
     let twice = format!("from support import Base as TestBase\n{RUN_APP}");
-    let settled = support_base(test_case(Inherits::Nothing, false));
+    let settled = support_base(test_case(Inherits::Nothing, AS_TODAY));
     assert_eq!(makers_of_with(&twice, &sought, &settled).first.len(), 3);
 
     // Whether a class is a test class does not change with the import line.
@@ -997,7 +1010,7 @@ fn a_kept_import_keeps_its_place_among_the_makers() {
             header.clone()
         ]
     );
-    let settled = support_base(test_case(Inherits::Nothing, false));
+    let settled = support_base(test_case(Inherits::Nothing, AS_TODAY));
     let made = makers_of_with(src, &sought, &settled);
     assert_eq!(made.first, [call_f, call_g, other, header]);
     assert_eq!(made.and_more(), " (and 3 more)");
@@ -1028,7 +1041,7 @@ fn an_import_after_the_makers_shown_is_counted_only_while_it_stays() {
     // `TestE`, the second import, `TestF` and the header of the class.
     assert_eq!(today.others(), 4 + 4);
     // Both imports go: the statement after them is shown in their place.
-    let settled = support_base(test_case(Inherits::Nothing, false));
+    let settled = support_base(test_case(Inherits::Nothing, AS_TODAY));
     let made = makers_of_with(&src, &sought, &settled);
     assert_eq!(
         made.first,
@@ -1046,11 +1059,55 @@ fn an_import_after_the_makers_shown_is_counted_only_while_it_stays() {
 
 #[test]
 fn a_base_switched_off_that_may_add_or_that_cannot_be_told_never_runs_run_test() {
+    // Switched off through the bases: the class is taken out (#290).
     for verdict in [
-        test_case(Inherits::RunTest, true),
-        plain(Inherits::RunTest, true),
-        test_case(Inherits::MayAdd, false),
-        BaseVerdict::Untold(BaseUntold::Unbound),
+        test_case(Inherits::RunTest, OFF),
+        plain(Inherits::RunTest, OFF),
+        BaseVerdict::Outside {
+            inherits: Inherits::RunTest,
+            switch: OFF,
+        },
+    ] {
+        for says in [
+            own(true, true, false, true),
+            own(true, true, false, false),
+            own(false, true, false, false),
+        ] {
+            for named in [true, false] {
+                assert_eq!(
+                    through(Some(&verdict), named, &says),
+                    Through::Off,
+                    "{verdict:?} {says:?}"
+                );
+            }
+        }
+    }
+    // A switch that cannot be told, or a base of the project not read to its end: whether
+    // the class is collected is not told.
+    for verdict in [
+        test_case(Inherits::RunTest, MAY_SET),
+        plain(Inherits::Nothing, MIXED),
+        BaseVerdict::Outside {
+            inherits: Inherits::MayAdd,
+            switch: MAY_SET,
+        },
+        BaseVerdict::Unread(BaseUntold::Unbound),
+    ] {
+        for says in [own(true, true, false, true), own(false, true, false, false)] {
+            assert_eq!(
+                through(Some(&verdict), true, &says),
+                Through::SwitchUntold(&verdict),
+                "{verdict:?} {says:?}"
+            );
+        }
+    }
+    // Bases that may add a test, or one outside the project, read as today.
+    for verdict in [
+        test_case(Inherits::MayAdd, AS_TODAY),
+        BaseVerdict::Outside {
+            inherits: Inherits::RunTest,
+            switch: AS_TODAY,
+        },
     ] {
         for says in [
             own(true, true, false, true),
@@ -1063,5 +1120,323 @@ fn a_base_switched_off_that_may_add_or_that_cannot_be_told_never_runs_run_test()
                 "{verdict:?} {says:?}"
             );
         }
+    }
+}
+
+/// What the own `__dict__` of the class `C` on the module level of `src` says of
+/// `__test__`.
+fn own_of(src: &str) -> OwnSwitch {
+    let indexed = index(src);
+    let Binding::Class(at) = indexed.binding(0, "C") else {
+        panic!("C is bound by its class: {src}");
+    };
+    indexed.own_switch(at)
+}
+
+const F: Outcomes = Outcomes::F;
+const T: Outcomes = Outcomes::T;
+const OPAQUE: Outcomes = Outcomes::OPAQUE;
+
+#[test]
+fn the_own_switch_reads_each_form_of_binding() {
+    for (body, binding) in [
+        ("    pass\n", OwnBinding::Unbound),
+        ("    __test__ = False\n", OwnBinding::Certain(F)),
+        ("    __test__ = True\n", OwnBinding::Certain(T)),
+        ("    __test__: bool = False\n", OwnBinding::Certain(F)),
+        ("    __test__ = flag\n", OwnBinding::Certain(OPAQUE)),
+        ("    __test__ = 0\n", OwnBinding::Certain(OPAQUE)),
+        ("    __test__ += 1\n", OwnBinding::Certain(OPAQUE)),
+        ("    __test__, x = False, 1\n", OwnBinding::Certain(OPAQUE)),
+        (
+            "    (__test__, x) = (False, 1)\n",
+            OwnBinding::Certain(OPAQUE),
+        ),
+        (
+            "    def __test__(self):\n        pass\n",
+            OwnBinding::Certain(OPAQUE),
+        ),
+        (
+            "    import flags as __test__\n",
+            OwnBinding::Certain(OPAQUE),
+        ),
+        (
+            "    from flags import __test__\n",
+            OwnBinding::Certain(OPAQUE),
+        ),
+        ("    x = (__test__ := False)\n", OwnBinding::Certain(OPAQUE)),
+        (
+            "    for __test__ in (True, False):\n        pass\n",
+            OwnBinding::Maybe(OPAQUE),
+        ),
+        (
+            "    with ctx as __test__:\n        pass\n",
+            OwnBinding::Maybe(OPAQUE),
+        ),
+        // Bindings that disagree give their union.
+        (
+            "    __test__ = False\n    __test__ = True\n",
+            OwnBinding::Certain(F.union(T)),
+        ),
+        // `del __test__` beside a binding may leave the key missing, or raise before it
+        // (the class never made: a `False`).
+        (
+            "    __test__ = False\n    del __test__\n",
+            OwnBinding::Maybe(F),
+        ),
+        (
+            "    __test__ = True\n    del __test__\n",
+            OwnBinding::Maybe(T.union(F)),
+        ),
+        // With nothing bound, it raises `NameError`: the class is never made.
+        ("    del __test__\n", OwnBinding::Certain(F)),
+        ("    if x:\n        del __test__\n", OwnBinding::Maybe(F)),
+    ] {
+        let src = format!("class C:\n{body}");
+        assert_eq!(own_of(&src).binding, binding, "{src}");
+    }
+}
+
+#[test]
+fn a_binding_is_certain_only_where_it_is_a_statement_of_the_body_itself() {
+    for (src, binding) in [
+        // The block of a class body, and its inline branch.
+        ("class C:\n    __test__ = False\n", OwnBinding::Certain(F)),
+        ("class C: __test__ = False\n", OwnBinding::Certain(F)),
+        // The block of a compound statement, and its inline branch.
+        (
+            "class C:\n    if x:\n        __test__ = False\n",
+            OwnBinding::Maybe(F),
+        ),
+        (
+            "class C:\n    if x: __test__ = False\n",
+            OwnBinding::Maybe(F),
+        ),
+        (
+            "class C:\n    try:\n        __test__ = False\n    except E:\n        pass\n",
+            OwnBinding::Maybe(F),
+        ),
+        // Back on the body after a compound block: the main path takes the flag from
+        // the block it is in.
+        (
+            "class C:\n    if x:\n        pass\n    __test__ = False\n",
+            OwnBinding::Certain(F),
+        ),
+        // The body of a `def`, a compound block in it (on no level), and an indent no
+        // header opens: no level, so no binding of the class.
+        (
+            "class C:\n    def f(self):\n        __test__ = False\n",
+            OwnBinding::Unbound,
+        ),
+        (
+            "class C:\n    def f(self):\n        if x:\n            __test__ = False\n",
+            OwnBinding::Unbound,
+        ),
+        (
+            "class C:\n    x = 1\n        __test__ = False\n",
+            OwnBinding::Unbound,
+        ),
+    ] {
+        assert_eq!(own_of(src).binding, binding, "{src}");
+    }
+    // The module body is a level of its own: direct on it, not in its blocks.
+    let direct = index("__test__ = False\n");
+    assert!(direct.levels[0].test_direct);
+    assert_eq!(direct.levels[0].test_bound, F);
+    let nested = index("if x:\n    __test__ = False\n");
+    assert!(!nested.levels[0].test_direct);
+    assert_eq!(nested.levels[0].test_bound, F);
+}
+
+#[test]
+fn the_stop_of_a_level_and_the_own_switch_agree_on_one_direct_false() {
+    // `Scan::switch` makes both readings of one statement: the stop of the class's level
+    // and its own binding.
+    for (src, own) in [
+        // They must agree: one direct, unconditional `__test__ = False`.
+        ("class C:\n    __test__ = False\n", OwnBinding::Certain(F)),
+        ("class C: __test__ = False\n", OwnBinding::Certain(F)),
+        // They may differ: a conditional `False` stops the level, and may be missing.
+        (
+            "class C:\n    if x:\n        __test__ = False\n",
+            OwnBinding::Maybe(F),
+        ),
+        // A `False` beside a `True` stops the level, and the binding is their union.
+        (
+            "class C:\n    __test__ = True\n    if x:\n        __test__ = False\n",
+            OwnBinding::Certain(T.union(F)),
+        ),
+    ] {
+        let indexed = index(src);
+        let Binding::Class(at) = indexed.binding(0, "C") else {
+            panic!("{src}");
+        };
+        let Entry::Class { level, .. } = &indexed.levels[at.on].slots[at.slot].entry else {
+            panic!("{src}");
+        };
+        assert_eq!(indexed.levels[*level].switch, Switch::Off, "{src}");
+        assert_eq!(indexed.own_switch(at).binding, own, "{src}");
+    }
+    // `True` stops nothing, and binds `True`.
+    let on = index("class C:\n    __test__ = True\n");
+    let Binding::Class(at) = on.binding(0, "C") else {
+        panic!("C");
+    };
+    let Entry::Class { level, .. } = &on.levels[at.on].slots[at.slot].entry else {
+        panic!("C");
+    };
+    assert_eq!(on.levels[*level].switch, Switch::On);
+    assert_eq!(on.own_switch(at).binding, OwnBinding::Certain(T));
+}
+
+#[test]
+fn what_may_set_a_class_and_its_hooks_are_read_from_it_and_its_file() {
+    for (src, may_set, hooks) in [
+        ("class C:\n    pass\n", false, false),
+        // A pytest mark sets no `__test__`; every decorator is read.
+        (
+            "import pytest\n\n\n@pytest.mark.slow\nclass C:\n    pass\n",
+            false,
+            false,
+        ),
+        (
+            "import pytest\n\n\n@pytest.mark.parametrize('x', [1])\nclass C:\n    pass\n",
+            false,
+            false,
+        ),
+        (
+            "import pytest\n\n\n@pytest.mark.slow\n@register\nclass C:\n    pass\n",
+            true,
+            false,
+        ),
+        (
+            "import pytest\n\n\n@register\n@pytest.mark.slow\nclass C:\n    pass\n",
+            true,
+            false,
+        ),
+        (
+            "import pytest\n\n\n@pytest.fixture\nclass C:\n    pass\n",
+            true,
+            false,
+        ),
+        // A metaclass runs for the class and for each class built on it.
+        ("class C(metaclass=M):\n    pass\n", true, true),
+        // Its own `__init_subclass__`, in any form, runs for the classes built on it.
+        (
+            "class C:\n    def __init_subclass__(cls):\n        pass\n",
+            false,
+            true,
+        ),
+        (
+            "class C:\n    from hooks import __init_subclass__\n",
+            false,
+            true,
+        ),
+        (
+            "class C:\n    __init_subclass__ = classmethod(f)\n",
+            true,
+            true,
+        ),
+        // A statement of its body that may make a test, a value that is no literal, and
+        // a call in its body whose chain is not harmless (a descriptor's `__set_name__`).
+        ("class C:\n    setup(1)\n", true, false),
+        ("class C:\n    __test__ = flag\n", true, false),
+        ("class C:\n    x = Field()\n", true, false),
+        (
+            "class C:\n    def f(self, x=make()):\n        pass\n",
+            true,
+            false,
+        ),
+        // A harmless call, a value with no call, the body of a `def`, and a decorator
+        // of a `def`, which gets the function.
+        ("class C:\n    x = print('a')\n", false, false),
+        ("class C:\n    x = [1, 2]\n", false, false),
+        ("class C:\n    def f(self):\n        make()\n", false, false),
+        (
+            "class C:\n    @deco(1)\n    def f(self):\n        pass\n",
+            false,
+            false,
+        ),
+        // In its file: a store through its name or an alias, a call that passes it
+        // under its name or another, a binding of a `Test` name, a call in a header.
+        ("class C:\n    pass\n\n\nC.__test__ = True\n", true, false),
+        (
+            "class C:\n    pass\n\n\nB = C\nB.__test__ = True\n",
+            true,
+            false,
+        ),
+        ("class C:\n    pass\n\n\nx = enable(C)\n", true, false),
+        (
+            "class C:\n    pass\n\n\nAlias = C\nx = enable(Alias)\n",
+            true,
+            false,
+        ),
+        ("class C:\n    pass\n\n\nTestAlias = C\n", true, false),
+        (
+            "class C:\n    pass\n\n\nclass D(make()):\n    pass\n",
+            true,
+            false,
+        ),
+        (
+            "class C:\n    pass\n\n\nif check():\n    pass\n",
+            true,
+            false,
+        ),
+        ("class C:\n    pass\n\n\nx = ', '.join(y)\n", true, false),
+        // An import, a star import and a harmless call are not counted.
+        (
+            "import os\nfrom m import TestX\nfrom n import *\n\n\nclass C:\n    pass\n\n\nlogging.getLogger('x')\n",
+            false,
+            false,
+        ),
+    ] {
+        let own = own_of(src);
+        assert_eq!((own.may_set, own.hooks), (may_set, hooks), "{src}");
+    }
+}
+
+#[test]
+fn a_class_taken_out_by_its_bases_is_absent_and_one_left_untold_is_not_entered() {
+    let src = "from support import Base\n\n\nclass TestC(Base):\n    def test_a(self):\n        pass\n\n    class TestIn:\n        def test_x(self):\n            pass\n";
+    let indexed = index(src);
+    let Binding::Class(at) = indexed.binding(0, "TestC") else {
+        panic!("TestC");
+    };
+    let lineages_of = |verdict: BaseVerdict| Lineages::of_one_class(at, verdict);
+    let header = maker(4, 1, "class TestC ( Base )");
+    let off = lineages_of(plain(Inherits::Nothing, OFF));
+    for segments in [
+        ["TestC", "test_a"].as_slice(),
+        &["TestC", "test_missing"],
+        &["TestC", "TestIn", "test_x"],
+    ] {
+        assert_eq!(
+            find_with(src, segments, &off),
+            Found::Absent,
+            "{segments:?}"
+        );
+    }
+    let listed = indexed.tests(&off);
+    assert!(listed.names.is_empty());
+    assert!(listed.makers.is_empty());
+
+    for verdict in [
+        plain(Inherits::Nothing, MAY_SET),
+        test_case(Inherits::Nothing, MIXED),
+        BaseVerdict::Unread(BaseUntold::Unbound),
+    ] {
+        let untold = lineages_of(verdict.clone());
+        for segments in [
+            ["TestC", "test_a"].as_slice(),
+            &["TestC", "test_missing"],
+            &["TestC", "TestIn", "test_x"],
+        ] {
+            let made = makers_of_with(src, segments, &untold);
+            assert_eq!(made.first, std::slice::from_ref(&header), "{segments:?}");
+            assert_eq!(made.first_base(), Some(&verdict), "{segments:?}");
+        }
+        let listed = indexed.tests(&untold);
+        assert!(listed.names.is_empty(), "{verdict:?}");
+        assert_eq!(listed.makers.first, std::slice::from_ref(&header));
     }
 }
