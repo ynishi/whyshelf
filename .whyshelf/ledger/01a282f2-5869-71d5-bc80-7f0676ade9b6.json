@@ -1,0 +1,163 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:fc587ab2842bb0347090a178808cd7896a4b9047ef56c32f7c5735abb79bbdfd",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/py_tests.rs::a_class_on_a_base_outside_the_project_stays_a_part_with_why",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:272b13b994912684d5d48738d38da558403fb38d7d1b2967b3d98576bbccb6ac",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/py_tests.rs::a_cover_of_cases_lists_a_test_a_class_takes_from_its_bases",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f8fd33636a07c6051a73ed9d156a9a695db83e765ce0d3913638048c949be8b1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/py_tests.rs::a_cover_of_cases_lists_each_python_test_no_verification_names",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a20b5214dc813bdd37b8dd21d4e58d155ef427f60d902a418311b534a0c786ea",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/py_tests.rs::a_cover_of_cases_reaches_a_class_built_on_a_base_imported_under_a_test_name",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:93a70c6ff5c4aefa9c8b83f3a6f47ebc5a5e588ada29e93e05235fe6dce789b4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/py_tests.rs::a_cover_of_cases_reaches_a_class_built_on_a_helper_base_of_the_project",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c3dc68d4cba8868b935ad332a7c18b0014f07cfbdbb003e220c2c2b9b1b19c94",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/py_tests.rs::a_test_in_a_file_that_does_not_lex_is_unknown_and_no_approval_stands_on_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a4397c516aaf31605349457f077997a0ca1b25396dcc05deb26cb714c1d47480",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/py_tests.rs::a_test_of_a_class_pytest_does_not_collect_breaks_the_verification_that_names_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7702ac7c9b4a891351d98981e96ab68c6d5fb7a82b754e5e56a8c20ffe27a263",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/py_tests.rs::a_text_out_of_the_grammar_or_with_a_parameter_id_makes_the_verification_invalid",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e2929ef22f831d654a1e932c8fa65a95bda188ffd863998f2806296fe3b78bea",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/py_tests.rs::a_verification_of_a_test_taken_goes_stale_when_the_def_in_the_base_changes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9625a77e09d5a62e665fc6e40b3699a941625bfdf0ae1c09c0ba25dfc2eccf79",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/py_tests.rs::a_verification_stands_on_the_text_of_the_python_tests_it_names",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797493237144,
+  "expires": null,
+  "frame": [
+    {
+      "address": "6b2e950789c8c7542a88af3c38c23e784c5c7bcc",
+      "hash": "sha256:536a3a8a5859bd89bb3b1767aad32964e81d5283550ad3dec777f8466b7e2a5a",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "127"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e11-7a02-9c02-2a3b4c5d6e02"
+    },
+    {
+      "address": "f2e9e27deb4fa538d9650b782786c8569992d1a1",
+      "hash": "sha256:d5853621dd3914319e74c768f89b8ab21ae825c32d82bd215a444c5d812ddf0e",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "128"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e12-7a03-9c03-3b4c5d6e7f03"
+    }
+  ],
+  "id": "01a282f2-5869-71d5-bc80-7f0676ade9b6",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "#289: two new end-to-end cases on the binary: a cover of cases over the .py files lists the test a class of another name takes from a test case of the project, a gap until named and clean once named; and a verification that names that test is approved and goes stale when the def in the base changes. The cited py_tests file gained them. rust-check green. Review: round 1 on the working tree, pass with 5 nits, four fixed (one changing find to call defines); round 2 on the working tree, pass; the issue numbers and the last nit were made after round 2.",
+  "revision": "892d86460c2090bf27e417383602c7a97f76941d",
+  "seen": "sha256:354f5c12648db21589e0dd228d2256184bd67086e610de44b6feb490c67e1b20",
+  "seen_address": "9ed750fc099086865cbec2e2947639dc4319757c",
+  "subject": "01a24c80-5e16-7a07-9c07-7f8a9b0c1d07",
+  "v": 1,
+  "verb": "approve"
+}
