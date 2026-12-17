@@ -1,0 +1,183 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:5af373bfea00ff8ddff6ccc17ecb57f14461fc58e0dca22d8b5d9ee9590dd9b4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/preset_tests.rs::a_preset_of_a_space_kept_for_later_is_refused_by_a_word_of_its_own",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f93c45686b9510ff29f71163dad2142394f4e3d658e3bb0f6134cca43d1cf688",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/tests.rs::a_link_to_artifacts_names_a_space_the_adapters_offer",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3ffe28f80da28a4e833082e0777b8d3f8f6177e3dbb424dced83da69804f9149",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/names.rs::tests::a_name_is_split_at_the_colons_no_backslash_escapes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fe91c903063027e04e5786ad0c5ad1c15219cab5f715478d8e2d8c9f089c839a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/names.rs::tests::a_part_is_read_with_its_escapes_and_is_not_empty",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4d7b86b489fde180df2c685977ccd7b3959a757e0bd6a37cf4368260486850ab",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/names.rs::tests::a_part_written_is_read_back_and_never_cut",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c8e6dfeba813e7f15d67623da651c835bf715855a82437b5d76161d96cf3b3de",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/doc_lists.rs::the_lists_and_the_texts_in_the_docs_are_generated_from_the_library",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3dc95f0445bb10f2b642a9353ad9bf605550ec64eac34d727753d88d7912a521",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/doc_lists.rs::the_spaces_the_prose_names_are_the_registered_ones",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "0d37a435c9ffb0f8d45b9caf0af98d5507bb9e40",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f266a4ab2df8767a35e06c79e21916178839a99cad335f201f76b9101104e493",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/app/shelf/dispatch.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "6e0f62cc1d8e3cc201a05ab31ce572995f22d55e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:34cbe5c707bb53d3aeb5aa0bf73259c4637092bf42171a7279618f65fcd7311f",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/md_section_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "022c65384df5e2bcac79fff1ac25b6a2ce6bb3d9",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:452a2ab9b19363e9d1f9ea2a44d6f0dde0004eb25ed69c48fc0f129148c6612e",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/part.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "6b4e4c0843bf5a4d14c59e440e04313954c7c73e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:c7a97a7328d7847e77880d9287b0d245903cf2745ddc92dd6fbff860df1b1a30",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/registry.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "bb44a73590f7d9bbb1f123490164dd40fb499fec",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:eba6c757a112534068dc016f5e4ae85ecf68c52ab6fac0e105c1062fc455e778",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/test_listing_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797513161190,
+  "expires": null,
+  "frame": [
+    {
+      "address": "c6c1e99aad426d06d14c241b8d173148401378d1",
+      "hash": "sha256:6d8707d6bc0cea1455ba37ebfae76888f5b97b7798a6211dcf4ab8a7dfa03c15",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "151"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25c6d-81ac-7343-b857-93f8b82b4698"
+    }
+  ],
+  "id": "01a28422-5d4c-76ae-bae6-246f18b07ef9",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Issue #446. Blind review round 1 of the working tree: pass, no structural finding, 5 nits; the edits made for them came after round 1 and are read in the next round. V-204 checks the table of the formats, the grammar the names share, the spaces kept for later and the docs that list the formats; it pins md_section_tests.rs for the example of a format read back by the grammar and for a file of a kept format being no name. That file changed by the golden table of md-section, its tests, and the dropped assert of the version; the tests V-204 reads in it are unchanged and passed in just rust-check, so what V-204 checks holds.",
+  "revision": "147407ff7094c0eacf13e3847cb94719ed8203f6",
+  "seen": "sha256:9a57bd36ab235795f702ac645a17b137180a9e905544906e4a0e45cac58dfe9e",
+  "seen_address": "5d0881ef95879ac182b5706f328e4d9590bc3a99",
+  "subject": "01a25c6d-81ac-7343-b857-93fac12652ec",
+  "v": 1,
+  "verb": "approve"
+}

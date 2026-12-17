@@ -1,0 +1,80 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:b3dd26b3eb0c806880bb33759a8ad3a43a2213a3d5a16fd15b8b9778ad48ab76",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::a_pin_of_a_newer_interpretation_is_refused_by_check_stale_and_judge_with_exit_2",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:05b2151d06a9a454cbe06fdeb9bbc73efd8dc9497b581b945c91dad41362c810",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::a_record_of_a_newer_form_stops_judge_with_exit_2_and_stale_still_answers",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8b8deeec6d1bd1b6ad4315c329e8382cac590f50c4f295d96d574cdcd6c8c897",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::an_approval_of_the_first_interpretation_writes_no_interpretation_key",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5a82850a23230b1c1a236c299a789f08c994f9f87015b4a76347961f7d6658fc",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answers.rs::judge_reinterpret_with_nothing_to_raise_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797512988428,
+  "expires": null,
+  "frame": [
+    {
+      "address": "01c676cb91b4cf24536c98decfcab3adc95390d0",
+      "hash": "sha256:7d72cc69ee62d65bcc12a552e6851ac1d4dafed7348da1ce9145900f53311914",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "117"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a221c7-6b1b-7014-bd12-a2c1a4f7093b"
+    }
+  ],
+  "id": "01a2841f-bc20-7675-9b0b-87401eb15648",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Issue #446. Blind review round 1 of the working tree: pass, no structural finding, 5 nits; the edits made for them came after round 1 and are read in the next round. V-147 checks on the binary that a newer interpretation or record form stops the commands it names, that a first-interpretation approval writes no key, and that judge reinterpret with nothing to raise writes nothing. It is stale only through DEC-117, which gained one clause on the shipped rows of an owner that shipped before it had a table; nothing V-147 runs or reads changed, and its tests passed in just rust-check.",
+  "revision": "147407ff7094c0eacf13e3847cb94719ed8203f6",
+  "seen": "sha256:e49d48f2acf58c859c2e3e9b6c799588ec7b65db33baaecb34218f713438d751",
+  "seen_address": "b821ca841de582d0c5eff4db58442e5cc90eca4b",
+  "subject": "01a221c7-6b1b-7014-bd12-a2c25d8e1f06",
+  "v": 1,
+  "verb": "approve"
+}

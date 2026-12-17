@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797512936012,
+  "expires": null,
+  "frame": [],
+  "id": "01a2841e-f438-76fb-ba04-f4c2981cb2dc",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Issue #446. Blind review round 1 of the working tree: pass, no structural finding, 5 nits; the edits made for them (two fixtures, a guard against a key twice, two lines re-wrapped, one clause of DEC-117) came after round 1 and are read in the next round. F-163 states the gap the issue names: md-section shipped version 1 of its interpretation in 0.5.0 and 0.6.0 with no golden table per version and no record of its rows, so its cut could change with its examples and no raise. The review supported its claim that the code that extracts a section is unchanged from v0.5.0 by reading the diffs.",
+  "revision": "147407ff7094c0eacf13e3847cb94719ed8203f6",
+  "seen": "sha256:7bf10d4d5f1fb7a25ae733a7b094933a7233eda3531238a909d3ba748ef83455",
+  "seen_address": "c2dc8e1a09025d02d78d1ad6511dea4a7d5f2393",
+  "subject": "01a283e4-64a7-743b-b53e-14af2c3e1820",
+  "v": 1,
+  "verb": "approve"
+}

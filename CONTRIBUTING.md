@@ -230,11 +230,11 @@ reads the diff for what the documents did not lead to. This is the one place the
 procedure is written.
 
 Outside a release pull request, a change of the records of shipped golden rows
-(`shipped/`) other than the file of a new owner, which holds no row, is a finding, and so is a
-move of the workspace version. A move alone fails the tests (the stamp is no
-longer the version), but a move together with a recording passes them: recording
-is legal wherever the version is ahead of the stamp, so only the review stops
-it.
+(`shipped/`) other than adding, with no row, the file of an owner that has none,
+is a finding, and so is a move of the workspace version. A move alone fails the
+tests (the stamp is no longer the version), but a move together with a recording
+passes them: recording is legal wherever the version is ahead of the stamp, so
+only the review stops it.
 
 Say in the PR body who or what reviewed it, that it was blind, and what it found.
 
@@ -549,7 +549,9 @@ under (DEC-117). On 0.x the minor is the compatibility unit:
   gone; a row not recorded is free. Only a release pull request records
   (Releases, step 2), and the record is not edited by hand. A new owner adds, in
   the change that adds it, its test beside its table and its file with no row,
-  whose `held_by` names the source file of that test.
+  whose `held_by` names the source file of that test. An owner that shipped with
+  no table adds the same in one change, its rows written to what the release it
+  shipped in reads, and the next release records them.
   `whyshelf_test_support::shipped` says how a run is told.
 - Upgrading alone makes no approval stale. A raise ships with its migration in
   the same release: the binary keeps the earlier interpretation of that owner,
