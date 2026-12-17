@@ -31,11 +31,11 @@
 //!
 //! What a run does is its [`Act`], decided by [`act_of`] alone:
 //!
-//! | Act | Owner's rows ([`hold_shipped`], [`rows_of`]) | The stamp ([`hold_release`], [`release_of`]) |
-//! | --- | --- | --- |
-//! | [`Act::Compare`]: every run that is not a release pull request's | a recorded row changed or gone fails; a row not recorded is free | a package version other than the stamp fails |
-//! | [`Act::Complete`]: a pull request that carries a release label | as `Compare`, and a row not recorded fails | as `Compare` |
-//! | [`Act::Record`]: `just record-shipped` | adds every row not recorded, only while the package version is newer than the stamp, and never changes or removes a recorded row | writes the package version |
+//! | Act | Owner's rows ([`hold_shipped`], [`rows_of`]) | The stamp ([`hold_release`], [`release_of`]) | The base ([`hold_base`], [`base_of`]) |
+//! | --- | --- | --- | --- |
+//! | [`Act::Compare`]: every run that is not a release pull request's | a recorded row changed or gone fails; a row not recorded is free | a package version other than the stamp fails | a pull request's run holds the directory to its base's; see [The base](#the-base) |
+//! | [`Act::Complete`]: a pull request that carries a release label | as `Compare`, and a row not recorded fails | as `Compare` | nothing compared |
+//! | [`Act::Record`]: `just record-shipped` | adds every row not recorded, only while the package version is newer than the stamp, and never changes or removes a recorded row | writes the package version | nothing compared |
 //!
 //! The variable [`VARIABLE`] asks for an act by hand (`record` or `complete`). With none,
 //! a pull request whose labels hold one of the labels the release configuration gives
@@ -47,12 +47,54 @@
 //! stamp's, so every owner reads the same stamp, and stops on the first failure, so no
 //! stamp is written over an owner whose rows were not recorded. It names the run in
 //! [`RUN`], which a recording act needs.
+//!
+//! # The base
+//!
+//! Recording is legal wherever the package version is ahead of the stamp, so a branch
+//! that moves the version and records would pass the acts above. In a run of the act
+//! `Compare` that has a base, [`hold_base`] holds the directory to the base's: the
+//! stamp is the same, an owner on both sides has the same rows (a set, by version and
+//! fixture, with what each expects; `held_by` may change), and a file of an owner may
+//! be added, or go, only while it holds no row ([`moves_of`]). The stamp must be the
+//! package version, so neither the stamp, nor the record, nor the version moves outside
+//! a release pull request.
+//!
+//! The base is a full object name in [`BASE`] ([`Revision`]). The workflow `check`
+//! passes the base the root action's step `base` finds (the first parent of the merge
+//! GitHub checks out), and passes it empty when that step finds none. Whether a run
+//! compares, and against what, is decided by [`base_of`] alone, before the variable is
+//! read:
+//!
+//! | Act | Event | The base |
+//! | --- | --- | --- |
+//! | `Complete` or `Record` | any | not compared, the variable not read |
+//! | `Compare` | a pull request | compared; no base, or none of a full object name, is refused |
+//! | `Compare` | no pull request, `ref` the default branch (`refs/heads/` and `repository.default_branch`) | not compared, the variable not read |
+//! | `Compare` | no pull request, any other `ref` (a branch, a tag), or no `ref` or no default branch | refused: a branch is checked by its pull request's run |
+//! | `Compare` | none (a local run) | compared when the variable is set and not empty; not compared otherwise |
+//!
+//! So `just check`, `just pre-push` and the release procedure's
+//! `WHYSHELF_SHIPPED=complete just check` compare nothing locally. To compare before a
+//! push, against the point the branch left `main`, run
+//! `WHYSHELF_SHIPPED_BASE="$(git merge-base origin/main HEAD)" just check`.
+//!
+//! Which files of the directory are records is [`records_of`], the one place of the
+//! rule; [`shelf_of`] adds the stamp to them. Only [`hold_base`] reads through
+//! `shelf_of`, as it compares the stamp; [`hold_orphans`] and [`hold_release`] read the
+//! records through `records_of`, so a missing or unreadable stamp keeps their own
+//! answers. The files are listed and read by [`tree_entries`] from the work tree and by
+//! [`revision_entries`] from a revision, through Git.
+//!
+//! An owner that has rows is renamed or retired in an ordinary pull request: its record
+//! stays, held by a test of its recorded rows, and a new name adds its file with no row
+//! (CONTRIBUTING.md, "Interpretations and the form of records").
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::io::ErrorKind;
 use std::num::NonZeroU32;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::str::FromStr;
 
 use serde::Deserialize;
@@ -60,6 +102,10 @@ use serde::Deserialize;
 /// The variable that asks for an act by hand: `record` ([`Act::Record`]) or `complete`
 /// ([`Act::Complete`]). Any other value is refused.
 pub const VARIABLE: &str = "WHYSHELF_SHIPPED";
+
+/// The variable that names the base a run of the act `Compare` holds the directory to:
+/// a full object name ([`Revision`]). Whether it is read at all is [`base_of`]'s.
+pub const BASE: &str = "WHYSHELF_SHIPPED_BASE";
 
 /// The directory of the records, at the root of the workspace.
 const DIR: &str = "shipped";
@@ -236,6 +282,39 @@ impl fmt::Display for Release {
     }
 }
 
+/// A revision of the repository, given as a full object name: 40 (SHA-1) or 64
+/// (SHA-256) lowercase hex characters. A ref name, an abbreviated name, upper case and
+/// anything that starts with `-` are refused, so the value is never read by Git as an
+/// option or resolved to something else than the one commit meant.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Revision(String);
+
+impl Revision {
+    /// The revision, or why the text is no full object name.
+    pub fn new(text: &str) -> Result<Self, NotOfShape> {
+        let hex = !text.is_empty()
+            && text
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
+        if hex && (text.len() == 40 || text.len() == 64) {
+            return Ok(Self(text.to_owned()));
+        }
+        if hex && text.len() < 40 {
+            return Err(NotOfShape(format!(
+                "{text:?} is an abbreviated object name: give the full one, which `git rev-parse <revision>` prints"
+            )));
+        }
+        Err(NotOfShape(format!(
+            "{text:?} is no full object name (40 or 64 lowercase hex characters, which `git rev-parse <revision>` prints); a ref name is not taken"
+        )))
+    }
+
+    /// The object name.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
 /// What a run does with the records.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Act {
@@ -248,14 +327,25 @@ pub enum Act {
     Record,
 }
 
-/// The payload of the event a run of a workflow is for, as far as the act needs it: the
-/// names of the labels of its pull request. Every other key is ignored. A payload with no
-/// `pull_request` (a push, a manual start) is an event of no pull request, which reads
-/// as [`Act::Compare`], not as a payload that cannot be read.
+/// The payload of the event a run of a workflow is for, as far as the act and the base
+/// need it: the names of the labels of its pull request, and for a run of no pull
+/// request its `ref` and the repository's default branch. Every other key is ignored. A
+/// payload with no `pull_request` (a push, a manual start) is an event of no pull
+/// request, which reads as [`Act::Compare`], not as a payload that cannot be read.
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct Event {
     #[serde(default)]
     pull_request: Option<PullRequest>,
+    #[serde(default, rename = "ref")]
+    reference: Option<String>,
+    #[serde(default)]
+    repository: Option<Repository>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+struct Repository {
+    #[serde(default)]
+    default_branch: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -300,6 +390,20 @@ pub enum ActRefused {
     },
     /// The release configuration gives release-plz no label for its pull request.
     NoReleaseLabels,
+    /// A run that compares the record with its base has none: [`BASE`] is unset or
+    /// empty.
+    NoBase,
+    /// A run that compares the record with its base was given no full object name.
+    BaseNotOfShape(NotOfShape),
+    /// A run of no pull request on a `ref` other than the default branch.
+    OffTheDefaultBranch {
+        /// The `ref` of the run.
+        reference: String,
+        /// The default branch of the repository.
+        default_branch: String,
+    },
+    /// A payload of no pull request that has no `ref`, or no default branch.
+    NoRefOrDefaultBranch,
 }
 
 impl fmt::Display for ActRefused {
@@ -313,6 +417,22 @@ impl fmt::Display for ActRefused {
             Self::NoReleaseLabels => write!(
                 f,
                 "{RELEASE_CONFIGURATION} gives no `pr_labels`, so a release pull request cannot be told"
+            ),
+            Self::NoBase => write!(
+                f,
+                "{BASE} is unset or empty, and a pull request's run holds {DIR}/ to its base: the workflow passes the base the root action's step `base` finds"
+            ),
+            Self::BaseNotOfShape(error) => write!(f, "{BASE}: {error}"),
+            Self::OffTheDefaultBranch {
+                reference,
+                default_branch,
+            } => write!(
+                f,
+                "a run of no pull request on {reference} is not on the default branch refs/heads/{default_branch}: {DIR}/ is held to a base only in a pull request's run, so check a branch through its pull request"
+            ),
+            Self::NoRefOrDefaultBranch => write!(
+                f,
+                "the payload of the event has no pull request, and no `ref` or no default branch, so whether {DIR}/ is held to a base cannot be told"
             ),
         }
     }
@@ -364,6 +484,57 @@ pub fn release_labels_of(text: &str) -> Result<Vec<String>, ActRefused> {
         Err(ActRefused::NoReleaseLabels)
     } else {
         Ok(labels)
+    }
+}
+
+/// Whether a run holds the directory to a base, and to which: from its `act`, the event
+/// of the workflow (none for a run outside one) and the value of [`BASE`]. First, from
+/// the act and the event, whether the run compares: `Complete` and `Record` do not; a
+/// pull request does; a run of no pull request does not when its `ref` is `refs/heads/`
+/// and the repository's default branch, and is refused on any other `ref` and when the
+/// payload has no `ref` or no default branch; a local run does when the value is set
+/// and not empty. Only for a run that compares is the value read, once, as a
+/// [`Revision`]: empty or unset is refused as no base, and anything but a full object
+/// name is refused.
+pub fn base_of(
+    act: Act,
+    event: Option<&Event>,
+    variable: Option<&str>,
+) -> Result<Option<Revision>, ActRefused> {
+    if act != Act::Compare {
+        return Ok(None);
+    }
+    let compares = match event {
+        None => variable.is_some_and(|value| !value.is_empty()),
+        Some(event) if event.pull_request.is_some() => true,
+        Some(event) => {
+            let default_branch = event
+                .repository
+                .as_ref()
+                .and_then(|repository| repository.default_branch.as_deref());
+            match (event.reference.as_deref(), default_branch) {
+                (Some(reference), Some(default_branch)) => {
+                    if reference.strip_prefix("refs/heads/") == Some(default_branch) {
+                        false
+                    } else {
+                        return Err(ActRefused::OffTheDefaultBranch {
+                            reference: reference.to_owned(),
+                            default_branch: default_branch.to_owned(),
+                        });
+                    }
+                }
+                _ => return Err(ActRefused::NoRefOrDefaultBranch),
+            }
+        }
+    };
+    if !compares {
+        return Ok(None);
+    }
+    match variable {
+        None | Some("") => Err(ActRefused::NoBase),
+        Some(value) => Revision::new(value)
+            .map(Some)
+            .map_err(ActRefused::BaseNotOfShape),
     }
 }
 
@@ -766,6 +937,222 @@ pub fn release_of(
     }
 }
 
+/// The files directly under the directory of the records, each its name and its text.
+pub type Entries = Vec<(String, String)>;
+
+/// The directory of the records as one side of a change: the stamp and each owner's
+/// record, by the owner's name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Shelf {
+    stamp: Release,
+    records: BTreeMap<String, Record>,
+}
+
+/// Why the files of the directory are no records, or no shelf.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ShelfRefusal {
+    /// A file that is neither the stamp's nor `<owner>.toml`.
+    OtherEnding(String),
+    /// An owner's file that is no record.
+    RecordUnreadable(String, Refusal),
+    /// There is no stamp.
+    NoStamp,
+    /// The stamp's file is not a stamp.
+    StampUnreadable(String),
+}
+
+impl fmt::Display for ShelfRefusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::OtherEnding(name) => write!(
+                f,
+                "{DIR}/{name}: no record of an owner (`<owner>.toml`) and not the stamp ({STAMP}.toml)"
+            ),
+            Self::RecordUnreadable(owner, refused) => write!(f, "{DIR}/{owner}.toml: {refused}"),
+            Self::NoStamp => write!(f, "no stamp: {DIR}/{STAMP}.toml is missing"),
+            Self::StampUnreadable(error) => {
+                write!(f, "{DIR}/{STAMP}.toml: the stamp cannot be read: {error}")
+            }
+        }
+    }
+}
+
+/// Every owner's record of the files of the directory, by the owner's name: the one
+/// place that says which files are records. The stamp's file is passed over, unread;
+/// `<owner>.toml` is the record of the owner of its stem; any other name, one of a
+/// file under a directory of it included, is refused.
+pub fn records_of(entries: &[(String, String)]) -> Result<BTreeMap<String, Record>, ShelfRefusal> {
+    let mut records = BTreeMap::new();
+    for (name, text) in entries {
+        let Some(owner) = name
+            .strip_suffix(".toml")
+            .filter(|owner| !owner.is_empty() && !owner.contains('/'))
+        else {
+            return Err(ShelfRefusal::OtherEnding(name.clone()));
+        };
+        if owner == STAMP {
+            continue;
+        }
+        let record = Record::parse(text)
+            .map_err(|refused| ShelfRefusal::RecordUnreadable(owner.to_owned(), refused))?;
+        records.insert(owner.to_owned(), record);
+    }
+    Ok(records)
+}
+
+/// The shelf of the files of the directory: [`records_of`] and the stamp, which must be
+/// there and be read.
+pub fn shelf_of(entries: &[(String, String)]) -> Result<Shelf, ShelfRefusal> {
+    let records = records_of(entries)?;
+    let stamp_file = format!("{STAMP}.toml");
+    let Some((_, text)) = entries.iter().find(|(name, _)| *name == stamp_file) else {
+        return Err(ShelfRefusal::NoStamp);
+    };
+    let stamp = stamp_of(text).map_err(|refused| match refused {
+        ReleaseRefusal::Unreadable(error) => ShelfRefusal::StampUnreadable(error),
+        other => ShelfRefusal::StampUnreadable(other.to_string()),
+    })?;
+    Ok(Shelf { stamp, records })
+}
+
+/// What moved in the directory since its base, outside a release pull request.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MoveRefusal {
+    /// The stamp is not the base's.
+    StampMoved {
+        /// The base's stamp.
+        base: Release,
+        /// The stamp now.
+        head: Release,
+    },
+    /// The rows of an owner on both sides are not the base's.
+    RowsMoved {
+        /// The owner.
+        owner: String,
+        /// Rows the base has not.
+        added: Vec<Row>,
+        /// Rows of the base that expect something else now, as they are now.
+        edited: Vec<Row>,
+        /// Rows of the base that are gone.
+        removed: Vec<Row>,
+    },
+    /// The file of an owner the base has not holds a row.
+    NewWithRows {
+        /// The owner.
+        owner: String,
+    },
+    /// The file of an owner of the base that holds a row is gone.
+    RecordRemoved {
+        /// The owner.
+        owner: String,
+    },
+}
+
+impl fmt::Display for MoveRefusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let keys = |rows: &[Row]| {
+            rows.iter()
+                .map(|row| format!("{:?} of version {}", row.fixture, row.version))
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        let only = "only a release pull request (labelled as release-plz labels it) moves the stamp and records rows";
+        match self {
+            Self::StampMoved { base, head } => write!(
+                f,
+                "{DIR}/{STAMP}.toml: the stamp is {head} and the base's is {base}: {only}, and the package version moves with the stamp"
+            ),
+            Self::RowsMoved {
+                owner,
+                added,
+                edited,
+                removed,
+            } => {
+                write!(f, "{DIR}/{owner}.toml: the rows are not the base's:")?;
+                for (what, rows) in [("added", added), ("edited", edited), ("removed", removed)] {
+                    if !rows.is_empty() {
+                        write!(f, " {what} {};", keys(rows))?;
+                    }
+                }
+                write!(f, " {only}")
+            }
+            Self::NewWithRows { owner } => write!(
+                f,
+                "{DIR}/{owner}.toml: a file the base has not holds rows: a new owner adds its file with no row, and {only}"
+            ),
+            Self::RecordRemoved { owner } => write!(
+                f,
+                "{DIR}/{owner}.toml: the base's file holds rows and is gone: a record a release wrote stays, held by a test of its rows when its owner is retired or renamed (CONTRIBUTING.md, \"Interpretations and the form of records\")"
+            ),
+        }
+    }
+}
+
+/// Every move of the directory from `base` to `head`, in the order: the stamp, then the
+/// owners by name. The rows of an owner on both sides are compared as a set by version
+/// and fixture, with what each expects, so their order is not compared, and neither is
+/// `held_by`. A file of an owner on one side only is a move only when it holds a row.
+pub fn moves_of(base: &Shelf, head: &Shelf) -> Vec<MoveRefusal> {
+    let mut moves = Vec::new();
+    if base.stamp != head.stamp {
+        moves.push(MoveRefusal::StampMoved {
+            base: base.stamp,
+            head: head.stamp,
+        });
+    }
+    let owners: BTreeSet<&String> = base.records.keys().chain(head.records.keys()).collect();
+    for owner in owners {
+        match (base.records.get(owner), head.records.get(owner)) {
+            (Some(was), Some(now)) => {
+                let sorted = |rows: Vec<&Row>| {
+                    let mut rows: Vec<Row> = rows.into_iter().cloned().collect();
+                    rows.sort_by(|a, b| a.key().cmp(&b.key()));
+                    rows
+                };
+                let added = sorted(
+                    now.rows
+                        .iter()
+                        .filter(|row| was.get(row.version, &row.fixture).is_none())
+                        .collect(),
+                );
+                let edited = sorted(
+                    now.rows
+                        .iter()
+                        .filter(|row| {
+                            was.get(row.version, &row.fixture)
+                                .is_some_and(|old| old.expects != row.expects)
+                        })
+                        .collect(),
+                );
+                let removed = sorted(
+                    was.rows
+                        .iter()
+                        .filter(|row| now.get(row.version, &row.fixture).is_none())
+                        .collect(),
+                );
+                if !(added.is_empty() && edited.is_empty() && removed.is_empty()) {
+                    moves.push(MoveRefusal::RowsMoved {
+                        owner: owner.clone(),
+                        added,
+                        edited,
+                        removed,
+                    });
+                }
+            }
+            (None, Some(now)) if !now.rows.is_empty() => moves.push(MoveRefusal::NewWithRows {
+                owner: owner.clone(),
+            }),
+            (Some(was), None) if !was.rows.is_empty() => {
+                moves.push(MoveRefusal::RecordRemoved {
+                    owner: owner.clone(),
+                });
+            }
+            _ => {}
+        }
+    }
+    moves
+}
+
 /// Holds an owner's rows to its record, or records them, as the act of this run says;
 /// panics with every refusal. The only entry an owner's test calls, once, from the
 /// source file its record names (`held_by`). In a recording run it marks the owner as
@@ -891,39 +1278,161 @@ pub fn hold_orphans() {
     }
 }
 
-/// Every owner's record under the directory, `(owner, held_by)`, by the name of the
-/// file; fails on a file that is no record.
+/// Holds the directory to its base, as [`base_of`] decides for this run, and fails
+/// naming every move ([`moves_of`]); compares nothing when the run does not compare. The
+/// base is read through Git ([`revision_entries`]) and the head from the work tree
+/// ([`tree_entries`]), each through [`shelf_of`].
 #[track_caller]
-fn records() -> Vec<(String, String)> {
-    let dir = dir();
-    // arch-lint: allow(no-sync-io) reason="a crate that supports tests reads and writes the files of the workspace, with no async runtime"
-    let entries = match std::fs::read_dir(&dir) {
-        Ok(entries) => entries,
-        Err(error) => crate::fail(format!("{}: {error}", dir.display())),
+pub fn hold_base() {
+    let event = this_event();
+    let act = act_with(event.as_ref());
+    let variable = base_variable(std::env::var(BASE));
+    let base = match base_of(act, event.as_ref(), variable.as_deref()) {
+        Ok(Some(base)) => base,
+        Ok(None) => return,
+        Err(refused) => crate::fail(refused.to_string()),
     };
-    let mut found = Vec::new();
-    for entry in entries {
-        let path = match entry {
-            Ok(entry) => entry.path(),
-            Err(error) => crate::fail(format!("{}: {error}", dir.display())),
+    if let Err(refused) = held_to(&crate::workspace(), &base) {
+        crate::fail(refused);
+    }
+}
+
+/// The value of [`BASE`] as read from the environment: none when it is not there, and a
+/// value that is no text kept as text (its bytes that are not replaced), so that a run
+/// that compares refuses it as no full object name.
+fn base_variable(read: Result<String, std::env::VarError>) -> Option<String> {
+    match read {
+        Ok(value) => Some(value),
+        Err(std::env::VarError::NotPresent) => None,
+        Err(std::env::VarError::NotUnicode(value)) => Some(value.to_string_lossy().into_owned()),
+    }
+}
+
+/// Whether the directory of the work tree at `root` holds to the one of the revision
+/// `base`: the error names the base and every move, or why a side cannot be read.
+fn held_to(root: &Path, base: &Revision) -> Result<(), String> {
+    let base_shelf = revision_entries(root, base)
+        .and_then(|entries| shelf_of(&entries).map_err(|refused| refused.to_string()))
+        .map_err(|error| format!("the base {}: {error}", base.as_str()))?;
+    let head_shelf = tree_entries(root)
+        .and_then(|entries| shelf_of(&entries).map_err(|refused| refused.to_string()))?;
+    let moves = moves_of(&base_shelf, &head_shelf);
+    if moves.is_empty() {
+        return Ok(());
+    }
+    Err(format!(
+        "{DIR}/ moved since the base {}:\n{}",
+        base.as_str(),
+        moves
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("\n")
+    ))
+}
+
+/// The files directly under `<root>/shipped/` of the work tree, each its name and its
+/// text, by name; the error of a directory or a file that cannot be read, one that is
+/// no file included.
+pub fn tree_entries(root: &Path) -> Result<Entries, String> {
+    let dir = root.join(DIR);
+    // arch-lint: allow(no-sync-io) reason="a crate that supports tests reads and writes the files of the workspace, with no async runtime"
+    let listing = std::fs::read_dir(&dir).map_err(|error| format!("{}: {error}", dir.display()))?;
+    let mut entries = Vec::new();
+    for entry in listing {
+        let path = entry
+            .map_err(|error| format!("{}: {error}", dir.display()))?
+            .path();
+        let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+            return Err(format!("{}: a name that is no text", path.display()));
         };
-        let Some(owner) = path
-            .file_name()
-            .and_then(|name| name.to_str())
-            .and_then(|name| name.strip_suffix(".toml"))
-        else {
-            crate::fail(format!("{}: no record of an owner", path.display()));
+        let name = name.to_owned();
+        // arch-lint: allow(no-sync-io) reason="a crate that supports tests reads and writes the files of the workspace, with no async runtime"
+        let text = std::fs::read_to_string(&path)
+            .map_err(|error| format!("{}: {error}", path.display()))?;
+        entries.push((name, text));
+    }
+    entries.sort();
+    Ok(entries)
+}
+
+/// The files under `shipped/` of the revision `rev` of the repository at `root`, each
+/// its name and its text, by name, read through Git; a file under a directory of it is
+/// named with its path from `shipped/`, which [`records_of`] refuses. A revision that
+/// cannot be read, or a file of it, is refused, never read as no file.
+pub fn revision_entries(root: &Path, rev: &Revision) -> Result<Entries, String> {
+    let listing = git_output(
+        root,
+        &[
+            "ls-tree",
+            "-r",
+            "-z",
+            "--name-only",
+            rev.as_str(),
+            "--",
+            &format!("{DIR}/"),
+        ],
+    )?;
+    let mut entries = Vec::new();
+    for path in listing.split('\0').filter(|path| !path.is_empty()) {
+        let Some(name) = path.strip_prefix(&format!("{DIR}/")) else {
+            return Err(format!("{path}: listed for {DIR}/ and not under it"));
         };
-        if owner == STAMP {
-            continue;
-        }
-        match Record::parse(&crate::read(&path)) {
-            Ok(record) => found.push((owner.to_owned(), record.held_by)),
-            Err(refused) => crate::fail(format!("{}: {refused}", path.display())),
+        let text = git_output(
+            root,
+            &["cat-file", "blob", &format!("{}:{path}", rev.as_str())],
+        )?;
+        entries.push((name.to_owned(), text));
+    }
+    entries.sort();
+    Ok(entries)
+}
+
+/// Git on the repository at `root`, with no `GIT_*` variable of the caller (a hook's
+/// `GIT_DIR` would name another repository).
+fn git(root: &Path) -> Command {
+    let mut command = Command::new("git");
+    for (name, _) in std::env::vars_os() {
+        if name.to_string_lossy().starts_with("GIT_") {
+            command.env_remove(&name);
         }
     }
-    found.sort();
-    found
+    command.arg("-C").arg(root);
+    command
+}
+
+/// What Git prints for `args` on the repository at `root`; the error when it cannot be
+/// started, fails, or prints what is no text.
+fn git_output(root: &Path, args: &[&str]) -> Result<String, String> {
+    let output = git(root)
+        .args(args)
+        .output()
+        .map_err(|error| format!("git {}: {error}", args.join(" ")))?;
+    if !output.status.success() {
+        return Err(format!(
+            "git {}: {}",
+            args.join(" "),
+            String::from_utf8_lossy(&output.stderr).trim()
+        ));
+    }
+    String::from_utf8(output.stdout).map_err(|error| format!("git {}: {error}", args.join(" ")))
+}
+
+/// Every owner's record under the directory, `(owner, held_by)`, by the name of the
+/// file ([`records_of`]); fails on a file that is no record. The stamp is not parsed.
+#[track_caller]
+fn records() -> Vec<(String, String)> {
+    let entries = match tree_entries(&crate::workspace()) {
+        Ok(entries) => entries,
+        Err(error) => crate::fail(error),
+    };
+    match records_of(&entries) {
+        Ok(records) => records
+            .into_iter()
+            .map(|(owner, record)| (owner, record.held_by))
+            .collect(),
+        Err(refused) => crate::fail(refused.to_string()),
+    }
 }
 
 /// The variable that names a recording run, which `just record-shipped` sets: its
@@ -964,19 +1473,32 @@ fn this_run(act: Act) -> Option<PathBuf> {
 /// release configuration, each read once.
 #[track_caller]
 fn this_act() -> Act {
-    let variable = std::env::var(VARIABLE).ok();
-    let event = match std::env::var_os("GITHUB_EVENT_PATH") {
+    act_with(this_event().as_ref())
+}
+
+/// The event GitHub names for this run, none outside a workflow; fails when it cannot be
+/// read.
+#[track_caller]
+fn this_event() -> Option<Event> {
+    match std::env::var_os("GITHUB_EVENT_PATH") {
         Some(path) => match event_at(Path::new(&path)) {
             Ok(event) => Some(event),
             Err(refused) => crate::fail(refused.to_string()),
         },
         None => None,
-    };
+    }
+}
+
+/// The act of a run of `event`: the variable and the labels of the release
+/// configuration, each read once.
+#[track_caller]
+fn act_with(event: Option<&Event>) -> Act {
+    let variable = std::env::var(VARIABLE).ok();
     let labels = release_labels_of(&crate::read(
         &crate::workspace().join(RELEASE_CONFIGURATION),
     ))
     .unwrap_or_else(|refused| crate::fail(refused.to_string()));
-    act_of(variable.as_deref(), event.as_ref(), &labels)
+    act_of(variable.as_deref(), event, &labels)
         .unwrap_or_else(|refused| crate::fail(refused.to_string()))
 }
 

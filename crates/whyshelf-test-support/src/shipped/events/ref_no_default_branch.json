@@ -1,0 +1,16 @@
+{
+  "inputs": null,
+  "ref": "refs/heads/main",
+  "repository": {
+    "id": 100000001,
+    "name": "whyshelf",
+    "full_name": "ynishi/whyshelf",
+    "private": false
+  },
+  "sender": {
+    "login": "ynishi",
+    "id": 100000002,
+    "type": "User",
+    "site_admin": false
+  }
+}

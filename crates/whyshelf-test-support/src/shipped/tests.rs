@@ -1,14 +1,21 @@
-//! The decisions of [`super`] on values: the act, the rows and the stamp; and the one
-//! test of the repository's stamp, [`the_release_is_recorded`].
+//! The decisions of [`super`] on values: the act, the rows, the stamp, the base and what
+//! moved since it; the readers of the directory on a repository of their own; and the
+//! tests of the repository's own directory: its stamp,
+//! [`the_release_is_recorded`], and its base,
+//! [`the_record_moves_only_in_a_release_pull_request`].
 
+use std::collections::BTreeMap;
 use std::num::NonZeroU32;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::{
-    Act, ActRefused, Digest, Event, NotOfShape, Outcome, OwnerName, Record, Refusal, Release,
-    ReleaseRefusal, Row, act_of, event_at, hold_orphans, hold_release, holder_of, orphans_of,
-    release_labels_of, release_of, render_stamp, rows_of, run_of, stamp_of, unrun_of,
+    Act, ActRefused, Digest, Event, MoveRefusal, NotOfShape, Outcome, OwnerName, Record, Refusal,
+    Release, ReleaseRefusal, Revision, Row, Shelf, ShelfRefusal, act_of, base_of, event_at, git,
+    hold_base, hold_orphans, hold_release, holder_of, moves_of, orphans_of, records_of,
+    release_labels_of, release_of, render_stamp, revision_entries, rows_of, run_of, shelf_of,
+    stamp_of, tree_entries, unrun_of,
 };
+use super::{base_variable, held_to};
 
 /// The stamp of the repository is the package version, and is written by the recording
 /// run alone, after every owner's rows (`just record-shipped`).
@@ -17,12 +24,35 @@ fn the_release_is_recorded() {
     hold_release();
 }
 
+/// The repository's directory of records is its base's, in a run that compares: the
+/// stamp, the record and so the version move only in a release pull request.
+#[test]
+fn the_record_moves_only_in_a_release_pull_request() {
+    hold_base();
+}
+
 const OPENED: &str = include_str!("events/pull_request_opened.json");
 const OPENED_RELEASE: &str = include_str!("events/pull_request_opened_release.json");
 const SYNCHRONIZE: &str = include_str!("events/pull_request_synchronize.json");
 const SYNCHRONIZE_RELEASE: &str = include_str!("events/pull_request_synchronize_release.json");
 const PUSH: &str = include_str!("events/push.json");
 const DISPATCH: &str = include_str!("events/workflow_dispatch.json");
+const DISPATCH_BRANCH: &str = include_str!("events/workflow_dispatch_branch.json");
+const DISPATCH_TAG: &str = include_str!("events/workflow_dispatch_tag.json");
+const PUSH_BRANCH: &str = include_str!("events/push_branch.json");
+const REF_NO_DEFAULT_BRANCH: &str = include_str!("events/ref_no_default_branch.json");
+
+/// Full object names, of SHA-1 and of SHA-256.
+const SHA1: &str = "0123456789abcdef0123456789abcdef01234567";
+const SHA256: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+/// Values of the variable of the base that are no full object name.
+const JUNK: [&str; 4] = [
+    "origin/main",
+    "-x",
+    "0123456789ABCDEF0123456789ABCDEF01234567",
+    "0123456789abcdef0123456789abcdef0123456",
+];
 
 fn labels() -> Vec<String> {
     vec!["release".to_owned()]
@@ -626,4 +656,690 @@ fn a_partial_run_leaves_unrecorded_rows_that_complete_refuses() {
         release_of(Act::Complete, package, Some(stamp)),
         Ok(Outcome::Held)
     );
+}
+
+// Whether a run compares with its base, and with which (`base_of`).
+
+/// The base of a run of the act `Compare` of `payload` (none for a local run).
+fn compare_base(
+    payload: Option<&str>,
+    variable: Option<&str>,
+) -> Result<Option<Revision>, ActRefused> {
+    base_of(Act::Compare, payload.map(event).as_ref(), variable)
+}
+
+fn revision(text: &str) -> Revision {
+    Revision::new(text).unwrap()
+}
+
+#[test]
+fn a_pull_requests_run_compares_with_the_full_object_name_given() {
+    for payload in [OPENED, SYNCHRONIZE] {
+        assert_eq!(
+            act_of(None, Some(&event(payload)), &labels()),
+            Ok(Act::Compare)
+        );
+        for name in [SHA1, SHA256] {
+            assert_eq!(
+                compare_base(Some(payload), Some(name)),
+                Ok(Some(revision(name))),
+                "{name}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_pull_requests_run_with_the_base_unset_is_refused() {
+    assert_eq!(compare_base(Some(OPENED), None), Err(ActRefused::NoBase));
+}
+
+#[test]
+fn a_pull_requests_run_with_the_base_empty_is_refused() {
+    assert_eq!(
+        compare_base(Some(OPENED), Some("")),
+        Err(ActRefused::NoBase)
+    );
+}
+
+#[test]
+fn a_release_pull_requests_run_with_a_base_compares_nothing() {
+    for payload in [SYNCHRONIZE_RELEASE, OPENED_RELEASE] {
+        let event = event(payload);
+        let act = act_of(None, Some(&event), &labels()).unwrap();
+        assert_eq!(act, Act::Complete);
+        assert_eq!(base_of(act, Some(&event), Some(SHA1)), Ok(None));
+    }
+}
+
+#[test]
+fn a_release_pull_requests_run_with_no_base_compares_nothing_and_is_not_refused() {
+    let event = event(SYNCHRONIZE_RELEASE);
+    let act = act_of(None, Some(&event), &labels()).unwrap();
+    assert_eq!(base_of(act, Some(&event), None), Ok(None));
+}
+
+#[test]
+fn a_recording_run_compares_nothing_with_or_without_a_base() {
+    let event = event(SYNCHRONIZE);
+    let act = act_of(Some("record"), Some(&event), &labels()).unwrap();
+    assert_eq!(act, Act::Record);
+    for variable in [None, Some(SHA1)] {
+        assert_eq!(
+            base_of(act, Some(&event), variable),
+            Ok(None),
+            "{variable:?}"
+        );
+    }
+}
+
+#[test]
+fn complete_asked_by_hand_on_an_ordinary_pull_request_compares_nothing() {
+    let event = event(SYNCHRONIZE);
+    let act = act_of(Some("complete"), Some(&event), &labels()).unwrap();
+    assert_eq!(act, Act::Complete);
+    assert_eq!(base_of(act, Some(&event), None), Ok(None));
+}
+
+#[test]
+fn complete_and_record_read_no_base_so_a_junk_one_is_not_refused() {
+    for act in [Act::Complete, Act::Record] {
+        for payload in [Some(event(SYNCHRONIZE)), Some(event(PUSH)), None] {
+            for junk in JUNK.iter().chain(&[""]) {
+                assert_eq!(
+                    base_of(act, payload.as_ref(), Some(junk)),
+                    Ok(None),
+                    "{act:?} {junk:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_push_or_a_manual_start_on_the_default_branch_compares_nothing() {
+    for payload in [PUSH, DISPATCH] {
+        for variable in [None, Some(SHA1)] {
+            assert_eq!(
+                compare_base(Some(payload), variable),
+                Ok(None),
+                "{variable:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_push_or_a_manual_start_on_the_default_branch_with_the_base_empty_is_not_refused() {
+    for payload in [PUSH, DISPATCH] {
+        assert_eq!(compare_base(Some(payload), Some("")), Ok(None));
+    }
+}
+
+#[test]
+fn a_push_or_a_manual_start_on_the_default_branch_reads_no_junk_base() {
+    for payload in [PUSH, DISPATCH] {
+        for junk in ["origin/main", "-x"] {
+            assert_eq!(compare_base(Some(payload), Some(junk)), Ok(None), "{junk}");
+        }
+    }
+}
+
+fn off_the_default_branch(reference: &str) -> ActRefused {
+    ActRefused::OffTheDefaultBranch {
+        reference: reference.to_owned(),
+        default_branch: "main".to_owned(),
+    }
+}
+
+#[test]
+fn a_manual_start_on_another_branch_with_no_base_is_refused() {
+    assert_eq!(
+        compare_base(Some(DISPATCH_BRANCH), None),
+        Err(off_the_default_branch("refs/heads/fix/445"))
+    );
+}
+
+#[test]
+fn a_manual_start_on_another_branch_with_a_base_is_refused() {
+    assert_eq!(
+        compare_base(Some(DISPATCH_BRANCH), Some(SHA1)),
+        Err(off_the_default_branch("refs/heads/fix/445"))
+    );
+}
+
+#[test]
+fn a_manual_start_on_a_tag_is_refused() {
+    for variable in [None, Some(SHA1)] {
+        assert_eq!(
+            compare_base(Some(DISPATCH_TAG), variable),
+            Err(off_the_default_branch("refs/tags/v0.6.0"))
+        );
+    }
+}
+
+#[test]
+fn a_push_to_another_branch_is_refused() {
+    for variable in [None, Some(SHA1)] {
+        assert_eq!(
+            compare_base(Some(PUSH_BRANCH), variable),
+            Err(off_the_default_branch("refs/heads/fix/445"))
+        );
+    }
+}
+
+#[test]
+fn a_payload_with_a_ref_and_no_default_branch_is_refused() {
+    for variable in [None, Some(SHA1)] {
+        assert_eq!(
+            compare_base(Some(REF_NO_DEFAULT_BRANCH), variable),
+            Err(ActRefused::NoRefOrDefaultBranch)
+        );
+    }
+}
+
+#[test]
+fn a_payload_with_neither_a_pull_request_nor_a_ref_is_refused() {
+    for payload in ["{}", "{\"pull_request\": null}"] {
+        assert_eq!(
+            compare_base(Some(payload), Some(SHA1)),
+            Err(ActRefused::NoRefOrDefaultBranch),
+            "{payload}"
+        );
+    }
+}
+
+#[test]
+fn a_local_run_with_the_base_unset_compares_nothing() {
+    assert_eq!(compare_base(None, None), Ok(None));
+}
+
+#[test]
+fn a_local_run_with_the_base_empty_compares_nothing() {
+    assert_eq!(compare_base(None, Some("")), Ok(None));
+}
+
+#[test]
+fn a_local_run_compares_with_the_full_object_name_given() {
+    for name in [SHA1, SHA256] {
+        assert_eq!(compare_base(None, Some(name)), Ok(Some(revision(name))));
+    }
+}
+
+#[test]
+fn a_base_that_is_no_full_object_name_is_refused() {
+    for payload in [Some(OPENED), None] {
+        for junk in JUNK {
+            assert!(
+                matches!(
+                    compare_base(payload, Some(junk)),
+                    Err(ActRefused::BaseNotOfShape(_))
+                ),
+                "{junk:?}"
+            );
+        }
+    }
+    for junk in [
+        String::new(),
+        "g".repeat(40),
+        format!("{SHA1}0"),
+        format!("{SHA256}0"),
+        " ".to_owned(),
+    ] {
+        assert!(Revision::new(&junk).is_err(), "{junk:?}");
+    }
+}
+
+#[test]
+fn an_abbreviated_base_is_refused_with_how_to_give_the_full_one() {
+    let refused = compare_base(Some(OPENED), Some("0123456")).unwrap_err();
+    assert!(matches!(refused, ActRefused::BaseNotOfShape(_)));
+    let message = refused.to_string();
+    assert!(message.contains("abbreviated"), "{message}");
+    assert!(message.contains("give the full one"), "{message}");
+    assert!(message.contains("git rev-parse"), "{message}");
+}
+
+// What moved in the directory since its base (`moves_of`).
+
+fn shelf(stamp: &str, owners: &[(&str, &[Row])]) -> Shelf {
+    Shelf {
+        stamp: release(stamp),
+        records: owners
+            .iter()
+            .map(|(owner, rows)| ((*owner).to_owned(), record(rows)))
+            .collect(),
+    }
+}
+
+fn rows_moved(owner: &str, added: &[Row], edited: &[Row], removed: &[Row]) -> MoveRefusal {
+    MoveRefusal::RowsMoved {
+        owner: owner.to_owned(),
+        added: added.to_vec(),
+        edited: edited.to_vec(),
+        removed: removed.to_vec(),
+    }
+}
+
+#[test]
+fn recording_on_an_ordinary_branch_moves_the_stamp_and_the_rows() {
+    // What `just record-shipped` writes after the version moved on an ordinary branch:
+    // the stamp, and rows added to the owners on both sides.
+    let base = shelf(
+        "0.6.0",
+        &[("a", &[row(1, "x", 'a')]), ("b", &[]), ("c", &[])],
+    );
+    let head = shelf(
+        "0.7.0",
+        &[
+            ("a", &[row(1, "x", 'a'), row(2, "x", 'b')]),
+            ("b", &[row(1, "y", 'c')]),
+            ("c", &[]),
+        ],
+    );
+    assert_eq!(
+        moves_of(&base, &head),
+        [
+            MoveRefusal::StampMoved {
+                base: release("0.6.0"),
+                head: release("0.7.0"),
+            },
+            rows_moved("a", &[row(2, "x", 'b')], &[], &[]),
+            rows_moved("b", &[row(1, "y", 'c')], &[], &[]),
+        ]
+    );
+}
+
+#[test]
+fn an_equal_directory_moves_nothing() {
+    let side = shelf("0.6.0", &[("a", &[row(1, "x", 'a')]), ("b", &[])]);
+    assert_eq!(moves_of(&side, &side), Vec::<MoveRefusal>::new());
+}
+
+#[test]
+fn a_stamp_edited_alone_is_a_move() {
+    let base = shelf("0.6.0", &[("a", &[row(1, "x", 'a')])]);
+    let head = shelf("0.6.1", &[("a", &[row(1, "x", 'a')])]);
+    assert_eq!(
+        moves_of(&base, &head),
+        [MoveRefusal::StampMoved {
+            base: release("0.6.0"),
+            head: release("0.6.1"),
+        }]
+    );
+}
+
+#[test]
+fn a_row_added_by_hand_to_an_owner_with_rows_is_a_move() {
+    let base = shelf("0.6.0", &[("a", &[row(1, "x", 'a')])]);
+    let head = shelf("0.6.0", &[("a", &[row(1, "x", 'a'), row(1, "y", 'b')])]);
+    assert_eq!(
+        moves_of(&base, &head),
+        [rows_moved("a", &[row(1, "y", 'b')], &[], &[])]
+    );
+}
+
+#[test]
+fn rows_given_by_hand_to_an_owner_with_none_are_a_move() {
+    let base = shelf("0.6.0", &[("md-section", &[])]);
+    let head = shelf("0.6.0", &[("md-section", &[row(1, "x", 'a')])]);
+    assert_eq!(
+        moves_of(&base, &head),
+        [rows_moved("md-section", &[row(1, "x", 'a')], &[], &[])]
+    );
+}
+
+#[test]
+fn a_recorded_row_whose_expectation_was_edited_is_a_move() {
+    let base = shelf("0.6.0", &[("a", &[row(1, "x", 'a')])]);
+    let head = shelf("0.6.0", &[("a", &[row(1, "x", 'b')])]);
+    assert_eq!(
+        moves_of(&base, &head),
+        [rows_moved("a", &[], &[row(1, "x", 'b')], &[])]
+    );
+}
+
+#[test]
+fn a_recorded_row_removed_is_a_move() {
+    let base = shelf("0.6.0", &[("a", &[row(1, "x", 'a'), row(1, "y", 'b')])]);
+    let head = shelf("0.6.0", &[("a", &[row(1, "x", 'a')])]);
+    assert_eq!(
+        moves_of(&base, &head),
+        [rows_moved("a", &[], &[], &[row(1, "y", 'b')])]
+    );
+}
+
+#[test]
+fn the_same_rows_in_another_order_move_nothing() {
+    let base = shelf("0.6.0", &[("a", &[row(1, "x", 'a'), row(2, "y", 'b')])]);
+    let head = shelf("0.6.0", &[("a", &[row(2, "y", 'b'), row(1, "x", 'a')])]);
+    assert_eq!(moves_of(&base, &head), Vec::<MoveRefusal>::new());
+}
+
+#[test]
+fn a_new_owners_file_with_no_row_moves_nothing() {
+    let base = shelf("0.6.0", &[("a", &[row(1, "x", 'a')])]);
+    let head = shelf("0.6.0", &[("a", &[row(1, "x", 'a')]), ("new", &[])]);
+    assert_eq!(moves_of(&base, &head), Vec::<MoveRefusal>::new());
+}
+
+#[test]
+fn a_new_owners_file_with_a_row_is_a_move() {
+    let base = shelf("0.6.0", &[]);
+    let head = shelf("0.6.0", &[("new", &[row(1, "x", 'a')])]);
+    assert_eq!(
+        moves_of(&base, &head),
+        [MoveRefusal::NewWithRows {
+            owner: "new".to_owned()
+        }]
+    );
+}
+
+#[test]
+fn an_owners_file_with_no_row_may_go() {
+    let base = shelf("0.6.0", &[("a", &[row(1, "x", 'a')]), ("gone", &[])]);
+    let head = shelf("0.6.0", &[("a", &[row(1, "x", 'a')])]);
+    assert_eq!(moves_of(&base, &head), Vec::<MoveRefusal>::new());
+}
+
+#[test]
+fn an_owners_file_with_rows_removed_is_a_move() {
+    let base = shelf("0.6.0", &[("gone", &[row(1, "x", 'a')])]);
+    let head = shelf("0.6.0", &[]);
+    assert_eq!(
+        moves_of(&base, &head),
+        [MoveRefusal::RecordRemoved {
+            owner: "gone".to_owned()
+        }]
+    );
+}
+
+#[test]
+fn an_owner_with_rows_renamed_by_moving_its_file_is_two_moves() {
+    let base = shelf("0.6.0", &[("old", &[row(1, "x", 'a')])]);
+    let head = shelf("0.6.0", &[("new", &[row(1, "x", 'a')])]);
+    assert_eq!(
+        moves_of(&base, &head),
+        [
+            MoveRefusal::NewWithRows {
+                owner: "new".to_owned()
+            },
+            MoveRefusal::RecordRemoved {
+                owner: "old".to_owned()
+            },
+        ]
+    );
+}
+
+#[test]
+fn a_record_held_by_another_file_with_the_same_rows_moves_nothing() {
+    // An owner retired or renamed: its record is held by a test of its rows.
+    let base = shelf("0.6.0", &[("old", &[row(1, "x", 'a')])]);
+    let mut head = base.clone();
+    head.records.insert(
+        "old".to_owned(),
+        Record {
+            held_by: "src/held.rs".to_owned(),
+            rows: vec![row(1, "x", 'a')],
+        },
+    );
+    assert_ne!(base, head);
+    assert_eq!(moves_of(&base, &head), Vec::<MoveRefusal>::new());
+}
+
+#[test]
+fn every_move_is_given_at_once() {
+    let base = shelf(
+        "0.6.0",
+        &[
+            ("a", &[row(1, "x", 'a'), row(1, "y", 'b')]),
+            ("gone", &[row(1, "x", 'a')]),
+        ],
+    );
+    let head = shelf(
+        "0.7.0",
+        &[
+            ("a", &[row(1, "x", 'c'), row(1, "z", 'd')]),
+            ("new", &[row(1, "x", 'a')]),
+        ],
+    );
+    assert_eq!(
+        moves_of(&base, &head),
+        [
+            MoveRefusal::StampMoved {
+                base: release("0.6.0"),
+                head: release("0.7.0"),
+            },
+            rows_moved(
+                "a",
+                &[row(1, "z", 'd')],
+                &[row(1, "x", 'c')],
+                &[row(1, "y", 'b')]
+            ),
+            MoveRefusal::RecordRemoved {
+                owner: "gone".to_owned()
+            },
+            MoveRefusal::NewWithRows {
+                owner: "new".to_owned()
+            },
+        ]
+    );
+}
+
+// Which files are records (`records_of`), the shelf (`shelf_of`) and the readers.
+
+fn owner_file(rows: &[Row]) -> String {
+    record(rows).render(OwnerName::new("demo").unwrap())
+}
+
+fn entries(files: &[(&str, &str)]) -> Vec<(String, String)> {
+    files
+        .iter()
+        .map(|(name, text)| ((*name).to_owned(), (*text).to_owned()))
+        .collect()
+}
+
+/// A Git repository of its own, under the temporary directory, removed when dropped.
+struct Repo(PathBuf);
+
+impl Repo {
+    fn new(name: &str) -> Self {
+        let root = std::env::temp_dir().join(format!("{name}-{}", std::process::id()));
+        let repo = Self(root);
+        repo.remove();
+        run(git(&std::env::temp_dir())
+            .args(["init", "-q", "-b", "main"])
+            .arg(&repo.0));
+        repo
+    }
+
+    fn write(&self, path: &str, text: &str) {
+        crate::write(&self.0.join(path), text);
+    }
+
+    /// Commits the whole tree, and gives the commit's full object name.
+    fn commit(&self) -> Revision {
+        run(git(&self.0).args(["add", "-A"]));
+        run(git(&self.0).args([
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "-c",
+            "commit.gpgsign=false",
+            "commit",
+            "-q",
+            "-m",
+            "x",
+        ]));
+        let output = git(&self.0).args(["rev-parse", "HEAD"]).output().unwrap();
+        revision(String::from_utf8(output.stdout).unwrap().trim())
+    }
+
+    fn remove(&self) {
+        // arch-lint: allow(no-sync-io) reason="a test with no async runtime removes the repository it made"
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+impl Drop for Repo {
+    fn drop(&mut self) {
+        self.remove();
+    }
+}
+
+fn run(command: &mut std::process::Command) {
+    let output = command.output().unwrap();
+    assert!(output.status.success(), "{command:?}: {output:?}");
+}
+
+#[test]
+fn a_revision_and_the_tree_read_as_the_same_shelf() {
+    let repo = Repo::new("whyshelf-shipped-same-shelf");
+    repo.write("shipped/release.toml", &render_stamp(release("0.6.0")));
+    repo.write("shipped/a.toml", &owner_file(&[row(1, "x", 'a')]));
+    repo.write("shipped/b.toml", &owner_file(&[]));
+    let head = repo.commit();
+    let from_git = shelf_of(&revision_entries(&repo.0, &head).unwrap()).unwrap();
+    let from_tree = shelf_of(&tree_entries(&repo.0).unwrap()).unwrap();
+    assert_eq!(from_git, from_tree);
+    assert_eq!(
+        from_git,
+        shelf("0.6.0", &[("a", &[row(1, "x", 'a')]), ("b", &[])])
+    );
+}
+
+#[test]
+fn a_shelf_is_the_stamp_and_each_owners_rows() {
+    let files = [
+        ("a.toml", owner_file(&[row(1, "x", 'a'), row(2, "x", 'b')])),
+        ("b.toml", owner_file(&[])),
+        ("release.toml", render_stamp(release("0.6.0"))),
+    ];
+    let files: Vec<(&str, &str)> = files.iter().map(|(n, t)| (*n, t.as_str())).collect();
+    assert_eq!(
+        shelf_of(&entries(&files)),
+        Ok(shelf(
+            "0.6.0",
+            &[("a", &[row(1, "x", 'a'), row(2, "x", 'b')]), ("b", &[])]
+        ))
+    );
+}
+
+#[test]
+fn a_file_of_another_ending_is_refused() {
+    let stamp = render_stamp(release("0.6.0"));
+    for name in ["notes.md", "README", ".toml", "sub/a.toml"] {
+        let files = entries(&[("release.toml", &stamp), (name, "held_by = \"src/a.rs\"\n")]);
+        let refused = ShelfRefusal::OtherEnding(name.to_owned());
+        assert_eq!(records_of(&files).err(), Some(refused.clone()), "{name}");
+        assert_eq!(shelf_of(&files).err(), Some(refused), "{name}");
+    }
+}
+
+#[test]
+fn a_file_that_is_no_record_is_refused_by_the_shelf() {
+    let stamp = render_stamp(release("0.6.0"));
+    let files = entries(&[("release.toml", &stamp), ("a.toml", "row = 1\n")]);
+    assert!(matches!(
+        records_of(&files),
+        Err(ShelfRefusal::RecordUnreadable(owner, Refusal::Unreadable(_))) if owner == "a"
+    ));
+    assert!(matches!(
+        shelf_of(&files),
+        Err(ShelfRefusal::RecordUnreadable(owner, Refusal::Unreadable(_))) if owner == "a"
+    ));
+}
+
+#[test]
+fn a_revision_that_does_not_exist_is_refused_not_read_as_empty() {
+    let repo = Repo::new("whyshelf-shipped-no-revision");
+    repo.write("shipped/release.toml", &render_stamp(release("0.6.0")));
+    repo.commit();
+    assert!(revision_entries(&repo.0, &revision(&"0".repeat(40))).is_err());
+    assert!(revision_entries(&repo.0, &revision(SHA1)).is_err());
+}
+
+#[test]
+fn no_stamp_leaves_the_records_and_refuses_the_shelf() {
+    let text = owner_file(&[row(1, "x", 'a')]);
+    let files = entries(&[("a.toml", &text)]);
+    let expected: BTreeMap<String, Record> = [("a".to_owned(), record(&[row(1, "x", 'a')]))].into();
+    assert_eq!(records_of(&files), Ok(expected));
+    assert_eq!(shelf_of(&files), Err(ShelfRefusal::NoStamp));
+    // A revision whose directory has no stamp, and one with no directory at all.
+    let repo = Repo::new("whyshelf-shipped-no-stamp");
+    repo.write("other.txt", "");
+    let bare = repo.commit();
+    assert_eq!(
+        shelf_of(&revision_entries(&repo.0, &bare).unwrap()),
+        Err(ShelfRefusal::NoStamp)
+    );
+    repo.write("shipped/a.toml", &text);
+    let unstamped = repo.commit();
+    assert_eq!(
+        shelf_of(&revision_entries(&repo.0, &unstamped).unwrap()),
+        Err(ShelfRefusal::NoStamp)
+    );
+}
+
+#[test]
+fn the_base_variable_is_read_as_unset_as_given_or_as_text_to_refuse() {
+    use std::env::VarError;
+    assert_eq!(base_variable(Err(VarError::NotPresent)), None);
+    assert_eq!(base_variable(Ok(String::new())), Some(String::new()));
+    assert_eq!(base_variable(Ok(SHA1.to_owned())), Some(SHA1.to_owned()));
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStringExt;
+        let bytes = [SHA1.as_bytes(), &[0xff]].concat();
+        let value = base_variable(Err(VarError::NotUnicode(std::ffi::OsString::from_vec(
+            bytes,
+        ))))
+        .unwrap();
+        assert!(matches!(
+            compare_base(Some(OPENED), Some(&value)),
+            Err(ActRefused::BaseNotOfShape(_))
+        ));
+    }
+}
+
+#[test]
+fn the_work_tree_is_held_to_a_revision_and_a_base_git_cannot_read_is_refused() {
+    let repo = Repo::new("whyshelf-shipped-held-to");
+    repo.write("shipped/release.toml", &render_stamp(release("0.6.0")));
+    repo.write("shipped/a.toml", &owner_file(&[row(1, "x", 'a')]));
+    let base = repo.commit();
+    assert_eq!(held_to(&repo.0, &base), Ok(()));
+    // A stamp and a row moved in the work tree.
+    repo.write("shipped/release.toml", &render_stamp(release("0.7.0")));
+    repo.write(
+        "shipped/a.toml",
+        &owner_file(&[row(1, "x", 'a'), row(1, "y", 'b')]),
+    );
+    let moved = held_to(&repo.0, &base).unwrap_err();
+    assert!(moved.contains(base.as_str()), "{moved}");
+    assert!(moved.contains("release.toml"), "{moved}");
+    assert!(moved.contains("a.toml"), "{moved}");
+    // A base that is no commit of the repository.
+    let missing = held_to(&repo.0, &revision(SHA1)).unwrap_err();
+    assert!(
+        missing.starts_with(&format!("the base {SHA1}")),
+        "{missing}"
+    );
+}
+
+#[test]
+fn an_unreadable_stamp_leaves_the_records_and_refuses_the_shelf() {
+    let text = owner_file(&[]);
+    let files = entries(&[("a.toml", &text), ("release.toml", "release = \"0.6\"\n")]);
+    // `hold_orphans` reads the records so, and keeps its answer.
+    assert_eq!(
+        records_of(&files).map(|records| records.into_keys().collect::<Vec<_>>()),
+        Ok(vec!["a".to_owned()])
+    );
+    assert!(matches!(
+        shelf_of(&files),
+        Err(ShelfRefusal::StampUnreadable(_))
+    ));
 }

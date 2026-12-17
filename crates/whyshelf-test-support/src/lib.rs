@@ -3,7 +3,8 @@
 //! naming the path, a missing file included), writing a file ([`write()`]), the
 //! comparison of a generated text with its file ([`bless`]), the commands a help
 //! of the command line lists ([`help`]), and the golden rows a release shipped, held to
-//! their record ([`shipped`]).
+//! their record and to the base's ([`shipped`]), which it reads from a revision by
+//! starting `git`.
 #![warn(missing_docs)]
 
 use std::path::{Path, PathBuf};
