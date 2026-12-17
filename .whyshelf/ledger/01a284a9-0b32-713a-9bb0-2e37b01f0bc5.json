@@ -1,0 +1,92 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "5625bea0d170548598e6fca9cf4306a8e925a180",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:488c66c31d33ac6ecf5cadf77f5742d555f03ae8a24b672adf26990cdbb80bb7",
+      "link": "tests",
+      "name": ".github/workflows/check.yml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "aa75d1c4a8c40e367aac60b49903b2f8ce337870",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:d14e914c0a5bbbcf66c5eb2109f343dfd41ebd4ae774d4d3321115a6ac9a0185",
+      "link": "tests",
+      "name": ".github/workflows/pages.yml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "4e75e7b97100ddd2f3757d6c0170b9ed53cdcb94",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:548fba5075547c099e0f22b04a765cdf603a0296243f726cf2c183bbf76f54b7",
+      "link": "tests",
+      "name": "Justfile",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "629a97894319f67a68e1e7f02cc5ec657d13b1a8",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:4829c3b9fd49043268aa9e036f5d79d60f131deb5d596bf555bb6e8e1f1b4ee8",
+      "link": "tests",
+      "name": "mise.toml",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797521987577,
+  "expires": null,
+  "frame": [
+    {
+      "address": "d868183d7a3821a5f6c6d0cb5e78faec1caedcab",
+      "hash": "sha256:8fb3384c1fd6e41f9c3cd5cb5065ea810879a375bfb267b41f4609f701197fcc",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "155"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25f1a-5355-709b-85e4-5de107842426"
+    }
+  ],
+  "id": "01a284a9-0b32-713a-9bb0-2e37b01f0bc5",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "#445. check.yml was read again for V-209: it names no tool or version; each job that runs a recipe still installs through mise-action with no tool arguments. The change adds only a checkout depth, a job output and one environment variable on the step just check. The Justfile, mise.toml and pages.yml did not change. A blind review by a separate agent ran on the uncommitted tree, found 1 structural finding and 6 nits, and they were fixed.",
+  "revision": "a36d91bde997038f3c69afb1f65420c92dbcc96f",
+  "seen": "sha256:afe2b0c39102abca5ce9a216e77b659139b0ffde4923bf0e100485c05b9c77a5",
+  "seen_address": "8eacdef9c325feb30208f1ca1848199ad393c329",
+  "subject": "01a25f1a-5355-709b-85e4-5de2aa1cb66c",
+  "v": 1,
+  "verb": "approve"
+}

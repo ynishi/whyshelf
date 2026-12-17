@@ -229,12 +229,23 @@ the approved ones — follows their `rustdoc` items and `tests` into the code, a
 reads the diff for what the documents did not lead to. This is the one place the
 procedure is written.
 
-Outside a release pull request, a change of the records of shipped golden rows
-(`shipped/`) other than adding, with no row, the file of an owner that has none,
-is a finding, and so is a move of the workspace version. A move alone fails the
-tests (the stamp is no longer the version), but a move together with a recording
-passes them: recording is legal wherever the version is ahead of the stamp, so
-only the review stops it.
+Outside a pull request labelled `release`, the checks refuse a move of the
+stamp of the records of shipped golden rows (`shipped/`), and so of the
+workspace version, or of the rows they record: a pull request's run holds the
+stamp and each owner's rows to its base's (`whyshelf_test_support::shipped`,
+"The base"). That run is the pull request's own, so review still reads:
+
+- a change of what holds it: the workflow `check` (`.github/workflows/check.yml`,
+  which passes the base and must not set the act), `pr_labels` of
+  `release-plz.toml` (read from the pull request's own tree to tell its act),
+  `shipped.rs` and `shipped/tests.rs` of `whyshelf-test-support`, and the
+  recipes of the Justfile that run the tests (`check`, `rust-test`) and
+  `record-shipped`;
+- a holder moved (the `held_by` of a record changed), which the checks allow for
+  an owner retired or renamed: the test it names holds the record's rows as its
+  table, and the owner was retired or renamed as
+  [Interpretations](#interpretations-and-the-form-of-records) says;
+- a label `release` on a pull request that is not release-plz's.
 
 Say in the PR body who or what reviewed it, that it was blind, and what it found.
 
@@ -399,6 +410,11 @@ an older `main` can break it together, as two documents given one key would.
   in words is the job's summary. The base of the change is found by the
   action's step `base` alone (the first parent of the merge GitHub checks out),
   which the job `changes` runs too (`run: false`).
+- The job `check` gives `just check` that base (`WHYSHELF_SHIPPED_BASE`, from the
+  job `changes`), and a pull request's run holds the stamp and the rows of
+  `shipped/` to it (Review). A
+  manual start of the workflow on a branch other than `main` fails `check`: a
+  branch is checked by its pull request's run.
 - A commit may name the documents the change is meant for with a trailer
   <!-- whyshelf:within-contributing -->`Whyshelf-Within: <doc>, <doc>` (`git commit --trailer`)<!-- /whyshelf:within-contributing -->.
   It need not: with none, whether the change stays inside them is not asked.
@@ -553,6 +569,48 @@ under (DEC-117). On 0.x the minor is the compatibility unit:
   no table adds the same in one change, its rows written to what the release it
   shipped in reads, and the next release records them.
   `whyshelf_test_support::shipped` says how a run is told.
+- Outside a pull request labelled `release`, the checks hold the stamp and each
+  owner's rows to the base's (`whyshelf_test_support::shipped`, "The base"):
+  the stamp moved, a row added, edited or removed, a file of an owner added with
+  rows, and one with rows removed, each fails. The rows are compared as a set,
+  so their order in the file, and the file's comments and spacing, are not; a
+  record's `held_by` is not compared either, and moving it is no edit of its
+  rows.
+- An owner that has rows is retired in an ordinary pull request, and its record
+  stays for good, held by a test of its rows:
+  1. Remove the space or the comparison and its test. Add a test to the library
+     tests of `whyshelf-infra` (of `whyshelf-core` for an owner of the domain),
+     whose name ends in `holds_its_shipped_rows`, that calls `hold_shipped` once
+     for the owner with the rows of its record, written as a golden table
+     (`Row::of_hex`). Change the record's `held_by` to that test's source file,
+     and leave its rows. `just rust-check` passes: the test holds the record
+     from the file it names, and its rows are the record's.
+  2. The pull request's run finds the same stamp and the same rows on both
+     sides; `held_by` is not compared, and no file holding rows is gone.
+  3. The next release's `just record-shipped` runs that test, which adds
+     nothing, so the stamp is written and the release pull request's run finds
+     no row of the owner not recorded.
+
+  The owner's name is not used again: a new owner of that name would meet the
+  old record.
+- An owner that has rows is renamed (a space's name is what users write in
+  their declarations) as a retirement of the old name and a new owner of the new
+  one, in ordinary pull requests, so that nothing is done on the release pull
+  request but recording:
+  1. Retire the old name as above: its record stays, held by a test of its rows.
+     In the same change, the owner's test holds its table under the new name,
+     and the new name's file is added with no row, `held_by` naming that test's
+     source file. `just rust-check` passes: the new name's rows are not
+     recorded, so they are free, as a new owner's are.
+  2. The pull request's run finds the old record's rows as they were and a new
+     file with no row. Moving the file instead (`git mv`) is refused there: the
+     base's file holding rows is gone, and a file the base has not holds rows.
+  3. The next release's `just record-shipped` records the new name's rows and
+     runs the old name's holding test, which adds nothing.
+
+  Until that release the new name's rows are those the old name shipped, and
+  they are not changed in place, as for an owner that shipped with no table. The
+  old name is not used again.
 - Upgrading alone makes no approval stale. A raise ships with its migration in
   the same release: the binary keeps the earlier interpretation of that owner,
   only so that `judge reinterpret` raises a pin whose hash under the earlier
