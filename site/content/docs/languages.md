@@ -41,9 +41,10 @@ The link `tests` compares the lines of the file with their white space collapsed
 
 The space `py-test` has these known limits. Each has an open issue, and the [changelog](https://github.com/ynishi/whyshelf/blob/main/CHANGELOG.md) says which release holds a fix.
 
-- A class whose name starts with `Test`, that defines `__init__`, and whose bases reach a `unittest` test case, reads as no test class, though pytest runs its tests ([#288](https://github.com/ynishi/whyshelf/issues/288)).
 - A class that takes all its tests from its bases and defines none of its own reads as no test class, though pytest runs them ([#289](https://github.com/ynishi/whyshelf/issues/289)).
 - A class whose base sets `__test__ = False` reads as no test class, and its tests as absent, even when code that whyshelf does not read sets `__test__` again, such as a `conftest.py`, a plugin, or a `monkeypatch`. pytest then runs those tests ([#453](https://github.com/ynishi/whyshelf/issues/453)).
+- A class nested in a `unittest` test case reads as a test class, and its tests as there, though pytest collects none of them. Only a class whose name starts with `Test`, that defines `__init__` and whose bases reach a test case is read without its nested classes ([#455](https://github.com/ynishi/whyshelf/issues/455)).
+- A `unittest` test case whose `__init__` or `__new__` does not take the name of a method reads as a test class, and its tests as there, though pytest fails to collect it and runs none of them ([#456](https://github.com/ynishi/whyshelf/issues/456)).
 
 ## A known limit of the space `js-test`
 

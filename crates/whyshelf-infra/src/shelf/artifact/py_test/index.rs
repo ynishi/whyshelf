@@ -5,7 +5,8 @@
 //! A *level* is the module body or the body of a class, together with the blocks of
 //! its compound statements (`if`, `try`, `with`, `for`, `while`, `match`). The body of
 //! a `def` is never part of a level, nor is the body of a class that is not read as a
-//! test class.
+//! test class; the classes on the level of a class entered for its own functions only
+//! are never entered.
 //!
 //! No expression is parsed and nothing recurses: the file is walked once, line by
 //! line, with a stack of open blocks that the lexer bounds.
@@ -23,7 +24,13 @@
 //! read to its end) is not entered and its header may make a test; otherwise they only
 //! promote: a class read as a test class stays one, one that may be a test class is
 //! one only when its bases reach a test case and add nothing, and the maker of a
-//! header goes only when its bases add nothing. What a class's own `__dict__` says of
+//! header goes only when its bases add nothing. The one exception is row C, a class
+//! whose name starts with `Test` and that has a constructor and no trusted base: no test
+//! class without its bases ([`Index::is_test_class`] reads none), a test class with
+//! them when they reach a test case ([`TestWhy::CaseThroughBases`]), entered then for
+//! the functions of its own level only ([`ClassRole::enters_classes`]). What a class is
+//! without its bases is read once (`Without`), and what they make of it in one place
+//! (`through`), for every row. What a class's own `__dict__` says of
 //! `__test__` is read once, in the scan, beside the stop of a level
 //! ([`Index::own_switch`]). In the same place,
 //! with the same verdict and what the class's own level binds, it is told whether
@@ -257,6 +264,19 @@ pub(super) enum ClassRole {
     Untold,
 }
 
+impl ClassRole {
+    /// Whether a class read so, when it is entered, is entered for the classes of its
+    /// level too: every role but [`TestWhy::CaseThroughBases`], which is entered for its
+    /// own functions only. The one owner of whether a role enters the classes of its
+    /// level: the lookup and the listing read it here, and the classes whose bases are
+    /// read ([`Index::traced`]) through `Without::descends`, which is derived from it. It
+    /// does not tell whether pytest collects a class nested in a test case: the other
+    /// roles of a test case enter theirs (the known limits of the module page).
+    pub(super) fn enters_classes(&self) -> bool {
+        !matches!(self, Self::Test(TestWhy::CaseThroughBases))
+    }
+}
+
 /// Why a class is collected.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum TestWhy {
@@ -267,6 +287,12 @@ pub(super) enum TestWhy {
     /// Its name does not say and its base is not trusted, but its bases reach a test
     /// case and add nothing.
     Promoted,
+    /// Its name starts with [`CLASS_PREFIX`] and it has an `__init__` or a `__new__` on
+    /// its level, no base of it is trusted, and its bases, all of the project and read to
+    /// their end, reach a test case (row C): pytest's collector of a unittest case does
+    /// not skip it for its constructor. It is entered for the functions of its own level
+    /// only, never a class nested in it; what its constructor takes is not read.
+    CaseThroughBases,
 }
 
 /// Why a class is not collected.
@@ -276,7 +302,9 @@ pub(super) enum NotTestWhy {
     SwitchedOff,
     /// `__test__` is known to come to `False` through its bases.
     SwitchedOffByBases,
-    /// It has an `__init__` or `__new__`, and pytest does not collect such a class.
+    /// Its name starts with [`CLASS_PREFIX`] and it has an `__init__` or `__new__`, and
+    /// pytest does not collect such a class; unless a trusted base, or bases that reach
+    /// a test case ([`TestWhy::CaseThroughBases`]), make it a test case.
     Constructor,
     /// Its name does not start with `Test`, and no base makes it a test case.
     Name,
@@ -537,30 +565,126 @@ pub(super) struct Plugins {
     pub(super) modules: Args,
 }
 
-/// What the verdict of the bases of a class makes of it, by the table of the module
-/// page of `py_test`.
-#[derive(Debug, PartialEq, Eq)]
-enum Through<'l> {
-    /// What it is without its bases read: no verdict, or one that changes nothing.
-    Today(Option<&'l BaseVerdict>),
-    /// A class read as a test class by its name or a trusted base, whose bases add
-    /// nothing: the maker of its header goes.
-    Settled,
-    /// A class that may be a test class, whose bases reach a test case and add
-    /// nothing: it is one, and the maker of its header goes.
-    Promoted,
-    /// A test case of `unittest` in which no `test*` name is found, its own or through
-    /// its bases, and that binds [`RUN_TEST`] or takes it from them: unittest runs it,
-    /// so a name [`RUN_TEST`] through the class may be a test, by what it says. The
-    /// maker of its header goes, as with [`Through::Settled`].
-    RunsRunTest(RunTestFrom<'l>),
-    /// `__test__` certainly comes to `False` through its bases: pytest does not collect
-    /// it.
+/// What a class is without its bases read: the row of the table of the module page of
+/// `py_test`, read from its header and its level alone. The one reading of it: the
+/// role of a class ([`Index::role`]), what its header may make, and which classes have
+/// bases worth reading ([`Index::traced`]) all start from it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Without {
+    /// `__test__ = False` is in its body (row S): no verdict changes it.
     Off,
-    /// Whether pytest collects it cannot be told (`__test__` through its bases, or a
-    /// base of the project not read to its end): its header may make a test, for what
-    /// they came to.
-    SwitchUntold(&'l BaseVerdict),
+    /// A test class: a trusted base makes it one (rows O and D), or its name and no
+    /// constructor (row N1).
+    TestClass(TestWhy),
+    /// Its name starts with [`CLASS_PREFIX`], it has an `__init__` or a `__new__` on its
+    /// level, and no base of it is trusted (rows C and C0): no test class, unless its
+    /// bases reach a test case, which pytest's collector of a unittest case does not skip
+    /// for its constructor (what the constructor takes is not read).
+    Constructed,
+    /// Its name does not say, a base of it is not trusted, and it has `test*` methods
+    /// (row M): it may be a test class.
+    MayBe,
+    /// Its name does not say, and nothing else makes it a test class (row X).
+    NoName,
+}
+
+impl Without {
+    /// Whether what its bases come to may change what it is: rows D, N1, C and M (a
+    /// class of them with no base that is neither trusted nor `object` has none read).
+    fn reads_bases(self) -> bool {
+        self.as_test_case().is_some()
+    }
+
+    /// Whether it is entered with no verdict read, and why it is a test class when its
+    /// bases reach a test case and add nothing; or why no verdict makes it one. The one
+    /// mapping of a row to what [`through`] starts from.
+    fn read(self) -> Result<(Entered, TestWhy), NotTestWhy> {
+        match self {
+            Self::Off => Err(NotTestWhy::SwitchedOff),
+            Self::NoName => Err(NotTestWhy::Name),
+            Self::TestClass(why) => Ok((Entered::Yes(why), why)),
+            Self::Constructed => Ok((
+                Entered::No(NotTestWhy::Constructor),
+                TestWhy::CaseThroughBases,
+            )),
+            Self::MayBe => Ok((Entered::MayBe, TestWhy::Promoted)),
+        }
+    }
+
+    /// Why it is a test class when its bases reach a test case and add nothing: none
+    /// for a class no verdict makes one.
+    fn as_test_case(self) -> Option<TestWhy> {
+        self.read().ok().map(|(_, why)| why)
+    }
+
+    /// Whether a class nested in it may be entered, so that [`Index::traced`] goes into
+    /// its body: only when the role its bases may make of it enters the classes of its
+    /// level ([`ClassRole::enters_classes`], the one owner of that rule). A class of row
+    /// C is entered for its own functions only, so no class nested in it is traced.
+    fn descends(self) -> bool {
+        self.as_test_case()
+            .is_some_and(|why| ClassRole::Test(why).enters_classes())
+    }
+}
+
+/// What the verdict of the bases of a class makes of it, for every row of the table of
+/// the module page of `py_test`: whether it is entered, what keeps its header a maker,
+/// and what runs [`RUN_TEST`] in it.
+#[derive(Debug, PartialEq, Eq)]
+struct Through<'l> {
+    entered: Entered,
+    header: Header<'l>,
+    /// Where the [`RUN_TEST`] unittest runs in it comes from: a test case of `unittest`
+    /// in which no `test*` name is found, its own or through its bases, that binds it or
+    /// takes it from them, so that a name [`RUN_TEST`] through it may be a test.
+    run_test: Option<RunTestFrom<'l>>,
+}
+
+impl Through<'_> {
+    /// Not a test class, for `why`: its header makes nothing.
+    fn out(why: NotTestWhy) -> Self {
+        Self {
+            entered: Entered::No(why),
+            header: Header::None,
+            run_test: None,
+        }
+    }
+}
+
+/// Whether a class is entered, given what its bases came to: mapped one to one to a
+/// [`ClassRole`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Entered {
+    No(NotTestWhy),
+    /// Whether pytest collects it cannot be told: it is not entered, and its header may
+    /// make a test.
+    Untold,
+    Yes(TestWhy),
+    MayBe,
+}
+
+impl Entered {
+    fn role(self) -> ClassRole {
+        match self {
+            Self::No(why) => ClassRole::NotTest(why),
+            Self::Untold => ClassRole::Untold,
+            Self::Yes(why) => ClassRole::Test(why),
+            Self::MayBe => ClassRole::MayBe(MayBeWhy::UntrustedBase),
+        }
+    }
+}
+
+/// What keeps the header of a class a statement that may make a test, besides a
+/// decorator and a `metaclass=` (which [`Index::class_makers`] reads).
+#[derive(Debug, PartialEq, Eq)]
+enum Header<'l> {
+    /// Nothing: no base of it is untrusted, or its bases add nothing or take it out.
+    None,
+    /// A base not trusted, its bases not read.
+    Kept,
+    /// What its bases came to: they may add a test, or whether it is collected cannot be
+    /// told.
+    Bases(&'l BaseVerdict),
 }
 
 /// Where the [`RUN_TEST`] a class runs comes from.
@@ -615,58 +739,119 @@ impl Own {
 }
 
 /// What the verdict of the bases of a class (`verdict`, none when they were not read)
-/// makes of it, with what its own header and level say (`own`); `named` when its name
-/// or a trusted base makes it a test class. The one place that tells whether pytest
-/// collects it for what `__test__` comes to through its bases, whether the maker of its
-/// header goes and whether unittest runs its [`RUN_TEST`]. The switch is read first:
-/// off takes the class out, and one that cannot be told (or a base of the project not
-/// read to its end) leaves whether it is collected untold; only a switch read as
-/// today goes on to the rest.
-fn through<'l>(verdict: Option<&'l BaseVerdict>, named: bool, own: &Own) -> Through<'l> {
+/// makes of it, given what it is without them (`without`) and what its own header and
+/// level say (`own`). The one place that tells, for every row of the table of the module
+/// page of `py_test`, whether pytest collects it, whether the maker of its header goes
+/// and whether unittest runs its [`RUN_TEST`]. The switch is read first: off takes the
+/// class out, and one that cannot be told (or a base of the project not read to its end)
+/// leaves whether it is collected untold; only a switch read as today goes on to the
+/// rest. The header stays a maker only for a base that is not trusted.
+fn through<'l>(verdict: Option<&'l BaseVerdict>, without: Without, own: &Own) -> Through<'l> {
+    let (today, case) = match without.read() {
+        Ok(read) => read,
+        Err(why) => return Through::out(why),
+    };
+    // What a base not trusted keeps of the header, for what the bases came to.
+    let kept = |verdict: &'l BaseVerdict| {
+        if own.untrusted {
+            Header::Bases(verdict)
+        } else {
+            Header::None
+        }
+    };
+    let untold = |verdict: &'l BaseVerdict| Through {
+        entered: Entered::Untold,
+        header: kept(verdict),
+        run_test: None,
+    };
     let Some(verdict) = verdict else {
         // Bases not read: one not trusted keeps the header a maker, which covers any
-        // name through the class; with none, a test case runs its own `runTest`.
-        if own.untrusted || !own.trusted || own.test_names {
-            return Through::Today(None);
+        // name through the class; with none, a test case runs its own `runTest`. A class
+        // of row C stays out.
+        if let Entered::No(why) = today {
+            return Through::out(why);
         }
-        return match &own.run_test {
-            Some(binding) => Through::RunsRunTest(RunTestFrom::Own(binding.clone())),
-            None => Through::Today(None),
+        let runs = own.trusted && !own.untrusted && !own.test_names;
+        return Through {
+            entered: today,
+            header: if own.untrusted {
+                Header::Kept
+            } else {
+                Header::None
+            },
+            run_test: own.run_test.clone().filter(|_| runs).map(RunTestFrom::Own),
         };
     };
     let switch = match verdict {
-        BaseVerdict::Unread(_) => return Through::SwitchUntold(verdict),
+        BaseVerdict::Unread(_) => return untold(verdict),
         BaseVerdict::TestCase { switch, .. }
         | BaseVerdict::Plain { switch, .. }
         | BaseVerdict::Outside { switch, .. } => *switch,
     };
     match switch {
-        Switched::Off => return Through::Off,
-        Switched::Untold(_) => return Through::SwitchUntold(verdict),
+        Switched::Off => return Through::out(NotTestWhy::SwitchedOffByBases),
+        Switched::Untold(_) => return untold(verdict),
         Switched::AsToday => {}
     }
-    match verdict {
-        BaseVerdict::TestCase {
-            inherits: inherits @ (Inherits::Nothing | Inherits::RunTest),
-            ..
-        } => match own.runs_run_test(verdict, *inherits) {
-            Some(from) => Through::RunsRunTest(from),
-            None if named => Through::Settled,
-            None => Through::Promoted,
+    match (verdict, without) {
+        // Bases that reach a test case and add nothing: it is one; a class that may be
+        // one and runs `runTest` stays one that may be, as without them.
+        (
+            BaseVerdict::TestCase {
+                inherits: inherits @ (Inherits::Nothing | Inherits::RunTest),
+                ..
+            },
+            _,
+        ) => {
+            let runs = own.runs_run_test(verdict, *inherits);
+            let entered = match today {
+                Entered::MayBe if runs.is_some() => Entered::MayBe,
+                Entered::No(_) | Entered::Untold | Entered::Yes(_) | Entered::MayBe => {
+                    Entered::Yes(case)
+                }
+            };
+            Through {
+                entered,
+                header: Header::None,
+                run_test: runs,
+            }
+        }
+        // Bases that reach no test case leave a class with a constructor out.
+        (BaseVerdict::Plain { .. }, Without::Constructed) => Through::out(NotTestWhy::Constructor),
+        // Bases that reach no test case and add nothing: the class is a test case only by
+        // a trusted base of its own.
+        (
+            BaseVerdict::Plain {
+                inherits: inherits @ (Inherits::Nothing | Inherits::RunTest),
+                ..
+            },
+            Without::TestClass(_),
+        ) => Through {
+            entered: today,
+            header: Header::None,
+            run_test: own
+                .runs_run_test(verdict, *inherits)
+                .filter(|_| own.trusted),
         },
-        // Bases that reach no test case: the class is a test case only by a trusted base
-        // of its own.
-        BaseVerdict::Plain {
-            inherits: inherits @ (Inherits::Nothing | Inherits::RunTest),
-            ..
-        } if named => match own.runs_run_test(verdict, *inherits) {
-            Some(from) if own.trusted => Through::RunsRunTest(from),
-            Some(_) | None => Through::Settled,
+        // A base outside the project leaves a class with a constructor not entered:
+        // whether its bases reach a test case is not read.
+        (BaseVerdict::Outside { .. }, Without::Constructed) => untold(verdict),
+        // Bases that may add a test, or a base outside the project: what it is without
+        // them, a class with a constructor entered as a test case, its header kept.
+        (
+            BaseVerdict::TestCase { .. }
+            | BaseVerdict::Plain { .. }
+            | BaseVerdict::Outside { .. }
+            | BaseVerdict::Unread(_),
+            _,
+        ) => Through {
+            entered: match today {
+                Entered::No(_) => Entered::Yes(case),
+                Entered::Untold | Entered::Yes(_) | Entered::MayBe => today,
+            },
+            header: kept(verdict),
+            run_test: None,
         },
-        BaseVerdict::TestCase { .. }
-        | BaseVerdict::Plain { .. }
-        | BaseVerdict::Outside { .. }
-        | BaseVerdict::Unread(_) => Through::Today(Some(verdict)),
     }
 }
 
@@ -1280,11 +1465,12 @@ impl Index {
 
     /// The classes whose bases are worth reading, each with its bases that are neither
     /// trusted nor `object`, in the order of the file: a class on a level that is read,
-    /// read as a test class or one that may be (without its bases read), with such a
-    /// base. They are the rows D, N1 and M of the table of the module page of
-    /// `py_test`: for any other class no verdict changes what it is.
+    /// whose bases may change what it is ([`Without::reads_bases`]), with such a base.
+    /// They are the rows D, N1, C and M of the table of the module page of `py_test`:
+    /// for any other class no verdict changes what it is. Only the body of a class whose
+    /// nested classes may be entered is read for more ([`Without::descends`]): not the
+    /// body of a class of row C.
     pub(super) fn traced(&self) -> Vec<(ClassAt, Vec<BaseRef>)> {
-        let none = Lineages::default();
         let mut traced = Vec::new();
         let mut stack = vec![0usize];
         while let Some(at) = stack.pop() {
@@ -1297,15 +1483,16 @@ impl Index {
                     continue;
                 };
                 let here = ClassAt { on: at, slot };
-                if let ClassRole::NotTest(_) = self.role(here, class, *body, &none) {
+                let refs = self.refs(here, class);
+                let without = self.without(class, *body, &self.own_of(&refs, *body));
+                if !without.reads_bases() {
                     continue;
                 }
-                stack.push(*body);
-                let untrusted: Vec<BaseRef> = self
-                    .refs(here, class)
-                    .into_iter()
-                    .filter(BaseRef::is_untrusted)
-                    .collect();
+                if without.descends() {
+                    stack.push(*body);
+                }
+                let untrusted: Vec<BaseRef> =
+                    refs.into_iter().filter(BaseRef::is_untrusted).collect();
                 if !untrusted.is_empty() {
                     traced.push((here, untrusted));
                 }
@@ -1315,41 +1502,54 @@ impl Index {
         traced
     }
 
-    /// How the class at `at`, whose body is the level `body`, is read, given what its
-    /// bases came to (the table of the module page of `py_test`): a class that is a test
-    /// class, or may be one, without them is asked of [`through`], which takes it out
-    /// when `__test__` comes to `False` through them, leaves it untold when that cannot
-    /// be told, and otherwise only promotes.
-    fn role(&self, at: ClassAt, class: &Class, body: usize, lineages: &Lineages) -> ClassRole {
+    /// What the class `class`, whose body is the level `body` and whose header and level
+    /// say `own`, is without its bases read: the row of the table of the module page of
+    /// `py_test`.
+    fn without(&self, class: &Class, body: usize, own: &Own) -> Without {
         let level = &self.levels[body];
         if level.switch == Switch::Off {
-            return ClassRole::NotTest(NotTestWhy::SwitchedOff);
-        }
-        let own = self.own(at, class, body);
-        let (without, named) = if own.trusted {
-            (ClassRole::Test(TestWhy::Trusted), true)
+            Without::Off
+        } else if own.trusted {
+            Without::TestClass(TestWhy::Trusted)
         } else if class.name.starts_with(CLASS_PREFIX) {
             if level.constructors > 0 {
-                return ClassRole::NotTest(NotTestWhy::Constructor);
+                Without::Constructed
+            } else {
+                Without::TestClass(TestWhy::Named)
             }
-            (ClassRole::Test(TestWhy::Named), true)
         } else if own.untrusted && own.test_names {
-            (ClassRole::MayBe(MayBeWhy::UntrustedBase), false)
+            Without::MayBe
         } else {
-            return ClassRole::NotTest(NotTestWhy::Name);
-        };
-        match through(lineages.of(at), named, &own) {
-            Through::Off => ClassRole::NotTest(NotTestWhy::SwitchedOffByBases),
-            Through::SwitchUntold(_) => ClassRole::Untold,
-            Through::Promoted => ClassRole::Test(TestWhy::Promoted),
-            Through::Today(_) | Through::Settled | Through::RunsRunTest(_) => without,
+            Without::NoName
         }
     }
 
-    /// What the header and the level of the class at `at`, whose body is the level
-    /// `body`, say that [`through`] needs.
-    fn own(&self, at: ClassAt, class: &Class, body: usize) -> Own {
-        let refs = self.refs(at, class);
+    /// What the bases of the class at `at`, whose body is the level `body`, make of it:
+    /// what it is without them ([`Index::without`]), read by [`through`] with what they
+    /// came to.
+    fn through_of<'l>(
+        &self,
+        at: ClassAt,
+        class: &Class,
+        body: usize,
+        lineages: &'l Lineages,
+    ) -> Through<'l> {
+        let own = self.own_of(&self.refs(at, class), body);
+        through(lineages.of(at), self.without(class, body, &own), &own)
+    }
+
+    /// How the class at `at`, whose body is the level `body`, is read, given what its
+    /// bases came to (the table of the module page of `py_test`): what [`through`] tells
+    /// of it, which takes it out when `__test__` comes to `False` through them, leaves it
+    /// untold when that cannot be told, and otherwise only promotes, or, for a class of
+    /// row C, enters it for its own functions when they reach a test case.
+    fn role(&self, at: ClassAt, class: &Class, body: usize, lineages: &Lineages) -> ClassRole {
+        self.through_of(at, class, body, lineages).entered.role()
+    }
+
+    /// What the header of a class whose bases refer to `refs`, and its level `body`, say
+    /// that [`through`] needs.
+    fn own_of(&self, refs: &[BaseRef], body: usize) -> Own {
         let level = &self.levels[body];
         Own {
             trusted: refs.iter().any(|r| matches!(r, BaseRef::Trusted(_))),
@@ -1363,58 +1563,45 @@ impl Index {
         }
     }
 
-    /// What the class at `at`, whose body is the level `body`, read as `role`
-    /// ([`Index::role`]), may make, given what its bases came to: by its header, a
-    /// decorator, a `metaclass=`, and a base that is not trusted, unless its bases add
-    /// nothing or take it out (the table of the module page of `py_test`), with what
-    /// they came to when whether it is collected cannot be told; and, apart, the
-    /// [`RUN_TEST`] unittest runs in it ([`Through::RunsRunTest`]).
+    /// What the class at `at`, whose body is the level `body`, may make, given what its
+    /// bases came to: by its header, a decorator, a `metaclass=`, and what [`through`]
+    /// keeps of it (a base that is not trusted, unless its bases add nothing or take it
+    /// out, with what they came to when they may add or whether it is collected cannot
+    /// be told); and, apart, the [`RUN_TEST`] unittest runs in it.
     fn class_makers(
         &self,
         at: ClassAt,
         class: &Class,
         body: usize,
-        role: &ClassRole,
         lineages: &Lineages,
     ) -> ClassMakers {
         let mut makers = ClassMakers::default();
         if let Some(decorated) = &class.decorated {
             makers.header.add(decorated.clone());
         }
-        let own = self.own(at, class, body);
-        let named = match role {
-            ClassRole::Test(TestWhy::Trusted | TestWhy::Named) => true,
-            ClassRole::Test(TestWhy::Promoted)
-            | ClassRole::MayBe(_)
-            | ClassRole::NotTest(_)
-            | ClassRole::Untold => false,
-        };
-        let through = through(lineages.of(at), named, &own);
+        let through = self.through_of(at, class, body, lineages);
+        // A `metaclass=` keeps the header whatever the bases came to.
         if class.metaclass == Metaclass::Named {
             makers.header.add(class.header.clone());
-        } else if own.untrusted {
-            match &through {
-                Through::Settled | Through::Promoted | Through::RunsRunTest(_) | Through::Off => {}
-                Through::Today(None) => makers.header.add(class.header.clone()),
-                Through::Today(Some(verdict)) | Through::SwitchUntold(verdict) => {
+        } else {
+            match through.header {
+                Header::None => {}
+                Header::Kept => makers.header.add(class.header.clone()),
+                Header::Bases(verdict) => {
                     makers
                         .header
-                        .add_base(class.header.clone(), (*verdict).clone());
+                        .add_base(class.header.clone(), verdict.clone());
                 }
             }
         }
-        match through {
-            Through::RunsRunTest(RunTestFrom::Own(binding)) => makers.run_test.add(binding),
-            Through::RunsRunTest(RunTestFrom::Bases(verdict)) => {
+        match through.run_test {
+            Some(RunTestFrom::Own(binding)) => makers.run_test.add(binding),
+            Some(RunTestFrom::Bases(verdict)) => {
                 makers
                     .run_test
                     .add_base(class.header.clone(), verdict.clone());
             }
-            Through::Today(_)
-            | Through::Settled
-            | Through::Promoted
-            | Through::Off
-            | Through::SwitchUntold(_) => {}
+            None => {}
         }
         makers
     }
@@ -1443,8 +1630,12 @@ impl Index {
                         let here = ClassAt { on: at, slot };
                         let role = self.role(here, found, *level, lineages);
                         match role {
+                            // Entered for its own functions only, and a class is sought
+                            // in it: none is there, and nothing of it may make one.
+                            ClassRole::Test(_) | ClassRole::MayBe(_)
+                                if Some(nth) != last && !role.enters_classes() => {}
                             ClassRole::Test(_) | ClassRole::MayBe(_) => {
-                                let made = self.class_makers(here, found, *level, &role, lineages);
+                                let made = self.class_makers(here, found, *level, lineages);
                                 makers.absorb(&made.header);
                                 // What unittest runs in the class the function is sought in.
                                 if run_test && Some(nth) == last {
@@ -1454,7 +1645,7 @@ impl Index {
                             }
                             // Not entered: what may make the test is its header.
                             ClassRole::Untold => {
-                                let made = self.class_makers(here, found, *level, &role, lineages);
+                                let made = self.class_makers(here, found, *level, lineages);
                                 makers.absorb(&made.header);
                             }
                             ClassRole::NotTest(_) => {}
@@ -1526,13 +1717,14 @@ impl Index {
             return false;
         };
         let verdict = lineages.of_base(&module, std::slice::from_ref(&name));
-        match through(verdict, true, &Own::default()) {
-            Through::Settled | Through::Off => true,
-            Through::Today(_)
-            | Through::Promoted
-            | Through::RunsRunTest(_)
-            | Through::SwitchUntold(_) => false,
-        }
+        // `class local(module.name): pass`: a name for a test, one base not trusted,
+        // nothing of its own.
+        let own = Own {
+            untrusted: true,
+            ..Own::default()
+        };
+        let through = through(verdict, Without::TestClass(TestWhy::Named), &own);
+        through.header == Header::None && through.run_test.is_none()
     }
 
     fn unfound(makers: Makers) -> Found {
@@ -1544,13 +1736,21 @@ impl Index {
     }
 
     /// Every test of every level that is read, and everything that may make more,
-    /// given what the bases of the classes came to.
+    /// given what the bases of the classes came to. A class entered for its own
+    /// functions only ([`ClassRole::enters_classes`]) lists them, and only what may make
+    /// a function on its level counts.
     pub(super) fn tests(&self, lineages: &Lineages) -> Listed {
         let mut names = Vec::new();
         let mut makers = Makers::default();
-        let mut stack: Vec<(usize, Vec<String>)> = vec![(0, Vec::new())];
-        while let Some((at, path)) = stack.pop() {
-            self.collect(at, Sought::Any, lineages, &mut makers);
+        // A level, the segments of its classes, and whether its classes are entered.
+        let mut stack: Vec<(usize, Vec<String>, bool)> = vec![(0, Vec::new(), true)];
+        while let Some((at, path, classes)) = stack.pop() {
+            let sought = if classes {
+                Sought::Any
+            } else {
+                Sought::Function
+            };
+            self.collect(at, sought, lineages, &mut makers);
             let level = &self.levels[at];
             if level.switch == Switch::Off {
                 continue;
@@ -1563,6 +1763,7 @@ impl Index {
                         names.push(name);
                     }
                     Entry::NotTest => {}
+                    Entry::Class { .. } if !classes => {}
                     Entry::Class { class, level } => {
                         let here = ClassAt {
                             on: at,
@@ -1571,17 +1772,17 @@ impl Index {
                         let role = self.role(here, class, *level, lineages);
                         match role {
                             ClassRole::Test(_) | ClassRole::MayBe(_) => {
-                                let made = self.class_makers(here, class, *level, &role, lineages);
+                                let made = self.class_makers(here, class, *level, lineages);
                                 makers.absorb(&made.header);
                                 makers.absorb(&made.run_test);
                                 let mut inner = path.clone();
                                 inner.push(slot.name.clone());
-                                stack.push((*level, inner));
+                                stack.push((*level, inner, role.enters_classes()));
                             }
                             // Not entered: none of its names is listed, and its header
                             // makes the file a part.
                             ClassRole::Untold => {
-                                let made = self.class_makers(here, class, *level, &role, lineages);
+                                let made = self.class_makers(here, class, *level, lineages);
                                 makers.absorb(&made.header);
                             }
                             ClassRole::NotTest(_) => {}
