@@ -1,0 +1,202 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::CLASS_PREFIX",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::HARMFUL_LINKS",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::HARMLESS",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::MAX_BASE_BYTES",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::MAX_BASE_FETCHES",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::MAX_BASE_HOPS",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::MAX_DEPTH",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::PY_TEST_PRESET",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::PyTestSpace",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::RUN_TEST",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::TEST_PREFIX",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::TRUSTED_BASES",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797481314043,
+  "expires": null,
+  "frame": [
+    {
+      "address": "9aba70d8938d559aabf0c0ffc23af82127c5008c",
+      "hash": "sha256:de7fb74e521b414e2994e70f1d21a915a435d2efa3c550040f190fe1a5de5048",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "1"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1c332-36e2-72bb-8529-f374820e1565"
+    },
+    {
+      "address": "1e89d936a24acdfa1ce55c86a02ac52616d2c388",
+      "hash": "sha256:8d64d0af7fa42bf1600482d6ce4e9f7f80328182f217185419fda3a1429da842",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "10"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1c4ba-1137-7513-ab9a-0c7fb1ba82da"
+    },
+    {
+      "address": "a045a9b96f529554d2938dd4f03588914078b7a4",
+      "hash": "sha256:df81bd541a9ff4f37a23e86afc48b5303462ab99fa49a004a7e2f6afc48656d3",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "27"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1cad2-34df-74f6-b9c7-64f09ffc1dd4"
+    }
+  ],
+  "id": "01a2823c-6bc3-7304-9509-283bb057af42",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "DEC-127 corrects its rule for #288: a class named Test* with __init__ or __new__ and no trusted base (row C) has its bases read and, where they reach a test case of the project read to its end, is entered for the functions of its own level only, a nested class never entered; the text of a test found through it is made of the spans found with its bases. The misreading is corrected with no raise, as no test through such a class had a text before. The #288 limit and its 'change of the interpretation' are dropped from paragraph 8 and revisit; new limits (arity of a constructor not read, #456; the nested-class rule applied to row C only, #455; the twin, context, bounds, outside and plain limits) and five rejected options are added. The adapter docs it names in rustdoc state the same. Blind review round 1 on the working tree: reject, 2 structural findings (the constructor wording, the scope of the nested-class rule), fixed; round 2 on the working tree: pass. The issue numbers #455 and #456 were added after round 2.",
+  "revision": "caf7f252debebb09275b905ec879bf7393d30d52",
+  "seen": "sha256:2ab01e61b58d71bfdb61fae524d477b957d08f179dcaddfaa25cc454c4cc369a",
+  "seen_address": "0c19890fc94598e7e3e4df9b2649f97ef4ca91b6",
+  "subject": "01a24c80-5e11-7a02-9c02-2a3b4c5d6e02",
+  "v": 1,
+  "verb": "approve"
+}

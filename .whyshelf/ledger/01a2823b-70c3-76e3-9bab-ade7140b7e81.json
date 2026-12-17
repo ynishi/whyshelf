@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797481248926,
+  "expires": null,
+  "frame": [],
+  "id": "01a2823b-70c3-76e3-9bab-ade7140b7e81",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "New finding of #288: py-test read a class named Test* with __init__ or __new__ and no trusted base as no test class, so its tests were absent where its bases reach a unittest test case through the project, which pytest collects; it names the pytest source read (tag 8.3.4, src/_pytest/unittest.py lines 71 to 113) and the two limits left, #455 and #456. Blind review round 1 on the working tree: reject, 2 structural findings (the constructor wording, the scope of the nested-class rule), fixed; round 2 on the working tree: pass. The issue numbers #455 and #456 were added after round 2.",
+  "revision": "caf7f252debebb09275b905ec879bf7393d30d52",
+  "seen": "sha256:0d222756e6050b4ce0fb9c22621864c4f0fd721217bd287305c30553201b68c2",
+  "seen_address": "32622828d4a541aa07ffdddee3899cc208c7d80d",
+  "subject": "01a281eb-c14e-725f-a2fc-12ccc2e67802",
+  "v": 1,
+  "verb": "approve"
+}
