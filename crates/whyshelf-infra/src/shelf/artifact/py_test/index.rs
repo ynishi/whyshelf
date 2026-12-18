@@ -11,9 +11,10 @@
 //! No expression is parsed and nothing recurses: the file is walked once, line by
 //! line, with a stack of open blocks that the lexer bounds.
 //!
-//! Each level keeps a table of the names bound on it ([`Index::binding`]): by `class`,
-//! by an import, or otherwise (`def`, an assignment, a target, a walrus, `del`), and
-//! whether it holds `from … import *`. What a base of a class refers to
+//! Each level keeps a table of the names bound on it (read through [`Index::bindings`],
+//! the table of readers below): by `class`, by an import, or otherwise (`def`, an
+//! assignment, a target, a walrus, `del`), and whether it holds `from … import *`. What
+//! a base of a class refers to
 //! ([`Index::name_ref`], and the private `base_ref`) is read from that table: trusted
 //! by the rule of the module page, `object`, a class of the same file, a name of
 //! another module, or why it cannot be traced. Which classes have bases worth reading
@@ -64,13 +65,62 @@
 //! ([`Makers::first_bound`]), where one of its classes would give a test, else nothing.
 //! A name bound by such an import and also by `class` or by an import of a module is
 //! read by which of its bindings may be the one its level holds when its code ends
-//! (`Level::reaching`): where no import is among them, the imports are nothing and its
-//! classes are read as any; where the one held is a lone import of the level itself,
-//! beside no other binding but classes and modules, it is read as that import, and no
-//! class of the name is entered; otherwise no class of the name is entered, and the
-//! name is a statement that may make a test where one of its imports (each of them,
-//! also one a later binding overwrites: a cautious reading), or a class of it that may
-//! be held, would give a test under it.
+//! ([`Bindings::at_end`](bound::Bindings::at_end)): where no import is among them, the
+//! imports are nothing and its classes are read as any; where the one held is a lone
+//! import of the level itself, beside no other binding but classes and modules, it is
+//! read as that import, and no class of the name is entered; otherwise no class of the
+//! name is entered, and the name is a statement that may make a test where one of its
+//! imports (each of them, also one a later binding overwrites: a cautious reading), or
+//! a class of it that may be held, would give a test under it.
+//!
+//! Which bindings a level holds under a name, and of what kind each is, are owned by
+//! the module `bound`. Its table of bindings is private to it: every reader reads the
+//! bindings of a name through the one entry, [`Index::bindings`], as one value
+//! ([`Bindings`](bound::Bindings)), whose methods are the readings of them; and it reads
+//! the kind of a binding only through the questions of [`BoundAs`], whose doc holds the
+//! grid of kinds by questions. The readers (a new reading or a new kind changes the
+//! cells of their rows):
+//!
+//! | reader | reading of the bindings | questions of a kind | what it answers | reached from |
+//! |---|---|---|---|---|
+//! | [`Index::binding`] | `by_count` | `for_base` (in `by_count`) | [`Binding`] | `name_ref`; tests |
+//! | [`Index::name_ref`] | `by_count` (through `binding`) | none of its own | [`BaseRef`] | `base_ref`; the lineage |
+//! | [`Index::defines`] | `count` | none | [`Defines`] | `find`; `held` |
+//! | `Index::base_ref`, its shadow check | `is_bound` | none | [`BaseRef`] | `refs`, `base_body` |
+//! | [`Index::base_body`], its `run_test` | `is_bound` | none | [`BaseBody`] | the lineage; `fixture` |
+//! | `Index::own_switch_of`, its `hooks` | `is_bound` | none | [`OwnSwitch`] | [`Index::own_switch`] (the lineage), `base_body` |
+//! | `Index::own_of`, its `run_test` | `first` | none | `Own` | `stages`, `through_of` |
+//! | `Index::import_read` | `is_bound`, `each`, `count`, `at_end` | `imported`, `class`, `module` | `ImportRead` | `level_imports`, `class_read`, `import_class` |
+//! | `Index::level_imports` | through `import_read` | `imported` | the imports read as classes | [`Index::imports_traced`], [`Index::class_imports_traced`] (the lineage) |
+//! | [`Index::import_class`] | through `import_read` | `imported`, `class` | `ImportClass` | `import_makers`, `import_goes`, `find` |
+//! | `Index::import_makers` | through `import_class` | `class` | a role and `ClassMakers` | `find`, `list_imports` |
+//! | the scan's `bound` (a writer) | none | `is_import`, `imported` | the makers of a level, and `sets` | the scan |
+//!
+//! Where `import_read`, `import_class` and `import_makers` fall to their last branch
+//! (`else`), what lands there is a binding that answers none of the questions they ask:
+//! the answers of the questions decide it, not the readers. A new kind that answers
+//! none of them lands there too, so each such branch must be read again for it.
+//!
+//! The scan keeps these records of bindings apart from the table, and their readers
+//! read them outside the entry:
+//!
+//! - each `from module import name [as local]` of a level, as `(local, module, name)`
+//!   in the order of the file ([`Index::imported`]): read by `level_imports` and
+//!   `list_imports` for the order of the file across names, which the table does not
+//!   keep (each name they take is then read through `import_read`); and by `fixture`
+//!   on the module level, which follows every such import to the fixtures it may offer,
+//!   whichever binding the level holds;
+//! - the module of each `from … import *` of a level ([`Index::stars`]): read by
+//!   `fixture`, for the same lookup; the table keeps only the first star, as a
+//!   statement;
+//! - what the bindings of a level's own `__test__` give (`test_bound`, `test_direct`,
+//!   `test_deleted`, `test_deleted_direct`): read by `own_switch_of`, as they keep what
+//!   a literal value gives and `del __test__`, which the table does not (`__test__ =
+//!   value` and `del __test__` are not recorded in it);
+//! - the imports of `unittest` on the module level (`unittest`, `from_unittest`): read
+//!   by the trusted check of `name_ref`, since a base trusted by the rule of the module
+//!   page is trusted whatever else binds its name, so it asks nothing of which binding
+//!   the level holds.
 //!
 //! For what a test holds (`held`), each level also keeps its units ([`Unit`]: each `def`
 //! and `class` on it, whole, with what its decorators say of a fixture), its
@@ -90,6 +140,10 @@ use super::{
     CLASS_PREFIX, HARMFUL_LINKS, HARMLESS, MAKER_TEXT, RUN_TEST, SHOWN, TEST_PREFIX,
     is_trusted_bare, trusted_of,
 };
+
+mod bound;
+
+use bound::{Bound, BoundAs, BoundNames, Reaching};
 
 /// A span of tokens of a file: from the first decorator (or the `def`) of a test to
 /// the end of its suite. `end` is not part of it.
@@ -894,14 +948,6 @@ enum ImportClass<'l, 's> {
     Overwritten,
 }
 
-/// The module and the name an import `from module import name` binds.
-fn imported_of(bound: &Bound) -> Option<(&ModuleRef, &str)> {
-    match &bound.what {
-        BoundAs::Imported { module, name } => Some((module, name.as_str())),
-        BoundAs::Class(_) | BoundAs::Module(_) | BoundAs::Other => None,
-    }
-}
-
 /// Whether a class is entered, given what its bases came to: mapped one to one to a
 /// [`ClassRole`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1252,28 +1298,6 @@ struct Slot {
     entry: Entry,
 }
 
-/// One binding of a name on a level: what binds it, the statement, and whether it is a
-/// statement of the level itself, outside every compound block.
-#[derive(Debug, Clone)]
-struct Bound {
-    what: BoundAs,
-    at: Maker,
-    direct: bool,
-}
-
-/// What binds a name.
-#[derive(Debug, Clone)]
-enum BoundAs {
-    /// `class`: the slot of the class on the level.
-    Class(usize),
-    /// `from module import name`.
-    Imported { module: ModuleRef, name: String },
-    /// `import`: the module the name stands for.
-    Module(ModuleRef),
-    /// Anything else.
-    Other,
-}
-
 /// A statement of a level that may make a test.
 #[derive(Debug, Clone)]
 enum LevelMaker {
@@ -1338,10 +1362,10 @@ struct Level {
     constructors: usize,
     /// How many functions it holds whose name starts like a test.
     test_defs: usize,
-    /// Every binding of each name bound on it, in the order of the file.
-    bound: HashMap<String, Vec<Bound>>,
-    /// The first `from … import *` on it.
-    starred: Option<Maker>,
+    /// Every binding of each name bound on it, in the order of the file, and the first
+    /// `from … import *` on it: written by the scan, read only through
+    /// [`Index::bindings`].
+    bound: BoundNames,
     /// The name of the class whose body it is; none for the module body.
     owner: Option<String>,
     /// Each `def` and `class` on it, in the order of the file.
@@ -1380,8 +1404,7 @@ impl Level {
             switch: Switch::On,
             constructors: 0,
             test_defs: 0,
-            bound: HashMap::new(),
-            starred: None,
+            bound: BoundNames::default(),
             owner,
             units: Vec::new(),
             marks: Vec::new(),
@@ -1411,50 +1434,6 @@ impl Level {
             name: name.to_owned(),
             entry,
         });
-    }
-
-    /// Keeps a binding of `name`.
-    fn record(&mut self, name: &str, bound: Bound) {
-        self.bound.entry(name.to_owned()).or_default().push(bound);
-    }
-
-    /// Which bindings of `name` on it may be the one it holds when its code ends: a
-    /// level's namespace holds, per name, what the last binding statement that ran
-    /// stored. Its statements of the level itself, outside every compound block, all
-    /// run, in the order of the file; one in a block may run or not. So the last
-    /// binding of the level itself and every binding after it may be held; where none is
-    /// of the level itself, any binding or none.
-    fn reaching(&self, name: &str) -> Reaching<'_> {
-        let bound = self.bound.get(name).map(Vec::as_slice).unwrap_or_default();
-        match bound.iter().rposition(|one| one.direct) {
-            Some(last) => match &bound[last..] {
-                [one] => Reaching::One(one),
-                held => Reaching::Several(held.iter().collect()),
-            },
-            None => Reaching::Several(bound.iter().collect()),
-        }
-    }
-}
-
-/// Which bindings of a name on a level may be the one the level holds when its code
-/// ends ([`Level::reaching`]).
-#[derive(Debug)]
-enum Reaching<'s> {
-    /// The last binding of the level itself, with none after it: it is held.
-    One(&'s Bound),
-    /// That one, if any, and every binding after it, in the order of the file: any of
-    /// them may be held, or, where none is of the level itself, none (no binding on
-    /// the level: none to hold).
-    Several(Vec<&'s Bound>),
-}
-
-impl<'s> Reaching<'s> {
-    /// The bindings that may be held, in the order of the file.
-    fn held(&self) -> &[&'s Bound] {
-        match self {
-            Self::One(one) => std::slice::from_ref(one),
-            Self::Several(held) => held,
-        }
     }
 }
 
@@ -1626,7 +1605,7 @@ impl Index {
                 Entry::NotTest | Entry::Class { .. } => other = true,
             }
         }
-        let bindings = here.bound.get(name).map_or(0, Vec::len);
+        let bindings = self.bindings(level, name).count();
         let makes = here
             .sought(Sought::Function)
             .any(|makers| !makers.is_empty());
@@ -1641,30 +1620,10 @@ impl Index {
     }
 
     /// What `name` is bound to on `level`: once by `class` or an import, more than
-    /// once, otherwise, not at all, or not at all beside `from … import *`.
+    /// once, otherwise, not at all, or not at all beside `from … import *`
+    /// ([`Bindings::by_count`](bound::Bindings::by_count)).
     pub(super) fn binding(&self, level: usize, name: &str) -> Binding {
-        let Some(here) = self.levels.get(level) else {
-            return Binding::Unbound;
-        };
-        match here.bound.get(name).map(Vec::as_slice).unwrap_or_default() {
-            [] => match &here.starred {
-                Some(star) => Binding::Starred(star.clone()),
-                None => Binding::Unbound,
-            },
-            [one] => match &one.what {
-                BoundAs::Class(slot) => Binding::Class(ClassAt {
-                    on: level,
-                    slot: *slot,
-                }),
-                BoundAs::Imported { module, name } => Binding::Imported {
-                    module: module.clone(),
-                    name: name.clone(),
-                },
-                BoundAs::Module(module) => Binding::Module(module.clone()),
-                BoundAs::Other => Binding::Other(one.at.clone()),
-            },
-            [_, again, ..] => Binding::Rebound(again.at.clone()),
-        }
+        self.bindings(level, name).by_count()
     }
 
     /// What the name `names` (a name, then the attributes after it), written on the
@@ -1737,7 +1696,7 @@ impl Index {
                 let shadowed = class.on != 0
                     && names
                         .first()
-                        .is_some_and(|head| around.bound.contains_key(head));
+                        .is_some_and(|head| self.bindings(class.on, head).is_bound());
                 if shadowed {
                     BaseRef::Untraceable(BaseUntold::Shadowed {
                         enclosing: around.owner.clone().unwrap_or_default(),
@@ -1789,7 +1748,7 @@ impl Index {
             makes: body.makers.iter().any(|makers| !makers.is_empty()),
             decorated: class.decorated.is_some(),
             metaclass: class.metaclass == Metaclass::Named,
-            run_test: body.bound.contains_key(RUN_TEST),
+            run_test: self.bindings(*level, RUN_TEST).is_bound(),
             own: self.own_switch_of(class, *level),
         })
     }
@@ -1839,7 +1798,7 @@ impl Index {
                 || metaclass
                 || level.makers.iter().any(|makers| !makers.is_empty())
                 || self.sets,
-            hooks: metaclass || level.bound.contains_key(INIT_SUBCLASS),
+            hooks: metaclass || self.bindings(body, INIT_SUBCLASS).is_bound(),
         }
     }
 
@@ -1961,9 +1920,10 @@ impl Index {
             let imports: Vec<(&ModuleRef, &str)> = match self.import_read(level, local) {
                 Some(ImportRead::Direct((module, name, _))) => vec![(module, name)],
                 // Each import among the bindings; a class is not walked here.
-                Some(ImportRead::Bound(bindings)) => {
-                    bindings.into_iter().filter_map(imported_of).collect()
-                }
+                Some(ImportRead::Bound(bindings)) => bindings
+                    .into_iter()
+                    .filter_map(|one| one.what.imported())
+                    .collect(),
                 Some(ImportRead::Overwritten) | None => Vec::new(),
             };
             for (module, name) in imports {
@@ -1991,46 +1951,52 @@ impl Index {
     ///
     /// A name bound by such an import and also by `class` or by an import of a module is
     /// read by which of its bindings the level may hold when its code ends
-    /// ([`Level::reaching`]): [`ImportRead::Overwritten`] where no import is among them;
-    /// [`ImportRead::Direct`] where the one held is an import of the level itself and the
-    /// name has no other import and no binding but classes and modules besides; else
-    /// [`ImportRead::Bound`] with each import of the name and each class of it that may
-    /// be held. Each import is kept there, also one that cannot be held (a later binding
-    /// of the level itself overwrites it): a cautious reading, which may leave a name
-    /// cannot tell where pytest collects nothing of that import.
+    /// ([`Bindings::at_end`](bound::Bindings::at_end)): [`ImportRead::Overwritten`] where
+    /// no import is among them; [`ImportRead::Direct`] where the one held is an import of
+    /// the level itself and the name has no other import and no binding but classes and
+    /// modules besides; else [`ImportRead::Bound`] with each import of the name and each
+    /// class of it that may be held. Each import is kept there, also one that cannot be
+    /// held (a later binding of the level itself overwrites it): a cautious reading,
+    /// which may leave a name cannot tell where pytest collects nothing of that import.
     fn import_read(&self, level: usize, local: &str) -> Option<ImportRead<'_>> {
-        let here = self.levels.get(level)?;
-        let bound = here.bound.get(local)?;
+        let bindings = self.bindings(level, local);
+        if !bindings.is_bound() {
+            return None;
+        }
         let mut imports: Vec<ImportBinding<'_>> = Vec::new();
         let mut otherwise = false;
         let mut mixed = false;
-        for one in bound {
-            match &one.what {
-                BoundAs::Imported { module, name } => {
-                    let stdlib = |names: &[&str]| module.dots == 0 && module.names == names;
-                    if stdlib(&["__future__"]) || (stdlib(&["unittest"]) && is_trusted_bare(name)) {
-                        return None;
-                    }
-                    imports.push((module, name.as_str(), one));
+        for one in bindings.each() {
+            if let Some((module, name)) = one.what.imported() {
+                let stdlib = |names: &[&str]| module.dots == 0 && module.names == names;
+                if stdlib(&["__future__"]) || (stdlib(&["unittest"]) && is_trusted_bare(name)) {
+                    return None;
                 }
-                BoundAs::Other => otherwise = true,
-                BoundAs::Class(_) | BoundAs::Module(_) => mixed = true,
+                imports.push((module, name, one));
+            } else if one.what.class().is_some() || one.what.module().is_some() {
+                mixed = true;
+            } else {
+                otherwise = true;
             }
         }
-        let is_import = |one: &&Bound| matches!(one.what, BoundAs::Imported { .. });
+        let is_import = |one: &&Bound| one.what.imported().is_some();
         if !mixed {
             return match imports.as_slice() {
                 [] => None,
-                &[import] if bound.len() == 1 && import.2.direct => {
+                &[import] if bindings.count() == 1 && import.2.direct => {
                     Some(ImportRead::Direct(import))
                 }
-                _ => Some(ImportRead::Bound(bound.iter().filter(is_import).collect())),
+                _ => Some(ImportRead::Bound(
+                    bindings.each().iter().filter(is_import).collect(),
+                )),
             };
         }
         let &[first, ..] = imports.as_slice() else {
             return None;
         };
-        let reaching = here.reaching(local);
+        // The end reading is of the same value as `each` below: `may_be_held` tells a
+        // binding held by its address, which holds only as both borrow the same slice.
+        let reaching = bindings.at_end();
         let held = reaching.held();
         if !held.iter().any(is_import) {
             return Some(ImportRead::Overwritten);
@@ -2043,10 +2009,11 @@ impl Index {
             return Some(ImportRead::Direct(first));
         }
         let may_be_held = |one: &&Bound| {
-            matches!(one.what, BoundAs::Class(_)) && held.iter().any(|h| std::ptr::eq(*h, *one))
+            one.what.class().is_some() && held.iter().any(|h| std::ptr::eq(*h, *one))
         };
         Some(ImportRead::Bound(
-            bound
+            bindings
+                .each()
                 .iter()
                 .filter(|one| is_import(one) || may_be_held(one))
                 .collect(),
@@ -2132,15 +2099,17 @@ impl Index {
                 statement: &one.at,
             }),
             ImportRead::Bound(bindings) => {
-                let gives = bindings.into_iter().find(|one| match &one.what {
-                    BoundAs::Imported { module, name } => {
+                let gives = bindings.into_iter().find(|one| {
+                    if let Some((module, name)) = one.what.imported() {
                         let class = read(module, name);
                         class.taken.is_some()
                             || class.run_test.is_some()
                             || class.header != Header::None
+                    } else if let Some(slot) = one.what.class() {
+                        self.class_gives(level, slot, lineages)
+                    } else {
+                        false
                     }
-                    BoundAs::Class(slot) => self.class_gives(level, *slot, lineages),
-                    BoundAs::Module(_) | BoundAs::Other => false,
                 });
                 Some(ImportClass::Bound { gives })
             }
@@ -2177,10 +2146,10 @@ impl Index {
                 through, statement, ..
             } => (through, statement),
             ImportClass::Bound { gives: Some(one) } => {
-                match one.what {
-                    BoundAs::Class(_) => makers.header.add_bound_class(one.at.clone()),
-                    _ if !counted => makers.header.add_bound(one.at.clone()),
-                    _ => {}
+                if one.what.class().is_some() {
+                    makers.header.add_bound_class(one.at.clone());
+                } else if !counted {
+                    makers.header.add_bound(one.at.clone());
                 }
                 return Some((ClassRole::Untold, makers));
             }
@@ -2298,10 +2267,9 @@ impl Index {
             trusted: refs.iter().any(|r| matches!(r, BaseRef::Trusted(_))),
             untrusted: refs.iter().any(BaseRef::is_untrusted),
             test_names: level.test_defs > 0,
-            run_test: level
-                .bound
-                .get(RUN_TEST)
-                .and_then(|bound| bound.first())
+            run_test: self
+                .bindings(body, RUN_TEST)
+                .first()
                 .map(|first| first.at.clone()),
         }
     }
@@ -3413,10 +3381,10 @@ impl<'a, 'b> Scan<'a, 'b> {
         let inline = colon.is_some_and(|c| c + 1 < e);
         if !name.is_empty() {
             let statement = self.maker(s, colon.unwrap_or(e));
-            self.index.levels[level].record(
+            self.index.levels[level].bound.record(
                 &name,
                 Bound {
-                    what: BoundAs::Other,
+                    what: BoundAs::other(),
                     at: statement,
                     direct: self.direct,
                 },
@@ -3543,10 +3511,10 @@ impl<'a, 'b> Scan<'a, 'b> {
         self.index.levels.push(Level::new(Some(name.clone())));
         let slot = self.index.levels[parent].slots.len();
         if !name.is_empty() {
-            self.index.levels[parent].record(
+            self.index.levels[parent].bound.record(
                 &name,
                 Bound {
-                    what: BoundAs::Class(slot),
+                    what: BoundAs::of_class(slot),
                     at: header.clone(),
                     direct: self.direct,
                 },
@@ -3712,7 +3680,7 @@ impl<'a, 'b> Scan<'a, 'b> {
 
     /// A name bound by the statement on `s..e` otherwise than by `class` or an import.
     fn bind(&mut self, level: usize, name_at: usize, s: usize, e: usize) {
-        self.bound(level, name_at, BoundAs::Other, s, e);
+        self.bound(level, name_at, BoundAs::other(), s, e);
     }
 
     /// A name bound by the statement on `s..e`, as `what`: kept in the table of the
@@ -3721,19 +3689,18 @@ impl<'a, 'b> Scan<'a, 'b> {
         let name = self.t.text(name_at);
         if let Some(sought) = binding_may_make(name) {
             let maker = self.maker(s, e);
-            let imports = matches!(what, BoundAs::Imported { .. } | BoundAs::Module(_));
+            let imports = what.is_import();
             let here = &mut self.index.levels[level];
             // A binding of such a name that is no import may store a class of the file
             // under another name (`TestAlias = Base`).
             here.sets |= !imports;
             let makers = here.makers_of(sought);
-            match (&what, sought) {
-                // On the module level, an import of a name that starts with `Test` may
-                // go once its base is read (`Index::import_class`).
-                (BoundAs::Imported { .. }, Sought::Class) if level == 0 => {
-                    makers.add_import(name.to_owned(), maker);
-                }
-                _ => makers.add(maker),
+            // On the module level, an import of a name that starts with `Test` may go
+            // once its base is read (`Index::import_class`).
+            if what.imported().is_some() && sought == Sought::Class && level == 0 {
+                makers.add_import(name.to_owned(), maker);
+            } else {
+                makers.add(maker);
             }
         }
         self.record(level, name_at, what, s, e);
@@ -3745,7 +3712,9 @@ impl<'a, 'b> Scan<'a, 'b> {
         let name = self.t.text(name_at).to_owned();
         let at = self.maker(s, e);
         let direct = self.direct;
-        self.index.levels[level].record(&name, Bound { what, at, direct });
+        self.index.levels[level]
+            .bound
+            .record(&name, Bound { what, at, direct });
         self.bound_test(level, &name);
     }
 
@@ -3944,7 +3913,7 @@ impl<'a, 'b> Scan<'a, 'b> {
             self.bound(
                 level,
                 bound,
-                BoundAs::Module(ModuleRef { dots: 0, names }),
+                BoundAs::of_module(ModuleRef { dots: 0, names }),
                 s,
                 e,
             );
@@ -3980,9 +3949,7 @@ impl<'a, 'b> Scan<'a, 'b> {
             let maker = self.maker(s, e);
             let module = self.module_ref(s + 1, import);
             let here = &mut self.index.levels[level];
-            if here.starred.is_none() {
-                here.starred = Some(maker.clone());
-            }
+            here.bound.star(&maker);
             here.makers_of(Sought::Any).add(maker);
             here.stars.push(module);
             return;
@@ -4014,10 +3981,7 @@ impl<'a, 'b> Scan<'a, 'b> {
             } else {
                 (x, x)
             };
-            let what = BoundAs::Imported {
-                module: module.clone(),
-                name: self.t.text(name).to_owned(),
-            };
+            let what = BoundAs::of_import(module.clone(), self.t.text(name).to_owned());
             self.index.levels[level].imported.push((
                 self.t.text(bound).to_owned(),
                 module.clone(),
@@ -4060,7 +4024,7 @@ impl<'a, 'b> Scan<'a, 'b> {
             }
             if b == a + 1 && self.t.kind(a) == Some(Tk::Name) && !KEYWORDS.contains(&self.t.text(a))
             {
-                self.record(level, a, BoundAs::Other, s, e);
+                self.record(level, a, BoundAs::other(), s, e);
                 continue;
             }
             if let Some(chain) = self.chain(a, b, s, e)
