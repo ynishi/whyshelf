@@ -45,6 +45,10 @@ and this project adheres to
   commit when the log of the job `release` shows that release-plz could not
   check out the release commit and released the merge commit. Nothing in the
   workflows or their configuration changes.
+- The interpretation of `py-test` goes from version 1 to version 2
+  ("Interpretations" below): the text of a test found in more than one class of
+  one name is that of the class the module holds alone, and a test holds the
+  fixtures the body of its class imports (#474, #477).
 
 ### Removed
 
@@ -56,6 +60,51 @@ and this project adheres to
 
 ### Fixed
 
+- `py-test` read what pytest collects by another rule at each place that asked,
+  and answered nine forms wrongly. It now reads which binding of a name Python
+  holds at the point it is used, and looks up each attribute of a class as Python
+  does, by one rule each:
+  - a class built on an alias of a test case (`Cases = OrderCases`), or on a name
+    bound more than once, is read by the binding its header finds: the tests it
+    takes turn from absent to there. Where the base may be one of several things,
+    one of them a test case, or is made by a call of your project
+    (`class Orders(make_cases()):`), they turn from absent to unknown (#480);
+  - a class that a later `class`, `def`, `del` or assignment of its name replaces
+    is no longer entered: its tests turn from there to absent. With a class of one
+    name in each branch of an `if`, they turn to unknown, as which one pytest gets
+    depends on running the file (#474);
+  - a class with `__test__ = True` is a test class whatever its name: its tests
+    turn from absent to there, and to unknown where `__test__` may be true but is
+    not certainly so (`__test__ = flag`) (#460);
+  - a plain test class that takes an `__init__` or `__new__` from a base, which
+    pytest skips, and a `unittest` test case whose constructor does not take the
+    name of a method, which pytest fails to collect, are no test classes: their
+    tests turn from there to absent, or to unknown where it cannot be told which
+    constructor the class has or what it takes (#461, #456);
+  - a test under `property` or `functools.cached_property` is no callable, and
+    turns from there to absent. One under a decorator of your project turns from
+    there to unknown unless whyshelf reads that the decorator gives a function
+    back (below) (#462);
+  - a class whose name starts with `test` in lower case, nested in a `unittest`
+    test case, and an import of a test case in the body of a plain base of a test
+    class, may make a test: a name through them turns from absent to unknown
+    (#472, #476);
+  - a fixture that the body of a test class imports is held by the tests that ask
+    for it, so an edit of it makes them stale (#477).
+
+  A file where a test turned unknown is a part of a listing, where it was listed
+  whole. A link that names a test now absent breaks as when the test is gone, and
+  no approval of a test now unknown can be made until that is resolved: through a
+  `depends` link both fail `stale --exit-code`, and so CI; through another link
+  they are a notice.
+
+  A decorator of your project keeps its test there when it returns the function
+  it is given, or a function written in it under no decorator but
+  `functools.wraps` of that function, and does nothing else with either but read
+  or set an attribute. One that hands the function to something else, such as
+  `REGISTRY.append(f)`, or that names `__test__`, leaves the test unknown. Marks
+  of pytest, the decorators of `unittest` and those of libraries keep it there, as
+  before.
 - `py-test` read a `from … import` only on the module level, though pytest's
   plain collector of a test class collects what the body of the class binds, an
   import among them: a `unittest` test case imported in the body of a test class
@@ -98,13 +147,9 @@ and this project adheres to
   overwrites is no longer a statement that may make a test, so a name not found
   turns from unknown to absent where it was the only one. A link that names a
   test of a class an import now overwrites reads changed, or breaks as when the
-  test is gone. Which binding the module holds is read only for a name bound by
-  a `from … import` and by a `class` or an `import` of a module: a class
-  overwritten by a later class of its name, or by a later assignment, `def`,
-  `del` or `import` of it, is still entered, unless a `from … import` of the name
-  is held, or may be held (in a block), when the module's code ends (#474). A class an import overwrites is still read as a test
-  class for the texts other tests hold (#474). No
-  interpretation is raised: a test of a class pytest never collects was no
+  test is gone. Every other name is read so too (#474, above). A class an import overwrites
+  is still read as a test class for the texts other tests hold. This change alone
+  raises no interpretation: a test of a class pytest never collects was no
   evidence (#466).
 - `py-test` entered a class nested in a `unittest` test case, and answered its
   tests there and listed them, though pytest's collector of a test case yields
@@ -249,12 +294,36 @@ and this project adheres to
   class is not entered: a helper of the tests named `Test…` with an `__init__`,
   built on a class of a library, turns its file from listed whole to a part and
   the names through it from absent to cannot tell. Put `__test__ = False` in
-  such a helper, or give it a name that does not start with `Test`. What a
-  constructor takes is still not read, so a test case whose constructor does
-  not take the name of a method is still read as a test class, though pytest
-  fails to collect it (#456); a test class nested in any other test case is no
+  such a helper, or give it a name that does not start with `Test`. What its
+  constructor takes is read too (#456, above); a test class nested in any other test case is no
   longer entered either (#455, above). No interpretation is raised: no text of
   a test that was told changes (#288).
+
+### Interpretations
+
+- `py-test` goes from version 1 to version 2, as the text of a test changes in two
+  forms. A test found in more than one class of one name had their texts joined;
+  it now has the text of the one class the module, or the class around, holds when
+  its code ends, the one pytest collects (#474). And a test holds the fixtures the
+  body of its class imports (`from db_fixtures import db` in `class TestDb:`),
+  which version 1 did not read, so that an edit of such a fixture makes it stale
+  (#477). Every other test that is there under both versions keeps its hash.
+- Migrate with `whyshelf judge reinterpret --dry-run`, to see what it raises, then
+  `whyshelf judge reinterpret`. It reads each pin of `py-test` under version 1,
+  which this release keeps, and raises the pins whose content did not change since
+  the approval; a test whose content changed stays stale, listed under
+  `kept_stale`, to be read and approved again. So does a test that version 2
+  answers absent or unknown ("Fixed" above): the migration does not raise it. The
+  migration takes in, unseen, the fixtures of class bodies that version 1 did not
+  read (#474, #477).
+- Upgrade the team and CI before the migration is run. On a migrated ledger a
+  whyshelf of 0.6.0 reads the declaration of version 2 and refuses every command
+  that reads the shelf (exit 2, naming the whyshelf to install). A pin of `py-test`
+  approved with this release is of version 2 too, so 0.6.0 refuses such a shelf
+  whether it was migrated or not (#474, #477).
+- Version 1 of `py-test` is kept for the migration alone. It is removed at the next
+  raise of the space or before 1.0, whichever comes first (#487), and the changelog of
+  the release before its removal says what to run first (#474, #477).
 
 ## [0.6.0] - 2026-12-15
 
