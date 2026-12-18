@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797580693400,
+  "expires": null,
+  "frame": [],
+  "id": "01a28828-d4ca-7186-8969-11fa976f581a",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "A blind review by a separate agent ran on the uncommitted tree and found no structural finding and 6 nits. The change log line now says an import in a block or beside another binding gives cannot tell only where one binding would give a test, and that a link to a test of an overwritten nested class reads changed or breaks. The function that says whether an import goes no longer takes a level. The site sentence on #474 now names both kinds of class around. An unwrapped line of the module page is wrapped. The walk of the stages is still made three times at the start, as reading them once would leave two named functions used only by tests. This finding gives the pytest and Python facts read at the cited lines, and says that an import in a block or beside another binding turns to cannot tell only where one binding would give a test, as the code and its tests do.",
+  "revision": "21846df8e6de6404dad8d7e93776304ec8bf71f9",
+  "seen": "sha256:6835026171f4d5794fecc8488301ae375dff287c6eaf10b987a9ac7735acf7ff",
+  "seen_address": "685a5846ad3ec22c8e886943451c35e229ab1628",
+  "subject": "01a287f4-1445-7030-95c2-eb0f32522cab",
+  "v": 1,
+  "verb": "approve"
+}

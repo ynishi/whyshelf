@@ -30,9 +30,11 @@
 //! test case in which it finds none.
 //!
 //! The classes traced are walked in two stages ([`Index::traced`], then
-//! [`Index::unnamed`]), and the names the imports of the test file bind in a third
-//! ([`Index::imports_traced`]), in one walk: a stage only in a pass where the stages
-//! before it need no file, so each asks for what it asks without those after it.
+//! [`Index::unnamed`]), the names the imports of the module level of the test file bind
+//! in a third ([`Index::imports_traced`]), and those the imports of the bodies of its
+//! classes bind in a fourth ([`Index::class_imports_traced`]), in one walk: a stage
+//! only in a pass where the stages before it need no file, so each asks for what it
+//! asks without those after it.
 //!
 //! So is what Python's lookup of `__test__` may find for the class ([`Switched`]), the
 //! attribute pytest reads before it collects a class: the class's own `__dict__` first
@@ -52,10 +54,11 @@
 //! Each base of the test file that names a module and a name in it, followed for a
 //! class of the first stage, is also kept alone ([`Lineages::of_base`]), by what it
 //! refers to: the verdict a class would have with it as its one base; and so is each
-//! name an import of the module level binds, but one a later `class` or `import` of a
-//! module of the name overwrites (`Index::imports_traced`), walked in the third stage where no
-//! class of the first is built on it. It is what the index reads an import by, as the
-//! class pytest collects under the name it binds.
+//! name an import of a level entered for its classes binds, but one a later `class` or
+//! `import` of a module of the name overwrites, walked in the third stage for the
+//! module level (`Index::imports_traced`) and in the fourth for the bodies of classes
+//! (`Index::class_imports_traced`), where no stage before it read it. It is what the
+//! index reads an import by, as the class pytest collects under the name it binds.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
@@ -342,8 +345,8 @@ type BaseKey = (ModuleRef, Vec<String>);
 
 /// What the bases of each class traced came to, by where the class is in the index of
 /// its file; and what each base of the test file read for the classes of the first
-/// stage, and each name an import of its module level binds, came to alone. A class not
-/// traced has none, nor has any other base.
+/// stage, and each name an import of its module level or of the body of a class binds,
+/// came to alone. A class not traced has none, nor has any other base.
 #[derive(Debug, Default)]
 pub(super) struct Lineages {
     classes: HashMap<ClassAt, BaseVerdict>,
@@ -426,34 +429,41 @@ type Stage = Vec<(ClassAt, Vec<BaseRef>)>;
 /// A walk of the bases of the classes of one test file, pending: the test file and its
 /// index, the classes traced by stage, the names its imports bind, and every file read
 /// so far. Stage 1 is the classes of [`Index::traced`], stage 2 those of
-/// [`Index::unnamed`], stage 3 the names of [`Index::imports_traced`]: a stage is walked
-/// in a pass only when the stages before it need no file in that pass, so the files
-/// stage 1 asks for, their order and the rounds they take are as without stages 2 and
-/// 3, and those of stage 2 as without stage 3.
+/// [`Index::unnamed`], stage 3 the names of [`Index::imports_traced`] (the module
+/// level's), stage 4 those of [`Index::class_imports_traced`] (the bodies of classes): a
+/// stage is walked in a pass only when the stages before it need no file in that pass,
+/// so the files stage 1 asks for, their order and the rounds they take are as without
+/// the stages after it, and so on for each stage.
 #[derive(Debug)]
 pub(super) struct Lineage {
     path: RelPath,
     index: Arc<Index>,
     stages: [Stage; 2],
     imports: Vec<BaseKey>,
+    class_imports: Vec<BaseKey>,
     files: HashMap<RelPath, Got>,
 }
 
 /// The walk of the bases of the classes of the test file at `path`, indexed as
-/// `index`, and of the names its imports bind: their verdicts, or the files it needs
-/// read first. A file with no class traced and no such import needs none.
+/// `index`, and of the names its imports bind, those of the module level, then those
+/// of the bodies of its classes: their verdicts, or the files it needs read first. A
+/// file with no class traced and no such import needs none.
 pub(super) fn start(index: Arc<Index>, path: &RelPath) -> Step<Lineage> {
     let stages = [index.traced(), index.unnamed()];
-    let imports = index
-        .imports_traced()
-        .into_iter()
-        .map(|(module, name)| (module, vec![name]))
-        .collect();
+    let keys = |names: Vec<(ModuleRef, String)>| -> Vec<BaseKey> {
+        names
+            .into_iter()
+            .map(|(module, name)| (module, vec![name]))
+            .collect()
+    };
+    let imports = keys(index.imports_traced());
+    let class_imports = keys(index.class_imports_traced());
     Lineage {
         path: path.clone(),
         index,
         stages,
         imports,
+        class_imports,
         files: HashMap::new(),
     }
     .step()
@@ -498,12 +508,14 @@ impl Unsettle for Lineage {
     type Answer = Lineages;
 
     /// Every class traced whose verdict needs a file not read cannot be told: its
-    /// reading did not settle. So does every name an import binds whose walk needs one.
-    /// The others keep their verdicts, and a base of a class whose walk needs a file not
-    /// read has none.
+    /// reading did not settle. So does every name an import binds whose walk needs one,
+    /// of the module level or of the body of a class, and every such name of a stage
+    /// the pass did not reach: none of them reads as a name with no base. The others
+    /// keep their verdicts, and a base of a class whose walk needs a file not read has
+    /// none.
     fn unsettled(self) -> Lineages {
         let mut passed = Pass::new(&self).run();
-        for key in &self.imports {
+        for key in self.imports.iter().chain(&self.class_imports) {
             passed
                 .bases
                 .entry(key.clone())
@@ -878,8 +890,10 @@ impl<'l> Pass<'l> {
     /// need no file in this pass: a class of a stage not walked has no verdict. They
     /// share what is read and known, so a stage walked later never changes what an
     /// earlier one came to. The bases of stage 1 are kept alone; then, in the third
-    /// stage, each name an import of the test file binds ([`Index::imports_traced`]) not
-    /// kept already, the same way, as the one base of a class with nothing of its own.
+    /// stage, each name an import of the module level of the test file binds
+    /// ([`Index::imports_traced`]) not kept already, the same way, as the one base of a
+    /// class with nothing of its own; then, in the fourth, each name an import of the
+    /// body of a class binds ([`Index::class_imports_traced`]) not kept already.
     fn run(mut self) -> Passed {
         let lineage = self.lineage;
         let mut verdicts = Vec::new();
@@ -916,8 +930,12 @@ impl<'l> Pass<'l> {
                 verdicts.push((*at, told));
             }
         }
-        if self.needs.is_empty() {
-            for (module, name) in &lineage.imports {
+        // Stage 3, then stage 4, each only where the stages before it need no file.
+        for names in [&lineage.imports, &lineage.class_imports] {
+            if !self.needs.is_empty() {
+                break;
+            }
+            for (module, name) in names {
                 let key = (module.clone(), name.clone());
                 if kept.contains_key(&key) {
                     continue;

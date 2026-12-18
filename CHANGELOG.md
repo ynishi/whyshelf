@@ -56,6 +56,34 @@ and this project adheres to
 
 ### Fixed
 
+- `py-test` read a `from … import` only on the module level, though pytest's
+  plain collector of a test class collects what the body of the class binds, an
+  import among them: a `unittest` test case imported in the body of a test class
+  (`class TestOrders:` with `from support import OrderCases` in it) had its
+  tests answered absent, and a listing listed the file whole without them. Such
+  an import, in the body of a class entered for its classes (a plain test class,
+  or one that may be; never a `unittest` test case), is now read as one of the
+  module level is: a test it takes turns from absent to there, its text the
+  `def` of the class imported with the class around it held as the way of the
+  test, and a listing lists it (`TestOrders::OrderCases::test_total`); a name
+  through such an import turns from absent to unknown, and its file from whole
+  to a part, where what it imports may add a test in another way, runs
+  `runTest`, is not read to its end, or where the import is in a block or beside
+  another binding of the name and one of those bindings would give a test (where
+  none would, the name stays absent and the file whole). A class nested in a test
+  class whose body overwrites it by a later `from … import` of its name, or holds
+  such an import beside it in a block, is no longer entered: its tests turn from
+  there to what the import gives (taken, unknown or absent). A link that names a
+  test of such a nested class reads changed, or breaks as when the test is gone.
+  Their bases are read in a fourth
+  stage of the walk of the file, after every other: no other answer changes
+  within the bounds of the walk, and a walk given up there leaves such a name
+  unknown, never absent. Their bytes count against a listing's bytes in all, so
+  a listing near that bound may now stop at a file with such imports, that file
+  and every later one unlisted, with why. A `from … import` of a name that
+  starts with `Test` in a class body stays a statement that may make a test. No
+  interpretation is raised: no text of a test that was told changes, but for a
+  nested class pytest never collects (#464).
 - `py-test` read a name bound on the module level by a `from … import` and also
   by a `class` or an `import` of a module by the other binding alone, though
   pytest collects under a name only what the module holds when its import ends,
