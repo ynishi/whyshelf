@@ -1810,6 +1810,202 @@ fn an_import_in_a_block_or_beside_another_is_never_entered() {
     );
 }
 
+/// A test case of the file under the name `{L}`, defining `test_local`.
+const LOCAL_CASE: &str = "class {L}(unittest.TestCase):\n    def test_local(self):\n        pass\n";
+
+#[test]
+fn a_name_bound_by_an_import_and_by_a_class_or_a_module_is_read_by_the_binding_held() {
+    let adds = support_base(test_case(tests_of(&["test_total"]), AS_TODAY));
+    let class = LOCAL_CASE;
+    let class_in_block =
+        "    class {L}(unittest.TestCase):\n        def test_local(self):\n            pass\n";
+    let import = "from support import Base as {L}\n";
+    let of_module = "import support as {L}\n";
+    let (there, absent, unknown, taken) = ("there", "absent", "cannot tell", "taken");
+    // (the lines after `import unittest`; what `L::test_total` and `L::test_local` come
+    // to, under another name, then under a `Test` name; the names listed under `L`, and
+    // whether the file is listed whole, under each)
+    type Row<'a> = (String, [[&'a str; 2]; 2], [(Vec<&'a str>, bool); 2]);
+    let rows: Vec<Row<'_>> = vec![
+        // The import, then the class, both of the module level itself: the class is held;
+        // the import is nothing, and under a `Test` name no statement that may make a test.
+        (
+            format!("{import}\n\n{class}"),
+            [[absent, there], [absent, there]],
+            [(vec!["test_local"], true), (vec!["test_local"], true)],
+        ),
+        // The class, then the import: the import is held, read as a direct import alone.
+        (
+            format!("{class}\n\n{import}"),
+            [[taken, absent], [taken, absent]],
+            [(vec!["test_total"], true), (vec!["test_total"], true)],
+        ),
+        // The import, then an import of a module: the module is held, and collects
+        // nothing; under a `Test` name the import of the module is itself a statement
+        // that may make a test, so a name through it cannot be told.
+        (
+            format!("{import}{of_module}"),
+            [[absent, absent], [unknown, unknown]],
+            [(vec![], true), (vec![], false)],
+        ),
+        // An import of a module, then the import: the import is held.
+        (
+            format!("{of_module}{import}"),
+            [[taken, absent], [taken, unknown]],
+            [(vec!["test_total"], true), (vec!["test_total"], false)],
+        ),
+        // A fallback in a block: either may be held; neither is entered.
+        (
+            format!("try:\n    {import}except ImportError:\n{class_in_block}"),
+            [[unknown, unknown], [unknown, unknown]],
+            [(vec![], false), (vec![], false)],
+        ),
+        (
+            format!("if FLAG:\n    {import}else:\n    {of_module}"),
+            [[unknown, unknown], [unknown, unknown]],
+            [(vec![], false), (vec![], false)],
+        ),
+        // A direct import, then a class in a block: either may be held.
+        (
+            format!("{import}if FLAG:\n{class_in_block}"),
+            [[unknown, unknown], [unknown, unknown]],
+            [(vec![], false), (vec![], false)],
+        ),
+        // A class in a block, then a direct import: the import is held.
+        (
+            format!("if FLAG:\n{class_in_block}{import}"),
+            [[taken, absent], [taken, absent]],
+            [(vec!["test_total"], true), (vec!["test_total"], true)],
+        ),
+        // A class, an assignment, then the import: the import is held, but beside a
+        // binding of another kind it is read cautiously, as #449 reads such a name; under
+        // a `Test` name the assignment is itself a statement that may make a test.
+        (
+            format!("{class}\n\n{{L}} = None\n{import}"),
+            [[unknown, unknown], [unknown, unknown]],
+            [(vec![], false), (vec![], false)],
+        ),
+        // A class, then two imports: the second is held, beside another import.
+        (
+            format!("{class}\n\n{import}{import}"),
+            [[unknown, unknown], [unknown, unknown]],
+            [(vec![], false), (vec![], false)],
+        ),
+        // An import, a class, then an import in a block: either the class or the second
+        // import may be held; the first import, which cannot be, is still counted
+        // (cautious).
+        (
+            format!("{import}\n\n{class}\nif FLAG:\n    {import}"),
+            [[unknown, unknown], [unknown, unknown]],
+            [(vec![], false), (vec![], false)],
+        ),
+        // A class, the import, then an assignment, a `def` or a `del` of the name: the
+        // import is overwritten, and the class read as any (#474 for the class itself).
+        // Under a `Test` name the assignment is a statement that may make a test.
+        (
+            format!("{class}\n\n{import}{{L}} = None\n"),
+            [[absent, there], [unknown, there]],
+            [(vec!["test_local"], true), (vec!["test_local"], false)],
+        ),
+        (
+            format!("{class}\n\n{import}\n\ndef {{L}}():\n    pass\n"),
+            [[absent, there], [absent, there]],
+            [(vec!["test_local"], true), (vec!["test_local"], true)],
+        ),
+        (
+            format!("{class}\n\n{import}del {{L}}\n"),
+            [[absent, there], [absent, there]],
+            [(vec!["test_local"], true), (vec!["test_local"], true)],
+        ),
+        // Twin classes after the import: held, joined as twins are.
+        (
+            format!("{import}\n\n{class}\n\n{class}"),
+            [[absent, there], [absent, there]],
+            [
+                (vec!["test_local", "test_local"], true),
+                (vec!["test_local", "test_local"], true),
+            ],
+        ),
+    ];
+    for (lines, words, listed) in &rows {
+        for (nth, local) in ["Orders", "TestOrders"].into_iter().enumerate() {
+            let src = format!("import unittest\n{}", lines.replace("{L}", local));
+            for (function, expected) in ["test_total", "test_local"].into_iter().zip(words[nth]) {
+                let found = find_with(&src, &[local, function], &adds);
+                assert_eq!(kind_of(&found), expected, "{src}: {function}");
+            }
+            let list = index(&src).tests(&adds);
+            let (names, whole) = &listed[nth];
+            let names: Vec<Vec<String>> = names
+                .iter()
+                .map(|function| vec![local.to_owned(), (*function).to_owned()])
+                .collect();
+            assert_eq!(list.names, names, "{src}");
+            assert_eq!(list.makers.is_empty(), *whole, "{src}");
+        }
+    }
+
+    // Twins joined: both spans.
+    let twins = format!("import unittest\n{import}\n\n{class}\n\n{class}").replace("{L}", "Orders");
+    let Found::Text(spans) = find_with(&twins, &["Orders", "test_local"], &adds) else {
+        panic!("twins");
+    };
+    assert_eq!(spans.len(), 2);
+
+    // The import overwritten is not read as a class; the one held is.
+    let first = format!("{import}\n\n{class}").replace("{L}", "Orders");
+    assert!(index(&first).imports_traced().is_empty());
+    let last = format!("{class}\n\n{import}").replace("{L}", "Orders");
+    assert_eq!(
+        index(&last).imports_traced(),
+        [(module(0, &["support"]), "Base".to_owned())]
+    );
+
+    // A fallback that gives nothing beside an import that gives nothing: absent.
+    let settled = support_base(test_case(Inherits::Nothing, AS_TODAY));
+    let nothing = "try:\n    from support import Base as Orders\nexcept ImportError:\n    class Orders:\n        pass\n";
+    for function in ["test_total", "test_local"] {
+        assert_eq!(
+            find_with(nothing, &["Orders", function], &settled),
+            Found::Absent
+        );
+    }
+    assert!(index(nothing).tests(&settled).makers.is_empty());
+
+    // A class in a block that may be held gives a test where the import gives none: its
+    // header is the statement that may make it, with the reason of a binding beside an
+    // import.
+    let held =
+        format!("import unittest\n{import}if FLAG:\n{class_in_block}").replace("{L}", "Orders");
+    let made = makers_of_with(&held, &["Orders", "test_local"], &settled);
+    assert!(made.first_bound_class(), "{made:?}");
+    assert_eq!(
+        made.first,
+        [maker(4, 5, "class Orders ( unittest . TestCase )")]
+    );
+    // An import that gives one comes first, in the order of the file.
+    let made = makers_of_with(&held, &["Orders", "test_local"], &adds);
+    assert!(made.first_bound() && !made.first_bound_class(), "{made:?}");
+
+    // An import of `__future__` or of a trusted base of `unittest` is not read so: the
+    // class of the name is read as today.
+    for src in [
+        "from __future__ import annotations\nimport unittest\n\n\nclass annotations(unittest.TestCase):\n    def test_x(self):\n        pass\n",
+        "from unittest import TestCase\n\n\nclass TestCase:\n    def test_x(self):\n        pass\n",
+    ] {
+        let name = if src.contains("class TestCase") {
+            "TestCase"
+        } else {
+            "annotations"
+        };
+        assert_eq!(
+            kind_of(&find_with(src, &[name, "test_x"], &adds)),
+            there,
+            "{src}"
+        );
+    }
+}
+
 #[test]
 fn an_import_after_the_makers_shown_is_counted_only_while_it_stays() {
     let mut src = String::from("from support import Base as TestBase\n");

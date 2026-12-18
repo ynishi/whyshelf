@@ -4733,6 +4733,107 @@ async fn an_import_of_a_test_case_is_read_in_each_form_pytest_collects() {
 }
 
 #[tokio::test]
+async fn a_name_bound_by_an_import_and_by_a_class_or_a_module_is_read_by_the_binding_held() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(
+        r,
+        "tests/support.py",
+        &format!("{ORDER_CASES}\n\nclass Helper:\n    pass\n"),
+    )
+    .await;
+    let local = "import unittest\n\n\nclass OrderCases(unittest.TestCase):\n    def test_total(self):\n        return 0\n\n    def test_local(self):\n        pass\n";
+    let (there, absent, unknown) = ("there", "absent", "cannot tell");
+    // (the file, its text, what `OrderCases::test_total` and `OrderCases::test_local`
+    // come to, and whether it is listed whole, with its names)
+    let cases = [
+        // The class first, the import last: pytest collects the test case imported.
+        (
+            "tests/test_class_first.py",
+            format!("{local}\n\nfrom support import OrderCases\n"),
+            [there, absent],
+            Some(vec!["OrderCases::test_total"]),
+        ),
+        (
+            "tests/test_module_first.py",
+            "import support as OrderCases\nfrom support import OrderCases\n".to_owned(),
+            [there, absent],
+            Some(vec!["OrderCases::test_total"]),
+        ),
+        // The import first: the class, or the module, overwrites it.
+        (
+            "tests/test_import_first.py",
+            format!("from support import OrderCases\n{local}"),
+            [there, there],
+            Some(vec!["OrderCases::test_local", "OrderCases::test_total"]),
+        ),
+        (
+            "tests/test_module_last.py",
+            "from support import OrderCases\nimport support as OrderCases\n".to_owned(),
+            [absent, absent],
+            Some(vec![]),
+        ),
+        // A fallback class: pytest collects one of the two, by running the file; the test
+        // the class defines, there before, cannot be told.
+        (
+            "tests/test_fallback.py",
+            "import unittest\n\ntry:\n    from support import OrderCases\nexcept ImportError:\n    class OrderCases(unittest.TestCase):\n        def test_local(self):\n            pass\n".to_owned(),
+            [unknown, unknown],
+            None,
+        ),
+    ];
+    for (file, src, ..) in &cases {
+        write(r, file, src).await;
+    }
+    write(
+        r,
+        "tests/test_fallback_case.py",
+        "import unittest\n\ntry:\n    from support import Helper as Cases\nexcept ImportError:\n    class Cases(unittest.TestCase):\n        def test_local(self):\n            pass\n",
+    )
+    .await;
+    let lists = conformance::git_runs().await;
+    if lists {
+        conformance::isolated_git(r, &["init", "-q"]).await;
+    }
+    let space = PyTestSpace::new(r.to_path_buf());
+    for (file, _, words, listed) in cases {
+        for (function, expected) in ["test_total", "test_local"].into_iter().zip(words) {
+            let name = format!("{file}::OrderCases::{function}");
+            assert_eq!(word_of(&space, &name).await, expected, "{name}");
+        }
+        if lists {
+            let expected = match listed {
+                Some(names) => (
+                    true,
+                    names
+                        .into_iter()
+                        .map(|name| format!("{file}::{name}"))
+                        .collect(),
+                ),
+                None => (false, BTreeSet::new()),
+            };
+            assert_eq!(listing_of(&space, file).await, expected, "{file}");
+        }
+    }
+    // The test the import takes has the text of the test case imported, not that of the
+    // class it overwrites; the class overwriting the import has its own.
+    let taken = text(r, "tests/test_class_first.py::OrderCases::test_total")
+        .await
+        .unwrap();
+    assert!(taken.contains("assert 1 + 1 == 2"), "{taken}");
+    let own = text(r, "tests/test_import_first.py::OrderCases::test_total")
+        .await
+        .unwrap();
+    assert!(own.contains("return 0"), "{own}");
+    // The reason of a fallback class that gives a test where the import gives none.
+    let why = why_of(&space, "tests/test_fallback_case.py::Cases::test_local").await;
+    assert!(
+        why.contains("`class Cases ( unittest . TestCase )` at 6:5 may make one, as the name it binds is bound by it only where its block runs, or beside an import of it"),
+        "{why}"
+    );
+}
+
+#[tokio::test]
 async fn the_text_of_a_test_an_import_takes_is_the_def_of_the_class_imported() {
     let dir = tempfile::tempdir().unwrap();
     let r = dir.path();

@@ -162,7 +162,20 @@
 //!   through it and it runs it; and such an import in a block of the module level
 //!   (`if TYPE_CHECKING:`), or one of a name bound by more than one import or by an
 //!   import and otherwise, where a class any of those imports binds would give a test
-//!   under the name: it is never entered;
+//!   under the name: it is never entered. A name bound by such an import and also by a
+//!   `class` or an `import` of a module is read by which of its bindings the module may
+//!   hold when its code ends (the last binding of the module level itself and every
+//!   binding after it; where none is of the level itself, any, or none): where the one
+//!   held is that import alone, of the level itself, beside no other import and no
+//!   binding but classes and modules, it is read as the import is, and the classes of
+//!   the name are not entered; where no import is among those held, the imports are
+//!   nothing, not even a statement that may make a test under a `Test` name, and the
+//!   classes of the name are read as any; otherwise neither its imports nor its classes
+//!   are entered, and the first of them that would give a test under the name (an
+//!   import as above, each of them counted, also one a later binding of the level itself
+//!   overwrites, a cautious reading; or a class among those held read as a test class,
+//!   as one that may be, or not entered with its header kept) is a statement that may
+//!   make one;
 //! - **a statement that calls or stores through a chain** (`f(…)`, `a.b[c](d)`,
 //!   `a.b[c] = …`, `a.b += …`, `del a.b[c]`), unless the chain is harmless. A chain
 //!   is harmless only when its first name is one of [`HARMLESS`] (`pytest`, `print`,
@@ -271,7 +284,7 @@
 //! | another name, `test*` methods | may be one, its header may make a test | a test class | a test class that takes them | may be one, its header may make a test | a test class, its header may make a test, where they reach a test case and may add; else may be one, its header may make a test |
 //! | (row X) another name, no `test*` method, no trusted base, a base that is neither trusted nor `object` | no test class | a test class for its own functions only (a name [`RUN_TEST`] through it cannot be told where it runs it) | a test class for its own functions and those it takes | no test class | a test class for its own functions only, its header may make a test, where they reach a test case and may add; no test class where they reach none, or where a base is imported from a module that is no file of the project; not entered, its header may make a test, where a base is not read to its end and that base is of the project or another base reached a test case; no test class where every such base is a name the reading does not follow and none reached a test case |
 //! | another name, no base but `object` | no test class | not read | not read | not read | not read |
-//! | an import on the module level, the one binding of its name, by `from m import C` (`as L` or not), read as `class L(m.C): pass` | for a name that starts with `Test`, a statement that may make a test; for another, nothing | none | a class with no level of its own that takes them under the name | none | as the class of its name: a name that starts with `Test` as the row of such a class with no constructor, another as row X |
+//! | an import on the module level, the one binding of its name (or the one the module holds after a `class` or an `import` of a module of the name), by `from m import C` (`as L` or not), read as `class L(m.C): pass` | for a name that starts with `Test`, a statement that may make a test; for another, nothing | none | a class with no level of its own that takes them under the name | none | as the class of its name: a name that starts with `Test` as the row of such a class with no constructor, another as row X |
 //!
 //! Where the table says a test class, a class with a trusted base, and a class of any
 //! row whose bases reach a test case, is a unittest test case: no class nested in it is
@@ -291,7 +304,10 @@
 //!
 //! The last row reads an import that is a statement of the module level itself, outside
 //! every compound block; one in a block of it, or a name bound by more than one import
-//! or by an import and otherwise, is never entered ("What may make a test"). It reads the import as `class L(m.C):
+//! or by an import and otherwise, is never entered ("What may make a test"). The row
+//! also reads such an import the module holds under the name after a `class` or an
+//! `import` of a module of it, and those are then not entered; an import a later
+//! `class` or `import` of a module overwrites is nothing ("What may make a test"). It reads the import as `class L(m.C):
 //! pass`, the class pytest collects under the name it binds: by what `m.C` came to as one base alone (matched by its
 //! module and its name, however a class of the file writes it), told in the same place
 //! as the header of any class, with nothing of its own. An import from `__future__`,
@@ -715,16 +731,24 @@
 //!   file of tests that imports a name from it.
 //! - An import in a block of the module level (`if TYPE_CHECKING:`, `try`), or a name
 //!   bound by more than one import, or by an import and otherwise (`except
-//!   ImportError:` and then an assignment of the name), is never entered: which binding
+//!   ImportError:` and then an assignment of the name, or a fallback `class` of it), is
+//!   never entered, nor is a class of the name the module may hold: which binding
 //!   pytest gets, if
 //!   any, depends on running the file. Where one of the classes it may bind would give
 //!   a test under the name (a test case that adds tests, runs [`RUN_TEST`] or may add,
 //!   or one not read to its end), a name through it cannot be told and a listing makes
 //!   the file a part, though under `if TYPE_CHECKING:` pytest binds nothing there.
-//! - A name bound by a `from … import` and by a `class`, or by a `from … import` and an
-//!   `import` of a module, is read by the other binding alone: the tests pytest collects
-//!   where the import binds the name are absent, or answered with the text of the
-//!   fallback class.
+//! - Which binding of a name the module holds when its code ends is read only for a name
+//!   bound by a `from … import` and by a `class` or an `import` of a module. So a class
+//!   overwritten by a later class of the same name is still entered, its tests answered
+//!   there with those of the later class (twins); and a class overwritten by a later
+//!   assignment, `def`, `del` or `import` of its name is still entered and its tests
+//!   answered there, though pytest collects none of them; both also where an import of
+//!   the name is overwritten with it, and neither where a `from … import` of the name
+//!   is held after them (#474).
+//! - A test class overwritten by a later binding of its name, a `from … import` among
+//!   them, is still read as a test class for what other tests hold: it is left out of
+//!   their texts, as a test class is, though pytest collects nothing of it (#474).
 //! - Whether pytest collects what a module imports (`collect_imported_tests`) is not
 //!   read: an imported test case is read as collected under the name it is imported as.
 //! - A name a file of tests imports that its module binds by an assignment (an alias of
@@ -1207,15 +1231,24 @@ enum MayMake {
         verdict: Box<BaseVerdict>,
         more: String,
     },
-    /// An import, with its place, kept as it binds its name only in a block of the
-    /// module level, or beside another import of it, where a class it may bind would
+    /// An import, or the header of a class beside an import of its name (`class`), with
+    /// its place, kept as it binds its name only in a block of the module level, or
+    /// beside another binding of it the module may hold, where a class it may bind would
     /// give a test under the name; and how many more there are.
-    Bound { by: String, more: String },
+    Bound {
+        by: String,
+        more: String,
+        class: bool,
+    },
 }
 
-/// Why an import bound only in a block of the module level, or beside another import of
+/// Why an import bound only in a block of the module level, or beside another binding of
 /// its name, may make a test.
 const BOUND_SAID: &str = "the name it binds is bound by it only where its block runs, or beside another binding of it, so pytest may collect under it a test case that it reads as giving a test";
+
+/// Why a class beside an import of its name, either of which the module may hold, may
+/// make a test.
+const CLASS_BOUND_SAID: &str = "the name it binds is bound by it only where its block runs, or beside an import of it, so pytest may collect under it the class, which it reads as giving a test";
 
 impl MayMake {
     /// What `makers` says first.
@@ -1229,6 +1262,7 @@ impl MayMake {
             None if makers.first_bound() => Self::Bound {
                 by: makers.first_said(),
                 more: makers.and_more(),
+                class: makers.first_bound_class(),
             },
             None => Self::Statement {
                 by: makers.first_said(),
@@ -1250,7 +1284,10 @@ impl MayMake {
                 "{class} may make {what}, as {}{more}",
                 verdict_said(verdict)
             ),
-            Self::Bound { by, more } => format!("{by} may make {what}, as {BOUND_SAID}{more}"),
+            Self::Bound { by, more, class } => {
+                let said = if *class { CLASS_BOUND_SAID } else { BOUND_SAID };
+                format!("{by} may make {what}, as {said}{more}")
+            }
         }
     }
 
@@ -1258,7 +1295,7 @@ impl MayMake {
     /// for the bases of a class, what they came to.
     fn changes(&self) -> String {
         match self {
-            Self::Statement { by, more } | Self::Bound { by, more } => {
+            Self::Statement { by, more } | Self::Bound { by, more, .. } => {
                 format!("{by} may change whether pytest collects it{more}")
             }
             Self::Bases {
