@@ -6030,6 +6030,31 @@ async fn a_decorator_is_read_alike_on_every_level() {
     );
 }
 
+/// A test that cannot be told makes its file a part, also where a fixture of its name comes
+/// first: an ask and a listing answer alike (#462).
+#[tokio::test]
+async fn a_test_not_told_beside_a_fixture_of_its_name_makes_its_file_a_part() {
+    let fixture = "    @pytest.fixture\n    def test_x():\n        pass\n";
+    let quiet = "    @quiet\n    def test_x():\n        pass\n";
+    let file = |first: &str, then: &str| {
+        format!("import pytest\nfrom deco import quiet\n\nif FLAG:\n{first}else:\n{then}")
+    };
+    let (fixture_first, test_first) = (file(fixture, quiet), file(quiet, fixture));
+    collects(
+        MODEL_FILES,
+        &[
+            (
+                "test_fixture_first",
+                &fixture_first,
+                &[("test_x", UNKNOWN)],
+                None,
+            ),
+            ("test_test_first", &test_first, &[("test_x", UNKNOWN)], None),
+        ],
+    )
+    .await;
+}
+
 /// An import in the body of a plain base is collected through the class (#476).
 #[tokio::test]
 async fn an_import_in_the_body_of_a_base_keeps_the_header_of_the_class() {

@@ -2507,14 +2507,21 @@ impl Index {
             }
             // The names told once, whatever how many things of the level have them.
             let mut seen: BTreeSet<&str> = BTreeSet::new();
+            // The tests that cannot be told, told once: apart from `seen`, as a fixture or a
+            // class of the name may come before the test.
+            let mut untold: BTreeSet<&str> = BTreeSet::new();
             for slot in &level.slots {
                 let first = seen.insert(slot.name.as_str());
                 match &slot.entry {
                     Entry::Test { .. } => {
                         match self.on_level(at, &slot.name, case.as_deref(), lineages) {
                             OnLevel::Tests(_) => out.name(&path, &slot.name),
-                            OnLevel::Untold(statement) if first => out.makers.add(statement),
-                            OnLevel::Untold(_) | OnLevel::Nothing => {}
+                            OnLevel::Untold(statement) => {
+                                if untold.insert(slot.name.as_str()) {
+                                    out.makers.add(statement);
+                                }
+                            }
+                            OnLevel::Nothing => {}
                         }
                     }
                     Entry::NotTest => {}

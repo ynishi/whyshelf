@@ -299,13 +299,14 @@
 //!    entered for the functions of its own level and those it takes only: a class nested
 //!    in it is never entered, and a name through one is absent, unless a level before
 //!    the test case holds something that may make the class sought. Only a class whose
-//!    name starts with `Test` and whose bases do not reach a test case (they reach none,
-//!    or a base is outside the project: Known limits), or one that may be a test class,
-//!    enters the classes nested in it. So nothing that is there without them changes,
+//!    name starts with `Test`, or whose `__test__` certainly comes to `True`, and whose
+//!    bases do not reach a test case (they reach none, or a base is outside the project:
+//!    Known limits), or one that may be a test class, enters the classes nested in it. So nothing that is there without them changes,
 //!    but a test through a class nested in a class they make a test case, which turns
 //!    absent. Row C, a class whose name starts with `Test` and that has an `__init__` or
 //!    `__new__` and no trusted base, and row X, a class of another name with no `test*`
-//!    function of its own and no trusted base, are no test class without their bases, so
+//!    function of its own and no trusted base, are no test class without their bases (but
+//!    for a class of another name that `__test__ = True` in its body makes one), so
 //!    a name through one is absent (or cannot be told, beside an import that may bind
 //!    it); with them, a test through it may be there, and one not found cannot be told
 //!    where they may add, or where whether it is collected is not told, and its file may
@@ -344,9 +345,9 @@
 //!
 //! Where the table says a test class, a class with a trusted base, and a class of any
 //! row whose bases reach a test case, is a unittest test case: no class nested in it is
-//! entered (item 2). A class whose name starts with `Test` enters the classes nested in
-//! it only where its bases do not reach a test case, and one that may be a test class
-//! while it may be.
+//! entered (item 2). A class whose name starts with `Test`, or that `__test__` certainly
+//! `True` makes a test class, enters the classes nested in it only where its bases do not
+//! reach a test case, and one that may be a test class while it may be.
 //!
 //! For row X, what bases not read to their end leave is told of them all, whatever
 //! their order: a base not read to its end is *of the project* when it is a module that
