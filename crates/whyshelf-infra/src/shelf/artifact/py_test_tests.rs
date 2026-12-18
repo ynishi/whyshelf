@@ -1651,9 +1651,10 @@ struct Row {
     body: &'static str,
     /// Whether its `test_a` is found without the bases read.
     there: bool,
-    /// What its `test_missing` (and `TestIn::test_missing`) comes to under a verdict that
-    /// changes nothing: for row C, cannot tell, as under a base not read to its end or
-    /// bound to nothing (and, for `test_missing`, a test case that may add).
+    /// What its `test_missing` (and `TestIn::test_missing`, but under the verdicts of
+    /// `case_by`) comes to under a verdict that changes nothing: for row C, cannot tell,
+    /// as under a base not read to its end or bound to nothing (and, for `test_missing`,
+    /// a test case that may add).
     missing: Unfound,
     /// Whether a listing lists the file whole under a verdict that changes nothing: for
     /// row C, a part, as under those same bases.
@@ -1674,6 +1675,11 @@ struct Row {
     /// The verdicts that leave the class out, as it is without its bases (row C on
     /// bases that reach no test case): every name through it absent, its file whole.
     out_by: &'static [&'static str],
+    /// The verdicts under which the class is a unittest test case (a trusted base of its
+    /// own, or bases that reach one), entered for its own functions and those it takes
+    /// only (#455): its `TestIn::test_missing` absent unless the import on the way may
+    /// make `TestIn`, and a listing lists no name of `TestIn`.
+    case_by: &'static [&'static str],
 }
 
 /// Switched off (S), no such base (O), a trusted base too (D), a test name (N1), a test
@@ -1692,6 +1698,7 @@ const ROWS: &[Row] = &[
         untold: &[],
         late_by: &[],
         out_by: &[],
+        case_by: &[],
     },
     Row {
         row: "o",
@@ -1705,10 +1712,13 @@ const ROWS: &[Row] = &[
         untold: &[],
         late_by: &[],
         out_by: &[],
+        case_by: &[],
     },
     // A test case of `unittest` first, then a base that is one: Python cannot order
     // them either. Switched off through `Base`, it is no test class (and, with no
-    // order, it is never made).
+    // order, it is never made). A unittest test case by its trusted base, it enters no
+    // nested class under any verdict but those that take it out or leave it untold
+    // (#455).
     Row {
         row: "d",
         class: "DCase",
@@ -1721,6 +1731,14 @@ const ROWS: &[Row] = &[
         untold: &["tc_ok", "tc_adds", "unbound"],
         late_by: &[],
         out_by: &[],
+        case_by: &[
+            "tc_ok",
+            "plain_ok",
+            "tc_adds",
+            "plain_adds",
+            "plain_nested",
+            "missing",
+        ],
     },
     Row {
         row: "n1",
@@ -1734,6 +1752,7 @@ const ROWS: &[Row] = &[
         untold: &["unbound"],
         late_by: &[],
         out_by: &[],
+        case_by: &["tc_ok", "tc_adds"],
     },
     // Not found without its bases; with them, entered for its own functions only where
     // they reach a test case, left out where they reach none, and not entered where they
@@ -1750,6 +1769,7 @@ const ROWS: &[Row] = &[
         untold: &[],
         late_by: &["tc_ok", "tc_adds"],
         out_by: &["plain_ok", "plain_adds", "plain_nested"],
+        case_by: &["tc_ok", "tc_adds"],
     },
     Row {
         row: "m",
@@ -1763,6 +1783,7 @@ const ROWS: &[Row] = &[
         untold: &["unbound"],
         late_by: &[],
         out_by: &[],
+        case_by: &["tc_ok", "tc_adds"],
     },
     // Row X (#289): read in the second stage; a test case through its bases only where
     // they reach one, entered for its own functions and those it takes, never a nested
@@ -1779,6 +1800,7 @@ const ROWS: &[Row] = &[
         untold: &[],
         late_by: &[],
         out_by: &[],
+        case_by: &["tc_ok", "tc_adds"],
     },
 ];
 
@@ -1828,6 +1850,7 @@ async fn no_row_of_the_table_changes_an_answer_that_can_be_pinned() {
         let off = row.off_by.contains(&verdict);
         let late = row.late_by.contains(&verdict);
         let out = row.out_by.contains(&verdict);
+        let case_nested = row.case_by.contains(&verdict);
         // The import is read as the class pytest collects under `TestBase`, whether or
         // not a class read is built on it (#449): it goes only where `TestBase` adds
         // nothing, or adds a test by name to a test case (then its name), and runs no
@@ -1933,8 +1956,10 @@ async fn no_row_of_the_table_changes_an_answer_that_can_be_pinned() {
         for segments in ["test_missing", "TestIn::test_missing"] {
             let name = format!("{file}::{class}::{segments}");
             let state = state_of(&space, &name).await;
-            // A class entered for its own functions only enters no nested class.
-            let expected = if late && !kept && segments.starts_with("TestIn") {
+            // A unittest test case, entered for its own functions only, enters no nested
+            // class (row C found late, and row d by its trusted base, among them), and
+            // nothing of it may make one: absent, unless the import on the way may.
+            let expected = if case_nested && !kept && segments.starts_with("TestIn") {
                 Unfound::Absent
             } else {
                 expected
@@ -2014,6 +2039,8 @@ async fn no_row_of_the_table_changes_an_answer_that_can_be_pinned() {
                 // of a class nested in it.
                 if let (true, NameListing::All(names)) = (late, &listing) {
                     assert!(names.contains(&n(&found)), "{case}: {listing:?}");
+                }
+                if let (true, NameListing::All(names)) = (case_nested, &listing) {
                     assert!(
                         !names.iter().any(|name| name.as_str().contains("TestIn")),
                         "{case}: {listing:?}"
@@ -2088,8 +2115,10 @@ async fn a_directly_trusted_class_with_a_constructor_and_a_mixin_stays_a_test_cl
     );
 }
 
+/// pytest's collector of a unittest case yields only the names unittest's loader gives,
+/// never a class nested in the test case (#455).
 #[tokio::test]
-async fn a_directly_trusted_class_with_no_test_def_keeps_its_nested_test_class() {
+async fn a_directly_trusted_class_with_a_mixin_enters_no_nested_class() {
     let dir = tempfile::tempdir().unwrap();
     let r = dir.path();
     write(r, "tests/mixins.py", "class Mixin:\n    pass\n").await;
@@ -2100,10 +2129,232 @@ async fn a_directly_trusted_class_with_no_test_def_keeps_its_nested_test_class()
     )
     .await;
     let space = PyTestSpace::new(r.to_path_buf());
-    assert!(matches!(
+    assert_eq!(
         state_of(&space, "tests/test_foo.py::Foo::TestIn::test_x").await,
-        ArtifactState::Present(_)
-    ));
+        ArtifactState::Absent
+    );
+}
+
+/// Test cases of the project: one that adds nothing, one that adds `test_more` by name,
+/// and one that may add (a class in its body).
+const NESTED_CASES: &str = "import unittest\n\n\nclass Nothing(unittest.TestCase):\n    pass\n\n\nclass Adds(unittest.TestCase):\n    def test_more(self):\n        pass\n\n\nclass MayAdd(unittest.TestCase):\n    class TestHeld:\n        def test_y(self):\n            pass\n";
+
+/// The body of each outer class of [`a_class_nested_in_a_test_case_is_never_entered`]:
+/// a test of its own, a test class nested in it with a class nested two deep, and a
+/// nested class that is itself a test case, with a class nested in it.
+const NESTED_BODY: &str = "    def test_own(self):\n        pass\n\n    class TestIn:\n        def test_x(self):\n            pass\n\n        class TestDeep:\n            def test_y(self):\n                pass\n\n    class TestCaseIn(unittest.TestCase):\n        def test_z(self):\n            pass\n\n        class TestUnder:\n            def test_w(self):\n                pass\n";
+
+/// pytest's collector of a unittest case yields only the names unittest's loader
+/// gives: no class nested in a unittest test case is collected, whether the case is one
+/// by a trusted base of its own or by bases that reach one, whatever they add (#455).
+/// A class nested in a class of the plain collector is, as is one nested in a class on a
+/// base outside the project (a known limit, #459).
+#[tokio::test]
+async fn a_class_nested_in_a_test_case_is_never_entered() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(r, "tests/cases.py", NESTED_CASES).await;
+    write(r, "tests/plain.py", "class Plain:\n    pass\n").await;
+    let lists = conformance::git_runs().await;
+    if lists {
+        conformance::isolated_git(r, &["init", "-q"]).await;
+    }
+    let space = PyTestSpace::new(r.to_path_buf());
+    // The file, its imports, the header of its outer class, whether the classes nested
+    // in it are entered, and whether its file is listed whole.
+    for (file, head, header, enters, whole) in [
+        // A trusted base of its own: the example of the issue, and the other trusted
+        // bases.
+        (
+            "direct",
+            "",
+            "class Direct(unittest.TestCase):",
+            false,
+            true,
+        ),
+        (
+            "async",
+            "",
+            "class OnAsync(unittest.IsolatedAsyncioTestCase):",
+            false,
+            true,
+        ),
+        (
+            "from_import",
+            "from unittest import TestCase\n",
+            "class FromImport(TestCase):",
+            false,
+            true,
+        ),
+        // A name for a test on bases of the project that reach a test case and add
+        // nothing, add by name, or may add (its header kept: a part).
+        (
+            "nothing",
+            "import cases\n",
+            "class TestNothing(cases.Nothing):",
+            false,
+            true,
+        ),
+        (
+            "adds",
+            "import cases\n",
+            "class TestAdds(cases.Adds):",
+            false,
+            true,
+        ),
+        (
+            "may_add",
+            "import cases\n",
+            "class TestMayAdd(cases.MayAdd):",
+            false,
+            false,
+        ),
+        // Another name with `test*` methods on such bases.
+        (
+            "methods",
+            "import cases\n",
+            "class Methods(cases.Nothing):",
+            false,
+            true,
+        ),
+        // A name for a test on a plain base of the project: the plain collector.
+        (
+            "plain",
+            "import plain\n",
+            "class TestPlain(plain.Plain):",
+            true,
+            true,
+        ),
+        // A name for a test on a base outside the project: entered, its header kept.
+        (
+            "outside",
+            "from elsewhere import Base\n",
+            "class TestOutside(Base):",
+            true,
+            false,
+        ),
+    ] {
+        let path = format!("tests/test_nested_{file}.py");
+        let src = format!("import unittest\n{head}\n\n{header}\n{NESTED_BODY}");
+        write(r, &path, &src).await;
+        let class = header
+            .trim_start_matches("class ")
+            .split('(')
+            .next()
+            .unwrap();
+        // Its own test keeps its text.
+        let own = format!("{path}::{class}::test_own");
+        let Before::There(text) = before(&src, &own) else {
+            panic!("{own} is found without the bases read");
+        };
+        let Some(now) = space.current(&n(&own)).await.unwrap() else {
+            panic!("{own} is there");
+        };
+        let now = String::from_utf8(now).unwrap();
+        assert!(
+            now.starts_with(&format!("#@ {} {} {path}\n{text}", path.len(), text.len())),
+            "{own}: {now:?}"
+        );
+        let nested = [
+            format!("{path}::{class}::TestIn::test_x"),
+            format!("{path}::{class}::TestIn::TestDeep::test_y"),
+            format!("{path}::{class}::TestCaseIn::test_z"),
+        ];
+        let expected = if enters { "there" } else { "absent" };
+        for name in &nested {
+            assert_eq!(word_of(&space, name).await, expected, "{name}");
+        }
+        // A class nested in the nested test case is never entered, whatever the class
+        // around that test case is: absent, but where that class, entered, keeps its
+        // header for its bases (a base outside the project), which may make it.
+        let under = format!("{path}::{class}::TestCaseIn::TestUnder::test_w");
+        let expected = if enters && !whole {
+            "cannot tell"
+        } else {
+            "absent"
+        };
+        assert_eq!(word_of(&space, &under).await, expected, "{under}");
+        if lists {
+            // The names listed, whole or in the part, which lists what it found.
+            let listing = space
+                .list(Side::After, &select(&[path.as_str()]), &Vouched::none())
+                .await
+                .unwrap()
+                .answer;
+            let (all, names): (bool, BTreeSet<String>) = match &listing {
+                NameListing::All(names) => {
+                    (true, names.iter().map(|n| n.as_str().to_owned()).collect())
+                }
+                NameListing::Parted { found, parts } => (
+                    false,
+                    found
+                        .iter()
+                        .chain(parts.iter().flat_map(|part| match part.read() {
+                            PartRead::Found { names, .. } => names.iter().collect::<Vec<_>>(),
+                            PartRead::Unread => Vec::new(),
+                        }))
+                        .map(|n| n.as_str().to_owned())
+                        .collect(),
+                ),
+                other => panic!("{path}: {other:?}"),
+            };
+            assert_eq!(all, whole, "{path}");
+            assert!(names.contains(&own), "{path}: {names:?}");
+            for name in &nested {
+                assert_eq!(names.contains(name), enters, "{name}: {names:?}");
+            }
+            assert!(!names.contains(&under), "{under}: {names:?}");
+        }
+    }
+}
+
+/// A class whose name starts with `test` in lower case, nested in a unittest test case,
+/// is collected by pytest (unittest's loader keeps every callable attribute whose name
+/// starts with `test`), and is answered absent here: a known limit (#472), held as it
+/// is answered today. A test case whose only such name is that class is read as one in
+/// which no test name is found, so the `runTest` its level binds cannot be told.
+#[tokio::test]
+async fn a_lower_case_test_class_nested_in_a_test_case_is_answered_absent() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    let case = "tests/test_lower.py";
+    write(
+        r,
+        case,
+        "import unittest\n\n\nclass Case(unittest.TestCase):\n    def test_own(self):\n        pass\n\n    class test_x:\n        pass\n",
+    )
+    .await;
+    let run = "tests/test_lower_run.py";
+    write(
+        r,
+        run,
+        "import unittest\n\n\nclass Run(unittest.TestCase):\n    def runTest(self):\n        pass\n\n    class test_x:\n        pass\n",
+    )
+    .await;
+    let lists = conformance::git_runs().await;
+    if lists {
+        conformance::isolated_git(r, &["init", "-q"]).await;
+    }
+    let space = PyTestSpace::new(r.to_path_buf());
+    assert_eq!(
+        word_of(&space, &format!("{case}::Case::test_x")).await,
+        "absent"
+    );
+    assert_eq!(
+        word_of(&space, &format!("{run}::Run::test_x")).await,
+        "absent"
+    );
+    assert_eq!(
+        word_of(&space, &format!("{run}::Run::runTest")).await,
+        "cannot tell"
+    );
+    if lists {
+        assert_eq!(
+            listing_of(&space, case).await,
+            (true, BTreeSet::from([format!("{case}::Case::test_own")]))
+        );
+        assert!(!listing_of(&space, run).await.0);
+    }
 }
 
 #[test]
@@ -3140,10 +3391,12 @@ async fn bindings_of_a_test_name_other_than_one_import_of_a_base_read_keep_their
             "`from support import AppCase as TestBase` at 2:1",
         ),
         ("starred", app_on("from support import *"), "RunAppTest::test_missing", "`from support import *` at 2:1"),
+        // In the body of a class of pytest's plain collector, which collects the classes
+        // nested in it.
         (
             "in_class",
-            "import support\n\n\nclass RunAppTest(support.AppCase):\n    from support import AppCase as TestBase\n\n    def test_runs(self):\n        pass\n".to_owned(),
-            "RunAppTest::TestBase::test_missing",
+            "import support\n\n\nclass TestHolder:\n    from support import AppCase as TestBase\n\n    def test_runs(self):\n        pass\n".to_owned(),
+            "TestHolder::TestBase::test_missing",
             "`from support import AppCase as TestBase` at 5:5",
         ),
         // Used as no base: no base is read for it.
@@ -3152,6 +3405,14 @@ async fn bindings_of_a_test_name_other_than_one_import_of_a_base_read_keep_their
     for (file, src, _, _) in &cases {
         write(r, &format!("tests/test_{file}.py"), src).await;
     }
+    // In the body of a unittest test case, whose collector in pytest collects no class
+    // nested in it: a name through it is absent, and the file whole (#455).
+    write(
+        r,
+        "tests/test_in_case.py",
+        "import support\n\n\nclass RunAppTest(support.AppCase):\n    from support import AppCase as TestBase\n\n    def test_runs(self):\n        pass\n",
+    )
+    .await;
     // The same base imported once under a `Test` name, though no class is built on
     // that name: it is matched by its module and its name, and goes.
     write(
@@ -3181,6 +3442,24 @@ async fn bindings_of_a_test_name_other_than_one_import_of_a_base_read_keep_their
                 "{file}: {listing:?}"
             );
         }
+    }
+    let in_case = "tests/test_in_case.py";
+    assert_eq!(
+        state_of(
+            &space,
+            &format!("{in_case}::RunAppTest::TestBase::test_missing")
+        )
+        .await,
+        ArtifactState::Absent
+    );
+    if lists {
+        assert_eq!(
+            listing_of(&space, in_case).await,
+            (
+                true,
+                BTreeSet::from([format!("{in_case}::RunAppTest::test_runs")])
+            )
+        );
     }
     let file = "tests/test_goes.py";
     assert_eq!(

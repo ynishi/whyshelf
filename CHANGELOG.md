@@ -56,6 +56,26 @@ and this project adheres to
 
 ### Fixed
 
+- `py-test` entered a class nested in a `unittest` test case, and answered its
+  tests there and listed them, though pytest's collector of a test case yields
+  only the names unittest's loader gives and collects no class nested in it:
+  a class nested in a class built on `unittest.TestCase` (with a mixin or not),
+  or in a class whose bases of the project reach a test case (a name that
+  starts with `Test`, or another with `test*` methods), whatever those bases
+  add. No class nested in a test case is entered now, at any depth: a test
+  through one turns from there to absent, and a name not found through one from
+  unknown to absent, unless a statement before the test case may make the class;
+  a listing lists none of them, and a file that was a part only for them is
+  listed whole. A link that names such a test breaks as when the test is gone:
+  through a `depends` link that fails `stale --exit-code`, and so CI; through
+  another link it is a notice. The classes nested in a class with a `unittest`
+  base of its own are no longer read for their bases; it follows that the walk
+  of a file reads no more files than before, so a name past its bounds may now
+  be read, turning from unknown to there, to absent, or to found with its bases
+  read, and a listing from a part to whole. A class nested in a class whose name
+  starts with `Test`, on a base imported from outside the project, is still
+  entered (#459). No interpretation is raised: no text of a test still told
+  changes (#455).
 - `py-test` read a class whose name does not start with `Test`, with no `test*`
   method of its own and no `unittest` base of its own, as no test class though
   its bases reach a `unittest` test case of the project, which pytest collects
@@ -179,12 +199,12 @@ and this project adheres to
   class is not entered: a helper of the tests named `Test…` with an `__init__`,
   built on a class of a library, turns its file from listed whole to a part and
   the names through it from absent to cannot tell. Put `__test__ = False` in
-  such a helper, or give it a name that does not start with `Test`. Two
-  readings stay as they were: a test class nested in any other test case is
-  still entered (#455), and what a constructor takes is not read, so a test
-  case whose constructor does not take the name of a method is still read as a
-  test class, though pytest fails to collect it (#456). No interpretation is
-  raised: no text of a test that was told changes (#288).
+  such a helper, or give it a name that does not start with `Test`. What a
+  constructor takes is still not read, so a test case whose constructor does
+  not take the name of a method is still read as a test class, though pytest
+  fails to collect it (#456); a test class nested in any other test case is no
+  longer entered either (#455, above). No interpretation is raised: no text of
+  a test that was told changes (#288).
 
 ## [0.6.0] - 2026-12-15
 
