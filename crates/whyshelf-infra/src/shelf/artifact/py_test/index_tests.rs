@@ -2912,3 +2912,142 @@ fn a_class_taken_out_by_its_bases_is_absent_and_one_left_untold_is_not_entered()
         assert_eq!(listed.makers.first, std::slice::from_ref(&header));
     }
 }
+
+#[test]
+fn each_kind_of_a_binding_answers_each_question() {
+    let m = module(0, &["m"]);
+    let at = maker(1, 1, "x = 1");
+    // kind, imported, class, module, is_import, for_base (on the level 2).
+    for (what, imported, class, of_module, is_import, for_base) in [
+        (
+            BoundAs::of_class(3),
+            None,
+            Some(3),
+            None,
+            false,
+            Binding::Class(ClassAt { on: 2, slot: 3 }),
+        ),
+        (
+            BoundAs::of_import(m.clone(), "n".to_owned()),
+            Some((&m, "n")),
+            None,
+            None,
+            true,
+            Binding::Imported {
+                module: m.clone(),
+                name: "n".to_owned(),
+            },
+        ),
+        (
+            BoundAs::of_module(m.clone()),
+            None,
+            None,
+            Some(&m),
+            true,
+            Binding::Module(m.clone()),
+        ),
+        (
+            BoundAs::other(),
+            None,
+            None,
+            None,
+            false,
+            Binding::Other(at.clone()),
+        ),
+    ] {
+        assert_eq!(what.imported(), imported, "{what:?}");
+        assert_eq!(what.class(), class, "{what:?}");
+        assert_eq!(what.module(), of_module, "{what:?}");
+        assert_eq!(what.is_import(), is_import, "{what:?}");
+        assert_eq!(what.for_base(2, &at), for_base, "{what:?}");
+    }
+}
+
+#[test]
+fn the_readings_of_a_names_bindings() {
+    let lines = |held: &[&Bound]| held.iter().map(|one| one.at.line).collect::<Vec<_>>();
+
+    // By how often it is bound: not at all, beside `*`, once of each kind, twice.
+    assert_eq!(
+        index("x = 1\n").bindings(0, "y").by_count(),
+        Binding::Unbound
+    );
+    assert!(matches!(
+        index("from m import *\n").bindings(0, "y").by_count(),
+        Binding::Starred(star) if star.line == 1
+    ));
+    // The class after another on the module level: the level and its slot.
+    assert_eq!(
+        index("class B:\n    pass\nclass C:\n    pass\n")
+            .bindings(0, "C")
+            .by_count(),
+        Binding::Class(ClassAt { on: 0, slot: 1 })
+    );
+    assert_eq!(
+        index("from m import n as x\n").bindings(0, "x").by_count(),
+        Binding::Imported {
+            module: module(0, &["m"]),
+            name: "n".to_owned()
+        }
+    );
+    assert_eq!(
+        index("import m.k\n").bindings(0, "m").by_count(),
+        Binding::Module(module(0, &["m"]))
+    );
+    assert!(matches!(
+        index("x = 1\n").bindings(0, "x").by_count(),
+        Binding::Other(one) if one.line == 1
+    ));
+    assert!(matches!(
+        index("x = 1\nx = 2\n").bindings(0, "x").by_count(),
+        Binding::Rebound(again) if again.line == 2
+    ));
+
+    // When the level's code ends: the last binding of the level itself, alone; that one
+    // and every one after it in a block; every one, where all are in blocks.
+    let indexed = index("x = 1\nx = 2\n");
+    let Reaching::One(held) = indexed.bindings(0, "x").at_end() else {
+        panic!("the last binding of the level itself is held");
+    };
+    assert_eq!(held.at.line, 2);
+    let indexed = index("x = 1\nx = 2\nif f:\n    x = 3\n");
+    let Reaching::Several(held) = indexed.bindings(0, "x").at_end() else {
+        panic!("a binding in a block may follow");
+    };
+    assert_eq!(lines(&held), [2, 4]);
+    let indexed = index("if f:\n    x = 1\nelse:\n    x = 2\n");
+    let Reaching::Several(held) = indexed.bindings(0, "x").at_end() else {
+        panic!("every binding is in a block");
+    };
+    assert_eq!(lines(&held), [2, 4]);
+
+    // How often, the first, and whether at all: `del x` binds it too.
+    let indexed = index("del x\n");
+    let deleted = indexed.bindings(0, "x");
+    assert_eq!(deleted.count(), 1);
+    assert!(deleted.is_bound());
+    assert_eq!(deleted.first().map(|one| one.at.line), Some(1));
+    assert_eq!(deleted.each().len(), 1);
+    let indexed = index("x = 1\nif f:\n    x = 2\n");
+    let twice = indexed.bindings(0, "x");
+    assert_eq!(twice.count(), 2);
+    assert_eq!(twice.first().map(|one| one.at.line), Some(1));
+    assert!(!indexed.bindings(0, "y").is_bound());
+
+    // A level the index does not have: no binding, and no `*` of another level.
+    let indexed = index("from m import *\nx = 1\n");
+    let none = indexed.bindings(7, "x");
+    assert_eq!(none.count(), 0);
+    assert!(!none.is_bound());
+    assert!(none.first().is_none());
+    assert_eq!(none.by_count(), Binding::Unbound);
+    assert!(none.at_end().held().is_empty());
+}
+
+#[test]
+fn an_import_of_a_module_named_like_a_test_sets_no_class() {
+    // `import TestMod` stores no class of the file under its name: the side of an import
+    // of a module, as `from m import TestX` in
+    // `what_may_set_a_class_and_its_hooks_are_read_from_it_and_its_file` is the other.
+    assert!(!own_of("import TestMod\n\n\nclass C:\n    pass\n").may_set);
+}
