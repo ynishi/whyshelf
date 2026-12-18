@@ -50,6 +50,7 @@ The space `py-test` has these known limits. Each has an open issue, and the [cha
 - A test function that a decorator switches off, or turns into something that is not callable, reads as there, though pytest runs no such test ([#462](https://github.com/ynishi/whyshelf/issues/462)).
 - A class whose name starts with `test` in lower case, nested in a `unittest` test case, reads as no test, and a test through it as absent, though pytest collects it ([#472](https://github.com/ynishi/whyshelf/issues/472)).
 - A `unittest` test case that a test class imports in its own body reads as nothing there, and its tests as absent, though pytest collects that test case in the class and runs its tests ([#464](https://github.com/ynishi/whyshelf/issues/464)).
+- A later statement can replace the name of a test class: a class of the same name, an assignment, a `def`, a `del` or an `import`. The replaced class still reads as a test class, and its tests as there, though pytest collects none of them. Where a later `from … import` replaces it, the class still counts as a test class for the text of the other tests of its file ([#474](https://github.com/ynishi/whyshelf/issues/474)).
 
 ## A known limit of the space `js-test`
 
