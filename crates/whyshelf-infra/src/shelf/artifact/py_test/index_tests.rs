@@ -893,7 +893,8 @@ fn through_runs_run_test_only_in_a_test_case_with_no_test_name() {
             "no runTest bound",
         ),
     ] {
-        let entered = Entered::Yes(without.as_test_case().unwrap());
+        // No base read: what it is without them.
+        let entered = if without == TRUSTED { trusted } else { named };
         assert_eq!(
             through(None, without, &no_run),
             told(entered, header, None),
@@ -901,33 +902,34 @@ fn through_runs_run_test_only_in_a_test_case_with_no_test_name() {
         );
     }
 
-    // Bases that reach a test case.
+    // Bases that reach a test case: a unittest test case.
+    let case = Entered::Yes(CASE);
     let takes = test_case(Inherits::RunTest, AS_TODAY);
     assert_eq!(
         through(Some(&takes), NAMED, &own(false, true, false, false)),
-        told(named, Header::None, Some(RunTestFrom::Bases(&takes)))
+        told(case, Header::None, Some(RunTestFrom::Bases(&takes)))
     );
     // Its own binding is the one Python finds first.
     assert_eq!(
         through(Some(&takes), NAMED, &own(false, true, false, true)),
-        told(named, Header::None, Some(binding()))
+        told(case, Header::None, Some(binding()))
     );
     assert_eq!(
         through(Some(&takes), NAMED, &own(false, true, true, false)),
-        settled(named)
+        settled(case)
     );
     assert_eq!(
         through(Some(&takes), Without::MayBe, &own(false, true, true, false)),
-        settled(Entered::Yes(TestWhy::Promoted))
+        settled(case)
     );
     let adds_nothing = test_case(Inherits::Nothing, AS_TODAY);
     assert_eq!(
         through(Some(&adds_nothing), NAMED, &own(false, true, false, true)),
-        told(named, Header::None, Some(binding()))
+        told(case, Header::None, Some(binding()))
     );
     assert_eq!(
         through(Some(&adds_nothing), NAMED, &own(false, true, false, false)),
-        settled(named)
+        settled(case)
     );
 
     // Bases that reach none: only a trusted base of its own makes it a test case.
@@ -959,7 +961,7 @@ fn through_runs_run_test_only_in_a_test_case_with_no_test_name() {
     // settling.
     assert_eq!(
         through(Some(&takes), NAMED, &Own::default()),
-        told(named, Header::None, Some(RunTestFrom::Bases(&takes)))
+        told(case, Header::None, Some(RunTestFrom::Bases(&takes)))
     );
 }
 
@@ -1108,9 +1110,11 @@ fn a_class_with_no_constructor_is_read_by_its_bases_as_before() {
             Through::out(NotTestWhy::Name)
         );
     }
-    // Row M: may be one, promoted by bases that reach a test case and add nothing, or
-    // add test functions by name, which it takes.
+    // Row M: may be one, and a unittest test case whenever its bases reach a test case:
+    // it takes the test functions they add by name, and keeps its header where they may
+    // add.
     let may_be = Entered::MayBe;
+    let case = Entered::Yes(CASE);
     for verdict in every_verdict() {
         let says = own(false, true, true, false);
         let got = through(Some(&verdict), Without::MayBe, &says);
@@ -1118,7 +1122,7 @@ fn a_class_with_no_constructor_is_read_by_its_bases_as_before() {
             BaseVerdict::TestCase {
                 inherits: Inherits::Tests(_),
                 switch: Switched::AsToday,
-            } => takes(Entered::Yes(TestWhy::Promoted), &verdict),
+            } => takes(case, &verdict),
             BaseVerdict::Unread { .. }
             | BaseVerdict::TestCase {
                 switch: Switched::Untold(_),
@@ -1147,10 +1151,11 @@ fn a_class_with_no_constructor_is_read_by_its_bases_as_before() {
             BaseVerdict::TestCase {
                 inherits: Inherits::Nothing | Inherits::RunTest,
                 ..
-            } => settled(Entered::Yes(TestWhy::Promoted)),
-            BaseVerdict::TestCase { .. }
-            | BaseVerdict::Plain { .. }
-            | BaseVerdict::Outside { .. } => told(may_be, Header::Bases(&verdict), None),
+            } => settled(case),
+            BaseVerdict::TestCase { .. } => told(case, Header::Bases(&verdict), None),
+            BaseVerdict::Plain { .. } | BaseVerdict::Outside { .. } => {
+                told(may_be, Header::Bases(&verdict), None)
+            }
         };
         assert_eq!(got, expected, "{verdict:?}");
     }
@@ -1168,10 +1173,11 @@ fn a_class_with_no_constructor_is_read_by_its_bases_as_before() {
 
 #[test]
 fn only_a_class_entered_for_its_functions_only_enters_no_class() {
+    // A unittest test case, by a trusted base of its own or by bases that reach one,
+    // enters no class; a class of the plain collector, or one that may be, does.
     for (role, enters) in [
-        (ClassRole::Test(TestWhy::Trusted), true),
+        (ClassRole::Test(TestWhy::Trusted), false),
         (ClassRole::Test(TestWhy::Named), true),
-        (ClassRole::Test(TestWhy::Promoted), true),
         (ClassRole::Test(CASE), false),
         (ClassRole::MayBe(MayBeWhy::UntrustedBase), true),
     ] {
@@ -1180,7 +1186,7 @@ fn only_a_class_entered_for_its_functions_only_enters_no_class() {
     // What the reading of the bases goes into follows the same rule.
     for (without, reads, descends) in [
         (Without::Off, false, false),
-        (TRUSTED, true, true),
+        (TRUSTED, true, false),
         (NAMED, true, true),
         (Without::Constructed, true, false),
         (Without::MayBe, true, true),
@@ -1307,10 +1313,10 @@ fn a_class_takes_tests_by_name_only_where_it_is_a_test_case() {
         through(Some(&plain_adds), TRUSTED, &own(true, true, true, true)),
         takes(trusted, &plain_adds)
     );
-    // N1 and C on a test case.
+    // N1 and C on a test case: a unittest test case.
     assert_eq!(
         through(Some(&case_adds), NAMED, &own(false, true, false, true)),
-        takes(named, &case_adds)
+        takes(Entered::Yes(CASE), &case_adds)
     );
     assert_eq!(
         through(
@@ -1891,13 +1897,17 @@ fn a_base_switched_off_that_may_add_or_that_cannot_be_told_never_runs_run_test()
             );
         }
     }
-    // Bases that may add a test, or one outside the project, read as today.
-    for verdict in [
-        test_case(Inherits::MayAdd, AS_TODAY),
-        BaseVerdict::Outside {
-            inherits: Inherits::RunTest,
-            switch: AS_TODAY,
-        },
+    // Bases that reach a test case and may add a test: a unittest test case, its header
+    // kept; a base outside the project: what it is without them, its header kept.
+    for (verdict, reaches) in [
+        (test_case(Inherits::MayAdd, AS_TODAY), true),
+        (
+            BaseVerdict::Outside {
+                inherits: Inherits::RunTest,
+                switch: AS_TODAY,
+            },
+            false,
+        ),
     ] {
         for says in [
             own(true, true, false, true),
@@ -1905,13 +1915,14 @@ fn a_base_switched_off_that_may_add_or_that_cannot_be_told_never_runs_run_test()
             own(false, true, false, false),
         ] {
             let without = if says.trusted { TRUSTED } else { NAMED };
+            let why = match (says.trusted, reaches) {
+                (true, _) => TestWhy::Trusted,
+                (false, true) => CASE,
+                (false, false) => TestWhy::Named,
+            };
             assert_eq!(
                 through(Some(&verdict), without, &says),
-                told(
-                    Entered::Yes(without.as_test_case().unwrap()),
-                    Header::Bases(&verdict),
-                    None
-                ),
+                told(Entered::Yes(why), Header::Bases(&verdict), None),
                 "{verdict:?} {says:?}"
             );
         }

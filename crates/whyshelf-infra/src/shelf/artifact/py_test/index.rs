@@ -5,8 +5,8 @@
 //! A *level* is the module body or the body of a class, together with the blocks of
 //! its compound statements (`if`, `try`, `with`, `for`, `while`, `match`). The body of
 //! a `def` is never part of a level, nor is the body of a class that is not read as a
-//! test class; the classes on the level of a class entered for its own functions only
-//! are never entered.
+//! test class; the body of a unittest test case is a level for its functions only, and
+//! the classes on it are never entered.
 //!
 //! No expression is parsed and nothing recurses: the file is walked once, line by
 //! line, with a stack of open blocks that the lexer bounds.
@@ -21,17 +21,21 @@
 //! role of a class and to what its header may make (the table of the module page of
 //! `py_test`): a class whose `__test__` certainly comes to `False` through them is no
 //! test class, one for which that cannot be told (or a base of the project was not
-//! read to its end) is not entered and its header may make a test; otherwise they only
-//! promote: a class read as a test class stays one, one that may be a test class is
-//! one only when its bases reach a test case and add nothing or add test functions by
-//! name, and the maker of a header goes only when its bases add nothing, or add test
-//! functions by name to a class that is a unittest test case, which takes them
-//! ([`Found::Taken`]). The exceptions are row C, a class whose name starts with `Test`
-//! and that has a constructor and no trusted base, and row X, a class of another name
-//! with no `test*` function of its own and no trusted base: no test class without its
-//! bases ([`Index::is_test_class`] reads none), a test class with them when they reach a
-//! test case ([`TestWhy::CaseThroughBases`]), entered then for the functions of its own
-//! level and those it takes only ([`ClassRole::enters_classes`]). The bases of row X are
+//! read to its end) is not entered and its header may make a test; otherwise a class
+//! read as a test class stays one, one that may be a test class is one whenever its
+//! bases reach a test case, and the maker of a header goes only when its bases add
+//! nothing, or add test functions by name to a class that is a unittest test case,
+//! which takes them ([`Found::Taken`]). Which collector of pytest collects a test class
+//! is told too: a class with a trusted base of its own, or whose bases reach a test case
+//! ([`TestWhy::CaseThroughBases`]), is a unittest test case, entered for the functions
+//! of its own level and those it takes only, never a class nested in it
+//! ([`ClassRole::enters_classes`]); only a class whose name starts with `Test` and whose
+//! bases do not reach a test case, or one that may be a test class, enters them. So a
+//! verdict also turns a class nested in such a case from there to absent. Row C, a class
+//! whose name starts with `Test` and that has a constructor and no trusted base, and row
+//! X, a class of another name with no `test*` function of its own and no trusted base,
+//! are no test class without their bases ([`Index::is_test_class`] reads none), and a
+//! unittest test case with them when they reach a test case. The bases of row X are
 //! read in a second stage of the walk ([`Index::unnamed`]). What a class is without its
 //! bases is read once (`Without`), and what they make of it in one place (`through`),
 //! for every row. What a class's own `__dict__` says of
@@ -340,32 +344,36 @@ pub(super) enum ClassRole {
 
 impl ClassRole {
     /// Whether a class read so, when it is entered, is entered for the classes of its
-    /// level too: every role but [`TestWhy::CaseThroughBases`], which is entered for its
-    /// own functions only. The one owner of whether a role enters the classes of its
-    /// level: the lookup and the listing read it here, and the classes whose bases are
-    /// read ([`Index::traced`]) through `Without::descends`, which is derived from it. It
-    /// does not tell whether pytest collects a class nested in a test case: the other
-    /// roles of a test case enter theirs (the known limits of the module page).
+    /// level too: only a class read as collected by pytest's plain collector
+    /// ([`TestWhy::Named`]) and one that may be a test class. A unittest test case
+    /// ([`TestWhy::Trusted`], [`TestWhy::CaseThroughBases`]) is entered for its own
+    /// functions and those it takes only: pytest's collector of a unittest case yields
+    /// the names unittest's loader gives, never a class nested in it. The one owner of
+    /// whether a role enters the classes of its level: the lookup and the listing read
+    /// it here, and the classes whose bases are read ([`Index::traced`]) through
+    /// `Without::descends`, which is derived from it.
     pub(super) fn enters_classes(&self) -> bool {
-        !matches!(self, Self::Test(TestWhy::CaseThroughBases))
+        matches!(self, Self::Test(TestWhy::Named) | Self::MayBe(_))
     }
 }
 
-/// Why a class is collected.
+/// Why a class is collected, which tells by which collector of pytest: a unittest test
+/// case ([`TestWhy::Trusted`], [`TestWhy::CaseThroughBases`]), or a class of the plain
+/// collector ([`TestWhy::Named`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum TestWhy {
-    /// A base is trusted.
+    /// A base of its own is trusted: a unittest test case, whatever its bases come to.
     Trusted,
-    /// Its name starts with [`CLASS_PREFIX`], and it has no constructor.
+    /// Its name starts with [`CLASS_PREFIX`], it has no constructor, no base of its own is
+    /// trusted, and its bases do not reach a test case (they reach none, are not read,
+    /// or are outside the project): read as collected by the plain collector, the one
+    /// reason that enters the classes nested in it.
     Named,
-    /// Its name does not say and its base is not trusted, but its bases reach a test
-    /// case and add nothing.
-    Promoted,
-    /// Its name starts with [`CLASS_PREFIX`] and it has an `__init__` or a `__new__` on
-    /// its level, no base of it is trusted, and its bases, all of the project and read to
-    /// their end, reach a test case (row C): pytest's collector of a unittest case does
-    /// not skip it for its constructor. It is entered for the functions of its own level
-    /// only, never a class nested in it; what its constructor takes is not read.
+    /// No base of its own is trusted, and its bases, `__test__` through them read as
+    /// today, reach a test case (rows N1, M, C and X): a unittest test case, whatever
+    /// its name, and whether it has a constructor or `test*` functions of its own
+    /// (what a constructor takes is not read). It is entered for the functions of its
+    /// own level and those it takes only, never a class nested in it.
     CaseThroughBases,
 }
 
@@ -377,8 +385,9 @@ pub(super) enum NotTestWhy {
     /// `__test__` is known to come to `False` through its bases.
     SwitchedOffByBases,
     /// Its name starts with [`CLASS_PREFIX`] and it has an `__init__` or `__new__`, and
-    /// pytest does not collect such a class; unless a trusted base, or bases that reach
-    /// a test case ([`TestWhy::CaseThroughBases`]), make it a test case.
+    /// pytest's plain collector does not collect such a class; unless a trusted base, or
+    /// bases that reach a test case ([`TestWhy::CaseThroughBases`]), make it a unittest
+    /// test case, which enters no class nested in it.
     Constructor,
     /// Its name does not start with `Test`, and no base makes it a test case.
     Name,
@@ -652,8 +661,9 @@ pub(super) struct Plugins {
 enum Without {
     /// `__test__ = False` is in its body (row S): no verdict changes it.
     Off,
-    /// A test class: a trusted base makes it one (rows O and D), or its name and no
-    /// constructor (row N1).
+    /// A test class: a trusted base makes it one (rows O and D), a unittest test case
+    /// that enters no nested class; or its name and no constructor (row N1), which enters
+    /// them unless its bases reach a test case.
     TestClass(TestWhy),
     /// Its name starts with [`CLASS_PREFIX`], it has an `__init__` or a `__new__` on its
     /// level, and no base of it is trusted (rows C and C0): no test class, unless its
@@ -661,7 +671,8 @@ enum Without {
     /// for its constructor (what the constructor takes is not read).
     Constructed,
     /// Its name does not say, a base of it is not trusted, and it has `test*` methods
-    /// (row M): it may be a test class.
+    /// (row M): it may be a test class, and is a unittest test case when its bases reach
+    /// one.
     MayBe,
     /// Its name does not say, it has no `test*` method, no base of it is trusted, and a
     /// base of it is neither trusted nor `object` (row X): no test class, unless its
@@ -708,35 +719,44 @@ impl Without {
     }
 
     /// Whether it is entered with no verdict read, and why it is a test class when its
-    /// bases reach a test case and add nothing; or why no verdict makes it one. The one
-    /// mapping of a row to what [`through`] starts from.
+    /// bases reach a test case with `__test__` through them read as today: a trusted base
+    /// of its own keeps it [`TestWhy::Trusted`], and any other row is then
+    /// [`TestWhy::CaseThroughBases`]. Or why no verdict makes it one. The one mapping of
+    /// a row to what [`through`] starts from.
     fn read(self) -> Result<(Entered, TestWhy), NotTestWhy> {
         match self {
             Self::Off => Err(NotTestWhy::SwitchedOff),
             Self::NoName => Err(NotTestWhy::Name),
-            Self::TestClass(why) => Ok((Entered::Yes(why), why)),
+            Self::TestClass(TestWhy::Trusted) => {
+                Ok((Entered::Yes(TestWhy::Trusted), TestWhy::Trusted))
+            }
+            Self::TestClass(why @ (TestWhy::Named | TestWhy::CaseThroughBases)) => {
+                Ok((Entered::Yes(why), TestWhy::CaseThroughBases))
+            }
             Self::Constructed => Ok((
                 Entered::No(NotTestWhy::Constructor),
                 TestWhy::CaseThroughBases,
             )),
             Self::Unnamed => Ok((Entered::No(NotTestWhy::Name), TestWhy::CaseThroughBases)),
-            Self::MayBe => Ok((Entered::MayBe, TestWhy::Promoted)),
+            Self::MayBe => Ok((Entered::MayBe, TestWhy::CaseThroughBases)),
         }
     }
 
-    /// Why it is a test class when its bases reach a test case and add nothing: none
-    /// for a class no verdict makes one.
+    /// Why it is a test class when its bases reach a test case: none for a class no
+    /// verdict makes one.
     fn as_test_case(self) -> Option<TestWhy> {
         self.read().ok().map(|(_, why)| why)
     }
 
     /// Whether a class nested in it may be entered, so that [`Index::traced`] goes into
-    /// its body: only when the role its bases may make of it enters the classes of its
-    /// level ([`ClassRole::enters_classes`], the one owner of that rule). A class of row
-    /// C is entered for its own functions only, so no class nested in it is traced.
+    /// its body: only when the role it has with no verdict read enters the classes of its
+    /// level ([`ClassRole::enters_classes`], the one owner of that rule). A verdict only
+    /// ever turns a role that enters them into a test case, which does not, never the
+    /// other way; so no class nested in a class with a trusted base, or in one of row C
+    /// or X, is traced.
     fn descends(self) -> bool {
-        self.as_test_case()
-            .is_some_and(|why| ClassRole::Test(why).enters_classes())
+        self.read()
+            .is_ok_and(|(entered, _)| entered.role().enters_classes())
     }
 }
 
@@ -1034,14 +1054,18 @@ fn through<'l>(verdict: Option<&'l BaseVerdict>, without: Without, own: &Own) ->
         // A base outside the project leaves a class with a constructor not entered:
         // whether its bases reach a test case is not read.
         (BaseVerdict::Outside { .. }, Without::Constructed) => untold(verdict),
-        // Bases that may add a test, or a base outside the project: what it is without
-        // them, a class with a constructor (or of row X) entered as a test case, its
-        // header kept.
+        // Bases that reach a test case and may add a test: it is a unittest test case,
+        // whatever it is without them, its header kept.
+        (BaseVerdict::TestCase { .. }, _) => Through {
+            entered: Entered::Yes(case),
+            header: kept(verdict),
+            run_test: None,
+            taken: None,
+        },
+        // Bases that reach no test case and may add a test, or a base outside the
+        // project: what it is without them, its header kept.
         (
-            BaseVerdict::TestCase { .. }
-            | BaseVerdict::Plain { .. }
-            | BaseVerdict::Outside { .. }
-            | BaseVerdict::Unread { .. },
+            BaseVerdict::Plain { .. } | BaseVerdict::Outside { .. } | BaseVerdict::Unread { .. },
             _,
         ) => Through {
             entered: match today {
@@ -1733,8 +1757,9 @@ impl Index {
     /// They are the rows D, N1, C and M of the table of the module page of `py_test`:
     /// for any other class no verdict changes what it is. Only the body of a class whose
     /// nested classes may be entered is read for more ([`Without::descends`]): not the
-    /// body of a class of row C. Row X ([`Index::unnamed`]) is apart: its bases are read
-    /// after these, in the second stage of the same walk.
+    /// body of a class with a trusted base of its own, nor of a class of row C. Row X
+    /// ([`Index::unnamed`]) is apart: its bases are read after these, in the second stage
+    /// of the same walk.
     pub(super) fn traced(&self) -> Vec<(ClassAt, Vec<BaseRef>)> {
         self.stages().0
     }
@@ -1743,8 +1768,9 @@ impl Index {
     /// trusted nor `object`, in the order of the file: a class on a level that is read,
     /// whose name does not say, with no `test*` function of its own and no trusted base
     /// ([`Without::Unnamed`]). pytest's collector of a unittest case collects such a class
-    /// when its bases reach a test case. No class nested in one is traced: it is entered
-    /// for its own functions and those it takes alone.
+    /// when its bases reach a test case. No class nested in one, nor in a class with a
+    /// trusted base of its own, is gathered: a unittest test case is entered for its own
+    /// functions and those it takes alone.
     pub(super) fn unnamed(&self) -> Vec<(ClassAt, Vec<BaseRef>)> {
         self.stages().1
     }
