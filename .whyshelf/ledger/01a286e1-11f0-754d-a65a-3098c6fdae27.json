@@ -1,0 +1,202 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::CLASS_PREFIX",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::HARMFUL_LINKS",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::HARMLESS",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::MAX_BASE_BYTES",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::MAX_BASE_FETCHES",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::MAX_BASE_HOPS",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::MAX_DEPTH",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::PY_TEST_PRESET",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::PyTestSpace",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::RUN_TEST",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::TEST_PREFIX",
+      "space": "rust-item",
+      "state": "present"
+    },
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_infra::shelf::artifact::py_test::TRUSTED_BASES",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797559204778,
+  "expires": null,
+  "frame": [
+    {
+      "address": "9aba70d8938d559aabf0c0ffc23af82127c5008c",
+      "hash": "sha256:de7fb74e521b414e2994e70f1d21a915a435d2efa3c550040f190fe1a5de5048",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "1"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1c332-36e2-72bb-8529-f374820e1565"
+    },
+    {
+      "address": "1e89d936a24acdfa1ce55c86a02ac52616d2c388",
+      "hash": "sha256:8d64d0af7fa42bf1600482d6ce4e9f7f80328182f217185419fda3a1429da842",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "10"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1c4ba-1137-7513-ab9a-0c7fb1ba82da"
+    },
+    {
+      "address": "5bd2b5bdce33e5fc1c74c0e7c5e563ea2819d1a7",
+      "hash": "sha256:df81bd541a9ff4f37a23e86afc48b5303462ab99fa49a004a7e2f6afc48656d3",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "27"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1cad2-34df-74f6-b9c7-64f09ffc1dd4"
+    }
+  ],
+  "id": "01a286e1-11f0-754d-a65a-3098c6fdae27",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "A blind review by a separate agent ran on the uncommitted tree and found no structural finding and 6 nits; five were fixed (the site's limit on outside bases, the listing check, the three missing cases and the test of the limit, the wording on the walk's bounds, the row C sentence), the limit now naming #472, and one needed no change. DEC-127 is corrected for #455 (F-166) with no raise of the interpretation: every unittest test case, by a trusted base of its own or by bases that reach one, whatever they add, is entered for its own functions and those it takes only, never a class nested in it; the body of a class with a trusted base is no longer read for more classes; the sentence on what the bases come to, the definition of a level, the parenthesis on a class in a base's body and the limits are corrected, the limits naming #459 and #472, the saving in the walk's bounds said as a reasoned consequence held by no test.",
+  "revision": "fbea661225928ba6f3f6b34ea4132c7b07de93bc",
+  "seen": "sha256:1a957d0138e343624a5a13e39f301b371f11cd09f5cfe54d521a6415306003e6",
+  "seen_address": "938fe23998097e4fe36f28d3f955a4ffc589542d",
+  "subject": "01a24c80-5e11-7a02-9c02-2a3b4c5d6e02",
+  "v": 1,
+  "verb": "approve"
+}
