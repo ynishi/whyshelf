@@ -13,7 +13,7 @@ use super::super::Adapter;
 use super::super::conformance;
 use super::super::file::ScanLimits;
 use super::super::test_held::MAX_HELD_FETCHES;
-use super::index::Binding;
+use super::known_tests::{BaseVerdict, Inherits, Switched};
 use super::*;
 
 fn n(text: &str) -> ArtifactName {
@@ -397,7 +397,9 @@ const CART_INNER: &str = "#@ 18 60 tests/test_cart.py\nimport pytest\nclass Test
 /// What the space extracted of each fixture, by the version of [`INTERPRETATION`] it
 /// was fixed at, `(version, fixture, expected)`. Append only: a row of a past version
 /// is kept, and a change adds the rows of a new version; the rows a release shipped are
-/// held to their record (`holds_its_shipped_rows`). Before a release shipped this
+/// held to their record (`holds_its_shipped_rows`), and the rows of version 1 are checked
+/// against version 1 as the space keeps it ([`EARLIER`], what `resolve_earlier` reads), on
+/// every run. Before a release shipped this
 /// space, the rows of version 1 were changed in place when the text of a test came to
 /// hold what runs with it; the rows whose text did not change are as they were. Written
 /// a second time on purpose, and apart from what the space extracts, so that a change
@@ -666,7 +668,128 @@ const EXTRACTED: &[(u32, &str, Expected)] = &[
             "class OrderCases ( unittest . TestCase ) :\n",
         )),
     ),
+    // Version 2: the text of each fixture above as it was.
+    (
+        2,
+        "lines.py::test_t",
+        Expected::Sha("f4330ede6f239b9d25a2923a27963242694281a827c08f924ead6d996dbbb5c8"),
+    ),
+    (
+        2,
+        "shop/cart/test_cart.py::TestCart::test_adds",
+        Expected::Sha("940f9dfab88d57ec69a710664a5c25df23ead8067e1aa25eab652313c661388a"),
+    ),
+    (
+        2,
+        "shop/cart/test_cart.py::TestCart::test_other",
+        Expected::Sha("9a4c01b35437511945bb33f29ab8d5410627416d57b5373581d02580d8c72f96"),
+    ),
+    (
+        2,
+        "shop/test_solo.py::test_solo",
+        Expected::Sha("e3a66695ebd50e5e64eff044b99a9cdcc86a648984e0989df9f82494ef31e2c3"),
+    ),
+    (
+        2,
+        "src/test_a.py::TestGroup::test_inner",
+        Expected::Sha("cb310bc27d7602ef0ee3437cfddaf7ebe05464be573b1c3e0ba342a45dcd006a"),
+    ),
+    (
+        2,
+        "src/test_a.py::test_one",
+        Expected::Sha("44a4e800d46b2b34012dd64b6c90ffc6c26744e2ab3b946bc3ca04d2d20f4173"),
+    ),
+    (
+        2,
+        "src/test_a.py::test_twin",
+        Expected::Sha("00bf69d0d53975e664ea06a2946a62d67fbbf8e8a7d2b429ee5dd7d366eb586e"),
+    ),
+    (
+        2,
+        "tests/test_app.py::RunAppTest::test_one",
+        Expected::Sha("c4f5eb0c95ff3f132bf14cb769a2e4c3dcd14c340c62634c5e06ba06da5caa16"),
+    ),
+    (
+        2,
+        "tests/test_cart.py::TestCart::TestInner::test_deep",
+        Expected::Sha("0a49296dde4d88f8f749eebc0b8f873de1812986c7c660af7b66a2ae1c13a06d"),
+    ),
+    (
+        2,
+        "tests/test_cart.py::TestCart::test_empty",
+        Expected::Sha("8bbff3a7c27532278f8e468687c40fd5e7e4995f13d4866a2978c5611403bf8f"),
+    ),
+    (
+        2,
+        "tests/test_cart.py::TestCart::test_static",
+        Expected::Sha("81c42f8b655aa5719e50e22b0716a68bc744346268e07a5f84c1a9ef42e459f1"),
+    ),
+    (
+        2,
+        "tests/test_cart.py::test_adds",
+        Expected::Sha("b267d63717a3fda655352ed0fa1573ada598b0e4bd16bfeef778da4e4b0b3707"),
+    ),
+    (
+        2,
+        "tests/test_cart.py::test_twin",
+        Expected::Sha("d96dd9e39d8d57cf23cf6d15bea058c41272456c2ff184744be6645c29827f16"),
+    ),
+    (
+        2,
+        "tests/test_cart.py::test_waits",
+        Expected::Sha("5342411e044f4d3727a32be15d806fcf513865d2a46b69c26ad9bfbd925d1a13"),
+    ),
+    (
+        2,
+        "tests/test_orders.py::SqliteOrders::test_total",
+        Expected::Sha("2b4bfdef2726b7b330db2d2887c1b5a46643c4b70045d2217c408442ff4536a1"),
+    ),
+    (
+        2,
+        "tests/test_order_suite.py::TestOrders::OrderCases::test_total",
+        Expected::Sha("0f109ce3d3b480af061fd332aa87dcaf6dccd23b7903cf1bb73169ddec25ff8f"),
+    ),
+    // Twin classes of one name: the text of the last alone, the one its module holds
+    // (#474).
+    (
+        2,
+        "tests/test_shape.py::TestShape::test_area",
+        Expected::Text(concat!(
+            "#@ 19 35 tests/test_shape.py\n",
+            "def test_area ( self ) :\n",
+            "\treturn 2\n",
+            "#@ 19 18 tests/test_shape.py\n",
+            "class TestShape :\n",
+        )),
+    ),
+    // A fixture the body of the class imports (#477): its `def`, in the file it is in.
+    (
+        2,
+        "tests/test_db.py::TestDb::test_reads",
+        Expected::Text(concat!(
+            "#@ 16 42 tests/test_db.py\n",
+            "def test_reads ( self , db ) :\n",
+            "\tassert db\n",
+            "#@ 16 43 tests/test_db.py\n",
+            "class TestDb :\n",
+            "\tfrom db_fixtures import db\n",
+            "#@ 20 56 tests/db_fixtures.py\n",
+            "import pytest\n",
+            "@ pytest . fixture\n",
+            "def db ( ) :\n",
+            "\treturn 1\n",
+        )),
+    ),
 ];
+
+/// Twin classes of one name on the module level.
+const TWINS: &str = "class TestShape:\n    def test_area(self):\n        return 1\n\n\nclass TestShape:\n    def test_area(self):\n        return 2\n";
+
+/// A test class whose body imports the fixture its test asks for, from a module of the
+/// test side with another.
+const CLASS_FIXTURE: &str = "class TestDb:\n    from db_fixtures import db\n\n    def test_reads(self, db):\n        assert db\n";
+
+const DB_FIXTURES: &str = "import pytest\n\n\n@pytest.fixture\ndef db():\n    return 1\n\n\n@pytest.fixture\ndef unused():\n    return 2\n";
 
 /// A test case of the project that defines a test, which a class of another name with
 /// no test of its own takes (#289).
@@ -686,21 +809,14 @@ const SHOP_MODELS: &str = "import pytest\n\n\n@pytest.fixture\ndef money():\n   
 /// The tests of `shop/cart`.
 const SHOP_CART: &str = "from shop.models import money\nfrom shop.testing_utils import total\nfrom shop import models\nimport requests\n\n\nclass TestCart:\n    def setup_method(self):\n        self.n = 1\n\n    def test_adds(self, db, user, money):\n        assert total(self.n) == 1\n\n    def test_other(self):\n        pass\n";
 
-/// What each fixture is extracted as now, against the rows of [`EXTRACTED`] of the
-/// current version: every mismatch (a row of text shown as text), a row of each
-/// version up to the current one, a row of the current one for each fixture, and a
-/// fixture for each row of it. A fixture of which nothing is extracted is no fixture
-/// of what is extracted.
-fn golden_wrongs(extracted: &[(&str, Option<Vec<u8>>)]) -> Vec<String> {
-    let current = INTERPRETATION.get();
+/// What each fixture is extracted as under the version `current` of the interpretation,
+/// against the rows of [`EXTRACTED`] of it: every mismatch (a row of text shown as text), a
+/// row of it for each fixture, and a fixture for each row of it. A fixture of which nothing
+/// is extracted is no fixture of what is extracted.
+fn golden_wrongs(current: u32, extracted: &[(&str, Option<Vec<u8>>)]) -> Vec<String> {
     let mut wrong = Vec::new();
-    for version in 1..=current {
-        if !EXTRACTED.iter().any(|(v, _, _)| *v == version) {
-            wrong.push(format!("no row of version {version}: keep the old rows"));
-        }
-    }
     for (version, fixture, _) in EXTRACTED {
-        if *version > current {
+        if *version > INTERPRETATION.get() {
             wrong.push(format!(
                 "a row of {fixture:?} of version {version}, past {current}"
             ));
@@ -810,12 +926,29 @@ async fn what_the_py_test_space_extracts_is_fixed_for_its_interpretation() {
         "tests/test_orders.py::SqliteOrders::test_total",
         "tests/test_order_suite.py::TestOrders::OrderCases::test_total",
     ];
+    // What version 2 reads otherwise than version 1, which has no row of these.
+    write(r, "tests/test_shape.py", TWINS).await;
+    write(r, "tests/test_db.py", CLASS_FIXTURE).await;
+    write(r, "tests/db_fixtures.py", DB_FIXTURES).await;
+    let raised = [
+        "tests/test_shape.py::TestShape::test_area",
+        "tests/test_db.py::TestDb::test_reads",
+    ];
     let space = PyTestSpace::new(r.to_path_buf());
-    let mut extracted = Vec::new();
-    for name in names {
-        extracted.push((name, space.current(&n(name)).await.unwrap()));
+    let mut now = Vec::new();
+    for name in names.into_iter().chain(raised) {
+        now.push((name, space.current(&n(name)).await.unwrap()));
     }
-    let wrong = golden_wrongs(&extracted);
+    let mut earlier = Vec::new();
+    for name in names {
+        let text = space
+            .current_at(Side::After, &n(name), Reading::V1)
+            .await
+            .unwrap();
+        earlier.push((name, text));
+    }
+    let mut wrong = golden_wrongs(INTERPRETATION.get(), &now);
+    wrong.extend(golden_wrongs(EARLIER.get(), &earlier));
     assert!(
         wrong.is_empty(),
         "what the py-test space extracts changed: raise INTERPRETATION and add rows for the new version (keep the old rows)\n{}",
@@ -1381,7 +1514,7 @@ async fn a_base_that_cannot_be_told_leaves_a_test_not_found_unknown_with_why() {
             "not_a_class",
             "Base = make()",
             "Base",
-            "a base is bound otherwise than once by `class` or an import",
+            "a base is bound to no class, to a value not read, or to one of several things",
         ),
         (
             "cycle",
@@ -1582,9 +1715,23 @@ enum Before {
 }
 
 fn before(src: &str, name: &str) -> Before {
+    before_as(src, name, Reading::V2)
+}
+
+/// What the test `name` holds under version 1 of the interpretation.
+async fn earlier_text(space: &PyTestSpace, name: &str) -> String {
+    let bytes = space
+        .current_at(Side::After, &n(name), Reading::V1)
+        .await
+        .unwrap();
+    String::from_utf8(bytes.unwrap()).unwrap()
+}
+
+/// [`before`], under the interpretation `reading`.
+fn before_as(src: &str, name: &str, reading: Reading) -> Before {
     let tokens = lex(src).unwrap();
     let wanted = TestName::parse(name).unwrap().wanted().unwrap();
-    match Index::of(&tokens).find(&wanted, &Lineages::default()) {
+    match Index::of(&tokens).find_as(&wanted, &Lineages::default(), reading) {
         Found::Text(spans) => Before::There(text::of(&tokens, &spans)),
         Found::Absent => Before::Absent,
         // Never with no base read.
@@ -1599,16 +1746,14 @@ fn found_late(src: &str, name: &str) -> String {
     let tokens = lex(src).unwrap();
     let index = Index::of(&tokens);
     let wanted = TestName::parse(name).unwrap().wanted().unwrap();
-    let Binding::Class(at) = index.binding(0, wanted.classes[0].as_str()) else {
+    let Some(at) = index.class_named(wanted.classes[0].as_str()) else {
         panic!("{name}: its class is bound by `class`");
     };
-    let lineages = Lineages::of_one_class(
-        at,
-        BaseVerdict::TestCase {
-            inherits: Inherits::Nothing,
-            switch: Switched::AsToday,
-        },
-    );
+    let lineages = BaseVerdict::TestCase {
+        inherits: Inherits::Nothing,
+        switch: Switched::AsToday,
+    }
+    .under(&index, at);
     assert!(
         matches!(before(src, name), Before::Absent | Before::Unknown),
         "{name} is not found without the bases read"
@@ -2336,12 +2481,11 @@ async fn a_class_nested_in_a_test_case_is_never_entered() {
 }
 
 /// A class whose name starts with `test` in lower case, nested in a unittest test case,
-/// is collected by pytest (unittest's loader keeps every callable attribute whose name
-/// starts with `test`), and is answered absent here: a known limit (#472), held as it
-/// is answered today. A test case whose only such name is that class is read as one in
-/// which no test name is found, so the `runTest` its level binds cannot be told.
+/// is collected by pytest as a method (unittest's loader keeps every callable attribute
+/// whose name starts with `test`), so it is never entered and cannot be told (#472). It is
+/// such a name, so unittest runs no `runTest` beside it.
 #[tokio::test]
-async fn a_lower_case_test_class_nested_in_a_test_case_is_answered_absent() {
+async fn a_lower_case_test_class_nested_in_a_test_case_cannot_be_told() {
     let dir = tempfile::tempdir().unwrap();
     let r = dir.path();
     let case = "tests/test_lower.py";
@@ -2363,23 +2507,23 @@ async fn a_lower_case_test_class_nested_in_a_test_case_is_answered_absent() {
         conformance::isolated_git(r, &["init", "-q"]).await;
     }
     let space = PyTestSpace::new(r.to_path_buf());
+    for name in [
+        format!("{case}::Case::test_x"),
+        format!("{case}::Case::test_x::test_y"),
+        format!("{run}::Run::test_x"),
+    ] {
+        assert_eq!(word_of(&space, &name).await, "cannot tell", "{name}");
+    }
     assert_eq!(
-        word_of(&space, &format!("{case}::Case::test_x")).await,
-        "absent"
-    );
-    assert_eq!(
-        word_of(&space, &format!("{run}::Run::test_x")).await,
-        "absent"
+        word_of(&space, &format!("{case}::Case::test_own")).await,
+        "there"
     );
     assert_eq!(
         word_of(&space, &format!("{run}::Run::runTest")).await,
-        "cannot tell"
+        "absent"
     );
     if lists {
-        assert_eq!(
-            listing_of(&space, case).await,
-            (true, BTreeSet::from([format!("{case}::Case::test_own")]))
-        );
+        assert!(!listing_of(&space, case).await.0);
         assert!(!listing_of(&space, run).await.0);
     }
 }
@@ -2404,7 +2548,7 @@ fn a_class_whose_answer_no_verdict_changes_reads_no_base() {
         let index = Arc::new(Index::of(&lex(src).unwrap()));
         // It asks for no file: none is read, and no byte of a listing is counted.
         assert!(
-            matches!(lineage::start(index, &path), Step::Done(_)),
+            matches!(lineage::start(index, &path, Reading::V2), Step::Done(_)),
             "{src}"
         );
     }
@@ -2423,7 +2567,10 @@ fn the_module_a_from_import_names_is_read_though_no_class_reads_its_bases() {
     ] {
         let index = Arc::new(Index::of(&lex(src).unwrap()));
         assert!(
-            matches!(lineage::start(index, &path), Step::Reads { .. }),
+            matches!(
+                lineage::start(index, &path, Reading::V2),
+                Step::Reads { .. }
+            ),
             "{src}"
         );
     }
@@ -2511,7 +2658,7 @@ async fn a_constructor_through_a_chain_to_a_test_case_is_a_test_class() {
 }
 
 #[tokio::test]
-async fn twins_of_a_class_with_a_constructor_keep_the_text_found_without_the_bases() {
+async fn twins_of_a_class_in_two_branches_cannot_be_told_and_keep_their_text_under_version_1() {
     let dir = tempfile::tempdir().unwrap();
     let r = dir.path();
     write(r, "tests/support.py", APP_CASE).await;
@@ -2543,15 +2690,25 @@ async fn twins_of_a_class_with_a_constructor_keep_the_text_found_without_the_bas
     write(r, "tests/test_both.py", &both).await;
     let space = PyTestSpace::new(r.to_path_buf());
 
+    // The module holds one of the two, by running the file: neither is entered (#474).
+    for file in ["tests/test_one.py", "tests/test_both.py"] {
+        let why = why_of(&space, &format!("{file}::TestCtor::test_a")).await;
+        assert!(
+            why.contains("`class TestCtor ( AppCase )` at 4:5 may make one, as the name it binds is bound by it only where its block runs, or beside another binding of it"),
+            "{why}"
+        );
+    }
+
+    // Under version 1 each was entered, and the text of the test is as it was.
     let name = "tests/test_one.py::TestCtor::test_a";
-    let Before::There(text) = before(&one, name) else {
+    let Before::There(text) = before_as(&one, name, Reading::V1) else {
         panic!("{name} is found without the bases read");
     };
     assert!(
         !text.contains("assert 1") && text.contains("assert 2"),
         "{text}"
     );
-    let now = String::from_utf8(space.current(&n(name)).await.unwrap().unwrap()).unwrap();
+    let now = earlier_text(&space, name).await;
     let file = "tests/test_one.py";
     assert!(
         now.starts_with(&format!("#@ {} {} {file}\n{text}", file.len(), text.len())),
@@ -2559,8 +2716,11 @@ async fn twins_of_a_class_with_a_constructor_keep_the_text_found_without_the_bas
     );
 
     let name = "tests/test_both.py::TestCtor::test_a";
-    assert!(matches!(before(&both, name), Before::Absent));
-    let now = String::from_utf8(space.current(&n(name)).await.unwrap().unwrap()).unwrap();
+    assert!(matches!(
+        before_as(&both, name, Reading::V1),
+        Before::Absent
+    ));
+    let now = earlier_text(&space, name).await;
     let own = now
         .split_once('\n')
         .map(|(_, rest)| rest)
@@ -3415,7 +3575,7 @@ async fn bindings_of_a_test_name_other_than_one_import_of_a_base_read_keep_their
             "twice",
             app_on("from support import AppCase as TestBase\nfrom other import TestBase"),
             "RunAppTest::test_missing",
-            "`from support import AppCase as TestBase` at 2:1",
+            "`from other import TestBase` at 3:1",
         ),
         ("starred", app_on("from support import *"), "RunAppTest::test_missing", "`from support import *` at 2:1"),
         // In the body of a class of pytest's plain collector, which collects the classes
@@ -3589,14 +3749,17 @@ async fn the_side_asked_is_the_side_read() {
     let space = PyTestSpace::on(ProjectTree::git(states));
     let name = "tests/test_app.py::RunAppTest::test_missing";
     let before = space
-        .resolve_at(Side::Before, &asks(&[name]))
+        .resolve_at(Side::Before, &asks(&[name]), Reading::V2)
         .await
         .unwrap();
     assert_eq!(
         before[&n(name)].state(&Comparison::Bytes),
         ArtifactState::Absent
     );
-    let after = space.resolve_at(Side::After, &asks(&[name])).await.unwrap();
+    let after = space
+        .resolve_at(Side::After, &asks(&[name]), Reading::V2)
+        .await
+        .unwrap();
     assert!(
         matches!(
             after[&n(name)].state(&Comparison::Bytes),
@@ -3753,7 +3916,8 @@ fn when_unsettled_an_unrelated_name_stays_absent() {
         .iter()
         .map(|name| TestName::parse(name).unwrap().wanted().unwrap())
         .collect();
-    let Step::Reads { pending, .. } = look_up_start(&path, src.as_bytes(), wanted) else {
+    let Step::Reads { pending, .. } = look_up_start(&path, src.as_bytes(), wanted, Reading::V2)
+    else {
         panic!("the walk asks for the files of the bases");
     };
     let told = pending.unsettled();
@@ -4172,7 +4336,7 @@ async fn a_test_case_takes_the_tests_its_bases_add_by_name() {
             "import sys\n\nfrom b import Case\n\nif sys.version_info > (3,):\n    class TestC(Case):\n        pass\nelse:\n    class TestC:\n        pass\n",
             "TestC",
             unknown,
-            absent,
+            unknown,
             false,
         ),
     ];
@@ -4219,22 +4383,17 @@ async fn a_test_case_takes_the_tests_its_bases_add_by_name() {
         word_of(&space, "tests/test_b11.py::TestC::runTest").await,
         absent
     );
-    // B12 where the other twin defines it: there, with the text of that twin's def
-    // alone, the one taken not in it (Known limits).
+    // B12 where the other twin defines it: the module may hold either (#474); under version
+    // 1, there with the text of that twin's def alone, the one taken not in it.
     write(
         r,
         "tests/test_b12d.py",
         "import sys\n\nfrom b import Case\n\nif sys.version_info > (3,):\n    class TestC(Case):\n        pass\nelse:\n    class TestC:\n        def test_more(self):\n            return 12\n",
     )
     .await;
-    let b12d = String::from_utf8(
-        space
-            .current(&n("tests/test_b12d.py::TestC::test_more"))
-            .await
-            .unwrap()
-            .unwrap(),
-    )
-    .unwrap();
+    let b12d = "tests/test_b12d.py::TestC::test_more";
+    assert_eq!(word_of(&space, b12d).await, unknown);
+    let b12d = earlier_text(&space, b12d).await;
     assert!(b12d.contains("return 12"), "{b12d}");
     assert!(!b12d.contains("1 + 1 == 2"), "{b12d}");
 }
@@ -4873,7 +5032,7 @@ async fn a_name_bound_by_an_import_and_by_a_class_or_a_module_is_read_by_the_bin
     // The reason of a fallback class that gives a test where the import gives none.
     let why = why_of(&space, "tests/test_fallback_case.py::Cases::test_local").await;
     assert!(
-        why.contains("`class Cases ( unittest . TestCase )` at 6:5 may make one, as the name it binds is bound by it only where its block runs, or beside an import of it"),
+        why.contains("`class Cases ( unittest . TestCase )` at 6:5 may make one, as the name it binds is bound by it only where its block runs, or beside another binding of it"),
         "{why}"
     );
 }
@@ -5199,7 +5358,8 @@ fn a_walk_given_up_before_a_class_body_settles_leaves_its_imports_untold() {
         .iter()
         .map(|name| TestName::parse(name).unwrap().wanted().unwrap())
         .collect();
-    let Step::Reads { pending, .. } = look_up_start(&path, src.as_bytes(), wanted) else {
+    let Step::Reads { pending, .. } = look_up_start(&path, src.as_bytes(), wanted, Reading::V2)
+    else {
         panic!("the walk asks for the files of the import");
     };
     let told = pending.unsettled();
@@ -5264,4 +5424,732 @@ async fn a_listing_counts_the_bytes_the_imports_of_class_bodies_read() {
             "{why}"
         );
     }
+}
+
+/// A row of the tables of what pytest collects: the file of tests, its text, the names
+/// asked in it with what each comes to, and, when it is listed whole, the names listed.
+type Collects<'a> = (
+    &'a str,
+    &'a str,
+    &'a [(&'a str, &'a str)],
+    Option<&'a [&'a str]>,
+);
+
+/// Each row of `rows`, over the files `files`, by an ask and by a listing.
+async fn collects(files: &[(&str, &str)], rows: &[Collects<'_>]) {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    for (at, text) in files {
+        write(r, at, text).await;
+    }
+    for (file, src, ..) in rows {
+        write(r, &format!("tests/{file}.py"), src).await;
+    }
+    let lists = conformance::git_runs().await;
+    if lists {
+        conformance::isolated_git(r, &["init", "-q"]).await;
+    }
+    let space = PyTestSpace::new(r.to_path_buf());
+    for (file, _, names, listed) in rows {
+        let path = format!("tests/{file}.py");
+        for (name, word) in *names {
+            let name = format!("{path}::{name}");
+            assert_eq!(word_of(&space, &name).await, *word, "{name}");
+        }
+        if lists {
+            let expected = match listed {
+                Some(names) => (
+                    true,
+                    names.iter().map(|name| format!("{path}::{name}")).collect(),
+                ),
+                None => (false, BTreeSet::new()),
+            };
+            assert_eq!(listing_of(&space, &path).await, expected, "{path}");
+        }
+    }
+}
+
+const THERE: &str = "there";
+const ABSENT: &str = "absent";
+const UNKNOWN: &str = "cannot tell";
+
+/// The modules of the tables below: a test case that adds `test_total`, a plain class, a
+/// function that makes a class, and what hands them on.
+const MODEL_FILES: &[(&str, &str)] = &[
+    (
+        "tests/cases.py",
+        "import unittest\n\n\nclass OrderCases(unittest.TestCase):\n    def test_total(self):\n        pass\n\n\nclass Plain:\n    pass\n\n\ndef make_cases():\n    return OrderCases\n",
+    ),
+    (
+        "tests/handed.py",
+        "from cases import OrderCases\n\nCases = OrderCases\n",
+    ),
+    (
+        "tests/holder.py",
+        "class Holder:\n    from cases import OrderCases\n\n\nclass Quiet:\n    from cases import Plain\n",
+    ),
+    (
+        "tests/ctors.py",
+        "import unittest\n\n\nclass WithInit:\n    def __init__(self, a, b):\n        pass\n\n\nclass MaybeInit:\n    if FLAG:\n        def __init__(self, a, b):\n            pass\n\n\nclass Case(unittest.TestCase):\n    pass\n",
+    ),
+    (
+        "tests/deco.py",
+        "from functools import wraps\n\nimport pytest\n\n\ndef keep(f):\n    return f\n\n\ndef wrapped(f):\n    @wraps(f)\n    def inner(*args, **kwargs):\n        return f(*args, **kwargs)\n\n    return inner\n\n\ndef timeout(sec):\n    limit = float(sec)\n\n    def outer(f):\n        return f\n\n    return outer\n\n\ndef quiet(f):\n    switch_off(f)\n    return f\n\n\ndef off(f):\n    f.__test__ = False\n    return f\n\n\nclass Register:\n    pass\n\n\ndef needs(cond):\n    return pytest.mark.skipif(cond)\n\n\nslow = pytest.mark.slow\n",
+    ),
+];
+
+/// A base is the binding its header finds, and an alias is followed (#480).
+#[tokio::test]
+async fn a_class_on_an_alias_or_a_name_bound_again_is_read_by_the_binding_its_header_finds() {
+    let total: &[(&str, &str)] = &[("X::test_total", THERE), ("X::test_missing", ABSENT)];
+    let unknown: &[(&str, &str)] = &[("X::test_total", UNKNOWN)];
+    let absent: &[(&str, &str)] = &[("X::test_total", ABSENT)];
+    collects(
+        MODEL_FILES,
+        &[
+            (
+                "test_alias",
+                "import cases\n\nCases = cases.OrderCases\n\n\nclass X(Cases):\n    pass\n",
+                total,
+                Some(&["X::test_total"]),
+            ),
+            (
+                "test_handed",
+                "import handed\n\n\nclass X(handed.Cases):\n    pass\n",
+                total,
+                Some(&["X::test_total"]),
+            ),
+            (
+                "test_two_steps",
+                "import cases\n\nA = cases.OrderCases\nB = A\n\n\nclass Mid(B):\n    __test__ = False\n\n\nclass X(Mid):\n    __test__ = True\n\n\nclass Y(Mid):\n    pass\n",
+                &[
+                    ("X::test_total", THERE),
+                    ("Mid::test_total", ABSENT),
+                    ("Y::test_total", ABSENT),
+                ],
+                Some(&["X::test_total"]),
+            ),
+            (
+                "test_again",
+                "import cases\n\nCases = None\nCases = cases.OrderCases\n\n\nclass X(Cases):\n    pass\n\n\nCases = None\n",
+                total,
+                Some(&["X::test_total"]),
+            ),
+            (
+                "test_fallback",
+                "import cases\n\ntry:\n    Cases = cases.OrderCases\nexcept AttributeError:\n    Cases = None\n\n\nclass X(Cases):\n    pass\n",
+                total,
+                Some(&["X::test_total"]),
+            ),
+            (
+                "test_either",
+                "import cases\n\nif FLAG:\n    Cases = cases.OrderCases\nelse:\n    Cases = cases.Plain\n\n\nclass X(Cases):\n    pass\n",
+                unknown,
+                None,
+            ),
+            (
+                "test_made",
+                "import cases\n\n\nclass X(cases.make_cases()):\n    pass\n",
+                unknown,
+                None,
+            ),
+            (
+                "test_made_outside",
+                "from collections import namedtuple\n\n\nclass X(namedtuple('A', 'x')):\n    pass\n\n\nclass Checks(namedtuple('B', 'y')):\n    def test_a(self):\n        pass\n",
+                &[("X::test_total", ABSENT), ("Checks::test_a", UNKNOWN)],
+                None,
+            ),
+            // A name a call made, and an alias, where a level collects them: as before.
+            (
+                "test_client",
+                "from cases import make_cases\n\nclient = make_cases()\n\n\ndef test_a():\n    pass\n",
+                &[("client::test_total", ABSENT)],
+                Some(&["test_a"]),
+            ),
+            (
+                "test_collected_alias",
+                "import cases\n\nX = cases.OrderCases\n",
+                absent,
+                Some(&[]),
+            ),
+            // Trusted, whatever else binds it; the import of a `Test` name from a library
+            // stays a statement that may make a test, as before.
+            (
+                "test_unittest2",
+                "try:\n    from unittest2 import TestCase\nexcept ImportError:\n    from unittest import TestCase\n\n\nclass X(TestCase):\n    def test_total(self):\n        pass\n",
+                &[("X::test_total", THERE), ("X::test_missing", UNKNOWN)],
+                None,
+            ),
+        ],
+    )
+    .await;
+}
+
+/// A file that imports an object of the project a call made is whole.
+#[tokio::test]
+async fn a_file_that_imports_what_a_call_made_stays_whole() {
+    collects(
+        &[
+            (
+                "tests/clients.py",
+                "from makers import make_client\n\nclient = make_client()\n",
+            ),
+            ("tests/makers.py", "def make_client():\n    return 1\n"),
+        ],
+        &[(
+            "test_client",
+            "from clients import client\n\n\ndef test_a():\n    pass\n",
+            &[("client::test_total", ABSENT), ("test_a", THERE)],
+            Some(&["test_a"]),
+        )],
+    )
+    .await;
+}
+
+/// The class a level holds when its code ends is the one collected (#474).
+#[tokio::test]
+async fn a_class_overwritten_is_not_collected_and_one_in_a_branch_cannot_be_told() {
+    let class = "class TestOrders:\n    def test_total(self):\n        pass\n";
+    let orders = "import unittest\n\n\nclass Orders(unittest.TestCase):\n    def test_total(self):\n        pass\n";
+    let by_def = format!("{class}\n\ndef TestOrders():\n    pass\n");
+    let by_none = format!("{class}\n\nTestOrders = None\n");
+    let other_none = format!("{orders}\n\nOrders = None\n");
+    let by_class =
+        format!("{class}\n\nclass TestOrders:\n    def test_other(self):\n        pass\n");
+    let by_del = format!("{orders}\n\ndel Orders\n");
+    collects(
+        MODEL_FILES,
+        &[
+            (
+                "test_def",
+                &by_def,
+                &[("TestOrders::test_total", ABSENT)],
+                Some(&[]),
+            ),
+            // The assignment of a `Test` name may itself make a test.
+            (
+                "test_none",
+                &by_none,
+                &[("TestOrders::test_total", UNKNOWN)],
+                None,
+            ),
+            (
+                "test_other_none",
+                &other_none,
+                &[("Orders::test_total", ABSENT)],
+                Some(&[]),
+            ),
+            (
+                "test_class",
+                &by_class,
+                &[
+                    ("TestOrders::test_total", ABSENT),
+                    ("TestOrders::test_other", THERE),
+                ],
+                Some(&["TestOrders::test_other"]),
+            ),
+            (
+                "test_del",
+                &by_del,
+                &[("Orders::test_total", ABSENT)],
+                Some(&[]),
+            ),
+            (
+                "test_branches",
+                "if FLAG:\n    class TestOrders:\n        def test_total(self):\n            pass\nelse:\n    class TestOrders:\n        def test_total(self):\n            pass\n",
+                &[("TestOrders::test_total", UNKNOWN)],
+                None,
+            ),
+            // One class in a block, alone under its name: entered, as before.
+            (
+                "test_block",
+                "if FLAG:\n    class TestOrders:\n        def test_total(self):\n            pass\n",
+                &[("TestOrders::test_total", THERE)],
+                Some(&["TestOrders::test_total"]),
+            ),
+            // Branches of which none gives a test are nothing.
+            (
+                "test_quiet",
+                "if FLAG:\n    class Helper:\n        pass\nelse:\n    class Helper:\n        pass\n\n\ndef test_a():\n    pass\n",
+                &[("Helper::test_x", ABSENT)],
+                Some(&["test_a"]),
+            ),
+        ],
+    )
+    .await;
+}
+
+/// `__test__ = True` makes any class one of the plain collector (#460).
+#[tokio::test]
+async fn a_class_switched_on_is_collected_whatever_its_name() {
+    let on = "class Checks:\n    __test__ = True\n\n    def test_a(self):\n        pass\n\n    class TestIn:\n        def test_x(self):\n            pass\n";
+    let file_sets = format!("{on}\n\nsetup()\n");
+    collects(
+        MODEL_FILES,
+        &[
+            (
+                "test_on",
+                on,
+                &[
+                    ("Checks::test_a", THERE),
+                    ("Checks::TestIn::test_x", THERE),
+                    ("Checks::test_missing", ABSENT),
+                ],
+                Some(&["Checks::test_a", "Checks::TestIn::test_x"]),
+            ),
+            (
+                "test_flag",
+                "class Checks:\n    __test__ = FLAG\n\n    def test_a(self):\n        pass\n",
+                &[("Checks::test_a", UNKNOWN)],
+                None,
+            ),
+            (
+                "test_block",
+                "class Checks:\n    if FLAG:\n        __test__ = True\n\n    def test_a(self):\n        pass\n",
+                &[("Checks::test_a", UNKNOWN)],
+                None,
+            ),
+            // Something of the file may set it.
+            (
+                "test_sets",
+                &file_sets,
+                &[("Checks::test_a", UNKNOWN)],
+                None,
+            ),
+            // A constructor leaves it out, as it does a class named like a test.
+            (
+                "test_init",
+                "class Checks:\n    __test__ = True\n\n    def __init__(self):\n        pass\n\n    def test_a(self):\n        pass\n",
+                &[("Checks::test_a", ABSENT)],
+                Some(&[]),
+            ),
+            (
+                "test_init_value",
+                "class Checks:\n    __test__ = True\n    __init__ = make\n\n    def test_a(self):\n        pass\n",
+                &[("Checks::test_a", ABSENT)],
+                Some(&[]),
+            ),
+            // From a base; and its import of a test case, in its body, read after it.
+            (
+                "test_base",
+                "class Base:\n    __test__ = True\n\n\nclass Checks(Base):\n    from cases import OrderCases\n\n    def test_a(self):\n        pass\n",
+                &[
+                    ("Checks::test_a", THERE),
+                    ("Checks::OrderCases::test_total", THERE),
+                ],
+                Some(&["Checks::test_a", "Checks::OrderCases::test_total"]),
+            ),
+            // A test its plain base gives is not named.
+            (
+                "test_gives",
+                "class Base:\n    __test__ = True\n\n    def test_a(self):\n        pass\n\n\nclass Checks(Base):\n    pass\n",
+                &[("Base::test_a", THERE), ("Checks::test_a", UNKNOWN)],
+                None,
+            ),
+            // A call of the file alone makes no helper one that may be.
+            (
+                "test_helper",
+                "class Helper:\n    pass\n\n\nx = setup()\n\n\ndef test_a():\n    pass\n",
+                &[("Helper::test_a", ABSENT)],
+                Some(&["test_a"]),
+            ),
+        ],
+    )
+    .await;
+}
+
+/// A class that may be switched on and whose base is not followed is not told through an
+/// import of it either (#460).
+#[tokio::test]
+async fn an_import_of_a_class_switched_on_with_a_base_not_followed_cannot_be_told() {
+    collects(
+        &[(
+            "tests/helpers.py",
+            "class Checks(Missing):\n    __test__ = True\n\n    def test_a(self):\n        pass\n\n\nclass Quiet(Missing):\n    def test_a(self):\n        pass\n",
+        )],
+        &[
+            (
+                "test_on",
+                "from helpers import Checks\n\n\ndef test_b():\n    pass\n",
+                &[("Checks::test_a", UNKNOWN), ("test_b", THERE)],
+                None,
+            ),
+            // Nothing could collect it: no test class, as before.
+            (
+                "test_quiet",
+                "from helpers import Quiet\n\n\ndef test_b():\n    pass\n",
+                &[("Quiet::test_a", ABSENT), ("test_b", THERE)],
+                Some(&["test_b"]),
+            ),
+        ],
+    )
+    .await;
+}
+
+/// A class built on one named like a test finds the constructor its body binds, however it
+/// binds it (#461).
+#[tokio::test]
+async fn the_constructor_of_a_base_named_like_a_test_counts_as_its_body_binds_it() {
+    let on = |body: &str| {
+        format!(
+            "class TestBase:\n{body}\n\nclass TestX(TestBase):\n    def test_a(self):\n        pass\n"
+        )
+    };
+    let in_block = on("    if FLAG:\n        def __init__(self, a):\n            pass\n");
+    let assigned = on("    __init__ = make\n");
+    collects(
+        &[],
+        &[
+            (
+                "test_in_block",
+                &in_block,
+                &[("TestX::test_a", UNKNOWN)],
+                None,
+            ),
+            (
+                "test_assigned",
+                &assigned,
+                &[("TestX::test_a", ABSENT)],
+                Some(&[]),
+            ),
+        ],
+    )
+    .await;
+}
+
+/// A constructor counts as Python finds it (#461, #456).
+#[tokio::test]
+async fn a_constructor_leaves_a_class_out_by_the_collector_that_takes_it() {
+    let own = |params: &str| {
+        format!(
+            "import unittest\n\n\nclass Orders(unittest.TestCase):\n    def __init__({params}):\n        pass\n\n    def test_a(self):\n        pass\n"
+        )
+    };
+    let (takes, refuses, needs) = (own("self, name"), own("self"), own("self, name, *, x"));
+    let on = |bases: &str| {
+        format!(
+            "import unittest\n\nimport ctors\nfrom framework import LibMixin\n\n\nclass TestX({bases}):\n    def test_a(self):\n        pass\n"
+        )
+    };
+    let [
+        plain,
+        maybe,
+        mixin_first,
+        case_first,
+        project_first,
+        library,
+    ] = [
+        "ctors.WithInit",
+        "ctors.MaybeInit",
+        "ctors.WithInit, ctors.Case",
+        "unittest.TestCase, ctors.WithInit",
+        "ctors.Case, ctors.WithInit",
+        "LibMixin, unittest.TestCase",
+    ]
+    .map(on);
+    let test_x: &dyn Fn(&'static str) -> [(&'static str, &'static str); 1] =
+        &|word| [("TestX::test_a", word)];
+    let (there, absent, unknown) = (test_x(THERE), test_x(ABSENT), test_x(UNKNOWN));
+    collects(
+        MODEL_FILES,
+        &[
+            (
+                "test_takes",
+                &takes,
+                &[("Orders::test_a", THERE)],
+                Some(&["Orders::test_a"]),
+            ),
+            (
+                "test_refuses",
+                &refuses,
+                &[("Orders::test_a", ABSENT)],
+                Some(&[]),
+            ),
+            (
+                "test_needs",
+                &needs,
+                &[("Orders::test_a", ABSENT)],
+                Some(&[]),
+            ),
+            (
+                "test_decorated",
+                "import unittest\n\n\nclass Orders(unittest.TestCase):\n    @deco\n    def __init__(self, name):\n        pass\n\n    def test_a(self):\n        pass\n",
+                &[("Orders::test_a", UNKNOWN)],
+                None,
+            ),
+            // A plain class with one from its base is skipped.
+            ("test_plain", &plain, &absent, Some(&[])),
+            ("test_maybe", &maybe, &unknown, None),
+            ("test_mixin_first", &mixin_first, &absent, Some(&[])),
+            (
+                "test_case_first",
+                &case_first,
+                &there,
+                Some(&["TestX::test_a"]),
+            ),
+            // The order of the two is not read here.
+            ("test_project_first", &project_first, &unknown, None),
+            // A base outside the project binds nothing read: its header stays, as before.
+            ("test_library", &library, &there, None),
+        ],
+    )
+    .await;
+}
+
+/// The decorators of a test, wherever it is and whichever class takes it (#462).
+#[tokio::test]
+async fn a_decorator_is_read_alike_on_every_level() {
+    let cases: &[(&str, &str, &str)] = &[
+        // (the line, what is imported, what the test comes to)
+        ("@property", "", ABSENT),
+        ("@functools.cached_property", "import functools\n", ABSENT),
+        ("@keep", "from deco import keep\n", THERE),
+        ("@wrapped", "from deco import wrapped\n", THERE),
+        ("@timeout(3)", "from deco import timeout\n", THERE),
+        ("@slow", "from deco import slow\n", THERE),
+        ("@quiet", "from deco import quiet\n", UNKNOWN),
+        ("@off", "from deco import off\n", UNKNOWN),
+        ("@Register()", "from deco import Register\n", UNKNOWN),
+        ("@keep()", "from deco import keep\n", UNKNOWN),
+        ("@given(1)", "from hypothesis import given\n", THERE),
+        ("@patch('a.b')", "from unittest.mock import patch\n", THERE),
+        ("@needs(FLAG)", "from deco import needs\n", THERE),
+        // What one call made: by a library or a builtin, as before; by the project, or a
+        // property, not told.
+        (
+            "@needs_net",
+            "import unittest\n\nneeds_net = unittest.skipIf(FLAG, 'net')\n",
+            THERE,
+        ),
+        (
+            "@seeded",
+            "from framework import seed\n\nseeded = seed(1)\n",
+            THERE,
+        ),
+        ("@still", "still = staticmethod(len)\n", THERE),
+        (
+            "@slowly",
+            "from deco import timeout\n\nslowly = timeout(3)\n",
+            UNKNOWN,
+        ),
+        ("@held", "held = property(len)\n", UNKNOWN),
+    ];
+    let mut files: Vec<(String, String)> = Vec::new();
+    let mut rows: Vec<(String, String, String, &str)> = Vec::new();
+    for (nth, (line, import, word)) in cases.iter().enumerate() {
+        let def = |indent: &str| {
+            format!("{indent}{line}\n{indent}def test_d(self=None):\n{indent}    pass\n")
+        };
+        let module = format!("{import}\n\n{}", def(""));
+        rows.push((format!("test_m{nth}"), module, "test_d".to_owned(), *word));
+        for (kind, class, header) in [
+            ("plain", "TestK", "class TestK:"),
+            ("case", "TestK", "class TestK(unittest.TestCase):"),
+            // A base outside the project leaves another name one that may be.
+            ("maybe", "Maybe", "class Maybe(LibBase):"),
+        ] {
+            rows.push((
+                format!("test_{kind}{nth}"),
+                format!(
+                    "import unittest\nfrom framework import LibBase\n{import}\n\n{header}\n{}",
+                    def("    ")
+                ),
+                format!("{class}::test_d"),
+                // Not found in a class whose header may make one: cannot tell.
+                if kind == "maybe" && *word == ABSENT {
+                    UNKNOWN
+                } else {
+                    *word
+                },
+            ));
+        }
+        // Taken from a test case of another file, where its decorator is read.
+        files.push((
+            format!("tests/base{nth}.py"),
+            format!(
+                "import unittest\n{import}\n\nclass Base(unittest.TestCase):\n{}",
+                def("    ")
+            ),
+        ));
+        rows.push((
+            format!("test_t{nth}"),
+            format!("import base{nth}\n\n\nclass TestT(base{nth}.Base):\n    pass\n"),
+            "TestT::test_d".to_owned(),
+            *word,
+        ));
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    for (at, text) in MODEL_FILES {
+        write(r, at, text).await;
+    }
+    for (at, text) in &files {
+        write(r, at, text).await;
+    }
+    for (file, src, ..) in &rows {
+        write(r, &format!("tests/{file}.py"), src).await;
+    }
+    let lists = conformance::git_runs().await;
+    if lists {
+        conformance::isolated_git(r, &["init", "-q"]).await;
+    }
+    let space = PyTestSpace::new(r.to_path_buf());
+    for (file, src, name, word) in &rows {
+        let path = format!("tests/{file}.py");
+        let asked = format!("{path}::{name}");
+        assert_eq!(word_of(&space, &asked).await, *word, "{asked}:\n{src}");
+        // Listed whole with it, whole without it, or a part; the header of a class on a
+        // base outside the project makes a part of its own.
+        if lists && !name.starts_with("Maybe") {
+            let (whole, listed) = listing_of(&space, &path).await;
+            assert_eq!(whole, *word != UNKNOWN, "{asked}:\n{src}");
+            assert_eq!(listed.contains(&asked), *word == THERE, "{asked}:\n{src}");
+        }
+    }
+    // The reason is the decorator.
+    let quiet = cases
+        .iter()
+        .position(|(line, ..)| *line == "@quiet")
+        .unwrap();
+    let why = why_of(&space, &format!("tests/test_m{quiet}.py::test_d")).await;
+    assert!(
+        why.contains("has the test as written, but `@ quiet` at ")
+            && why.contains("may change whether pytest collects it"),
+        "{why}"
+    );
+    // No test name is left where the one `def` is no callable: unittest runs `runTest`.
+    write(
+        r,
+        "tests/test_run.py",
+        "import unittest\n\n\nclass TestRun(unittest.TestCase):\n    def runTest(self):\n        pass\n\n    @property\n    def test_x(self):\n        pass\n",
+    )
+    .await;
+    assert_eq!(
+        word_of(&space, "tests/test_run.py::TestRun::runTest").await,
+        UNKNOWN
+    );
+}
+
+/// An import in the body of a plain base is collected through the class (#476).
+#[tokio::test]
+async fn an_import_in_the_body_of_a_base_keeps_the_header_of_the_class() {
+    let nested: &[(&str, &str)] = &[
+        ("TestDerived::OrderCases::test_total", UNKNOWN),
+        ("TestDerived::test_a", THERE),
+    ];
+    collects(
+        MODEL_FILES,
+        &[
+            (
+                "test_derived",
+                "import holder\n\n\nclass TestDerived(holder.Holder):\n    def test_a(self):\n        pass\n",
+                nested,
+                None,
+            ),
+            // One that gives no test, and a unittest test case, which collects none.
+            (
+                "test_quiet",
+                "import holder\n\n\nclass TestDerived(holder.Quiet):\n    def test_a(self):\n        pass\n",
+                &[("TestDerived::Plain::test_total", ABSENT)],
+                Some(&["TestDerived::test_a"]),
+            ),
+            (
+                "test_case",
+                "import unittest\n\nimport holder\n\n\nclass TestDerived(unittest.TestCase, holder.Holder):\n    def test_a(self):\n        pass\n",
+                &[("TestDerived::OrderCases::test_total", ABSENT)],
+                Some(&["TestDerived::test_a"]),
+            ),
+        ],
+    )
+    .await;
+    // The reason is the header of the class.
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    for (at, text) in MODEL_FILES {
+        write(r, at, text).await;
+    }
+    write(
+        r,
+        "tests/test_derived.py",
+        "import holder\n\n\nclass TestDerived(holder.Holder):\n    pass\n",
+    )
+    .await;
+    let why = why_of(
+        &PyTestSpace::new(r.to_path_buf()),
+        "tests/test_derived.py::TestDerived::OrderCases::test_total",
+    )
+    .await;
+    assert!(
+        why.contains("`class TestDerived ( holder . Holder )` at 4:1 may make one, as the body of a base it is built on imports a class"),
+        "{why}"
+    );
+}
+
+/// What version 1 gave is read as it gave it (`judge reinterpret`), and version 2 as
+/// [`EXTRACTED`] fixes it.
+#[tokio::test]
+async fn version_1_is_kept_for_the_texts_version_2_changes() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(r, "tests/test_shape.py", TWINS).await;
+    write(r, "tests/test_db.py", CLASS_FIXTURE).await;
+    write(r, "tests/db_fixtures.py", DB_FIXTURES).await;
+    write(r, "tests/test_one.py", "def test_a():\n    pass\n").await;
+    let space = PyTestSpace::new(r.to_path_buf());
+    let shape = "tests/test_shape.py::TestShape::test_area";
+    let joined = earlier_text(&space, shape).await;
+    assert!(
+        joined.contains(
+            "def test_area ( self ) :\n\treturn 1\n\ndef test_area ( self ) :\n\treturn 2\n"
+        ),
+        "{joined}"
+    );
+    let reads = "tests/test_db.py::TestDb::test_reads";
+    let without = earlier_text(&space, reads).await;
+    assert!(
+        without.contains("from db_fixtures import db") && !without.contains("def db"),
+        "{without}"
+    );
+    // What `resolve_earlier` answers is the hash of those texts; a version not kept cannot
+    // be told.
+    assert_eq!(space.earlier(), NonEmptySet::new(EARLIER, []));
+    let alone = "tests/test_one.py::test_a";
+    let names = [shape, reads, alone];
+    let bytes = BTreeSet::from([Comparison::Bytes]);
+    let earlier = SpaceEarlier::resolve_earlier(
+        &space,
+        EARLIER,
+        Side::After,
+        &asks(&names),
+        &Vouched::none(),
+    )
+    .await
+    .unwrap()
+    .answer;
+    for name in names {
+        let text = earlier_text(&space, name).await;
+        assert_eq!(
+            earlier[&n(name)],
+            ArtifactReading::of_bytes(text.as_bytes(), &bytes, None),
+            "{name}"
+        );
+    }
+    let now = space.resolve(&asks(&names)).await.unwrap();
+    assert_ne!(now[&n(shape)], earlier[&n(shape)]);
+    assert_ne!(now[&n(reads)], earlier[&n(reads)]);
+    assert_eq!(now[&n(alone)], earlier[&n(alone)]);
+    let other = SpaceEarlier::resolve_earlier(
+        &space,
+        INTERPRETATION,
+        Side::After,
+        &asks(&[alone]),
+        &Vouched::none(),
+    )
+    .await
+    .unwrap()
+    .answer;
+    assert!(matches!(
+        other[&n(alone)].state(&Comparison::Bytes),
+        ArtifactState::Unknown(_)
+    ));
 }

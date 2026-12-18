@@ -3,7 +3,10 @@
 
 use std::collections::HashSet;
 
-use super::super::index::{Binding, Found, UnitKind};
+use whyshelf_core::domain::nonempty::NonEmptySet;
+
+use super::super::index::{Found, UnitKind};
+use super::super::known_tests::{BaseVerdict, Inherits, SwitchUntold, Switched};
 use super::super::name::{Ident, Wanted};
 use super::*;
 
@@ -44,7 +47,7 @@ fn walked_past(
 ) -> (Arc<Index>, Lineages, Vec<Vec<RelPath>>) {
     let index = indexed(src);
     let mut asked: Vec<Vec<RelPath>> = Vec::new();
-    let mut step = start(Arc::clone(&index), &p(path));
+    let mut step = start(Arc::clone(&index), &p(path), Reading::V2);
     loop {
         match step {
             Step::Done(lineages) => return (index, lineages, asked),
@@ -72,13 +75,20 @@ fn walked_past(
 /// The verdict of the class traced `nth` in the index.
 fn verdict_of(index: &Index, lineages: &Lineages, nth: usize) -> BaseVerdict {
     let (at, _) = index.traced().into_iter().nth(nth).unwrap();
-    lineages.of(at).cloned().unwrap()
+    BaseVerdict::of(lineages.of(at).unwrap())
 }
 
 /// The verdict of the class of row X `nth` in the index (the second stage).
 fn unnamed_of(index: &Index, lineages: &Lineages, nth: usize) -> BaseVerdict {
     let (at, _) = index.unnamed().into_iter().nth(nth).unwrap();
-    lineages.of(at).cloned().unwrap()
+    BaseVerdict::of(lineages.of(at).unwrap())
+}
+
+/// What the name `name` of the module `module` came to alone.
+fn alone(lineages: &Lineages, module: &ModuleRef, name: &[String]) -> Option<BaseVerdict> {
+    lineages
+        .of_base(module, name)
+        .map(|alone| BaseVerdict::of_base(&alone.facts))
 }
 
 fn wanted(class: &str, function: &str) -> Wanted {
@@ -410,11 +420,14 @@ fn the_reach_of_each_base_read_is_kept_by_its_binding() {
     );
     let (_, lineages, asked) = walked("tests/test_app.py", &with, &files);
     // The base read at once is kept, by what it refers to.
-    assert_eq!(lineages.of_base(&module, &app_case), Some(&adds_nothing));
+    assert_eq!(
+        alone(&lineages, &module, &app_case),
+        Some(adds_nothing.clone())
+    );
     // An imported name no class is built on is read too, in the third stage (#449).
     assert_eq!(
-        lineages.of_base(&module, &helper),
-        Some(&BaseVerdict::Plain {
+        alone(&lineages, &module, &helper),
+        Some(BaseVerdict::Plain {
             inherits: Inherits::Nothing,
             switch: Switched::AsToday,
         })
@@ -427,22 +440,28 @@ fn the_reach_of_each_base_read_is_kept_by_its_binding() {
     // The same base written another way is the same base.
     let dotted = "import support\n\n\nclass RunAppTest(support.AppCase):\n    def test_a(self):\n        pass\n";
     let (_, lineages, _) = walked("tests/test_app.py", dotted, &files);
-    assert_eq!(lineages.of_base(&module, &app_case), Some(&adds_nothing));
+    assert_eq!(
+        alone(&lineages, &module, &app_case),
+        Some(adds_nothing.clone())
+    );
 
     // A walk given up while it asks keeps no base of a class; a name an import binds
     // did not settle.
-    let Step::Reads { pending, .. } = start(indexed(&with), &p("tests/test_app.py")) else {
+    let Step::Reads { pending, .. } = start(indexed(&with), &p("tests/test_app.py"), Reading::V2)
+    else {
         panic!("the walk asks for the basedir");
     };
     assert_eq!(
-        pending.unsettled().of_base(&module, &app_case),
-        Some(&unread(BaseUntold::Unsettled, true, false))
+        alone(&pending.unsettled(), &module, &app_case),
+        Some(unread(BaseUntold::Unsettled, true, false))
     );
     let classes_only = "import support\n\n\nclass RunAppTest(support.AppCase):\n    def test_a(self):\n        pass\n";
-    let Step::Reads { pending, .. } = start(indexed(classes_only), &p("tests/test_app.py")) else {
+    let Step::Reads { pending, .. } =
+        start(indexed(classes_only), &p("tests/test_app.py"), Reading::V2)
+    else {
         panic!("the walk asks for the basedir");
     };
-    assert_eq!(pending.unsettled().of_base(&module, &app_case), None);
+    assert_eq!(alone(&pending.unsettled(), &module, &app_case), None);
 }
 
 #[test]
@@ -481,8 +500,8 @@ fn the_names_imports_bind_are_walked_after_the_classes() {
         names: vec!["other".to_owned()],
     };
     assert_eq!(
-        lineages.of_base(&cases, &["Cases".to_owned()]),
-        Some(&case_adds(&["test_total"]))
+        alone(&lineages, &cases, &["Cases".to_owned()]),
+        Some(case_adds(&["test_total"]))
     );
     assert!(matches!(
         index.find(&wanted("Cases", "test_total"), &lineages),
@@ -553,12 +572,12 @@ fn the_names_the_imports_of_class_bodies_bind_are_walked_after_the_module_level(
     let cases_name = ["Cases".to_owned()];
     let inner_name = ["Inner".to_owned()];
     assert_eq!(
-        lineages.of_base(&cases, &cases_name),
-        lineages_without.of_base(&cases, &cases_name)
+        alone(&lineages, &cases, &cases_name),
+        alone(&lineages_without, &cases, &cases_name)
     );
     assert_eq!(
-        lineages.of_base(&inner_module, &inner_name),
-        Some(&case_adds(&["test_inner"]))
+        alone(&lineages, &inner_module, &inner_name),
+        Some(case_adds(&["test_inner"]))
     );
     let holder = |function: &str| Wanted {
         classes: vec![
@@ -576,7 +595,7 @@ fn the_names_the_imports_of_class_bodies_bind_are_walked_after_the_module_level(
     // keeps its verdict, and each it did not is not settled, so a name through its
     // import cannot be told, never absent.
     let index = indexed(with);
-    let mut step = start(Arc::clone(&index), &p("tests/test_app.py"));
+    let mut step = start(Arc::clone(&index), &p("tests/test_app.py"), Reading::V2);
     let pending = loop {
         let Step::Reads { paths, pending } = step else {
             panic!("the walk ends before it asks for tests/inner.py");
@@ -592,12 +611,12 @@ fn the_names_the_imports_of_class_bodies_bind_are_walked_after_the_module_level(
     };
     let lineages = pending.unsettled();
     assert_eq!(
-        lineages.of_base(&cases, &cases_name),
-        Some(&case_adds(&["test_total"]))
+        alone(&lineages, &cases, &cases_name),
+        Some(case_adds(&["test_total"]))
     );
     assert_eq!(
-        lineages.of_base(&inner_module, &inner_name),
-        Some(&unread(BaseUntold::Unsettled, true, false))
+        alone(&lineages, &inner_module, &inner_name),
+        Some(unread(BaseUntold::Unsettled, true, false))
     );
     assert!(matches!(
         index.find(&holder("test_inner"), &lineages),
@@ -636,7 +655,7 @@ fn the_lineage_settles_with_past_bound_when_given_it() {
     let src = "from support import AppCase\n\n\nclass TestOne(AppCase):\n    def test_a(self):\n        pass\n\n\nclass TestTwo(Missing):\n    def test_b(self):\n        pass\n";
     let index = indexed(src);
     let path = p("tests/test_a.py");
-    let Step::Reads { paths, pending } = start(Arc::clone(&index), &path) else {
+    let Step::Reads { paths, pending } = start(Arc::clone(&index), &path, Reading::V2) else {
         panic!("the walk asks for the basedir");
     };
     let past = WalkBound::Fetches { max: 1 };
@@ -658,7 +677,7 @@ fn the_lineage_settles_with_past_bound_when_given_it() {
 
     // Given up while it asks: the class that waits cannot be told, for that, and the
     // class that needs no file keeps its verdict.
-    let Step::Reads { pending, .. } = start(Arc::clone(&index), &path) else {
+    let Step::Reads { pending, .. } = start(Arc::clone(&index), &path, Reading::V2) else {
         panic!("the walk asks for the basedir");
     };
     let lineages = pending.unsettled();
@@ -855,7 +874,7 @@ fn the_three_readings_of_a_body_that_binds_a_test_name_agree() {
             "import unittest\n\n\nclass Case(unittest.TestCase):\n    def test_more(self):\n        pass\n\n\nclass Base(unittest.TestCase):\n{body}"
         );
         let base = indexed(&support);
-        let Binding::Class(at) = base.binding(0, "Base") else {
+        let Some(at) = base.class_named("Base") else {
             panic!("Base is bound by its class");
         };
         let Some(UnitKind::Class { body: level, .. }) = base.class_unit(at).map(|u| u.kind.clone())
@@ -903,151 +922,6 @@ fn the_three_readings_of_a_body_that_binds_a_test_name_agree() {
         };
         assert_eq!(said, lookup, "{body}");
     }
-}
-
-const F: Outcomes = Outcomes::F;
-const T: Outcomes = Outcomes::T;
-const O: Outcomes = Outcomes::OPAQUE;
-const D: Outcomes = Outcomes::DEFAULT;
-
-fn binds(outcomes: Outcomes) -> Inherited {
-    Inherited::Binds(outcomes)
-}
-
-fn through(outcomes: Outcomes) -> Inherited {
-    Inherited::Through(outcomes)
-}
-
-fn unbound() -> Inherited {
-    Inherited::Unread(BaseUntold::Unbound)
-}
-
-#[test]
-fn what_lookup_finds_past_a_class_is_its_first_base_that_binds_or_the_union() {
-    // Rule 1: the first base binds, whatever comes after it; its hooks still run.
-    assert_eq!(
-        combine_switch(&[(binds(F), false), (binds(T), false)]),
-        (through(F), false)
-    );
-    assert_eq!(
-        combine_switch(&[(binds(F), false), (through(D), true)]),
-        (through(F), true)
-    );
-    // The union: a binder in any base, no binding only when each may give none.
-    assert_eq!(
-        combine_switch(&[(through(D), false), (binds(F), false)]),
-        (through(F), false)
-    );
-    assert_eq!(
-        combine_switch(&[(through(D), false), (through(D.union(F)), false)]),
-        (through(D.union(F)), false)
-    );
-    assert_eq!(
-        combine_switch(&[(through(T), false), (through(D), false)]),
-        (through(T), false)
-    );
-    assert_eq!(
-        combine_switch(&[(through(T), false), (binds(F), false)]),
-        (through(T.union(F)), false)
-    );
-    // No base: no binding.
-    assert_eq!(combine_switch(&[]), (through(D), false));
-    // A base not read to its end comes before rule 1 (#290: a certain `True` first and
-    // a base not read cannot be told, though no `False` is read).
-    assert_eq!(
-        combine_switch(&[(binds(T), false), (unbound(), true)]),
-        (unbound(), true)
-    );
-}
-
-#[test]
-fn own_over_inherited_is_resolved_in_one_place() {
-    let own = |binding, may_set, hooks| OwnSwitch {
-        binding,
-        may_set,
-        hooks,
-    };
-    // A certain binding of its own decides, and binds.
-    assert_eq!(
-        resolve(
-            &own(OwnBinding::Certain(T), false, false),
-            through(F),
-            false
-        ),
-        (binds(T), false)
-    );
-    // One that may be missing adds what is past it.
-    assert_eq!(
-        resolve(&own(OwnBinding::Maybe(T), false, false), through(F), false),
-        (through(T.union(F)), false)
-    );
-    // `del __test__` alone: what is past it.
-    assert_eq!(
-        resolve(
-            &own(OwnBinding::Maybe(Outcomes::NONE), false, false),
-            through(F),
-            false
-        ),
-        (through(F), false)
-    );
-    // None: what is past it.
-    assert_eq!(
-        resolve(&OwnSwitch::default(), through(F), false),
-        (through(F), false)
-    );
-    // A binding not read may copy the `False` past it.
-    assert_eq!(
-        resolve(
-            &own(OwnBinding::Certain(O), false, false),
-            through(F),
-            false
-        ),
-        (binds(O.union(F)), false)
-    );
-    assert_eq!(
-        resolve(
-            &own(OwnBinding::Certain(O), false, false),
-            through(D),
-            false
-        ),
-        (binds(O), false)
-    );
-    // A hook of a base may set it over a `True` of its own, to the `False` past it.
-    assert_eq!(
-        resolve(&own(OwnBinding::Certain(T), false, false), through(F), true),
-        (through(T.union(O).union(F)), true)
-    );
-    // Anything that may set it: no binding, and passed on as a hook.
-    assert_eq!(
-        resolve(&own(OwnBinding::Certain(F), true, false), through(D), false),
-        (through(F.union(O)), true)
-    );
-    // Its own hook does not run for itself, and reaches the classes built on it.
-    assert_eq!(
-        resolve(&own(OwnBinding::Certain(F), false, true), through(D), false),
-        (binds(F), true)
-    );
-    // Past a base not read to its end, nothing is told.
-    assert_eq!(
-        resolve(&own(OwnBinding::Certain(T), false, false), unbound(), false),
-        (unbound(), true)
-    );
-}
-
-#[test]
-fn the_outcomes_make_one_answer_in_one_place() {
-    assert_eq!(decided(D), Switched::AsToday);
-    assert_eq!(decided(T), Switched::AsToday);
-    assert_eq!(decided(O), Switched::AsToday);
-    assert_eq!(decided(T.union(O).union(D)), Switched::AsToday);
-    assert_eq!(decided(F), Switched::Off);
-    assert_eq!(decided(F.union(O)), Switched::Untold(SwitchUntold::MaySet));
-    assert_eq!(
-        decided(F.union(T).union(O)),
-        Switched::Untold(SwitchUntold::MaySet)
-    );
-    assert_eq!(decided(F.union(T)), Switched::Untold(SwitchUntold::Mixed));
-    assert_eq!(decided(F.union(D)), Switched::Untold(SwitchUntold::Mixed));
 }
 
 #[test]
@@ -1108,4 +982,195 @@ fn a_switch_is_carried_up_the_lineage_with_its_hooks() {
         };
         assert_eq!(found, switch, "{support}");
     }
+}
+
+/// What the bases of the class `X` (row X) of the test file `src` came to.
+fn bases_of_x(src: &str, files: &[(&str, &str)]) -> Arc<ClassFacts> {
+    let (index, lineages, _) = walked("tests/test_x.py", src, files);
+    let at = index.class_named("X").unwrap();
+    Arc::clone(lineages.of(at).unwrap())
+}
+
+const CASES: &str = "import unittest\n\n\nclass OrderCases(unittest.TestCase):\n    def test_total(self):\n        pass\n\n\nclass Plain:\n    pass\n\n\ndef make_cases():\n    return OrderCases\n";
+
+#[test]
+fn a_base_is_followed_by_the_binding_held_and_through_aliases() {
+    let alias = "from cases import OrderCases\n\nCases = OrderCases\n";
+    let fallback =
+        "try:\n    from cases import OrderCases\nexcept ImportError:\n    OrderCases = None\n";
+    let again = "from cases import Plain as OrderCases\nfrom cases import OrderCases\n";
+    let either = "if FLAG:\n    from cases import OrderCases\nelse:\n    from cases import Plain as OrderCases\n";
+    let files = [
+        ("tests/cases.py", CASES),
+        ("tests/alias.py", alias),
+        ("tests/fallback.py", fallback),
+        ("tests/again.py", again),
+        ("tests/either.py", either),
+    ];
+    let adds = || case_adds(&["test_total"]);
+    for (head, base) in [
+        ("from alias import Cases", "Cases"),
+        ("import alias", "alias.Cases"),
+        ("from cases import OrderCases\nA = OrderCases\nB = A", "B"),
+        ("import cases\nB = cases.OrderCases", "B"),
+        ("from fallback import OrderCases", "OrderCases"),
+        ("from again import OrderCases", "OrderCases"),
+        (
+            "OrderCases = None\nfrom cases import OrderCases",
+            "OrderCases",
+        ),
+    ] {
+        let facts = bases_of_x(&format!("{head}\n\n\nclass X({base}):\n    pass\n"), &files);
+        assert_eq!(BaseVerdict::of(&facts), adds(), "{head}");
+    }
+    // Either of two, one of which reaches a test case.
+    let facts = bases_of_x(
+        "from either import OrderCases\n\n\nclass X(OrderCases):\n    pass\n",
+        &files,
+    );
+    assert_eq!(
+        BaseVerdict::of(&facts),
+        unread(BaseUntold::NotAClass, false, true)
+    );
+    // An alias that comes back to itself.
+    let facts = bases_of_x(
+        "from loop import A\n\n\nclass X(A):\n    pass\n",
+        &[
+            ("tests/loop.py", "from pool import A\n"),
+            ("tests/pool.py", "from loop import A\n"),
+        ],
+    );
+    assert_eq!(
+        BaseVerdict::of(&facts),
+        unread(BaseUntold::Cycle, true, false)
+    );
+    // A trusted base under an alias makes a test case.
+    let facts = bases_of_x(
+        "import unittest\n\nCase = unittest.TestCase\n\n\nclass X(Case):\n    pass\n",
+        &[],
+    );
+    assert!(matches!(
+        BaseVerdict::of(&facts),
+        BaseVerdict::TestCase { .. }
+    ));
+}
+
+#[test]
+fn a_base_made_by_a_call_is_told_by_what_is_called() {
+    let files = [("tests/cases.py", CASES)];
+    for (head, base, made) in [
+        ("from cases import make_cases", "make_cases()", true),
+        ("import cases", "cases.make_cases()", true),
+        ("from cases import OrderCases", "OrderCases()", true),
+        ("from cases import make_cases\nB = make_cases()", "B", true),
+        (
+            "from cases import make_cases\nf = make_cases()",
+            "f()",
+            true,
+        ),
+        ("def make():\n    pass", "make()", true),
+        (
+            "from collections import namedtuple",
+            "namedtuple('A', 'x')",
+            false,
+        ),
+        ("", "make()", false),
+        ("make = None", "make()", false),
+    ] {
+        let facts = bases_of_x(&format!("{head}\n\n\nclass X({base}):\n    pass\n"), &files);
+        let ClassFacts::Unread(unread) = &*facts else {
+            panic!("{head}: {facts:?}");
+        };
+        assert_eq!(unread.made, made, "{head}: {base}");
+        assert!(!unread.project && !unread.case, "{head}: {base}");
+    }
+}
+
+#[test]
+fn many_bindings_of_a_chain_of_names_are_each_followed_once() {
+    // Each of sixteen names may be any of eight aliases of the next.
+    let mut src = String::new();
+    for i in (0..MAX_BASE_HOPS).rev() {
+        for _ in 0..8 {
+            src.push_str(&format!("if FLAG:\n    A{i} = A{}\n", i + 1));
+        }
+    }
+    let facts = bases_of_x(&format!("{src}\n\nclass X(A0):\n    pass\n"), &[]);
+    assert!(matches!(&*facts, ClassFacts::Unread(_)), "{facts:?}");
+}
+
+#[test]
+fn what_the_answers_open_is_asked_after_every_stage_before() {
+    let base = "class Base:\n    from cases import OrderCases\n";
+    let files = [
+        ("tests/cases.py", CASES),
+        ("tests/base.py", base),
+        ("tests/deco.py", "def keep(f):\n    return f\n"),
+    ];
+    let before = "from base import Base\n\n\nclass TestDerived(Base):\n    def test_a(self):\n        pass\n";
+    let with = "from base import Base\n\n\nclass TestDerived(Base):\n    def test_a(self):\n        pass\n\n\nfrom deco import keep\n\n\n@keep\ndef test_kept():\n    pass\n";
+    let plain = "class Base:\n    pass\n";
+    let (_, _, asked_plain) = walked("tests/test_d.py", before, &[("tests/base.py", plain)]);
+    let (index, lineages, asked) = walked("tests/test_d.py", before, &files);
+    // The import in the body of the base is asked after what the class asked.
+    assert!(asked.starts_with(&asked_plain), "{asked:?}");
+    assert!(
+        asked[asked_plain.len()..]
+            .iter()
+            .flatten()
+            .any(|path| path.as_str() == "tests/cases.py"),
+        "{asked:?}"
+    );
+    let makers = index.tests(&lineages).makers;
+    assert!(
+        makers.first_said().contains("class TestDerived"),
+        "{makers:?}"
+    );
+    // The file of a decorator read already by an import is asked once.
+    let (index, lineages, asked) = walked("tests/test_d.py", with, &files);
+    let mut seen = HashSet::new();
+    assert!(asked.iter().flatten().all(|path| seen.insert(path.clone())));
+    assert!(matches!(
+        index.find(
+            &Wanted {
+                classes: Vec::new(),
+                function: Ident::new("test_kept").unwrap(),
+            },
+            &lineages
+        ),
+        Found::Text(_)
+    ));
+}
+
+#[test]
+fn a_decorator_past_the_bound_leaves_its_test_untold() {
+    let src = "from deco import keep\n\n\n@keep\ndef test_kept():\n    pass\n\n\ndef test_free():\n    pass\n";
+    let (index, lineages, _) =
+        walked_past("tests/test_d.py", src, &[], &["tests/deco.py", "deco.py"]);
+    let find = |name: &str| {
+        index.find(
+            &Wanted {
+                classes: Vec::new(),
+                function: Ident::new(name).unwrap(),
+            },
+            &lineages,
+        )
+    };
+    assert!(matches!(find("test_kept"), Found::CannotTell(_)));
+    assert!(matches!(find("test_free"), Found::Text(_)));
+    // Given up while it asks: the same.
+    let index = indexed(src);
+    let Step::Reads { pending, .. } = start(Arc::clone(&index), &p("tests/test_d.py"), Reading::V2)
+    else {
+        panic!("the walk asks for the files of the decorator");
+    };
+    let lineages = pending.unsettled();
+    let wanted = Wanted {
+        classes: Vec::new(),
+        function: Ident::new("test_kept").unwrap(),
+    };
+    assert!(matches!(
+        index.find(&wanted, &lineages),
+        Found::CannotTell(_)
+    ));
 }

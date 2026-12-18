@@ -16,8 +16,8 @@ use whyshelf_core::domain::location::RelPath;
 
 use super::super::super::test_held::MAX_HELD_FETCHES;
 use super::super::super::test_listing::{Fetched, Reached, ReadFault, Step};
-use super::super::index::{Binding, Taken, TakenFrom};
-use super::super::{PyTestSpace, Told, ToldFrom, Untellable};
+use super::super::index::{Taken, TakenFrom};
+use super::super::{PyTestSpace, Reading, Told, ToldFrom, Untellable};
 use super::{Anchor, PyFile, resume, start};
 
 fn n(text: &str) -> ArtifactName {
@@ -499,14 +499,14 @@ fn taken_walk(
 ) -> ToldFrom {
     let own: RelPath = "tests/test_x.py".parse().unwrap();
     let file = Arc::new(PyFile::read(&own, src.as_bytes()).unwrap());
-    let Binding::Class(at) = file.index.binding(0, class) else {
+    let Some(at) = file.index.class_named(class) else {
         panic!("{class} is bound by its class");
     };
     let anchor = Anchor::Taken(Taken {
         from: TakenFrom::Class(at),
         function: function.to_owned(),
     });
-    let mut step = start(&own, &file, anchor);
+    let mut step = start(&own, &file, anchor, Reading::V2);
     for _ in 0..64 {
         match step {
             Step::Done(told) => return told,

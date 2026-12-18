@@ -9,10 +9,12 @@
 //! nearest first: each class around it, inner first, with the classes it is built on in
 //! its order (C3); its module; each `conftest.py` from its directory up to the root; the
 //! modules of `pytest_plugins` of the root `conftest.py`. In a class, a fixture is a
-//! `def` of its body; in a module, a `def` of its module level, a name its module level
-//! imports (`from m import x`, `from m import x as y`), or a fixture of a module it
-//! imports `*` of (`__all__` is not read). The first scope that has the name gives its
-//! fixtures; one that asks for its own name (an override) takes the next scope's too.
+//! `def` of its body, or a name its body imports (`from m import x`, `from m import x as
+//! y`); in a module, a `def` of its module level, a name its module level imports, or a
+//! fixture of a module it imports `*` of (`__all__` is not read). The first scope that has
+//! the name gives its fixtures; one that asks for its own name (an override) takes the next
+//! scope's too. The interpretation before this one ([`Reading::V1`]) reads no import of
+//! the body of a class.
 //!
 //! A fixture runs, and is held, when the test asks for its name (a parameter of the
 //! test or of a fixture held, a literal of `usefixtures` on the test, on a class of its
@@ -31,7 +33,7 @@ use super::held::{Flow, Halt, Seen, base_untold};
 use super::index::{Args, Autouse, CallKind, ClassAt, FixtureMark, FixtureName, Index, UnitKind};
 use super::lineage::{self, BaseStep, BaseUntold};
 use super::module;
-use super::{MAX_BASE_HOPS, Untellable};
+use super::{MAX_BASE_HOPS, Reading, Untellable};
 
 /// A class a class is built on, as its order holds it.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -112,11 +114,11 @@ fn graph(seen: &Seen<'_>, top: &Node) -> Flow<HashMap<Node, Vec<Node>>> {
             }
             Err(untold) => return Err(untold),
         };
-        let Some(body) = py.index.base_body(*at, module::kind(file)) else {
+        let Some(written) = py.index.bases(*at, module::kind(file)) else {
             return Err(base_untold(file, BaseUntold::NotAClass));
         };
-        let mut own = Vec::with_capacity(body.bases.len());
-        for base in &body.bases {
+        let mut own = Vec::with_capacity(written.len());
+        for base in &written {
             let step = lineage::base_step(
                 seen.own(),
                 file,
@@ -418,13 +420,18 @@ fn offered(seen: &Seen<'_>, scope: &Scope) -> Flow<Vec<Offer>> {
     match scope {
         Scope::Class { file, body } => {
             let py = seen.there(file)?;
-            Ok(defs(
+            let mut out = defs(
                 &py.index,
                 file,
                 *body,
                 |_: &str| true,
                 |name: &str| name.to_owned(),
-            ))
+            );
+            match seen.reading() {
+                Reading::V1 => {}
+                Reading::V2 => out.extend(imported_offers(seen, file, *body)?),
+            }
+            Ok(out)
         }
         Scope::Module(file) => module_offers(seen, file, &mut BTreeSet::new()),
     }
@@ -487,7 +494,16 @@ fn module_offers(
             out.extend(module_offers(seen, &target, visited)?);
         }
     }
-    for (local, module, name) in py.index.imported(0) {
+    out.extend(imported_offers(seen, file, 0)?);
+    Ok(out)
+}
+
+/// The fixtures the level `level` of the file at `file` imports by name from a module of
+/// the test side: the one rule for the module level and the body of a class.
+fn imported_offers(seen: &Seen<'_>, file: &RelPath, level: usize) -> Flow<Vec<Offer>> {
+    let py = seen.there(file)?;
+    let mut out = Vec::new();
+    for (local, module, name) in py.index.imported(level) {
         if let Some(target) = seen.test_module(file, module)? {
             out.extend(python_name(
                 seen,
@@ -537,20 +553,22 @@ fn python_name(
     Ok(out)
 }
 
-/// The fixtures `scope`, which offers `offers`, has of the name `name`; in a module,
-/// also a name it imports by that name from any module of the project.
+/// The fixtures `scope`, which offers `offers`, has of the name `name`: also a name it
+/// imports by that name from any module of the project.
 fn named(seen: &Seen<'_>, scope: &Scope, offers: &[Offer], name: &str) -> Flow<Vec<FixtureAt>> {
     let mut found: Vec<FixtureAt> = offers
         .iter()
         .filter(|offer| offer.name.as_deref() == Some(name))
         .map(|offer| offer.at.clone())
         .collect();
-    let Scope::Module(file) = scope else {
-        return Ok(found);
+    let (file, level) = match (scope, seen.reading()) {
+        (Scope::Module(file), _) => (file, 0),
+        (Scope::Class { file, body }, Reading::V2) => (file, *body),
+        (Scope::Class { .. }, Reading::V1) => return Ok(found),
     };
     let py = seen.there(file)?;
     let mut visited = BTreeSet::new();
-    for (local, module, imported) in py.index.imported(0) {
+    for (local, module, imported) in py.index.imported(level) {
         if local.as_str() != name {
             continue;
         }
