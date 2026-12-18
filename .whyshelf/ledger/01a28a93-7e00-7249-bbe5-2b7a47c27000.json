@@ -1,0 +1,130 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:eda4f13faf2ae0b16cadf85ea06f72b23c38434779f58c0b01936ae288436fec",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret.rs::a_declaration_whose_record_of_hashes_is_lost_is_warned_by_check_until_a_new_pair_settles_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0069342c651afc8709a8835c1821f118dd89e771a450b5c396811a66748b4d9a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret.rs::a_pin_fresh_under_version_1_by_a_declaration_of_the_same_meaning_is_raised_through_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:841abfc602e091f710322b97fc37903ac55b451548cae7006e45a171bb98904a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret.rs::a_record_of_hashes_whose_declaration_is_lost_is_unused_until_a_new_pair_applies",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:861a0bb0ba61c0346a82ca71b807e94ead4d716d0579513971a7bbaf176b45f9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret.rs::a_shelf_approved_under_version_1_is_raised_after_a_dry_run_that_writes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:81d1e6c1b0552606e2c9692e6f372f2907ffec429e0804da7382d06f9c5e3c5d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret.rs::a_test_edited_since_the_approval_stays_stale_and_one_whose_helper_alone_changed_is_raised",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a9b80daa0652eae856a97255cee5e14bd1ac98a4f4d9648e4a71766d8cb550b0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret.rs::once_raised_an_edit_of_the_test_is_a_change_of_the_artifact",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:68f71392109a0353081ef6ebc9b6b6f4891af1e015fa438936d1272b11ecf561",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/reinterpret.rs::two_branches_that_raised_one_pin_are_merged_and_the_later_raise_applies",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797621213211,
+  "expires": null,
+  "frame": [
+    {
+      "address": "f78818a24e1600bdfd5985ba1afd546162a21299",
+      "hash": "sha256:dba157288246f2cd16e086fc04ca263a85cfed581b21f4693e2d5ee186bfbf33",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "117"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a221c7-6b1b-7014-bd12-a2c1a4f7093b"
+    },
+    {
+      "address": "1b0634d81a5bcbda225137e4785c065226e62780",
+      "hash": "sha256:6fe67dc1144443295524b203949bcfceae409162d984e244a8bbab2d2f59c64c",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "141"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c99-aa5c-7775-bf9d-35aa3db51b11"
+    }
+  ],
+  "id": "01a28a93-7e00-7249-bbe5-2b7a47c27000",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "The nine misreadings of py-test (#480, #476, #474, #477, #472, #460, #461, #456, #462) are corrected by one reading of the bindings of a name, one lookup of an attribute and one table of collectors (commits 03e5a57a and 4b2814e6). The changes of DEC-127 and DEC-141 were put to the author before the code was written, each old sentence beside the new one, and the author took them. Agents that did not write the change reviewed it blind, the code with its tests and then the commits with their books. No finding was structural. What they found was fixed, or is stated as a known limit on the module page; last, DEC-127 was mended where it named too few classes as those that enter their nested classes, and a listing that left out a test that cannot be told was corrected, with a test that holds it. The documents hold: F-169 says the cause, DEC-180 the model, DEC-127 and DEC-141 the answers and the text as the code gives them, REQ-27 is served as before, and V-172, V-148 and V-192 name tests that are there and pass. The other documents are stale only because a document they stand on or a file they name changed, and what they say is as it was. ",
+  "revision": "4b2814e6a857a9b052d06f0e0532a0e1bab27eae",
+  "seen": "sha256:2cee9ff7afe6a0e8079b20e447f7c75c022b445e38270864f659253d1f0d8ca3",
+  "seen_address": "9e442a1ca77041d07a4c1cfb855720ae6b56ef5a",
+  "subject": "01a24c9b-11f4-75c6-a50f-b5b9d15eed87",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,137 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "9fcea3c290fa2d825b9fbbd05b6410855ae8ffaf",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:786015594b62d27cd8128beeead012a9b2cd1d649cba0a8b014df48b8935abfb",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/conformance.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "30e9b18598ce14ca1c3bf892794e1ea65098df3e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:65654973c84cda3f0539048664ebb75b3fcfc75c4fed6c183a1bc5711da185eb",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/file.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "009e648a4e528c19d00a3044f17d524962cc46b6",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:3f030d553e607a41bc702a052ee9dfe22d3dcfc6d43f7640ef910b62ee7405ba",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "c5063e2b7ed533312471c44669e9737318f493b3",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:8137b1ab71f7602a59cfc01a991c82ded72f1503d2dfac04407dd3b0000a629b",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "54778e40d5bee74c71a9d7cb7c203200e7d5d341",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f65517583a9234d5695b305bba7b943439b050dce144b797e4ecad87cfd433e3",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_item.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "be1cebdfdfd0ac5e0219203659aa605c0c00ed8c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7a2fd39ac471fc8d64be48428bce240e16f6d0bf05f14acb556e657d32b5863e",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797621213211,
+  "expires": null,
+  "frame": [
+    {
+      "address": "754c3305577cd9d0963a531edb06a9e5e251cfed",
+      "hash": "sha256:30c482abd8995cefc6724520dc2261a2e062b397f394fad1e9c71a595e68d449",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "84"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f3c4-16db-7158-a8f3-5fb875ef9cb6"
+    },
+    {
+      "address": "c2b1167cf7d7524f028a0884a5099799cdabfd30",
+      "hash": "sha256:abe4f961a9c33b4b57dbf1c896a516c074855917748a22c4afcba6dbf2586607",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "85"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1f3c4-569c-711e-af85-e6456a1155fc"
+    }
+  ],
+  "id": "01a28a93-224a-7404-a34d-d82f2d15ed5f",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "The nine misreadings of py-test (#480, #476, #474, #477, #472, #460, #461, #456, #462) are corrected by one reading of the bindings of a name, one lookup of an attribute and one table of collectors (commits 03e5a57a and 4b2814e6). The changes of DEC-127 and DEC-141 were put to the author before the code was written, each old sentence beside the new one, and the author took them. Agents that did not write the change reviewed it blind, the code with its tests and then the commits with their books. No finding was structural. What they found was fixed, or is stated as a known limit on the module page; last, DEC-127 was mended where it named too few classes as those that enter their nested classes, and a listing that left out a test that cannot be told was corrected, with a test that holds it. The documents hold: F-169 says the cause, DEC-180 the model, DEC-127 and DEC-141 the answers and the text as the code gives them, REQ-27 is served as before, and V-172, V-148 and V-192 name tests that are there and pass. The other documents are stale only because a document they stand on or a file they name changed, and what they say is as it was. ",
+  "revision": "4b2814e6a857a9b052d06f0e0532a0e1bab27eae",
+  "seen": "sha256:f9d6f97296d5b607b02d7c6044a0a56adfb2b3303c3c9b068631252fc47431e9",
+  "seen_address": "2e6286cc59a13386c7a10b774d6cc692892c2224",
+  "subject": "01a1f3d1-807b-7752-9685-97d1055a7641",
+  "v": 1,
+  "verb": "approve"
+}

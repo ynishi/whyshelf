@@ -1,0 +1,94 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:ed3bfa51d87877d1f613281127d1d57a6b5b58a641e53e5326ba66e6a30ee47f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::a_javascript_ending_is_looked_for_under_its_typescript_endings_after_the_path_as_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:48214f9c3f0822d528c98f388396d02b8981471c45ff0f859ed8448e48b4a5a4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::none_there_is_the_path_as_written_missing_though_substitutes_were_looked_at",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bd99cce3877b709eb1ed006b9d595cdc1db5760bdbd69c98cf298311061691ba",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::the_file_as_written_and_every_substitute_there_are_found_together",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bb0d550c35696db5e3029f1fc70510cbaca86fa7637685b0f4924e2ef4f5e11f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::the_typescript_endings_for_each_ending_of_extensions",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "009e648a4e528c19d00a3044f17d524962cc46b6",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:3f030d553e607a41bc702a052ee9dfe22d3dcfc6d43f7640ef910b62ee7405ba",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797621213211,
+  "expires": null,
+  "frame": [
+    {
+      "address": "1b0634d81a5bcbda225137e4785c065226e62780",
+      "hash": "sha256:6fe67dc1144443295524b203949bcfceae409162d984e244a8bbab2d2f59c64c",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "141"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c99-aa5c-7775-bf9d-35aa3db51b11"
+    }
+  ],
+  "id": "01a28a93-9216-70c5-9434-77371968ad6e",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "The nine misreadings of py-test (#480, #476, #474, #477, #472, #460, #461, #456, #462) are corrected by one reading of the bindings of a name, one lookup of an attribute and one table of collectors (commits 03e5a57a and 4b2814e6). The changes of DEC-127 and DEC-141 were put to the author before the code was written, each old sentence beside the new one, and the author took them. Agents that did not write the change reviewed it blind, the code with its tests and then the commits with their books. No finding was structural. What they found was fixed, or is stated as a known limit on the module page; last, DEC-127 was mended where it named too few classes as those that enter their nested classes, and a listing that left out a test that cannot be told was corrected, with a test that holds it. The documents hold: F-169 says the cause, DEC-180 the model, DEC-127 and DEC-141 the answers and the text as the code gives them, REQ-27 is served as before, and V-172, V-148 and V-192 name tests that are there and pass. The other documents are stale only because a document they stand on or a file they name changed, and what they say is as it was. ",
+  "revision": "4b2814e6a857a9b052d06f0e0532a0e1bab27eae",
+  "seen": "sha256:4741e5fec7861ce1e6bc83a22ae7238e9d7102fd45afb8b3f14fb1b4e00f5b76",
+  "seen_address": "72109d03112df26c1f2380a4605f2bf915214dde",
+  "subject": "01a24ec0-9811-7c3e-9a5d-2f81b6c47e09",
+  "v": 1,
+  "verb": "approve"
+}

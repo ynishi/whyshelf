@@ -1,0 +1,1377 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:89974616d0af59dba7e18c37769dda7f2a9fb2546cb51ad34ab8994be1a01b10",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/class_tests.rs::a_base_not_read_leaves_nothing_told_whatever_the_others_are",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:98af13ce9ddcfb026d8e5bc9eb0660b6290bbbeadc87fd70572e1d2ead091a91",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/class_tests.rs::a_binding_of_the_class_itself_is_over_what_is_past_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:711ce86bc123eb12cb673a66fe026e303cb15cc98a3486e82c2d5dd99b4d12d5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/class_tests.rs::a_constructor_is_the_one_python_finds_first",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9abc852e9ec206a6931fc06c48e7609298eb3ba9e2f974736ad0ac521c1b6a98",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/class_tests.rs::a_trusted_base_of_a_class_tested_is_past_its_switch_and_not_its_constructor",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:86de0992a044b5e487800172e4642cb4ca89e60fd7329df4ddd69a3ca50ee851",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/class_tests.rs::the_constructor_of_a_base_is_told_by_what_binds_it_and_not_by_the_row_of_the_base",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d08bfa23d3de36e408a6423d21a4896c841cf92dda7e74fdb959556016613d7e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/class_tests.rs::the_constructor_the_plain_collector_sees_is_told_by_the_row",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:be9f47e36d945bca3be1b247fbd1c844e72bf1f3404868c7511f871c4d610c23",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/class_tests.rs::the_names_of_a_class_are_looked_up_as_any_attribute",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ec64f9064f464c40c856a53b6f786e551cbbf59b5298836071fbed0b599a42d4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/class_tests.rs::what_lookup_finds_past_a_class_is_its_first_base_that_binds_or_the_union",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b95107d9e6aa67469ecabd2ddbdac9f1fc1636bd5cc4590f3ed412a6ea015b84",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/class_tests.rs::what_may_set_test_keeps_a_false_past_the_class_in_sight",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c57657747c29816c572ce3e9951e1eae0064e2811b25a1d061229236f364b30b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_base_bound_in_the_enclosing_class_body_is_shadowed",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:83826e0036b18f51f50a10634faae49bc1b88b712b6d49de6a99d3af88af66ea",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_base_is_the_binding_held_where_its_header_runs",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d5dc4eaed66193e57974ab43b5c1d2e358a107410c4eebcd344420268e56e504",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_base_of_object_adds_nothing_to_a_class",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:10499585376d3acc42d04243860a0f88a59880cc1182cabadd21b74e027e2598",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_base_refers_to_its_binding_on_the_module_level",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ca65d60ac01d471a18290fbf2db827d25384673896cf56f7c32834f9f88d9c9d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_base_that_cannot_be_traced_says_why",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bd1ec3dd98350d8f226c0ba622bc32b035bcd01d62649ef5e33adf36dfe30dc1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_binding_is_certain_only_where_it_is_a_statement_of_the_body_itself",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e4159a7c5723402f94d2effc75f561361139ad178c2fd38ad55f7a32e3c6d8c7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_chain_is_harmless_only_when_its_first_name_is_and_none_of_its_links_is_harmful",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:dd468ca15679dc7d62cc49c1401b1e633091169b005d860bf37e3eba1815d07a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_class_nested_beside_an_import_of_its_name_is_read_by_the_binding_its_level_holds",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a7c8f3d5418b5ea200fc2fd20d28a095c7c4a6a0b073ed617b4d106c6613407b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_class_of_row_c_is_found_and_listed_by_what_its_bases_came_to",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:41a8f24651e3e7da9e17351bf004cd65a11ed786fec13417cdd7690f8d91c0de",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_class_of_row_c_runs_run_test_by_its_own_binding_or_by_the_header",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:84c297a70b24c9946554243c65e750d284773816b10fbcba2039b46609bf4b8b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_class_taken_out_by_its_bases_is_absent_and_one_left_untold_is_not_entered",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1071d56cea1b62a8815d3df056d8c61da74b7e35d65c72efdcd382d77e6dcd7f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_class_that_starts_with_test_is_a_level_and_classes_nest",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:84a9d764653dca988987e2e6d3ff0e2d3472c0b313a3297beb61f5ce9407e641",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_class_with_a_constructor_is_no_test_class_unless_a_trusted_base_makes_it_one",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:34086d2e0f6e16fc0cd1648bedc012cf165789b48ab20a4a874ae5ecdeaa1d8b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_class_with_an_untrusted_base_and_no_test_method_is_none",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:069ce321bce144852ab6d516a2de56add0846977a1f76f272c7217d36caf55fc",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_constructor_takes_the_name_of_a_method_by_its_parameters",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d4c09b52837df38e43b76b8ab525fbf1180d1d186ae82719b5adaee4b325d362",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_decorator_called_gives_a_decorator_back",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:57a927e3e12cbc6bbf604dc7534a56adf482933ddf35538b143378e652e8b2d2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_decorator_gives_a_function_back_only_in_the_plain_forms",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1935a04a03638d159cc98c9522d0ef0310439365e062ba8c8d070cf6b58c0f65",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_file_with_nothing_in_it_is_indexed",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:555dfb32a8b6d285067119b03c1f3a9847f14e3bf67e876a5d3dacc469b07ac5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_fixture_is_no_test_and_other_decorators_stay_part_of_the_test",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c42cd8f2ba79eec39bc7bd8bfcdf1579b9683c0a9d559a7922427cb6bb8a95bc",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_function_that_starts_with_test_on_a_level_is_a_test",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3ea400286c160b54517058e15a55aa7710687b70dc3ca062e7bb9eb43e1ddcd1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_kept_import_keeps_its_place_among_the_makers",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:420b543567815571b3add769983c215cc787b77b842b9d3d96e5c518d037b29b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_level_defines_a_name_by_tests_alone_or_otherwise",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c504b81708e72ffc5507c46e488bde777a82c6c471b9f2a7ffcd5b8da8406947",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_maker_of_a_level_is_looked_at_only_where_the_test_would_be",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8b4f645917f3036bcca7baf2b2f36484268b45e28c640011f283da8222d9f755",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_name_bound_by_an_import_and_by_a_class_or_a_module_is_read_by_the_binding_held",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8fa139aaea4cb6b75153a158b77da0b1d698f8cc9308df9e604a0ce34cd37707",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_name_that_starts_like_a_test_bound_otherwise_is_a_maker_for_what_it_may_be",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f62995fbfd3ccf53fb2d4c91085d3bb0dc697fdf0663bcc1bd8422578d8aafd9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_name_through_a_class_nested_in_a_class_of_row_c_keeps_the_makers_before_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e14ed0401ad3f6801103d8b6814d968c057fff3490e4307068d79d6c02be0cab",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_spelling_alone_is_not_trusted_as_a_test_case_the_import_must_bind_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5389262b6c37b0d6cbf74d923740001c9bb329b0e79596f309fc9c3b52fa081b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_starred_target_and_a_store_through_a_chain_in_a_target_may_make_a_test",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:94c65315c4b4325c22b2feb628203bd855cdaebed5a64cbb0e5437f7b42ec3bb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_statement_that_calls_or_stores_through_a_chain_is_looked_at_and_others_are_not",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:104bccb8c2d4e6e89a0db2a262820fbd88a1a732cc17a01a911035e3b9e47e47",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_test_case_with_no_test_name_that_binds_run_test_may_run_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:02d43b19585254b432913973b25485625727876366424fbecf6036d159e7746c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_test_class_on_the_way_with_an_untrusted_base_a_decorator_or_a_metaclass_may_make_tests",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:424f6744c6002596ab310239d9c040eb40e52b36fc88f5e0903940e8631d4680",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::a_test_deleted_is_read_only_where_a_base_is",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1babbde6767956fe9d08de7e1b3e2a1d158a827229b77d64ef282f85ff6b2d74",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::an_import_after_the_makers_shown_is_counted_only_while_it_stays",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c55552cf0e88d9dab5626110a151506872f43eeb1ec38349b6061c10eaa70f5e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::an_import_in_a_block_or_beside_another_is_never_entered",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b5435435e1ee214b1473d212d78c521c761a69485290300052828aea5a33c5f8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::an_import_in_the_body_of_a_class_entered_for_its_classes_is_read_as_on_the_module_level",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:69ff894e546816bd903ee272d5a6e6b6110e18107e3d7cfb17fe37d43f657fb4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::an_import_of_a_module_named_like_a_test_sets_no_class",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c92f31279d1fcda7c5d532c00c29cde08324da2878a2f23f98bb8bdb13d1eed7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::an_import_of_a_test_name_goes_only_when_the_base_it_binds_settles",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b5dce69d225eba5df79b9b3ae7201d955f08945f6cdcdc79c3f90b8bca83b058",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::an_import_of_the_module_level_is_read_as_the_class_of_its_one_base",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0e94f528d1ef8360ff3ab407b8bac4b44c95a4bd145ffb641fa2625943980331",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::an_inline_body_and_a_one_line_header_are_read",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:cf21c0c06b769338eaea6b9d05e6d84cc86eb0f40d6a8b77414091bd306f2fbc",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::each_kind_of_a_binding_answers_each_question",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:acc54f9b3f0515ffb9e1cd772e1d947daab310db4a833b25c3aa2324a5e644ca",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::how_often_a_name_is_bound_and_first",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:812cad4091018b9ca20e4e9ae9b0027719f5aca8847ac11c5f5c72ed10cccb97",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::of_twins_of_the_class_around_an_import_the_last_is_the_one_read",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:225586ede21745fb30c2eded1ac4dae2eb4dd63c1881e8822a88766a41859510",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::run_test_stays_absent_where_unittest_does_not_run_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8af500a55c5c425951edc7061b9f286a897d66cf3f4d47078a03868f41428589",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::test_false_makes_nothing_a_test_on_its_level_and_true_changes_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6411167168b63068c8ed0ff57b6333c9452c5b36f6f242416c3ee55f6c569e98",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::the_bases_of_a_class_of_row_c_are_read_and_its_body_is_not",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5a150317ca796e74e65d14f0672e438526bff271a95b5ddd5aeb1051824b30ca",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::the_bases_of_a_generic_class_are_read_after_its_parameters",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ad0b64409e0627b5cba6a4db142d6d1e927fe5965a941bd1111c364b6a860f5b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::the_bindings_held_are_read_at_a_point",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b145d66538b6470a1b63ecf3bbb18c5bcf6fa3ad96119026c278087e0825f9ce",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::the_blocks_of_a_level_are_read_and_a_function_body_is_not",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f7b62a999769ac0ce4b775e75841cabc56e9ecc591d591d7c51442db9795eb80",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::the_listing_has_every_test_of_every_level_that_is_read_and_everything_that_may_make_more",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:21b9f8adaaff932c948d71e819632e96a5c76de20f0dbd87baebbf365dc27377",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::the_makers_show_the_first_few_and_count_the_others",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:df6c6f10e94732277ee51da3e8ff7a578fc2d37f71b24f92d6dfc53b587946f6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::the_own_switch_reads_each_form_of_binding",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c9538a2d730267d5b051d639489b92094174375595f6b2227648c82d79e2f84b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::the_stop_of_a_level_and_the_own_switch_agree_on_one_direct_false",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8d235a50f94183d5081e41e64b1188663d3e66d5b14b07f42acf55863b6fd716",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::the_trust_of_a_base_bound_to_unittest_is_unchanged",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:49126338d315c2dead577eebc4aae973fa3f8c07a45f157e4ac941918e00ecfa",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::twin_defs_of_a_name_are_one_test_their_texts_joined_in_the_order_of_the_file",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:878501f1e9fbd181ea849e61e8f16bbbe58190c31c71c403d0db086c27f9dfe9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::what_a_decorator_leaves_of_a_test_is_told_by_its_name_first",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f83504ba1d46083ea73dc326a612d4784eef88193ec013456bb0b684b2b28c0e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::what_makes_a_test_is_a_maker_with_its_place_and_its_tokens_as_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8db4c4b95c54f374b24c223e22ed2aafa803453bff73ce92c797bd5add486dde",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::what_may_set_a_class_and_its_hooks_are_read_from_it_and_its_file",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:dd7488c0729ce4b49ed7f02bb3d0b530d218b57e27f27ff32b831c8c59a38a50",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::whether_a_class_is_cut_from_the_texts_of_other_tests_is_told_by_its_header_and_body",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:63abccc98adc5a4078ea28dc9aa571dd3220434cdab2645b4f7b9f196a400607",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/index_tests.rs::which_imports_are_read_as_classes_and_where",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:90ed898b2d6efde775d8cdd746ddf29e7b33284071712bfc17a225df4c19c19a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lex_tests.rs::a_bracket_that_closes_nothing_or_another_kind_is_a_fault",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:321a6cda5df9d5345adc721d6f8094fcde3d0c24b746b15d5fdaf19edeb523fa",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lex_tests.rs::a_byte_order_mark_is_skipped",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c843dbbfdd23d87420c0bfc8ddd8dbddeab4ec0dca962068d47167dbeddf416a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lex_tests.rs::a_fault_says_where_in_lines_and_characters",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6290c63013c4849353683afba84cf175e8bab58c2fbb67b89de97c0ba67364b4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lex_tests.rs::a_hostile_input_is_answered_without_a_crash",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9bdbf303afa894dcf316e57c8f902ceea789792971eed0204f1e474f1df15315",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lex_tests.rs::a_tab_goes_to_the_next_multiple_of_eight_and_a_mix_that_disagrees_is_a_fault",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7b021a8f800aab44f970b25ea45e781254244200ee192e749194c70a168807a1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lex_tests.rs::a_template_that_is_wrong_is_a_fault",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:eb8e9c1747b80e31ce33370b9ff1e59d45579fc91b9becee78078683e001bcef",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lex_tests.rs::a_token_knows_its_place",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9bddd653bc08dd812c95198de9eb7e64f90fa459a355b0c0aec4c9f9e588fdca",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lex_tests.rs::an_f_string_is_one_token_whatever_it_holds",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3e64a5ac8491332338eff6d3790a71cf0de5212753333499bb5e8a2fcc4925f7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lex_tests.rs::an_identifier_is_read_leniently",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:dbc2993ac775f8f089b5c625a3e5a906404a89996a0baa75d3a2ab0eaa7d0a54",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lex_tests.rs::blocks_are_indents_and_dedents_and_blank_and_comment_lines_have_none",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d6182157a049749ee11b25d6036d0cdb9c31d9f425470a0e090344b42f494ac8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lex_tests.rs::brackets_indents_and_fields_nest_to_the_depth_and_no_deeper",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2d5f5fe0ede1b92a6ce6f7d6f23894c2a8fc4d7bdc9feb092bc83c614a574992",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lex_tests.rs::line_ends_continuations_and_brackets_join_lines",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c33982bfb09045d7f72155820c3aca15a76dd12575a552f632839437b451e223",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lex_tests.rs::strings_have_prefixes_and_are_single_or_triple_quoted",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:51986366c2acdbe9cae8db453f27281f21c1292e45132be30f73bb58be2bef53",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lex_tests.rs::the_lexer_reads_each_kind_of_token",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:95b48d7e2cf6851bdc98db7a7f256591d6fdd7b4aa27d011cef4c5c1aa2519ce",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lineage_tests.rs::a_base_is_followed_by_the_binding_held_and_through_aliases",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8e2c198fbb7f05373206e0a9b23f6d1753bce5ee76a1b1e97c82e08b7e63c68b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lineage_tests.rs::a_base_made_by_a_call_is_told_by_what_is_called",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9bc41d1a90565ff0838029035eb676a951b02c0afa6bfddf629e8cb24754fe41",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lineage_tests.rs::a_base_that_binds_run_test_and_adds_no_test_name_says_so_apart",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:764fda37181c3e801dc74aa2614bbc5ebb2de10a815e7fb6a5a48e84f0781f61",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lineage_tests.rs::a_class_met_past_the_bound_of_steps_is_read_again_when_met_nearer",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9925595cf3eb387d32e26a7fe97763d529d08612c74808e80d077181cddd0ec1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lineage_tests.rs::a_decorator_past_the_bound_leaves_its_test_untold",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:79f097ef1256ce6179c2d33e6ff797c451b401e20ac707e21504a33317dd2957",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lineage_tests.rs::a_module_that_hands_a_base_on_may_set_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a925f9ae29a847d00808c37ab2b62f5100dcf49ce0ba6740d9e8613011d91807",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lineage_tests.rs::a_step_asks_only_for_paths_it_has_not_been_given",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0695fc42fca7c9b95bd31cf16b490462c6a8f757565243d517dca6c05b90307a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lineage_tests.rs::a_switch_is_carried_up_the_lineage_with_its_hooks",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1199079ae984367666fc24ce6a96cce93df46375ca729db037eff09e81cabb78",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lineage_tests.rs::inherits_is_decided_from_every_base_read",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f1c608028967aff059b74f3ad638db987ec8e9ba5f6c1137acdb491a81bf977f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lineage_tests.rs::many_bindings_of_a_chain_of_names_are_each_followed_once",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4a11de10183ed7b6e61c099b0edd3fef0dc05c95a07169dac766b77d1ec599b7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lineage_tests.rs::the_classes_of_row_x_are_walked_after_the_classes_read_before",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:630ad9ad10c4498dd5de94ecb68745200530689dbe92aeb7399b61c60b2d0df3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lineage_tests.rs::the_fold_of_bases_not_read_does_not_depend_on_their_order",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:23a1304a9bd96c5e0b5b3b2031b4c25ff3c93e92a2d43829633f8c60ef1ab516",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lineage_tests.rs::the_lineage_settles_with_past_bound_when_given_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8b89758aedc6a4078c7bf5419065184fb5e2f1d8ead8b95516a5c2da80149f91",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lineage_tests.rs::the_names_imports_bind_are_walked_after_the_classes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:602f55fe3ec4b4d9aac1fef8102d09fb945b1e6671cb15522e6b44ccd3dc5978",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lineage_tests.rs::the_names_the_imports_of_class_bodies_bind_are_walked_after_the_module_level",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:92450cc6f35a1c16f85330f923a3eb4402c98ccd20a5412a6beeeead89171aa7",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lineage_tests.rs::the_reach_of_each_base_read_is_kept_by_its_binding",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1c80c1038164241c725b133978399d002fb66246ded5f5b3fd4a15d6dcb43529",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lineage_tests.rs::the_three_readings_of_a_body_that_binds_a_test_name_agree",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:63cc7b49e58b06824b7e85c09c8913383669701665d6dc75b89d583273dcf6e4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lineage_tests.rs::what_the_answers_open_is_asked_after_every_stage_before",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c3c7857f6586492d3d251db060437f9e6aa3ecf0846c8ba229874ad53a309ea8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/module_tests.rs::a_module_name_maps_to_its_files_under_the_basedir_and_the_root",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9ff985c0d45aca7d5c8ad1679cd6c4853cc6af69db14f4ad1b11f0109dd10d02",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/name_tests.rs::a_move_of_a_prefix_builds_the_new_names_of_the_grammar",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b26441e57b5088bffe5724c347403b84ec57948f8c1c845ec82d9932be89f194",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/name_tests.rs::a_name_is_a_file_then_the_classes_and_the_function_as_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4295643fb6b43e268ee39235868390ad5b9f6c8840074011e95ad97b5ef3c1c8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/name_tests.rs::a_name_is_built_of_the_source_and_read_back_to_the_same_segments",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:523a1a9f671c8843191fb6fe0e5fd7cc56ae80b3f0041ac3f2d4cd72245a5509",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/name_tests.rs::a_parameter_id_is_no_name_and_the_reason_says_to_name_the_function",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d7c2531c1121fc490320e1f5a08fbf09dc749f62879c4d85694bae0097de415a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/name_tests.rs::a_prefix_is_the_parts_of_a_path_or_a_file_and_its_first_segments",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9aa2b7be64b66005b4de2129584dd73ee0576f7913edfed3aa1b99becef50cc9",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/name_tests.rs::a_text_out_of_the_grammar_is_no_name_with_why",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:93a2088288b461f80574718af9b9661962bff828d05236ef91512857127f5813",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/name_tests.rs::the_soft_keywords_and_non_ascii_words_are_identifiers_the_hard_ones_are_not",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:dfba006b1ae2345b7e72a5572a67570c99d9fc7c20b95aa60ca678f72143acdb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/text_tests.rs::a_line_ending_and_a_tab_do_not_change_the_text",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:dc6a2da5a4883921ca42b182b852a1a8bfb94d752f395ac77e7fefaa47143324",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/text_tests.rs::an_edit_of_white_space_comments_or_another_test_keeps_the_text_and_any_other_edit_changes_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f845a743eab599ebde4c2b5c19b0d9ce46e0e9d1a4286e508234150a50a5ca86",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/text_tests.rs::the_depth_is_counted_from_the_def_not_from_the_file",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:670d8f437e138366aab6263c15f294b2a547bd679b83b501b58a7f02d492209b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/text_tests.rs::the_docstring_is_left_out_and_a_string_later_in_the_body_is_not",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:43eb64d23e22a8c68fb1d740675df66d4b050e534aa710f026cbdb69dc049ef2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/text_tests.rs::the_docstring_of_a_def_on_one_line_is_left_out_too",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d70f942e1e3731420c7e6185b7e697cd9bf594d84a8e1a4c93d287aa7df63f0d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/text_tests.rs::the_text_is_the_decorators_the_def_and_the_suite_one_logical_line_each",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "e8c116a9c5234df8b7bdb2f8aeded01182d61132",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:9f76d314dc1441573448adf5e2f26d9a06ccb5c499bd130a5b73aa5bbac15e20",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "6c1d1a0e879b13d18ac57ad9ade3a946d98773c3",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:e6733df0da302a4e509e7cb205a5c0ca4929bbd01d994670183aced97c3f5884",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/collect_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "558e95c29d4621d17eb19e15cf07dfd3c9942161",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:21c7efc876cdb92ca414f870894b80f5094c19deaf0f96f6ffb60a18e1f77ece",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/lineage.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "7f2574101f52cbf361ccf236197a2a0cbff0b557",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:326ab1a19da4b4d154a6ec41238e07c3bd9b21c41f9aba0beaf5dfa1387d2e24",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/name.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "c5063e2b7ed533312471c44669e9737318f493b3",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:8137b1ab71f7602a59cfc01a991c82ded72f1503d2dfac04407dd3b0000a629b",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797621213211,
+  "expires": null,
+  "frame": [
+    {
+      "address": "a112012323c8705d0cb54e62eba5969df43a0a63",
+      "hash": "sha256:65539f1e16e207f84cb8e65b10b6f7ee88211264d3fdab9e12c2322499ffb062",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "127"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e11-7a02-9c02-2a3b4c5d6e02"
+    },
+    {
+      "address": "ac1e0444c4a67116f1f8a65f928fc5d25948154a",
+      "hash": "sha256:0aaae8fd86a4c00ddc4a983f4295ee5997f076dd2eda7e5dfc0ae52655768bab",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "180"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a28a5a-be56-711c-85e1-09352dea821d"
+    }
+  ],
+  "id": "01a28a93-539c-7327-afb7-f15c3fcfc134",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "The nine misreadings of py-test (#480, #476, #474, #477, #472, #460, #461, #456, #462) are corrected by one reading of the bindings of a name, one lookup of an attribute and one table of collectors (commits 03e5a57a and 4b2814e6). The changes of DEC-127 and DEC-141 were put to the author before the code was written, each old sentence beside the new one, and the author took them. Agents that did not write the change reviewed it blind, the code with its tests and then the commits with their books. No finding was structural. What they found was fixed, or is stated as a known limit on the module page; last, DEC-127 was mended where it named too few classes as those that enter their nested classes, and a listing that left out a test that cannot be told was corrected, with a test that holds it. The documents hold: F-169 says the cause, DEC-180 the model, DEC-127 and DEC-141 the answers and the text as the code gives them, REQ-27 is served as before, and V-172, V-148 and V-192 name tests that are there and pass. The other documents are stale only because a document they stand on or a file they name changed, and what they say is as it was. ",
+  "revision": "4b2814e6a857a9b052d06f0e0532a0e1bab27eae",
+  "seen": "sha256:f58cc717782fd538665a07a40deeede16fc476608125eb28f2657770367e00c2",
+  "seen_address": "d2d37dc12ab259b90ee18b1739e8036fc2077147",
+  "subject": "01a24c80-5e14-7a05-9c05-5d6e7f8a9b05",
+  "v": 1,
+  "verb": "approve"
+}
