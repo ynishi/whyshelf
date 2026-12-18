@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797621213211,
+  "expires": null,
+  "frame": [],
+  "id": "01a28a93-9b8a-7356-8bc1-6c6a3cc48fce",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "The nine misreadings of py-test (#480, #476, #474, #477, #472, #460, #461, #456, #462) are corrected by one reading of the bindings of a name, one lookup of an attribute and one table of collectors (commits 03e5a57a and 4b2814e6). The changes of DEC-127 and DEC-141 were put to the author before the code was written, each old sentence beside the new one, and the author took them. Agents that did not write the change reviewed it blind, the code with its tests and then the commits with their books. No finding was structural. What they found was fixed, or is stated as a known limit on the module page; last, DEC-127 was mended where it named too few classes as those that enter their nested classes, and a listing that left out a test that cannot be told was corrected, with a test that holds it. The documents hold: F-169 says the cause, DEC-180 the model, DEC-127 and DEC-141 the answers and the text as the code gives them, REQ-27 is served as before, and V-172, V-148 and V-192 name tests that are there and pass. The other documents are stale only because a document they stand on or a file they name changed, and what they say is as it was. ",
+  "revision": "4b2814e6a857a9b052d06f0e0532a0e1bab27eae",
+  "seen": "sha256:0d90d025394ba698a6ecb115ba35866713543875f05517e68ae7717ce34639f5",
+  "seen_address": "ad354faa52bb1127ede852d6e6f16f1ad4d0af48",
+  "subject": "01a28a5a-be56-711c-85e1-093422922663",
+  "v": 1,
+  "verb": "approve"
+}

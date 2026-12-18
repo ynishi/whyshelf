@@ -1,0 +1,288 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:6d4f9250b0488e513381efb4013fa4bd0c7a48af5d9bc0255c84df58399b8547",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::a_brace_after_the_braces_of_jsx_is_no_block",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f6a5b592487d718d135b5a07550afbef8b6dbd44015d714ec5f79b65390624ec",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::a_brace_on_the_line_of_the_paren_is_always_a_method",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:64822a9ad9a17c49648c574003629e340cd3bbeeabe0e70fc9346429a2eed832",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::a_manual_mock_is_beside_the_module_by_its_name_in_the_order_of_jest",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1f2bcd3bf45cf7463eb48fba5badf2922c6a9f1fbbe7bf5e2e19ae95f43649f8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::a_member_begins_after_a_decorator_a_statement_end_or_a_star",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2601eab3cdef2f957d871e903ff8c008647a39864e355deff7bd42bef4f85c30",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::a_method_or_a_signature_named_require_or_import_loads_nothing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0161db48951cf4591fadfe423b12f8d85a49a725e1ed57f099d107a638a70b05",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::a_relative_specifier_is_looked_for_as_written_then_with_each_ending_then_as_an_index",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:de54a4b1fcdbcac4233903caaf06569b1ce835221ac5c074e217f7d10369fa45",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::a_typed_signature_after_a_return_type_in_angles_ends_at_its_line_end",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d01d720b82fe43ed235f427b3b106c7ee8582f570ba9810d7bc1c5856d19cfb6",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::a_typed_signature_ends_at_an_arrow_with_no_body",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9da22988cafa57121fccd829fb7f36e366d345c7020c232720ac68de7c3fffd0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::a_typed_signature_ends_with_its_member",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6dc2268d692a02749c1fd9095f8396242b5c63fc21005745efec201119b1597e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::objects_the_lexer_reads_as_blocks_keep_their_members",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:891ae9882cec3258ebd42a9f8e2bc15fe359504da115c503bfbe562eb21bd762",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::statements_and_expressions_hold_no_member",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4cf2090ca1cade634c550126580c3498d4725924a157aaaa9241827c30571441",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::the_container_stack_holds_the_deepest_file_the_lexer_takes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:07f4ccb975aed257993f7ece994919926209bacdf2c7de9fc6bdc255f8b23a6d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::the_first_path_there_is_the_file_and_none_there_is_the_path_as_written_missing",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9aad5c7939fe3b91c1d7a2071109fd7e54b34c1921656246929e98e44b3f09f0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::the_limits_of_what_ends_a_member_are_kept",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e19d18911dccb218c45c695c624a9390f295991005c7569d59b03a1ea0478e2b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::the_specifiers_written_are_the_literal_ones_of_the_tokens_kept",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1f6cbdffd4232b685e6dc35e93837cd063eada072e4a600390e591a06efcbd0b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/specifier.rs::tests::typed_function_and_method_bodies_and_static_blocks_hold_statements",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "009e648a4e528c19d00a3044f17d524962cc46b6",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:3f030d553e607a41bc702a052ee9dfe22d3dcfc6d43f7640ef910b62ee7405ba",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "d6af5ed6f3090e2159f39317186718146d4db4f8",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:a689db66af888da4793d963962ae75ae1f9a5a44a957468befba237dc5cb69d6",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/js_test/held.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "140cb9224cceb25776f4b0c008885c26000e2af3",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:3adae373bfba90f2ab3f7219d37ac0ddcd4a0be22a77d7e3a53def74fde7524c",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/test_held_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797621213211,
+  "expires": null,
+  "frame": [
+    {
+      "address": "01cb1356a2537e30edd359cf0927de6ac4d8e6ab",
+      "hash": "sha256:77b9e2d81306b6a02ddd8e9c0e1ef8394428d8f706dbff150cc541aa7b95bc0c",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "68"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1cb78-d2d4-770d-9d90-5aa3f5577115"
+    },
+    {
+      "address": "ba77ebbc1fbcfea43fcc788ee973a59105703460",
+      "hash": "sha256:1321a2d364120cb94f45ed603edf93e6bfc2f203c0b41969c07e86ae6ce19f95",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "128"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e12-7a03-9c03-3b4c5d6e7f03"
+    },
+    {
+      "address": "1b0634d81a5bcbda225137e4785c065226e62780",
+      "hash": "sha256:6fe67dc1144443295524b203949bcfceae409162d984e244a8bbab2d2f59c64c",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "141"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c99-aa5c-7775-bf9d-35aa3db51b11"
+    }
+  ],
+  "id": "01a28a93-73cc-76dc-9cb9-3db0642ca22a",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "The nine misreadings of py-test (#480, #476, #474, #477, #472, #460, #461, #456, #462) are corrected by one reading of the bindings of a name, one lookup of an attribute and one table of collectors (commits 03e5a57a and 4b2814e6). The changes of DEC-127 and DEC-141 were put to the author before the code was written, each old sentence beside the new one, and the author took them. Agents that did not write the change reviewed it blind, the code with its tests and then the commits with their books. No finding was structural. What they found was fixed, or is stated as a known limit on the module page; last, DEC-127 was mended where it named too few classes as those that enter their nested classes, and a listing that left out a test that cannot be told was corrected, with a test that holds it. The documents hold: F-169 says the cause, DEC-180 the model, DEC-127 and DEC-141 the answers and the text as the code gives them, REQ-27 is served as before, and V-172, V-148 and V-192 name tests that are there and pass. The other documents are stale only because a document they stand on or a file they name changed, and what they say is as it was. ",
+  "revision": "4b2814e6a857a9b052d06f0e0532a0e1bab27eae",
+  "seen": "sha256:436ddc2e8afa2c18021df46234de4566afff40fdaf9045f75e40b38a9eb9ece2",
+  "seen_address": "f7234a65e1617141231fcd4abb36e06d0710ac5f",
+  "subject": "01a24c9a-2862-7138-a026-2296645148ff",
+  "v": 1,
+  "verb": "approve"
+}

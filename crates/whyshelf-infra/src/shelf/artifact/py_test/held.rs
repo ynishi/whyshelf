@@ -47,7 +47,7 @@ use super::lex::{Tk, lex};
 use super::lineage::{self, BaseStep, BaseUntold};
 use super::module::{self, Basedir, Dir, Located, ModuleKind, Probe, Unlocated};
 use super::text;
-use super::{Told, ToldFrom, Untellable};
+use super::{Reading, Told, ToldFrom, Untellable};
 
 /// The name of the files pytest reads the fixtures and hooks of a directory from.
 const CONFTEST: &str = "conftest.py";
@@ -166,12 +166,18 @@ pub(super) struct Seen<'w> {
     own_file: &'w Arc<PyFile>,
     files: &'w HashMap<RelPath, Got>,
     needs: RefCell<Vec<RelPath>>,
+    reading: Reading,
 }
 
 impl Seen<'_> {
     /// The test's own file.
     pub(super) fn own(&self) -> &RelPath {
         self.own
+    }
+
+    /// The version of the interpretation what the test holds is read under.
+    pub(super) fn reading(&self) -> Reading {
+        self.reading
     }
 
     /// What the path came to, none when it is not read yet.
@@ -431,6 +437,8 @@ pub(super) struct Walk {
     anchor: Anchor,
     /// What each path asked for came to.
     files: HashMap<RelPath, Got>,
+    /// The version of the interpretation it is read under.
+    reading: Reading,
 }
 
 impl Unsettle for Walk {
@@ -448,13 +456,19 @@ impl Unsettle for Walk {
 }
 
 /// The first step of the walk of the test at `anchor` of the file at `own`, read as
-/// `file`.
-pub(super) fn start(own: &RelPath, file: &Arc<PyFile>, anchor: Anchor) -> Step<Walk> {
+/// `file`, under the interpretation `reading`.
+pub(super) fn start(
+    own: &RelPath,
+    file: &Arc<PyFile>,
+    anchor: Anchor,
+    reading: Reading,
+) -> Step<Walk> {
     Walk {
         own: own.clone(),
         own_file: Arc::clone(file),
         anchor,
         files: HashMap::new(),
+        reading,
     }
     .step()
 }
@@ -486,6 +500,7 @@ impl Walk {
             own_file: &self.own_file,
             files: &self.files,
             needs: RefCell::new(Vec::new()),
+            reading: self.reading,
         };
         let held = Pass {
             seen: &seen,
