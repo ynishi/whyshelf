@@ -73,8 +73,8 @@ and this project adheres to
   test is gone. Which binding the module holds is read only for a name bound by
   a `from … import` and by a `class` or an `import` of a module: a class
   overwritten by a later class of its name, or by a later assignment, `def`,
-  `del` or `import` of it, is still entered where no `from … import` of the name
-  is held after it (#474). A class an import overwrites is still read as a test
+  `del` or `import` of it, is still entered, unless a `from … import` of the name
+  is held, or may be held (in a block), when the module's code ends (#474). A class an import overwrites is still read as a test
   class for the texts other tests hold (#474). No
   interpretation is raised: a test of a class pytest never collects was no
   evidence (#466).

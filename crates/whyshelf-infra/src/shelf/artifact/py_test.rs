@@ -745,7 +745,7 @@
 //!   assignment, `def`, `del` or `import` of its name is still entered and its tests
 //!   answered there, though pytest collects none of them; both also where an import of
 //!   the name is overwritten with it, and neither where a `from … import` of the name
-//!   is held after them (#474).
+//!   is held, or may be held (in a block), when the module's code ends (#474).
 //! - A test class overwritten by a later binding of its name, a `from … import` among
 //!   them, is still read as a test class for what other tests hold: it is left out of
 //!   their texts, as a test class is, though pytest collects nothing of it (#474).
