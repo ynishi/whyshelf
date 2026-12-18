@@ -121,7 +121,7 @@
 //! | a class with `__init__` or `__new__` is skipped, but not a `unittest.TestCase` subclass: pytest's collector of a unittest case does not look for a constructor, makes an instance of the class with the name of a method (`"runTest"`), which fails where the constructor does not take that name, so that nothing is collected, and otherwise collects the names unittest's loader gives, never a class nested in the test case | its own `def __init__` or `def __new__`, with no trusted `TestCase` base, makes it no test class: a name through it is absent; unless its bases reach a test case through the classes of the project, read to their end ("The bases of a class"): then it is a unittest test case, entered for the functions of its own level and those it takes from its bases only, and, as in every unittest test case, a class nested in it is never entered. What a constructor takes is not read, here nor for a class with a trusted base (Known limits) | the default |
 //! | `@staticmethod` and `@classmethod` methods are collected | a `test*` method stays a test under them | the default |
 //! | `unittest.TestCase` subclasses are collected whatever their name | a class with a base of [`TRUSTED_BASES`] (`unittest.TestCase`, `unittest.IsolatedAsyncioTestCase`, or `TestCase` and `IsolatedAsyncioTestCase` bound by `from unittest import …`, on the module level) is a test class; so is a class with `test*` methods whose bases reach one through the classes of the project, a class whose name starts with `Test`, with a constructor or not, whose bases reach one, and a class of another name with no `test*` function of its own whose bases reach one (row X) ("The bases of a class"). Each is a unittest test case, entered for the functions of its own level and those it takes only: a class nested in it is never entered, and a name through one is absent | a spelling alone is not trusted |
-//! | a module collects the names its namespace binds, those it imports among them (`collect_imported_tests`, true by default) | a name the module level binds once by `from m import N` or `from m import N as L`, whatever the name, is read as the class `class L(m.N): pass` ("The bases of a class"): it is a class with no level of its own, which takes the `test*` functions a unittest test case of the project adds by name, and a listing lists them under the name it binds | the default |
+//! | a module collects the names its namespace binds, those it imports among them (`collect_imported_tests`, true by default); the plain collector of a class collects the names the `__dict__` of the class binds, those its body imports among them (the filter of imported tests applies to a module alone) | a name the module level, or the body of a class entered for the classes nested in it (a plain test class, or one that may be; never a unittest test case), binds once by `from m import N` or `from m import N as L`, whatever the name, is read as the class `class L(m.N): pass` ("The bases of a class"): it is a class with no level of its own, which takes the `test*` functions a unittest test case of the project adds by name, and a listing lists them under the name it binds (`TestOrders::OrderCases::test_total` for one in the body of `TestOrders`) | the default |
 //! | unittest's loader collects the `test*` names a test case inherits (`dir`), never a class nested in it | a test class that is a unittest test case (a trusted base of its own, or bases that reach one), whose bases add `test*` functions by name and nothing else that may add a test, its `__test__` through them read as today, takes those functions: a name through it that is no `def` of its own level is there, its text the `def` Python's order of the class finds first ("What runs with a test"), unless its level may make a function or binds the name otherwise, or a twin of the class is on the way (cannot tell); a listing lists it. A class nested in such a test case is never entered | the default |
 //! | `__test__ = False`, read by Python's lookup: the class's own `__dict__`, then its bases | on a level, it makes nothing a test there; `True` changes nothing; any other value may make or unmake tests; a class whose `__test__` certainly comes to `False` through its bases is no test class, and one where a literal `False` on the way may decide but that cannot be told is not entered ("The bases of a class") | it can be told when literal |
 //! | in a `unittest.TestCase` subclass in which unittest's loader finds no `test*` name, its own or one it inherits, the method [`RUN_TEST`] is collected when the class has it, its own or inherited; a plain class never collects it | a test class that is a test case (a trusted base of its own, or bases that reach one), with no `test*` function of its own, whose bases add no test and whose `__test__` through them is read as today, and whose level, or a class its bases read, binds [`RUN_TEST`]: the name [`RUN_TEST`] through it cannot be told ("What may make a test"); any other name through it is answered as without it | a `def runTest` is never a test by its name, and answering it there, with its text, would change what is absent: a raise of the interpretation |
@@ -154,18 +154,21 @@
 //!   the class pytest collects under the name (the last row of "The bases of a class"):
 //!   it goes where that class keeps no header and runs no [`RUN_TEST`] (`m.C` adds
 //!   nothing, or adds `test*` functions by name to a test case, which are then its
-//!   names, or its `__test__` certainly comes to `False`);
-//! - an import on the module level that is the one binding of a name of another kind,
-//!   by `from m import C`, read as that class, where it keeps its header (`m.C` is a test
-//!   case that may add a test, or whether pytest collects it cannot be told, or a base on
-//!   the way of the project is not read to its end), or where [`RUN_TEST`] is sought
-//!   through it and it runs it; and such an import in a block of the module level
-//!   (`if TYPE_CHECKING:`), or one of a name bound by more than one import or by an
-//!   import and otherwise, where a class any of those imports binds would give a test
-//!   under the name: it is never entered. A name bound by such an import and also by a
-//!   `class` or an `import` of a module is read by which of its bindings the module may
-//!   hold when its code ends (the last binding of the module level itself and every
-//!   binding after it; where none is of the level itself, any, or none): where the one
+//!   names, or its `__test__` certainly comes to `False`). On another level, such an
+//!   import stays a statement that may make a test, whatever `m.C` is;
+//! - an import on a level entered for its classes (the module level, or the body of a
+//!   class entered for the classes nested in it) that is the one binding of a name of
+//!   another kind, by `from m import C`, read as that class, where it keeps its header
+//!   (`m.C` is a test case that may add a test, or whether pytest collects it cannot be
+//!   told, or a base on the way of the project is not read to its end), or where
+//!   [`RUN_TEST`] is sought through it and it runs it; and such an import in a block of
+//!   its level (`if TYPE_CHECKING:`), or one of a name bound by more than one import or
+//!   by an import and otherwise, where a class any of those imports binds would give a
+//!   test under the name: it is never entered. A name bound by such an import and also
+//!   by a `class` or an `import` of a module is read by which of its bindings its level
+//!   may hold when its code ends (a class body runs in a namespace of its own, as the
+//!   module does; the last binding of the level itself and every binding after it;
+//!   where none is of the level itself, any, or none): where the one
 //!   held is that import alone, of the level itself, beside no other import and no
 //!   binding but classes and modules, it is read as the import is, and the classes of
 //!   the name are not entered; where no import is among those held, the imports are
@@ -230,7 +233,9 @@
 //! walk reads them only in a pass where the others need no file, so what the others
 //! come to, the files they ask for and their order are as without them. The names the
 //! imports of the module level bind (the last row) are read in a third stage, after
-//! both, the same way. What they come to is read in this order:
+//! both, the same way; and the names the imports of the bodies of classes bind (the
+//! last row too, for a class entered for its classes) in a fourth, after the module
+//! level's, the same way. What they come to is read in this order:
 //!
 //! 1. **`__test__` through them.** pytest collects a class only when Python's lookup of
 //!    `__test__` finds no false value: the class's own `__dict__`, then its bases in the
@@ -284,7 +289,7 @@
 //! | another name, `test*` methods | may be one, its header may make a test | a test class | a test class that takes them | may be one, its header may make a test | a test class, its header may make a test, where they reach a test case and may add; else may be one, its header may make a test |
 //! | (row X) another name, no `test*` method, no trusted base, a base that is neither trusted nor `object` | no test class | a test class for its own functions only (a name [`RUN_TEST`] through it cannot be told where it runs it) | a test class for its own functions and those it takes | no test class | a test class for its own functions only, its header may make a test, where they reach a test case and may add; no test class where they reach none, or where a base is imported from a module that is no file of the project; not entered, its header may make a test, where a base is not read to its end and that base is of the project or another base reached a test case; no test class where every such base is a name the reading does not follow and none reached a test case |
 //! | another name, no base but `object` | no test class | not read | not read | not read | not read |
-//! | an import on the module level, the one binding of its name (or the one the module holds after a `class` or an `import` of a module of the name), by `from m import C` (`as L` or not), read as `class L(m.C): pass` | for a name that starts with `Test`, a statement that may make a test; for another, nothing | none | a class with no level of its own that takes them under the name | none | as the class of its name: a name that starts with `Test` as the row of such a class with no constructor, another as row X |
+//! | an import on the module level, or in the body of a class entered for its classes, the one binding of its name (or the one its level holds after a `class` or an `import` of a module of the name), by `from m import C` (`as L` or not), read as `class L(m.C): pass` | for a name that starts with `Test`, a statement that may make a test; for another, nothing | none | a class with no level of its own that takes them under the name | none | as the class of its name: a name that starts with `Test` as the row of such a class with no constructor, another as row X |
 //!
 //! Where the table says a test class, a class with a trusted base, and a class of any
 //! row whose bases reach a test case, is a unittest test case: no class nested in it is
@@ -302,13 +307,16 @@
 //! another base reached a test case, and is no test class otherwise. The other rows are
 //! not entered where any base is not read to its end, as before.
 //!
-//! The last row reads an import that is a statement of the module level itself, outside
-//! every compound block; one in a block of it, or a name bound by more than one import
-//! or by an import and otherwise, is never entered ("What may make a test"). The row
-//! also reads such an import the module holds under the name after a `class` or an
-//! `import` of a module of it, and those are then not entered; an import a later
-//! `class` or `import` of a module overwrites is nothing ("What may make a test"). It reads the import as `class L(m.C):
-//! pass`, the class pytest collects under the name it binds: by what `m.C` came to as one base alone (matched by its
+//! The last row reads an import that is a statement of its level itself (the module
+//! level, or the body of a class entered for its classes), outside every compound
+//! block; one in a block of it, or a name bound by more than one import or by an
+//! import and otherwise, is never entered ("What may make a test"). The row also reads
+//! such an import its level holds under the name after a `class` or an `import` of a
+//! module of it, and those are then not entered, a class nested in the class whose
+//! body it is among them; an import a later `class` or `import` of a module
+//! overwrites is nothing ("What may make a test"). It reads the import as `class
+//! L(m.C): pass`, the class pytest collects under the name it binds: by what `m.C`
+//! came to as one base alone (matched by its
 //! module and its name, however a class of the file writes it), told in the same place
 //! as the header of any class, with nothing of its own. An import from `__future__`,
 //! and one of a trusted base of `unittest`, is not read so. A name that starts with
@@ -321,12 +329,19 @@
 //! reached a test case beside a name not followed; and it is nothing where `m.C` is
 //! plain, of a module that is no file of the project, or a name not followed. A test
 //! function the class takes is there, under the name the import binds
-//! (`tests/test_orders.py::OrderCases::test_total`), its text the `def` Python's order
-//! of `m.C` finds first, `m.C` itself first ("What is compared"). The class has no level:
-//! a class nested in `m.C` is never sought through it, and [`RUN_TEST`] through it, where
-//! it runs it, cannot be told. Its verdict is made in the third stage of the walk of the
-//! classes, within the same bounds: it is read only after the classes need no file, and
-//! spends what they left of the bounds.
+//! (`tests/test_orders.py::OrderCases::test_total`, or
+//! `tests/test_orders.py::TestOrders::OrderCases::test_total` for one in the body of
+//! `TestOrders`), its text the `def` Python's order of `m.C` finds first, `m.C` itself
+//! first ("What is compared"). The class has no level: a class nested in `m.C` is never
+//! sought through it, and [`RUN_TEST`] through it, where it runs it, cannot be told.
+//! Where twins of the class around hold, one an import that takes the test and another
+//! a class of the name, or each an import that takes it, the test is not taken: a `def`
+//! of it found through the class is there, and otherwise it cannot be told, by the
+//! imports. Its verdict is made in the third stage of the walk of the classes for an
+//! import of the module level, and in the fourth for one in the body of a class, within
+//! the same bounds: it is read only after the stages before it need no file, and spends
+//! what they left of the bounds. A walk given up before its fourth stage settles leaves
+//! a name through such an import cannot tell, never absent.
 //!
 //! What the lookup of `__test__` may find is carried as a set of outcomes (a literal
 //! `False`, a literal `True`, a value not read, no binding), by three rules:
@@ -452,8 +467,11 @@
 //! the test cannot be told. The class that defines it is among the classes its class is
 //! built on, so its file is held, and what the `def` imports is read there. A test the
 //! class an import binds takes is read the same way from the order of the class
-//! imported, that class first: no class of its own file is on its way, and the file of
-//! the class imported is held.
+//! imported, that class first, and the file of the class imported is held. For an
+//! import of the module level, no class of its own file is on its way; for one in the
+//! body of a class, the classes around the import are its way, as the classes around a
+//! test found are: their headers, attributes and `setup_method` are in the context of
+//! its file, and their fixtures in its scopes.
 //!
 //! ## What runs with a test
 //!
@@ -572,12 +590,20 @@
 //!   round more, and spend what the others left of its bounds. The names the imports of
 //!   the module level bind are read in a third stage, after both, and so is every
 //!   listing of a file with such an import: each module one names is looked for at each
-//!   path it may be, whether or not it is a file of the project. Each absolute module a
-//!   `from … import` names costs up to four of the [`MAX_BASE_FETCHES`] files of the walk
-//!   of the file, a path with no file counted, so a file of tests with some thirty or
-//!   more distinct modules it imports names from can pass the bound and become a part,
-//!   though it imports no test case; and a package whose `__init__.py` hands names on
-//!   by a star import makes a part of every file of tests that imports a name from it.
+//!   path it may be, whether or not it is a file of the project. The names the imports
+//!   of the bodies of classes bind (of every class the walk of the classes goes into,
+//!   whatever its bases come to) are read in a fourth stage, after the module level's
+//!   need no file: they may take rounds more, and spend what the stages before them
+//!   left of its bounds. Each absolute module a `from … import` names costs up to four
+//!   of the [`MAX_BASE_FETCHES`] files of the walk of the file, a path with no file
+//!   counted, so a file of tests with some thirty or more distinct modules it imports
+//!   names from can pass the bound and become a part, though it imports no test case;
+//!   and a package whose `__init__.py` hands names on by a star import makes a part of
+//!   every file of tests that imports a name from it.
+//! - The bytes the fourth stage reads count, as every byte a walk reads does, against
+//!   the bytes in all of a listing: a listing whose bytes would fit without them may
+//!   stop at a file with imports in the bodies of its classes, that file and every file
+//!   after it left unlisted, with why (Known limits).
 //! - A listing looks up each test a class takes from its bases once more, in the index
 //!   it has, so that it lists it exactly where the lookup of an ask finds it taken
 //!   (whether its text can be told is not read there: Known limits).
@@ -586,7 +612,7 @@
 //!
 //! | answer | when |
 //! |---|---|
-//! | there | the test is found, or a class on its way, or the class an import of the module level binds, takes it from its bases, with its text |
+//! | there | the test is found, or a class on its way, or the class an import of the module level or of the body of a class entered for its classes binds, takes it from its bases, with its text |
 //! | absent | no file is there; or it is indexed, and has no class or test of the segments on the way, and nothing on the way may make one; or a class on the way is one whose `__test__` certainly comes to `False` through its bases |
 //! | cannot tell | a symbolic link on the path leaves the root or is broken; the file cannot be read, is too large, is not UTF-8, does not lex, or nests too deep; the test is not found, and something on the way may make it (a [`RUN_TEST`] that unittest runs in its class among them); the test is found in a class whose bases leave untold whether pytest collects it ("The bases of a class"); or the test is found, and a file it holds cannot be read (as its own file cannot), a module it holds is more than one file of the project, is above the root or cannot be read, a base of a class it holds cannot be told or its classes have no order, an `import_module`, `__import__` or `pytest_plugins` of what it holds names a module by no literal, or what it holds is past the bound of its walk; or a class takes it from its bases, and its `def` cannot be told ("What is compared") |
 //! | not a name | the text is not of the grammar above |
@@ -596,7 +622,8 @@
 //! The files under the root of the project, by the rules of the space `file` (through
 //! a symbolic link only while it stays inside the root): the file of tests; the
 //! modules of the project the bases of its classes are imported from, and those the
-//! imports of its module level name (with the paths each may be); and, for a test
+//! imports of its module level and of the bodies of its classes name (with the paths
+//! each may be); and, for a test
 //! found, the files it holds and those it looks in for them (the `conftest.py` files
 //! above it, the modules its fixtures and the classes it is built on are found in, and
 //! the paths a module imported may be), each read once for an ask or a listing. It
@@ -721,41 +748,52 @@
 //!   Each absolute module a `from … import` names costs up to four fetches against that
 //!   bound, so a file of tests with some thirty or more distinct such modules can become
 //!   a part though it imports no test case ("What it costs").
-//! - An import of the module level, under any name, from a module of the project that is
-//!   not read to its end (one that may bind the name by a star import, one too large, not
-//!   UTF-8 or that does not lex, one two files may be, one above the root, a cycle, too
-//!   deep, past the bound), or of a name whose bases mix a test case with a name the
+//! - The names the imports of the bodies of classes bind are read in the fourth stage,
+//!   from what the stages before it left of the bounds: where they pass them, a name
+//!   through such an import cannot be told and the file is a part, though nothing else
+//!   in it changes (no class, no import of the module level); one a walk given up did
+//!   not settle cannot be told, never absent. They are gathered from the body of every
+//!   class the walk of the classes goes into, before any base is read, so some are read
+//!   for a class its bases then make a unittest test case, whose body is not read.
+//! - The bytes those imports read count against the bytes in all of a listing: a
+//!   listing whose bytes would fit without them stops at a file with imports in the
+//!   bodies of its classes, and leaves that file and every file after it unlisted, with
+//!   why, whether or not those files hold such imports.
+//! - An import of the module level, or of the body of a class entered for its classes,
+//!   under any name, from a module of the project that is not read to its end (one
+//!   that may bind the name by a star import, one too large, not UTF-8 or that does
+//!   not lex, one two files may be, one above the root, a cycle, too deep, past the
+//!   bound), or of a name whose bases mix a test case with a name the
 //!   reading does not follow, is not entered: a name through it cannot be told, and a
 //!   listing makes its file a part, though pytest may collect nothing there. So a
 //!   package whose `__init__.py` hands names on by a star import makes a part of every
 //!   file of tests that imports a name from it.
-//! - An import in a block of the module level (`if TYPE_CHECKING:`, `try`), or a name
-//!   bound by more than one import, or by an import and otherwise (`except
-//!   ImportError:` and then an assignment of the name, or a fallback `class` of it), is
-//!   never entered, nor is a class of the name the module may hold: which binding
-//!   pytest gets, if
+//! - An import in a block of its level (`if TYPE_CHECKING:`, `try`), or a name bound by
+//!   more than one import, or by an import and otherwise (`except ImportError:` and
+//!   then an assignment of the name, or a fallback `class` of it), is never entered,
+//!   nor is a class of the name its level may hold: which binding pytest gets, if
 //!   any, depends on running the file. Where one of the classes it may bind would give
 //!   a test under the name (a test case that adds tests, runs [`RUN_TEST`] or may add,
 //!   or one not read to its end), a name through it cannot be told and a listing makes
 //!   the file a part, though under `if TYPE_CHECKING:` pytest binds nothing there.
-//! - Which binding of a name the module holds when its code ends is read only for a name
-//!   bound by a `from … import` and by a `class` or an `import` of a module. So a class
-//!   overwritten by a later class of the same name is still entered, its tests answered
-//!   there with those of the later class (twins); and a class overwritten by a later
-//!   assignment, `def`, `del` or `import` of its name is still entered and its tests
-//!   answered there, though pytest collects none of them; both also where an import of
-//!   the name is overwritten with it, and neither where a `from … import` of the name
-//!   is held, or may be held (in a block), when the module's code ends (#474).
+//! - Which binding of a name a level (the module, or the body of a class entered for
+//!   its classes) holds when its code ends is read only for a name bound by a `from …
+//!   import` and by a `class` or an `import` of a module. So a class overwritten by a
+//!   later class of the same name is still entered, its tests answered there with those
+//!   of the later class (twins); and a class overwritten by a later assignment, `def`,
+//!   `del` or `import` of its name is still entered and its tests answered there, though
+//!   pytest collects none of them; both also where an import of the name is overwritten
+//!   with it, and neither where a `from … import` of the name is held, or may be held
+//!   (in a block), when the code of its level ends (#474).
 //! - A test class overwritten by a later binding of its name, a `from … import` among
 //!   them, is still read as a test class for what other tests hold: it is left out of
-//!   their texts, as a test class is, though pytest collects nothing of it (#474).
+//!   their texts, as a test class is, though pytest collects nothing of it; so is a
+//!   class nested in a class whose body overwrites it by such an import (#474).
 //! - Whether pytest collects what a module imports (`collect_imported_tests`) is not
 //!   read: an imported test case is read as collected under the name it is imported as.
 //! - A name a file of tests imports that its module binds by an assignment (an alias of
 //!   a test case) is read as no class: a name through it is absent, though pytest
 //!   collects the tests of such a test case there (the reading of #458).
-//! - An import in the body of a test class is not read: a test case it binds there,
-//!   which pytest collects in the class, has its tests answered absent (#464).
 //! - A test case of a library imported under a name that does not start with `Test`
 //!   adds nothing here: the tests it defines itself are answered absent under that name
 //!   (#459).
@@ -1232,9 +1270,10 @@ enum MayMake {
         more: String,
     },
     /// An import, or the header of a class beside an import of its name (`class`), with
-    /// its place, kept as it binds its name only in a block of the module level, or
-    /// beside another binding of it the module may hold, where a class it may bind would
-    /// give a test under the name; and how many more there are.
+    /// its place, kept as it binds its name only in a block of its level (the module
+    /// level, or the body of a class entered for its classes), or beside another binding
+    /// of it the level may hold, where a class it may bind would give a test under the
+    /// name; and how many more there are.
     Bound {
         by: String,
         more: String,
@@ -1242,11 +1281,11 @@ enum MayMake {
     },
 }
 
-/// Why an import bound only in a block of the module level, or beside another binding of
-/// its name, may make a test.
+/// Why an import bound only in a block of its level, or beside another binding of its
+/// name, may make a test.
 const BOUND_SAID: &str = "the name it binds is bound by it only where its block runs, or beside another binding of it, so pytest may collect under it a test case that it reads as giving a test";
 
-/// Why a class beside an import of its name, either of which the module may hold, may
+/// Why a class beside an import of its name, either of which its level may hold, may
 /// make a test.
 const CLASS_BOUND_SAID: &str = "the name it binds is bound by it only where its block runs, or beside an import of it, so pytest may collect under it the class, which it reads as giving a test";
 

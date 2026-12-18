@@ -647,6 +647,25 @@ const EXTRACTED: &[(u32, &str, Expected)] = &[
             "class OrderCases ( unittest . TestCase ) :\n",
         )),
     ),
+    // A test the test case imported in the body of a test class takes (#464): its own
+    // text the `def` of that test case, framed under its own file; the class around the
+    // import its way, held as context; the file of the test case held, its test cut.
+    // Not shipped.
+    (
+        1,
+        "tests/test_order_suite.py::TestOrders::OrderCases::test_total",
+        Expected::Text(concat!(
+            "#@ 25 45 tests/test_order_suite.py\n",
+            "def test_total ( self ) :\n",
+            "\tassert 1 + 1 == 2\n",
+            "#@ 25 55 tests/test_order_suite.py\n",
+            "class TestOrders :\n",
+            "\tfrom order_cases import OrderCases\n",
+            "#@ 20 59 tests/order_cases.py\n",
+            "import unittest\n",
+            "class OrderCases ( unittest . TestCase ) :\n",
+        )),
+    ),
 ];
 
 /// A test case of the project that defines a test, which a class of another name with
@@ -727,8 +746,9 @@ fn golden_wrongs(extracted: &[(&str, Option<Vec<u8>>)]) -> Vec<String> {
 /// and what runs with a test: the context of its file and of its class, the fixtures it
 /// asks for through two `conftest.py` files and an import, one that runs for every
 /// test, a module of the test side it imports, and a test whose own file holds nothing
-/// else; and a test a class of another name takes from the test case of the project it
-/// is built on, its own text the `def` of that test case. Each fixture is the name asked.
+/// else; a test a class of another name takes from the test case of the project it is
+/// built on, its own text the `def` of that test case; and a test the test case imported
+/// in the body of a test class takes. Each fixture is the name asked.
 #[tokio::test]
 async fn what_the_py_test_space_extracts_is_fixed_for_its_interpretation() {
     let dir = tempfile::tempdir().unwrap();
@@ -766,6 +786,12 @@ async fn what_the_py_test_space_extracts_is_fixed_for_its_interpretation() {
         "from order_cases import OrderCases\n\n\nclass SqliteOrders(OrderCases):\n    backend = \"sqlite\"\n",
     )
     .await;
+    write(
+        r,
+        "tests/test_order_suite.py",
+        "class TestOrders:\n    from order_cases import OrderCases\n",
+    )
+    .await;
     let names = [
         "tests/test_cart.py::test_adds",
         "tests/test_cart.py::test_waits",
@@ -782,6 +808,7 @@ async fn what_the_py_test_space_extracts_is_fixed_for_its_interpretation() {
         "shop/cart/test_cart.py::TestCart::test_other",
         "shop/test_solo.py::test_solo",
         "tests/test_orders.py::SqliteOrders::test_total",
+        "tests/test_order_suite.py::TestOrders::OrderCases::test_total",
     ];
     let space = PyTestSpace::new(r.to_path_buf());
     let mut extracted = Vec::new();
@@ -4657,7 +4684,8 @@ async fn an_import_of_a_test_case_is_read_in_each_form_pytest_collects() {
             "Helper::test_total",
             absent,
         ),
-        // As before: no class through a module, in a class body; a star import may make
+        // As before: no class through a module, nor through a class that is no test
+        // class (entered for nothing, whatever its body binds); a star import may make
         // it.
         (
             "tests/test_module.py",
@@ -4670,6 +4698,14 @@ async fn an_import_of_a_test_case_is_read_in_each_form_pytest_collects() {
             "class Holder:\n    from support import OrderCases\n",
             "Holder::OrderCases::test_total",
             absent,
+        ),
+        // In the body of a test class, which pytest's plain collector reads as a
+        // module's: read as on the module level (#464).
+        (
+            "tests/test_in_test_class.py",
+            "class TestHolder:\n    from support import OrderCases\n",
+            "TestHolder::OrderCases::test_total",
+            there,
         ),
         (
             "tests/test_star.py",
@@ -4709,6 +4745,15 @@ async fn an_import_of_a_test_case_is_read_in_each_form_pytest_collects() {
         assert_eq!(
             listing_of(&space, "tests/test_helper.py").await,
             (true, BTreeSet::new())
+        );
+        assert_eq!(
+            listing_of(&space, "tests/test_in_test_class.py").await,
+            (
+                true,
+                BTreeSet::from([
+                    "tests/test_in_test_class.py::TestHolder::OrderCases::test_total".to_owned()
+                ])
+            )
         );
     }
     for class in ["OrderCases", "SqliteOrders"] {
@@ -4999,6 +5044,224 @@ async fn the_imports_are_read_after_the_classes_within_the_same_bounds() {
                     "tests/test_beside.py::test_alone".to_owned(),
                 ])
             )
+        );
+    }
+}
+
+/// A test class whose body imports a test case (#464), with what runs with a test of
+/// it: its setup, a fixture its tests ask for, one that runs for every test, one no
+/// test asks for, and another test; and a test class beside it with a fixture of the
+/// same name.
+const ORDERS_AROUND: &str = "import pytest\n\n\nclass TestOrders:\n    from support import OrderCases\n\n    backend = \"sqlite\"\n\n    def setup_method(self):\n        self.n = 1\n\n    @pytest.fixture\n    def db(self):\n        return \"around\"\n\n    @pytest.fixture(autouse=True)\n    def clean(self):\n        yield\n\n    @pytest.fixture\n    def unused(self):\n        return 0\n\n    def test_other(self):\n        pass\n\n\nclass TestElse:\n    @pytest.fixture\n    def db(self):\n        return \"else\"\n\n    def test_else(self):\n        pass\n";
+
+#[tokio::test]
+async fn a_test_case_imported_in_a_test_class_is_there_with_the_class_around_on_its_way() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    let support = "import unittest\n\n\nclass OrderCases(unittest.TestCase):\n    def test_total(self, db):\n        assert db\n";
+    write(r, "tests/support.py", support).await;
+    write(r, "tests/test_orders.py", ORDERS_AROUND).await;
+    let name = "tests/test_orders.py::TestOrders::OrderCases::test_total";
+    let told = text(r, name).await.unwrap();
+    // Its own text the `def` of the test case imported, framed under its own file.
+    let own = "def test_total ( self , db ) :\n\tassert db\n";
+    assert!(
+        told.starts_with(&format!("#@ 20 {} tests/test_orders.py\n{own}", own.len())),
+        "{told}"
+    );
+    // The class around the import is its way: its header, the import, its attributes,
+    // `setup_method`, the fixture its test asks for and the one that runs for every
+    // test; not the fixture no test asks for, another test, nor the class off its way.
+    assert!(
+        told.contains("class TestOrders :\n\tfrom support import OrderCases\n\tbackend = \"sqlite\"\n\tdef setup_method ( self ) :\n\t\tself . n = 1\n\t@ pytest . fixture\n\tdef db ( self ) :\n\t\treturn \"around\"\n\t@ pytest . fixture ( autouse = True )\n\tdef clean ( self ) :\n\t\tyield\n"),
+        "{told}"
+    );
+    for cut in ["unused", "test_other", "TestElse", "\"else\""] {
+        assert!(!told.contains(cut), "{cut}: {told}");
+    }
+    // The file of the test case held.
+    assert!(
+        told.contains("#@ 16 "),
+        "the frame of tests/support.py: {told}"
+    );
+    // Another test of the class around keeps its text across an edit of the `def` the
+    // import takes; that `def`'s test changes.
+    let other = "tests/test_orders.py::TestOrders::test_other";
+    let other_told = text(r, other).await.unwrap();
+    assert!(
+        other_told
+            .starts_with("#@ 20 32 tests/test_orders.py\ndef test_other ( self ) :\n\tpass\n"),
+        "{other_told}"
+    );
+    write(
+        r,
+        "tests/support.py",
+        &support.replace("assert db", "assert not db"),
+    )
+    .await;
+    assert_eq!(text(r, other).await.unwrap(), other_told);
+    assert_ne!(text(r, name).await.unwrap(), told);
+}
+
+#[tokio::test]
+async fn the_imports_of_class_bodies_are_read_after_the_module_level_within_the_same_bounds() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    // A module-level import two steps away: a package hands the test case on.
+    write(
+        r,
+        "tests/helpers/__init__.py",
+        "from .cases import OrderCases\n",
+    )
+    .await;
+    write(r, "tests/helpers/cases.py", ORDER_CASES).await;
+    write(
+        r,
+        "tests/support.py",
+        "import unittest\n\n\nclass Other(unittest.TestCase):\n    def test_more(self):\n        pass\n",
+    )
+    .await;
+    let module = "from helpers import OrderCases\n\n\ndef test_alone():\n    pass\n";
+    let bodies = "class TestFirst:\n    from support import Other\n\n\nclass TestSecond:\n    from extra import More\n\n\n";
+    write(r, "tests/test_today.py", module).await;
+    write(r, "tests/test_beside.py", &format!("{bodies}{module}")).await;
+    let lists = conformance::git_runs().await;
+    if lists {
+        conformance::isolated_git(r, &["init", "-q"]).await;
+    }
+    let through = "tests/test_beside.py::TestFirst::Other::test_more";
+    // Within and past each bound of files of the walk: the names of the module level
+    // come to what they come to without the imports of the class bodies; a name through
+    // one of those is never absent, and cannot be told where the bounds leave it unread.
+    let mut cut = false;
+    for fetches in 0..24 {
+        let bounded = PyTestSpace::new(r.to_path_buf()).with_base_bounds(WalkBounds {
+            fetches,
+            bytes: MAX_BASE_BYTES,
+        });
+        for name in [
+            "OrderCases::test_total",
+            "OrderCases::test_missing",
+            "test_alone",
+        ] {
+            assert_eq!(
+                word_of(&bounded, &format!("tests/test_today.py::{name}")).await,
+                word_of(&bounded, &format!("tests/test_beside.py::{name}")).await,
+                "{fetches}: {name}"
+            );
+        }
+        let word = word_of(&bounded, through).await;
+        assert_ne!(word, "absent", "{fetches}");
+        let module_read =
+            word_of(&bounded, "tests/test_beside.py::OrderCases::test_total").await == "there";
+        if module_read && word == "cannot tell" {
+            cut = true;
+            if lists {
+                assert!(
+                    !listing_of(&bounded, "tests/test_beside.py").await.0,
+                    "{fetches}"
+                );
+            }
+        }
+    }
+    assert!(
+        cut,
+        "no bound leaves the module level read and a class body not"
+    );
+    let space = PyTestSpace::new(r.to_path_buf());
+    assert_eq!(word_of(&space, through).await, "there");
+    if lists {
+        assert_eq!(
+            listing_of(&space, "tests/test_beside.py").await,
+            (
+                true,
+                BTreeSet::from([
+                    through.to_owned(),
+                    "tests/test_beside.py::OrderCases::test_total".to_owned(),
+                    "tests/test_beside.py::test_alone".to_owned(),
+                ])
+            )
+        );
+    }
+}
+
+#[test]
+fn a_walk_given_up_before_a_class_body_settles_leaves_its_imports_untold() {
+    let path: RelPath = "tests/test_orders.py".parse().unwrap();
+    // Nothing but the import of the class body needs a file: the first pass asks in
+    // the fourth stage.
+    let src = "class TestHolder:\n    from support import OrderCases\n\n    def test_own(self):\n        pass\n";
+    let names = [
+        "tests/test_orders.py::TestHolder::OrderCases::test_total",
+        "tests/test_orders.py::TestHolder::test_missing",
+    ];
+    let wanted: Vec<Wanted> = names
+        .iter()
+        .map(|name| TestName::parse(name).unwrap().wanted().unwrap())
+        .collect();
+    let Step::Reads { pending, .. } = look_up_start(&path, src.as_bytes(), wanted) else {
+        panic!("the walk asks for the files of the import");
+    };
+    let told = pending.unsettled();
+    // Through the import not settled: cannot be told, never absent.
+    assert!(
+        matches!(&told[0], Looked::Told(Told::CannotTell(_))),
+        "{told:?}"
+    );
+    // Not through it: absent, as before.
+    assert_eq!(told[1], Looked::Told(Told::Absent));
+}
+
+#[tokio::test]
+async fn a_listing_counts_the_bytes_the_imports_of_class_bodies_read() {
+    if !conformance::git_runs().await {
+        return;
+    }
+    let support = format!("{ORDER_CASES}# {}\n", "s".repeat(2000));
+    let first = "def test_a():\n    pass\n";
+    let with = "class TestHolder:\n    from support import OrderCases\n\n    def test_b(self):\n        pass\n";
+    let without = "class TestHolder:\n    def test_b(self):\n        pass\n";
+    let last = "def test_c():\n    pass\n";
+    // The bytes of the three files of tests, and some to spare: not those of the module.
+    let bytes = u64::try_from(first.len() + with.len() + last.len() + 64).unwrap();
+    for (middle, stops) in [(without, false), (with, true)] {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(r, "tests/support.py", &support).await;
+        write(r, "tests/test_a.py", first).await;
+        write(r, "tests/test_b.py", middle).await;
+        write(r, "tests/test_c.py", last).await;
+        conformance::isolated_git(r, &["init", "-q"]).await;
+        let space = PyTestSpace::new(r.to_path_buf()).with_limits(ScanLimits {
+            total_bytes: bytes,
+            ..ScanLimits::default()
+        });
+        let listing = space
+            .list(Side::After, &select(&["tests/test_*.py"]), &Vouched::none())
+            .await
+            .unwrap()
+            .answer;
+        if !stops {
+            assert_eq!(
+                listing,
+                NameListing::All(BTreeSet::from([
+                    n("tests/test_a.py::test_a"),
+                    n("tests/test_b.py::TestHolder::test_b"),
+                    n("tests/test_c.py::test_c"),
+                ]))
+            );
+            continue;
+        }
+        // The listing stops at the file whose class body imports: the file before it
+        // listed, that file and the one after it, which imports nothing, not.
+        let NameListing::Some { found, why } = &listing else {
+            panic!("{listing:?}");
+        };
+        assert_eq!(found, &BTreeSet::from([n("tests/test_a.py::test_a")]));
+        assert!(
+            why.as_str()
+                .contains("the listing stops after reading 1 file(s)"),
+            "{why}"
         );
     }
 }

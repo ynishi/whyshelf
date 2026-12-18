@@ -1664,6 +1664,7 @@ fn an_import_of_the_module_level_is_read_as_the_class_of_its_one_base() {
         ),
         Found::Taken(Taken {
             from: TakenFrom::Import {
+                within: None,
                 module: module(0, &["support"]),
                 name: "Base".to_owned(),
             },
@@ -1685,9 +1686,28 @@ fn which_imports_are_read_as_classes_and_where() {
             (module(0, &["cond"]), "Three".to_owned()),
         ]
     );
+    // The third stage reads the module level alone; `Holder`, no test class, is
+    // entered for nothing, so its body is read in no stage.
+    assert!(index(src).class_imports_traced().is_empty());
+    // The bodies of the classes entered for their classes, at any depth, in the
+    // fourth stage: each name once, none the module level reads; not the body of a
+    // class that is no test class, nor of a unittest test case.
+    let bodies = "import unittest\nfrom support import Base\n\n\nclass TestHolder:\n    from support import Base\n    from inner import Four\n    from inner import Four as Again\n\n    class TestInner:\n        from deep import Five\n\n\nclass Plain:\n    from plain import Six\n\n\nclass TestCaseHolder(unittest.TestCase):\n    from case import Seven\n";
+    assert_eq!(
+        index(bodies).imports_traced(),
+        [(module(0, &["support"]), "Base".to_owned())]
+    );
+    assert_eq!(
+        index(bodies).class_imports_traced(),
+        [
+            (module(0, &["inner"]), "Four".to_owned()),
+            (module(0, &["deep"]), "Five".to_owned()),
+        ]
+    );
     let adds = support_base(test_case(tests_of(&["test_total"]), AS_TODAY));
     let word = |src: &str, segments: &[&str]| kind_of(&find_with(src, segments, &adds));
-    // In a class body, or under a module level switched off: not read.
+    // In the body of a class that is no test class, or under a module level switched
+    // off: not read. `Holder` is entered for nothing, whatever its body binds.
     assert_eq!(
         word(
             "class Holder:\n    from support import Base\n",
@@ -1695,6 +1715,37 @@ fn which_imports_are_read_as_classes_and_where() {
         ),
         "absent"
     );
+    // In the body of a class entered for its classes: read as on the module level, a
+    // test taken from it with the class whose body binds it, and listed.
+    let holder = "class TestHolder:\n    from support import Base\n";
+    let Binding::Class(at) = index(holder).binding(0, "TestHolder") else {
+        panic!("TestHolder is bound by its class");
+    };
+    assert_eq!(
+        find_with(holder, &["TestHolder", "Base", "test_total"], &adds),
+        Found::Taken(Taken {
+            from: TakenFrom::Import {
+                within: Some(at),
+                module: module(0, &["support"]),
+                name: "Base".to_owned(),
+            },
+            function: "test_total".to_owned(),
+        })
+    );
+    assert_eq!(
+        word(holder, &["TestHolder", "Base", "test_missing"]),
+        "absent"
+    );
+    let listed = index(holder).tests(&adds);
+    assert_eq!(
+        listed.names,
+        [vec![
+            "TestHolder".to_owned(),
+            "Base".to_owned(),
+            "test_total".to_owned()
+        ]]
+    );
+    assert!(listed.makers.is_empty(), "{:?}", listed.makers);
     assert_eq!(
         word(
             "__test__ = False\nfrom support import Base\n",
@@ -1727,6 +1778,221 @@ fn which_imports_are_read_as_classes_and_where() {
         kind_of(&find_with(named, &["test_cases", "test_total"], &may_add)),
         "cannot tell"
     );
+}
+
+/// What `segments` come to in `src` given that `support.Base` came to `verdict`, and
+/// whether `src` is listed whole, with the names it lists.
+fn in_body(
+    src: &str,
+    segments: &[&str],
+    verdict: BaseVerdict,
+) -> (&'static str, bool, Vec<Vec<String>>) {
+    let lineages = support_base(verdict);
+    let listed = index(src).tests(&lineages);
+    (
+        kind_of(&find_with(src, segments, &lineages)),
+        listed.makers.is_empty(),
+        listed.names,
+    )
+}
+
+fn names(names: &[&[&str]]) -> Vec<Vec<String>> {
+    names
+        .iter()
+        .map(|name| name.iter().map(|s| (*s).to_owned()).collect())
+        .collect()
+}
+
+#[test]
+fn an_import_in_the_body_of_a_class_entered_for_its_classes_is_read_as_on_the_module_level() {
+    let adds = || test_case(tests_of(&["test_total"]), AS_TODAY);
+    let sought = ["TestHolder", "Base", "test_total"];
+    let holder = "class TestHolder:\n    from support import Base\n";
+    // A class it binds that keeps its header (bases that may add, a switch that cannot
+    // be told, a module not read to its end): cannot tell, by the import, the file a
+    // part.
+    for verdict in [
+        test_case(Inherits::MayAdd, AS_TODAY),
+        test_case(tests_of(&["test_total"]), MAY_SET),
+        unread(BaseUntold::Starred),
+    ] {
+        let (word, whole, _) = in_body(holder, &sought, verdict.clone());
+        assert_eq!((word, whole), ("cannot tell", false), "{verdict:?}");
+        let makers = match find_with(holder, &sought, &support_base(verdict.clone())) {
+            Found::CannotTell(makers) => makers,
+            other => panic!("{verdict:?}: {other:?}"),
+        };
+        assert_eq!(
+            makers.first,
+            [maker(2, 5, "from support import Base")],
+            "{verdict:?}"
+        );
+    }
+    // One that runs `runTest`: that name cannot be told, another is absent.
+    let runs = test_case(Inherits::RunTest, AS_TODAY);
+    assert_eq!(
+        in_body(holder, &["TestHolder", "Base", "runTest"], runs.clone()).0,
+        "cannot tell"
+    );
+    assert_eq!(in_body(holder, &sought, runs).0, "absent");
+    // In a block of the class body, or beside another import of the name: never
+    // entered, cannot tell where one would give a test, by the reason of such an
+    // import.
+    for src in [
+        "class TestHolder:\n    if FLAG:\n        from support import Base\n",
+        "class TestHolder:\n    from support import Base\n    from other import Base\n",
+    ] {
+        assert_eq!(
+            in_body(src, &sought, adds()),
+            ("cannot tell", false, vec![])
+        );
+        let lineages = support_base(adds());
+        let Found::CannotTell(makers) = find_with(src, &sought, &lineages) else {
+            panic!("{src}");
+        };
+        assert!(makers.first_bound(), "{src}: {makers:?}");
+        // Where none would, nothing.
+        assert_eq!(
+            in_body(src, &sought, plain(Inherits::Nothing, AS_TODAY)),
+            ("absent", true, vec![])
+        );
+    }
+    // Under a name that starts with `Test` the import stays a statement that may make
+    // a test, as the scan keeps it off the module level: a test it takes is there,
+    // listed in a part; a name not found through it cannot be told.
+    let named = "class TestHolder:\n    from support import Base as TestBase\n";
+    let (word, whole, listed) = in_body(named, &["TestHolder", "TestBase", "test_total"], adds());
+    assert_eq!((word, whole), ("taken", false));
+    assert_eq!(listed, names(&[&["TestHolder", "TestBase", "test_total"]]));
+    assert_eq!(
+        in_body(named, &["TestHolder", "TestBase", "test_missing"], adds()).0,
+        "cannot tell"
+    );
+    // `from unittest import TestCase` in a class body: not read as a class, a
+    // statement that may make a test by its name.
+    let case = "class TestHolder:\n    from unittest import TestCase\n";
+    assert!(index(case).class_imports_traced().is_empty());
+    assert_eq!(
+        in_body(case, &["TestHolder", "TestCase", "test_x"], adds()),
+        ("cannot tell", false, vec![])
+    );
+    // The body of a unittest test case is read for nothing nested (#455).
+    let in_case = "import unittest\n\n\nclass Cases(unittest.TestCase):\n    from support import Base as Orders\n\n    def test_own(self):\n        pass\n";
+    assert_eq!(
+        in_body(in_case, &["Cases", "Orders", "test_total"], adds()),
+        ("absent", true, names(&[&["Cases", "test_own"]]))
+    );
+}
+
+#[test]
+fn a_class_nested_beside_an_import_of_its_name_is_read_by_the_binding_its_level_holds() {
+    let adds = || test_case(tests_of(&["test_total"]), AS_TODAY);
+    let nothing = || plain(Inherits::Nothing, AS_TODAY);
+    let case = |name: &str| {
+        format!(
+            "    class {name}(unittest.TestCase):\n        def test_own(self):\n            pass\n"
+        )
+    };
+    let other = "\n    def test_other(self):\n        pass\n";
+    for local in ["Orders", "TestOrders"] {
+        let own = ["TestHolder", local, "test_own"];
+        let total = ["TestHolder", local, "test_total"];
+        let test_other = names(&[&["TestHolder", "test_other"]]);
+        // A name not found through the name: absent under another name; under a `Test`
+        // name, cannot tell by the import, which stays a statement off the module
+        // level, and the file a part.
+        let not_found = if local == "Orders" {
+            "absent"
+        } else {
+            "cannot tell"
+        };
+        // The class, then the import: the import is held, the class not entered.
+        let after = format!(
+            "import unittest\n\n\nclass TestHolder:\n{}    from support import Base as {local}\n{other}",
+            case(local)
+        );
+        let (word, whole, listed) = in_body(&after, &total, adds());
+        assert_eq!((word, whole), ("taken", local == "Orders"), "{local}");
+        let mut expected = test_other.clone();
+        expected.push(vec![
+            "TestHolder".to_owned(),
+            local.to_owned(),
+            "test_total".to_owned(),
+        ]);
+        assert_eq!(listed, expected, "{local}");
+        assert_eq!(in_body(&after, &own, adds()).0, not_found, "{local}");
+        // Where the import gives nothing: absent under another name, cannot tell under
+        // a `Test` name, by its statement.
+        let (word, whole, listed) = in_body(&after, &own, nothing());
+        if local == "Orders" {
+            assert_eq!((word, whole, listed), ("absent", true, test_other.clone()));
+        } else {
+            assert_eq!((word, whole), ("cannot tell", false), "{local}");
+        }
+        // Another test of the file keeps its text.
+        assert!(matches!(
+            find_with(&after, &["TestHolder", "test_other"], &support_base(adds())),
+            Found::Text(_)
+        ));
+        // The class beside the import in a block: neither entered, cannot tell where the
+        // import would give a test.
+        let block = format!(
+            "import unittest\n\n\nclass TestHolder:\n{}    if FLAG:\n        from support import Base as {local}\n{other}",
+            case(local)
+        );
+        let (word, whole, _) = in_body(&block, &own, adds());
+        assert_eq!((word, whole), ("cannot tell", false), "{local}");
+        // The import, then the class: the class is read as before.
+        let before = format!(
+            "import unittest\n\n\nclass TestHolder:\n    from support import Base as {local}\n{}{other}",
+            case(local)
+        );
+        let (word, _, listed) = in_body(&before, &own, adds());
+        assert_eq!(word, "there", "{local}");
+        assert_eq!(in_body(&before, &total, adds()).0, not_found, "{local}");
+        let mut expected = test_other.clone();
+        expected.push(vec![
+            "TestHolder".to_owned(),
+            local.to_owned(),
+            "test_own".to_owned(),
+        ]);
+        expected.sort();
+        let mut listed = listed;
+        listed.sort();
+        assert_eq!(listed, expected, "{local}");
+    }
+}
+
+#[test]
+fn twins_of_the_class_around_an_import_leave_a_test_it_takes_untold() {
+    let lineages = support_base(test_case(tests_of(&["test_total", "test_more"]), AS_TODAY));
+    let import = maker(2, 5, "from support import Base as Orders");
+    // One twin imports the name, the other nests a class of it: a `def` found in the
+    // nested class is there; one only the import takes cannot be told, by the import.
+    let mixed = "import unittest\n\n\nclass TestA:\n    from support import Base as Orders\n\n\nclass TestA:\n    class Orders(unittest.TestCase):\n        def test_total(self):\n            pass\n";
+    assert!(matches!(
+        find_with(mixed, &["TestA", "Orders", "test_total"], &lineages),
+        Found::Text(_)
+    ));
+    let Found::CannotTell(makers) = find_with(mixed, &["TestA", "Orders", "test_more"], &lineages)
+    else {
+        panic!("the import of a twin takes it");
+    };
+    assert_eq!(
+        makers.first,
+        [maker(5, 5, "from support import Base as Orders")]
+    );
+    // Each twin imports it: cannot tell, by both.
+    let both = "class TestA:\n    from support import Base as Orders\n\n\nclass TestA:\n    from support import Base as Orders\n";
+    let Found::CannotTell(makers) = find_with(both, &["TestA", "Orders", "test_total"], &lineages)
+    else {
+        panic!("each twin takes it");
+    };
+    assert_eq!(
+        makers.first,
+        [import, maker(6, 5, "from support import Base as Orders")]
+    );
+    assert!(!index(both).tests(&lineages).makers.is_empty());
 }
 
 #[test]

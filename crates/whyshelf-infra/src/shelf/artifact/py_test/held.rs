@@ -20,9 +20,9 @@
 //!
 //! A walk starts from where the test is ([`Anchor`]): its `def` in its own file, or a
 //! class of its own file that takes it from its bases, or the class an import of its
-//! module level binds, whose `def` is the first one Python's order of that class finds;
-//! its own text is made of that `def`, and what that `def` imports is read in the file
-//! it is in.
+//! module level, or of the body of a class on its way, binds, whose `def` is the first
+//! one Python's order of that class finds; its own text is made of that `def`, and what
+//! that `def` imports is read in the file it is in.
 //!
 //! Each pass starts again from the test with every file read so far, as the lineage of
 //! the bases does: it asks only for files not read yet, so the order it asks in depends
@@ -404,10 +404,11 @@ pub(super) enum Anchor {
     /// Its `def` in its own file: each twin, and its own text (the twins joined).
     Spans { spans: Vec<Span>, text: String },
     /// A test function a class of its own file takes from its bases, or that the class
-    /// an import of its module level binds takes: its `def` is the first in Python's
-    /// order of that class (`fixture::mro`) whose level defines the name, and its own
-    /// text is made of it. For an import, the class is the one the import binds, and no
-    /// class of its own file is on its way.
+    /// an import of its module level, or of the body of a class, binds takes: its `def`
+    /// is the first in Python's order of that class (`fixture::mro`) whose level defines
+    /// the name, and its own text is made of it. For an import, the class is the one the
+    /// import binds, and the classes of its own file on its way are those around the
+    /// import (none for one of the module level).
     Taken(Taken),
 }
 
@@ -579,7 +580,8 @@ impl Pass<'_, '_> {
         let own = seen.own().clone();
         let own_file = seen.there(&own)?;
         // The classes of its own file around the test, and the classes whose order is
-        // read: those, or, for a test an import takes, the class it imports alone.
+        // read: those, or, for a test an import takes, the class it imports and then
+        // the classes around the import.
         let (way, tops) = match self.anchor {
             Anchor::Spans { spans, .. } => {
                 let way = way_of(&own_file.index, spans);
@@ -596,10 +598,22 @@ impl Pass<'_, '_> {
                     way.iter().map(|at| (own.clone(), *at)).collect();
                 (way, tops)
             }
+            // The class imported first, whose order the `def` is read from; then the
+            // classes around the import, as the classes on the way of any test.
             Anchor::Taken(Taken {
-                from: TakenFrom::Import { module, name },
+                from:
+                    TakenFrom::Import {
+                        within,
+                        module,
+                        name,
+                    },
                 ..
-            }) => (Vec::new(), vec![self.imported(&own, module, name)?]),
+            }) => {
+                let way = within.map_or_else(Vec::new, |at| way_of_class(&own_file.index, at));
+                let mut tops = vec![self.imported(&own, module, name)?];
+                tops.extend(way.iter().map(|at| (own.clone(), *at)));
+                (way, tops)
+            }
         };
         // The order of each class of the way, the one around the test first.
         let mut orders: Vec<Vec<Node>> = Vec::with_capacity(tops.len());
@@ -773,7 +787,8 @@ impl Pass<'_, '_> {
     /// The `def` of the test: for one found in its own file, its spans and its text; for
     /// one a class takes from its bases, the first class of Python's order of that class
     /// (`orders`, the one of the class first; for an import, the class it binds, itself
-    /// among them) whose level binds the name: its test
+    /// among them, the classes around the import after it) whose level binds the name:
+    /// its test
     /// functions of the name (twins joined), or cannot be told where it binds the name
     /// otherwise, or where no class of the order binds it.
     fn def(&self, own: &RelPath, own_file: &Arc<PyFile>, orders: &[Vec<Node>]) -> Flow<Def> {
@@ -790,7 +805,8 @@ impl Pass<'_, '_> {
         };
         let function = taken.function.as_str();
         // A class of the test file first: its level binds no `def` of the name, as it was
-        // found there by none. The class an import binds is its one base, read first.
+        // found there by none. The class an import binds is its one base, read first;
+        // the classes around the import are not in that order.
         let skip = match taken.from {
             TakenFrom::Class(_) => 1,
             TakenFrom::Import { .. } => 0,

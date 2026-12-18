@@ -512,6 +512,100 @@ fn the_names_imports_bind_are_walked_after_the_classes() {
 }
 
 #[test]
+fn the_names_the_imports_of_class_bodies_bind_are_walked_after_the_module_level() {
+    let other = "import unittest\n\n\nclass Cases(unittest.TestCase):\n    def test_total(self):\n        pass\n";
+    let inner = "import unittest\n\n\nclass Inner(unittest.TestCase):\n    def test_inner(self):\n        pass\n";
+    let files = [("tests/other.py", other), ("tests/inner.py", inner)];
+    let module =
+        "from other import Cases\n\n\nclass TestHolder:\n    def test_a(self):\n        pass\n";
+    // The body imports a name the module level reads already, and one of its own.
+    let with = "from other import Cases\n\n\nclass TestHolder:\n    from other import Cases\n    from inner import Inner\n\n    def test_a(self):\n        pass\n";
+    let (index, lineages, asked) = walked("tests/test_app.py", with, &files);
+    let (_, lineages_without, asked_without) = walked("tests/test_app.py", module, &files);
+    // The module level asks for the same paths in the same rounds first, and comes to
+    // the same verdict; the module only the body names is asked after.
+    assert!(
+        asked.starts_with(&asked_without),
+        "{asked:?} after {asked_without:?}"
+    );
+    assert!(
+        asked[asked_without.len()..]
+            .iter()
+            .flatten()
+            .any(|path| path.as_str() == "tests/inner.py"),
+        "{asked:?}"
+    );
+    assert!(
+        !asked[..asked_without.len()]
+            .iter()
+            .flatten()
+            .any(|path| path.as_str() == "tests/inner.py"),
+        "{asked:?}"
+    );
+    let cases = ModuleRef {
+        dots: 0,
+        names: vec!["other".to_owned()],
+    };
+    let inner_module = ModuleRef {
+        dots: 0,
+        names: vec!["inner".to_owned()],
+    };
+    let cases_name = ["Cases".to_owned()];
+    let inner_name = ["Inner".to_owned()];
+    assert_eq!(
+        lineages.of_base(&cases, &cases_name),
+        lineages_without.of_base(&cases, &cases_name)
+    );
+    assert_eq!(
+        lineages.of_base(&inner_module, &inner_name),
+        Some(&case_adds(&["test_inner"]))
+    );
+    let holder = |function: &str| Wanted {
+        classes: vec![
+            Ident::new("TestHolder").unwrap(),
+            Ident::new("Inner").unwrap(),
+        ],
+        function: Ident::new(function).unwrap(),
+    };
+    assert!(matches!(
+        index.find(&holder("test_inner"), &lineages),
+        Found::Taken(_)
+    ));
+
+    // A walk given up while the fourth stage still needs a file: a name it settled
+    // keeps its verdict, and each it did not is not settled, so a name through its
+    // import cannot be told, never absent.
+    let index = indexed(with);
+    let mut step = start(Arc::clone(&index), &p("tests/test_app.py"));
+    let pending = loop {
+        let Step::Reads { paths, pending } = step else {
+            panic!("the walk ends before it asks for tests/inner.py");
+        };
+        if paths.iter().any(|path| path.as_str() == "tests/inner.py") {
+            break pending;
+        }
+        let read = paths
+            .iter()
+            .map(|at| (at.clone(), fetched(&files, at)))
+            .collect();
+        step = pending.resume(Reached(read));
+    };
+    let lineages = pending.unsettled();
+    assert_eq!(
+        lineages.of_base(&cases, &cases_name),
+        Some(&case_adds(&["test_total"]))
+    );
+    assert_eq!(
+        lineages.of_base(&inner_module, &inner_name),
+        Some(&unread(BaseUntold::Unsettled, true, false))
+    );
+    assert!(matches!(
+        index.find(&holder("test_inner"), &lineages),
+        Found::CannotTell(_)
+    ));
+}
+
+#[test]
 fn a_class_met_past_the_bound_of_steps_is_read_again_when_met_nearer() {
     // `Deep` meets `B1` one step short of the bound, and `B0` past it; `Shallow`, after
     // it in the file, meets `B1` at once.
