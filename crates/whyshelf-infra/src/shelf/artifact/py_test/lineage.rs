@@ -52,7 +52,8 @@
 //! Each base of the test file that names a module and a name in it, followed for a
 //! class of the first stage, is also kept alone ([`Lineages::of_base`]), by what it
 //! refers to: the verdict a class would have with it as its one base; and so is each
-//! name an import of the module level binds once, walked in the third stage where no
+//! name an import of the module level binds, but one a later `class` or `import` of a
+//! module of the name overwrites (`Index::imports_traced`), walked in the third stage where no
 //! class of the first is built on it. It is what the index reads an import by, as the
 //! class pytest collects under the name it binds.
 

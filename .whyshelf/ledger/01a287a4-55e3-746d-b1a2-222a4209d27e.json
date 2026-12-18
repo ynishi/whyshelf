@@ -1,0 +1,185 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:1f91ed11fba2c0a02c4d6b4c89b28b984126f313a136371934eb838c9a8a0dd8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/py_tests.rs::a_class_on_a_base_outside_the_project_stays_a_part_with_why",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:af5e92d1e48590e54923c2fde90a3082e421254432e811bf6b9785bece2e479f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/py_tests.rs::a_cover_of_cases_lists_a_test_a_class_takes_from_its_bases",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:83e760965227b1e746fb70f99e778a4198eff662c32a1f47a2280c9e8850f924",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/py_tests.rs::a_cover_of_cases_lists_a_test_case_imported_under_the_name_it_is_imported_as",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7fb3cc2ea6568438d4a03ac55e8ca8f7bd2fa6c6d181f8a1aad1d127d8987549",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/py_tests.rs::a_cover_of_cases_lists_each_python_test_no_verification_names",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9d94817492ef62f3884fdc4bcd76b442a347010ea61270430b3730c548ef44ba",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/py_tests.rs::a_cover_of_cases_reaches_a_class_built_on_a_base_imported_under_a_test_name",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9641386b8fa020b9d55c569d012b914d38eead6ae160d7a21818661060a5aa1e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/py_tests.rs::a_cover_of_cases_reaches_a_class_built_on_a_helper_base_of_the_project",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:2640a050e9509f18227c9ff98ea1ee83675717d3c2e0d2be223ddb7538116f78",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/py_tests.rs::a_test_in_a_file_that_does_not_lex_is_unknown_and_no_approval_stands_on_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8764bd7ccba0acb25384346e9a9eff76eb94ffd64d688e9c45a961eca9f77045",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/py_tests.rs::a_test_of_a_class_pytest_does_not_collect_breaks_the_verification_that_names_it",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:16e2dd8258ff3723a46f154cccd6aa01ac64820cbb19669d18b1fad861853ad8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/py_tests.rs::a_text_out_of_the_grammar_or_with_a_parameter_id_makes_the_verification_invalid",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9fa43b62df3d7b6bcb812ffc679b744f5f681c6b811cb9c5cffa71b6336dd3c1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/py_tests.rs::a_verification_of_a_test_an_import_takes_goes_stale_when_its_def_changes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:da03d01c9dbf6b7f97ccfee59ddad81d39381022a02ae3c8e0b4fa38d8e792f8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/py_tests.rs::a_verification_of_a_test_taken_goes_stale_when_the_def_in_the_base_changes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:d9c6978aa3dc359586a824b5a729c02fe19de403837b45d76439938e76f37e9a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/py_tests.rs::a_verification_stands_on_the_text_of_the_python_tests_it_names",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797572009259,
+  "expires": null,
+  "frame": [
+    {
+      "address": "f763c425069cb4157b287fa9326579707a032768",
+      "hash": "sha256:59e78a24816fb583e72372a009508fb06fcde6a88f3cf63ba9d04e65bf46adf7",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "127"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e11-7a02-9c02-2a3b4c5d6e02"
+    },
+    {
+      "address": "ba77ebbc1fbcfea43fcc788ee973a59105703460",
+      "hash": "sha256:1321a2d364120cb94f45ed603edf93e6bfc2f203c0b41969c07e86ae6ce19f95",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "128"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e12-7a03-9c03-3b4c5d6e7f03"
+    }
+  ],
+  "id": "01a287a4-55e3-746d-b1a2-222a4209d27e",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "A second round of the blind review, on the commits, found 1 structural finding (the site page stated without a qualifier that an overwritten class is still read as a test class) and 3 nits; the structural finding and one nit (the qualifier said too narrowly: a from-import that may be held also keeps the class from being entered) were fixed here, and two nits are counts in a commit message, left as they are. Checked in V-174: it checks DEC-127 on the binary through the tests of crates/whyshelf/tests/py_tests.rs, which this edit did not touch; the edit of DEC-127 only widens the wording of one of its limits of #474, which V-174 does not state, so what it states stands; just rust-check, which runs those tests, passed.",
+  "revision": "2e1b4fc6fb35429d3d316f667f2e263378af8ca2",
+  "seen": "sha256:b65ac196fba91db8950f4143b8be3228449b7644801cb51fb6ae459160d756e3",
+  "seen_address": "720eb2aa99cbfb5315acf93584ebfe2866241cb7",
+  "subject": "01a24c80-5e16-7a07-9c07-7f8a9b0c1d07",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,153 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:ad168ea5e504bec3fd06354fbe6fc5e8c2d0e1702f0bb4fd306d7ef986e20c2c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/fixture_tests.rs::a_class_outside_the_project_ends_its_line",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6945d1babce40417ef91df77d6b6021060020f6ac971936b9b8bc7eec10960b5",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/fixture_tests.rs::a_class_whose_bases_have_no_order_or_come_back_to_it_is_told",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3937acbe3f9e14c9ebc2e26ed75c33543459bd97530bffabd6018b8e2eb8850b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/fixture_tests.rs::the_order_of_a_diamond_is_python_s",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:17e887f236af8241a860a47415c43e3d7d6ba9519e8ac6e8262178a435886637",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/fixture_tests.rs::the_trusted_bases_of_unittest_are_ordered_as_unittest_builds_them",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0cd826dc12b75130408afec80324759a0886cfecda212b8cb6faf0f2fe25a421",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/text_tests.rs::what_is_held_of_a_file_is_printed_at_its_depth_in_the_whole_file",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "fdfb7c44bf989e2643de159cb7248ebf141e9c6b",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:2412ff8d86d05380b8aeed9ab2d54e1d0438d6ec22c780dc1d5b7f66bfc7642b",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test/held_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "7e8ebff4abd06603faf8cffb96a8db8ac9cc6eb7",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:3eef73a995cf87ffeca546d3b091138f5bfb6aee6ebe5f5e2f557fa5c822f5b2",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797572024746,
+  "expires": null,
+  "frame": [
+    {
+      "address": "f763c425069cb4157b287fa9326579707a032768",
+      "hash": "sha256:59e78a24816fb583e72372a009508fb06fcde6a88f3cf63ba9d04e65bf46adf7",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "127"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e11-7a02-9c02-2a3b4c5d6e02"
+    },
+    {
+      "address": "ba77ebbc1fbcfea43fcc788ee973a59105703460",
+      "hash": "sha256:1321a2d364120cb94f45ed603edf93e6bfc2f203c0b41969c07e86ae6ce19f95",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "128"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e12-7a03-9c03-3b4c5d6e7f03"
+    },
+    {
+      "address": "e42292092ee7e2c2483f1074fed1ee6b8602319a",
+      "hash": "sha256:7a1a9f2e613e28d7ef4d39c257d324e4e3fc7dfaa55ef518d5cd55772989cfbc",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "141"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c99-aa5c-7775-bf9d-35aa3db51b11"
+    }
+  ],
+  "id": "01a287a4-91e5-77cc-9cc1-4de3b055346e",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "A second round of the blind review, on the commits, found 1 structural finding (the site page stated without a qualifier that an overwritten class is still read as a test class) and 3 nits; the structural finding and one nit (the qualifier said too narrowly: a from-import that may be held also keeps the class from being entered) were fixed here, and two nits are counts in a commit message, left as they are. Checked in V-192: it checks DEC-127 among others and names held_tests.rs and py_test_tests.rs whole under tests, neither of which this edit touched; the edit of DEC-127 only widens the wording of one of its limits of #474, which V-192 does not state, so what it states of what a test holds stands; just rust-check passed.",
+  "revision": "2e1b4fc6fb35429d3d316f667f2e263378af8ca2",
+  "seen": "sha256:5157af29bf474927cd96971fce8e33f5d67c2b9844338374e18b286fc668ce7e",
+  "seen_address": "faaba28b4ed6f32ed3b5aadd33b471347cf21884",
+  "subject": "01a24cfa-b0d9-7b96-adbe-f3a2d6159bc8",
+  "v": 1,
+  "verb": "approve"
+}

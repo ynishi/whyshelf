@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797569967135,
+  "expires": null,
+  "frame": [],
+  "id": "01a28785-30e7-73a9-b578-532bec24751f",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "A blind review by a separate agent ran on the uncommitted tree and found 1 structural finding (an unqualified sentence of the changelog on overwritten classes) and 5 nits; the structural finding and four nits were fixed (dead code removed, the two fields made one, cases given tests, a limit stated and given its issue #474) and one nit needed no change of code (a cautious reading, said in the docs). Checked in F-167: it states the misreading (a name bound by a from-import and by a class or an import of a module read by the other binding alone), the sources it cites for Python's binding of names and for pytest's collection, how it breaks REQ-27, and which answers the correction moves; it claims nothing of overwritten classes that the change leaves as they were.",
+  "revision": "d7afcb7a84398e0568e51c57c310a2a4fca1a569",
+  "seen": "sha256:66dfba66299df85c93ad09d7496c3e09175122b90332b3d0314aa9e31854b409",
+  "seen_address": "3fb3255dc58285ed15406bb59810cb0323b564b8",
+  "subject": "01a28735-7919-715e-b7fe-94148daacd8e",
+  "v": 1,
+  "verb": "approve"
+}

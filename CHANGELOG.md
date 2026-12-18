@@ -56,6 +56,28 @@ and this project adheres to
 
 ### Fixed
 
+- `py-test` read a name bound on the module level by a `from … import` and also
+  by a `class` or an `import` of a module by the other binding alone, though
+  pytest collects under a name only what the module holds when its import ends,
+  the last binding that ran. Now such a name is read by the binding the module
+  holds: a test case imported after a class of the same name, or after an
+  `import` of a module under it, is read as a direct import is, and the class is
+  not entered, so its tests turn from absent, or from there with the text of the
+  class, to what the import gives; a fallback class beside an import in a block
+  (`try` and `except ImportError`) is no longer entered, so its tests turn from
+  there to unknown where the import or the class would give a test, and the file
+  is a part; an import of a name that starts with `Test` that a later class
+  overwrites is no longer a statement that may make a test, so a name not found
+  turns from unknown to absent where it was the only one. A link that names a
+  test of a class an import now overwrites reads changed, or breaks as when the
+  test is gone. Which binding the module holds is read only for a name bound by
+  a `from … import` and by a `class` or an `import` of a module: a class
+  overwritten by a later class of its name, or by a later assignment, `def`,
+  `del` or `import` of it, is still entered, unless a `from … import` of the name
+  is held, or may be held (in a block), when the module's code ends (#474). A class an import overwrites is still read as a test
+  class for the texts other tests hold (#474). No
+  interpretation is raised: a test of a class pytest never collects was no
+  evidence (#466).
 - `py-test` entered a class nested in a `unittest` test case, and answered its
   tests there and listed them, though pytest's collector of a test case yields
   only the names unittest's loader gives and collects no class nested in it:
