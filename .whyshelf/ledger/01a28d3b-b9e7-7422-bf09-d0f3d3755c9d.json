@@ -1,0 +1,50 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "661e133b3a3cc332bbc8d670797c07d652062683",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f77a750d695b87ea08e4d2a0e1e4123aeadb83f088cdb1e9e93c9a3aada883b6",
+      "link": "tests",
+      "name": "CONTRIBUTING.md",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797665795014,
+  "expires": null,
+  "frame": [
+    {
+      "address": "cb206f259ac615a2b6b01502e6d38ff69fc4ab4d",
+      "hash": "sha256:70d83e20571accb4f789dd51f7b7056dd33b5ffeaf5e4d150ce29edced03409a",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "166"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a26bcd-9816-7498-818d-f3ba98daf555"
+    }
+  ],
+  "id": "01a28d3b-b9e7-7422-bf09-d0f3d3755c9d",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Read again after the blind review of chore/release-pr-version: the Justfile gains one recipe, release-pr-names, which no recipe calls; check.yml changes one comment, and its jobs are as they were; CONTRIBUTING gains the step that names the version in a release pull request, its check among the required ones and the setting a person makes, with the procedure for an agent as it was; REQ-58 gains a ground and an issue, its text as it was. None of it changes what these documents say",
+  "revision": "f543058ad2097404f47e5c4faf202cb210161f25",
+  "seen": "sha256:6b24d72f1c353033ae7653b144cb7ee4c437d4cdc6769330aade36ad240abd23",
+  "seen_address": "16e4dc9792ac6b50bae0122be053b4b4ffd52ffa",
+  "subject": "01a26bcd-c516-7196-b5fa-5047972402fc",
+  "v": 1,
+  "verb": "approve"
+}

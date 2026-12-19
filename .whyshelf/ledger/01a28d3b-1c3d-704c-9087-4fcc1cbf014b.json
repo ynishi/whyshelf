@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797665776193,
+  "expires": null,
+  "frame": [],
+  "id": "01a28d3b-1c3d-704c-9087-4fcc1cbf014b",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of chore/release-pr-version (an AI agent other than the author, started from the books), in two rounds: the finding says what #439 and #492 show; the requirement gains only the finding it is grounded on and the issue, its text as it was; the decision says what release_pull, its example and the workflow release-names do, the arrow that lost a space included; the verification names the tests that hold it and what only the next release shows",
+  "revision": "f543058ad2097404f47e5c4faf202cb210161f25",
+  "seen": "sha256:75b672c78c91ad5fac68263aae44163f1905524e6d9e89a282fe4477230b2ab0",
+  "seen_address": "694a613ac028a4cf26199f47346142df19dfc165",
+  "subject": "01a28d2d-5119-713e-a3ae-3eca28fc9613",
+  "v": 1,
+  "verb": "approve"
+}

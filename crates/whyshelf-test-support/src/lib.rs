@@ -4,13 +4,15 @@
 //! comparison of a generated text with its file ([`bless`]), the commands a help
 //! of the command line lists ([`help`]), and the golden rows a release shipped, held to
 //! their record and to the base's ([`shipped`]), which it reads from a revision by
-//! starting `git`.
+//! starting `git`, and the title and the body of a release pull request, held to the
+//! version of the crates ([`release_pull`]).
 #![warn(missing_docs)]
 
 use std::path::{Path, PathBuf};
 
 pub mod bless;
 pub mod help;
+pub mod release_pull;
 pub mod shipped;
 
 /// The root of the workspace: two directories above every crate's. Lexical: no file is

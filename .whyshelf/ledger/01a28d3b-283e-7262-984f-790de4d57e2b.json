@@ -1,0 +1,372 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:38dc69ec0bb602d9c489197011513ffc06d725a77780e67d663660dec347255d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::a_body_that_lost_only_its_version_lines_differs",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:09ee1cb6b35d54c24f19895c53cee39e9a351d14548820da9ff239df14c1ffa2",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::a_line_inside_the_details_is_not_read",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8a9d2278f4e52c5b161627d7f8822b3e89b4b9a76cd66b486c5d8e16b0ecd05c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::a_line_that_gives_no_version_is_not_a_version_line",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:6251b90ccd41a0fe229ab55875f671f5501511620b551a27ee2663e355a0331f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::a_line_with_no_old_version_is_read",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:275f88e0f75dfdd986f3ebcc4f990b74a0875210b808a1472985b1940170fcf0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::a_new_version_that_is_missing_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:758be8bb846638e50f69a81428bbb422d03ea1054226dd2fe68aa644f654ea60",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::a_new_version_that_is_no_release_differs",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:a19e24c629567c3195c43a29ea93259e9d247e37a5efaa267388376cb3552b77",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::a_new_version_with_a_command_is_quoted_on_one_line",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f3c0b06ef52b80e39d60217ce8fb1860c8e8e075f65f6d382144e7e470f15062",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::a_null_body_reads_as_empty",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ba777b482a7e5599b77a461df41d6c2be7d3ce67dcdb4ddb2760686d2ca98795",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::a_pull_request_with_no_release_label_is_not_compared",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9204760abad8fda615b6077819b4e448ffb4f4ce85631d76294c439e51194c92",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::a_release_pull_request_with_no_version_line_differs",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:412431a4bcd6962c70d8ccd653d3d3b78327d11fe49a2976057c90e5b5588a4c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::a_title_and_a_body_of_the_version_match",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8e10b0548d265471927301e7e6aca0026831641928bd73029a135afa26b327ad",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::a_title_of_another_version_differs",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f28c40f4e3d7ef1317dc067f0225d8b22a2f40d19a6cbf233742d83961d60fc0",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::a_title_with_a_command_is_quoted_on_one_line",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:0f404e4980c0d98e86fd8f55665158c240f77d5f75334e2f3003c75a5dca63cf",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::a_title_with_other_words_differs",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ca0cfb219c013532a8fa106d0b88b6a88c00343d9a5c885104929a6f6e5d553c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::an_answer_that_is_no_pull_request_is_unreadable",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:ccbc55b3fa41fa72e9b86066343255838983bb9896404ab1cf65c8c9a69268b3",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::an_arrow_that_lost_a_space_keeps_its_old_version",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1963491e7091aea2f47d95fd5567cef5f95361d48bcae7a75e50d54223e2ad49",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::another_label_alone_is_not_a_release",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7235a00c0b88ff788825b4611c6d1dd1f035f24f044cb3dfaf082daf28d8986d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::every_crate_of_the_body_is_compared",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:e61a8f415ce0f42ff9d5d8d9412ba34adc3ebd5c4f1ea2334c8310191be256a8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::only_the_labels_given_tell_a_release",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:b79731ed28a04f249370f38982959e3ead1a1f1560e6190f0e53abe8758af0b4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::the_crate_version_is_that_of_the_package",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:bb49f7a83497f5d421e0bf8185977d9cb51cee33365dac0ab3dcf79852e36799",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::the_labels_are_those_of_the_release_configuration",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9ddf6e56f473c993f21061b6a3aad6ff7059a488845dc9e90246633d9b46dd65",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::the_line_ends_of_a_body_edited_on_github_stay",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:5e66f3c3436d4e68e7b8d6fa3bae5a30f62e2582b520c030cd5596245188bdbb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::the_old_versions_and_the_other_characters_stay",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:637a4f440913aad48b439dcb13adba2ed424b762f7a742f91452d0ce1fab46cb",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::the_release_label_makes_it_compared",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4106791a4efb3c28cf1456d9205b8bf93285e89ad80553d136cd23561f91e54d",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::the_title_and_the_body_of_492_are_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:8353d60e5fcef64fb868e4456865efb7f83bd39df024af93475c1d234afd7283",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::the_title_of_439_is_right_and_its_body_is_written",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:1edb870788b709961640e0e4f63b9e4b9edb78a6e45b4503078bac6ac3800776",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::what_is_written_matches_and_is_written_again_as_it_is",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:669f9f3672e0faf78e2c4eeeb2d47881e6b923512a20117ab07937aa6a563eb1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-test-support/src/release_pull/tests.rs::words_after_the_new_version_are_ignored",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "ee122816e4550563e2bfd543ef6587f1f08f12c3",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:3c81726e7f0e0c201e99d9bfd10fd96d6ded643d0807542064ab19433a8f1e25",
+      "link": "tests",
+      "name": ".github/workflows/release-names.yml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "c4c3c8558f48236079e104ed848c8861a32d496c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:2470f6cc2b30452935c9ee6a576875e0fc71ae9cfe3a693d479d29bb88c97022",
+      "link": "tests",
+      "name": "crates/whyshelf-test-support/examples/release_pull.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797665776193,
+  "expires": null,
+  "frame": [
+    {
+      "address": "d74925ee1a61363cfd33c53963ab89f296ef4426",
+      "hash": "sha256:e919fc6bdf6846292e5dc68408199f01239389d7ae886e940f49c842f75e44c5",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "182"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a28d2d-ae95-710b-a883-a37ca3467dac"
+    }
+  ],
+  "id": "01a28d3b-283e-7262-984f-790de4d57e2b",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Blind review of chore/release-pr-version (an AI agent other than the author, started from the books), in two rounds: the finding says what #439 and #492 show; the requirement gains only the finding it is grounded on and the issue, its text as it was; the decision says what release_pull, its example and the workflow release-names do, the arrow that lost a space included; the verification names the tests that hold it and what only the next release shows",
+  "revision": "f543058ad2097404f47e5c4faf202cb210161f25",
+  "seen": "sha256:5c4f9d3de64b22d9dca5f3be898d2bf36b7757ecb5982558a6962450a2328f46",
+  "seen_address": "33a7775bdb2b918870e1cc8fb187486f3e005c7b",
+  "subject": "01a28d2e-205f-737e-9d58-ab9c9f7a5f50",
+  "v": 1,
+  "verb": "approve"
+}

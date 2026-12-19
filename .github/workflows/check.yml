@@ -2,8 +2,9 @@
 # Runs `just check`, the definition of green. The gates live in the Justfile;
 # this file only provides a machine to run them on.
 #
-# `changes` and `check` are both required checks of main, which must be up to
-# date before a merge (CONTRIBUTING.md, "Pull requests"). A change of only the
+# `changes` and `check` are required checks of main, as `release-names` of the
+# workflow of that name is, and a branch must be up to date with main before a
+# merge (CONTRIBUTING.md, "Pull requests"). A change of only the
 # files `changes` lists skips `check`, and a job skipped by its condition counts
 # as passed; a workflow skipped by a path filter would leave the required
 # checks pending, so there is none. `changes` is required too: if it failed,

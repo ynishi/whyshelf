@@ -87,6 +87,14 @@ record-shipped:
     cargo test -p whyshelf-core -p whyshelf-infra --lib -- holds_its_shipped_rows
     cargo test -p whyshelf-test-support --lib -- --exact shipped::tests::the_release_is_recorded
 
+# Writes the version of the crates into the title and the body of the release
+# pull request of the current branch, which release-plz opened with the patch
+# (CONTRIBUTING.md, "Releases"); the check `release-names` compares them. A person
+# who cuts the release runs it. What it reads and writes is
+# `whyshelf_test_support::release_pull`.
+release-pr-names:
+    cargo run -q -p whyshelf-test-support --example release_pull -- correct
+
 # The library of `whyshelf` builds without the command: with no feature, and with the
 # adapters alone. The tests run with the default features, and so does every other
 # recipe here.

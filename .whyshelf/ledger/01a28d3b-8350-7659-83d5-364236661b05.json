@@ -1,0 +1,64 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "9a8994df1fd78a58942e18ee32594d7cc256fc75",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:4ecbb573d51c673e6e7c7822a340c19d15911dcd554ad1824cae3cbfeffee201",
+      "link": "tests",
+      "name": ".github/workflows/check.yml",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "2e6a7ae89f53f2db3e30a5d90c1e33d1630dc01c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:03422283aa141eab163491b968ba4885cadc5bee53899d99578bfc9c8b41b7b3",
+      "link": "tests",
+      "name": "action.yml",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797665795014,
+  "expires": null,
+  "frame": [
+    {
+      "address": "6cdac764ec784367ce9f768ee5181207b3367db9",
+      "hash": "sha256:49f013980ae6db26ca739918e5e198bcd3e3f353784934c93d8f6cb99d16faa8",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "137"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24bae-cf54-778b-9c3b-6d6bceef0b75"
+    }
+  ],
+  "id": "01a28d3b-8350-7659-83d5-364236661b05",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "Read again after the blind review of chore/release-pr-version: the Justfile gains one recipe, release-pr-names, which no recipe calls; check.yml changes one comment, and its jobs are as they were; CONTRIBUTING gains the step that names the version in a release pull request, its check among the required ones and the setting a person makes, with the procedure for an agent as it was; REQ-58 gains a ground and an issue, its text as it was. None of it changes what these documents say",
+  "revision": "f543058ad2097404f47e5c4faf202cb210161f25",
+  "seen": "sha256:5b5414658222b109a393ebb5d8dd3604103d2bedbf6b5ea6b2ec6f3354cf707f",
+  "seen_address": "3fd0c3c148764100f7f7d6a9aa97b7022e981204",
+  "subject": "01a24bae-cf54-778b-9c3b-6d6e3501ae66",
+  "v": 1,
+  "verb": "approve"
+}

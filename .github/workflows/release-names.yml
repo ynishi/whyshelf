@@ -1,0 +1,39 @@
+# The check `release-names`: the title and the body of a release pull request name
+# the version of the crates (CONTRIBUTING.md, "Releases"; the rules are
+# `whyshelf_test_support::release_pull`). It is a required check of main, set in the
+# repository's ruleset by a person.
+#
+# It is a workflow of its own, so that editing a title runs it without running `check`
+# again. It reads the title, the body and the labels when it runs, not from the event,
+# so a run started again sees what the pull request is now. The job is never skipped
+# by a condition: a skipped job counts as passed, and a pull request that is not a
+# release one is answered by the check itself. The workflow gets the number of the
+# pull request and a read-only token, and no secret.
+
+name: release-names
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
+
+concurrency:
+  group: release-names-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  release-names:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      # Not the whole set of tools of mise.toml (DEC-155 holds the jobs that run a
+      # recipe): the check needs the toolchain and `gh`, which the runner has.
+      - name: Compare the title and the body with the version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: cargo run -q -p whyshelf-test-support --example release_pull -- check "$NUMBER"

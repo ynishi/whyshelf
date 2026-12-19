@@ -354,9 +354,15 @@ struct PullRequest {
     labels: Vec<Label>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
-struct Label {
-    name: String,
+/// A label of a pull request, as the payload of an event and `gh pr view` give it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub(crate) struct Label {
+    pub(crate) name: String,
+}
+
+/// Whether one of `labels` is one of `wanted`.
+pub(crate) fn carries_one_of(labels: &[Label], wanted: &[String]) -> bool {
+    labels.iter().any(|label| wanted.contains(&label.name))
 }
 
 impl Event {
@@ -372,7 +378,7 @@ impl Event {
     fn carries_one_of(&self, labels: &[String]) -> bool {
         self.pull_request
             .as_ref()
-            .is_some_and(|pull| pull.labels.iter().any(|label| labels.contains(&label.name)))
+            .is_some_and(|pull| carries_one_of(&pull.labels, labels))
     }
 }
 
@@ -1494,10 +1500,7 @@ fn this_event() -> Option<Event> {
 #[track_caller]
 fn act_with(event: Option<&Event>) -> Act {
     let variable = std::env::var(VARIABLE).ok();
-    let labels = release_labels_of(&crate::read(
-        &crate::workspace().join(RELEASE_CONFIGURATION),
-    ))
-    .unwrap_or_else(|refused| crate::fail(refused.to_string()));
+    let labels = release_labels();
     act_of(variable.as_deref(), event, &labels)
         .unwrap_or_else(|refused| crate::fail(refused.to_string()))
 }
@@ -1512,9 +1515,19 @@ pub fn event_at(path: &Path) -> Result<Event, ActRefused> {
     Event::read(&text)
 }
 
+/// The labels release-plz puts on its pull request, read from the release configuration
+/// of the workspace; panics, naming the file, when it cannot be read or gives none.
+#[track_caller]
+pub fn release_labels() -> Vec<String> {
+    release_labels_of(&crate::read(
+        &crate::workspace().join(RELEASE_CONFIGURATION),
+    ))
+    .unwrap_or_else(|refused| crate::fail(refused.to_string()))
+}
+
 /// The version of the workspace's packages.
 #[track_caller]
-fn package_version() -> Release {
+pub(crate) fn package_version() -> Release {
     env!("CARGO_PKG_VERSION")
         .parse()
         .unwrap_or_else(|error: NotOfShape| crate::fail(format!("the package version: {error}")))
