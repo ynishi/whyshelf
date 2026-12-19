@@ -1,0 +1,19 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797659663158,
+  "from": [
+    "sha256:4f155ac2aecf3143bbd20276276219d3181be44cded3b750f1cf292c3d6d2c6a",
+    "sha256:bc30875d7c414a69503a9e7e0db9d35b2135073088a6ab382e09fff127cf7399"
+  ],
+  "id": "01a28cdd-d755-77ba-b74a-b7d837911042",
+  "kind": "same_meaning",
+  "ran_by": "claude-code",
+  "reason": "The CI step of the README names the version this release publishes, 0.7.0 in place of 0.6.0, in `ynishi/whyshelf@v0.7.0` and in its input `version`. Nothing else in the README changed, so what the documents that pin it say of it still holds.",
+  "subject": {
+    "kind": "artifact",
+    "name": "README.md",
+    "space": "file"
+  },
+  "to": "sha256:bd840bd2ae050e15c577a324b2da3e2dcefe50ac4337507b2c7e5f2b39417913",
+  "v": 1
+}
