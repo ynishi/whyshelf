@@ -355,6 +355,14 @@ and this project adheres to
 - Version 1 of `py-test` is kept for the migration alone. It is removed at the next
   raise of the space or before 1.0, whichever comes first (#487), and the changelog of
   the release before its removal says what to run first (#474, #477).
+- Version 1 of `js-test` is removed at the next raise of the space (#286), which the
+  fix of #308 makes. A shelf with pins of `js-test` approved with 0.3.0 or earlier
+  and never migrated runs `whyshelf judge reinterpret --dry-run`, then
+  `whyshelf judge reinterpret`, with this release, before it upgrades to the one
+  that removes version 1. After the removal such a pin whose hash is not the one the
+  new version makes is stale with no way to carry it over, and its test is read and
+  approved again; one that compares by `presence` keeps its hash. Pins of version 2,
+  those migrated or approved with 0.4.0 or later, need nothing for this removal (#286).
 
 ## [0.6.0] - 2026-12-15
 
