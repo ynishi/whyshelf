@@ -396,8 +396,10 @@ everything else.
 ### How a pull request lands
 
 `main` is protected by a ruleset: a pull request merges only when the checks
-`changes` and `check` of the workflow `check` passed on its merge with the
-latest `main`. When `main` moves, update the branch (merge `main` into it) and
+`changes` and `check` of the workflow `check`, and `release-names` of the
+workflow of that name, passed on its merge with the latest `main`.
+`release-names` compares nothing, and passes, on a pull request without the
+label `release`. When `main` moves, update the branch (merge `main` into it) and
 wait for the checks to run again; two pull requests that each passed against
 an older `main` can break it together, as two documents given one key would.
 
@@ -451,8 +453,13 @@ pull request and publishing each take two operations, the start of the workflow
    `## [<version>] - <date>`, put an empty `[Unreleased]` above it, and check
    the version. release-plz bumps the patch; a release that changes a public
    API or a reading of the books is a minor, set in the workspace version, the
-   versions of the dependencies between the crates, and the lock file. The
-   subsection Interpretations is written as the next section says. The section
+   versions of the dependencies between the crates, and the lock file. Then run
+   `just release-pr-names` on the branch: it writes the version of the crates
+   into the title and the body of the pull request, which release-plz wrote
+   with the patch. The check `release-names` fails until both name that
+   version, and runs again when either is edited. A person who cuts the release
+   runs it; it is not one of the writes an agent may make on its pull request.
+   The subsection Interpretations is written as the next section says. The section
    of the version is the body of the GitHub Release, so shorten it before the
    release when it is longer than 100,000 characters. Name the version in the
    CI step of the README, in `ynishi/whyshelf@v<version>` and in its input
@@ -513,6 +520,9 @@ pull request and publishing each take two operations, the start of the workflow
      `RELEASE_APP_PRIVATE_KEY`.
    - A trusted publisher on crates.io for each crate: this repository, the
      workflow `release-plz.yml`, the environment `release`.
+   - The check `release-names` (GitHub Actions) as a required check of the
+     ruleset of `main`, added once the workflow `release-names` is on `main`;
+     added before, it stops every pull request.
    - A ruleset on all tags that limits their creation, their update and their
      deletion, with the release App as its only bypass.
 

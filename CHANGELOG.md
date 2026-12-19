@@ -8,6 +8,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- A release pull request now names the version of the crates in its title and
+  its body (#493). `just release-pr-names` writes both for the version the
+  branch sets, and the check `release-names` fails until they name it; the
+  guide in CONTRIBUTING.md says when to run it.
+
 ## [0.7.0] - 2026-12-19
 
 ### Added
