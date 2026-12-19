@@ -1,6 +1,7 @@
 //! Tests of the index of the tests of a Python file: what is a test, a class and a
 //! level, and what may make a test.
 
+use super::super::around::Around;
 use super::super::known_tests::{BaseVerdict, Inherits, SwitchUntold, Switched};
 use super::super::lex::lex;
 use super::super::name::Ident;
@@ -182,7 +183,16 @@ fn test_false_makes_nothing_a_test_on_its_level_and_true_changes_nothing() {
     assert_eq!(find(off, &["TestK", "test_b"]), Found::Absent);
     let class_off = "def test_a():\n    pass\n\nclass TestK:\n    __test__ = False\n    def test_b(self): pass\n";
     assert!(is_there(class_off, &["test_a"]));
-    assert_eq!(find(class_off, &["TestK", "test_b"]), Found::Absent);
+    // Off where no file loaded beside its own may set it; before they are read, not told.
+    let quiet = Lineages::beside(Around::Quiet);
+    assert_eq!(
+        find_with(class_off, &["TestK", "test_b"], &quiet),
+        Found::Absent
+    );
+    assert!(matches!(
+        find(class_off, &["TestK", "test_b"]),
+        Found::CannotTell(_)
+    ));
     let on = "__test__ = True\n\ndef test_a():\n    pass\n";
     assert!(is_there(on, &["test_a"]));
     // Any other value may make tests or unmake them.
@@ -740,6 +750,8 @@ fn a_test_case_with_no_test_name_that_binds_run_test_may_run_it() {
 
 #[test]
 fn run_test_stays_absent_where_unittest_does_not_run_it() {
+    // No file loaded beside the test file sets a switch.
+    let quiet = Lineages::beside(Around::Quiet);
     for src in [
         // A plain class: pytest never collects `runTest` there.
         "class TestRun:\n    def runTest(self):\n        pass\n\n    def test_a(self):\n        pass\n",
@@ -751,8 +763,12 @@ fn run_test_stays_absent_where_unittest_does_not_run_it() {
         // A test case that binds no `runTest`.
         "import unittest\n\n\nclass TestRun(unittest.TestCase):\n    def helper(self):\n        pass\n",
     ] {
-        assert_eq!(find(src, &["TestRun", "runTest"]), Found::Absent, "{src}");
-        assert!(listed(src).makers.is_empty(), "{src}");
+        assert_eq!(
+            find_with(src, &["TestRun", "runTest"], &quiet),
+            Found::Absent,
+            "{src}"
+        );
+        assert!(index(src).tests(&quiet).makers.is_empty(), "{src}");
     }
     // On the module level.
     assert_eq!(
@@ -1090,13 +1106,14 @@ fn an_import_of_the_module_level_is_read_as_the_class_of_its_one_base() {
             [unknown; 4],
             false,
         ),
-        // E8: a class of a module that is no file of the project.
+        // E8: a class of a module that is no file of the project, which may define a test:
+        // a name asked through it cannot be told, and the file is whole all the same.
         (
             Some(BaseVerdict::Outside {
                 inherits: Inherits::MayAdd,
                 switch: AS_TODAY,
             }),
-            [absent; 4],
+            [unknown, unknown, unknown, absent],
             true,
             [unknown; 4],
             false,
@@ -2971,4 +2988,268 @@ fn whether_a_class_is_cut_from_the_texts_of_other_tests_is_told_by_its_header_an
     // One a later binding overwrites is one still.
     let indexed = index("class TestX:\n    pass\n\n\nTestX = None\n");
     assert!(indexed.is_test_class(ClassAt { on: 0, slot: 0 }));
+}
+
+/// What a base outside the project comes to, its `__test__` as `switch` says.
+fn outside(switch: Switched) -> BaseVerdict {
+    BaseVerdict::Outside {
+        inherits: Inherits::MayAdd,
+        switch,
+    }
+}
+
+#[test]
+fn a_test_asked_through_a_class_of_a_library_is_not_told_and_not_counted_by_a_listing() {
+    let src = "from support import Base\n\n\nclass Fake(Base):\n    backend = 1\n\n    class TestIn:\n        def test_x(self):\n            pass\n";
+    let indexed = index(src);
+    let at = indexed.class_named("Fake").unwrap();
+    let (absent, unknown) = ("absent", "cannot tell");
+    // (what its base came to; `Fake::test_x`, `Fake::runTest`, `Fake::helper` and
+    // `Fake::TestIn::test_x`)
+    for (verdict, words) in [
+        (outside(AS_TODAY), [unknown, unknown, absent, absent]),
+        // A literal `False` on the way: no test class, as before.
+        (outside(OFF), [absent; 4]),
+        (outside(MAY_SET), [absent; 4]),
+        (plain(Inherits::Nothing, AS_TODAY), [absent; 4]),
+        // A name not followed that reached no class of a library (a call, a builtin).
+        (unread(BaseUntold::Dynamic), [absent; 4]),
+        (unread(BaseUntold::Unbound), [absent; 4]),
+    ] {
+        let lineages = verdict.under(&indexed, at);
+        for (segments, word) in [
+            &["Fake", "test_x"][..],
+            &["Fake", "runTest"],
+            &["Fake", "helper"],
+            &["Fake", "TestIn", "test_x"],
+        ]
+        .into_iter()
+        .zip(words)
+        {
+            assert_eq!(
+                kind_of(&find_with(src, segments, &lineages)),
+                word,
+                "{verdict:?}: {segments:?}"
+            );
+        }
+        let listed = indexed.tests(&lineages);
+        assert!(
+            listed.names.is_empty() && listed.makers.is_empty(),
+            "{verdict:?}: {:?}",
+            listed.makers
+        );
+    }
+    // It is said by the header of the class, and by the statement of an import.
+    let made = makers_of_with(
+        src,
+        &["Fake", "test_x"],
+        &outside(AS_TODAY).under(&indexed, at),
+    );
+    assert_eq!(made.first, [maker(4, 1, "class Fake ( Base )")]);
+    assert_eq!(made.first_base(), Some(&Why::Library));
+    let made = makers_of_with(
+        "from support import Base\n",
+        &["Base", "test_x"],
+        &support_base(outside(AS_TODAY)),
+    );
+    assert_eq!(made.first, [maker(1, 1, "from support import Base")]);
+    assert_eq!(made.first_base(), Some(&Why::Library));
+}
+
+#[test]
+fn an_import_of_a_library_in_a_block_or_beside_another_binding_is_read_as_a_direct_one() {
+    let lineages = support_base(outside(AS_TODAY));
+    for src in [
+        "if TYPE_CHECKING:\n    from support import Base as Orders\n",
+        "try:\n    from support import Base as Orders\nexcept ImportError:\n    from other import Base as Orders\n",
+        "try:\n    from support import Base as Orders\nexcept ImportError:\n    Orders = None\n",
+    ] {
+        for function in ["test_total", "runTest"] {
+            let made = makers_of_with(src, &["Orders", function], &lineages);
+            assert_eq!(
+                made.first,
+                [maker(2, 5, "from support import Base as Orders")],
+                "{src}"
+            );
+            assert_eq!(made.first_base(), Some(&Why::Library), "{src}");
+        }
+        assert_eq!(
+            find_with(src, &["Orders", "helper"], &lineages),
+            Found::Absent,
+            "{src}"
+        );
+        let listed = index(src).tests(&lineages);
+        assert!(listed.makers.is_empty(), "{src}: {:?}", listed.makers);
+    }
+}
+
+#[test]
+fn a_class_switched_off_by_itself_is_told_by_the_files_around_whatever_it_is() {
+    let body = "    __test__ = False\n\n    def test_a(self):\n        pass\n";
+    let (quiet, may) = (
+        Lineages::beside(Around::Quiet),
+        Lineages::beside(Around::May(AroundWhy::Unsettled)),
+    );
+    for header in [
+        "class TestX:",
+        "class X:",
+        "class TestX(unittest.TestCase):",
+        "class X(unittest.TestCase):",
+        "class TestX(Base):",
+        "class X(Base):",
+    ] {
+        for ctor in ["", "\n    def __init__(self, a):\n        pass\n"] {
+            let src =
+                format!("import unittest\nfrom support import Base\n\n\n{header}\n{body}{ctor}");
+            let class = if header.contains("TestX") {
+                "TestX"
+            } else {
+                "X"
+            };
+            for function in ["test_a", "test_missing", "runTest"] {
+                assert_eq!(
+                    find_with(&src, &[class, function], &quiet),
+                    Found::Absent,
+                    "{src}"
+                );
+                // Before the files are read, and where one of them may set it.
+                for lineages in [&Lineages::default(), &may] {
+                    assert!(
+                        matches!(
+                            find_with(&src, &[class, function], lineages),
+                            Found::CannotTell(_)
+                        ),
+                        "{src}"
+                    );
+                }
+            }
+            let listed = index(&src).tests(&quiet);
+            assert!(
+                listed.names.is_empty() && listed.makers.is_empty(),
+                "{src}: {:?}",
+                listed.makers
+            );
+            let listed = index(&src).tests(&may);
+            assert!(
+                listed.names.is_empty() && !listed.makers.is_empty(),
+                "{src}"
+            );
+        }
+    }
+    // The module level switched off is as it was.
+    let src = "__test__ = False\n\n\nclass TestX:\n    __test__ = False\n";
+    assert_eq!(find_with(src, &["TestX", "test_a"], &may), Found::Absent);
+    assert!(index(src).tests(&may).makers.is_empty());
+}
+
+/// The line of the first statement of `src` that may set the `__test__` of a class of
+/// another file.
+fn switches_at(src: &str) -> Option<u32> {
+    index(src).switches().map(|by| by.line)
+}
+
+#[test]
+fn a_statement_that_may_set_the_switch_of_a_class_of_another_file_is_told_by_its_form() {
+    for src in [
+        // A store into the attribute, in any form.
+        "TestA.__test__ = True\n",
+        "TestA.__test__ = FLAG\n",
+        "TestA.__test__: bool = True\n",
+        "mod.TestA.__test__ = True\n",
+        "TestA.__test__ += 1\n",
+        "TestA.__test__, x = False, 1\n",
+        "TestA.__test__ = TestB.__test__ = False\n",
+        "x = TestA.__test__ = False\n",
+        "for TestA.__test__ in (True, False):\n    pass\n",
+        "with ctx() as TestA.__test__:\n    pass\n",
+        "del TestA.__test__\n",
+        "TestA.__init_subclass__ = hook\n",
+        "TestA.__init_subclass__ = False\n",
+        "del TestA.__init_subclass__\n",
+        // A string that names it, whatever takes it.
+        "setattr(TestA, \"__test__\", True)\n",
+        "setattr(TestA, '__init_subclass__', False)\n",
+        "setattr(TestA, f\"__test__\", True)\n",
+        "patch(f\"{name}.__test__\", True)\n",
+        "patch.object(TestA, \"__test__\", False)\n",
+        "NAMES = [\"__test__\"]\n",
+        "made = type(\"TestA\", (), {\"__test__\": True})\n",
+        "monkeypatch.setattr(TestOrders, \"__test__\", True, False)\n",
+        "monkeypatch.setattr(TestOrders, \"__test__\", True, raising=False)\n",
+        "monkeypatch.setattr(\"test_orders.TestOrders.__test__\", True)\n",
+        // The value given cannot be told.
+        "setattr(TestA, \"__test__\")\n",
+        "setattr(*args, \"__test__\", False)\n",
+        "setattr(TestA, \"__test__\", *values)\n",
+        "api.setattr(a, b, \"__test__\", False)\n",
+        // A method of the name, which is not the builtin that reads.
+        "obj.getattr(\"__test__\")\n",
+        // The hook that chooses the collector.
+        "def pytest_pycollect_makeitem(collector, name, obj):\n    pass\n",
+        "class Plugin:\n    def pytest_pycollect_makeitem(self, obj):\n        pass\n",
+        "from plugin import pytest_pycollect_makeitem\n",
+        "pytest_pycollect_makeitem = hook\n",
+    ] {
+        let at = if src.starts_with("class") { 2 } else { 1 };
+        assert_eq!(switches_at(src), Some(at), "{src}");
+    }
+    for src in [
+        "",
+        // One target alone given the literal `False`.
+        "TestClient.__test__ = False\n",
+        "TestClient.__test__: bool = False\n",
+        "setattr(TestClient, \"__test__\", False)\n",
+        "setattr(TestClient, \"__test__\", value=False)\n",
+        "monkeypatch.setattr(\"a.TestClient.__test__\", False)\n",
+        // Of the class, or the module, itself.
+        "__test__ = True\n",
+        "class A:\n    __test__ = True\n\n    def __init_subclass__(cls):\n        pass\n",
+        // Read, and not stored into.
+        "if TestA.__test__:\n    pass\n",
+        "x = TestA.__test__\n",
+        "x[TestA.__test__] = 1\n",
+        "TestA.__test__.seen = 1\n",
+        "getattr(TestA, \"__test__\", None)\n",
+        "hasattr(TestA, \"__test__\")\n",
+        // A target of a comprehension, which is no statement.
+        "x = [0 for TestA.__test__ in (True, False)]\n",
+        // Words about it.
+        "# TestA.__test__ = True\n",
+        "\"\"\"Sets __test__ = True of a class.\"\"\"\n",
+        // Another hook.
+        "def pytest_collection_modifyitems(items):\n    pass\n",
+    ] {
+        assert_eq!(switches_at(src), None, "{src}");
+    }
+    // In a block and in the body of a function, whatever comes before it.
+    assert_eq!(
+        switches_at(
+            "def pytest_configure(config):\n    for cls in config.classes:\n        cls.__test__ = True\n"
+        ),
+        Some(3)
+    );
+    assert_eq!(switches_at("if FLAG: TestA.__test__ = True\n"), Some(1));
+    // The first of two, a statement and a hook in either order.
+    let by = index("x = 1; TestA.__test__ = True\nTestB.__test__ = True\n");
+    assert_eq!(by.switches().map(|by| (by.line, by.column)), Some((1, 8)));
+    let (store, hook) = (
+        "TestA.__test__ = True\n",
+        "pytest_pycollect_makeitem = hook\n",
+    );
+    for src in [format!("{store}{hook}"), format!("{hook}{store}")] {
+        assert_eq!(switches_at(&src), Some(1), "{src}");
+    }
+}
+
+#[test]
+fn the_brackets_of_a_large_call_are_counted_once() {
+    // Each string reads the bracket it is in: looked for again from each, this would not
+    // end in the time of a test.
+    let strings = "\"__test__\", ".repeat(50_000);
+    assert_eq!(switches_at(&format!("getattr(TestA, {strings})\n")), None);
+    // The bracket is the innermost one open, past those closed before the string.
+    let src = format!("getattr(TestA, {strings}f(1), [2], \"__test__\")\n");
+    assert_eq!(switches_at(&src), None);
+    let src = format!("getattr(TestA, {strings}[\"__test__\"])\n");
+    assert_eq!(switches_at(&src), Some(1));
 }

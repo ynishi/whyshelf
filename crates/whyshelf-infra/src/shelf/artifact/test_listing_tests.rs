@@ -653,3 +653,76 @@ async fn receiving_past_bound_in_the_129th_round_ends_as_done() {
     };
     assert_eq!(done, (129, "done"));
 }
+
+/// A walk that asks the rounds `rounds` in turn, each of the walk or of a stage with a
+/// count of two paths of its own, and keeps the bound each path given was past.
+struct Staged {
+    rounds: &'static [(&'static [&'static str], bool)],
+    got: Vec<Vec<Option<WalkBound>>>,
+}
+
+impl Staged {
+    fn next(self) -> Step<Self> {
+        let Some((paths, _)) = self.rounds.get(self.got.len()) else {
+            return Step::Done(self.got);
+        };
+        let paths = paths.iter().map(|path| path.parse().unwrap()).collect();
+        Step::Reads {
+            paths: NonEmptyVec::from_vec(paths).unwrap(),
+            pending: self,
+        }
+    }
+}
+
+impl Unsettle for Staged {
+    type Answer = Vec<Vec<Option<WalkBound>>>;
+
+    fn unsettled(self) -> Self::Answer {
+        self.got
+    }
+
+    fn own_fetches(&self) -> Option<usize> {
+        self.rounds
+            .get(self.got.len())
+            .and_then(|(_, own)| own.then_some(2))
+    }
+}
+
+#[tokio::test]
+async fn a_stage_with_a_count_of_its_own_spends_none_of_the_walks() {
+    let dir = tempfile::tempdir().unwrap();
+    let tree = ProjectTree::files(FileStates::new(dir.path().to_path_buf()));
+    let mut sources = Sources::for_ask(&tree, Side::After, 1024);
+    let mut budget = WalkBudget::new(WalkBounds {
+        fetches: 3,
+        bytes: 1024,
+    });
+    let walk = Staged {
+        rounds: &[
+            (&["a.t", "b.t", "c.t", "d.t"], false),
+            // `a.t` was asked for before: it is not counted again.
+            (&["a.t", "e.t"], true),
+            (&["f.t", "g.t"], true),
+        ],
+        got: Vec::new(),
+    };
+    let resume = |mut walk: Staged, read: Reached| {
+        let past = read.0.iter().map(|(_, fetched)| match fetched {
+            Fetched::PastBound(bound) => Some(*bound),
+            _ => None,
+        });
+        walk.got.push(past.collect());
+        walk.next()
+    };
+    let Settled::Done(got) = settle(&mut sources, &mut budget, walk.next(), resume).await else {
+        panic!("the asking ends");
+    };
+    assert_eq!(
+        got,
+        [
+            vec![None, None, None, Some(WalkBound::Fetches { max: 3 })],
+            vec![None, None],
+            vec![None, Some(WalkBound::Fetches { max: 2 })],
+        ]
+    );
+}

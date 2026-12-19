@@ -3,8 +3,10 @@
 
 use std::collections::HashMap;
 
+use super::super::super::test_listing::WalkBound;
+use super::super::Untellable;
 use super::super::class::{DefAt, Lookup, Unread};
-use super::super::index::ModuleRef;
+use super::super::index::{Maker, ModuleRef};
 use super::*;
 
 fn lookup<V: Ord + Clone>(values: &[V], none: bool) -> Lookup<V> {
@@ -260,10 +262,21 @@ fn only_the_plain_collector_enters_the_classes_of_a_class() {
 }
 
 /// The answers of a walk, by hand.
-#[derive(Default)]
 struct Told {
     members: HashMap<DefAt, Member>,
     nested: HashMap<NestedAt, ClassFacts>,
+    around: Around,
+}
+
+impl Default for Told {
+    /// Nothing told, and no file loaded beside the test file sets a switch.
+    fn default() -> Self {
+        Self {
+            members: HashMap::new(),
+            nested: HashMap::new(),
+            around: Around::Quiet,
+        }
+    }
 }
 
 impl Answers for Told {
@@ -276,6 +289,10 @@ impl Answers for Told {
 
     fn nested(&self, at: &NestedAt) -> Option<&ClassFacts> {
         self.nested.get(at)
+    }
+
+    fn around(&self) -> &Around {
+        &self.around
     }
 }
 
@@ -484,4 +501,182 @@ fn an_import_is_read_as_the_class_of_its_one_base() {
     let adds = giving(To::TestCase, &[("test_total", &[Member::Test])]);
     let (by, items) = import("Orders", Some(&adds), &none);
     assert_eq!((by, items.taken), (Collector::Case, names(&["test_total"])));
+}
+
+/// What is kept of a class none takes by its name: whether a class of a library may define
+/// a test of it, and whether a literal `False` is on its way.
+fn unnamed(library: bool, off: bool) -> Items {
+    Items {
+        library,
+        off,
+        ..Items::default()
+    }
+}
+
+#[test]
+fn a_class_none_takes_by_its_name_keeps_a_library_or_a_false_on_its_way_and_never_both() {
+    let none = Told::default();
+    let of = |facts: &ClassFacts| items(&Collector::None(NotTestWhy::Name), facts, false, &none);
+    let unread = |library: bool, off: bool| {
+        ClassFacts::Unread(Unread {
+            library,
+            off,
+            ..Unread::of(BaseUntold::Dynamic)
+        })
+    };
+    let switch =
+        |to: To, values: &[TestValue]| known(to, |facts| facts.switch = lookup(values, false));
+    for (facts, kept) in [
+        (known(To::Outside, |_| {}), unnamed(true, false)),
+        (switch(To::Outside, &[S]), unnamed(true, false)),
+        (switch(To::Outside, &[F, S]), unnamed(false, true)),
+        (known(To::Plain, |_| {}), unnamed(false, false)),
+        (switch(To::Plain, &[F, S]), unnamed(false, true)),
+        (unread(false, false), unnamed(false, false)),
+        (unread(true, false), unnamed(true, false)),
+        (unread(false, true), unnamed(false, true)),
+        (unread(true, true), unnamed(false, true)),
+    ] {
+        let got = of(&facts);
+        assert_eq!(got, kept, "{facts:?}");
+        // Neither gives a test to a listing.
+        assert!(!got.gives(), "{facts:?}");
+    }
+    // Of any other reason, nothing is kept.
+    for why in [
+        NotTestWhy::SwitchedOff,
+        NotTestWhy::SwitchedOffByBases,
+        NotTestWhy::Constructor,
+        NotTestWhy::ConstructorRefuses,
+    ] {
+        assert_eq!(
+            items(
+                &Collector::None(why),
+                &known(To::Outside, |_| {}),
+                false,
+                &none
+            ),
+            Items::default(),
+            "{why:?}"
+        );
+    }
+    // An import is read alike; under a `Test` name it keeps its header, as before.
+    let outside = known(To::Outside, |_| {});
+    assert_eq!(
+        import("Orders", Some(&outside), &none),
+        (Collector::None(NotTestWhy::Name), unnamed(true, false))
+    );
+    let (by, items) = import("TestOrders", Some(&outside), &none);
+    assert_eq!((by, items.header), (Collector::Plain, Some(Why::Outside)));
+    assert!(!items.library);
+}
+
+/// Each reason a file loaded beside a test file may set a switch.
+fn arounds() -> Vec<AroundWhy> {
+    let path = || "conftest.py".parse().unwrap();
+    vec![
+        AroundWhy::NotRead,
+        AroundWhy::Sets {
+            file: path(),
+            by: Maker {
+                line: 1,
+                column: 1,
+                text: "TestA . __test__ = True".to_owned(),
+            },
+        },
+        AroundWhy::Unread {
+            path: path(),
+            why: Untellable::NotUtf8(path()),
+        },
+        AroundWhy::Dynamic {
+            path: path(),
+            place: (1, 1),
+        },
+        AroundWhy::PastRoot { path: path() },
+        AroundWhy::PastBound(WalkBound::Fetches { max: 1 }),
+        AroundWhy::Unsettled,
+    ]
+}
+
+#[test]
+fn only_a_class_switched_off_is_not_told_where_a_file_around_may_set_it() {
+    let untouched = [
+        (Collector::None(NotTestWhy::Name), unnamed(false, false)),
+        (Collector::None(NotTestWhy::Name), unnamed(true, false)),
+        (Collector::None(NotTestWhy::Constructor), Items::default()),
+        (
+            Collector::None(NotTestWhy::ConstructorRefuses),
+            Items::default(),
+        ),
+        (
+            Collector::Case,
+            Items {
+                taken: names(&["test_total"]),
+                ..Items::default()
+            },
+        ),
+        (Collector::Plain, Items::default()),
+        (Collector::MayBe, Items::default()),
+        (Collector::Untold(Why::MayCollect), Items::default()),
+    ];
+    let off = [
+        (Collector::None(NotTestWhy::SwitchedOff), Items::default()),
+        (
+            Collector::None(NotTestWhy::SwitchedOffByBases),
+            Items::default(),
+        ),
+        (Collector::None(NotTestWhy::Name), unnamed(false, true)),
+    ];
+    for read in untouched.iter().chain(&off) {
+        assert_eq!(within(read.clone(), &Around::Quiet), *read);
+    }
+    for why in arounds() {
+        let around = Around::May(why.clone());
+        for read in &untouched {
+            assert_eq!(within(read.clone(), &around), *read, "{why:?}");
+        }
+        let why = Why::Around(why);
+        for read in &off {
+            assert_eq!(
+                within(read.clone(), &around),
+                (
+                    Collector::Untold(why.clone()),
+                    Items {
+                        header: Some(why.clone()),
+                        ..Items::default()
+                    }
+                ),
+                "{read:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn an_import_of_a_class_switched_off_is_told_by_the_files_around() {
+    let sure = known(To::Plain, |facts| facts.switch = lookup(&[F], false));
+    let beside = known(To::Plain, |facts| facts.switch = lookup(&[F, S], false));
+    let may = Told {
+        around: Around::May(AroundWhy::Unsettled),
+        ..Told::default()
+    };
+    let untold = || Collector::Untold(Why::Around(AroundWhy::Unsettled));
+    for (local, base) in [
+        ("Orders", &sure),
+        ("TestOrders", &sure),
+        ("Orders", &beside),
+    ] {
+        let (by, items) = import(local, Some(base), &Told::default());
+        assert!(matches!(by, Collector::None(_)), "{local}: {base:?}");
+        assert!(!items.gives(), "{local}: {base:?}");
+        let (by, items) = import(local, Some(base), &may);
+        assert_eq!(by, untold(), "{local}: {base:?}");
+        assert!(items.gives(), "{local}: {base:?}");
+    }
+    // One not switched off is as it is.
+    let plain = known(To::Plain, |_| {});
+    assert_eq!(
+        import("Orders", Some(&plain), &may),
+        import("Orders", Some(&plain), &Told::default())
+    );
 }

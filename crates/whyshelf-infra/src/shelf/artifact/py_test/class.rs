@@ -386,6 +386,11 @@ pub(super) struct Unread {
     /// Whether its `__test__` may be true, by a binding of its own or, where none of its own
     /// is certain, by one of a base.
     pub(super) collects: bool,
+    /// Whether some base reached a class outside the project.
+    pub(super) library: bool,
+    /// Whether the lookup of `__test__` may find a literal `False`: by its own body, or
+    /// past a base that was read, unless a certain `True` of its own is found first.
+    pub(super) off: bool,
 }
 
 /// Whether a `__test__` that may be any of `values` may be true.
@@ -402,6 +407,8 @@ impl Unread {
             case: false,
             made: false,
             collects: false,
+            library: false,
+            off: false,
         }
     }
 }
@@ -497,12 +504,16 @@ impl ClassFacts {
                 Self::Read(read) => {
                     out.case |= read.reaches == To::TestCase;
                     out.collects |= may_collect(read.switch.values.iter());
+                    out.library |= read.reaches == To::Outside;
+                    out.off |= read.switch.may_find(&TestValue::False);
                 }
                 Self::Unread(unread) => {
                     out.project |= unread.project;
                     out.case |= unread.case;
                     out.made |= unread.made;
                     out.collects |= unread.collects;
+                    out.library |= unread.library;
+                    out.off |= unread.off;
                 }
             }
         }
@@ -527,16 +538,22 @@ pub(super) fn facts(own: &OwnFacts, bases: &[Base<'_>]) -> ClassFacts {
     let mut unread: Option<Unread> = None;
     let mut case = false;
     let mut collects = false;
+    let mut library = false;
+    let mut off = false;
     let mut read: Vec<(&Facts, bool)> = Vec::with_capacity(bases.len());
     for base in bases {
         match base.facts {
             ClassFacts::Read(facts) => {
                 case |= !base.apart && facts.reaches == To::TestCase;
                 collects |= may_collect(facts.switch.values.iter());
+                library |= facts.reaches == To::Outside;
+                off |= facts.switch.may_find(&TestValue::False);
                 read.push((facts, base.apart));
             }
             ClassFacts::Unread(one) => {
                 collects |= one.collects;
+                library |= one.library;
+                off |= one.off;
                 match &mut unread {
                     Some(all) => {
                         all.project |= one.project;
@@ -553,6 +570,14 @@ pub(super) fn facts(own: &OwnFacts, bases: &[Base<'_>]) -> ClassFacts {
         // A certain binding of its own is found before any of a base.
         let past_own = !matches!(own.switch, Own::Certain(_));
         unread.collects = may_collect(own.switch.values()) || (past_own && collects);
+        unread.library = library;
+        // A certain `True` of its own is found before any `False` past it; a certain value
+        // not read may copy one.
+        let on = matches!(
+            &own.switch,
+            Own::Certain(values) if values.iter().all(|value| *value == TestValue::True)
+        );
+        unread.off = !on && (off || own.switch.values().any(|value| *value == TestValue::False));
         return ClassFacts::Unread(unread);
     }
     let reaches = reach(read.iter().map(|(facts, _)| facts.reaches));

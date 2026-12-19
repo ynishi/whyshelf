@@ -13,7 +13,8 @@
 //!   telling a file past the bytes the listing may still read from one too large for
 //!   any file, and the one count of bytes in all, each file counted once;
 //! - the asking of an adapter for other files ([`settle`]), each walk held to its own
-//!   bounds ([`WalkBudget`]);
+//!   bounds ([`WalkBudget`]), a stage of it with a count of paths of its own to that one
+//!   ([`Unsettle::own_fetches`]);
 //! - a file gone since it was listed, outside the root, or unreadable;
 //! - the UTF-8 decode, and the blocking thread ([`on_blocking`](super::on_blocking),
 //!   the module's one rule for inputs over 1 MiB);
@@ -80,6 +81,12 @@ pub(super) trait Unsettle: Send + 'static {
 
     /// The answer of the walk given up, with what it has read.
     fn unsettled(self) -> Self::Answer;
+
+    /// The most paths the stage whose paths the walk now asks for may ask, where that
+    /// stage has a count of its own; none where it spends the count of the walk.
+    fn own_fetches(&self) -> Option<usize> {
+        None
+    }
 }
 
 /// One step of a walk: its answer, or the paths it needs read before it can tell,
@@ -151,12 +158,39 @@ impl WalkBounds {
     };
 }
 
+/// One count of paths of a walk, and of the rounds that asked for them.
+struct Count {
+    max: usize,
+    left: usize,
+    rounds: usize,
+}
+
+impl Count {
+    fn of(max: usize) -> Self {
+        Self {
+            max,
+            left: max,
+            rounds: 0,
+        }
+    }
+
+    /// The bound a path past this count is past.
+    fn bound(&self) -> WalkBound {
+        WalkBound::Fetches { max: self.max }
+    }
+}
+
 /// What is left of the bounds of one walk of a file: the paths it has asked for, each
 /// counted once, and the bytes of other files it has used, a file read for another
-/// walk counted again.
+/// walk counted again. A stage with a count of its own ([`Unsettle::own_fetches`])
+/// spends that one for its paths, and the one count of bytes.
 pub(super) struct WalkBudget {
     bounds: WalkBounds,
-    fetches_left: usize,
+    walk: Count,
+    /// The count of the stage that has its own, once it asked.
+    own: Option<Count>,
+    /// Whether the round now asked is of that stage.
+    on_own: bool,
     bytes_left: u64,
     asked: HashSet<RelPath>,
 }
@@ -166,9 +200,30 @@ impl WalkBudget {
     pub(super) fn new(bounds: WalkBounds) -> Self {
         Self {
             bounds,
-            fetches_left: bounds.fetches,
+            walk: Count::of(bounds.fetches),
+            own: None,
+            on_own: false,
             bytes_left: bounds.bytes,
             asked: HashSet::new(),
+        }
+    }
+
+    /// Counts a round: of the stage with a count of its own of `own` paths, or of the
+    /// walk where there is none.
+    fn enter(&mut self, own: Option<usize>) {
+        self.on_own = own.is_some();
+        if let Some(max) = own {
+            self.own.get_or_insert_with(|| Count::of(max));
+        }
+        let count = self.count();
+        count.rounds = count.rounds.saturating_add(1);
+    }
+
+    /// The count the round now asked spends.
+    fn count(&mut self) -> &mut Count {
+        match &mut self.own {
+            Some(own) if self.on_own => own,
+            _ => &mut self.walk,
         }
     }
 
@@ -352,12 +407,11 @@ impl<'a> Sources<'a> {
         budget: &mut WalkBudget,
     ) -> Result<Fetched, PastListingBytes> {
         if budget.is_new(path) {
-            if budget.fetches_left == 0 {
-                return Ok(Fetched::PastBound(WalkBound::Fetches {
-                    max: budget.bounds.fetches,
-                }));
+            let count = budget.count();
+            if count.left == 0 {
+                return Ok(Fetched::PastBound(count.bound()));
             }
-            budget.fetches_left -= 1;
+            count.left -= 1;
             budget.asked.insert(path.clone());
         }
         let read = match self.memo.get(path) {
@@ -397,7 +451,8 @@ pub(super) enum Settled<A> {
 /// The asking and answering of one walk, from its `first` step: each round the paths
 /// asked are read by `sources` within `budget`, and the walk resumed on the blocking
 /// thread by the module's rule. It ends by itself: on a round that names no path not
-/// yet given, or on any round after the walk's bound of paths, every path asked is
+/// yet given, or on any round after the walk's bound of paths (or after the bound of a
+/// stage with a count of its own, its rounds counted apart), every path asked is
 /// given as past the bound and the walk resumed once; if it still asks, the answer is
 /// that of the walk given up ([`Unsettle::unsettled`]).
 pub(super) async fn settle<P: Unsettle>(
@@ -407,18 +462,16 @@ pub(super) async fn settle<P: Unsettle>(
     resume: impl Fn(P, Reached) -> Step<P> + Clone + Send + 'static,
 ) -> Settled<P::Answer> {
     let mut step = first;
-    let mut round = 0usize;
     loop {
         let (paths, pending) = match step {
             Step::Done(answer) => return Settled::Done(answer),
             Step::Reads { paths, pending } => (paths, pending),
         };
-        round = round.saturating_add(1);
+        budget.enter(pending.own_fetches());
         let new = paths.iter().any(|path| budget.is_new(path));
-        let last = !new || round > budget.bounds.fetches;
-        let past = WalkBound::Fetches {
-            max: budget.bounds.fetches,
-        };
+        let count = budget.count();
+        let last = !new || count.rounds > count.max;
+        let past = count.bound();
         let mut reached = Vec::with_capacity(paths.len());
         let mut len = 0usize;
         for path in paths.into_vec() {

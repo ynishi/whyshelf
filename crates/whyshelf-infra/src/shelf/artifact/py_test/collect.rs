@@ -6,7 +6,13 @@
 //!   what it is without its bases (Without) ─┐
 //!   what is known of it (ClassFacts) ───────┴► collector ─► none | case | plain | may be | untold
 //!   the collector, the facts ─► items ─► the tests taken, what may make more, runTest
+//!   a class switched off, the files around its own (Around) ─► within ─► none | untold
 //! ```
+//!
+//! Two answers depend on code that is not read here. A class none takes by its name that
+//! reaches a class of a library may take a test of it: told where a name is asked alone
+//! ([`Items::library`]). A class switched off may be switched on by a file loaded beside
+//! its own: told in one place ([`within`]), after the table.
 //!
 //! pytest's collector of a unittest case takes any subclass of `unittest.TestCase`,
 //! makes an instance of it with the name of a method, and collects the names unittest's
@@ -18,6 +24,7 @@
 
 use std::collections::BTreeSet;
 
+use super::around::{Around, AroundWhy};
 use super::class::{
     self, Base, ClassFacts, Ctor, Facts, Member, NestedAt, OwnFacts, TestValue, To,
 };
@@ -111,6 +118,10 @@ pub(super) enum Why {
     PlainRunTest,
     /// Its bases reach no test case.
     NoCase,
+    /// A class of a library, which is not read, may define the test asked.
+    Library,
+    /// A file loaded beside the test file may set `__test__`, or that is not told.
+    Around(AroundWhy),
 }
 
 impl Why {
@@ -135,6 +146,8 @@ impl Why {
                 "its bases reach no test case of `unittest`, and one of them binds `{RUN_TEST}`, which unittest runs in a test case in which it finds no `{TEST_PREFIX}*` name"
             ),
             Self::NoCase => "its bases reach no test case of `unittest`".to_owned(),
+            Self::Library => "it is, or is built on, a class of a module that is no file of the project, which is not read and may define the test".to_owned(),
+            Self::Around(why) => format!("its `__test__` reads as `False`, and {why}"),
         }
     }
 }
@@ -224,6 +237,9 @@ pub(super) trait Answers {
     /// What the name an import in the body of a base binds came to, none when it was not
     /// read.
     fn nested(&self, at: &NestedAt) -> Option<&ClassFacts>;
+
+    /// What the files loaded beside the test file come to.
+    fn around(&self) -> &Around;
 }
 
 /// Where the `runTest` unittest runs in a class comes from.
@@ -247,10 +263,34 @@ pub(super) struct Items {
     pub(super) taken: BTreeSet<String>,
     /// The names its bases give of which it cannot be told whether they are tests.
     pub(super) untold: BTreeSet<String>,
+    /// A class of a library it is built on may define a test: read only where a name is
+    /// asked, never by a listing or by [`Items::gives`].
+    pub(super) library: bool,
+    /// The class is none by its name, and a literal `False` of `__test__` is on its way:
+    /// read by [`within`] alone.
+    pub(super) off: bool,
 }
 
 impl Items {
-    /// Whether the class gives a test, or may, by anything but its own level.
+    /// What is kept of a class none takes by its name, of which `facts` are known. Where a
+    /// literal `False` is on the way, a class of a library counts for nothing.
+    fn unnamed(facts: &ClassFacts) -> Self {
+        let (outside, off) = match facts {
+            ClassFacts::Read(facts) => (
+                facts.reaches == To::Outside,
+                facts.switch.may_find(&TestValue::False),
+            ),
+            ClassFacts::Unread(unread) => (unread.library, unread.off),
+        };
+        Self {
+            library: outside && !off,
+            off,
+            ..Self::default()
+        }
+    }
+
+    /// Whether the class gives a test, or may, by anything but its own level. What a class
+    /// of a library may define is not counted.
     pub(super) fn gives(&self) -> bool {
         self.header.is_some()
             || self.run_test.is_some()
@@ -289,6 +329,7 @@ fn items_to(
 ) -> Items {
     let mut out = Items::default();
     let facts = match (by, facts) {
+        (Collector::None(NotTestWhy::Name), facts) => return Items::unnamed(facts),
         (Collector::None(_), _) => return out,
         (Collector::Untold(why), _) => {
             out.header = Some(why.clone());
@@ -395,7 +436,38 @@ pub(super) fn import(
     base: Option<&ClassFacts>,
     answers: &dyn Answers,
 ) -> (Collector, Items) {
-    import_to(local, base, answers, Nested::Read)
+    within(
+        import_to(local, base, answers, Nested::Read),
+        answers.around(),
+    )
+}
+
+/// What a class read as `read` comes to among the files around it: a class switched off
+/// cannot be told where one of them may set it; any other is as it is.
+pub(super) fn within(read: (Collector, Items), around: &Around) -> (Collector, Items) {
+    let Around::May(why) = around else {
+        return read;
+    };
+    let off = match &read.0 {
+        Collector::None(NotTestWhy::SwitchedOff | NotTestWhy::SwitchedOffByBases) => true,
+        Collector::None(NotTestWhy::Name) => read.1.off,
+        Collector::None(NotTestWhy::Constructor | NotTestWhy::ConstructorRefuses)
+        | Collector::Case
+        | Collector::Plain
+        | Collector::MayBe
+        | Collector::Untold(_) => false,
+    };
+    if !off {
+        return read;
+    }
+    let why = Why::Around(why.clone());
+    (
+        Collector::Untold(why.clone()),
+        Items {
+            header: Some(why),
+            ..Items::default()
+        },
+    )
 }
 
 fn import_to(

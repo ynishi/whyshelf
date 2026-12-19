@@ -30,6 +30,8 @@
 //!
 //! The questions are walked in stages, in one walk: a stage only in a pass where the
 //! stages before it need no file, so each asks for what it asks without those after it.
+//! The first six share one count of paths, the seventh has its own ([`MAX_BESIDE_FETCHES`]),
+//! and all share one count of bytes.
 //!
 //! | stage | what is asked | told by |
 //! |---|---|---|
@@ -39,6 +41,7 @@
 //! | 4 | those the imports of the bodies of classes bind | [`Index::class_imports_traced`] |
 //! | 5 | what the answers so far ask: a class or an import in the body of a class they enter, an import in the body of a base of a class of the plain collector | [`Index::asks`] |
 //! | 6 | where the decorator of a test function leads | [`Index::asks`] |
+//! | 7 | whether a file loaded beside the test file may set the `__test__` of a class or an import read as switched off | [`Index::asks`], `around::walk` |
 //!
 //! The fifth stage is walked again until nothing more is asked: the classes of the test
 //! file and the imports of the bodies of the classes read are finite. A question still
@@ -56,14 +59,15 @@ use whyshelf_core::domain::location::RelPath;
 use whyshelf_core::domain::nonempty::NonEmptyVec;
 
 use super::super::test_listing::{Fetched, Reached, ReadFault, Step, Unsettle, WalkBound};
+use super::around::{self, Around, AroundWhy};
 use super::class::{self, Base, ClassFacts, DefAt, Facts, Member, NestedAt, Unread};
 use super::collect::Answers;
 use super::index::{
-    Asks, BaseRef, ClassAt, Decorator, Given, Index, ModuleRef, Point, Want, blend,
+    Asks, BaseRef, ClassAt, Decorator, Given, Index, IndexRead, ModuleRef, Point, Want, blend,
 };
 use super::lex::lex;
 use super::module::{self, Basedir, Dir, Located, Probe, Unlocated};
-use super::{MAX_BASE_HOPS, Reading, Untellable};
+use super::{MAX_BASE_HOPS, MAX_BESIDE_FETCHES, Reading, Untellable};
 
 /// Why the bases of a class cannot be told.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -161,6 +165,9 @@ pub(super) struct Lineages {
     bases: HashMap<BaseKey, Alone>,
     nested: HashMap<(RelPath, ModuleRef, String), Alone>,
     defs: HashMap<DefAt, Member>,
+    /// What the files loaded beside the test file come to: not read, until a class switched
+    /// off asks it.
+    around: Around,
     /// Whether a walk made it: then a question with no answer is one the walk could not
     /// answer, and before it, one not asked yet.
     walked: bool,
@@ -188,7 +195,17 @@ impl Lineages {
         self.nested.contains_key(&nested_key(at))
     }
 
-    /// No class read, and the name `name` of the module `module` known to be `facts`.
+    /// Nothing read but the files loaded beside the test file, which come to `around`.
+    #[cfg(test)]
+    pub(super) fn beside(around: Around) -> Self {
+        Self {
+            around,
+            ..Self::default()
+        }
+    }
+
+    /// No class read, and the name `name` of the module `module` known to be `facts`; no
+    /// file loaded beside the test file sets a switch.
     #[cfg(test)]
     pub(super) fn of_one_base(module: ModuleRef, name: &str, facts: ClassFacts) -> Self {
         Self {
@@ -199,16 +216,17 @@ impl Lineages {
                     sure: true,
                 },
             )]),
-            ..Self::default()
+            ..Self::beside(Around::Quiet)
         }
     }
 
-    /// No name read alone, and the class at `at` known to be `facts`.
+    /// No name read alone, and the class at `at` known to be `facts`; no file loaded beside
+    /// the test file sets a switch.
     #[cfg(test)]
     pub(super) fn of_one_class(at: ClassAt, facts: ClassFacts) -> Self {
         Self {
             classes: HashMap::from([(at, Arc::new(facts))]),
-            ..Self::default()
+            ..Self::beside(Around::Quiet)
         }
     }
 }
@@ -239,6 +257,10 @@ impl Answers for Lineages {
 
     fn nested(&self, at: &NestedAt) -> Option<&ClassFacts> {
         self.nested.get(&nested_key(at)).map(|alone| &*alone.facts)
+    }
+
+    fn around(&self) -> &Around {
+        &self.around
     }
 }
 
@@ -293,6 +315,8 @@ pub(super) struct Lineage {
     imports: Vec<(ModuleRef, String)>,
     class_imports: Vec<(ModuleRef, String)>,
     files: HashMap<RelPath, Got>,
+    /// Whether the files it waits for are those of the seventh stage.
+    beside: bool,
 }
 
 /// The walk of the classes of the test file at `path`, indexed as `index`, and of what
@@ -310,6 +334,7 @@ pub(super) fn start(index: Arc<Index>, path: &RelPath, reading: Reading) -> Step
         imports,
         class_imports,
         files: HashMap::new(),
+        beside: false,
     }
     .step()
 }
@@ -330,8 +355,9 @@ impl Lineage {
     }
 
     /// One pass: the files it needs, or what is known.
-    fn step(self) -> Step<Lineage> {
+    fn step(mut self) -> Step<Lineage> {
         let passed = Pass::new(&self).run();
+        self.beside = passed.beside;
         match NonEmptyVec::from_vec(passed.needs) {
             Ok(paths) => Step::Reads {
                 paths,
@@ -402,12 +428,18 @@ impl Unsettle for Lineage {
             for at in asks.defs {
                 told.defs.insert(at, Member::MayNotRun);
             }
+            if asks.around {
+                told.around = Around::May(AroundWhy::Unsettled);
+            }
         }
     }
-}
 
-/// The index of a file read, or why it is no module read here; none for a file not read.
-pub(super) type IndexRead = Option<Result<Arc<Index>, BaseUntold>>;
+    /// The seventh stage has a count of its own, so that what the stages before it asked
+    /// for never leaves a file beside the test file unread.
+    fn own_fetches(&self) -> Option<usize> {
+        self.beside.then_some(MAX_BESIDE_FETCHES)
+    }
+}
 
 /// What a name leads to.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -832,6 +864,8 @@ pub(super) fn unlocated(why: Unlocated) -> BaseUntold {
 /// that needs such a file has no answer.
 struct Passed {
     needs: Vec<RelPath>,
+    /// Whether the files needed are those of the seventh stage.
+    beside: bool,
     told: Lineages,
 }
 
@@ -858,6 +892,8 @@ struct Pass<'l> {
     lineage: &'l Lineage,
     /// The files not read yet that the pass needs, in the order it met them.
     needs: Vec<RelPath>,
+    /// Whether those are of the seventh stage: it is walked only where no other needs one.
+    beside: bool,
     /// Each class read as a base, by its file and its place.
     known: HashMap<(RelPath, ClassAt), Walked>,
     /// Each class read as a base that met the bound of steps, by its file, its place and
@@ -873,6 +909,7 @@ impl<'l> Pass<'l> {
         Self {
             lineage,
             needs: Vec::new(),
+            beside: false,
             known: HashMap::new(),
             known_deep: HashMap::new(),
             on_way: HashSet::new(),
@@ -916,12 +953,29 @@ impl<'l> Pass<'l> {
         }
         Passed {
             needs: self.needs,
+            beside: self.beside,
             told: self.told,
         }
     }
 
-    /// Answers each question of `asks`: the decorators only where nothing else is asked.
+    /// Answers each question of `asks`: the decorators only where nothing is asked before
+    /// them, and the files loaded beside the test file only where nothing else is.
     fn answer(&mut self, asks: &Asks) {
+        if asks.is_around_only() {
+            let lineage = self.lineage;
+            match around::walk(
+                &lineage.path,
+                &|path: &RelPath| lineage.probe(path),
+                &|path: &RelPath| lineage.indexed(path),
+            ) {
+                Ok(around) => self.told.around = around,
+                Err(needs) => {
+                    self.beside = true;
+                    self.need(needs);
+                }
+            }
+            return;
+        }
         for at in &asks.classes {
             self.tested(*at, false);
         }
@@ -1034,12 +1088,17 @@ impl<'l> Pass<'l> {
         ) {
             Ok(led) => Some(led),
             Err(needs) => {
-                for path in needs {
-                    if !self.needs.contains(&path) {
-                        self.needs.push(path);
-                    }
-                }
+                self.need(needs);
                 None
+            }
+        }
+    }
+
+    /// Files not read yet that the pass needs, each kept once.
+    fn need(&mut self, paths: Vec<RelPath>) {
+        for path in paths {
+            if !self.needs.contains(&path) {
+                self.needs.push(path);
             }
         }
     }
