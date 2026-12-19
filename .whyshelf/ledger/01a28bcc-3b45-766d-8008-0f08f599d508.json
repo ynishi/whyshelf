@@ -1,0 +1,64 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "ba0e0d38ed93c9f921ae9bf2d4b6de781907853c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5e26f72543aa83be3670904acda8d781ca7079e1ab4a91ec20a449cdc0574677",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test_list_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "dcfbba3f3162537a3dd37df6a3a1ba524ec19ae2",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:aad1d344ec75283fe9441216ded943202462339ed420d27c561f9f1bc7eef772",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/test_listing_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797641713495,
+  "expires": null,
+  "frame": [
+    {
+      "address": "b5e9d315cfd0cfefe79eaa6b21f84ba797eaff67",
+      "hash": "sha256:f7952a451ec67bc1687017339b6e637fb394531d23920311dae385fe8ae35a5f",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "128"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24c80-5e12-7a03-9c03-3b4c5d6e7f03"
+    }
+  ],
+  "id": "01a28bcc-3b45-766d-8008-0f08f599d508",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "py-test answered a test absent where code it does not read may make pytest run it (#459, #453), and now answers that it cannot tell: for a name asked through a class of a library, and for a class switched off that a file loaded beside its file may set again. The changes of DEC-127 and DEC-128, the exception to REQ-40 among them, were put to the author before the code was written, each old sentence beside the new one, and the author took them. Agents that did not write the change reviewed it blind: the production code, then the whole change with its tests and books, then the corrections. No finding was structural. What they found was fixed, or is stated as a known limit on the module page; the one that mattered most was that the imports of an ordinary file of tests could use up what is left for the files loaded beside it, which now have a count of paths of their own, with a test that holds it. The documents hold: F-170 says the error, DEC-181 the rule, DEC-127 and DEC-128 the answers and the listing as the code gives them, REQ-27 is served as before, and V-172 names tests that are there and pass. The other documents are stale only because a document they stand on or a file they name changed, and what they say is as it was. ",
+  "revision": "ee38595bb140c9b508055ee2bfab01ca4a9336c0",
+  "seen": "sha256:68e61c6337f7c5157772444d3fc02f60ba85bafd51b962da87d71537ea146932",
+  "seen_address": "b837170e94367495ce9b389995d4604237ddb77f",
+  "subject": "01a24c80-5e15-7a06-9c06-6e7f8a9b0c06",
+  "v": 1,
+  "verb": "approve"
+}
