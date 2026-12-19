@@ -60,6 +60,36 @@ and this project adheres to
 
 ### Fixed
 
+- `py-test` answered a test absent in two cases where code it does not read may
+  make pytest run it. It now answers unknown there:
+  - a name that starts with `test`, or `runTest`, asked through a class whose name
+    does not start with `Test` and that is built on a class of a library
+    (`class SqliteOrders(OrderContract):`, `OrderContract` imported from an
+    installed package), or through an import of such a class under such a name.
+    The library may define the test (#459);
+  - a name through a class with `__test__ = False`, in its body or through its
+    bases, or through an import of one, where a file pytest loads with the test
+    file may set `__test__` again, or cannot be read. whyshelf looks in each
+    `conftest.py` from the directory of the test file up to the root, in the
+    modules of your project that `pytest_plugins` of the root one names, and in
+    the test helpers these and the test file import. A statement there such as
+    `TestOrders.__test__ = True` or `setattr(cls, "__test__", True)`, or a
+    `pytest_pycollect_makeitem` hook, counts for every such class of the test
+    file, as which class it sets is not read; one that only gives `False` does not
+    count (#453).
+
+  In the second case the file becomes a part of a listing, where it was listed
+  whole. It does so too where whyshelf would look in more than 128 places for the
+  files loaded with it (`MAX_BESIDE_FETCHES`, new in the library): some thirty to
+  sixty modules that the test file, its `conftest.py` files and its helpers import
+  may reach that. In the first the file stays listed whole, so a listing, and a cover over
+  it, does not show a test that only a library defines, nor say that one may be
+  missing. To name such a test, write it in a class of your project. An installed
+  plugin, or another file of your project, that sets `__test__` is not seen, and
+  the class stays absent. An approval that pinned such a test as absent now cannot
+  be told: through a `depends` link that fails `stale --exit-code`, and so CI;
+  through another link it is a notice. No interpretation is raised: nothing that
+  was there changes, nor any text of a test.
 - `py-test` read what pytest collects by another rule at each place that asked,
   and answered nine forms wrongly. It now reads which binding of a name Python
   holds at the point it is used, and looks up each attribute of a class as Python
@@ -169,7 +199,8 @@ and this project adheres to
   be read, turning from unknown to there, to absent, or to found with its bases
   read, and a listing from a part to whole. A class nested in a class whose name
   starts with `Test`, on a base imported from outside the project, is still
-  entered (#459). No interpretation is raised: no text of a test still told
+  entered, as whether a class of a library is a test case is not read. No
+  interpretation is raised: no text of a test still told
   changes (#455).
 - `py-test` read a class whose name does not start with `Test`, with no `test*`
   method of its own and no `unittest` base of its own, as no test class though
