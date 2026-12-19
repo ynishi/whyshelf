@@ -2,3 +2,238 @@
 # never edited by hand (CONTRIBUTING.md, "Interpretations and the form of records").
 
 held_by = "crates/whyshelf-infra/src/shelf/artifact/md_section_tests.rs"
+
+[[row]]
+version = 1
+fixture = "backslash::p\\\\q"
+expects = "f5eacfeda2c8d113e2cee53b08577521a87e229c885c5b6bb80cadc7bd9dff75"
+
+[[row]]
+version = 1
+fixture = "blank::A"
+expects = "aa1237b773c38dbddef583c4868aaea7a44c5237ea7923aecca5513764b42d80"
+
+[[row]]
+version = 1
+fixture = "blank::x"
+expects = "4c49f30521c662e58814ee050eda25ec0b2d37545bbde111aee617ca0e3c5f06"
+
+[[row]]
+version = 1
+fixture = "bom::A"
+expects = "aa1237b773c38dbddef583c4868aaea7a44c5237ea7923aecca5513764b42d80"
+
+[[row]]
+version = 1
+fixture = "bom::x"
+expects = "4c49f30521c662e58814ee050eda25ec0b2d37545bbde111aee617ca0e3c5f06"
+
+[[row]]
+version = 1
+fixture = "bracket::[Unreleased]"
+expects = "0031180a6343d8e00916bcc3904c2c2780122b3d64bea35552c75b85e3bad201"
+
+[[row]]
+version = 1
+fixture = "case::CAFÉ"
+expects = "b3fe48f3c032bcf44d4a097bed7834e0c41f429b45f7e798bff08d70303b2eab"
+
+[[row]]
+version = 1
+fixture = "case::Café"
+expects = "243ef9eaaef018fbfbb662818293327e083940ce29a8e583e319ace68182b53b"
+
+[[row]]
+version = 1
+fixture = "colon::a:b"
+expects = "00b2992d5995f7674cb661a6a1ae0e47364dc746a3762870a2419bcd8243dbae"
+
+[[row]]
+version = 1
+fixture = "colon::a\\:b"
+expects = "00b2992d5995f7674cb661a6a1ae0e47364dc746a3762870a2419bcd8243dbae"
+
+[[row]]
+version = 1
+fixture = "control::A"
+expects = "548e50072dfc13d9c43a654ee8151cf16e4f66bf8e3f5644116de55f2b06a178"
+
+[[row]]
+version = 1
+fixture = "crlf::A"
+expects = "fdd27724c9ee947eb56750fc7f20272ac7ad19eaa993aea68ff7c54e02af7e68"
+
+[[row]]
+version = 1
+fixture = "crlf::A::B"
+expects = "b9887776c6730abd309727a88b40b2380c7607b7aaeb142ffeec9fe464c0b400"
+
+[[row]]
+version = 1
+fixture = "cut::A"
+expects = "fbdfa89d2f34fed1b1854ac3db0a0389a8889cd8b55fcca9d998f853e9d2ac6a"
+
+[[row]]
+version = 1
+fixture = "cut::A::B"
+expects = "8ef7649178db7c89e0900d300f72cebab7298c4fe3b46e188ecb09e280fed5a4"
+
+[[row]]
+version = 1
+fixture = "cut::C"
+expects = "e46a96c265cde519087b5d9986dd2b4e512697a20a8848aff19ffae4c316e263"
+
+[[row]]
+version = 1
+fixture = "empty::A"
+expects = "548e50072dfc13d9c43a654ee8151cf16e4f66bf8e3f5644116de55f2b06a178"
+
+[[row]]
+version = 1
+fixture = "escaped::*a*"
+expects = "737f9016737a0127b7931a11afa03622b15737c339a6d2aa992a80ec2e5b786f"
+
+[[row]]
+version = 1
+fixture = "front-crlf::A"
+expects = "b6d39dd93c45bbfcc384126bec0a9f67c319e01c5619d34378a485b0378babb0"
+
+[[row]]
+version = 1
+fixture = "front::A"
+expects = "960361bc4b3ed500c53c3c6f63b0f84b5a30cdfd82eab4afaaa0ebf2a950c493"
+
+[[row]]
+version = 1
+fixture = "hard-break::Line one line two"
+expects = "8da8d2c88f0d6e2594fe650d485d8a628ec3ec64015037f00134d329e3b06a8a"
+
+[[row]]
+version = 1
+fixture = "html::H"
+expects = "29782e1894581e7a2341f1e1cb76e2be3d9757a27938244e96112e704341c31a"
+
+[[row]]
+version = 1
+fixture = "inlines::Note[^1]"
+expects = "10d3c37b6a43b9e4df4a55286d4e6deb9e62bf15c362e6abf535e1cc4e11b5b7"
+
+[[row]]
+version = 1
+fixture = "inlines::a b c img d & e"
+expects = "3c1f35b6eec0309df6254e60b8964c32951be3f5c1c8334bb071db5d03fc57d2"
+
+[[row]]
+version = 1
+fixture = "marks::a"
+expects = "dd992c656a84571269faa93a264c9d26b0451a696a244844826d26a0b5bcb521"
+
+[[row]]
+version = 1
+fixture = "middle::H"
+expects = "196abc43269b780a034f4111c48348aa3b25102399b2527cd29faa3d421a0f06"
+
+[[row]]
+version = 1
+fixture = "misspelt::A"
+expects = "aa1237b773c38dbddef583c4868aaea7a44c5237ea7923aecca5513764b42d80"
+
+[[row]]
+version = 1
+fixture = "misspelt::x"
+expects = "ef847345a6b60a8ac00da88198ea572e4edcc32d9f7644363c66b7989e537d2a"
+
+[[row]]
+version = 1
+fixture = "open::x"
+expects = "c6a1c7d7c79a257dba39f9698a8a6d02f9981b6372c4a7d48c893e01a73054e9"
+
+[[row]]
+version = 1
+fixture = "parent::A"
+expects = "f60b8f67730a0fe2b05f3a97d528ce659d49dab20c517272343301b94fb9f061"
+
+[[row]]
+version = 1
+fixture = "parent::A::B"
+expects = "1749f92b5538e81171e1309bdca458f2fe67623936d33cd3b8d0386c425be8d3"
+
+[[row]]
+version = 1
+fixture = "parent::A::C"
+expects = "a4cf746ac409dbd734ef5ba9445901c28725169d4c58091bdc5194e545728a44"
+
+[[row]]
+version = 1
+fixture = "parents::P::A"
+expects = "46e721a2800dc66c2eb2ab80aea6af5b02f06d9346bf291e2e82f25daf438b31"
+
+[[row]]
+version = 1
+fixture = "parents::Q::A"
+expects = "3f0d016a86394e1d10e394543b52fec9e2305cd53bd7a563de23ad8c18315e65"
+
+[[row]]
+version = 1
+fixture = "refs::See ref"
+expects = "306ef9e55c9b503931521f16f28552354678c127861bdcaaf0f185557b8d4395"
+
+[[row]]
+version = 1
+fixture = "restart::X"
+expects = "08d44097b69a686f980eee4f97df7fbe1404efd5573d516588e0cd9cc7c7848d"
+
+[[row]]
+version = 1
+fixture = "restart::Y"
+expects = "f88978e53ce193dc6bd0e4ac97f1093710203b66e50b99c3e36ce534601d3641"
+
+[[row]]
+version = 1
+fixture = "restart::Z"
+expects = "42e86ddc6bffa6198ff2b31e5e885ac0dbc742c1d9bb02fe2bc2c448e1128a36"
+
+[[row]]
+version = 1
+fixture = "restart::Z::X"
+expects = "60ffe99210271f71e85ba1431b8dd31922601c88ba6ec5a8f81ac9fcc0ffa715"
+
+[[row]]
+version = 1
+fixture = "setext::Title"
+expects = "a93f38f677f13ff49c094e6c199440a37b2024d6b901ecc9b44a74e165d97e2f"
+
+[[row]]
+version = 1
+fixture = "setext::Title::Sub"
+expects = "73486dc61b1ec4c48b15e284b014f7757048c6e0044ddf071dc880bbe26bcf13"
+
+[[row]]
+version = 1
+fixture = "spaced::Spaced   out"
+expects = "7a397fc306ac305449c3414abf4601fdf1bdc7a1a9ab6b1ad73767dbe7e52419"
+
+[[row]]
+version = 1
+fixture = "top::A"
+expects = "0dce2f9a205d48ebb5ae95519cc65d434fa160f05756a5f0de5a53b77e5090e8"
+
+[[row]]
+version = 1
+fixture = "top::B"
+expects = "a81d3fbddd441e2d690b9c03c18251323a295c8eb8ebbfb81ca45b63bf8d5a06"
+
+[[row]]
+version = 1
+fixture = "twins::A"
+expects = "9f40ddb69e554e1330f441af0f753cf96ede15e0d5bd79336caa2a9ee41bb9c0"
+
+[[row]]
+version = 1
+fixture = "twins::B"
+expects = "a81d3fbddd441e2d690b9c03c18251323a295c8eb8ebbfb81ca45b63bf8d5a06"
+
+[[row]]
+version = 1
+fixture = "two-lines::Line one line two"
+expects = "18018ab94dd0b41869f49c92e203bb429651314031ae649e861727ef7f540a60"

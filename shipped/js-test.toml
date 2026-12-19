@@ -119,6 +119,16 @@ fixture = "web/load.test.ts::loads"
 expects = "2f36e6426d8aae7a03fe7b46a8b69fc2c49e0ccb8919ec3b28247d9facff1c3c"
 
 [[row]]
+version = 1
+fixture = "web/loader.test.ts::loads"
+expects = "67f1f4e4b2cc26b65367108aed75fe42c575407c200ee4a0b76122443e3af985"
+
+[[row]]
+version = 1
+fixture = "web/sig.test.ts::types"
+expects = "1bf70baab1ed0665f616c5a1f017125d5fe43ac69a75cee85857d56cdefecbd3"
+
+[[row]]
 version = 2
 fixture = "hooks.test.ts::d::t"
 expects = "810a1ae7e07ddadf04741ef5241d46a6f017046ab39332f6b55a139cea4d2491"
@@ -232,3 +242,13 @@ expects = "854e06d91e078f1362b16db7be7a4d343dfaa1ae65a5d3f89e35e2bbdc6b7c22"
 version = 2
 fixture = "web/load.test.ts::loads"
 expects = "2175424f8946eef1a3dcfca37f199847bf7b51bf3896ffd44b7aa2ccc9db5dd1"
+
+[[row]]
+version = 2
+fixture = "web/loader.test.ts::loads"
+expects = "3bc6490a9a75ee019f057338abc1775a1aeec8015ede9c843c73ee4284dc6cdd"
+
+[[row]]
+version = 2
+fixture = "web/sig.test.ts::types"
+expects = "e65a21a6c34fcc9411acfa0eab55400814cd061d962857c3136bf7a48b369637"
