@@ -65,13 +65,16 @@
 //! and `class` on it, whole, with what its decorators say), its `pytestmark` statements
 //! and its `from … import *`; and the file keeps, wherever they are, its `import`
 //! statements ([`ImportAt`]), the calls whose literal arguments name fixtures or modules
-//! ([`Called`]), and its `pytest_plugins` ([`Plugins`]).
+//! ([`Called`]), and its `pytest_plugins` ([`Plugins`]). For a file loaded beside a test
+//! file (`around`), it keeps the first statement that may set the `__test__` of a class of
+//! another file ([`Index::switches`]).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use whyshelf_core::domain::location::RelPath;
 
+use super::around::AroundWhy;
 use super::class::{
     self, Base as BuiltOn, ClassFacts, Ctor, DefAt, Facts, Member, NestedAt, Own, OwnFacts, Sets,
     TestValue,
@@ -181,6 +184,21 @@ impl Makers {
             None => {}
             Some(Why::NotRead) => self.add_ref(header),
             Some(why) => self.add_base(header.clone(), why.clone()),
+        }
+    }
+
+    /// Why the import `import`, counted already by the name it binds, may make a test, where
+    /// a file loaded beside the test file may set its switch: said when it is the first
+    /// maker. Any other why of such an import is not said.
+    fn explain_around(&mut self, import: &Maker, why: Option<&Why>) {
+        if let Some(why @ Why::Around(_)) = why
+            && self.first.first() == Some(import)
+            && self.first_base().is_none()
+        {
+            self.base = Some(BaseWhy {
+                header: import.clone(),
+                why: why.clone(),
+            });
         }
     }
 
@@ -775,10 +793,23 @@ enum Held<'s> {
         items: Box<Items>,
     },
     /// Any of several bindings, or an import in a block: none is entered. The first class
-    /// or import that would give a test under the name, when one would.
-    Bound(Option<&'s Bound>),
+    /// or import that would give a test under the name, when one would; and, when none
+    /// would, the first that may take a test of a class of a library ([`Items::library`]).
+    Bound {
+        gives: Option<Gives<'s>>,
+        library: Option<&'s Bound>,
+    },
     /// No class, and no import of one.
     Nothing,
+}
+
+/// A binding that would give a test under its name, or may ([`Held::Bound`]).
+#[derive(Debug)]
+struct Gives<'s> {
+    one: &'s Bound,
+    /// Why, where it is switched off and a file loaded beside the test file may set it
+    /// ([`Why::Around`]); none for any other, which is said as a binding beside another.
+    around: Option<Box<Why>>,
 }
 
 /// A level entered, on the way of a name sought.
@@ -809,15 +840,22 @@ pub(super) struct Asks {
     pub(super) imports: Vec<(ModuleRef, String)>,
     pub(super) nested: Vec<NestedAt>,
     pub(super) defs: Vec<DefAt>,
+    /// What the files loaded beside the test file come to: asked by a class switched off.
+    pub(super) around: bool,
 }
 
 impl Asks {
     /// Whether nothing is asked.
     pub(super) fn is_empty(&self) -> bool {
+        !self.around && self.is_around_only()
+    }
+
+    /// Whether nothing is asked but what the files loaded beside the test file come to.
+    pub(super) fn is_around_only(&self) -> bool {
         self.is_defs_only() && self.defs.is_empty()
     }
 
-    /// Whether nothing is asked but where decorators lead.
+    /// Whether nothing is asked but where decorators lead, and what is asked after them.
     pub(super) fn is_defs_only(&self) -> bool {
         self.classes.is_empty() && self.imports.is_empty() && self.nested.is_empty()
     }
@@ -836,6 +874,12 @@ impl Asks {
         {
             self.imports.push((module.clone(), name.to_owned()));
         }
+    }
+
+    /// What the files loaded beside the test file come to, where a class read as `by` waits
+    /// for it.
+    fn beside(&mut self, by: &Collector) {
+        self.around |= matches!(by, Collector::Untold(Why::Around(AroundWhy::NotRead)));
     }
 
     /// Each `def` of `facts` whose decorators are followed and not told yet, and each
@@ -1193,7 +1237,13 @@ pub(super) struct Index {
     /// an import, or a call whose chain is not harmless: what may store into any class
     /// of the file, under its name or another, or install a hook on it.
     sets: bool,
+    /// The first statement of the file that may set the `__test__` of a class of another
+    /// file, or install what may.
+    switches: Option<Maker>,
 }
+
+/// The index of a file read, or why it is no module read here; none for a file not read.
+pub(super) type IndexRead = Option<Result<Arc<Index>, BaseUntold>>;
 
 impl Index {
     /// Reads the tokens of a file into its index, once.
@@ -1493,6 +1543,13 @@ impl Index {
         self.sets
     }
 
+    /// The first statement of the file, wherever it is, that may set the `__test__` of a
+    /// class of another file, or install what may: told by its tokens alone, whichever
+    /// class it names ([`Scan::switches`]).
+    pub(super) fn switches(&self) -> Option<&Maker> {
+        self.switches.as_ref()
+    }
+
     /// What the `def` of the module level at the place `unit` among its units gives back
     /// as a decorator.
     pub(super) fn returned(&self, unit: usize) -> Option<Returned> {
@@ -1773,7 +1830,7 @@ impl Index {
     fn collected(&self, at: ClassAt, class: &Class, body: usize, lineages: &Lineages) -> Collected {
         let row = self.without(at, class, body);
         let Some(facts) = self.facts_of(at, lineages) else {
-            let (by, items) = collect::not_read(row);
+            let (by, items) = collect::within(collect::not_read(row), lineages.around());
             return Collected {
                 by,
                 items,
@@ -1783,6 +1840,7 @@ impl Index {
         let by = collect::collector(row, &facts);
         let runs = self.bindings(body, RUN_TEST).is_bound();
         let items = collect::items(&by, &facts, runs, lineages);
+        let (by, items) = collect::within((by, items), lineages.around());
         Collected {
             by,
             items,
@@ -1859,30 +1917,52 @@ impl Index {
         if held.is_empty() {
             return Held::Nothing;
         }
-        Held::Bound(
-            held.into_iter()
-                .find(|one| self.gives(level, name, one, lineages)),
-        )
+        let read = |one: &Bound| self.bound_as(level, name, one, lineages);
+        let gives = held.iter().copied().find_map(|one| {
+            let (by, items) = read(one)?;
+            let may = match one.what.class() {
+                Some(_) => !matches!(by, Collector::None(_)),
+                None => items.gives(),
+            };
+            let around = items
+                .header
+                .filter(|why| matches!(why, Why::Around(_)))
+                .map(Box::new);
+            may.then_some(Gives { one, around })
+        });
+        let library = match gives {
+            Some(_) => None,
+            None => held
+                .into_iter()
+                .find(|one| read(one).is_some_and(|(_, items)| items.library)),
+        };
+        Held::Bound { gives, library }
     }
 
-    /// Whether the binding `one` of `name` on `level` would give a test under the name, or
-    /// may: the class it binds is collected, or an import read as a class takes a test,
-    /// runs [`RUN_TEST`] or keeps its header.
-    fn gives(&self, level: usize, name: &str, one: &Bound, lineages: &Lineages) -> bool {
+    /// How the class the binding `one` of `name` on `level` binds, or the import it is read
+    /// as a class by, is collected; none for a binding of neither. It would give a test under
+    /// the name, or may, where the class is collected, or the import takes a test, runs
+    /// [`RUN_TEST`] or keeps its header ([`Index::held`]).
+    fn bound_as(
+        &self,
+        level: usize,
+        name: &str,
+        one: &Bound,
+        lineages: &Lineages,
+    ) -> Option<(Collector, Items)> {
         if let Some(slot) = one.what.class() {
             let at = ClassAt { on: level, slot };
-            return self.class_at(at).is_some_and(|(class, body)| {
-                !matches!(
-                    self.collected(at, class, body, lineages).by,
-                    Collector::None(_)
-                )
-            });
+            let (class, body) = self.class_at(at)?;
+            let read = self.collected(at, class, body, lineages);
+            return Some((read.by, read.items));
         }
-        one.what.imported().is_some_and(|(module, imported)| {
-            let alone = lineages.of_base(module, &[imported.to_owned()]);
-            let (_, items) = collect::import(name, alone.map(|alone| &*alone.facts), lineages);
-            items.gives()
-        })
+        let (module, imported) = one.what.imported()?;
+        let alone = lineages.of_base(module, &[imported.to_owned()]);
+        Some(collect::import(
+            name,
+            alone.map(|alone| &*alone.facts),
+            lineages,
+        ))
     }
 
     /// Whether the test `wanted`, sought with no base read, goes through a class with a
@@ -2049,9 +2129,10 @@ impl Index {
 
     /// What the answers `lineages` so far ask, on each level they enter, read as
     /// `reading`: a class with a base that is not trusted and an import not read, the
-    /// imports in the bodies of the bases of a class of the plain collector, and the `def`s
+    /// imports in the bodies of the bases of a class of the plain collector, the `def`s
     /// whose decorators are followed, those of the levels entered and those a unittest test
-    /// case takes. Nothing once each has an answer.
+    /// case takes, and, for a class or an import switched off, the files loaded beside the
+    /// test file. Nothing once each has an answer.
     pub(super) fn asks(&self, lineages: &Lineages, reading: Reading) -> Asks {
         let mut asks = Asks::default();
         // Each level entered, and whether its classes are.
@@ -2075,7 +2156,12 @@ impl Index {
                                 .may_hold(on, &thing.name)
                                 .iter()
                                 .any(|one| one.what.class() == Some(slot));
-                        if !held || self.levels[*body].switch == Switch::Off {
+                        if !held {
+                            continue;
+                        }
+                        if self.levels[*body].switch == Switch::Off {
+                            // Its bases change nothing of it: only the files around may.
+                            asks.beside(&self.collected(here, class, *body, lineages).by);
                             continue;
                         }
                         let Some(facts) = self.facts_of(here, lineages) else {
@@ -2083,6 +2169,7 @@ impl Index {
                             continue;
                         };
                         let by = self.collected(here, class, *body, lineages).by;
+                        asks.beside(&by);
                         asks.open(&by, &facts, lineages);
                         if by.enters() {
                             stack.push((*body, by.enters_classes()));
@@ -2099,6 +2186,7 @@ impl Index {
                     Some(alone) => {
                         let (by, _) = collect::import(local, Some(&*alone.facts), lineages);
                         let facts = collect::import_facts(Without::of_import(local), &alone.facts);
+                        asks.beside(&by);
                         asks.open(&by, &facts, lineages);
                     }
                 }
@@ -2129,6 +2217,11 @@ impl Index {
     /// where it is taken but one of those fails, it cannot be told, by the header of the
     /// class. An import read as a class has no level: a function it takes is found taken
     /// from it, with the class whose body the level of the import is.
+    ///
+    /// A name that starts with [`TEST_PREFIX`], or [`RUN_TEST`], sought in a class or an
+    /// import none takes by its name, that reaches a class of a library
+    /// ([`Items::library`]), cannot be told, by its header or its statement. Only here: a
+    /// listing asks no name, and counts none.
     pub(super) fn find_as(&self, wanted: &Wanted, lineages: &Lineages, reading: Reading) -> Found {
         let mut levels = vec![Entered {
             level: 0,
@@ -2138,6 +2231,8 @@ impl Index {
         let mut makers = Makers::default();
         let last = wanted.classes.len().checked_sub(1);
         let function = wanted.function.as_str();
+        // Whether a class of a library may define the function as a test.
+        let of_library = function.starts_with(TEST_PREFIX) || function == RUN_TEST;
         // The classes the function is sought in that take it from their bases.
         let mut taken: Vec<(ClassAt, Maker)> = Vec::new();
         // Each import read as a class that takes it, with its statement.
@@ -2152,8 +2247,14 @@ impl Index {
                 }
                 match self.held(here.level, class.as_str(), lineages, reading) {
                     Held::Nothing => {}
-                    Held::Bound(gives) => {
-                        Self::add_bound(class.as_str(), gives, Sought::Class, &mut makers);
+                    Held::Bound { gives, library } => {
+                        Self::add_bound(class.as_str(), gives.as_ref(), Sought::Class, &mut makers);
+                        if is_last
+                            && of_library
+                            && let Some(one) = library
+                        {
+                            makers.keep_for(&one.at, Some(&Why::Library));
+                        }
                     }
                     Held::Import {
                         module,
@@ -2162,7 +2263,9 @@ impl Index {
                         items,
                     } => {
                         let counted = Self::is_counted(class.as_str(), Sought::Class);
-                        if !counted {
+                        if counted {
+                            makers.explain_around(statement, items.header.as_ref());
+                        } else {
                             makers.keep_for(statement, items.header.as_ref());
                         }
                         if is_last && !counted && function == RUN_TEST {
@@ -2170,6 +2273,9 @@ impl Index {
                         }
                         if is_last && !counted && items.untold.contains(function) {
                             makers.keep_for(statement, Some(&Why::Decorated));
+                        }
+                        if is_last && of_library && items.library {
+                            makers.keep_for(statement, Some(&Why::Library));
                         }
                         if is_last && items.taken.contains(function) {
                             imported.push((
@@ -2205,6 +2311,9 @@ impl Index {
                             }
                             found.keep(&read, &mut makers);
                             if !read.by.enters() {
+                                if is_last && of_library && read.items.library {
+                                    makers.keep_for(&found.header, Some(&Why::Library));
+                                }
                                 continue;
                             }
                             if is_last {
@@ -2391,14 +2500,18 @@ impl Index {
     }
 
     /// Adds the binding of `name` that may give a test beside another, when one may.
-    fn add_bound(name: &str, gives: Option<&Bound>, sought: Sought, makers: &mut Makers) {
-        let Some(one) = gives else {
+    fn add_bound(name: &str, gives: Option<&Gives<'_>>, sought: Sought, makers: &mut Makers) {
+        let Some(Gives { one, around }) = gives else {
             return;
         };
-        if one.what.class().is_some() {
-            makers.add_bound_class(one.at.clone());
-        } else if !Self::is_counted(name, sought) {
-            makers.add_bound(one.at.clone());
+        let class = one.what.class().is_some();
+        let counted = !class && Self::is_counted(name, sought);
+        match around.as_deref() {
+            why @ Some(_) if counted => makers.explain_around(&one.at, why),
+            why @ Some(_) => makers.keep_for(&one.at, why),
+            None if class => makers.add_bound_class(one.at.clone()),
+            None if counted => {}
+            None => makers.add_bound(one.at.clone()),
         }
     }
 
@@ -2445,7 +2558,7 @@ impl Index {
             Held::Import { items, .. } => {
                 items.header.is_none() && items.run_test.is_none() && items.untold.is_empty()
             }
-            Held::Bound(gives) => gives.is_none(),
+            Held::Bound { gives, .. } => gives.is_none(),
             Held::Classes(_) | Held::Nothing => true,
         }
     }
@@ -2546,13 +2659,18 @@ impl Index {
                             }
                             // The imports say what the name lists, below.
                             Held::Import { .. } | Held::Nothing => {}
-                            Held::Bound(gives) => {
+                            Held::Bound { gives, .. } => {
                                 let import = self
                                     .imported(at)
                                     .iter()
                                     .any(|(local, ..)| *local == slot.name);
                                 if !import {
-                                    Self::add_bound(&slot.name, gives, sought, &mut out.makers);
+                                    Self::add_bound(
+                                        &slot.name,
+                                        gives.as_ref(),
+                                        sought,
+                                        &mut out.makers,
+                                    );
                                 }
                             }
                         }
@@ -2631,7 +2749,9 @@ impl Index {
                 Held::Import {
                     statement, items, ..
                 } => {
-                    if !Self::is_counted(local, Sought::Any) {
+                    if Self::is_counted(local, Sought::Any) {
+                        out.makers.explain_around(statement, items.header.as_ref());
+                    } else {
                         out.makers.keep_for(statement, items.header.as_ref());
                         out.makers
                             .keep_run(statement, None, items.run_test.as_ref());
@@ -2643,8 +2763,8 @@ impl Index {
                     inner.push(local.clone());
                     self.list_taken(&inner, &items, lineages, out);
                 }
-                Held::Bound(gives) => {
-                    Self::add_bound(local, gives, Sought::Any, &mut out.makers);
+                Held::Bound { gives, .. } => {
+                    Self::add_bound(local, gives.as_ref(), Sought::Any, &mut out.makers);
                 }
                 // A class the level holds is listed with the things of the level.
                 Held::Classes(_) | Held::Nothing => {}
@@ -2749,6 +2869,9 @@ const TEST_SWITCH: &str = "__test__";
 /// class that binds it.
 const INIT_SUBCLASS: &str = "__init_subclass__";
 
+/// The hook of pytest that chooses the collector of a class.
+const MAKE_ITEM: &str = "pytest_pycollect_makeitem";
+
 /// The scan of one file: its tokens, and the index it builds.
 struct Scan<'a, 'b> {
     t: &'a Tokens<'b>,
@@ -2771,6 +2894,7 @@ impl<'a, 'b> Scan<'a, 'b> {
                 calls: Vec::new(),
                 plugins: Vec::new(),
                 sets: false,
+                switches: None,
             },
             direct: true,
             place: Place(0),
@@ -2827,7 +2951,250 @@ impl<'a, 'b> Scan<'a, 'b> {
         self.read_decorators();
         self.index.calls = self.calls();
         self.index.sets = self.index.levels.iter().any(|level| level.sets);
+        self.index.switches = self.switches();
         self.index
+    }
+
+    /// The first statement of the file, the bodies of functions among them, that may set
+    /// the `__test__` of a class of another file, or install what may:
+    ///
+    /// - a store into an attribute `__test__` or `__init_subclass__` (an assignment in any
+    ///   form, a target of `for` or `with`, a `del`), but one target alone given the literal
+    ///   `False`, which switches off;
+    /// - a string that names one ([`Scan::names_switch`]);
+    /// - a `def` of [`MAKE_ITEM`], wherever it is, or a binding of it on the module level.
+    ///
+    /// A binding of either name in a body, or on the module level, is of that class or of
+    /// the module itself, and is none.
+    fn switches(&self) -> Option<Maker> {
+        let n = self.t.len();
+        let mut i = 0;
+        let mut written: Option<(usize, Maker)> = None;
+        while i < n && written.is_none() {
+            match self.t.kind(i) {
+                Some(Tk::Newline | Tk::Indent | Tk::Dedent) | None => i += 1,
+                Some(_) => {
+                    let end = self.line_end(i);
+                    written = self
+                        .line_parts(i, end)
+                        .into_iter()
+                        .find(|&(a, b)| self.may_switch(a, b))
+                        .map(|(a, b)| (a, self.maker(a, b)));
+                    i = end + 1;
+                }
+            }
+        }
+        let hook = self
+            .index
+            .bindings(0, MAKE_ITEM)
+            .first()
+            .map(|one| (one.place.0, one.at.clone()));
+        match (written, hook) {
+            (Some(written), Some(hook)) if hook.0 < written.0 => Some(hook),
+            (written, hook) => written.or(hook),
+        }
+        .map(|(_, maker)| maker)
+    }
+
+    /// The statements of the line `s..e`: the header of a compound statement, of a `def` or
+    /// of a `class` up to its colon, and each statement after it.
+    fn line_parts(&self, s: usize, e: usize) -> Vec<(usize, usize)> {
+        let at = self.keyword_at(s, e);
+        let heads = self.t.kind(at) == Some(Tk::Name)
+            && match self.t.text(at) {
+                "def" | "class" => true,
+                "match" | "case" => self.is_soft_compound(at, e),
+                word => COMPOUND.contains(&word),
+            };
+        match heads.then(|| self.block_colon(at, e)).flatten() {
+            Some(colon) => {
+                let mut parts = vec![(s, colon)];
+                parts.extend(self.statements(colon + 1, e));
+                parts
+            }
+            None => self.statements(s, e),
+        }
+    }
+
+    /// The first word of the statement on `s..e`, past an `async`.
+    fn keyword_at(&self, s: usize, e: usize) -> usize {
+        if self.t.is_name(s, "async") && s + 1 < e {
+            s + 1
+        } else {
+            s
+        }
+    }
+
+    /// Whether the statement, or the header, on `s..e` may set the `__test__` of a class of
+    /// another file ([`Scan::switches`]).
+    fn may_switch(&self, s: usize, e: usize) -> bool {
+        let at = self.keyword_at(s, e);
+        if self.t.is_name(at, "def") && self.t.is_name(at + 1, MAKE_ITEM) {
+            return true;
+        }
+        if self.stores_switch(at, e) {
+            return true;
+        }
+        // The brackets open at each token, counted once from the start of the statement.
+        let mut open: Vec<usize> = Vec::new();
+        for i in s..e {
+            match self.t.kind(i) {
+                Some(Tk::Op) => match self.t.text(i) {
+                    "(" | "[" | "{" => open.push(i),
+                    ")" | "]" | "}" => {
+                        open.pop();
+                    }
+                    _ => {}
+                },
+                Some(Tk::Str | Tk::Template)
+                    if self.names_switch(i, open.last().copied(), s, e) =>
+                {
+                    return true;
+                }
+                _ => {}
+            }
+        }
+        false
+    }
+
+    /// Whether the statement on `s..e` stores into an attribute `__test__` or
+    /// `__init_subclass__`, but for one target alone given the literal `False`.
+    fn stores_switch(&self, s: usize, e: usize) -> bool {
+        match self.t.text(s) {
+            "del" => return !self.switch_targets(s + 1, e).is_empty(),
+            "for" => {
+                let end = self.top(s + 1, e).find(|&i| self.t.is_name(i, "in"));
+                return !self.switch_targets(s + 1, end.unwrap_or(e)).is_empty();
+            }
+            "with" => {
+                return (s..e).filter(|&i| self.t.is_name(i, "as")).any(|i| {
+                    let end = if self.t.is_op(i + 1, "(") {
+                        self.close_of(i + 1, e).map_or(e, |close| close + 1)
+                    } else {
+                        (i + 1..e)
+                            .find(|&j| self.t.is_op(j, ",") || self.t.is_name(j, "as"))
+                            .unwrap_or(e)
+                    };
+                    !self.switch_targets(i + 1, end).is_empty()
+                });
+            }
+            _ => {}
+        }
+        // The `=` of a default of a `lambda` is none of the statement.
+        let tops: Vec<usize> = self
+            .top(s, e)
+            .take_while(|&i| !self.t.is_name(i, "lambda"))
+            .collect();
+        let equals: Vec<usize> = tops
+            .iter()
+            .copied()
+            .filter(|&i| self.t.is_op(i, "="))
+            .collect();
+        let Some(&last) = equals.last() else {
+            return tops
+                .iter()
+                .copied()
+                .find(|&i| self.t.kind(i) == Some(Tk::Op) && ASSIGNMENTS.contains(&self.t.text(i)))
+                .is_some_and(|op| !self.switch_targets(s, op).is_empty());
+        };
+        let targets = self.switch_targets(s, last);
+        let alone = equals.len() == 1
+            && !self.t.is_op(s, "*")
+            && !tops.iter().any(|&i| i < last && self.t.is_op(i, ","));
+        let off = alone && e == last + 2 && self.t.is_name(last + 1, "False");
+        targets
+            .iter()
+            .any(|&i| !off || self.t.is_name(i, INIT_SUBCLASS))
+    }
+
+    /// The attributes `__test__` and `__init_subclass__` that end a target of `a..b`: not
+    /// one looked through, nor one read inside a call or a subscript.
+    fn switch_targets(&self, a: usize, b: usize) -> Vec<usize> {
+        let mut found = Vec::new();
+        let mut trailer = 0usize;
+        let mut stack: Vec<bool> = Vec::new();
+        for i in a..b {
+            match self.t.kind(i) {
+                Some(Tk::Op) => match self.t.text(i) {
+                    "(" | "[" | "{" => {
+                        let after_value = i > a
+                            && (self.t.kind(i - 1) == Some(Tk::Name)
+                                || self.t.is_op(i - 1, ")")
+                                || self.t.is_op(i - 1, "]"));
+                        stack.push(after_value);
+                        trailer += usize::from(after_value);
+                    }
+                    ")" | "]" | "}" => trailer -= usize::from(stack.pop() == Some(true)),
+                    _ => {}
+                },
+                Some(Tk::Name) => {
+                    let goes_on = [".", "[", "("].iter().any(|op| self.t.is_op(i + 1, op));
+                    if trailer == 0
+                        && i > a
+                        && self.t.is_op(i - 1, ".")
+                        && !goes_on
+                        && [TEST_SWITCH, INIT_SUBCLASS].contains(&self.t.text(i))
+                    {
+                        found.push(i);
+                    }
+                }
+                _ => {}
+            }
+        }
+        found
+    }
+
+    /// Whether the string at `i` of the statement `s..e`, in the innermost bracket `open`,
+    /// names an attribute `__test__` or `__init_subclass__` something may set: the name
+    /// alone, or after a `.`. None as an argument of `getattr` or `hasattr`, which read it,
+    /// nor, for `__test__`, of a call whose last name is `setattr` that gives it the literal
+    /// `False`.
+    fn names_switch(&self, i: usize, open: Option<usize>, s: usize, e: usize) -> bool {
+        let text = strip_quotes(self.t.text(i));
+        let named = text.rsplit('.').next().unwrap_or_default();
+        if named != TEST_SWITCH && named != INIT_SUBCLASS {
+            return false;
+        }
+        let Some(open) = open else {
+            return true;
+        };
+        if open == s || !self.t.is_op(open, "(") || self.t.kind(open - 1) != Some(Tk::Name) {
+            return true;
+        }
+        match self.t.text(open - 1) {
+            "getattr" | "hasattr" => open >= s + 2 && self.t.is_op(open - 2, "."),
+            "setattr" => named != TEST_SWITCH || !self.gives_false(open, i, e),
+            _ => true,
+        }
+    }
+
+    /// Whether the call of a `setattr` whose `(` is at `open`, before `e`, gives the
+    /// attribute the string at `name` names the literal `False`: by its place, the one after
+    /// the string where it is the first argument or the second, or by `value=`. One that
+    /// cannot be told gives another.
+    fn gives_false(&self, open: usize, name: usize, e: usize) -> bool {
+        let Some(close) = self.close_of(open, e) else {
+            return false;
+        };
+        let mut placed: Vec<(usize, usize)> = Vec::new();
+        let mut by_name: Option<(usize, usize)> = None;
+        for (a, b) in self.elements(open + 1, close) {
+            if self.t.is_op(a, "*") || self.t.is_op(a, "**") {
+                return false;
+            }
+            if self.t.kind(a) == Some(Tk::Name) && self.t.is_op(a + 1, "=") {
+                if self.t.text(a) == "value" {
+                    by_name = Some((a + 2, b));
+                }
+            } else {
+                placed.push((a, b));
+            }
+        }
+        let value = match placed.iter().position(|&one| one == (name, name + 1)) {
+            Some(at @ (0 | 1)) => placed.get(at + 1).copied().or(by_name),
+            Some(_) | None => None,
+        };
+        value.is_some_and(|(a, b)| b == a + 1 && self.t.is_name(a, "False"))
     }
 
     /// What each `def` of the module level gives back as a decorator, read once the file is

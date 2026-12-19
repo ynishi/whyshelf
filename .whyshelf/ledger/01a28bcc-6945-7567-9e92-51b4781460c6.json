@@ -1,0 +1,92 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "address": "ba0e0d38ed93c9f921ae9bf2d4b6de781907853c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:5e26f72543aa83be3670904acda8d781ca7079e1ab4a91ec20a449cdc0574677",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/py_test_list_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "be1cebdfdfd0ac5e0219203659aa605c0c00ed8c",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7a2fd39ac471fc8d64be48428bce240e16f6d0bf05f14acb556e657d32b5863e",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/rust_test.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "dcfbba3f3162537a3dd37df6a3a1ba524ec19ae2",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:aad1d344ec75283fe9441216ded943202462339ed420d27c561f9f1bc7eef772",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/test_listing_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "4f7de4f08626d90d5669e3f12b8d878305e29109",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:7f9ff9c4bb0cd49f3c9fb6c60e47cc5609c304d607d7035c527d08c0ae1910a5",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/books.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797641713495,
+  "expires": null,
+  "frame": [
+    {
+      "address": "897d751de9041a22b0a1512c42883cdd25b21090",
+      "hash": "sha256:5bc46cc7daab30ab8d8cf76cf5bcd3ca79668a9970dcc381be0f73f5adc6e59d",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "163"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a269b6-7fe4-7629-a065-b1c5be152017"
+    }
+  ],
+  "id": "01a28bcc-6945-7567-9e92-51b4781460c6",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "py-test answered a test absent where code it does not read may make pytest run it (#459, #453), and now answers that it cannot tell: for a name asked through a class of a library, and for a class switched off that a file loaded beside its file may set again. The changes of DEC-127 and DEC-128, the exception to REQ-40 among them, were put to the author before the code was written, each old sentence beside the new one, and the author took them. Agents that did not write the change reviewed it blind: the production code, then the whole change with its tests and books, then the corrections. No finding was structural. What they found was fixed, or is stated as a known limit on the module page; the one that mattered most was that the imports of an ordinary file of tests could use up what is left for the files loaded beside it, which now have a count of paths of their own, with a test that holds it. The documents hold: F-170 says the error, DEC-181 the rule, DEC-127 and DEC-128 the answers and the listing as the code gives them, REQ-27 is served as before, and V-172 names tests that are there and pass. The other documents are stale only because a document they stand on or a file they name changed, and what they say is as it was. ",
+  "revision": "ee38595bb140c9b508055ee2bfab01ca4a9336c0",
+  "seen": "sha256:d31175eea1465d7024f222379a6f467784676a7d3f420500e7af9e81477540c1",
+  "seen_address": "125dda5dcab0e79d4f300cc114aafe5440a2da5b",
+  "subject": "01a269b6-d9af-77b9-a691-e522d9776d9e",
+  "v": 1,
+  "verb": "approve"
+}

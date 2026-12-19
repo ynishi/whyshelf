@@ -2028,6 +2028,9 @@ async fn no_row_of_the_table_changes_an_answer_that_can_be_pinned() {
         // nothing, or adds a test by name to a test case (then its name), and runs no
         // `runTest`, or is switched off.
         let kept = aliased && !["tc_ok", "plain_ok", "tc_adds", "off"].contains(&verdict);
+        // Row X on a class of a library, which may define a test asked by its name: not
+        // told, though the file is whole and no class nested in it is entered.
+        let library = (row.row, verdict) == ("x", "missing");
         let class = row.class;
         let case = format!(
             "{} × {verdict}{}",
@@ -2103,8 +2106,9 @@ async fn no_row_of_the_table_changes_an_answer_that_can_be_pinned() {
                 ArtifactReading::of_bytes(now.as_bytes(), &bytes, None),
                 "{case}"
             );
-        } else if kept || (row.missing == Unfound::Unknown && !off && !out) {
-            // The import on the way may make the class, or the class is not entered.
+        } else if kept || library || (row.missing == Unfound::Unknown && !off && !out) {
+            // The import on the way may make the class, a class of a library may define the
+            // test, or the class is not entered.
             assert!(
                 matches!(after.state(&Comparison::Bytes), ArtifactState::Unknown(_)),
                 "{case}: {after:?}"
@@ -2133,6 +2137,8 @@ async fn no_row_of_the_table_changes_an_answer_that_can_be_pinned() {
             // nothing of it may make one: absent, unless the import on the way may.
             let expected = if case_nested && !kept && segments.starts_with("TestIn") {
                 Unfound::Absent
+            } else if library && !segments.starts_with("TestIn") {
+                Unfound::Unknown
             } else {
                 expected
             };
@@ -2320,7 +2326,8 @@ const NESTED_BODY: &str = "    def test_own(self):\n        pass\n\n    class Te
 /// gives: no class nested in a unittest test case is collected, whether the case is one
 /// by a trusted base of its own or by bases that reach one, whatever they add (#455).
 /// A class nested in a class of the plain collector is, as is one nested in a class on a
-/// base outside the project (a known limit, #459).
+/// base outside the project: whether the class of the library is a test case is not read
+/// (a known limit).
 #[tokio::test]
 async fn a_class_nested_in_a_test_case_is_never_entered() {
     let dir = tempfile::tempdir().unwrap();
@@ -2534,8 +2541,6 @@ fn a_class_whose_answer_no_verdict_changes_reads_no_base() {
     // The base is reached through an import of its module, which binds no name read
     // as a class (#449).
     for src in [
-        // S: switched off.
-        "import support\n\n\nclass TestS(support.Base):\n    __test__ = False\n\n    def test_a(self):\n        pass\n",
         // C0: a test name and a constructor, no base but `object`.
         "import support\n\n\nclass TestC(object):\n    def __init__(self, *args, **kwargs):\n        super().__init__(*args, **kwargs)\n\n    def test_a(self):\n        pass\n",
         // X with no base but `object`: another name and no test.
@@ -2552,6 +2557,15 @@ fn a_class_whose_answer_no_verdict_changes_reads_no_base() {
             "{src}"
         );
     }
+    // S: switched off. It reads no base either: it asks for the files loaded beside its
+    // own alone, one of which may set its `__test__`.
+    let src = "import support\n\n\nclass TestS(support.Base):\n    __test__ = False\n\n    def test_a(self):\n        pass\n";
+    let index = Arc::new(Index::of(&lex(src).unwrap()));
+    let Step::Reads { paths, .. } = lineage::start(index, &path, Reading::V2) else {
+        panic!("a class switched off asks for the conftest.py files");
+    };
+    let asked: Vec<&str> = paths.iter().map(RelPath::as_str).collect();
+    assert_eq!(asked, ["tests/conftest.py", "conftest.py"]);
 }
 
 #[test]
@@ -4076,7 +4090,8 @@ async fn a_class_of_another_name_with_no_test_is_read_through_its_bases() {
             "from django.test import TestCase as Base",
             "Base",
             "",
-            [absent; 4],
+            // The class of the library may define a test: the file is whole all the same.
+            [unknown, unknown, unknown, absent],
             true,
         ),
         (
@@ -4678,12 +4693,13 @@ async fn a_test_case_imported_is_read_under_the_name_it_is_imported_as() {
             [unknown; 4],
             false,
         ),
-        // E8: a class of a module that is no file of the project.
+        // E8: a class of a module that is no file of the project, which may define a test:
+        // a name asked through it cannot be told, and the file is whole all the same.
         (
             "e8",
             None,
             "from django.test import TestCase as {local}",
-            [absent; 4],
+            [unknown, unknown, unknown, absent],
             true,
             [unknown; 4],
             false,
@@ -6177,4 +6193,459 @@ async fn version_1_is_kept_for_the_texts_version_2_changes() {
         other[&n(alone)].state(&Comparison::Bytes),
         ArtifactState::Unknown(_)
     ));
+}
+
+/// The class of a library in the example of the issue (#459), imported; no file of the
+/// project is its module.
+const CONTRACT: &str = "from shared_cases import OrderContract\n";
+
+/// A test a class of a library may define cannot be told where its name is asked, and is
+/// not counted by a listing (#459).
+#[tokio::test]
+async fn a_test_a_class_of_a_library_may_define_is_not_told_and_leaves_its_file_whole() {
+    let built = |head: &str, bases: &str| {
+        format!("{CONTRACT}{head}\n\nclass SqliteOrders({bases}):\n    backend = \"sqlite\"\n")
+    };
+    let one = built("", "OrderContract");
+    let generic = built(
+        "from typing import Generic\n",
+        "OrderContract, Generic[int]",
+    );
+    let generic_first = built(
+        "from typing import Generic\n",
+        "Generic[int], OrderContract",
+    );
+    let step = built("from mid import Mid\n", "Mid");
+    let off = built("from mid import Off\n", "Off");
+    let off_beside = built(
+        "from typing import Generic\nfrom mid import OffAlone\n",
+        "OrderContract, OffAlone, Generic[int]",
+    );
+    let fallback = format!(
+        "try:\n    {CONTRACT}except ImportError:\n    OrderContract = None\n\n\nclass SqliteOrders(OrderContract):\n    pass\n"
+    );
+    let either = format!(
+        "try:\n    {CONTRACT}except ImportError:\n    from mid import Plain as OrderContract\n\n\nclass SqliteOrders(OrderContract):\n    pass\n"
+    );
+    let class: &[(&str, &str)] = &[
+        ("SqliteOrders::test_total", UNKNOWN),
+        ("SqliteOrders::runTest", UNKNOWN),
+        ("SqliteOrders::helper", ABSENT),
+        ("SqliteOrders::TestIn::test_x", ABSENT),
+    ];
+    let both: &[(&str, &str)] = &[
+        ("SqliteOrders::test_total", UNKNOWN),
+        ("OrderContract::test_total", UNKNOWN),
+    ];
+    let absent: &[(&str, &str)] = &[("SqliteOrders::test_total", ABSENT)];
+    let whole: Option<&[&str]> = Some(&[]);
+    collects(
+        &[(
+            "tests/mid.py",
+            "from shared_cases import OrderContract\n\n\nclass Mid(OrderContract):\n    pass\n\n\nclass Off(OrderContract):\n    __test__ = False\n\n\nclass OffAlone:\n    __test__ = False\n\n\nclass Plain:\n    pass\n",
+        )],
+        &[
+            ("test_one", &one, class, whole),
+            ("test_generic", &generic, class, whole),
+            ("test_generic_first", &generic_first, class, whole),
+            ("test_step", &step, class, whole),
+            // A literal `False` on the way: as before.
+            ("test_off", &off, absent, whole),
+            ("test_off_beside", &off_beside, absent, whole),
+            ("test_fallback", &fallback, both, whole),
+            ("test_either", &either, both, whole),
+            (
+                "test_import",
+                CONTRACT,
+                &[
+                    ("OrderContract::test_total", UNKNOWN),
+                    ("OrderContract::helper", ABSENT),
+                ],
+                whole,
+            ),
+            (
+                "test_fake",
+                "from httpx import Client\n\n\nclass Fake(Client):\n    def send(self):\n        return 1\n\n\ndef test_a():\n    pass\n",
+                &[("Fake::send", ABSENT), ("Fake::test_x", UNKNOWN)],
+                Some(&["test_a"]),
+            ),
+            // What a call of a thing of a library made, and a builtin.
+            (
+                "test_point",
+                "from collections import namedtuple\n\n\nclass Point(namedtuple(\"P\", \"x\")):\n    pass\n\n\nclass E(Exception):\n    pass\n",
+                &[("Point::test_x", ABSENT), ("E::test_x", ABSENT)],
+                whole,
+            ),
+            // A `Test` name on a library base is entered, as before.
+            (
+                "test_api",
+                "from framework import LibMixin\n\n\nclass TestApi(LibMixin):\n    def test_own(self):\n        pass\n\n    class TestGet:\n        def test_get(self):\n            pass\n",
+                &[
+                    ("TestApi::test_own", THERE),
+                    ("TestApi::TestGet::test_get", THERE),
+                ],
+                None,
+            ),
+        ],
+    )
+    .await;
+}
+
+/// Beside another thing that may make the test, the reason is of that one, as before.
+#[tokio::test]
+async fn a_class_of_a_library_says_why_only_where_nothing_else_may_make_the_test() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(r, "tests/support.py", ORDER_CASES).await;
+    write(r, "tests/test_one.py", CONTRACT).await;
+    write(
+        r,
+        "tests/test_either.py",
+        "try:\n    from shared_cases import OrderCases\nexcept ImportError:\n    from support import OrderCases\n",
+    )
+    .await;
+    let space = PyTestSpace::new(r.to_path_buf());
+    let library = "is not read and may define the test";
+    let why = why_of(&space, "tests/test_one.py::OrderContract::test_total").await;
+    assert!(why.contains(library), "{why}");
+    let why = why_of(&space, "tests/test_either.py::OrderCases::test_total").await;
+    assert!(
+        why.contains("`from support import OrderCases`") && !why.contains(library),
+        "{why}"
+    );
+}
+
+/// A class switched off, by itself or by its bases, and an import of one, are absent only
+/// where no file loaded beside their own may set `__test__` (#453).
+#[tokio::test]
+async fn a_class_switched_off_is_told_by_the_files_loaded_beside_its_own() {
+    let sets = "def pytest_configure(config):\n    setattr(TestOrders, \"__test__\", True)\n";
+    let base = [
+        (
+            "tests/base.py",
+            "class BaseTests:\n    __test__ = False\n\n    def test_total(self):\n        pass\n",
+        ),
+        // Switched off, and something may set it: for a class of another name, as before.
+        (
+            "tests/conf.py",
+            "class BaseTests:\n    __test__ = False\n\n\nconfigure()\n",
+        ),
+    ];
+    // (the files beside, whether one of them may set the switch)
+    let around: [(&[(&str, &str)], bool); 9] = [
+        (&[], false),
+        (
+            &[("tests/conftest.py", "TestClient.__test__ = False\n")],
+            false,
+        ),
+        (
+            &[(
+                "tests/conftest.py",
+                "def pytest_collection_modifyitems(items):\n    pass\n",
+            )],
+            false,
+        ),
+        // Of no test side, and imported by none of them.
+        (&[("support.py", sets)], false),
+        (&[("tests/conftest.py", sets)], true),
+        (&[("conftest.py", sets)], true),
+        (
+            &[
+                ("conftest.py", "pytest_plugins = [\"plugins.switch\"]\n"),
+                ("plugins/switch.py", sets),
+            ],
+            true,
+        ),
+        (&[("conftest.py", "pytest_plugins = PLUGINS\n")], true),
+        // Not read as Python.
+        (&[("tests/conftest.py", "def f(\n")], true),
+    ];
+    for (beside, may) in around {
+        let files: Vec<(&str, &str)> = base.iter().chain(beside).copied().collect();
+        let word = if may { UNKNOWN } else { ABSENT };
+        let listed: Option<&[&str]> = if may { None } else { Some(&[]) };
+        let (named, other) = (
+            [("TestOrders::test_total", word)],
+            [("Orders::test_total", word)],
+        );
+        collects(
+            &files,
+            &[
+                (
+                    "test_named",
+                    "from base import BaseTests\n\n\nclass TestOrders(BaseTests):\n    pass\n",
+                    &named,
+                    listed,
+                ),
+                (
+                    "test_other",
+                    "import base\n\n\nclass Orders(base.BaseTests):\n    pass\n",
+                    &other,
+                    listed,
+                ),
+                (
+                    "test_beside",
+                    "import conf\n\n\nclass Orders(conf.BaseTests):\n    pass\n",
+                    &other,
+                    listed,
+                ),
+                (
+                    "test_generic",
+                    "from typing import Generic\n\nimport base\n\n\nclass Orders(base.BaseTests, Generic[int]):\n    pass\n",
+                    &other,
+                    listed,
+                ),
+                (
+                    "test_own",
+                    "class TestOrders:\n    __test__ = False\n\n    def test_total(self):\n        pass\n",
+                    &named,
+                    listed,
+                ),
+                (
+                    "test_import",
+                    "from base import BaseTests as TestOrders\n",
+                    &named,
+                    listed,
+                ),
+                (
+                    "test_import_other",
+                    "from base import BaseTests as Orders\n",
+                    &other,
+                    listed,
+                ),
+                (
+                    "test_import_beside",
+                    "from conf import BaseTests as Orders\n",
+                    &other,
+                    listed,
+                ),
+                // The module level switched off is as it was.
+                (
+                    "test_module",
+                    "import base\n\n__test__ = False\n\n\nclass TestOrders(base.BaseTests):\n    pass\n",
+                    &[("TestOrders::test_total", ABSENT)],
+                    Some(&[]),
+                ),
+            ],
+        )
+        .await;
+    }
+}
+
+/// A helper the test file imports may set the switch; the test file itself is read as
+/// before (#453).
+#[tokio::test]
+async fn a_helper_of_the_test_side_may_set_a_switch_and_the_test_file_itself_is_as_it_was() {
+    let off = "class TestX:\n    __test__ = False\n\n    def test_total(self):\n        pass\n";
+    let by_helper = format!("import helper_on\n\n\n{off}");
+    // In the body of a function, where no statement of the file may make a test.
+    let by_itself = format!("{off}\n\ndef switch_on():\n    TestX.__test__ = True\n");
+    collects(
+        &[(
+            "tests/helper_on.py",
+            "def enable(cls):\n    cls.__test__ = True\n",
+        )],
+        &[
+            (
+                "test_helper",
+                &by_helper,
+                &[("TestX::test_total", UNKNOWN)],
+                None,
+            ),
+            (
+                "test_itself",
+                &by_itself,
+                &[("TestX::test_total", ABSENT)],
+                Some(&[]),
+            ),
+        ],
+    )
+    .await;
+}
+
+/// The answers code not read changes are the same under either version of the
+/// interpretation, and a reason names the file that may set the switch.
+#[tokio::test]
+async fn both_versions_answer_alike_where_code_not_read_may_change_the_answer() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(
+        r,
+        "switched/conftest.py",
+        "setattr(TestOrders, \"__test__\", True)\n",
+    )
+    .await;
+    let off = "class TestOrders:\n    __test__ = False\n";
+    write(r, "switched/test_off.py", off).await;
+    write(r, "quiet/test_off.py", off).await;
+    write(
+        r,
+        "quiet/test_one.py",
+        &format!(
+            "{CONTRACT}\n\nclass SqliteOrders(OrderContract):\n    pass\n\n\ndef test_there():\n    pass\n"
+        ),
+    )
+    .await;
+    let space = PyTestSpace::new(r.to_path_buf());
+    let words = [
+        ("switched/test_off.py::TestOrders::test_a", UNKNOWN),
+        ("quiet/test_off.py::TestOrders::test_a", ABSENT),
+        ("quiet/test_one.py::SqliteOrders::test_total", UNKNOWN),
+        ("quiet/test_one.py::OrderContract::test_total", UNKNOWN),
+        ("quiet/test_one.py::SqliteOrders::helper", ABSENT),
+        ("quiet/test_one.py::test_there", THERE),
+    ];
+    let names = words.map(|(name, _)| name);
+    let earlier = SpaceEarlier::resolve_earlier(
+        &space,
+        EARLIER,
+        Side::After,
+        &asks(&names),
+        &Vouched::none(),
+    )
+    .await
+    .unwrap()
+    .answer;
+    for (name, word) in words {
+        assert_eq!(word_of(&space, name).await, word, "{name}");
+        let before = match earlier[&n(name)].state(&Comparison::Bytes) {
+            ArtifactState::Present(_) => THERE,
+            ArtifactState::Absent => ABSENT,
+            ArtifactState::Unknown(_) => UNKNOWN,
+        };
+        assert_eq!(before, word, "{name} under the version before");
+    }
+    let there = "quiet/test_one.py::test_there";
+    let now = space.resolve(&asks(&[there])).await.unwrap();
+    assert_eq!(now[&n(there)], earlier[&n(there)]);
+    let why = why_of(&space, "switched/test_off.py::TestOrders::test_a").await;
+    assert!(
+        why.contains("of switched/conftest.py, which is loaded beside its file"),
+        "{why}"
+    );
+}
+
+/// With no `__init__.py`, a `conftest.py` above the test file imports the module beside it
+/// by its bare name (#453).
+#[tokio::test]
+async fn a_module_beside_a_conftest_above_the_test_file_may_set_a_switch() {
+    let sets = "def enable(cls):\n    cls.__test__ = True\n";
+    for (support, word) in [(sets, UNKNOWN), ("x = 1\n", ABSENT)] {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        write(
+            r,
+            "tests/unit/test_orders.py",
+            "class TestOrders:\n    __test__ = False\n",
+        )
+        .await;
+        write(r, "tests/conftest.py", "import support\n").await;
+        write(r, "tests/support.py", support).await;
+        let space = PyTestSpace::new(r.to_path_buf());
+        let name = "tests/unit/test_orders.py::TestOrders::test_total";
+        assert_eq!(word_of(&space, name).await, word, "{support}");
+    }
+}
+
+/// A file of tests with many imports of libraries keeps a class switched off absent, and
+/// is listed whole: the files loaded beside it have a count of paths of their own, and no
+/// name a library gives is looked for as a module (#453).
+#[tokio::test]
+async fn many_imports_of_libraries_leave_a_class_switched_off_absent() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    let imports = |range: std::ops::Range<usize>, line: fn(usize) -> String| -> String {
+        range.map(line).collect()
+    };
+    // Four paths each for the stages before, near their bound of 128.
+    let taken = imports(0..30, |i| format!("from lib{i} import a{i}, b{i}, c{i}\n"));
+    let off = "\n\nclass TestClient:\n    __test__ = False\n";
+    write(r, "tests/unit/test_x.py", &format!("{taken}{off}")).await;
+    let lists = conformance::git_runs().await;
+    if lists {
+        conformance::isolated_git(r, &["init", "-q"]).await;
+    }
+    // Modules the stages before ask for none of, each at more than one path: past the
+    // count of the files beside.
+    let many = imports(0..MAX_BESIDE_FETCHES, |i| format!("import far{i}\n"));
+    let rows = [
+        ("x = 1\n", ABSENT),
+        ("setattr(TestClient, \"__test__\", True)\n", UNKNOWN),
+        (many.as_str(), UNKNOWN),
+    ];
+    let space = PyTestSpace::new(r.to_path_buf());
+    let name = "tests/unit/test_x.py::TestClient::test_a";
+    for (conftest, word) in rows {
+        write(r, "tests/conftest.py", conftest).await;
+        assert_eq!(word_of(&space, name).await, word, "{conftest}");
+        if lists {
+            assert_eq!(
+                listing_of(&space, "tests/unit/test_x.py").await,
+                (word == ABSENT, BTreeSet::new()),
+                "{conftest}"
+            );
+        }
+    }
+    let why = why_of(&space, name).await;
+    assert!(why.contains("more than 128 other files"), "{why}");
+}
+
+/// A class or an import switched off that is bound beside another binding, or by a name
+/// that counts already, is said by the file that may set it, as one bound alone is.
+#[tokio::test]
+async fn the_reason_names_the_file_that_may_set_a_switch_however_the_class_is_bound() {
+    let dir = tempfile::tempdir().unwrap();
+    let r = dir.path();
+    write(
+        r,
+        "tests/base.py",
+        "class BaseTests:\n    __test__ = False\n\n    def test_total(self):\n        pass\n",
+    )
+    .await;
+    write(
+        r,
+        "tests/conftest.py",
+        "setattr(BaseTests, \"__test__\", True)\n",
+    )
+    .await;
+    // (the file, its text, the class asked, what the reason says first)
+    let rows = [
+        (
+            "test_try",
+            "try:\n    from base import BaseTests\nexcept ImportError:\n    BaseTests = None\n",
+            "BaseTests",
+            "from base import BaseTests",
+        ),
+        (
+            "test_branch",
+            "from base import BaseTests\n\nif FLAG:\n    class Orders(BaseTests):\n        pass\nelse:\n    Orders = None\n",
+            "Orders",
+            "class Orders",
+        ),
+        (
+            "test_named",
+            "from base import BaseTests as TestOrders\n",
+            "TestOrders",
+            "from base import BaseTests as TestOrders",
+        ),
+        (
+            "test_named_try",
+            "try:\n    from base import BaseTests as TestOrders\nexcept ImportError:\n    from other import BaseTests as TestOrders\n",
+            "TestOrders",
+            "from base import BaseTests as TestOrders",
+        ),
+    ];
+    for (file, text, ..) in rows {
+        write(r, &format!("tests/{file}.py"), text).await;
+    }
+    let space = PyTestSpace::new(r.to_path_buf());
+    for (file, _, class, said) in rows {
+        let why = why_of(&space, &format!("tests/{file}.py::{class}::test_total")).await;
+        assert!(
+            why.contains(said)
+                && why.contains("setattr")
+                && why.contains("of tests/conftest.py, which is loaded beside its file"),
+            "{file}: {why}"
+        );
+    }
 }

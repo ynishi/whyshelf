@@ -45,12 +45,11 @@ use super::index::{
 };
 use super::lex::{Tk, lex};
 use super::lineage::{self, BaseStep, BaseUntold};
-use super::module::{self, Basedir, Dir, Located, ModuleKind, Probe, Unlocated};
+use super::module::{
+    self, Basedir, CONFTEST, Dir, Located, ModuleKind, Probe, Unlocated, conftests, module_of,
+};
 use super::text;
 use super::{Reading, Told, ToldFrom, Untellable};
-
-/// The name of the files pytest reads the fixtures and hooks of a directory from.
-const CONFTEST: &str = "conftest.py";
 
 /// A Python file read and indexed: its source, how many tokens it lexes to, which of
 /// them print nothing (the ends of lines, indents and dedents), and its index.
@@ -1051,42 +1050,6 @@ impl Pass<'_, '_> {
         }
         Ok(asks)
     }
-}
-
-/// The module a literal of `import_module` or `__import__` names: the dots before it,
-/// and its names.
-fn module_of(name: &str) -> ModuleRef {
-    let rest = name.trim_start_matches('.');
-    ModuleRef {
-        dots: name.len() - rest.len(),
-        names: rest
-            .split('.')
-            .filter(|part| !part.is_empty())
-            .map(str::to_owned)
-            .collect(),
-    }
-}
-
-/// The `conftest.py` files pytest reads for a test of the file at `own`: from its
-/// directory up to the root, the nearest first.
-fn conftests(own: &RelPath) -> Vec<RelPath> {
-    let mut dirs: Vec<&str> = own.as_str().split('/').collect();
-    dirs.pop();
-    let mut out = Vec::new();
-    loop {
-        let path = if dirs.is_empty() {
-            CONFTEST.to_owned()
-        } else {
-            format!("{}/{CONFTEST}", dirs.join("/"))
-        };
-        if let Ok(path) = path.parse::<RelPath>() {
-            out.push(path);
-        }
-        if dirs.pop().is_none() {
-            break;
-        }
-    }
-    out
 }
 
 /// The unit of the test whose span is `span`.

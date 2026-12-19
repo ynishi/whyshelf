@@ -166,6 +166,67 @@ fn a_base_not_read_leaves_nothing_told_whatever_the_others_are() {
     assert!(either.collects);
 }
 
+/// Whether a class not read to its end reached a class of a library, and whether it may
+/// find a literal `False`.
+fn library_and_off(facts: &ClassFacts) -> (bool, bool) {
+    match facts {
+        ClassFacts::Unread(unread) => (unread.library, unread.off),
+        ClassFacts::Read(facts) => panic!("{facts:?}"),
+    }
+}
+
+#[test]
+fn a_library_and_a_false_on_the_way_are_folded_over_every_base_in_either_order() {
+    let outside = ClassFacts::Read(Facts::outside());
+    let plain = built(|_| {}, &[]);
+    let off = built(|own| own.switch = certain(F), &[]);
+    let unbound = ClassFacts::Unread(Unread::of(BaseUntold::Unbound));
+    let library_unread = built(|_| {}, &[&outside, &unbound]);
+    let off_unread = built(|own| own.switch = certain(F), &[&unbound]);
+    for (a, b, folded) in [
+        (&outside, &unbound, (true, false)),
+        (&plain, &unbound, (false, false)),
+        (&off, &unbound, (false, true)),
+        // Of a base that was not read itself.
+        (&library_unread, &plain, (true, false)),
+        (&off_unread, &plain, (false, true)),
+        (&library_unread, &off, (true, true)),
+        (&off_unread, &outside, (true, true)),
+    ] {
+        for bases in [[a, b], [b, a]] {
+            assert_eq!(library_and_off(&built(|_| {}, &bases)), folded, "{bases:?}");
+        }
+    }
+    // Either of two things a name may be.
+    for (a, b, folded) in [
+        (&outside, &plain, (true, false)),
+        (&off, &plain, (false, true)),
+        (&library_unread, &off_unread, (true, true)),
+    ] {
+        for either in [[a, b], [b, a]] {
+            assert_eq!(
+                library_and_off(&ClassFacts::one_of(&either)),
+                folded,
+                "{either:?}"
+            );
+        }
+    }
+    // Its own `__test__` over that of a base: a certain `True` alone is found before it.
+    for (own_switch, base, is_off) in [
+        (certain(T), &off, false),
+        (certain(T), &off_unread, false),
+        (Own::Maybe(BTreeSet::from([T])), &off, true),
+        (certain(O), &off, true),
+        (certain(F), &plain, true),
+        (Own::Maybe(BTreeSet::from([F])), &plain, true),
+        (certain(O), &plain, false),
+    ] {
+        let case = format!("{own_switch:?} over {base:?}");
+        let facts = built(|own| own.switch = own_switch, &[base, &unbound]);
+        assert_eq!(library_and_off(&facts), (false, is_off), "{case}");
+    }
+}
+
 #[test]
 fn a_constructor_is_the_one_python_finds_first() {
     let case = ClassFacts::Read(Facts::trusted());

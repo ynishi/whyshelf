@@ -1,0 +1,16 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797641713495,
+  "expires": null,
+  "frame": [],
+  "id": "01a28bcc-728e-7344-8aba-ee6f908f6eb0",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "py-test answered a test absent where code it does not read may make pytest run it (#459, #453), and now answers that it cannot tell: for a name asked through a class of a library, and for a class switched off that a file loaded beside its file may set again. The changes of DEC-127 and DEC-128, the exception to REQ-40 among them, were put to the author before the code was written, each old sentence beside the new one, and the author took them. Agents that did not write the change reviewed it blind: the production code, then the whole change with its tests and books, then the corrections. No finding was structural. What they found was fixed, or is stated as a known limit on the module page; the one that mattered most was that the imports of an ordinary file of tests could use up what is left for the files loaded beside it, which now have a count of paths of their own, with a test that holds it. The documents hold: F-170 says the error, DEC-181 the rule, DEC-127 and DEC-128 the answers and the listing as the code gives them, REQ-27 is served as before, and V-172 names tests that are there and pass. The other documents are stale only because a document they stand on or a file they name changed, and what they say is as it was. ",
+  "revision": "ee38595bb140c9b508055ee2bfab01ca4a9336c0",
+  "seen": "sha256:df2654f80647a7755a86f3323cbe00cf64d7980a4968a53b7d1d229bd7943057",
+  "seen_address": "9fe80473099020a25362209a1d3d85a16f4143f4",
+  "subject": "01a28ba5-b6ce-7638-b553-89b8628f5e6a",
+  "v": 1,
+  "verb": "approve"
+}

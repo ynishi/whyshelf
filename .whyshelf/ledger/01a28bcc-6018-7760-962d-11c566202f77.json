@@ -1,0 +1,183 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:5af373bfea00ff8ddff6ccc17ecb57f14461fc58e0dca22d8b5d9ee9590dd9b4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/preset_tests.rs::a_preset_of_a_space_kept_for_later_is_refused_by_a_word_of_its_own",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:f93c45686b9510ff29f71163dad2142394f4e3d658e3bb0f6134cca43d1cf688",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-core/src/domain/shelf/schema/tests.rs::a_link_to_artifacts_names_a_space_the_adapters_offer",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3ffe28f80da28a4e833082e0777b8d3f8f6177e3dbb424dced83da69804f9149",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/names.rs::tests::a_name_is_split_at_the_colons_no_backslash_escapes",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:fe91c903063027e04e5786ad0c5ad1c15219cab5f715478d8e2d8c9f089c839a",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/names.rs::tests::a_part_is_read_with_its_escapes_and_is_not_empty",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4d7b86b489fde180df2c685977ccd7b3959a757e0bd6a37cf4368260486850ab",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/names.rs::tests::a_part_written_is_read_back_and_never_cut",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:c8e6dfeba813e7f15d67623da651c835bf715855a82437b5d76161d96cf3b3de",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/doc_lists.rs::the_lists_and_the_texts_in_the_docs_are_generated_from_the_library",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:3dc95f0445bb10f2b642a9353ad9bf605550ec64eac34d727753d88d7912a521",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/doc_lists.rs::the_spaces_the_prose_names_are_the_registered_ones",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "address": "0d37a435c9ffb0f8d45b9caf0af98d5507bb9e40",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:f266a4ab2df8767a35e06c79e21916178839a99cad335f201f76b9101104e493",
+      "link": "tests",
+      "name": "crates/whyshelf-core/src/app/shelf/dispatch.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "6e0f62cc1d8e3cc201a05ab31ce572995f22d55e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:34cbe5c707bb53d3aeb5aa0bf73259c4637092bf42171a7279618f65fcd7311f",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/md_section_tests.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "022c65384df5e2bcac79fff1ac25b6a2ce6bb3d9",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:452a2ab9b19363e9d1f9ea2a44d6f0dde0004eb25ed69c48fc0f129148c6612e",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/part.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "6b4e4c0843bf5a4d14c59e440e04313954c7c73e",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:c7a97a7328d7847e77880d9287b0d245903cf2745ddc92dd6fbff860df1b1a30",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/registry.rs",
+      "space": "file",
+      "state": "present"
+    },
+    {
+      "address": "dcfbba3f3162537a3dd37df6a3a1ba524ec19ae2",
+      "compare": {
+        "ignore": [
+          "//"
+        ],
+        "kind": "lines"
+      },
+      "hash": "sha256:aad1d344ec75283fe9441216ded943202462339ed420d27c561f9f1bc7eef772",
+      "link": "tests",
+      "name": "crates/whyshelf-infra/src/shelf/artifact/test_listing_tests.rs",
+      "space": "file",
+      "state": "present"
+    }
+  ],
+  "at": 1797641713495,
+  "expires": null,
+  "frame": [
+    {
+      "address": "c6c1e99aad426d06d14c241b8d173148401378d1",
+      "hash": "sha256:6d8707d6bc0cea1455ba37ebfae76888f5b97b7798a6211dcf4ab8a7dfa03c15",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "151"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a25c6d-81ac-7343-b857-93f8b82b4698"
+    }
+  ],
+  "id": "01a28bcc-6018-7760-962d-11c566202f77",
+  "kind": "decision",
+  "ran_by": "claude-code",
+  "reason": "py-test answered a test absent where code it does not read may make pytest run it (#459, #453), and now answers that it cannot tell: for a name asked through a class of a library, and for a class switched off that a file loaded beside its file may set again. The changes of DEC-127 and DEC-128, the exception to REQ-40 among them, were put to the author before the code was written, each old sentence beside the new one, and the author took them. Agents that did not write the change reviewed it blind: the production code, then the whole change with its tests and books, then the corrections. No finding was structural. What they found was fixed, or is stated as a known limit on the module page; the one that mattered most was that the imports of an ordinary file of tests could use up what is left for the files loaded beside it, which now have a count of paths of their own, with a test that holds it. The documents hold: F-170 says the error, DEC-181 the rule, DEC-127 and DEC-128 the answers and the listing as the code gives them, REQ-27 is served as before, and V-172 names tests that are there and pass. The other documents are stale only because a document they stand on or a file they name changed, and what they say is as it was. ",
+  "revision": "ee38595bb140c9b508055ee2bfab01ca4a9336c0",
+  "seen": "sha256:9a57bd36ab235795f702ac645a17b137180a9e905544906e4a0e45cac58dfe9e",
+  "seen_address": "5d0881ef95879ac182b5706f328e4d9590bc3a99",
+  "subject": "01a25c6d-81ac-7343-b857-93fac12652ec",
+  "v": 1,
+  "verb": "approve"
+}

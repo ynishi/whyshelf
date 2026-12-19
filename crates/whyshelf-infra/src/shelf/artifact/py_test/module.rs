@@ -25,6 +25,9 @@ use super::index::ModuleRef;
 /// The file a package is read from.
 pub(super) const PACKAGE: &str = "__init__.py";
 
+/// The name of the files pytest reads the fixtures and hooks of a directory from.
+pub(super) const CONFTEST: &str = "conftest.py";
+
 /// A directory of the project: its parts under the root, none for the root.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(super) struct Dir(Vec<String>);
@@ -64,6 +67,15 @@ pub(super) fn kind(path: &RelPath) -> ModuleKind {
         Some(PACKAGE) => ModuleKind::Package,
         _ => ModuleKind::Module,
     }
+}
+
+/// The `__init__.py` of the package the module read from the file at `path` is in.
+pub(super) fn package_of(path: &RelPath) -> Option<RelPath> {
+    let mut dir = Dir::of(path);
+    if kind(path) == ModuleKind::Package {
+        dir.0.pop();
+    }
+    dir.file(&[], PACKAGE)
 }
 
 /// What a file looked for came to, as the judgement of a module needs it.
@@ -195,6 +207,42 @@ pub(super) fn basedir(test: &RelPath, seen: impl Fn(&RelPath) -> Option<Probe>) 
         }
     }
     Basedir::Found(dir)
+}
+
+/// The module a literal names (of `import_module`, `__import__` or `pytest_plugins`): the
+/// dots before it, and its names.
+pub(super) fn module_of(name: &str) -> ModuleRef {
+    let rest = name.trim_start_matches('.');
+    ModuleRef {
+        dots: name.len() - rest.len(),
+        names: rest
+            .split('.')
+            .filter(|part| !part.is_empty())
+            .map(str::to_owned)
+            .collect(),
+    }
+}
+
+/// The `conftest.py` files pytest reads for a test of the file at `own`: from its
+/// directory up to the root, the nearest first.
+pub(super) fn conftests(own: &RelPath) -> Vec<RelPath> {
+    let mut dirs: Vec<&str> = own.as_str().split('/').collect();
+    dirs.pop();
+    let mut out = Vec::new();
+    loop {
+        let path = if dirs.is_empty() {
+            CONFTEST.to_owned()
+        } else {
+            format!("{}/{CONFTEST}", dirs.join("/"))
+        };
+        if let Ok(path) = path.parse::<RelPath>() {
+            out.push(path);
+        }
+        if dirs.pop().is_none() {
+            break;
+        }
+    }
+    out
 }
 
 #[cfg(test)]

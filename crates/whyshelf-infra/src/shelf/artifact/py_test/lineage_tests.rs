@@ -1142,6 +1142,99 @@ fn what_the_answers_open_is_asked_after_every_stage_before() {
     ));
 }
 
+/// Where the path `path` is among those asked, in the order they were asked.
+fn asked_at(asked: &[Vec<RelPath>], path: &str) -> Option<usize> {
+    asked.iter().flatten().position(|at| at.as_str() == path)
+}
+
+#[test]
+fn the_files_around_are_asked_after_every_stage_and_only_for_a_class_switched_off() {
+    let on = ("tests/base.py", "class Base:\n    pass\n");
+    let off = ("tests/base.py", "class Base:\n    __test__ = False\n");
+    let deco = ("tests/deco.py", "def keep(f):\n    return f\n");
+    let src = "import deco\nfrom base import Base\n\n\nclass TestOrders(Base):\n    pass\n\n\n@deco.keep\ndef test_kept():\n    pass\n";
+    // No class switched off: none is asked for.
+    let (_, _, without) = walked("tests/test_o.py", src, &[on, deco]);
+    assert_eq!(asked_at(&without, "tests/conftest.py"), None, "{without:?}");
+    assert!(asked_at(&without, "tests/deco.py").is_some(), "{without:?}");
+    // One: the same paths in the same rounds first, the decorator's among them.
+    let (index, lineages, asked) = walked("tests/test_o.py", src, &[off, deco]);
+    assert!(asked.starts_with(&without), "{asked:?} after {without:?}");
+    assert!(
+        asked_at(&asked, "tests/conftest.py") > asked_at(&asked, "tests/deco.py"),
+        "{asked:?}"
+    );
+    assert_eq!(
+        index.find(&wanted("TestOrders", "test_a"), &lineages),
+        Found::Absent
+    );
+    // Switched off by itself, it asks for them, and never for what its base is read from.
+    let own = "import base\n\n\nclass TestOrders(base.Base):\n    __test__ = False\n";
+    let (_, _, asked) = walked("tests/test_o.py", own, &[on]);
+    assert_eq!(
+        asked[0],
+        [p("tests/conftest.py"), p("conftest.py")],
+        "{asked:?}"
+    );
+}
+
+#[test]
+fn only_the_files_around_are_asked_under_a_count_of_their_own() {
+    let files = [
+        ("tests/base.py", "class Base:\n    __test__ = False\n"),
+        ("tests/deco.py", "def keep(f):\n    return f\n"),
+        ("tests/conftest.py", "import support\n"),
+    ];
+    let src = "import deco\nfrom base import Base\n\n\nclass TestOrders(Base):\n    pass\n\n\n@deco.keep\ndef test_kept():\n    pass\n";
+    let mut step = start(indexed(src), &p("tests/test_o.py"), Reading::V2);
+    let mut beside = false;
+    let mut rounds = [0usize; 2];
+    while let Step::Reads { paths, pending } = step {
+        let paths = paths.into_vec();
+        beside |= paths.contains(&p("tests/conftest.py"));
+        assert_eq!(
+            pending.own_fetches(),
+            beside.then_some(MAX_BESIDE_FETCHES),
+            "{paths:?}"
+        );
+        rounds[usize::from(beside)] += 1;
+        assert!(rounds.iter().sum::<usize>() < 64, "the walk does not end");
+        let read = paths.into_iter().map(|at| {
+            let got = fetched(&files, &at);
+            (at, got)
+        });
+        step = pending.resume(Reached(read.collect()));
+    }
+    // Each of the two asked more than once: the count stays its own in every round.
+    assert!(rounds.iter().all(|asked| *asked > 1), "{rounds:?}");
+}
+
+#[test]
+fn a_class_switched_off_is_never_absent_where_the_files_around_are_not_read() {
+    let src = "class TestOrders:\n    __test__ = False\n";
+    let path = "tests/test_o.py";
+    let sought = wanted("TestOrders", "test_a");
+    let untold = |index: &Index, lineages: &Lineages| {
+        matches!(index.find(&sought, lineages), Found::CannotTell(_))
+            && !index.tests(lineages).makers.is_empty()
+    };
+    let (index, lineages, _) = walked(path, src, &[]);
+    assert_eq!(index.find(&sought, &lineages), Found::Absent);
+    // Past a bound of the walk, not read as Python, plugins named by no literal.
+    let (index, lineages, _) = walked_past(path, src, &[], &["tests/conftest.py"]);
+    assert!(untold(&index, &lineages));
+    for conftest in ["def f(\n", "pytest_plugins = NAMES\n"] {
+        let (index, lineages, _) = walked(path, src, &[("conftest.py", conftest)]);
+        assert!(untold(&index, &lineages), "{conftest}");
+    }
+    // A walk given up while it asks for them.
+    let index = indexed(src);
+    let Step::Reads { pending, .. } = start(Arc::clone(&index), &p(path), Reading::V2) else {
+        panic!("the walk asks for the conftest.py files");
+    };
+    assert!(untold(&index, &pending.unsettled()));
+}
+
 #[test]
 fn a_decorator_past_the_bound_leaves_its_test_untold() {
     let src = "from deco import keep\n\n\n@keep\ndef test_kept():\n    pass\n\n\ndef test_free():\n    pass\n";
