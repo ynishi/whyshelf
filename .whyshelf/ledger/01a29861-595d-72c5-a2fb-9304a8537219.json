@@ -1,0 +1,46 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797852805978,
+  "expires": null,
+  "frame": [
+    {
+      "address": "880cff58230dcda5fb6618a48127262fbf7507b4",
+      "hash": "sha256:c83607e55ade6ad9aeb236802038057c44ff42cea733bd0703a3d4f5abeb3c62",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "80"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a29841-22b9-74af-858d-2c451617168b"
+    }
+  ],
+  "id": "01a29861-595d-72c5-a2fb-9304a8537219",
+  "kind": "decision",
+  "reason": "#500: the root help gains the section of wants and their ways (REQ-80, DEC-183, V-254); REQ-49 drops only 'on one screen', and DEC-122, V-156, V-157 drop the one-screen and 50-line limit with it; the other documents that stand on REQ-49 say nothing of the length of the help and are unchanged",
+  "revision": "bfaac7bed6a23653a7e22d7fd83fee90783d1216",
+  "seen": "sha256:a289a548c9389b04a793a7c01a5354c420b4d14fcc9c19bd20a267ada4611372",
+  "seen_address": "99fc5e7a58a9421c3e14b5594c1d3f64fc17190a",
+  "subject": "01a29841-aa61-7042-a534-c0b88ac0ae3b",
+  "v": 1,
+  "verb": "approve"
+}

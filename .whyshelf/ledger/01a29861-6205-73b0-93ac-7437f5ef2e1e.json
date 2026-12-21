@@ -1,0 +1,46 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:9add2306cd9d2edaba51d6dcd12c14f369991e3bc2d9409693e28a713d929a95",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_help_of_the_root_and_of_every_command_is_held",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797852805978,
+  "expires": null,
+  "frame": [
+    {
+      "address": "99fc5e7a58a9421c3e14b5594c1d3f64fc17190a",
+      "hash": "sha256:a289a548c9389b04a793a7c01a5354c420b4d14fcc9c19bd20a267ada4611372",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "183"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a29841-aa61-7042-a534-c0b88ac0ae3b"
+    }
+  ],
+  "id": "01a29861-6205-73b0-93ac-7437f5ef2e1e",
+  "kind": "decision",
+  "reason": "#500: the root help gains the section of wants and their ways (REQ-80, DEC-183, V-254); REQ-49 drops only 'on one screen', and DEC-122, V-156, V-157 drop the one-screen and 50-line limit with it; the other documents that stand on REQ-49 say nothing of the length of the help and are unchanged",
+  "revision": "bfaac7bed6a23653a7e22d7fd83fee90783d1216",
+  "seen": "sha256:72c22ec492308a4adceba07becbee212db36084e5c67803ceeb26bbd3a1795b9",
+  "seen_address": "ef2932b7cfa56737a202cedc96dfe56c75a54b20",
+  "subject": "01a29842-0055-719b-ac6c-40254c92a392",
+  "v": 1,
+  "verb": "approve"
+}

@@ -1,0 +1,80 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf_core::domain::shelf::settle::settle_notice",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797852805978,
+  "expires": null,
+  "frame": [
+    {
+      "address": "c74c65e6b31f0acaabc6fe6c86c4765acb0c75d4",
+      "hash": "sha256:1c5538d721663a881332ad24d68b62dad24ddcec7094603960a26de0b870eabf",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "31"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1db32-29d7-737d-bea9-8794eb43f223"
+    },
+    {
+      "address": "9a69d029789dc1ed0fd0fc00c095a347ae5982b9",
+      "hash": "sha256:a1e311ffef21e4b5fac978162286bc214a56a559d1860831e1f60676106b8601",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "49"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a24b20-2321-7232-8a02-5c1d2e3f4a02"
+    },
+    {
+      "address": "e0eaea9529527d9fae58a3e132f6a4e0f05853a1",
+      "hash": "sha256:82cd326be251dd4cffe1ad5ef7217465568c0a8b3885f2a1d09e55f713ffa134",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "69"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a26b05-59f2-74da-ba9c-88dda17b2883"
+    }
+  ],
+  "id": "01a29861-324e-77db-81bb-9fac477a09e5",
+  "kind": "decision",
+  "reason": "#500: the root help gains the section of wants and their ways (REQ-80, DEC-183, V-254); REQ-49 drops only 'on one screen', and DEC-122, V-156, V-157 drop the one-screen and 50-line limit with it; the other documents that stand on REQ-49 say nothing of the length of the help and are unchanged",
+  "revision": "bfaac7bed6a23653a7e22d7fd83fee90783d1216",
+  "seen": "sha256:3e21069555c9b07c1830efd46249d49bb94d22cc3b0833c8cb729661637b2cf3",
+  "seen_address": "c4306a1f50588bf8b313c775d7417024cfdd8c91",
+  "subject": "01a25628-43e5-7990-8ae3-03b5a0d7677f",
+  "v": 1,
+  "verb": "approve"
+}

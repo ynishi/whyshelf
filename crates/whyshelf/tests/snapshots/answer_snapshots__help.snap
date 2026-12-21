@@ -50,6 +50,15 @@ Options:
   -h, --help        Print help
   -V, --version     Print version
 
+What you want to do:
+  Keep the keys you already have (FR-12) -> key = { prefix = "FR" } in .whyshelf/books.toml
+  Bring many records in at once -> whyshelf new --from <JSON lines>
+  Approve where there is no Git -> --actor <NAME> or WHYSHELF_ACTOR
+  List items by a field's value -> status --where F=V, --with F, --without F
+  A field required when closed -> status --where status=closed --without F (#499)
+  Check the keys written in a text -> a script of your own over status (#498)
+  Enum words in another language -> not yet (#497)
+
 The guide, in the order of the work: whyshelf guide | jq -r .text
 --- stderr
 --- end

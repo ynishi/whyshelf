@@ -1,0 +1,118 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:467888e36b2a00dee3fa59f8b511bc2ec2dc034b54a15ddb9bdf50bf597d528e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::an_error_of_reading_the_matches_is_formatted_by_the_command",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:652709220444c3e0b4aee7805443f1f7ed3fcc939f0681544ccc148db681f921",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::help_and_version_are_the_only_text_and_the_rest_errors_of_the_parser",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:eb79b024268fdcf9535b640722926a4dbd75aa9daf1096252ae4c0bbc756fe3c",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::the_commands_parse_as_before_through_the_groups",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:33187b45240a742b8b59b913661f7dc728c807b89788fe126f4721491840aa04",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::the_groups_hold_every_command_once",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:727136eb924da7a0c40d4def6dc2f3f5cb9b5a4e1279c008bf62491fbe3fa04f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::the_help_is_short_lines_in_the_groups",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9bdc794176f83e4b7e21dc12c62104ef3b0cd7b18589671d2b129837dc166d6f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::the_options_of_the_help_are_the_lines_clap_renders_in_the_short_help",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797852805978,
+  "expires": null,
+  "frame": [
+    {
+      "address": "888118cf061c07d1689198d76b31d61b95c1288d",
+      "hash": "sha256:54089027a637e424f7191e751013b4ad0681843b2fb3495d6ab6dab2662ce435",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "31"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-d99a-72ad-86a3-e75931d0b50a"
+    },
+    {
+      "address": "222a2935b42028d96a460b95c8888f8d2563c324",
+      "hash": "sha256:ebb8be121cd415526ece69015901a9408a52adbeb2b2fd68a619ac7925e1c7bb",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "122"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2323-7232-8a04-5c1d2e3f4a04"
+    }
+  ],
+  "id": "01a29861-2063-70d6-93d6-d1c6f54e13ad",
+  "kind": "decision",
+  "reason": "#500: the root help gains the section of wants and their ways (REQ-80, DEC-183, V-254); REQ-49 drops only 'on one screen', and DEC-122, V-156, V-157 drop the one-screen and 50-line limit with it; the other documents that stand on REQ-49 say nothing of the length of the help and are unchanged",
+  "revision": "bfaac7bed6a23653a7e22d7fd83fee90783d1216",
+  "seen": "sha256:7b81e2da907bd8d87063221acb42fc8fa148d2fafd52ab434544684525c90abe",
+  "seen_address": "e895dd111fd38a0a25f87c9ae505e674413b0216",
+  "subject": "01a24b20-2326-7232-8a07-5c1d2e3f4a07",
+  "v": 1,
+  "verb": "approve"
+}
