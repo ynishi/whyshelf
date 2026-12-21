@@ -1,0 +1,68 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:727136eb924da7a0c40d4def6dc2f3f5cb9b5a4e1279c008bf62491fbe3fa04f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::the_help_is_short_lines_in_the_groups",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:7ade86779c88fc3189dbcb94caa9717e13059e28d77998d8ccbbcf5f1cffbdb1",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::the_names_of_the_wants_are_found",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9add2306cd9d2edaba51d6dcd12c14f369991e3bc2d9409693e28a713d929a95",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_help_of_the_root_and_of_every_command_is_held",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797868211783,
+  "expires": null,
+  "frame": [
+    {
+      "address": "f32ab36ed891a62bf0cc879b16b109d5be870f28",
+      "hash": "sha256:be82281726bdc58075307462a7c751216b9724975bd0494a6ed7c34598f5a23a",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "183"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a29841-aa61-7042-a534-c0b88ac0ae3b"
+    }
+  ],
+  "id": "01a2994c-0ecd-77fd-ae41-65cb41ad299d",
+  "kind": "decision",
+  "reason": "#500 second review: each command way of the help starts with the program's name, judge approve and the value name of --actor are read from the definition; DEC-183 says which words are read and which are written by hand, and that a missing name stops the binary as it starts; V-254 says the names test covers the value name",
+  "revision": "26f166848d516b47e5bbabf209af3b783e536fcd",
+  "seen": "sha256:c6e5d679df4d76a9dbb762129da11c64f407bec92743d4133ab1fd81d2d33e0b",
+  "seen_address": "a90cb34defebb842c5204543f891d5f7b31cbe13",
+  "subject": "01a29842-0055-719b-ac6c-40254c92a392",
+  "v": 1,
+  "verb": "approve"
+}
