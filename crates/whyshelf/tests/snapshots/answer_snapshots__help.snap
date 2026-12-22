@@ -52,7 +52,7 @@ Options:
 
 What you want to do:
   Keep the keys you already have (FR-12) -> key = { prefix = "FR" } in .whyshelf/books.toml
-  Bring many records in at once -> whyshelf new --from <JSON lines>
+  Bring many records in at once -> whyshelf new --from <PATH>, a file of JSON lines
   Approve where there is no Git -> whyshelf judge approve --actor <ACTOR> or WHYSHELF_ACTOR
   List items by a field's value -> whyshelf status --where F=V, --with F, --without F
   A field required when closed -> whyshelf status --where status=closed --without F (#499)

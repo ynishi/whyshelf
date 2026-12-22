@@ -198,11 +198,11 @@ fn grouped_help(definition: &Command) -> String {
 /// or that it cannot yet (with the issue that tracks it). Written by a person, as the
 /// link between a want and its way is a matter of meaning; the words of the ways are
 /// read where they are defined, not written again (DEC-162): the names of the commands
-/// and of their flags, and the name of the value of `--actor`, from the definition of
-/// the command line ([`said`], [`said_value`]), the name of the environment variable
-/// from its constant, and the path of the declaration from its constant. The words of
-/// the declaration and the values that only show the shape (`F=V`, `<JSON lines>`) are
-/// written here. Each way that is a command starts with the program's name. A `{` that
+/// and of their flags, and the names of the values of `--from` and `--actor`, from the
+/// definition of the command line ([`said`], [`said_value`]), the name of the
+/// environment variable from its constant, and the path of the declaration from its
+/// constant. The words of the declaration and the values that only show the shape
+/// (`F=V`, `F`) are written here. Each way that is a command starts with the program's name. A `{` that
 /// is no tag of the template is written as it is.
 fn wants_lines() -> String {
     let actor_var = whyshelf_infra::shelf::system::ACTOR_VAR;
@@ -219,13 +219,13 @@ fn wants_lines() -> String {
         with,
         without,
     ] = WANTED.map(|(path, argument)| said(path, argument));
-    let (path, argument) = WANTED_VALUE;
-    let actor_value = said_value(path, argument);
+    let [from_value, actor_value] =
+        WANTED_VALUES.map(|(path, argument)| said_value(path, argument));
     [
         format!(
             "Keep the keys you already have (FR-12) -> key = {{ prefix = \"FR\" }} in {declaration}"
         ),
-        format!("Bring many records in at once -> {program} {new} {from} <JSON lines>"),
+        format!("Bring many records in at once -> {program} {new} {from} {from_value}, a file of JSON lines"),
         format!(
             "Approve where there is no Git -> {program} {approve} {actor} {actor_value} or {actor_var}"
         ),
@@ -269,9 +269,10 @@ fn said(path: &[&str], argument: Option<&str>) -> String {
         .unwrap_or_else(|| panic!("the definition of the command line lacks {path:?} {argument:?}"))
 }
 
-/// The argument whose value [`wants_lines`] names, as the arguments of [`value_named`]:
-/// the value of `--actor` of `judge approve`.
-const WANTED_VALUE: (&[&str], &str) = (&["judge", "approve"], "actor");
+/// The arguments whose values [`wants_lines`] names, as the arguments of
+/// [`value_named`], in the order it names them: the value of `--from` of `new` and the
+/// value of `--actor` of `judge approve`.
+const WANTED_VALUES: [(&[&str], &str); 2] = [(&["new"], "from"), (&["judge", "approve"], "actor")];
 
 /// The name of the value of the argument with the id `argument` (the name of its field)
 /// of the command at `path`, as clap shows it in a usage (`<NAME>`), when the definition
@@ -471,11 +472,12 @@ mod tests {
                 "the definition lacks {path:?} {argument:?}"
             );
         }
-        let (path, argument) = WANTED_VALUE;
-        assert!(
-            value_named(path, argument).is_some(),
-            "the definition names no value of {path:?} {argument:?}"
-        );
+        for (path, argument) in WANTED_VALUES {
+            assert!(
+                value_named(path, argument).is_some(),
+                "the definition names no value of {path:?} {argument:?}"
+            );
+        }
     }
 
     /// The options are written by `options_lines`, not clap's `{options}`, because the
