@@ -1,0 +1,130 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:4da68144b22c9747c9b44648b2873719f886fb3e93f0bf6810bd508a0572fc2b",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/guide.rs::a_value_its_parser_refuses_is_the_error_json_of_a_request_with_its_text_on_stderr",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:97aaf41872c3455f7f4d049eb523d10822da2c45e3632a2bd6b8d8bbcf944198",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/guide.rs::stale_gives_each_command_with_what_it_does_and_the_guide",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9b72a418898a6b3ef1951dbb1b0e9753091208afe9fcd5e700aefec6df8df9b8",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/guide.rs::the_guide_answers_each_topic_as_text_in_its_json",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9824eac777ce710bd48394364d16f4ac2cdd7a4aed8eaeccb63754cf4806b2d4",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/guide.rs::the_help_lists_the_commands_in_their_groups",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797852805978,
+  "expires": null,
+  "frame": [
+    {
+      "address": "888118cf061c07d1689198d76b31d61b95c1288d",
+      "hash": "sha256:54089027a637e424f7191e751013b4ad0681843b2fb3495d6ab6dab2662ce435",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "31"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a1c55d-d99a-72ad-86a3-e75931d0b50a"
+    },
+    {
+      "address": "b09a5a72df00699a3a557b2efa868e8bf0b8e357",
+      "hash": "sha256:ec39811c80c4b8bc736569f4431c61718465dcd6bdb59b93548da36d4b47d902",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "121"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2322-7232-8a03-5c1d2e3f4a03"
+    },
+    {
+      "address": "222a2935b42028d96a460b95c8888f8d2563c324",
+      "hash": "sha256:ebb8be121cd415526ece69015901a9408a52adbeb2b2fd68a619ac7925e1c7bb",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "122"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2323-7232-8a04-5c1d2e3f4a04"
+    },
+    {
+      "address": "074fc29d44b33a3c79f8c980081de89cfccbc61c",
+      "hash": "sha256:bcb78012b31a5c0ebf8bf1dfccc5fdf201bb865fc1ecad3c7f74106e5cbae5e2",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "123"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a24b20-2324-7232-8a05-5c1d2e3f4a05"
+    }
+  ],
+  "id": "01a29861-28fd-70e0-b98c-56ef33139f64",
+  "kind": "decision",
+  "reason": "#500: the root help gains the section of wants and their ways (REQ-80, DEC-183, V-254); REQ-49 drops only 'on one screen', and DEC-122, V-156, V-157 drop the one-screen and 50-line limit with it; the other documents that stand on REQ-49 say nothing of the length of the help and are unchanged",
+  "revision": "bfaac7bed6a23653a7e22d7fd83fee90783d1216",
+  "seen": "sha256:13684e045681579034bbb92fd367c8f11b164d499a2b0160c8fc3228aabcfa65",
+  "seen_address": "703172afe6ca7344b5f0578ec73e04e113a9b895",
+  "subject": "01a24b20-2327-7232-8a08-5c1d2e3f4a08",
+  "v": 1,
+  "verb": "approve"
+}

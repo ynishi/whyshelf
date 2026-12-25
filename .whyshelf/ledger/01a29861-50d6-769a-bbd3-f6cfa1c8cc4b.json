@@ -1,0 +1,15 @@
+{
+  "actor": "Yutaka Nishimura",
+  "at": 1797852805978,
+  "expires": null,
+  "frame": [],
+  "id": "01a29861-50d6-769a-bbd3-f6cfa1c8cc4b",
+  "kind": "decision",
+  "reason": "#500: the root help gains the section of wants and their ways (REQ-80, DEC-183, V-254); REQ-49 drops only 'on one screen', and DEC-122, V-156, V-157 drop the one-screen and 50-line limit with it; the other documents that stand on REQ-49 say nothing of the length of the help and are unchanged",
+  "revision": "bfaac7bed6a23653a7e22d7fd83fee90783d1216",
+  "seen": "sha256:c83607e55ade6ad9aeb236802038057c44ff42cea733bd0703a3d4f5abeb3c62",
+  "seen_address": "880cff58230dcda5fb6618a48127262fbf7507b4",
+  "subject": "01a29841-22b9-74af-858d-2c451617168b",
+  "v": 1,
+  "verb": "approve"
+}

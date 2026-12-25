@@ -1,0 +1,68 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:727136eb924da7a0c40d4def6dc2f3f5cb9b5a4e1279c008bf62491fbe3fa04f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::the_help_is_short_lines_in_the_groups",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:4d554cc4975f349fbfc3e3b9c8f02a7bba890d84a57ccb677a8d4ae4a6923641",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::the_names_of_the_wants_are_found",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9add2306cd9d2edaba51d6dcd12c14f369991e3bc2d9409693e28a713d929a95",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_help_of_the_root_and_of_every_command_is_held",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797864038550,
+  "expires": null,
+  "frame": [
+    {
+      "address": "55a38234de6c680e3dea682f6495212a01c3a002",
+      "hash": "sha256:9ea59907a4c76f89bdc7566b5f8c1155fd3b131d7a450d3c7b544e6159f142d2",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "183"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a29841-aa61-7042-a534-c0b88ac0ae3b"
+    }
+  ],
+  "id": "01a2990c-60c0-76cc-9e9e-8498ab88938f",
+  "kind": "decision",
+  "reason": "#500 review: DEC-183 serves the requirements each line of the help stands on (REQ-1, REQ-59, REQ-11, REQ-30), the names of the help are read from the command line's definition and a missing one stops the build; V-254 lists the tests of the lines' length and of the names being found",
+  "revision": "bfaac7bed6a23653a7e22d7fd83fee90783d1216",
+  "seen": "sha256:fa48a4f8817abf8b025c0128bb1de0a078d308380eef5437460974d81d4f0b48",
+  "seen_address": "08e60c6bba5e370a2a4a1efcec7bc52942324e84",
+  "subject": "01a29842-0055-719b-ac6c-40254c92a392",
+  "v": 1,
+  "verb": "approve"
+}

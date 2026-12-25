@@ -1,0 +1,68 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "hash": "sha256:727136eb924da7a0c40d4def6dc2f3f5cb9b5a4e1279c008bf62491fbe3fa04f",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::the_help_is_short_lines_in_the_groups",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:462e6b5ccd49a6616a86ebad0bbf71718b9fa54b38f52de82fdeded5e18d933e",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/src/args.rs::tests::the_names_of_the_wants_are_found",
+      "space": "rust-test",
+      "state": "present"
+    },
+    {
+      "hash": "sha256:9add2306cd9d2edaba51d6dcd12c14f369991e3bc2d9409693e28a713d929a95",
+      "interpretation": {
+        "comparison": 1,
+        "space": 2
+      },
+      "link": "cases",
+      "name": "crates/whyshelf/tests/answer_snapshots.rs::the_help_of_the_root_and_of_every_command_is_held",
+      "space": "rust-test",
+      "state": "present"
+    }
+  ],
+  "at": 1797930668082,
+  "expires": null,
+  "frame": [
+    {
+      "address": "6dbc2abd5937437a298639786bb45f7bb3a426fa",
+      "hash": "sha256:ca1ff067a214fa69a8a3ef2a9799e980371a8b55aaa5681ce680af18ea0d0924",
+      "key": {
+        "book": "decision",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "DEC",
+          "tail": {
+            "kind": "number",
+            "value": "183"
+          }
+        }
+      },
+      "link": "checks",
+      "target": "01a29841-aa61-7042-a534-c0b88ac0ae3b"
+    }
+  ],
+  "id": "01a29d05-1607-767f-a3c7-59d78e0fdf23",
+  "kind": "decision",
+  "reason": "#500 third review: the way to bring many records in names the value of new --from as its definition does (<PATH>, a file of JSON lines); DEC-183 no longer lists <JSON lines> among the words written by hand",
+  "revision": "9c6f9229c3f2ebe9217d9489e56cac49730a14ae",
+  "seen": "sha256:c6e5d679df4d76a9dbb762129da11c64f407bec92743d4133ab1fd81d2d33e0b",
+  "seen_address": "a90cb34defebb842c5204543f891d5f7b31cbe13",
+  "subject": "01a29842-0055-719b-ac6c-40254c92a392",
+  "v": 1,
+  "verb": "approve"
+}

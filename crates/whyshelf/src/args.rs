@@ -24,6 +24,8 @@ use std::sync::LazyLock;
 
 use clap::{ArgMatches, Command, CommandFactory, FromArgMatches, Parser};
 
+use whyshelf_core::domain::location::RelPath;
+
 use crate::books::args::GROUPS;
 
 #[cfg(test)]
@@ -157,7 +159,8 @@ fn grouped(definition: &Command) -> Vec<Group<'_>> {
 
 /// The template of the help: the about and the usage, then each group of
 /// [`GROUPS`] under its heading, each command with the first paragraph of its doc,
-/// then the options, and where the guide is.
+/// then the options, then the section `What you want to do:` ([`wants_lines`]), and
+/// where the guide is.
 ///
 /// The names and the lines are those of [`grouped`]: each line is the about of the
 /// command. A `{` in a template starts a tag, so none is written into it from a doc.
@@ -184,8 +187,116 @@ fn grouped_help(definition: &Command) -> String {
     }
     text.push_str("\nOptions:\n");
     text.push_str(&options_lines(definition));
-    text.push_str("\n\nThe guide, in the order of the work: whyshelf guide | jq -r .text\n");
+    text.push_str("\n\nWhat you want to do:\n");
+    text.push_str(&wants_lines());
+    text.push_str("\nThe guide, in the order of the work: whyshelf guide | jq -r .text\n");
     text
+}
+
+/// The lines of the section `What you want to do:` of the help: each a want and the way
+/// whyshelf does it, or that it leaves it to a filter or a script of the project's own,
+/// or that it cannot yet (with the issue that tracks it). Written by a person, as the
+/// link between a want and its way is a matter of meaning; the words of the ways are
+/// read where they are defined, not written again (DEC-162): the names of the commands
+/// and of their flags, and the names of the values of `--from` and `--actor`, from the
+/// definition of the command line ([`said`], [`said_value`]), the name of the
+/// environment variable from its constant, and the path of the declaration from its
+/// constant. The words of the declaration and the values that only show the shape
+/// (`F=V`, `F`) are written here. Each way that is a command starts with the program's name. A `{` that
+/// is no tag of the template is written as it is.
+fn wants_lines() -> String {
+    let actor_var = whyshelf_infra::shelf::system::ACTOR_VAR;
+    let declaration = RelPath::from(whyshelf_infra::shelf::BOOKS_FILE);
+    let declaration = declaration.as_str();
+    let [
+        program,
+        new,
+        from,
+        approve,
+        actor,
+        status,
+        where_,
+        with,
+        without,
+    ] = WANTED.map(|(path, argument)| said(path, argument));
+    let [from_value, actor_value] =
+        WANTED_VALUES.map(|(path, argument)| said_value(path, argument));
+    [
+        format!(
+            "Keep the keys you already have (FR-12) -> key = {{ prefix = \"FR\" }} in {declaration}"
+        ),
+        format!("Bring many records in at once -> {program} {new} {from} {from_value}, a file of JSON lines"),
+        format!(
+            "Approve where there is no Git -> {program} {approve} {actor} {actor_value} or {actor_var}"
+        ),
+        format!(
+            "List items by a field's value -> {program} {status} {where_} F=V, {with} F, {without} F"
+        ),
+        format!(
+            "A field required when closed -> {program} {status} {where_} status=closed {without} F (#499)"
+        ),
+        format!(
+            "Check the keys written in a text -> a script of your own over {program} {status} (#498)"
+        ),
+        "Enum words in another language -> not yet (#497)".to_owned(),
+    ]
+    .iter()
+    .map(|line| format!("  {line}\n"))
+    .collect()
+}
+
+/// The commands and the flags [`wants_lines`] reads, as the arguments of [`found`], in
+/// the order it names them: the program, `new`, `new --from`, `judge approve`,
+/// `judge approve --actor`, `status`, and the flags `--where`, `--with` and `--without`
+/// of `status`.
+const WANTED: [(&[&str], Option<&str>); 9] = [
+    (&[], None),
+    (&["new"], None),
+    (&["new"], Some("from")),
+    (&["judge", "approve"], None),
+    (&["judge", "approve"], Some("actor")),
+    (&["status"], None),
+    (&["status"], Some("wheres")),
+    (&["status"], Some("withs")),
+    (&["status"], Some("withouts")),
+];
+
+/// The words of a command or of one of its arguments, as [`found`] reads them from the
+/// definition. A name the definition lacks stops the program, as no name is written here
+/// to stand in for it; `the_names_of_the_wants_are_found` fails first.
+fn said(path: &[&str], argument: Option<&str>) -> String {
+    found(path, argument)
+        .unwrap_or_else(|| panic!("the definition of the command line lacks {path:?} {argument:?}"))
+}
+
+/// The arguments whose values [`wants_lines`] names, as the arguments of
+/// [`value_named`], in the order it names them: the value of `--from` of `new` and the
+/// value of `--actor` of `judge approve`.
+const WANTED_VALUES: [(&[&str], &str); 2] = [(&["new"], "from"), (&["judge", "approve"], "actor")];
+
+/// The name of the value of the argument with the id `argument` (the name of its field)
+/// of the command at `path`, as clap shows it in a usage (`<NAME>`), when the definition
+/// of the command line has that argument and it names its value.
+fn value_named(path: &[&str], argument: &str) -> Option<String> {
+    let mut command = &*DEFINITION;
+    for step in path {
+        command = command.find_subcommand(step)?;
+    }
+    let name = command
+        .get_arguments()
+        .find(|arg| arg.get_id().as_str() == argument)?
+        .get_value_names()?
+        .first()?;
+    Some(format!("<{name}>"))
+}
+
+/// The name of the value of an argument, as [`value_named`] reads it from the
+/// definition. A value the definition does not name stops the program, as [`said`] does
+/// for a name; `the_names_of_the_wants_are_found` fails first.
+fn said_value(path: &[&str], argument: &str) -> String {
+    value_named(path, argument).unwrap_or_else(|| {
+        panic!("the definition of the command line names no value of {path:?} {argument:?}")
+    })
 }
 
 /// The options of the top-level command, one line each, as clap writes them in the
@@ -328,11 +439,10 @@ mod tests {
     }
 
     #[test]
-    fn the_help_is_one_screen_of_short_lines_in_the_groups() {
+    fn the_help_is_short_lines_in_the_groups() {
         for help in [command().render_help(), command().render_long_help()] {
             let help = help.to_string();
             let lines: Vec<&str> = help.lines().collect();
-            assert!(lines.len() <= 50, "{} lines:\n{help}", lines.len());
             for line in &lines {
                 assert!(line.chars().count() <= 100, "{line}");
             }
@@ -354,9 +464,26 @@ mod tests {
         }
     }
 
+    #[test]
+    fn the_names_of_the_wants_are_found() {
+        for (path, argument) in WANTED {
+            assert!(
+                found(path, argument).is_some(),
+                "the definition lacks {path:?} {argument:?}"
+            );
+        }
+        for (path, argument) in WANTED_VALUES {
+            assert!(
+                value_named(path, argument).is_some(),
+                "the definition names no value of {path:?} {argument:?}"
+            );
+        }
+    }
+
     /// The options are written by `options_lines`, not clap's `{options}`, because the
-    /// long form spends two lines and a blank per option and would pass the one-screen
-    /// limit; this holds the copy to the lines clap itself renders in the short form.
+    /// top-level command has no long help of its own, so `--help` shows the short help
+    /// and both read the same; this holds the copy to the lines clap itself renders in
+    /// the short form.
     #[test]
     fn the_options_of_the_help_are_the_lines_clap_renders_in_the_short_help() {
         let definition = relations::with_conflicts(Cli::command());

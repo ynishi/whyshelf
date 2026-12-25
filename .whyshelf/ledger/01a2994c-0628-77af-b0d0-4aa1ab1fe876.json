@@ -1,0 +1,114 @@
+{
+  "actor": "Yutaka Nishimura",
+  "artifacts": [
+    {
+      "compare": {
+        "ignore": [],
+        "kind": "presence"
+      },
+      "hash": "sha256:e86fb6c6adb04d99ee15cc74f1959a203404f46b768a35dce19456d469a7bdc4",
+      "link": "rustdoc",
+      "name": "whyshelf",
+      "space": "rust-item",
+      "state": "present"
+    }
+  ],
+  "at": 1797868211783,
+  "expires": null,
+  "frame": [
+    {
+      "address": "9aba70d8938d559aabf0c0ffc23af82127c5008c",
+      "hash": "sha256:de7fb74e521b414e2994e70f1d21a915a435d2efa3c550040f190fe1a5de5048",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "1"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1c332-36e2-72bb-8529-f374820e1565"
+    },
+    {
+      "address": "0b4b0b9d66ee93d8f6d6014ee81fadd7a2ebed7e",
+      "hash": "sha256:22691a358cb94fc4679d2a674fc73eb7ec5316a31ef9fe23b8fca910f86e3b9a",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "11"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1c4ba-118b-7565-a3b3-dc05a9e6d947"
+    },
+    {
+      "address": "c19302c2b307a4c3cdc6413b9d388db910654b4a",
+      "hash": "sha256:79ced4b98a9de2d407296d07a01f6100d3d813194550a1b7a8fb088de4e37f93",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "30"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a1da61-c1f5-72cb-8c42-ac06b87cc358"
+    },
+    {
+      "address": "10af99adca04ac7621c575e9fb7e62330aad3e08",
+      "hash": "sha256:5905d3d62a30be58b6f42b349c985abd2b6591a6984356fc89c9c4d47d85f1f0",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "59"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a24f15-f7cc-703b-9fef-54b7051c1fae"
+    },
+    {
+      "address": "880cff58230dcda5fb6618a48127262fbf7507b4",
+      "hash": "sha256:c83607e55ade6ad9aeb236802038057c44ff42cea733bd0703a3d4f5abeb3c62",
+      "key": {
+        "book": "requirement",
+        "form": {
+          "kind": "prefixed",
+          "prefix": "REQ",
+          "tail": {
+            "kind": "number",
+            "value": "80"
+          }
+        }
+      },
+      "link": "serves",
+      "target": "01a29841-22b9-74af-858d-2c451617168b"
+    }
+  ],
+  "id": "01a2994c-0628-77af-b0d0-4aa1ab1fe876",
+  "kind": "decision",
+  "reason": "#500 second review: each command way of the help starts with the program's name, judge approve and the value name of --actor are read from the definition; DEC-183 says which words are read and which are written by hand, and that a missing name stops the binary as it starts; V-254 says the names test covers the value name",
+  "revision": "26f166848d516b47e5bbabf209af3b783e536fcd",
+  "seen": "sha256:be82281726bdc58075307462a7c751216b9724975bd0494a6ed7c34598f5a23a",
+  "seen_address": "f32ab36ed891a62bf0cc879b16b109d5be870f28",
+  "subject": "01a29841-aa61-7042-a534-c0b88ac0ae3b",
+  "v": 1,
+  "verb": "approve"
+}
